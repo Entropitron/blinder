@@ -14,8 +14,8 @@
 #include "BLK_deform.hh"
 #include "BLK_mesh.hh"
 
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_listbase.hh"
 

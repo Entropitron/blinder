@@ -10,7 +10,7 @@
 
 #include <cstring>
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"

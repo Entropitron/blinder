@@ -19,7 +19,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_mask_types.h"
+#include "BLD_mask_types.h"
 
 #include "BLK_curve.hh"
 #include "BLK_mask.hh"

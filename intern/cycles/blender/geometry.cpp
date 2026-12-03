@@ -16,9 +16,9 @@
 #include "util/task.h"
 
 #include "BLK_material.hh"
-#include "DNA_light_types.h"
-#include "DNA_material_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_light_types.h"
+#include "BLD_material_types.h"
+#include "BLD_pointcloud_types.h"
 
 CCL_NAMESPACE_BEGIN
 

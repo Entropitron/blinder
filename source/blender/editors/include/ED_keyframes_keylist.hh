@@ -11,8 +11,8 @@
 #include "BLI_bounds_types.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "DNA_curve_types.h"
-#include "DNA_listBase.h"
+#include "BLD_curve_types.h"
+#include "BLD_listBase.h"
 
 #include "ANIM_action.hh"
 

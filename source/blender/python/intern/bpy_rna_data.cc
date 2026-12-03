@@ -25,8 +25,8 @@
 #include "BLK_global.hh"
 #include "BLK_main.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "bpy_rna.hh"
 #include "bpy_rna_data.hh"
@@ -187,7 +187,7 @@ static PyObject *bpy_rna_data_context_enter(BPy_DataContext *self)
   Main *bmain_temp = BLK_main_new();
   STRNCPY(bmain_temp->filepath, self->filepath);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(nullptr, RNA_BlendData, bmain_temp);
+  PointerRNA ptr = BLR_pointer_create_discrete(nullptr, BLR_BlendData, bmain_temp);
 
   self->data_rna = reinterpret_cast<BPy_StructRNA *>(pyrna_struct_CreatePyObject(&ptr));
 

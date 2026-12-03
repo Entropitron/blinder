@@ -13,9 +13,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_context.hh"
@@ -27,8 +27,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
@@ -599,7 +599,7 @@ ModifierTypeInfo modifierType_WeightedNormal = {
     /*name*/ N_("WeightedNormal"),
     /*struct_name*/ "WeightedNormalModifierData",
     /*struct_size*/ sizeof(WeightedNormalModifierData),
-    /*srna*/ &RNA_WeightedNormalModifier,
+    /*srna*/ &BLR_WeightedNormalModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_SupportsEditmode | eModifierTypeFlag_EnableInEditmode,

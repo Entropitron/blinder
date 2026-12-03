@@ -11,9 +11,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"
@@ -32,7 +32,7 @@
 #include "ED_screen.hh"
 #include "ED_space_api.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_resources.hh"
 #include "UI_view2d.hh"
@@ -305,7 +305,7 @@ ScrArea *ED_fileselect_handler_area_find_any_with_op(const wmWindow *win)
 
 void ED_fileselect_ensure_default_filepath(bContext *C, wmOperator *op, const char *extension)
 {
-  if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false)) {
+  if (!BLR_struct_property_is_set_ex(op->ptr, "filepath", false)) {
     Main *bmain = CTX_data_main(C);
     char filepath[FILE_MAX];
     const char *blendfile_path = BLK_main_blendfile_path(bmain);
@@ -316,7 +316,7 @@ void ED_fileselect_ensure_default_filepath(bContext *C, wmOperator *op, const ch
       STRNCPY(filepath, blendfile_path);
     }
     BLI_path_extension_replace(filepath, sizeof(filepath), extension);
-    RNA_string_set(op->ptr, "filepath", filepath);
+    BLR_string_set(op->ptr, "filepath", filepath);
   }
 }
 

@@ -10,8 +10,8 @@
 
 #include "BLK_attribute.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_map.hh"
 #include "BLI_set.hh"

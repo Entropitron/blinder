@@ -5,9 +5,9 @@
 #include <cstdlib>
 
 #include "DEG_depsgraph_query.hh"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "RNA_prototypes.hh"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLR_prototypes.hh"
 
 #include "device/device.h"
 
@@ -173,9 +173,9 @@ void BlenderSession::reset_session(blinder::Main &b_data, blinder::Depsgraph &b_
   }
 
   if (preview_osl) {
-    blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
-    blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
-    RNA_boolean_set(&cscene, "shading_system", preview_osl);
+    blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene->id);
+    blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
+    BLR_boolean_set(&cscene, "shading_system", preview_osl);
   }
 
   if (b_v3d) {
@@ -890,10 +890,10 @@ void BlenderSession::draw(blinder::bScreen &b_screen, blinder::SpaceImage &space
   }
 
   if (display_driver_) {
-    blinder::PointerRNA space_image_rna_ptr = RNA_pointer_create_id_subdata(
-        b_screen.id, blinder::RNA_SpaceImageEditor, &space_image);
+    blinder::PointerRNA space_image_rna_ptr = BLR_pointer_create_id_subdata(
+        b_screen.id, blinder::BLR_SpaceImageEditor, &space_image);
     float zoom[2];
-    RNA_float_get_array(&space_image_rna_ptr, "zoom", zoom);
+    BLR_float_get_array(&space_image_rna_ptr, "zoom", zoom);
     display_driver_->set_zoom(zoom[0], zoom[1]);
   }
 

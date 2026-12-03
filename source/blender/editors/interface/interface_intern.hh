@@ -20,9 +20,9 @@
 
 #include "BLK_fcurve.hh"
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -65,7 +65,7 @@ struct Layout;
 struct UndoStack_Text;
 /* General defines. */
 
-#define RNA_ENUM_VALUE -2
+#define BLR_ENUM_VALUE -2
 
 #define UI_MENU_PADDING int(0.2f * UI_UNIT_Y)
 

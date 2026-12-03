@@ -12,7 +12,7 @@
 #include <optional>
 #include <string>
 
-#include "DNA_linestyle_types.h"
+#include "BLD_linestyle_types.h"
 
 namespace blinder {
 

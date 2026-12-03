@@ -6,8 +6,8 @@
  * \ingroup edtransform
  */
 
-#include "DNA_mask_types.h"
-#include "DNA_space_types.h"
+#include "BLD_mask_types.h"
+#include "BLD_space_types.h"
 
 #include "MEM_guardedalloc.h"
 

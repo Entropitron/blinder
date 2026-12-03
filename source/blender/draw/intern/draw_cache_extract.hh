@@ -13,7 +13,7 @@
 #include "BLI_map.hh"
 #include "BLI_math_matrix_types.hh"
 
-#include "DNA_view3d_enums.h"
+#include "BLD_view3d_enums.h"
 
 #include "GPU_index_buffer.hh"
 #include "GPU_ray_tracing.hh"

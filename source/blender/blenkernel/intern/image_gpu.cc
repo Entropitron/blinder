@@ -20,7 +20,7 @@
 #include "BLI_string.hh"
 #include "BLI_time.hh"
 
-#include "DNA_image_types.h"
+#include "BLD_image_types.h"
 
 #include "IMB_cache.hh"
 #include "IMB_imbuf.hh"

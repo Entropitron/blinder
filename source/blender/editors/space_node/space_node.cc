@@ -15,15 +15,15 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
-#include "DNA_ID.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_material_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_ID.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_material_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -57,10 +57,10 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -1163,17 +1163,17 @@ static void node_group_drop_copy(bContext *C, wmDrag *drag, wmDropBox *drop)
 {
   ID *id = WM_drag_get_local_ID_or_import_from_asset(C, drag, 0);
   if (id) {
-    RNA_int_set(drop->ptr, "session_uid", int(id->session_uid));
+    BLR_int_set(drop->ptr, "session_uid", int(id->session_uid));
   }
 
-  RNA_boolean_set(drop->ptr, "show_datablock_in_node", (drag->type != WM_DRAG_ASSET));
+  BLR_boolean_set(drop->ptr, "show_datablock_in_node", (drag->type != WM_DRAG_ASSET));
 }
 
 static void node_id_drop_copy(bContext *C, wmDrag *drag, wmDropBox *drop)
 {
   ID *id = WM_drag_get_local_ID_or_import_from_asset(C, drag, 0);
   if (id) {
-    RNA_int_set(drop->ptr, "session_uid", int(id->session_uid));
+    BLR_int_set(drop->ptr, "session_uid", int(id->session_uid));
   }
 }
 
@@ -1181,8 +1181,8 @@ static void node_id_im_drop_copy(bContext *C, wmDrag *drag, wmDropBox *drop)
 {
   ID *id = WM_drag_get_local_ID_or_import_from_asset(C, drag, 0);
   if (id) {
-    RNA_int_set(drop->ptr, "session_uid", int(id->session_uid));
-    RNA_struct_property_unset(drop->ptr, "filepath");
+    BLR_int_set(drop->ptr, "session_uid", int(id->session_uid));
+    BLR_struct_property_unset(drop->ptr, "filepath");
     return;
   }
 }
@@ -1196,14 +1196,14 @@ static void node_interface_item_drop_copy_single(bContext * /*C*/,
                                                  wmDrag * /*drag*/,
                                                  wmDropBox *drop)
 {
-  RNA_boolean_set(drop->ptr, "only_selected_sockets", true);
-  RNA_boolean_set(drop->ptr, "all_panel_contents", false);
+  BLR_boolean_set(drop->ptr, "only_selected_sockets", true);
+  BLR_boolean_set(drop->ptr, "all_panel_contents", false);
 }
 
 static void node_interface_item_drop_copy_all(bContext * /*C*/, wmDrag * /*drag*/, wmDropBox *drop)
 {
-  RNA_boolean_set(drop->ptr, "only_selected_sockets", true);
-  RNA_boolean_set(drop->ptr, "all_panel_contents", true);
+  BLR_boolean_set(drop->ptr, "only_selected_sockets", true);
+  BLR_boolean_set(drop->ptr, "all_panel_contents", true);
 }
 
 static std::string node_interface_item_drop_tooltip_single(bContext * /*C*/,
@@ -1424,7 +1424,7 @@ static int /*eContextResult*/ node_context(const bContext *C,
     if (snode->edittree) {
       for (bNode *node : snode->edittree->all_nodes()) {
         if (node->is_selected()) {
-          PointerRNA ptr = RNA_pointer_create_id_subdata(snode->edittree->id, RNA_Node, node);
+          PointerRNA ptr = BLR_pointer_create_id_subdata(snode->edittree->id, BLR_Node, node);
           CTX_data_list_add_ptr(result, &ptr);
         }
       }
@@ -1435,7 +1435,7 @@ static int /*eContextResult*/ node_context(const bContext *C,
   if (CTX_data_equals(member, "active_node")) {
     if (snode->edittree) {
       bNode *node = bke::node_get_active(*snode->edittree);
-      PointerRNA ptr = RNA_pointer_create_id_subdata(snode->edittree->id, RNA_Node, node);
+      PointerRNA ptr = BLR_pointer_create_id_subdata(snode->edittree->id, BLR_Node, node);
       CTX_data_pointer_set_ptr(result, &ptr);
     }
 
@@ -1709,8 +1709,8 @@ static void node_space_subtype_set(ScrArea *area, int value)
 static void node_space_subtype_item_extend(bContext *C, EnumPropertyItem **item, int *totitem)
 {
   bool free;
-  const EnumPropertyItem *item_src = RNA_enum_node_tree_types_itemf_impl(C, &free);
-  RNA_enum_items_add(item, totitem, item_src);
+  const EnumPropertyItem *item_src = BLR_enum_node_tree_types_itemf_impl(C, &free);
+  BLR_enum_items_add(item, totitem, item_src);
   if (free) {
     MEM_delete(item_src);
   }

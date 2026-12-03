@@ -13,7 +13,7 @@ namespace blinder {
 struct ARegion;
 struct EnumPropertyItem;
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 int rna_region_active_panel_category_get(ARegion *region);
 void rna_region_active_panel_category_set(ARegion *region, int value);
 const EnumPropertyItem *rna_region_active_panel_category_itemf(const ARegion *region,

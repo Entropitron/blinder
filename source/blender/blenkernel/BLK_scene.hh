@@ -12,7 +12,7 @@
 
 #include "BLK_duplilist.hh"
 
-#include "DNA_userdef_enums.h"
+#include "BLD_userdef_enums.h"
 
 namespace blinder {
 

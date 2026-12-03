@@ -13,8 +13,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_key_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_key_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLK_colorband.hh"
 #include "BLK_idtype.hh"

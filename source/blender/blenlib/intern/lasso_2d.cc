@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "DNA_vec_types.h"
+#include "BLD_vec_types.h"
 
 #include "BLI_math_base_c.hh"
 #include "BLI_math_geom_c.hh"

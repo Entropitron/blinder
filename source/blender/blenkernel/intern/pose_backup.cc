@@ -14,9 +14,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_action_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_object_types.h"
+#include "BLD_action_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"

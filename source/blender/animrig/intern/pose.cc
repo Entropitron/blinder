@@ -15,11 +15,11 @@
 #include "BLK_fcurve.hh"
 #include "BLK_object.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_object_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_object_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "ANIM_action.hh"
 #include "ANIM_pose.hh"
@@ -81,7 +81,7 @@ void pose_apply(Object *ob,
       action, slot_handle, selected_bone_names);
 
   /* Apply the Action. */
-  PointerRNA pose_owner_ptr = RNA_id_pointer_create(&ob->id);
+  PointerRNA pose_owner_ptr = BLR_id_pointer_create(&ob->id);
 
   applier(&pose_owner_ptr, action, slot_handle, anim_eval_context);
 
@@ -123,7 +123,7 @@ static float get_fcurve_blend_value(FCurve &fcu,
 
   value_to_write = (1 - blend_factor) * current_value + blend_factor * fcurve_value;
 
-  switch (RNA_property_type(anim_rna.prop)) {
+  switch (BLR_property_type(anim_rna.prop)) {
     case PROP_BOOLEAN: /* Without this, anything less than 1.0 is converted to 'False' by
                         * ANIMSYS_FLOAT_AS_BOOL(). This is probably not desirable for blends,
                         * where anything above a 50% blend should act more like the FCurve than
@@ -192,7 +192,7 @@ static void animsys_blend_fcurves_quaternion(PointerRNA &ptr,
   BLI_assert(quaternion_fcurves.size() <= 4);
 
   float current_quat[4];
-  RNA_property_float_get_array(&ptr, prop, current_quat);
+  BLR_property_float_get_array(&ptr, prop, current_quat);
 
   float target_quat[4];
   animsys_quaternion_evaluate_fcurves(
@@ -201,7 +201,7 @@ static void animsys_blend_fcurves_quaternion(PointerRNA &ptr,
   float blended_quat[4];
   interp_qt_qtqt(blended_quat, current_quat, target_quat, blend_factor);
 
-  RNA_property_float_set_array(&ptr, prop, blended_quat);
+  BLR_property_float_set_array(&ptr, prop, blended_quat);
 }
 
 static void blend_rotation(PointerRNA &ptr,
@@ -277,13 +277,13 @@ static void blend_rotation_with_conversion(PointerRNA &ptr,
   }
 
   float4 interp_quat;
-  if (ptr.type == RNA_PoseBone) {
+  if (ptr.type == BLR_PoseBone) {
     bPoseChannel *pose_bone = static_cast<bPoseChannel *>(ptr.data);
     const float4 quat = BLK_pchan_rot_to_quat(*pose_bone);
     interp_qt_qtqt(interp_quat, quat, fcurve_quat, blend_factor);
     BLK_pchan_quat_to_rot(*pose_bone, interp_quat);
   }
-  else if (ptr.type == RNA_Object) {
+  else if (ptr.type == BLR_Object) {
     Object *object = static_cast<Object *>(ptr.data);
     const float4 quat = BLK_object_rot_to_quat(*object);
     interp_qt_qtqt(interp_quat, quat, fcurve_quat, blend_factor);
@@ -322,7 +322,7 @@ static void animsys_blend_in_fcurves(PointerRNA &ptr,
   for (const auto &[rna_path, rotation_fcurves] : rotation_fcurve_map.items()) {
     PointerRNA resolved_ptr;
     PropertyRNA *resolved_prop;
-    if (!RNA_path_resolve_property(&ptr, rna_path, &resolved_ptr, &resolved_prop)) {
+    if (!BLR_path_resolve_property(&ptr, rna_path, &resolved_ptr, &resolved_prop)) {
       continue;
     }
 
@@ -401,7 +401,7 @@ void pose_apply_action_all_bones(Object *ob,
                                  const int32_t slot_handle,
                                  const AnimationEvalContext *anim_eval_context)
 {
-  PointerRNA pose_owner_ptr = RNA_id_pointer_create(&ob->id);
+  PointerRNA pose_owner_ptr = BLR_id_pointer_create(&ob->id);
   animsys_evaluate_action(&pose_owner_ptr, action, slot_handle, anim_eval_context, false);
 }
 
@@ -427,7 +427,7 @@ void pose_apply_action_blend_all_bones(Object *ob,
                                        const AnimationEvalContext *anim_eval_context,
                                        const float blend_factor)
 {
-  PointerRNA pose_owner_ptr = RNA_id_pointer_create(&ob->id);
+  PointerRNA pose_owner_ptr = BLR_id_pointer_create(&ob->id);
   blend_in_action(pose_owner_ptr, action->wrap(), slot_handle, anim_eval_context, blend_factor);
 }
 

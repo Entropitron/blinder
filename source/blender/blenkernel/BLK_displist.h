@@ -9,8 +9,8 @@
  * \brief display list (or rather multi purpose list) stuff.
  */
 
-#include "DNA_curve_enums.h"
-#include "DNA_listBase.h"
+#include "BLD_curve_enums.h"
+#include "BLD_listBase.h"
 
 namespace blinder {
 

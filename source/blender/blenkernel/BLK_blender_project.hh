@@ -19,7 +19,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
 #include "BLK_idprop.hh"
 
@@ -53,7 +53,7 @@ enum class ProjectVariableType : char {
  */
 enum class ProjectVariableStringSubtype {
   /* These should be kept in sync with their counterparts in PropertySubType
-   * from RNA_types.hh. We don't include that header here because some places
+   * from BLR_types.hh. We don't include that header here because some places
    * that include *this* header don't have access to it. */
   NONE = 0,     /* PropertySubType::PROP_NONE */
   FILEPATH = 1, /* PropertySubType::PROP_FILEPATH */

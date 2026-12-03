@@ -12,7 +12,7 @@
 
 #pragma once
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 namespace blinder {
 
@@ -78,4 +78,4 @@ void rna_generic_action_slot_handle_override_diff(Main *bmain,
 
 }  // namespace blinder
 
-#endif /* RNA_RUNTIME */
+#endif /* BLR_RUNTIME */

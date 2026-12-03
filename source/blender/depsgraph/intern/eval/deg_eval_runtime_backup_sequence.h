@@ -8,13 +8,13 @@
 
 #pragma once
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
 #include "BLK_sound_types.hh"
 
 #include "BLI_map.hh"
 
-#include "DNA_sequence_types.h"
+#include "BLD_sequence_types.h"
 
 namespace blinder {
 

@@ -17,7 +17,7 @@
 
 #include "BLI_utildefines.hh" /* for bool */
 
-#include "DNA_vec_types.h" /* for rcti */
+#include "BLD_vec_types.h" /* for rcti */
 
 #include "py_capi_utils.hh"
 

@@ -23,7 +23,7 @@
 
 #include "WM_api.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 /* Local module include. */
 #include "transform.hh"
@@ -65,7 +65,7 @@ static void WIDGETGROUP_xform_cage_setup(const bContext * /*C*/, wmGizmoGroup *g
   xgzgroup->gizmo = WM_gizmo_new_ptr(gzt_cage, gzgroup, nullptr);
   wmGizmo *gz = xgzgroup->gizmo;
 
-  RNA_enum_set(
+  BLR_enum_set(
       gz->ptr, "transform", ED_GIZMO_CAGE_XFORM_FLAG_SCALE | ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE);
 
   gz->color[0] = 1;
@@ -88,11 +88,11 @@ static void WIDGETGROUP_xform_cage_setup(const bContext * /*C*/, wmGizmoGroup *g
           const bool constraint[3] = {x != 1, y != 1, z != 1};
           ptr = WM_gizmo_operator_set(gz, i, ot_resize, nullptr);
           if (prop_release_confirm == nullptr) {
-            prop_release_confirm = RNA_struct_find_property(ptr, "release_confirm");
-            prop_constraint_axis = RNA_struct_find_property(ptr, "constraint_axis");
+            prop_release_confirm = BLR_struct_find_property(ptr, "release_confirm");
+            prop_constraint_axis = BLR_struct_find_property(ptr, "constraint_axis");
           }
-          RNA_property_boolean_set(ptr, prop_release_confirm, true);
-          RNA_property_boolean_set_array(ptr, prop_constraint_axis, constraint);
+          BLR_property_boolean_set(ptr, prop_release_confirm, true);
+          BLR_property_boolean_set_array(ptr, prop_constraint_axis, constraint);
           i++;
         }
       }
@@ -136,7 +136,7 @@ static void WIDGETGROUP_xform_cage_refresh(const bContext *C, wmGizmoGroup *gzgr
 
     float dims[3];
     sub_v3_v3v3(dims, rv3d->tw_axis_max, rv3d->tw_axis_min);
-    RNA_float_set_array(gz->ptr, "dimensions", dims);
+    BLR_float_set_array(gz->ptr, "dimensions", dims);
     mul_v3_fl(dims, 0.5f);
 
     copy_m4_m3(gz->matrix_offset, rv3d->tw_axis_matrix);
@@ -158,10 +158,10 @@ static void WIDGETGROUP_xform_cage_refresh(const bContext *C, wmGizmoGroup *gzgr
           center[2] = float(1 - z) * dims[2];
           wmGizmoOpElem *gzop = WM_gizmo_operator_get(gz, i);
           if (prop_center_override == nullptr) {
-            prop_center_override = RNA_struct_find_property(&gzop->ptr, "center_override");
+            prop_center_override = BLR_struct_find_property(&gzop->ptr, "center_override");
           }
           mul_v3_m4v3(center_global, matrix_offset_global, center);
-          RNA_property_float_set_array(&gzop->ptr, prop_center_override, center_global);
+          BLR_property_float_set_array(&gzop->ptr, prop_center_override, center_global);
           i++;
         }
       }

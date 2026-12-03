@@ -6,33 +6,33 @@
  * \ingroup blenloader
  */
 
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include <fmt/format.h>
 
 #include "MEM_guardedalloc.h"
 
-/* Define macros in `DNA_genfile.h`. */
-#define DNA_GENFILE_VERSIONING_MACROS
+/* Define macros in `BLD_genfile.h`. */
+#define BLD_GENFILE_VERSIONING_MACROS
 
-#include "DNA_ID.h"
-#include "DNA_brush_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_curves_types.h"
-#include "DNA_genfile.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_layer_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_node_types.h"
-#include "DNA_rigidbody_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_workspace_types.h"
-#include "DNA_world_types.h"
+#include "BLD_ID.h"
+#include "BLD_brush_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_genfile.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_types.h"
+#include "BLD_rigidbody_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_workspace_types.h"
+#include "BLD_world_types.h"
 
 #include "BLI_function_ref.hh"
 #include "BLI_listbase.hh"
@@ -65,7 +65,7 @@
 #include "BLK_pointcache.h"
 #include "BLK_report.hh"
 
-#include "RNA_path.hh"
+#include "BLR_path.hh"
 
 #include "BLT_translation.hh"
 
@@ -1337,8 +1337,8 @@ static void do_version_convert_to_generic_nodes_after_linking(Main *bmain, bNode
          * the second socket and we need to transfer its animation as well. */
         BLK_animdata_fix_paths(node_tree->id,
                                rna_path_prefix,
-                               RNA_path_number_to_infix(0),
-                               RNA_path_number_to_infix(1),
+                               BLR_path_number_to_infix(0),
+                               BLR_path_number_to_infix(1),
                                /*verify_paths=*/false,
                                driver_map);
         break;
@@ -1350,14 +1350,14 @@ static void do_version_convert_to_generic_nodes_after_linking(Main *bmain, bNode
          * sockets moved to be the 7th and 8th sockets. */
         BLK_animdata_fix_paths(node_tree->id,
                                rna_path_prefix,
-                               RNA_path_number_to_infix(1),
-                               RNA_path_number_to_infix(6),
+                               BLR_path_number_to_infix(1),
+                               BLR_path_number_to_infix(6),
                                /*verify_paths=*/false,
                                driver_map);
         BLK_animdata_fix_paths(node_tree->id,
                                rna_path_prefix,
-                               RNA_path_number_to_infix(2),
-                               RNA_path_number_to_infix(7),
+                               BLR_path_number_to_infix(2),
+                               BLR_path_number_to_infix(7),
                                /*verify_paths=*/false,
                                driver_map);
         break;
@@ -4264,7 +4264,7 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 89)) {
     /* Node Editor: toggle overlays on. */
-    if (!DNA_struct_exists(fd->filesdna, "SpaceClipOverlay")) {
+    if (!BLD_struct_exists(fd->filesdna, "SpaceClipOverlay")) {
       for (bScreen &screen : bmain->screens) {
         for (ScrArea &area : screen.areabase) {
           for (SpaceLink &space : area.spacedata) {
@@ -4352,7 +4352,7 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 104)) {
     /* Dope Sheet Editor: toggle overlays on. */
-    if (!DNA_struct_exists(fd->filesdna, "SpaceActionOverlays")) {
+    if (!BLD_struct_exists(fd->filesdna, "SpaceActionOverlays")) {
       for (bScreen &screen : bmain->screens) {
         for (ScrArea &area : screen.areabase) {
           for (SpaceLink &space : area.spacedata) {

@@ -12,7 +12,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
 
-#include "DNA_sequence_types.h"
+#include "BLD_sequence_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -39,8 +39,8 @@
 #  include "SEQ_sequencer.hh"
 #endif
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -295,7 +295,7 @@ static wmOperatorStatus scene_new_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   wmWindow *win = CTX_wm_window(C);
-  int type = RNA_enum_get(op->ptr, "type");
+  int type = BLR_enum_get(op->ptr, "type");
 
   ED_scene_add(bmain, C, win, eSceneCopyMethod(type));
 
@@ -335,8 +335,8 @@ static void SCENE_OT_new(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", scene_new_items, SCE_COPY_NEW, "Type", "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_SCENE);
+  ot->prop = BLR_def_enum(ot->srna, "type", scene_new_items, SCE_COPY_NEW, "Type", "");
+  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_SCENE);
 }
 
 /** \} */
@@ -353,7 +353,7 @@ static wmOperatorStatus scene_new_sequencer_exec(bContext *C, wmOperator *op)
   return OPERATOR_CANCELLED;
 #else
   Main *bmain = CTX_data_main(C);
-  int type = RNA_enum_get(op->ptr, "type");
+  int type = BLR_enum_get(op->ptr, "type");
   Scene *sequencer_scene = CTX_data_sequencer_scene(C);
   Strip *strip = seq::select_active_get(sequencer_scene);
   BLI_assert(strip != nullptr);
@@ -396,8 +396,8 @@ static const EnumPropertyItem *scene_new_sequencer_enum_itemf(bContext *C,
   int totitem = 0;
   uint item_index;
 
-  item_index = RNA_enum_from_value(scene_new_items, SCE_COPY_NEW);
-  RNA_enum_item_add(&item, &totitem, &scene_new_items[item_index]);
+  item_index = BLR_enum_from_value(scene_new_items, SCE_COPY_NEW);
+  BLR_enum_item_add(&item, &totitem, &scene_new_items[item_index]);
 
   bool has_scene_or_no_context = false;
   if (C == nullptr) {
@@ -417,12 +417,12 @@ static const EnumPropertyItem *scene_new_sequencer_enum_itemf(bContext *C,
   if (has_scene_or_no_context) {
     int values[] = {SCE_COPY_EMPTY, SCE_COPY_LINK_COLLECTION, SCE_COPY_FULL};
     for (int i = 0; i < ARRAY_SIZE(values); i++) {
-      item_index = RNA_enum_from_value(scene_new_items, values[i]);
-      RNA_enum_item_add(&item, &totitem, &scene_new_items[item_index]);
+      item_index = BLR_enum_from_value(scene_new_items, values[i]);
+      BLR_enum_item_add(&item, &totitem, &scene_new_items[item_index]);
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
   return item;
 }
@@ -444,9 +444,9 @@ static void SCENE_OT_new_sequencer(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", scene_new_items, SCE_COPY_NEW, "Type", "");
-  RNA_def_enum_funcs(ot->prop, scene_new_sequencer_enum_itemf);
-  RNA_def_property_flag(ot->prop, PROP_ENUM_NO_TRANSLATE);
+  ot->prop = BLR_def_enum(ot->srna, "type", scene_new_items, SCE_COPY_NEW, "Type", "");
+  BLR_def_enum_funcs(ot->prop, scene_new_sequencer_enum_itemf);
+  BLR_def_property_flag(ot->prop, PROP_ENUM_NO_TRANSLATE);
 }
 
 /** \} */
@@ -461,7 +461,7 @@ static wmOperatorStatus new_sequencer_scene_exec(bContext *C, wmOperator *op)
   wmWindow *win = CTX_wm_window(C);
   WorkSpace *workspace = CTX_wm_workspace(C);
   Scene *scene_old = CTX_data_sequencer_scene(C);
-  eSceneCopyMethod type = eSceneCopyMethod(RNA_enum_get(op->ptr, "type"));
+  eSceneCopyMethod type = eSceneCopyMethod(BLR_enum_get(op->ptr, "type"));
   /* When there is no scene to copy from, force new. */
   if (scene_old == nullptr) {
     type = SCE_COPY_NEW;
@@ -496,7 +496,7 @@ static wmOperatorStatus new_sequencer_scene_invoke(bContext *C,
 {
   if (CTX_data_sequencer_scene(C) == nullptr) {
     /* When there is no sequencer scene set, create a blank new one. */
-    RNA_enum_set(op->ptr, "type", SCE_COPY_NEW);
+    BLR_enum_set(op->ptr, "type", SCE_COPY_NEW);
     return new_sequencer_scene_exec(C, op);
   }
   return WM_menu_invoke(C, op, event);
@@ -518,9 +518,9 @@ static void SCENE_OT_new_sequencer_scene(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", scene_new_items, SCE_COPY_NEW, "Type", "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_SCENE);
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  ot->prop = BLR_def_enum(ot->srna, "type", scene_new_items, SCE_COPY_NEW, "Type", "");
+  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_SCENE);
+  BLR_def_property_flag(ot->prop, PROP_SKIP_SAVE);
 }
 
 /** \} */

@@ -15,7 +15,7 @@
 #include "BLI_task.hh"
 #include "BLI_virtual_array.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_mesh.hh"
 #include "BLK_object.hh"

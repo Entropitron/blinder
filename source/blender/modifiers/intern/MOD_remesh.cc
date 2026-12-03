@@ -14,8 +14,8 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_mesh.hh"
 #include "BLK_mesh_remesh_voxel.hh"
@@ -24,8 +24,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
@@ -222,7 +222,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  int mode = RNA_enum_get(ptr, "mode");
+  int mode = BLR_enum_get(ptr, "mode");
 
   layout.prop(ptr, "mode", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
 
@@ -243,7 +243,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
     layout.prop(ptr, "use_remove_disconnected", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     ui::Layout &row = layout.row(false);
-    row.active_set(RNA_boolean_get(ptr, "use_remove_disconnected"));
+    row.active_set(BLR_boolean_get(ptr, "use_remove_disconnected"));
     row.prop(ptr, "threshold", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
   layout.prop(ptr, "use_smooth_shade", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -265,7 +265,7 @@ ModifierTypeInfo modifierType_Remesh = {
     /*name*/ N_("Remesh"),
     /*struct_name*/ "RemeshModifierData",
     /*struct_size*/ sizeof(RemeshModifierData),
-    /*srna*/ &RNA_RemeshModifier,
+    /*srna*/ &BLR_RemeshModifier,
     /*type*/ ModifierTypeType::Nonconstructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs |
         eModifierTypeFlag_SupportsEditmode,

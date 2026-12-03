@@ -10,8 +10,8 @@
 
 #include "BLI_array.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_mask_types.h"
+#include "BLD_listBase.h"
+#include "BLD_mask_types.h"
 
 namespace blinder {
 

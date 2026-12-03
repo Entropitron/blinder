@@ -11,10 +11,10 @@
 #  include <cerrno>
 #  include <cstring>
 
-#  include "DNA_sequence_types.h"
-#  include "DNA_space_enums.h"
-#  include "DNA_windowmanager_enums.h"
-#  include "DNA_workspace_types.h"
+#  include "BLD_sequence_types.h"
+#  include "BLD_space_enums.h"
+#  include "BLD_windowmanager_enums.h"
+#  include "BLD_workspace_types.h"
 
 #  include "BLK_context.hh"
 #  include "BLK_file_handler.hh"
@@ -28,9 +28,9 @@
 
 #  include "BLT_translation.hh"
 
-#  include "RNA_access.hh"
-#  include "RNA_define.hh"
-#  include "RNA_enum_types.hh"
+#  include "BLR_access.hh"
+#  include "BLR_define.hh"
+#  include "BLR_enum_types.hh"
 
 #  include "ED_fileselect.hh"
 #  include "ED_object.hh"
@@ -64,7 +64,7 @@ static wmOperatorStatus wm_otio_export_invoke(bContext *C,
 
 static wmOperatorStatus wm_otio_export_exec(bContext *C, wmOperator *op)
 {
-  if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false)) {
+  if (!BLR_struct_property_is_set_ex(op->ptr, "filepath", false)) {
     BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
@@ -82,8 +82,8 @@ static wmOperatorStatus wm_otio_export_exec(bContext *C, wmOperator *op)
   }
 
   OTIOExportParams export_params;
-  RNA_string_get(op->ptr, "filepath", export_params.filepath);
-  export_params.use_resolve_metadata = RNA_boolean_get(op->ptr, "use_resolve_metadata");
+  BLR_string_get(op->ptr, "filepath", export_params.filepath);
+  export_params.use_resolve_metadata = BLR_boolean_get(op->ptr, "use_resolve_metadata");
   export_params.reports = op->reports;
 
   OTIO_export(C, export_params);
@@ -94,11 +94,11 @@ static wmOperatorStatus wm_otio_export_exec(bContext *C, wmOperator *op)
 static bool wm_otio_export_check(bContext * /*C*/, wmOperator *op)
 {
   char filepath[FILE_MAX];
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
 
   if (!BLI_path_extension_check(filepath, ".otio")) {
     BLI_path_extension_ensure(filepath, FILE_MAX, ".otio");
-    RNA_string_set(op->ptr, "filepath", filepath);
+    BLR_string_set(op->ptr, "filepath", filepath);
     return true;
   }
 
@@ -149,10 +149,10 @@ void WM_OT_otio_export(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  PropertyRNA *prop = RNA_def_string(ot->srna, "filter_glob", "*.otio", 0, "", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  PropertyRNA *prop = BLR_def_string(ot->srna, "filter_glob", "*.otio", 0, "", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_resolve_metadata",
                   false,
                   "Export DaVinci Resolve Metadata",
@@ -229,8 +229,8 @@ void WM_OT_otio_import(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  PropertyRNA *prop = RNA_def_string(ot->srna, "filter_glob", "*.otio", 0, "", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  PropertyRNA *prop = BLR_def_string(ot->srna, "filter_glob", "*.otio", 0, "", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 namespace ed::io {

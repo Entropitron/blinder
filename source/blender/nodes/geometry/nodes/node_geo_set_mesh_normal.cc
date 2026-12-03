@@ -11,7 +11,7 @@
 
 #include "GEO_foreach_geometry.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "node_geometry_util.hh"
 
@@ -207,13 +207,13 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "mode",
                     "Mode",
                     "Storage mode for custom normal data",
                     mode_items,
                     NOD_inline_enum_accessors(custom1));
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "domain",
                     "Domain",
                     "Attribute domain to store free custom normals",

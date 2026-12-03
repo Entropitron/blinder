@@ -16,7 +16,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_sys_types.hh"
 
-#include "DNA_customdata_types.h"
+#include "BLD_customdata_types.h"
 
 namespace blinder {
 

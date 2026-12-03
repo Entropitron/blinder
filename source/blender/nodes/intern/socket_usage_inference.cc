@@ -16,9 +16,9 @@
 #include "NOD_node_in_compute_context.hh"
 #include "NOD_socket_usage_inference.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
 
 #include "BLK_compute_context_cache.hh"
 #include "BLK_compute_contexts.hh"

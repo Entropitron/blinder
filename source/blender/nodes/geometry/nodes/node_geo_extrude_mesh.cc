@@ -8,8 +8,8 @@
 #include "BLI_task.hh"
 #include "BLI_vector_set.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
 
 #include "BLK_attribute_math.hh"
 #include "BLK_attribute_storage.hh"
@@ -1541,7 +1541,7 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "mode",
                     "Mode",
                     "",

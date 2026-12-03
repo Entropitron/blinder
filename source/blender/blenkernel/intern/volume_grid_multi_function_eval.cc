@@ -8,7 +8,7 @@
 
 #ifdef WITH_OPENVDB
 
-#  include "DNA_customdata_types.h"
+#  include "BLD_customdata_types.h"
 
 #  include "BLK_attribute_legacy_convert.hh"
 #  include "BLK_customdata.hh"

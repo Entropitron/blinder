@@ -9,13 +9,13 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
-#  include "DNA_scene_types.h"
+#  include "BLD_scene_types.h"
 
 #  include "BLI_math_vector_c.hh"
 
@@ -48,41 +48,41 @@ static void rna_camera_view_frame(Camera *camera,
 
 namespace blinder {
 
-void RNA_api_camera(StructRNA *srna)
+void BLR_api_camera(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "view_frame", "rna_camera_view_frame");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "view_frame", "rna_camera_view_frame");
+  BLR_def_function_ui_description(
       func, "Return 4 points for the cameras frame (before object transformation)");
 
-  RNA_def_pointer(func,
+  BLR_def_pointer(func,
                   "scene",
                   "Scene",
                   "",
                   "Scene to use for aspect calculation, when omitted 1:1 aspect is used");
 
   /* return location and normal */
-  parm = RNA_def_float_vector(
+  parm = BLR_def_float_vector(
       func, "result_1", 3, nullptr, -FLT_MAX, FLT_MAX, "Result", nullptr, -1e4, 1e4);
-  RNA_def_property_flag(parm, PROP_THICK_WRAP);
-  RNA_def_function_output(func, parm);
+  BLR_def_property_flag(parm, PROP_THICK_WRAP);
+  BLR_def_function_output(func, parm);
 
-  parm = RNA_def_float_vector(
+  parm = BLR_def_float_vector(
       func, "result_2", 3, nullptr, -FLT_MAX, FLT_MAX, "Result", nullptr, -1e4, 1e4);
-  RNA_def_property_flag(parm, PROP_THICK_WRAP);
-  RNA_def_function_output(func, parm);
+  BLR_def_property_flag(parm, PROP_THICK_WRAP);
+  BLR_def_function_output(func, parm);
 
-  parm = RNA_def_float_vector(
+  parm = BLR_def_float_vector(
       func, "result_3", 3, nullptr, -FLT_MAX, FLT_MAX, "Result", nullptr, -1e4, 1e4);
-  RNA_def_property_flag(parm, PROP_THICK_WRAP);
-  RNA_def_function_output(func, parm);
+  BLR_def_property_flag(parm, PROP_THICK_WRAP);
+  BLR_def_function_output(func, parm);
 
-  parm = RNA_def_float_vector(
+  parm = BLR_def_float_vector(
       func, "result_4", 3, nullptr, -FLT_MAX, FLT_MAX, "Result", nullptr, -1e4, 1e4);
-  RNA_def_property_flag(parm, PROP_THICK_WRAP);
-  RNA_def_function_output(func, parm);
+  BLR_def_property_flag(parm, PROP_THICK_WRAP);
+  BLR_def_function_output(func, parm);
 }
 
 }  // namespace blinder

@@ -6,8 +6,8 @@
  * \ingroup edmesh
  */
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -18,8 +18,8 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_types.hh"
 
@@ -47,10 +47,10 @@ static wmOperatorStatus edbm_screw_exec(bContext *C, wmOperator *op)
   uint failed_axis_len = 0;
   uint failed_verts_len = 0;
 
-  turns = RNA_int_get(op->ptr, "turns");
-  steps = RNA_int_get(op->ptr, "steps");
-  RNA_float_get_array(op->ptr, "center", cent);
-  RNA_float_get_array(op->ptr, "axis", axis);
+  turns = BLR_int_get(op->ptr, "turns");
+  steps = BLR_int_get(op->ptr, "steps");
+  BLR_float_get_array(op->ptr, "center", cent);
+  BLR_float_get_array(op->ptr, "axis", axis);
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -167,14 +167,14 @@ static wmOperatorStatus edbm_screw_invoke(bContext *C, wmOperator *op, const wmE
   RegionView3D *rv3d = ED_view3d_context_rv3d(C);
 
   PropertyRNA *prop;
-  prop = RNA_struct_find_property(op->ptr, "center");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_float_set_array(op->ptr, prop, scene->cursor.location);
+  prop = BLR_struct_find_property(op->ptr, "center");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_float_set_array(op->ptr, prop, scene->cursor.location);
   }
   if (rv3d) {
-    prop = RNA_struct_find_property(op->ptr, "axis");
-    if (!RNA_property_is_set(op->ptr, prop)) {
-      RNA_property_float_set_array(op->ptr, prop, rv3d->viewinv[1]);
+    prop = BLR_struct_find_property(op->ptr, "axis");
+    if (!BLR_property_is_set(op->ptr, prop)) {
+      BLR_property_float_set_array(op->ptr, prop, rv3d->viewinv[1]);
     }
   }
 
@@ -198,10 +198,10 @@ void MESH_OT_screw(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "steps", 9, 1, 100000, "Steps", "Steps", 3, 256);
-  RNA_def_int(ot->srna, "turns", 1, 1, 100000, "Turns", "Turns", 1, 256);
+  BLR_def_int(ot->srna, "steps", 9, 1, 100000, "Steps", "Steps", 3, 256);
+  BLR_def_int(ot->srna, "turns", 1, 1, 100000, "Turns", "Turns", 1, 256);
 
-  RNA_def_float_vector_xyz(ot->srna,
+  BLR_def_float_vector_xyz(ot->srna,
                            "center",
                            3,
                            nullptr,
@@ -211,7 +211,7 @@ void MESH_OT_screw(wmOperatorType *ot)
                            "Center in global view space",
                            -1e4f,
                            1e4f);
-  RNA_def_float_vector(
+  BLR_def_float_vector(
       ot->srna, "axis", 3, nullptr, -1.0f, 1.0f, "Axis", "Axis in global view space", -1.0f, 1.0f);
 }
 

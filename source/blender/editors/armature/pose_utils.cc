@@ -16,9 +16,9 @@
 #include "BLI_string.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_object_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -30,9 +30,9 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -81,9 +81,9 @@ static eAction_TransformFlags get_item_transform_flags_and_fcurves(ID &id,
   short flags = 0;
 
   /* Get the basic path to the properties of interest. */
-  const std::optional<std::string> path_to_struct = RNA_path_from_ID_to_struct(&ptr);
+  const std::optional<std::string> path_to_struct = BLR_path_from_ID_to_struct(&ptr);
   StringRef base_path;
-  if (RNA_struct_is_ID(ptr.type)) {
+  if (BLR_struct_is_ID(ptr.type)) {
     base_path = "";
   }
   else {
@@ -161,7 +161,7 @@ static void store_property_snapshot(PointerRNA &ptr,
                                     Vector<PropertySnapshot> &snapshots)
 {
 
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, property_name.data());
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, property_name.data());
   if (!prop) {
     return;
   }
@@ -210,7 +210,7 @@ static void pchan_to_slide_subject(ListBaseT<SlideSubject> &slide_subjects,
                                    Object &ob,
                                    bPoseChannel &pchan)
 {
-  PointerRNA bone_ptr = RNA_pointer_create_discrete(&ob.id, RNA_PoseBone, &pchan);
+  PointerRNA bone_ptr = BLR_pointer_create_discrete(&ob.id, BLR_PoseBone, &pchan);
   Vector<FCurve *> curves;
   const eAction_TransformFlags transFlags = get_item_transform_flags_and_fcurves(
       ob.id, bone_ptr, curves);
@@ -331,7 +331,7 @@ static void get_pose_bones_for_slide(bContext *C, ListBaseT<SlideSubject> &slide
 static void get_objects_for_slide(bContext *C, ListBaseT<SlideSubject> &slider_data)
 {
   CTX_DATA_BEGIN (C, Object *, ob, selected_objects) {
-    PointerRNA object_ptr = RNA_pointer_create_discrete(&ob->id, RNA_Object, ob);
+    PointerRNA object_ptr = BLR_pointer_create_discrete(&ob->id, BLR_Object, ob);
 
     Vector<FCurve *> curves;
     const eAction_TransformFlags transFlags = get_item_transform_flags_and_fcurves(
@@ -492,16 +492,16 @@ void slide_subjects_autokey(bContext *C,
     /* No need to check the transform_flag here, because those vectors are only filled if the flag
      * was set in the first place.*/
     for (const PropertySnapshot &snapshot : slide_subject.additional_properties) {
-      paths.append({RNA_property_identifier(snapshot.property)});
+      paths.append({BLR_property_identifier(snapshot.property)});
     }
     for (const PropertySnapshot &snapshot : slide_subject.properties) {
       char name_escaped[MAX_IDPROP_NAME * 2];
       BLI_str_escape(
-          name_escaped, RNA_property_identifier(snapshot.property), sizeof(name_escaped));
+          name_escaped, BLR_property_identifier(snapshot.property), sizeof(name_escaped));
       paths.append({fmt::format("[\"{}\"]", name_escaped)});
     }
     for (const PropertySnapshot &snapshot : slide_subject.system_properties) {
-      paths.append({RNA_property_identifier(snapshot.property)});
+      paths.append({BLR_property_identifier(snapshot.property)});
     }
 
     switch (slide_subject.transformable->type()) {

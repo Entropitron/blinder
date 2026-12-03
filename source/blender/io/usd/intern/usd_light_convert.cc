@@ -36,10 +36,10 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_image_types.h"
-#include "DNA_node_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_world_types.h"
+#include "BLD_image_types.h"
+#include "BLD_node_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_world_types.h"
 
 #include <cmath>
 #include <string>

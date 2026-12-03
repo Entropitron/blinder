@@ -15,7 +15,7 @@
 #include "BLI_compute_context.hh"
 #include "BLI_map.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 namespace blinder::bke::bake {
 

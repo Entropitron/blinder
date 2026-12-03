@@ -18,7 +18,7 @@
 // #  define NDOF_FLY_DRAW_TOOMUCH
 #endif /* WITH_INPUT_NDOF */
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "MEM_guardedalloc.h"
 

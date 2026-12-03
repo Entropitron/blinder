@@ -16,9 +16,9 @@
 #include "BLK_modifier.hh"
 #include "BLK_screen.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_object_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_screen_types.h"
 
 #include "ED_object.hh"
 
@@ -28,8 +28,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -62,8 +62,8 @@ static void modifier_reorder(bContext *C, Panel *panel, int new_index)
 
   wmOperatorType *ot = WM_operatortype_find("OBJECT_OT_modifier_move_to_index", false);
   PointerRNA props_ptr = WM_operator_properties_create_ptr(ot);
-  RNA_string_set(&props_ptr, "modifier", md->name);
-  RNA_int_set(&props_ptr, "index", new_index);
+  BLR_string_set(&props_ptr, "modifier", md->name);
+  BLR_int_set(&props_ptr, "index", new_index);
   WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &props_ptr, nullptr);
   WM_operator_properties_free(&props_ptr);
 }
@@ -107,10 +107,10 @@ PointerRNA *modifier_panel_get_property_pointers(Panel *panel, PointerRNA *r_ob_
 {
   PointerRNA *ptr = ui::panel_custom_data_get(panel);
   BLI_assert(*ptr);
-  BLI_assert(RNA_struct_is_a(ptr->type, RNA_Modifier));
+  BLI_assert(BLR_struct_is_a(ptr->type, BLR_Modifier));
 
   if (r_ob_ptr != nullptr) {
-    *r_ob_ptr = RNA_pointer_create_discrete(ptr->owner_id, RNA_Object, ptr->owner_id);
+    *r_ob_ptr = BLR_pointer_create_discrete(ptr->owner_id, BLR_Object, ptr->owner_id);
   }
 
   ui::Block *block = panel->layout->block();
@@ -128,7 +128,7 @@ void modifier_vgroup_ui(ui::Layout &layout,
                         const std::optional<StringRefNull> invert_vgroup_prop,
                         const std::optional<StringRefNull> text)
 {
-  bool has_vertex_group = RNA_string_length(ptr, vgroup_prop.c_str()) != 0;
+  bool has_vertex_group = BLR_string_length(ptr, vgroup_prop.c_str()) != 0;
 
   ui::Layout &row = layout.row(true);
   row.prop_search(ptr, vgroup_prop, ob_ptr, "vertex_groups", text, ICON_GROUP_VERTEX);
@@ -213,7 +213,7 @@ static void modifier_ops_extra_draw(bContext *C, ui::Layout *layout, void *md_v)
   ModifierData *md = static_cast<ModifierData *>(md_v);
 
   Object *ob = ed::object::context_active_object(C);
-  PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_Modifier, md);
+  PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_Modifier, md);
   layout->context_ptr_set("modifier", &ptr);
   layout->operator_context_set(wm::OpCallContext::InvokeDefault);
 
@@ -230,7 +230,7 @@ static void modifier_ops_extra_draw(bContext *C, ui::Layout *layout, void *md_v)
                         ICON_KEYFRAME,
                         wm::OpCallContext::InvokeDefault,
                         UI_ITEM_NONE);
-    RNA_boolean_set(&op_ptr, "all_keyframes", true);
+    BLR_boolean_set(&op_ptr, "all_keyframes", true);
   }
   else {
     layout->op("OBJECT_OT_modifier_apply",
@@ -244,12 +244,12 @@ static void modifier_ops_extra_draw(bContext *C, ui::Layout *layout, void *md_v)
         "OBJECT_OT_modifier_apply_as_shapekey",
         CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Apply as Shape Key"),
         ICON_SHAPEKEY_DATA);
-    RNA_boolean_set(&op_ptr, "keep_modifier", false);
+    BLR_boolean_set(&op_ptr, "keep_modifier", false);
 
     op_ptr = layout->op("OBJECT_OT_modifier_apply_as_shapekey",
                         CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Save as Shape Key"),
                         ICON_NONE);
-    RNA_boolean_set(&op_ptr, "keep_modifier", true);
+    BLR_boolean_set(&op_ptr, "keep_modifier", true);
     layout->separator();
   }
 
@@ -280,7 +280,7 @@ static void modifier_ops_extra_draw(bContext *C, ui::Layout *layout, void *md_v)
                     ICON_TRIA_UP,
                     wm::OpCallContext::InvokeDefault,
                     UI_ITEM_NONE);
-    RNA_int_set(&op_ptr, "index", 0);
+    BLR_int_set(&op_ptr, "index", 0);
     row.enabled_set(md->prev != nullptr);
   }
 
@@ -292,7 +292,7 @@ static void modifier_ops_extra_draw(bContext *C, ui::Layout *layout, void *md_v)
                     ICON_TRIA_DOWN,
                     wm::OpCallContext::InvokeDefault,
                     UI_ITEM_NONE);
-    RNA_int_set(&op_ptr, "index", ob->modifiers.count() - 1);
+    BLR_int_set(&op_ptr, "index", ob->modifiers.count() - 1);
     row.enabled_set(md->next != nullptr);
   }
 
@@ -334,8 +334,8 @@ static void modifier_panel_header(const bContext *C, Panel *panel)
   if (mti->is_disabled && mti->is_disabled(scene, md, false)) {
     sub->red_alert_set(true);
   }
-  PointerRNA op_ptr = sub->op("OBJECT_OT_modifier_set_active", "", RNA_struct_ui_icon(ptr->type));
-  RNA_string_set(&op_ptr, "modifier", md->name);
+  PointerRNA op_ptr = sub->op("OBJECT_OT_modifier_set_active", "", BLR_struct_ui_icon(ptr->type));
+  BLR_string_set(&op_ptr, "modifier", md->name);
 
   ui::Layout &row = layout.row(true);
 
@@ -437,14 +437,14 @@ static void modifier_panel_header(const bContext *C, Panel *panel)
   if (modifier_is_simulation(md) == 1) {
     PointerRNA op_ptr = row.op("WM_OT_properties_context_change", "", ICON_PROPERTIES);
     if (op_ptr) {
-      RNA_string_set(&op_ptr, "context", "PHYSICS");
+      BLR_string_set(&op_ptr, "context", "PHYSICS");
     }
     buttons_number++;
   }
   else if (modifier_is_simulation(md) == 2) {
     PointerRNA op_ptr = row.op("WM_OT_properties_context_change", "", ICON_PROPERTIES);
     if (op_ptr) {
-      RNA_string_set(&op_ptr, "context", "PARTICLES");
+      BLR_string_set(&op_ptr, "context", "PARTICLES");
     }
     buttons_number++;
   }

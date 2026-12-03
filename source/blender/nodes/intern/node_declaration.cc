@@ -22,7 +22,7 @@
 #include "BLK_node_socket_value.hh"
 #include "BLK_node_tree_reference_lifetimes.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 namespace blinder::nodes {
 
@@ -1007,7 +1007,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::socket_name_ptr(
 {
   /* Doing const-casts here because this data is generally only available as const when creating
    * the declaration, but it's still valid to modify later. */
-  return this->socket_name_ptr(RNA_pointer_create_discrete(const_cast<ID *>(id),
+  return this->socket_name_ptr(BLR_pointer_create_discrete(const_cast<ID *>(id),
                                                            const_cast<StructRNA *>(srna),
                                                            const_cast<void *>(data)),
                                property_name);

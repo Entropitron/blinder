@@ -12,8 +12,8 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_screen.hh"
@@ -21,8 +21,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
@@ -74,8 +74,8 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  int solidify_mode = RNA_enum_get(ptr, "solidify_mode");
-  bool has_vertex_group = RNA_string_length(ptr, "vertex_group") != 0;
+  int solidify_mode = BLR_enum_get(ptr, "solidify_mode");
+  bool has_vertex_group = BLR_string_length(ptr, "vertex_group") != 0;
 
   layout.use_property_split_set(true);
 
@@ -100,7 +100,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   ui::Layout &col = layout.column(false, CTX_IFACE_(BLT_I18NCONTEXT_ID_MESH, "Rim"));
   col.prop(ptr, "use_rim", UI_ITEM_NONE, CTX_IFACE_(BLT_I18NCONTEXT_ID_MESH, "Fill"), ICON_NONE);
   ui::Layout &sub = col.column(false);
-  sub.active_set(RNA_boolean_get(ptr, "use_rim"));
+  sub.active_set(BLR_boolean_get(ptr, "use_rim"));
   sub.prop(ptr, "use_rim_only", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   layout.separator();
@@ -126,7 +126,7 @@ static void normals_panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  int solidify_mode = RNA_enum_get(ptr, "solidify_mode");
+  int solidify_mode = BLR_enum_get(ptr, "solidify_mode");
 
   layout.use_property_split_set(true);
 
@@ -148,7 +148,7 @@ static void materials_panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.prop(ptr, "material_offset", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   ui::Layout &col = layout.column(true);
-  col.active_set(RNA_boolean_get(ptr, "use_rim"));
+  col.active_set(BLR_boolean_get(ptr, "use_rim"));
   col.prop(ptr,
            "material_offset_rim",
            UI_ITEM_NONE,
@@ -163,7 +163,7 @@ static void edge_data_panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  int solidify_mode = RNA_enum_get(ptr, "solidify_mode");
+  int solidify_mode = BLR_enum_get(ptr, "solidify_mode");
 
   layout.use_property_split_set(true);
 
@@ -192,7 +192,7 @@ static void clamp_panel_draw(const bContext * /*C*/, Panel *panel)
   ui::Layout &col = layout.column(false);
   col.prop(ptr, "thickness_clamp", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   ui::Layout &row = col.row(false);
-  row.active_set(RNA_float_get(ptr, "thickness_clamp") > 0.0f);
+  row.active_set(BLR_float_get(ptr, "thickness_clamp") > 0.0f);
   row.prop(ptr, "use_thickness_angle_clamp", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
 
@@ -239,7 +239,7 @@ ModifierTypeInfo modifierType_Solidify = {
     /*name*/ N_("Solidify"),
     /*struct_name*/ "SolidifyModifierData",
     /*struct_size*/ sizeof(SolidifyModifierData),
-    /*srna*/ &RNA_SolidifyModifier,
+    /*srna*/ &BLR_SolidifyModifier,
     /*type*/ ModifierTypeType::Constructive,
 
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs |

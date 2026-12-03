@@ -12,7 +12,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
 
-#include "DNA_space_types.h"
+#include "BLD_space_types.h"
 
 #include "BLK_asset.hh"
 #include "BLK_context.hh"
@@ -37,9 +37,9 @@
 #include "ED_node.hh"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "node_intern.hh"
 
@@ -406,7 +406,7 @@ static bool link_drag_operation_test_poll(bContext *C)
   if (!ED_operator_node_editable(C)) {
     return false;
   }
-  PointerRNA socket_ptr = CTX_data_pointer_get_type(C, "socket", RNA_NodeSocket);
+  PointerRNA socket_ptr = CTX_data_pointer_get_type(C, "socket", BLR_NodeSocket);
   if (!socket_ptr) {
     return false;
   }
@@ -420,7 +420,7 @@ static wmOperatorStatus link_drag_operation_test_exec(bContext *C, wmOperator *o
     return OPERATOR_CANCELLED;
   }
   bNodeTree &ntree = *snode.edittree;
-  PointerRNA socket_ptr = CTX_data_pointer_get_type(C, "socket", RNA_NodeSocket);
+  PointerRNA socket_ptr = CTX_data_pointer_get_type(C, "socket", BLR_NodeSocket);
   if (!socket_ptr) {
     return OPERATOR_CANCELLED;
   }
@@ -429,7 +429,7 @@ static wmOperatorStatus link_drag_operation_test_exec(bContext *C, wmOperator *o
   Vector<SocketLinkOperation> search_link_ops;
   gather_socket_link_operations(*C, ntree, socket, search_link_ops);
 
-  if (RNA_boolean_get(op->ptr, "find_link_operations")) {
+  if (BLR_boolean_get(op->ptr, "find_link_operations")) {
     IDProperty *idprops = IDP_EnsureProperties(&ntree.id);
     IDProperty *idp_link_ops_array = IDP_NewIDPArray("link_operation_names");
     IDP_ResizeIDPArray(idp_link_ops_array, search_link_ops.size());
@@ -444,7 +444,7 @@ static wmOperatorStatus link_drag_operation_test_exec(bContext *C, wmOperator *o
     return OPERATOR_FINISHED;
   }
 
-  const int link_op_index = RNA_int_get(op->ptr, "link_operation_index");
+  const int link_op_index = BLR_int_get(op->ptr, "link_operation_index");
   if (!search_link_ops.index_range().contains(link_op_index)) {
     BLK_report(op->reports, RPT_ERROR_INVALID_INPUT, "Link operation index out of range");
     return OPERATOR_CANCELLED;
@@ -480,13 +480,13 @@ void NODE_OT_link_drag_operation_test(wmOperatorType *ot)
 
   ot->flag = OPTYPE_INTERNAL;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "find_link_operations",
                   false,
                   "Find Link Operations",
                   "Write link operation names for the context socket the \"link_operation_names\" "
                   "property of the node tree");
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "link_operation_index",
               -1,
               -1,

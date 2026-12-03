@@ -12,9 +12,9 @@
 
 #include "BLI_utildefines.hh"
 
-#include "DNA_curve_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_meshdata_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_meshdata_types.h"
 
 #include "BLK_deform.hh"
 #include "BLK_lattice.hh"

@@ -11,8 +11,8 @@
 #include "BLI_string_utf8.hh"
 
 #include "NOD_rna_define.hh"
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
@@ -111,7 +111,7 @@ static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "warning_type",
                     "Warning Type",
                     "",
@@ -125,7 +125,7 @@ static void node_label(const bNodeTree * /*ntree*/,
                        int label_maxncpy)
 {
   const char *name;
-  bool enum_label = RNA_enum_name(rna_enum_node_warning_type_items, node->custom1, &name);
+  bool enum_label = BLR_enum_name(rna_enum_node_warning_type_items, node->custom1, &name);
   if (!enum_label) {
     name = N_("Unknown");
   }

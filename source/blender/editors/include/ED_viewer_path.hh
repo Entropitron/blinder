@@ -16,7 +16,7 @@
 
 #include "BLK_compute_context_cache_fwd.hh"
 
-#include "DNA_viewer_path_types.h"
+#include "BLD_viewer_path_types.h"
 
 namespace blinder {
 

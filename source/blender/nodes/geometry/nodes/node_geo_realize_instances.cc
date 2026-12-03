@@ -112,7 +112,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_boolean(srna,
+  BLR_def_node_boolean(srna,
                        "realize_to_point_domain",
                        "Realize to Point Domain",
                        "Propagate instance attributes to the point domain rather than the curve "

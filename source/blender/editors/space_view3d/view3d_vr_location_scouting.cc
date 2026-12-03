@@ -16,12 +16,12 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_camera_types.h"
+#include "BLD_camera_types.h"
 
 #include "ED_screen.hh"
 #include "ED_view3d.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface.hh"
 
@@ -140,20 +140,20 @@ static bool vr_location_scouting_capture_review_poll(bContext *C)
 /* The capture review running property is stored on the WM, registered by the Python VR add-on. */
 static bool vr_location_scouting_capture_review_get_running_state(bContext *C)
 {
-  PointerRNA wm_ptr = RNA_id_pointer_create(&CTX_wm_manager(C)->id);
-  PropertyRNA *state_prop = RNA_struct_find_property(&wm_ptr, "vr_capture_review_running");
+  PointerRNA wm_ptr = BLR_id_pointer_create(&CTX_wm_manager(C)->id);
+  PropertyRNA *state_prop = BLR_struct_find_property(&wm_ptr, "vr_capture_review_running");
   BLI_assert(state_prop != nullptr);
 
-  return RNA_property_boolean_get(&wm_ptr, state_prop);
+  return BLR_property_boolean_get(&wm_ptr, state_prop);
 }
 
 static void vr_location_scouting_capture_review_set_running_state(bContext *C, const bool state)
 {
-  PointerRNA wm_ptr = RNA_id_pointer_create(&CTX_wm_manager(C)->id);
-  PropertyRNA *state_prop = RNA_struct_find_property(&wm_ptr, "vr_capture_review_running");
+  PointerRNA wm_ptr = BLR_id_pointer_create(&CTX_wm_manager(C)->id);
+  PropertyRNA *state_prop = BLR_struct_find_property(&wm_ptr, "vr_capture_review_running");
   BLI_assert(state_prop != nullptr);
 
-  RNA_property_boolean_set(&wm_ptr, state_prop, state);
+  BLR_property_boolean_set(&wm_ptr, state_prop, state);
 }
 
 static wmOperatorStatus vr_location_scouting_capture_review_invoke(bContext *C,
@@ -260,7 +260,7 @@ static bool vr_location_scouting_capture_review_event(bContext *C, const wmEvent
                                                 false);
 
       PointerRNA props_ptr = WM_operator_properties_create_ptr(ot);
-      RNA_boolean_set(&props_ptr, "backward", event->val == CAPTURE_REVIEW_MODAL_PREV);
+      BLR_boolean_set(&props_ptr, "backward", event->val == CAPTURE_REVIEW_MODAL_PREV);
 
       WM_operator_name_call_ptr(C, ot, wm::OpCallContext::ExecDefault, &props_ptr, nullptr);
       WM_operator_properties_free(&props_ptr);

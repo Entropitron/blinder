@@ -11,11 +11,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_layer_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
-#include "DNA_text_types.h"
-#include "DNA_world_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
+#include "BLD_text_types.h"
+#include "BLD_world_types.h"
 
 #include "BLK_callbacks.hh"
 #include "BLK_context.hh"
@@ -59,9 +59,9 @@
 #include "ED_screen.hh"
 #include "ED_viewer_path.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -954,8 +954,8 @@ static wmOperatorStatus node_duplicate_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   SpaceNode *snode = CTX_wm_space_node(C);
   bNodeTree *ntree = snode->edittree;
-  const bool keep_inputs = RNA_boolean_get(op->ptr, "keep_inputs");
-  bool linked = RNA_boolean_get(op->ptr, "linked") || ((U.dupflag & USER_DUP_NTREE) == 0);
+  const bool keep_inputs = BLR_boolean_get(op->ptr, "keep_inputs");
+  bool linked = BLR_boolean_get(op->ptr, "linked") || ((U.dupflag & USER_DUP_NTREE) == 0);
   const bool dupli_node_tree = !linked;
 
   ED_preview_kill_jobs(CTX_wm_manager(C), bmain);
@@ -1084,15 +1084,15 @@ void NODE_OT_duplicate(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "keep_inputs", false, "Keep Inputs", "Keep the input links to duplicated nodes");
 
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "linked",
                          true,
                          "Linked",
                          "Duplicate node but not node trees, linking to the original data");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /* Goes over all scenes, reads render layers. */
@@ -1172,8 +1172,8 @@ wmOperatorStatus node_render_changed_exec(bContext *C, wmOperator * /*op*/)
 
     if (view_layer) {
       PointerRNA op_ptr = WM_operator_properties_create("RENDER_OT_render");
-      RNA_string_set(&op_ptr, "layer", view_layer->name);
-      RNA_string_set(&op_ptr, "scene", sce->id.name + 2);
+      BLR_string_set(&op_ptr, "layer", view_layer->name);
+      BLR_string_set(&op_ptr, "scene", sce->id.name + 2);
 
       /* To keep keyframe positions. */
       sce->r.scemode |= R_NO_FRAME_UPDATE;
@@ -1654,7 +1654,7 @@ static wmOperatorStatus node_comment_edit_invoke(bContext *C, wmOperator *op, co
 {
   SpaceNode &snode = *CTX_wm_space_node(C);
   ARegion &region = *CTX_wm_region(C);
-  const bool use_active = RNA_boolean_get(op->ptr, "use_active");
+  const bool use_active = BLR_boolean_get(op->ptr, "use_active");
 
   bNode *node;
   if (use_active) {
@@ -1697,13 +1697,13 @@ void NODE_OT_comment_edit(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER;
 
-  PropertyRNA *prop = RNA_def_boolean(ot->srna,
+  PropertyRNA *prop = BLR_def_boolean(ot->srna,
                                       "use_active",
                                       false,
                                       "Use Active",
                                       "Edit the active comment node, rather than the one under "
                                       "the cursor");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 }
 
 /** \} */
@@ -1883,7 +1883,7 @@ static bool node_shader_script_update_poll(bContext *C)
 
   /* See if we have a shader script node in context. */
   bNode *node = static_cast<bNode *>(
-      CTX_data_pointer_get_type(C, "node", RNA_ShaderNodeScript).data);
+      CTX_data_pointer_get_type(C, "node", BLR_ShaderNodeScript).data);
 
   if (!node && snode && snode->edittree) {
     node = bke::node_get_active(*snode->edittree);
@@ -1904,7 +1904,7 @@ static wmOperatorStatus node_shader_script_update_exec(bContext *C, wmOperator *
 {
   RenderEngineType *type = CTX_data_engine_type(C);
   SpaceNode *snode = CTX_wm_space_node(C);
-  PointerRNA nodeptr = CTX_data_pointer_get_type(C, "node", RNA_ShaderNodeScript);
+  PointerRNA nodeptr = CTX_data_pointer_get_type(C, "node", BLR_ShaderNodeScript);
 
   /* setup render engine */
   RenderEngine *engine = RE_engine_create(type);

@@ -9,7 +9,7 @@
 #pragma once
 
 #include "BLI_sys_types.hh"
-#include "DNA_layer_types.h"
+#include "BLD_layer_types.h"
 
 namespace blinder {
 

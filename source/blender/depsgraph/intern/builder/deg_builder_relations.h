@@ -12,8 +12,8 @@
 
 #include "intern/depsgraph_type.hh"
 
-#include "DNA_ID.h"
-#include "DNA_listBase.h"
+#include "BLD_ID.h"
+#include "BLD_listBase.h"
 
 #include "BLI_span.hh"
 

@@ -11,16 +11,16 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_ID.h"
-#include "DNA_node_types.h"
-#include "DNA_windowmanager_enums.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_ID.h"
+#include "BLD_node_types.h"
+#include "BLD_windowmanager_enums.h"
+#include "BLD_windowmanager_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -66,16 +66,16 @@ static wmOperatorStatus compositor_effect_invoke_properties_with_hover(bContext 
                                                                        wmOperator *op,
                                                                        const wmEvent *event)
 {
-  if (RNA_struct_property_is_set(op->ptr, "name")) {
+  if (BLR_struct_property_is_set(op->ptr, "name")) {
     return OPERATOR_FINISHED;
   }
 
   /* Note that the context pointer is *not* the active effect, it is set in UI layouts, see the
    * panel_context_pointer_set calls in effect panel draw functions. */
-  PointerRNA ctx_ptr = CTX_data_pointer_get_type(C, "effect", RNA_SceneCompositorEffect);
+  PointerRNA ctx_ptr = CTX_data_pointer_get_type(C, "effect", BLR_SceneCompositorEffect);
   if (ctx_ptr) {
     SceneCompositorEffect *effect = static_cast<SceneCompositorEffect *>(ctx_ptr.data);
-    RNA_string_set(op->ptr, "name", effect->name);
+    BLR_string_set(op->ptr, "name", effect->name);
     return OPERATOR_FINISHED;
   }
 
@@ -87,7 +87,7 @@ static wmOperatorStatus compositor_effect_invoke_properties_with_hover(bContext 
     return OPERATOR_PASS_THROUGH | OPERATOR_CANCELLED;
   }
 
-  if (!RNA_struct_is_a(panel_ptr->type, RNA_SceneCompositorEffect)) {
+  if (!BLR_struct_is_a(panel_ptr->type, BLR_SceneCompositorEffect)) {
     /* Work around multiple operators using the same shortcut. The operators for the other
      * stacks in the property editor use the same key, and will not run after these return
      * OPERATOR_CANCELLED. */
@@ -96,7 +96,7 @@ static wmOperatorStatus compositor_effect_invoke_properties_with_hover(bContext 
 
   const SceneCompositorEffect *effect = static_cast<const SceneCompositorEffect *>(
       panel_ptr->data);
-  RNA_string_set(op->ptr, "name", effect->name);
+  BLR_string_set(op->ptr, "name", effect->name);
   return OPERATOR_FINISHED;
 }
 
@@ -137,7 +137,7 @@ static wmOperatorStatus remove_compositor_effect_exec(bContext *C, wmOperator *o
 {
   Scene *scene = CTX_data_scene(C);
 
-  const std::string name = RNA_string_get(op->ptr, "name");
+  const std::string name = BLR_string_get(op->ptr, "name");
   SceneCompositorEffect *effect = bke::compositor::get_effect(*scene, name);
   if (!effect) {
     BLK_reportf(op->reports, RPT_ERROR, "No effect '%s' in scene", name.c_str());
@@ -178,9 +178,9 @@ static void SCENE_OT_remove_compositor_effect(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_string(
+  prop = BLR_def_string(
       ot->srna, "name", "Name", MAX_NAME, "Name", "Name of the effect to remove");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 /** \} */
@@ -197,7 +197,7 @@ static wmOperatorStatus duplicate_compositor_effect_exec(bContext *C, wmOperator
     return OPERATOR_CANCELLED;
   }
 
-  std::string name = RNA_string_get(op->ptr, "name");
+  std::string name = BLR_string_get(op->ptr, "name");
   SceneCompositorEffect *effect = name.empty() ? bke::compositor::get_active_effect(*scene) :
                                                  bke::compositor::get_effect(*scene, name);
   if (!effect) {
@@ -242,14 +242,14 @@ static void SCENE_OT_duplicate_compositor_effect(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_string(
+  ot->prop = BLR_def_string(
       ot->srna,
       "name",
       nullptr,
       MAX_NAME,
       "Name",
       "Name of the effect to duplicate. If empty duplicate the active effect");
-  RNA_def_property_flag(ot->prop, PROP_HIDDEN);
+  BLR_def_property_flag(ot->prop, PROP_HIDDEN);
 }
 
 /** \} */
@@ -261,7 +261,7 @@ static void SCENE_OT_duplicate_compositor_effect(wmOperatorType *ot)
 static wmOperatorStatus move_compositor_effect_to_index_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_data_scene(C);
-  const std::string name = RNA_string_get(op->ptr, "name");
+  const std::string name = BLR_string_get(op->ptr, "name");
   SceneCompositorEffect *effect = bke::compositor::get_effect(*scene, name);
   if (!effect) {
     BLK_reportf(op->reports, RPT_ERROR, "No effect '%s' in scene", name.c_str());
@@ -269,7 +269,7 @@ static wmOperatorStatus move_compositor_effect_to_index_exec(bContext *C, wmOper
   }
 
   const int current_index = BLI_findindex(&scene->compositor_effects, effect);
-  const int new_index = RNA_int_get(op->ptr, "index");
+  const int new_index = BLR_int_get(op->ptr, "index");
   const bool successful = BLI_listbase_move_index(
       &scene->compositor_effects, current_index, new_index);
   if (!successful) {
@@ -304,9 +304,9 @@ static void SCENE_OT_move_compositor_effect_to_index(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
   PropertyRNA *prop;
-  prop = RNA_def_string(ot->srna, "name", nullptr, MAX_NAME, "Name", "Name of the effect to edit");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  RNA_def_int(
+  prop = BLR_def_string(ot->srna, "name", nullptr, MAX_NAME, "Name", "Name of the effect to edit");
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_int(
       ot->srna, "index", 0, 0, INT_MAX, "Index", "The index to move the effect to", 0, INT_MAX);
 }
 
@@ -319,7 +319,7 @@ static void SCENE_OT_move_compositor_effect_to_index(wmOperatorType *ot)
 static wmOperatorStatus set_active_compositor_effect_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_data_scene(C);
-  const std::string name = RNA_string_get(op->ptr, "name");
+  const std::string name = BLR_string_get(op->ptr, "name");
   SceneCompositorEffect *effect = bke::compositor::get_effect(*scene, name);
   if (!effect) {
     BLK_reportf(op->reports, RPT_ERROR, "No effect '%s' in scene", name.c_str());
@@ -355,9 +355,9 @@ static void SCENE_OT_set_active_compositor_effect(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  ot->prop = RNA_def_string(
+  ot->prop = BLR_def_string(
       ot->srna, "name", nullptr, MAX_NAME, "Name", "Name of the strip effect to edit");
-  RNA_def_property_flag(ot->prop, PROP_HIDDEN);
+  BLR_def_property_flag(ot->prop, PROP_HIDDEN);
 }
 
 /** \} */
@@ -381,7 +381,7 @@ static wmOperatorStatus new_compositor_effect_node_group_exec(bContext *C, wmOpe
   Scene *scene = CTX_data_scene(C);
 
   SceneCompositorEffect *effect = nullptr;
-  if (PointerRNA ctx_ptr = CTX_data_pointer_get_type(C, "effect", RNA_SceneCompositorEffect)) {
+  if (PointerRNA ctx_ptr = CTX_data_pointer_get_type(C, "effect", BLR_SceneCompositorEffect)) {
     effect = static_cast<SceneCompositorEffect *>(ctx_ptr.data);
   }
   else {
@@ -424,7 +424,7 @@ static wmOperatorStatus duplicate_compositor_effect_node_group_exec(bContext *C,
 {
   Scene *scene = CTX_data_scene(C);
   SceneCompositorEffect *effect = nullptr;
-  if (PointerRNA ctx_ptr = CTX_data_pointer_get_type(C, "effect", RNA_SceneCompositorEffect)) {
+  if (PointerRNA ctx_ptr = CTX_data_pointer_get_type(C, "effect", BLR_SceneCompositorEffect)) {
     effect = static_cast<SceneCompositorEffect *>(ctx_ptr.data);
   }
   else {

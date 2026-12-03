@@ -33,8 +33,8 @@
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_appdir.hh"
 #include "BLK_blender_version.h"

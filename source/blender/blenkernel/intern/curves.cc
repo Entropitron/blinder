@@ -11,9 +11,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_curves_types.h"
-#include "DNA_material_types.h"
-#include "DNA_object_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_material_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_index_range.hh"
 #include "BLI_math_matrix.hh"

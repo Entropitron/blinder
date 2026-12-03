@@ -528,7 +528,7 @@ template<typename T> struct MEM_smart_ptr_deleter {
  *
  * These functions only allocate or free memory, without any calls to constructors or destructors.
  *
- * \note MSVC considers C-style types using the #DNA_DEFINE_CXX_METHODS as non-trivial (more
+ * \note MSVC considers C-style types using the #BLD_DEFINE_CXX_METHODS as non-trivial (more
  * specifically, non-trivially copyable, likely because the default copy constructors are
  * deleted by this macro). GCC and clang (both on linux, OSX, and clang-cl on Windows on Arm) do
  * not. So for now, `MEM_[cm]allocN<T>` and related templates use slightly more relaxed checks on

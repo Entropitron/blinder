@@ -10,9 +10,9 @@
 
 #include <climits>
 
-#include "DNA_movieclip_types.h"
-#include "DNA_scene_types.h"
-#include "RNA_prototypes.hh"
+#include "BLD_movieclip_types.h"
+#include "BLD_scene_types.h"
+#include "BLR_prototypes.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_map.hh"
@@ -127,7 +127,7 @@ static FCurve *retrieve_stab_animation(MovieClip *clip, const char *data_path, i
 {
   return id_data_find_fcurve(&clip->id,
                              &clip->tracking.stabilization,
-                             RNA_MovieTrackingStabilization,
+                             BLR_MovieTrackingStabilization,
                              data_path,
                              idx,
                              nullptr);
@@ -135,7 +135,7 @@ static FCurve *retrieve_stab_animation(MovieClip *clip, const char *data_path, i
 
 static FCurve *retrieve_track_weight_animation(MovieClip *clip, MovieTrackingTrack *track)
 {
-  return id_data_find_fcurve(&clip->id, track, RNA_MovieTrackingTrack, "weight_stab", 0, nullptr);
+  return id_data_find_fcurve(&clip->id, track, BLR_MovieTrackingTrack, "weight_stab", 0, nullptr);
 }
 
 static float fetch_from_fcurve(const FCurve *animationCurve,

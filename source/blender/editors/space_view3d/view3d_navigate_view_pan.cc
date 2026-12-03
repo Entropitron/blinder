@@ -8,8 +8,8 @@
 
 #include "WM_api.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "view3d_intern.hh"
 
@@ -44,7 +44,7 @@ static wmOperatorStatus viewpan_invoke_impl(bContext * /*C*/,
                                             PointerRNA *ptr)
 {
   int x = 0, y = 0;
-  int pandir = RNA_enum_get(ptr, "type");
+  int pandir = BLR_enum_get(ptr, "type");
 
   if (pandir == V3D_VIEW_PANRIGHT) {
     x = -32;
@@ -84,7 +84,7 @@ void VIEW3D_OT_view_pan(wmOperatorType *ot)
   ot->flag = 0;
 
   /* Properties */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "type", prop_view_pan_items, 0, "Pan", "Direction of View Pan");
 }
 

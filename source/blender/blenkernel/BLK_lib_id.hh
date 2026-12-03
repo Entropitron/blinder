@@ -38,9 +38,9 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_ID.h"
-#include "DNA_listBase.h"
-#include "DNA_userdef_enums.h"
+#include "BLD_ID.h"
+#include "BLD_listBase.h"
+#include "BLD_userdef_enums.h"
 
 namespace blinder {
 
@@ -793,7 +793,7 @@ bool BLK_id_copy_is_allowed(const ID *id);
  * \param id: Source data-block.
  * \param new_id_p: Pointer to new (copied) ID pointer, may be NULL.
  * Used to allow copying into already allocated memory.
- * \param flag: Set of copy options, see `DNA_ID.h` enum for details
+ * \param flag: Set of copy options, see `BLD_ID.h` enum for details
  * (leave to zero for default, full copy).
  * \return NULL when copying that ID type is not supported, the new copy otherwise.
  */

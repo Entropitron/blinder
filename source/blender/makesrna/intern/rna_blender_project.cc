@@ -6,13 +6,13 @@
  * \ingroup RNA
  */
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "ED_userpref.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "rna_internal.hh"
 
@@ -85,7 +85,7 @@ static const EnumPropertyItem rna_enum_project_ocio_config_items[] = {
 
 }  // namespace blinder
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 namespace blinder {
 
@@ -141,13 +141,13 @@ static StructRNA *rna_ProjectVariable_refine(PointerRNA *ptr)
 
   switch (var->type_get()) {
     case ProjectVariableType::STRING:
-      return RNA_ProjectVariableString;
+      return BLR_ProjectVariableString;
     case ProjectVariableType::INT:
-      return RNA_ProjectVariableInteger;
+      return BLR_ProjectVariableInteger;
     case ProjectVariableType::FLOAT:
-      return RNA_ProjectVariableFloat;
+      return BLR_ProjectVariableFloat;
     default:
-      return RNA_UnknownType;
+      return BLR_UnknownType;
   }
 }
 
@@ -420,7 +420,7 @@ static PointerRNA rna_iterator_BlenderProject_variables_get(CollectionPropertyIt
 
     IDProperty *var_ptr = var_ptr_ptr->get();
 
-    variable = RNA_pointer_create_with_parent(iter->parent, RNA_ProjectVariable, var_ptr);
+    variable = BLR_pointer_create_with_parent(iter->parent, BLR_ProjectVariable, var_ptr);
   });
   return variable;
 }
@@ -445,9 +445,9 @@ static PointerRNA rna_ProjectVariables_new(BlenderProject *project,
 
     project->active_variable_index = project->variables.size() - 1;
 
-    variable = RNA_pointer_create_with_parent(
-        RNA_pointer_create_discrete(nullptr, RNA_BlenderProject, project),
-        RNA_ProjectVariable,
+    variable = BLR_pointer_create_with_parent(
+        BLR_pointer_create_discrete(nullptr, BLR_BlenderProject, project),
+        BLR_ProjectVariable,
         new_var);
   });
   project_mark_dirty(project);
@@ -460,9 +460,9 @@ void rna_ProjectVariables_remove(BlenderProject *project,
                                  PointerRNA *variable_ptr)
 {
   BLI_assert(ELEM(variable_ptr->type,
-                  RNA_ProjectVariableString,
-                  RNA_ProjectVariableInteger,
-                  RNA_ProjectVariableFloat));
+                  BLR_ProjectVariableString,
+                  BLR_ProjectVariableInteger,
+                  BLR_ProjectVariableFloat));
 
   bke::with_blender_project_write_lock([&] {
     ProjectVariable *var = variable_ptr->data_as<ProjectVariable>();
@@ -777,25 +777,25 @@ static void rna_def_project_variable_string(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ProjectVariableString", "ProjectVariable");
-  RNA_def_struct_ui_text(srna, "String Project Variable", "A project variable of type string");
+  srna = BLR_def_struct(brna, "ProjectVariableString", "ProjectVariable");
+  BLR_def_struct_ui_text(srna, "String Project Variable", "A project variable of type string");
 
-  prop = RNA_def_property(srna, "value", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Value", "The variable's string/path value");
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "value", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Value", "The variable's string/path value");
+  BLR_def_property_string_funcs(prop,
                                 "rna_ProjectVariableString_value_get",
                                 "rna_ProjectVariableString_value_length",
                                 "rna_ProjectVariableString_value_set");
-  RNA_def_property_update(prop, 0, "rna_ProjectVariable_update");
+  BLR_def_property_update(prop, 0, "rna_ProjectVariable_update");
 
-  prop = RNA_def_property(srna, "subtype", PROP_ENUM, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Subtype", "The string variable's subtype");
-  RNA_def_property_enum_items(prop, rna_enum_project_variable_string_subtype_items);
-  RNA_def_property_enum_funcs(prop,
+  prop = BLR_def_property(srna, "subtype", PROP_ENUM, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Subtype", "The string variable's subtype");
+  BLR_def_property_enum_items(prop, rna_enum_project_variable_string_subtype_items);
+  BLR_def_property_enum_funcs(prop,
                               "rna_ProjectVariableString_subtype_get",
                               "rna_ProjectVariableString_subtype_set",
                               nullptr);
-  RNA_def_property_update(prop, 0, "rna_ProjectVariable_update");
+  BLR_def_property_update(prop, 0, "rna_ProjectVariable_update");
 }
 
 static void rna_def_project_variable_integer(BlenderRNA *brna)
@@ -803,16 +803,16 @@ static void rna_def_project_variable_integer(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ProjectVariableInteger", "ProjectVariable");
-  RNA_def_struct_ui_text(srna, "Integer Project Variable", "A project variable of type integer");
+  srna = BLR_def_struct(brna, "ProjectVariableInteger", "ProjectVariable");
+  BLR_def_struct_ui_text(srna, "Integer Project Variable", "A project variable of type integer");
 
-  prop = RNA_def_property(srna, "value", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Value", "The variable's integer value");
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "value", PROP_INT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Value", "The variable's integer value");
+  BLR_def_property_int_funcs(prop,
                              "rna_ProjectVariableInteger_value_get",
                              "rna_ProjectVariableInteger_value_set",
                              nullptr);
-  RNA_def_property_update(prop, 0, "rna_ProjectVariable_update");
+  BLR_def_property_update(prop, 0, "rna_ProjectVariable_update");
 }
 
 static void rna_def_project_variable_float(BlenderRNA *brna)
@@ -820,14 +820,14 @@ static void rna_def_project_variable_float(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ProjectVariableFloat", "ProjectVariable");
-  RNA_def_struct_ui_text(srna, "Float Project Variable", "A project variable of type float");
+  srna = BLR_def_struct(brna, "ProjectVariableFloat", "ProjectVariable");
+  BLR_def_struct_ui_text(srna, "Float Project Variable", "A project variable of type float");
 
-  prop = RNA_def_property(srna, "value", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Value", "The variable's float value");
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "value", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Value", "The variable's float value");
+  BLR_def_property_float_funcs(
       prop, "rna_ProjectVariableFloat_value_get", "rna_ProjectVariableFloat_value_set", nullptr);
-  RNA_def_property_update(prop, 0, "rna_ProjectVariable_update");
+  BLR_def_property_update(prop, 0, "rna_ProjectVariable_update");
 }
 
 static void rna_def_project_variable(BlenderRNA *brna)
@@ -835,36 +835,36 @@ static void rna_def_project_variable(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ProjectVariable", nullptr);
-  RNA_def_struct_ui_text(srna, "Blender Project Variable", "");
-  RNA_def_struct_refine_func(srna, "rna_ProjectVariable_refine");
+  srna = BLR_def_struct(brna, "ProjectVariable", nullptr);
+  BLR_def_struct_ui_text(srna, "Blender Project Variable", "");
+  BLR_def_struct_refine_func(srna, "rna_ProjectVariable_refine");
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Type", "The variable's data type");
-  RNA_def_property_enum_items(prop, rna_enum_project_variable_type_items);
-  RNA_def_property_enum_funcs(prop, "rna_ProjectVariable_type_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Type", "The variable's data type");
+  BLR_def_property_enum_items(prop, rna_enum_project_variable_type_items);
+  BLR_def_property_enum_funcs(prop, "rna_ProjectVariable_type_get", nullptr, nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_struct_name_property(srna, prop);
+  BLR_def_property_ui_text(prop,
                            "Name",
                            "The variable's name. Must not start with a digit, and must contain "
                            "only alphanumeric characters and underscores");
-  RNA_def_property_string_funcs(prop,
+  BLR_def_property_string_funcs(prop,
                                 "rna_ProjectVariable_name_get",
                                 "rna_ProjectVariable_name_length",
                                 "rna_ProjectVariable_name_set");
-  RNA_def_property_update(prop, 0, "rna_ProjectVariable_update");
+  BLR_def_property_update(prop, 0, "rna_ProjectVariable_update");
 
-  prop = RNA_def_property(srna, "description", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "description", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(
       prop, "Description", "Description of the variable (e.g. purpose, semantics, etc.)");
-  RNA_def_property_string_funcs(prop,
+  BLR_def_property_string_funcs(prop,
                                 "rna_ProjectVariable_description_get",
                                 "rna_ProjectVariable_description_length",
                                 "rna_ProjectVariable_description_set");
-  RNA_def_property_update(prop, 0, "rna_ProjectVariable_update");
+  BLR_def_property_update(prop, 0, "rna_ProjectVariable_update");
 
   /* Define ProjectVariable subtypes. */
   rna_def_project_variable_string(brna);
@@ -879,42 +879,42 @@ static void rna_def_ProjectVariables(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "ProjectVariables");
-  srna = RNA_def_struct(brna, "ProjectVariables", nullptr);
-  RNA_def_struct_sdna(srna, "BlenderProject");
-  RNA_def_struct_ui_text(srna, "Project Variables", "Collection of project variables");
+  BLR_def_property_srna(cprop, "ProjectVariables");
+  srna = BLR_def_struct(brna, "ProjectVariables", nullptr);
+  BLR_def_struct_sdna(srna, "BlenderProject");
+  BLR_def_struct_ui_text(srna, "Project Variables", "Collection of project variables");
 
   /* BlenderProject.variables.new(...) */
-  func = RNA_def_function(srna, "new", "rna_ProjectVariables_new");
-  RNA_def_function_ui_description(func, "Add a new variable to the project");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "name", "Variable", 0, "Name", "Name of the new variable");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(func,
+  func = BLR_def_function(srna, "new", "rna_ProjectVariables_new");
+  BLR_def_function_ui_description(func, "Add a new variable to the project");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_string(func, "name", "Variable", 0, "Name", "Name of the new variable");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_enum(func,
                       "type",
                       rna_enum_project_variable_type_items,
                       int(eIDPropertyType::IDP_STRING),
                       "Variable Type",
                       "The data type of the variable");
-  parm = RNA_def_pointer(
+  parm = BLR_def_pointer(
       func, "variable", "ProjectVariable", "", "Newly created project variable");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
+  BLR_def_function_return(func, parm);
 
   /* BlenderProject.variables.remove(variable) */
-  func = RNA_def_function(srna, "remove", "rna_ProjectVariables_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Remove a variable from the project");
-  parm = RNA_def_pointer(
+  func = BLR_def_function(srna, "remove", "rna_ProjectVariables_remove");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(func, "Remove a variable from the project");
+  parm = BLR_def_pointer(
       func, "variable", "ProjectVariable", "Variable", "The variable to remove");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
 
   /* BlenderProject.variables.move(from_index, to_index) */
-  func = RNA_def_function(srna, "move", "rna_ProjectVariables_move");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "move", "rna_ProjectVariables_move");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(
       func, "Move a variable from one position to another in the list of variables");
-  parm = RNA_def_int(func,
+  parm = BLR_def_int(func,
                      "from_index",
                      0,
                      0,
@@ -923,8 +923,8 @@ static void rna_def_ProjectVariables(BlenderRNA *brna, PropertyRNA *cprop)
                      "The index of the variable to move",
                      0,
                      INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "to_index",
                      0,
                      0,
@@ -933,7 +933,7 @@ static void rna_def_ProjectVariables(BlenderRNA *brna, PropertyRNA *cprop)
                      "The index to move the variable to",
                      0,
                      INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 }
 
 static void rna_def_project_asset_library_collection(BlenderRNA *brna, PropertyRNA *cprop)
@@ -942,115 +942,115 @@ static void rna_def_project_asset_library_collection(BlenderRNA *brna, PropertyR
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "ProjectAssetLibraryCollection");
-  srna = RNA_def_struct(brna, "ProjectAssetLibraryCollection", nullptr);
-  RNA_def_struct_ui_text(srna, "Project Asset Libraries", "Collection of project asset libraries");
+  BLR_def_property_srna(cprop, "ProjectAssetLibraryCollection");
+  srna = BLR_def_struct(brna, "ProjectAssetLibraryCollection", nullptr);
+  BLR_def_struct_ui_text(srna, "Project Asset Libraries", "Collection of project asset libraries");
 
-  func = RNA_def_function(srna, "new", "rna_BlenderProject_asset_library_new");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Add a new Project Asset Library");
-  RNA_def_string(func, "name", nullptr, sizeof(bUserAssetLibrary::name), "Name", "");
-  RNA_def_string(func, "directory", nullptr, sizeof(bUserAssetLibrary::dirpath), "Directory", "");
-  RNA_def_string(func, "uuid", nullptr, sizeof(bUserAssetLibrary::uuid), "UUID", "");
-  RNA_def_string(func,
+  func = BLR_def_function(srna, "new", "rna_BlenderProject_asset_library_new");
+  BLR_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
+  BLR_def_function_ui_description(func, "Add a new Project Asset Library");
+  BLR_def_string(func, "name", nullptr, sizeof(bUserAssetLibrary::name), "Name", "");
+  BLR_def_string(func, "directory", nullptr, sizeof(bUserAssetLibrary::dirpath), "Directory", "");
+  BLR_def_string(func, "uuid", nullptr, sizeof(bUserAssetLibrary::uuid), "UUID", "");
+  BLR_def_string(func,
                  "remote_url",
                  nullptr,
                  sizeof(bUserAssetLibrary::remote_url),
                  "Remote URL",
                  "When set, add a remote asset library instead of a local directory");
   /* return type */
-  parm = RNA_def_pointer(func, "library", "ProjectAssetLibrary", "", "Newly added asset library");
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "library", "ProjectAssetLibrary", "", "Newly added asset library");
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "remove", "rna_BlenderProject_asset_library_remove");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Remove a Project Asset Library");
-  parm = RNA_def_pointer(func, "library", "ProjectAssetLibrary", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = BLR_def_function(srna, "remove", "rna_BlenderProject_asset_library_remove");
+  BLR_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(func, "Remove a Project Asset Library");
+  parm = BLR_def_pointer(func, "library", "ProjectAssetLibrary", "", "");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 }
 
 static void rna_def_blender_project(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "BlenderProject", nullptr);
-  RNA_def_struct_ui_text(srna, "Blender Project", "");
+  StructRNA *srna = BLR_def_struct(brna, "BlenderProject", nullptr);
+  BLR_def_struct_ui_text(srna, "Blender Project", "");
 
   PropertyRNA *prop;
-  prop = RNA_def_property(srna, "is_dirty", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
+  prop = BLR_def_property(srna, "is_dirty", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(
       prop, "rna_BlenderProject_is_dirty_get", "rna_BlenderProject_is_dirty_set");
-  RNA_def_property_ui_text(prop, "Dirty", "Whether the project has unsaved changes");
-  RNA_def_property_update(prop, 0, "rna_BlenderProject_ui_update");
+  BLR_def_property_ui_text(prop, "Dirty", "Whether the project has unsaved changes");
+  BLR_def_property_update(prop, 0, "rna_BlenderProject_ui_update");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_BlenderProject_name_get",
                                 "rna_BlenderProject_name_length",
                                 "rna_BlenderProject_name_set");
-  RNA_def_property_ui_text(prop, "Name", "The project's name");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, 0, "rna_BlenderProject_name_update");
+  BLR_def_property_ui_text(prop, "Name", "The project's name");
+  BLR_def_struct_name_property(srna, prop);
+  BLR_def_property_update(prop, 0, "rna_BlenderProject_name_update");
 
-  prop = RNA_def_property(srna, "root_path", PROP_STRING, PROP_DIRPATH);
-  RNA_def_property_string_maxlength(prop, FILE_MAX);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "root_path", PROP_STRING, PROP_DIRPATH);
+  BLR_def_property_string_maxlength(prop, FILE_MAX);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_string_funcs(
       prop, "rna_BlenderProject_root_path_get", "rna_BlenderProject_root_path_length", nullptr);
-  RNA_def_property_ui_text(prop, "Root Folder", "The path to the root folder of the project");
+  BLR_def_property_ui_text(prop, "Root Folder", "The path to the root folder of the project");
 
-  prop = RNA_def_property(srna, "ocio_config", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_project_ocio_config_items);
-  RNA_def_property_enum_funcs(
+  prop = BLR_def_property(srna, "ocio_config", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_project_ocio_config_items);
+  BLR_def_property_enum_funcs(
       prop, "rna_BlenderProject_ocio_config_get", "rna_BlenderProject_ocio_config_set", nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "OpenColorIO Configuration", "OpenColorIO configuration to use for this project");
-  RNA_def_property_update(prop, 0, "rna_BlenderProject_ui_update");
+  BLR_def_property_update(prop, 0, "rna_BlenderProject_ui_update");
 
-  prop = RNA_def_property(srna, "ocio_config_path", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_maxlength(prop, FILE_MAX);
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_TEMPLATES);
-  RNA_def_property_path_template_type(prop, PROP_VARIABLES_PROJECT);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "ocio_config_path", PROP_STRING, PROP_FILEPATH);
+  BLR_def_property_string_maxlength(prop, FILE_MAX);
+  BLR_def_property_flag(prop, PROP_PATH_SUPPORTS_TEMPLATES);
+  BLR_def_property_path_template_type(prop, PROP_VARIABLES_PROJECT);
+  BLR_def_property_string_funcs(prop,
                                 "rna_BlenderProject_ocio_config_path_get",
                                 "rna_BlenderProject_ocio_config_path_length",
                                 "rna_BlenderProject_ocio_config_path_set");
-  RNA_def_property_string_filepath_filter_func(prop, "rna_BlenderProject_ocio_config_path_filter");
-  RNA_def_property_ui_text(
+  BLR_def_property_string_filepath_filter_func(prop, "rna_BlenderProject_ocio_config_path_filter");
+  BLR_def_property_ui_text(
       prop,
       "OpenColorIO Configuration Path",
       "Path to the OpenColorIO configuration to use for this project. May be an absolute file "
       "path, project relative path with {project_root}, or an ocio:// built-in OpenColorIO "
       "config");
-  RNA_def_property_update(prop, 0, "rna_BlenderProject_update");
+  BLR_def_property_update(prop, 0, "rna_BlenderProject_update");
 
-  prop = RNA_def_property(srna, "splash_image_path", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_maxlength(prop, FILE_MAX);
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_TEMPLATES);
-  RNA_def_property_path_template_type(prop, PROP_VARIABLES_PROJECT);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "splash_image_path", PROP_STRING, PROP_FILEPATH);
+  BLR_def_property_string_maxlength(prop, FILE_MAX);
+  BLR_def_property_flag(prop, PROP_PATH_SUPPORTS_TEMPLATES);
+  BLR_def_property_path_template_type(prop, PROP_VARIABLES_PROJECT);
+  BLR_def_property_string_funcs(prop,
                                 "rna_BlenderProject_splash_image_path_get",
                                 "rna_BlenderProject_splash_image_path_length",
                                 "rna_BlenderProject_splash_image_path_set");
-  RNA_def_property_string_filepath_filter_func(prop,
+  BLR_def_property_string_filepath_filter_func(prop,
                                                "rna_BlenderProject_splash_image_path_filter");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Splash Artwork",
       "Image to show in the splash screen for this project. Expected size is 1000x500 pixels");
-  RNA_def_property_update(prop, 0, "rna_BlenderProject_update");
+  BLR_def_property_update(prop, 0, "rna_BlenderProject_update");
 
-  prop = RNA_def_property(srna, "active_variable_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "active_variable_index", PROP_INT, PROP_NONE);
+  BLR_def_property_int_funcs(prop,
                              "rna_BlenderProject_active_variable_index_get",
                              "rna_BlenderProject_active_variable_index_set",
                              "rna_BlenderProject_active_variable_index_range");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Active Project Variable", "Index of the currently active variable in the UI");
 
   /* Collection properties. */
-  prop = RNA_def_property(srna, "variables", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ProjectVariable");
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "variables", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ProjectVariable");
+  BLR_def_property_collection_funcs(prop,
                                     "rna_iterator_BlenderProject_variables_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
@@ -1059,11 +1059,11 @@ static void rna_def_blender_project(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_ui_text(prop, "Project Variables", "The variables in this project");
+  BLR_def_property_ui_text(prop, "Project Variables", "The variables in this project");
   rna_def_ProjectVariables(brna, prop);
 
-  prop = RNA_def_property(srna, "asset_libraries", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
+  prop = BLR_def_property(srna, "asset_libraries", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_funcs(prop,
                                     "rna_BlenderProject_asset_library_list_begin",
                                     "rna_iterator_listbase_next",
                                     "rna_iterator_listbase_end",
@@ -1072,22 +1072,22 @@ static void rna_def_blender_project(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_struct_type(prop, "ProjectAssetLibrary");
-  RNA_def_property_ui_text(prop, "Project Asset Libraries", "");
+  BLR_def_property_struct_type(prop, "ProjectAssetLibrary");
+  BLR_def_property_ui_text(prop, "Project Asset Libraries", "");
 
   rna_def_project_asset_library_collection(brna, prop);
 
-  prop = RNA_def_property(srna, "active_asset_library", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "active_asset_library", PROP_INT, PROP_NONE);
+  BLR_def_property_int_funcs(prop,
                              "rna_BlenderProject_active_asset_library_get",
                              "rna_BlenderProject_active_asset_library_set",
                              nullptr);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "Active Asset Library",
                            "Index of the asset library being edited in the Project Settings UI");
 }
 
-void RNA_def_blender_project(BlenderRNA *brna)
+void BLR_def_blender_project(BlenderRNA *brna)
 {
   rna_def_project_variable(brna);
   rna_def_blender_project(brna);

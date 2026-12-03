@@ -15,7 +15,7 @@
 #include "AS_asset_catalog.hh"
 #include "AS_asset_representation.hh" /* For URLWithHash. */
 
-#include "DNA_asset_types.h"
+#include "BLD_asset_types.h"
 
 #include "BLI_mutex.hh"
 #include "BLI_set.hh"
@@ -23,7 +23,7 @@
 #include "BLI_vector.hh"
 
 #include "BLK_callbacks.hh"
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 namespace blinder {
 

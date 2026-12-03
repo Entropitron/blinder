@@ -22,7 +22,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
 #include "MEM_guardedalloc.h"
 

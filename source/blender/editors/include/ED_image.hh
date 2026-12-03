@@ -10,8 +10,8 @@
 
 #include <array>
 
-#include "DNA_listBase.h"
-#include "DNA_space_types.h"
+#include "BLD_listBase.h"
+#include "BLD_space_types.h"
 
 #include "BLI_string_ref.hh"
 

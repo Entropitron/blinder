@@ -13,8 +13,8 @@
 #include "BLI_listbase.hh"
 #include "BLI_rect.hh"
 
-#include "DNA_scene_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"

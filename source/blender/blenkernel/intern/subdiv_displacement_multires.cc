@@ -10,9 +10,9 @@
 
 #include "BLK_subdiv.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLI_math_matrix.hh"
 #include "BLI_math_matrix_c.hh"

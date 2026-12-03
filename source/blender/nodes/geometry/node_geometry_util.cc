@@ -9,8 +9,8 @@
 #include "node_geometry_util.hh"
 #include "node_util.hh"
 
-#include "DNA_space_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_space_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_node.hh"
 
@@ -18,8 +18,8 @@
 #include "NOD_socket.hh"
 #include "NOD_socket_search_link.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 namespace blinder {
 

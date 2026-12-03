@@ -18,9 +18,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_attribute_legacy_convert.hh"
 #include "BLK_customdata.hh"
@@ -33,8 +33,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
@@ -538,7 +538,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  PointerRNA particle_obj_ptr = RNA_pointer_get(ptr, "object");
+  PointerRNA particle_obj_ptr = BLR_pointer_get(ptr, "object");
 
   layout.use_property_split_set(true);
 
@@ -601,7 +601,7 @@ static void path_panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.use_property_split_set(true);
 
-  layout.active_set(RNA_boolean_get(ptr, "use_path"));
+  layout.active_set(BLR_boolean_get(ptr, "use_path"));
 
   ui::Layout *col = &layout.column(true);
   col->prop(ptr, "position", ui::ITEM_R_SLIDER, std::nullopt, ICON_NONE);
@@ -620,7 +620,7 @@ static void layers_panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  PointerRNA obj_data_ptr = RNA_pointer_get(&ob_ptr, "data");
+  PointerRNA obj_data_ptr = BLR_pointer_get(&ob_ptr, "data");
 
   layout.use_property_split_set(true);
 
@@ -646,7 +646,7 @@ ModifierTypeInfo modifierType_ParticleInstance = {
     /*name*/ N_("ParticleInstance"),
     /*struct_name*/ "ParticleInstanceModifierData",
     /*struct_size*/ sizeof(ParticleInstanceModifierData),
-    /*srna*/ &RNA_ParticleInstanceModifier,
+    /*srna*/ &BLR_ParticleInstanceModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_SupportsEditmode | eModifierTypeFlag_EnableInEditmode,

@@ -12,7 +12,7 @@
 #include "NOD_geo_simulation.hh"
 #include "NOD_geometry_nodes_lazy_function.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLI_span.hh"
 
@@ -22,7 +22,7 @@ namespace blinder {
 
 namespace nodes {
 
-StructRNA **SimulationItemsAccessor::item_srna = &RNA_SimulationStateItem;
+StructRNA **SimulationItemsAccessor::item_srna = &BLR_SimulationStateItem;
 int SimulationItemsAccessor::node_type = 0;
 
 void SimulationItemsAccessor::blend_write_item(BlendWriter *writer, const ItemT &item)

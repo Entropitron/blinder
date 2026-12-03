@@ -86,16 +86,16 @@
 #include "CLG_log.h"
 
 /* Allow writefile to use deprecated functionality (for forward compatibility code). */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_fileglobal_types.h"
-#include "DNA_genfile.h"
-#include "DNA_key_types.h"
-#include "DNA_print.hh"
-#include "DNA_sdna_pointers.hh"
-#include "DNA_sdna_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_fileglobal_types.h"
+#include "BLD_genfile.h"
+#include "BLD_key_types.h"
+#include "BLD_print.hh"
+#include "BLD_sdna_pointers.hh"
+#include "BLD_sdna_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_endian_defines.hh"
 #include "BLI_fileops.hh"
@@ -449,7 +449,7 @@ static WriteData *writedata_new(WriteWrap *ww)
 
   wd->timestamp_init = BLI_time_now_seconds();
 
-  wd->sdna = DNA_sdna_current_get();
+  wd->sdna = BLD_sdna_current_get();
   wd->stable_address_ids.sdna_pointers = std::make_unique<dna::pointers::PointersInDNA>(*wd->sdna);
 
   wd->ww = ww;
@@ -906,7 +906,7 @@ static void writestruct_at_address_nr(WriteData *wd,
     return;
   }
 
-  const int64_t len_in_bytes = nr * DNA_struct_size(wd->sdna, struct_nr);
+  const int64_t len_in_bytes = nr * BLD_struct_size(wd->sdna, struct_nr);
   if (!SYSTEM_SUPPORTS_WRITING_FILE_VERSION_1 ||
       USER_DEVELOPER_TOOL_TEST(&U, write_legacy_blend_file_format))
   {
@@ -1115,7 +1115,7 @@ static void writelist_id(WriteData *wd, const int filecode, const char *structna
   const Link *link = lb->first;
   if (link) {
 
-    const int struct_nr = DNA_struct_find_with_alias(wd->sdna, structname);
+    const int struct_nr = BLD_struct_find_with_alias(wd->sdna, structname);
     if (struct_nr == -1) {
       printf("error: cannot find SDNA code <%s>\n", structname);
       return;
@@ -2290,7 +2290,7 @@ void BlendWriter::write_struct_list_by_name(const char *struct_name,
 
 int BlendWriter::struct_id_by_name(const char *struct_name) const
 {
-  int struct_id = DNA_struct_find_with_alias(this->wd->sdna, struct_name);
+  int struct_id = BLD_struct_find_with_alias(this->wd->sdna, struct_name);
   return struct_id;
 }
 

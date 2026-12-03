@@ -6,9 +6,9 @@
  * \ingroup modifiers
  */
 
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_armature.hh"
 #include "BLK_curves.hh"
@@ -30,9 +30,9 @@
 
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_modifiertypes.hh"
@@ -311,7 +311,7 @@ ModifierTypeInfo modifierType_GreasePencilArmature = {
     /*name*/ N_("Armature"),
     /*struct_name*/ "GreasePencilArmatureModifierData",
     /*struct_size*/ sizeof(GreasePencilArmatureModifierData),
-    /*srna*/ &RNA_GreasePencilArmatureModifier,
+    /*srna*/ &BLR_GreasePencilArmatureModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,

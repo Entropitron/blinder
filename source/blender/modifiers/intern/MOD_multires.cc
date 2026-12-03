@@ -14,9 +14,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_customdata.hh"
@@ -33,8 +33,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_types.hh" /* For subdivide operator UI. */
 
@@ -315,7 +315,7 @@ static void subdivisions_panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  layout.enabled_set(RNA_enum_get(&ob_ptr, "mode") != OB_MODE_EDIT);
+  layout.enabled_set(BLR_enum_get(&ob_ptr, "mode") != OB_MODE_EDIT);
 
   MultiresModifierData *mmd = static_cast<MultiresModifierData *>(ptr->data);
 
@@ -336,8 +336,8 @@ static void subdivisions_panel_draw(const bContext * /*C*/, Panel *panel)
                      ICON_NONE,
                      wm::OpCallContext::ExecDefault,
                      UI_ITEM_NONE);
-  RNA_enum_set(&op_ptr, "mode", int8_t(MultiresSubdivideModeType::CatmullClark));
-  RNA_string_set(&op_ptr, "modifier", reinterpret_cast<ModifierData *>(mmd)->name);
+  BLR_enum_set(&op_ptr, "mode", int8_t(MultiresSubdivideModeType::CatmullClark));
+  BLR_string_set(&op_ptr, "modifier", reinterpret_cast<ModifierData *>(mmd)->name);
 
   ui::Layout &row = layout.row(false);
   op_ptr = row.op("OBJECT_OT_multires_subdivide",
@@ -345,15 +345,15 @@ static void subdivisions_panel_draw(const bContext * /*C*/, Panel *panel)
                   ICON_NONE,
                   wm::OpCallContext::ExecDefault,
                   UI_ITEM_NONE);
-  RNA_enum_set(&op_ptr, "mode", int8_t(MultiresSubdivideModeType::Simple));
-  RNA_string_set(&op_ptr, "modifier", reinterpret_cast<ModifierData *>(mmd)->name);
+  BLR_enum_set(&op_ptr, "mode", int8_t(MultiresSubdivideModeType::Simple));
+  BLR_string_set(&op_ptr, "modifier", reinterpret_cast<ModifierData *>(mmd)->name);
   op_ptr = row.op("OBJECT_OT_multires_subdivide",
                   IFACE_("Linear"),
                   ICON_NONE,
                   wm::OpCallContext::ExecDefault,
                   UI_ITEM_NONE);
-  RNA_enum_set(&op_ptr, "mode", int8_t(MultiresSubdivideModeType::Linear));
-  RNA_string_set(&op_ptr, "modifier", reinterpret_cast<ModifierData *>(mmd)->name);
+  BLR_enum_set(&op_ptr, "mode", int8_t(MultiresSubdivideModeType::Linear));
+  BLR_string_set(&op_ptr, "modifier", reinterpret_cast<ModifierData *>(mmd)->name);
 
   layout.separator();
 
@@ -368,7 +368,7 @@ static void shape_panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  layout.enabled_set(RNA_enum_get(&ob_ptr, "mode") != OB_MODE_EDIT);
+  layout.enabled_set(BLR_enum_get(&ob_ptr, "mode") != OB_MODE_EDIT);
 
   PointerRNA op_ptr;
   ui::Layout *row = &layout.row(false);
@@ -376,9 +376,9 @@ static void shape_panel_draw(const bContext * /*C*/, Panel *panel)
 
   row = &layout.row(false);
   op_ptr = row->op("OBJECT_OT_multires_base_apply", IFACE_("Apply Base"), ICON_NONE);
-  RNA_boolean_set(&op_ptr, "apply_heuristic", true);
+  BLR_boolean_set(&op_ptr, "apply_heuristic", true);
   op_ptr = row->op("OBJECT_OT_multires_base_apply", IFACE_("Conform Base"), ICON_NONE);
-  RNA_boolean_set(&op_ptr, "apply_heuristic", false);
+  BLR_boolean_set(&op_ptr, "apply_heuristic", false);
 }
 
 static void generate_panel_draw(const bContext * /*C*/, Panel *panel)
@@ -388,7 +388,7 @@ static void generate_panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
   MultiresModifierData *mmd = static_cast<MultiresModifierData *>(ptr->data);
 
-  bool is_external = RNA_boolean_get(ptr, "is_external");
+  bool is_external = BLR_boolean_get(ptr, "is_external");
 
   if (mmd->totlvl == 0) {
     layout.op("OBJECT_OT_multires_rebuild_subdiv", IFACE_("Rebuild Subdivisions"), ICON_NONE);
@@ -413,7 +413,7 @@ static void advanced_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  bool has_displacement = RNA_int_get(ptr, "total_levels") != 0;
+  bool has_displacement = BLR_int_get(ptr, "total_levels") != 0;
 
   layout.use_property_split_set(true);
 
@@ -447,7 +447,7 @@ ModifierTypeInfo modifierType_Multires = {
     /*name*/ N_("Multires"),
     /*struct_name*/ "MultiresModifierData",
     /*struct_size*/ sizeof(MultiresModifierData),
-    /*srna*/ &RNA_MultiresModifier,
+    /*srna*/ &BLR_MultiresModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_RequiresOriginalData,

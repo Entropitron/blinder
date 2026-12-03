@@ -14,9 +14,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_userdef_types.h"
 
 #include "AS_remote_library.hh"
 

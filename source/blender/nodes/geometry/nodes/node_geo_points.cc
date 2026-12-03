@@ -4,7 +4,7 @@
 
 #include "BLK_pointcloud.hh"
 
-#include "DNA_pointcloud_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "node_geometry_util.hh"
 

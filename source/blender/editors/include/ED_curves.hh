@@ -15,8 +15,8 @@
 #include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
-#include "DNA_view3d_types.h"
-#include "DNA_windowmanager_enums.h"
+#include "BLD_view3d_types.h"
+#include "BLD_windowmanager_enums.h"
 
 #include "ED_select_utils.hh"
 #include "ED_view3d.hh"

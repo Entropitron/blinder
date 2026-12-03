@@ -11,7 +11,7 @@
 #include <cstring>
 
 #include "BLK_blender_project.hh"
-#include "DNA_defs.h"
+#include "BLD_defs.h"
 #include "MEM_guardedalloc.h"
 
 #include "BLI_bitmap.hh"
@@ -25,11 +25,11 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_anim_data.hh"
 #include "BLK_camera.h"
@@ -70,8 +70,8 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_render.hh"
@@ -710,7 +710,7 @@ static bool screen_opengl_render_init(bContext *C, wmOperator *op)
   wmWindow *win = CTX_wm_window(C);
   WorkSpace *workspace = CTX_wm_workspace(C);
 
-  const bool is_sequencer = RNA_boolean_get(op->ptr, "sequencer");
+  const bool is_sequencer = BLR_boolean_get(op->ptr, "sequencer");
 
   Scene *scene = !is_sequencer ? CTX_data_scene(C) : CTX_data_sequencer_scene(C);
   if (!scene) {
@@ -721,10 +721,10 @@ static bool screen_opengl_render_init(bContext *C, wmOperator *op)
   GPUOffScreen *ofs;
   OGLRender *oglrender;
   int sizex, sizey;
-  bool is_view_context = RNA_boolean_get(op->ptr, "view_context");
-  const bool is_animation = RNA_boolean_get(op->ptr, "animation");
-  const bool is_render_keyed_only = RNA_boolean_get(op->ptr, "render_keyed_only");
-  const bool is_write_still = RNA_boolean_get(op->ptr, "write_still");
+  bool is_view_context = BLR_boolean_get(op->ptr, "view_context");
+  const bool is_animation = BLR_boolean_get(op->ptr, "animation");
+  const bool is_render_keyed_only = BLR_boolean_get(op->ptr, "render_keyed_only");
+  const bool is_write_still = BLR_boolean_get(op->ptr, "write_still");
   const eImageFormatDepth color_depth = is_animation ?
                                             eImageFormatDepth(scene->r.im_format.depth) :
                                             R_IMF_CHAN_DEPTH_32;
@@ -753,7 +753,7 @@ static bool screen_opengl_render_init(bContext *C, wmOperator *op)
   else {
     /* ensure we have a 3d view */
     if (!ED_view3d_context_activate(C)) {
-      RNA_boolean_set(op->ptr, "view_context", false);
+      BLR_boolean_set(op->ptr, "view_context", false);
       is_view_context = false;
     }
 
@@ -1350,7 +1350,7 @@ static wmOperatorStatus screen_opengl_render_invoke(bContext *C,
                                                     wmOperator *op,
                                                     const wmEvent *event)
 {
-  const bool anim = RNA_boolean_get(op->ptr, "animation");
+  const bool anim = BLR_boolean_get(op->ptr, "animation");
 
   if (!screen_opengl_render_init(C, op)) {
     return OPERATOR_CANCELLED;
@@ -1435,11 +1435,11 @@ static std::string screen_opengl_render_get_description(bContext * /*C*/,
                                                         wmOperatorType * /*ot*/,
                                                         PointerRNA *ptr)
 {
-  if (!RNA_boolean_get(ptr, "animation")) {
+  if (!BLR_boolean_get(ptr, "animation")) {
     return "";
   }
 
-  if (RNA_boolean_get(ptr, "render_keyed_only")) {
+  if (BLR_boolean_get(ptr, "render_keyed_only")) {
     return TIP_(
         "Render the viewport for the animation range of this scene, but only render keyframes of "
         "selected objects");
@@ -1466,37 +1466,37 @@ void RENDER_OT_opengl(wmOperatorType *ot)
 
   ot->poll = ED_operator_screenactive;
 
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "animation",
                          false,
                          "Animation",
                          "Render files from the animation range of this scene");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "render_keyed_only",
                          false,
                          "Render Keyframes Only",
                          "Render only those frames where selected objects have a key in their "
                          "animation data. Only used when rendering animation");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna, "sequencer", false, "Sequencer", "Render using the sequencer's OpenGL display");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(
       ot->srna,
       "write_still",
       false,
       "Write Image",
       "Save the rendered image to the output path (used only when animation is disabled)");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna,
                          "view_context",
                          true,
                          "View Context",
                          "Use the current 3D view for rendering, else use scene settings");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 }  // namespace blinder

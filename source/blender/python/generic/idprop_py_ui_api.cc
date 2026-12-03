@@ -19,10 +19,10 @@
 
 #include "BLK_idprop.hh"
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #define USE_STRING_COERCE
 
@@ -120,7 +120,7 @@ static bool try_parse_enum_item(PyObject *py_item, const int index, IDPropertyUI
   item.name = BLI_strdup(name);
   item.description = BLI_strdup_null(description);
   if (icon_name) {
-    RNA_enum_value_from_identifier(rna_enum_icon_items, icon_name, &item.icon);
+    BLR_enum_value_from_identifier(rna_enum_icon_items, icon_name, &item.icon);
   }
   return true;
 }
@@ -917,10 +917,10 @@ static void idprop_ui_data_to_dict_id(IDProperty *property, PyObject *dict)
   }
 
   const char *id_type = nullptr;
-  if (!RNA_enum_identifier(rna_enum_id_type_items, id_type_value, &id_type)) {
+  if (!BLR_enum_identifier(rna_enum_id_type_items, id_type_value, &id_type)) {
     /* Same fall-back as above, in case it is an unknown ID type (from a future version of
      * Blender e.g.). */
-    RNA_enum_identifier(rna_enum_id_type_items, ID_OB, &id_type);
+    BLR_enum_identifier(rna_enum_id_type_items, ID_OB, &id_type);
   }
   PyObject *item = PyUnicode_FromString(id_type);
   PyDict_SetItemString(dict, "id_type", item);
@@ -949,9 +949,9 @@ static PyObject *BPy_IDIDPropertyUIManager_as_dict(BPy_IDPropertyUIManager *self
   /* RNA subtype. */
   {
     const char *subtype_id = nullptr;
-    if (!RNA_enum_identifier(rna_enum_property_subtype_items, ui_data->rna_subtype, &subtype_id)) {
+    if (!BLR_enum_identifier(rna_enum_property_subtype_items, ui_data->rna_subtype, &subtype_id)) {
       /* An unknown subtype (from a future version of Blender e.g.). */
-      RNA_enum_identifier(rna_enum_property_subtype_items, PROP_NONE, &subtype_id);
+      BLR_enum_identifier(rna_enum_property_subtype_items, PROP_NONE, &subtype_id);
     }
     PyObject *item = PyUnicode_FromString(subtype_id);
     PyDict_SetItemString(dict, "subtype", item);

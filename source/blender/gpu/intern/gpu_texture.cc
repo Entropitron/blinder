@@ -8,7 +8,7 @@
 
 #include "BLI_string.hh"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "GPU_framebuffer.hh"
 #include "GPU_texture.hh"

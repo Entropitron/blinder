@@ -15,13 +15,13 @@
 #include "MEM_guardedalloc.h"
 
 /* Since we have versioning code here (CustomData_verify_versions()). */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_ID.h"
-#include "DNA_customdata_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_enums.h"
-#include "DNA_userdef_types.h"
+#include "BLD_ID.h"
+#include "BLD_customdata_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_enums.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_bit_vector.hh"
 #include "BLI_bitmap.hh"

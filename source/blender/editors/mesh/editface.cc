@@ -13,9 +13,9 @@
 #include "BLI_task.hh"
 #include "BLI_vector_set.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_context.hh"

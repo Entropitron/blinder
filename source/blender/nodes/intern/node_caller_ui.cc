@@ -8,13 +8,13 @@
 
 #include <fmt/format.h>
 
-#include "DNA_node_tree_interface_types.h"
+#include "BLD_node_tree_interface_types.h"
 
 #include "NOD_caller_ui.hh"
 #include "NOD_socket_usage_inference.hh"
 
-#include "RNA_access.hh"
-#include "RNA_types.hh"
+#include "BLR_access.hh"
+#include "BLR_types.hh"
 
 #include "BLT_translation.hh"
 
@@ -92,7 +92,7 @@ void draw_interface_panel_as_panel(
   if (!interface_panel_has_socket(interface_panel, fn_input_is_visible)) {
     return;
   }
-  PointerRNA panels_ptr = RNA_pointer_get(properties_ptr, "panels");
+  PointerRNA panels_ptr = BLR_pointer_get(properties_ptr, "panels");
   const std::string panel_open_name = fmt::format("open_{}", interface_panel.identifier);
   ui::PanelLayout panel_layout;
   bool skip_first = false;
@@ -100,8 +100,8 @@ void draw_interface_panel_as_panel(
   const bNodeTreeInterfaceSocket *toggle_socket = interface_panel.header_toggle_socket();
   const StringRef panel_name = interface_panel.name();
   if (toggle_socket && !(toggle_socket->flag & NODE_INTERFACE_SOCKET_HIDE_IN_MODIFIER)) {
-    PointerRNA inputs_ptr = RNA_pointer_get(properties_ptr, "inputs");
-    PointerRNA toggle_ptr = RNA_pointer_get(&inputs_ptr, toggle_socket->identifier);
+    PointerRNA inputs_ptr = BLR_pointer_get(properties_ptr, "inputs");
+    PointerRNA toggle_ptr = BLR_pointer_get(&inputs_ptr, toggle_socket->identifier);
     panel_layout = layout.panel_prop_with_bool_header(
         &C, &panels_ptr, panel_open_name, &toggle_ptr, "value", IFACE_(panel_name));
     skip_first = true;
@@ -172,8 +172,8 @@ void draw_interface_panel_content(
         const auto &interface_socket = *reinterpret_cast<const bNodeTreeInterfaceSocket *>(item);
         if (interface_socket.flag & NODE_INTERFACE_SOCKET_INPUT) {
           if (!(interface_socket.flag & NODE_INTERFACE_SOCKET_HIDE_IN_MODIFIER)) {
-            PointerRNA inputs_ptr = RNA_pointer_get(properties_ptr, "inputs");
-            PointerRNA socket_props_ptr = RNA_pointer_get(&inputs_ptr,
+            PointerRNA inputs_ptr = BLR_pointer_get(properties_ptr, "inputs");
+            PointerRNA socket_props_ptr = BLR_pointer_get(&inputs_ptr,
                                                           interface_socket.identifier);
             fn_draw_property_for_socket(layout, interface_socket, &socket_props_ptr, parent_name);
           }

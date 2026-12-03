@@ -69,8 +69,8 @@
 
 #include <atomic>
 
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_listbase.hh"

@@ -6,8 +6,8 @@
  * \ingroup edobj
  */
 
-#include "DNA_layer_types.h"
-#include "DNA_object_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_ghash.hh"
 #include "BLI_math_vector_c.hh"
@@ -16,8 +16,8 @@
 #include "BLK_context.hh"
 #include "BLK_layer.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -84,10 +84,10 @@ static wmOperatorStatus object_rand_verts_exec(bContext *C, wmOperator *op)
   Object *ob_active = CTX_data_edit_object(C);
   const int ob_mode = ob_active->mode;
 
-  const float offset = RNA_float_get(op->ptr, "offset");
-  const float uniform = RNA_float_get(op->ptr, "uniform");
-  const float normal_factor = RNA_float_get(op->ptr, "normal");
-  const uint seed = RNA_int_get(op->ptr, "seed");
+  const float offset = BLR_float_get(op->ptr, "offset");
+  const float uniform = BLR_float_get(op->ptr, "uniform");
+  const float normal_factor = BLR_float_get(op->ptr, "normal");
+  const uint seed = BLR_int_get(op->ptr, "seed");
 
   bool changed_multi = false;
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
@@ -149,9 +149,9 @@ void TRANSFORM_OT_vertex_random(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  ot->prop = RNA_def_float_distance(
+  ot->prop = BLR_def_float_distance(
       ot->srna, "offset", 0.0f, -FLT_MAX, FLT_MAX, "Amount", "Distance to offset", -10.0f, 10.0f);
-  RNA_def_float_factor(ot->srna,
+  BLR_def_float_factor(ot->srna,
                        "uniform",
                        0.0f,
                        0.0f,
@@ -160,7 +160,7 @@ void TRANSFORM_OT_vertex_random(wmOperatorType *ot)
                        "Increase for uniform offset distance",
                        0.0f,
                        1.0f);
-  RNA_def_float_factor(ot->srna,
+  BLR_def_float_factor(ot->srna,
                        "normal",
                        0.0f,
                        0.0f,
@@ -169,7 +169,7 @@ void TRANSFORM_OT_vertex_random(wmOperatorType *ot)
                        "Align offset direction to normals",
                        0.0f,
                        1.0f);
-  RNA_def_int(
+  BLR_def_int(
       ot->srna, "seed", 0, 0, 10000, "Random Seed", "Seed for the random number generator", 0, 50);
 
   /* Set generic modal callbacks. */

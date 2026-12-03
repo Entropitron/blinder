@@ -10,9 +10,9 @@
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
 
-#include "DNA_cachefile_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
+#include "BLD_cachefile_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
 
 namespace blinder::io::usd {
 

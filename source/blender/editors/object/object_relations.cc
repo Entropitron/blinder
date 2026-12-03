@@ -14,18 +14,18 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_vfont_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_vfont_types.h"
 
 #include "BLI_kdtree.hh"
 #include "BLI_linklist.hh"
@@ -79,9 +79,9 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "ED_armature.hh"
 #ifdef WITH_GREASE_PENCIL_EDITOR
@@ -439,7 +439,7 @@ static wmOperatorStatus parent_clear_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   /* Dependency graph must be evaluated for access to object's evaluated transform matrices. */
   CTX_data_ensure_evaluated_depsgraph(C);
-  const int type = RNA_enum_get(op->ptr, "type");
+  const int type = BLR_enum_get(op->ptr, "type");
 
   CTX_DATA_BEGIN (C, Object *, ob, selected_editable_objects) {
     parent_clear(bmain, ob, type);
@@ -466,7 +466,7 @@ void OBJECT_OT_parent_clear(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_clear_parent_types, CLEAR_PARENT_ALL, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", prop_clear_parent_types, CLEAR_PARENT_ALL, "Type", "");
 }
 
 /** \} */
@@ -563,7 +563,7 @@ static bool parent_set_with_depsgraph(ReportList *reports,
       if (partype == PAR_FOLLOW) {
         /* get or create F-Curve */
         bAction *act = animrig::id_action_ensure(bmain, &cu->id);
-        PointerRNA id_ptr = RNA_id_pointer_create(&cu->id);
+        PointerRNA id_ptr = BLR_id_pointer_create(&cu->id);
         FCurve *fcu = animrig::action_fcurve_ensure_ex(bmain, act, &id_ptr, {"eval_time", 0});
 
         /* setup dummy 'generator' modifier here to get 1-1 correspondence still working */
@@ -954,15 +954,15 @@ static bool parent_set_vertex_parent(bContext *C, ParentingContext *parenting_co
 
 static wmOperatorStatus parent_set_exec(bContext *C, wmOperator *op)
 {
-  const int partype = RNA_enum_get(op->ptr, "type");
+  const int partype = BLR_enum_get(op->ptr, "type");
   ParentingContext parenting_context{};
   parenting_context.reports = op->reports;
   parenting_context.scene = CTX_data_scene(C);
   parenting_context.par = context_active_object(C);
   parenting_context.partype = partype;
   parenting_context.is_vertex_tri = partype == PAR_VERTEX_TRI;
-  parenting_context.xmirror = RNA_boolean_get(op->ptr, "xmirror");
-  parenting_context.keep_transform = RNA_boolean_get(op->ptr, "keep_transform");
+  parenting_context.xmirror = BLR_boolean_get(op->ptr, "xmirror");
+  parenting_context.keep_transform = BLR_boolean_get(op->ptr, "keep_transform");
 
   bool ok;
   if (ELEM(parenting_context.partype, PAR_VERTEX, PAR_VERTEX_TRI)) {
@@ -991,25 +991,25 @@ static wmOperatorStatus parent_set_invoke_menu(bContext *C, wmOperatorType *ot)
 
   PointerRNA opptr = layout.op(
       ot, IFACE_("Object"), ICON_OBJECT_DATA, wm::OpCallContext::ExecDefault, UI_ITEM_NONE);
-  RNA_enum_set(&opptr, "type", PAR_OBJECT);
-  RNA_boolean_set(&opptr, "keep_transform", false);
+  BLR_enum_set(&opptr, "type", PAR_OBJECT);
+  BLR_boolean_set(&opptr, "keep_transform", false);
 
   opptr = layout.op(ot,
                     IFACE_("Object (Keep Transform)"),
                     ICON_NONE,
                     wm::OpCallContext::ExecDefault,
                     UI_ITEM_NONE);
-  RNA_enum_set(&opptr, "type", PAR_OBJECT);
-  RNA_boolean_set(&opptr, "keep_transform", true);
+  BLR_enum_set(&opptr, "type", PAR_OBJECT);
+  BLR_boolean_set(&opptr, "keep_transform", true);
 
   PointerRNA op_ptr = layout.op(
       "OBJECT_OT_parent_no_inverse_set", IFACE_("Object (Without Inverse)"), ICON_NONE);
-  RNA_boolean_set(&op_ptr, "keep_transform", false);
+  BLR_boolean_set(&op_ptr, "keep_transform", false);
 
   op_ptr = layout.op("OBJECT_OT_parent_no_inverse_set",
                      IFACE_("Object (Keep Transform Without Inverse)"),
                      ICON_NONE);
-  RNA_boolean_set(&op_ptr, "keep_transform", true);
+  BLR_boolean_set(&op_ptr, "keep_transform", true);
 
   struct {
     bool armature_deform, empty_groups, envelope_weights, automatic_weights, attach_surface;
@@ -1046,36 +1046,36 @@ static wmOperatorStatus parent_set_invoke_menu(bContext *C, wmOperatorType *ot)
 
     if (can_support.armature_deform) {
       op_ptr = layout.op(ot, IFACE_("Armature Deform"), ICON_OUTLINER_OB_ARMATURE);
-      RNA_enum_set(&op_ptr, "type", PAR_ARMATURE);
+      BLR_enum_set(&op_ptr, "type", PAR_ARMATURE);
     }
     if (can_support.empty_groups) {
       op_ptr = layout.op(ot, IFACE_("   With Empty Groups"), ICON_NONE);
-      RNA_enum_set(&op_ptr, "type", PAR_ARMATURE_NAME);
+      BLR_enum_set(&op_ptr, "type", PAR_ARMATURE_NAME);
     }
     if (can_support.envelope_weights) {
       op_ptr = layout.op(ot, IFACE_("   With Envelope Weights"), ICON_NONE);
-      RNA_enum_set(&op_ptr, "type", PAR_ARMATURE_ENVELOPE);
+      BLR_enum_set(&op_ptr, "type", PAR_ARMATURE_ENVELOPE);
     }
     if (can_support.automatic_weights) {
       op_ptr = layout.op(ot, IFACE_("   With Automatic Weights"), ICON_NONE);
-      RNA_enum_set(&op_ptr, "type", PAR_ARMATURE_AUTO);
+      BLR_enum_set(&op_ptr, "type", PAR_ARMATURE_AUTO);
     }
     op_ptr = layout.op(ot, IFACE_("Bone"), ICON_BONE_DATA);
-    RNA_enum_set(&op_ptr, "type", PAR_BONE);
+    BLR_enum_set(&op_ptr, "type", PAR_BONE);
     op_ptr = layout.op(ot, IFACE_("Bone Relative"), ICON_NONE);
-    RNA_enum_set(&op_ptr, "type", PAR_BONE_RELATIVE);
+    BLR_enum_set(&op_ptr, "type", PAR_BONE_RELATIVE);
   }
   else if (parent->type == OB_CURVES_LEGACY) {
     op_ptr = layout.op(ot, IFACE_("Curve Deform"), ICON_OUTLINER_OB_CURVE);
-    RNA_enum_set(&op_ptr, "type", PAR_CURVE);
+    BLR_enum_set(&op_ptr, "type", PAR_CURVE);
     op_ptr = layout.op(ot, IFACE_("Follow Path"), ICON_CURVE_PATH);
-    RNA_enum_set(&op_ptr, "type", PAR_FOLLOW);
+    BLR_enum_set(&op_ptr, "type", PAR_FOLLOW);
     op_ptr = layout.op(ot, IFACE_("Path Constraint"), ICON_NONE);
-    RNA_enum_set(&op_ptr, "type", PAR_PATH_CONST);
+    BLR_enum_set(&op_ptr, "type", PAR_PATH_CONST);
   }
   else if (parent->type == OB_LATTICE) {
     op_ptr = layout.op(ot, IFACE_("Lattice Deform"), ICON_OUTLINER_OB_LATTICE);
-    RNA_enum_set(&op_ptr, "type", PAR_LATTICE);
+    BLR_enum_set(&op_ptr, "type", PAR_LATTICE);
   }
   else if (parent->type == OB_MESH) {
     if (can_support.attach_surface) {
@@ -1086,9 +1086,9 @@ static wmOperatorStatus parent_set_invoke_menu(bContext *C, wmOperatorType *ot)
   /* vertex parenting */
   if (OB_TYPE_SUPPORT_PARVERT(parent->type)) {
     op_ptr = layout.op(ot, IFACE_("Vertex"), ICON_VERTEXSEL);
-    RNA_enum_set(&op_ptr, "type", PAR_VERTEX);
+    BLR_enum_set(&op_ptr, "type", PAR_VERTEX);
     op_ptr = layout.op(ot, IFACE_("Vertex (Triangle)"), ICON_NONE);
-    RNA_enum_set(&op_ptr, "type", PAR_VERTEX_TRI);
+    BLR_enum_set(&op_ptr, "type", PAR_VERTEX_TRI);
   }
 
   popup_menu_end(C, pup);
@@ -1098,7 +1098,7 @@ static wmOperatorStatus parent_set_invoke_menu(bContext *C, wmOperatorType *ot)
 
 static wmOperatorStatus parent_set_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
 {
-  if (RNA_property_is_set(op->ptr, op->type->prop)) {
+  if (BLR_property_is_set(op->ptr, op->type->prop)) {
     return parent_set_exec(C, op);
   }
   return parent_set_invoke_menu(C, op->type);
@@ -1108,11 +1108,11 @@ static bool parent_set_poll_property(const bContext * /*C*/,
                                      wmOperator *op,
                                      const PropertyRNA *prop)
 {
-  const char *prop_id = RNA_property_identifier(prop);
+  const char *prop_id = BLR_property_identifier(prop);
 
   /* Only show XMirror for PAR_ARMATURE_ENVELOPE and PAR_ARMATURE_AUTO! */
   if (STREQ(prop_id, "xmirror")) {
-    const int type = RNA_enum_get(op->ptr, "type");
+    const int type = BLR_enum_get(op->ptr, "type");
     if (ELEM(type, PAR_ARMATURE_ENVELOPE, PAR_ARMATURE_AUTO)) {
       return true;
     }
@@ -1138,14 +1138,14 @@ void OBJECT_OT_parent_set(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_make_parent_types, 0, "Type", "");
-  RNA_def_boolean(
+  ot->prop = BLR_def_enum(ot->srna, "type", prop_make_parent_types, 0, "Type", "");
+  BLR_def_boolean(
       ot->srna,
       "xmirror",
       false,
       "X Mirror",
       "Apply weights symmetrically along X axis, for Envelope/Automatic vertex groups creation");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "keep_transform",
                   false,
                   "Keep Transform",
@@ -1163,7 +1163,7 @@ static wmOperatorStatus parent_noinv_set_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   Object *par = context_active_object(C);
 
-  const bool keep_transform = RNA_boolean_get(op->ptr, "keep_transform");
+  const bool keep_transform = BLR_boolean_get(op->ptr, "keep_transform");
 
   DEG_id_tag_update(&par->id, ID_RECALC_TRANSFORM);
 
@@ -1215,7 +1215,7 @@ void OBJECT_OT_parent_no_inverse_set(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "keep_transform",
                   false,
                   "Keep Transform",
@@ -1247,7 +1247,7 @@ static const EnumPropertyItem prop_clear_track_types[] = {
 static wmOperatorStatus object_track_clear_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
-  const int type = RNA_enum_get(op->ptr, "type");
+  const int type = BLR_enum_get(op->ptr, "type");
 
   if (CTX_data_edit_object(C)) {
     BLK_report(op->reports, RPT_ERROR, "Operation cannot be performed in edit mode");
@@ -1300,7 +1300,7 @@ void OBJECT_OT_track_clear(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_clear_track_types, 0, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", prop_clear_track_types, 0, "Type", "");
 }
 
 /** \} */
@@ -1327,7 +1327,7 @@ static wmOperatorStatus track_set_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   Object *obact = context_active_object(C);
 
-  const int type = RNA_enum_get(op->ptr, "type");
+  const int type = BLR_enum_get(op->ptr, "type");
 
   switch (type) {
     case CREATE_TRACK_DAMPTRACK: {
@@ -1423,7 +1423,7 @@ void OBJECT_OT_track_set(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_make_track_types, 0, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", prop_make_track_types, 0, "Type", "");
 }
 
 /** \} */
@@ -1460,7 +1460,7 @@ static wmOperatorStatus make_links_scene_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   Scene *scene_to = static_cast<Scene *>(
-      BLI_findlink(&bmain->scenes, RNA_enum_get(op->ptr, "scene")));
+      BLI_findlink(&bmain->scenes, BLR_enum_get(op->ptr, "scene")));
 
   if (scene_to == nullptr) {
     BLK_report(op->reports, RPT_ERROR, "Could not find scene");
@@ -1593,7 +1593,7 @@ static wmOperatorStatus make_links_data_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_data_scene(C);
   Main *bmain = CTX_data_main(C);
-  const int type = RNA_enum_get(op->ptr, "type");
+  const int type = BLR_enum_get(op->ptr, "type");
   Object *ob_src;
   ID *obdata_id;
   int a;
@@ -1782,9 +1782,9 @@ void OBJECT_OT_make_links_scene(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna, "scene", rna_enum_dummy_NULL_items, 0, "Scene", "");
-  RNA_def_enum_funcs(prop, RNA_scene_local_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  prop = BLR_def_enum(ot->srna, "scene", rna_enum_dummy_NULL_items, 0, "Scene", "");
+  BLR_def_enum_funcs(prop, BLR_scene_local_itemf);
+  BLR_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
   ot->prop = prop;
 }
 
@@ -1805,7 +1805,7 @@ void OBJECT_OT_make_links_data(wmOperatorType *ot)
        "Link Instance Collection",
        "Replace assigned Collection Instance"},
       {MAKE_LINKS_FONTS, "FONTS", 0, "Link Fonts to Text", "Replace Text object Fonts"},
-      RNA_ENUM_ITEM_SEPR,
+      BLR_ENUM_ITEM_SEPR,
       {MAKE_LINKS_MODIFIERS, "MODIFIERS", 0, "Copy Modifiers", "Replace Modifiers"},
       {MAKE_LINKS_CONSTRAINTS, "CONSTRAINTS", 0, "Copy Constraints", "Replace Constraints"},
       {MAKE_LINKS_SHADERFX,
@@ -1841,7 +1841,7 @@ void OBJECT_OT_make_links_data(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", make_links_items, 0, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", make_links_items, 0, "Type", "");
 }
 
 /** \} */
@@ -2343,7 +2343,7 @@ static wmOperatorStatus make_local_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   Material *ma, ***matarar;
-  const int mode = RNA_enum_get(op->ptr, "type");
+  const int mode = BLR_enum_get(op->ptr, "type");
   int a;
 
   /* NOTE: we (ab)use ID_TAG_PRE_EXISTING to cherry pick which ID to make local... */
@@ -2443,7 +2443,7 @@ void OBJECT_OT_make_local(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", type_items, 0, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", type_items, 0, "Type", "");
 }
 
 /** \} */
@@ -2496,7 +2496,7 @@ static wmOperatorStatus make_override_library_exec(bContext *C, wmOperator *op)
     user_overrides_from_selected_objects = false;
   }
   else if (!make_override_library_object_overridable_check(bmain, obact)) {
-    const int i = RNA_property_int_get(op->ptr, op->type->prop);
+    const int i = BLR_property_int_get(op->ptr, op->type->prop);
     const uint collection_session_uid = *(reinterpret_cast<const uint *>(&i));
     if (collection_session_uid == MAIN_ID_SESSION_UID_UNSET) {
       BLK_reportf(op->reports,
@@ -2738,12 +2738,12 @@ static wmOperatorStatus make_override_library_invoke(bContext *C,
   }
 
   if (potential_root_collections.is_empty()) {
-    RNA_property_int_set(op->ptr, op->type->prop, MAIN_ID_SESSION_UID_UNSET);
+    BLR_property_int_set(op->ptr, op->type->prop, MAIN_ID_SESSION_UID_UNSET);
     return make_override_library_exec(C, op);
   }
   if (potential_root_collections.size() == 1) {
     Collection *collection_root = potential_root_collections.pop();
-    RNA_property_int_set(
+    BLR_property_int_set(
         op->ptr, op->type->prop, *(reinterpret_cast<int *>(&collection_root->id.session_uid)));
     return make_override_library_exec(C, op);
   }
@@ -2793,7 +2793,7 @@ void OBJECT_OT_make_override_library(wmOperatorType *ot)
 
   /* properties */
   PropertyRNA *prop;
-  prop = RNA_def_int(ot->srna,
+  prop = BLR_def_int(ot->srna,
                      "collection",
                      MAIN_ID_SESSION_UID_UNSET,
                      INT_MIN,
@@ -2803,7 +2803,7 @@ void OBJECT_OT_make_override_library(wmOperatorType *ot)
                      "object, to make an override from",
                      INT_MIN,
                      INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
   ot->prop = prop;
 }
 
@@ -2956,11 +2956,11 @@ static wmOperatorStatus make_single_user_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   View3D *v3d = CTX_wm_view3d(C); /* ok if this is nullptr */
-  const int flag = (RNA_enum_get(op->ptr, "type") == MAKE_SINGLE_USER_SELECTED) ? SELECT : 0;
+  const int flag = (BLR_enum_get(op->ptr, "type") == MAKE_SINGLE_USER_SELECTED) ? SELECT : 0;
   const bool copy_collections = false;
   bool update_deps = false;
 
-  if (RNA_boolean_get(op->ptr, "object")) {
+  if (BLR_boolean_get(op->ptr, "object")) {
     if (flag == SELECT) {
       BLK_view_layer_selected_objects_tag(*bmain, scene, view_layer, OB_DONE);
       single_object_users(bmain, scene, v3d, OB_DONE, copy_collections);
@@ -2973,22 +2973,22 @@ static wmOperatorStatus make_single_user_exec(bContext *C, wmOperator *op)
     update_deps = true;
   }
 
-  if (RNA_boolean_get(op->ptr, "obdata")) {
+  if (BLR_boolean_get(op->ptr, "obdata")) {
     single_obdata_users(bmain, scene, view_layer, v3d, flag);
 
     /* Needed since some IDs were remapped? (incl. mesh->texcomesh, see #73797). */
     update_deps = true;
   }
 
-  if (RNA_boolean_get(op->ptr, "material")) {
+  if (BLR_boolean_get(op->ptr, "material")) {
     single_mat_users(bmain, scene, view_layer, v3d, flag);
   }
 
-  if (RNA_boolean_get(op->ptr, "animation")) {
+  if (BLR_boolean_get(op->ptr, "animation")) {
     single_object_action_users(bmain, scene, view_layer, v3d, flag);
   }
 
-  if (RNA_boolean_get(op->ptr, "obdata_animation")) {
+  if (BLR_boolean_get(op->ptr, "obdata_animation")) {
     single_objectdata_action_users(bmain, scene, view_layer, v3d, flag);
   }
 
@@ -3034,18 +3034,18 @@ void OBJECT_OT_make_single_user(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", type_items, MAKE_SINGLE_USER_SELECTED, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", type_items, MAKE_SINGLE_USER_SELECTED, "Type", "");
 
-  RNA_def_boolean(ot->srna, "object", false, "Object", "Make single user objects");
-  RNA_def_boolean(ot->srna, "obdata", false, "Object Data", "Make single user object data");
-  RNA_def_boolean(
+  BLR_def_boolean(ot->srna, "object", false, "Object", "Make single user objects");
+  BLR_def_boolean(ot->srna, "obdata", false, "Object Data", "Make single user object data");
+  BLR_def_boolean(
       ot->srna, "material", false, "Materials", "Make materials local to each data-block");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "animation",
                   false,
                   "Object Animation",
                   "Make object animation data local to each object");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "obdata_animation",
                   false,
                   "Object Data Animation",
@@ -3143,7 +3143,7 @@ std::string drop_geometry_nodes_tooltip(bContext *C, PointerRNA *properties, con
     return {};
   }
 
-  const uint32_t session_uid = RNA_int_get(properties, "session_uid");
+  const uint32_t session_uid = BLR_int_get(properties, "session_uid");
   const ID *id = BLK_libblock_find_session_uid(CTX_data_main(C), ID_NT, session_uid);
   if (!id) {
     return {};
@@ -3185,7 +3185,7 @@ static wmOperatorStatus drop_geometry_nodes_invoke(bContext *C,
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
 
-  const uint32_t uid = RNA_int_get(op->ptr, "session_uid");
+  const uint32_t uid = BLR_int_get(op->ptr, "session_uid");
   bNodeTree *node_tree = id_cast<bNodeTree *>(BLK_libblock_find_session_uid(bmain, ID_NT, uid));
   if (!node_tree) {
     return OPERATOR_CANCELLED;
@@ -3206,7 +3206,7 @@ static wmOperatorStatus drop_geometry_nodes_invoke(bContext *C,
     return OPERATOR_CANCELLED;
   }
 
-  if (!RNA_boolean_get(op->ptr, "show_datablock_in_modifier")) {
+  if (!BLR_boolean_get(op->ptr, "show_datablock_in_modifier")) {
     nmd->flag |= NODES_MODIFIER_HIDE_DATABLOCK_SELECTOR;
   }
   SET_FLAG_FROM_TEST(nmd->flag,
@@ -3235,7 +3235,7 @@ void OBJECT_OT_drop_geometry_nodes(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  PropertyRNA *prop = RNA_def_int(ot->srna,
+  PropertyRNA *prop = BLR_def_int(ot->srna,
                                   "session_uid",
                                   0,
                                   INT32_MIN,
@@ -3244,8 +3244,8 @@ void OBJECT_OT_drop_geometry_nodes(wmOperatorType *ot)
                                   "Session UID of the geometry node group being dropped",
                                   INT32_MIN,
                                   INT32_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  RNA_def_boolean(ot->srna,
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_boolean(ot->srna,
                   "show_datablock_in_modifier",
                   true,
                   "Show the data-block selector in the modifier",
@@ -3288,7 +3288,7 @@ static wmOperatorStatus object_unlink_data_exec(bContext *C, wmOperator *op)
     }
   }
 
-  RNA_property_update(C, &pprop.ptr, pprop.prop);
+  BLR_property_update(C, &pprop.ptr, pprop.prop);
 
   return OPERATOR_FINISHED;
 }

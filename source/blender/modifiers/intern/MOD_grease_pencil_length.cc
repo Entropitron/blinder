@@ -13,10 +13,10 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_grease_pencil_modifier_types.h"
-#include "DNA_node_types.h" /* For `GeometryNodeCurveSampleMode` */
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_grease_pencil_modifier_types.h"
+#include "BLD_node_types.h" /* For `GeometryNodeCurveSampleMode` */
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_curves.hh"
 #include "BLK_geometry_set.hh"
@@ -30,8 +30,8 @@
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "GEO_extend_curves.hh"
 #include "GEO_trim_curves.hh"
@@ -277,7 +277,7 @@ static void panel_draw(const bContext *C, Panel *panel)
 
   ui::Layout &col = layout.column(true);
 
-  if (RNA_enum_get(ptr, "mode") == GP_LENGTH_RELATIVE) {
+  if (BLR_enum_get(ptr, "mode") == GP_LENGTH_RELATIVE) {
     col.prop(ptr, "start_factor", UI_ITEM_NONE, IFACE_("Start"), ICON_NONE);
     col.prop(ptr, "end_factor", UI_ITEM_NONE, IFACE_("End"), ICON_NONE);
   }
@@ -292,7 +292,7 @@ static void panel_draw(const bContext *C, Panel *panel)
   if (ui::Layout *random_layout = random_panel_layout.body) {
     ui::Layout &subcol = random_layout->column(false);
     subcol.use_property_split_set(true);
-    subcol.active_set(RNA_boolean_get(ptr, "use_random"));
+    subcol.active_set(BLR_boolean_get(ptr, "use_random"));
 
     subcol.prop(ptr, "step", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
@@ -306,7 +306,7 @@ static void panel_draw(const bContext *C, Panel *panel)
   if (ui::Layout *curvature_layout = curvature_panel_layout.body) {
     ui::Layout &subcol = curvature_layout->column(false);
     subcol.use_property_split_set(true);
-    subcol.active_set(RNA_boolean_get(ptr, "use_curvature"));
+    subcol.active_set(BLR_boolean_get(ptr, "use_curvature"));
 
     subcol.prop(ptr, "point_density", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     subcol.prop(ptr, "segment_influence", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -334,7 +334,7 @@ ModifierTypeInfo modifierType_GreasePencilLength = {
     /*name*/ N_("Length"),
     /*struct_name*/ "GreasePencilLengthModifierData",
     /*struct_size*/ sizeof(GreasePencilLengthModifierData),
-    /*srna*/ &RNA_GreasePencilLengthModifier,
+    /*srna*/ &BLR_GreasePencilLengthModifier,
     /*type*/ ModifierTypeType::Nonconstructive,
     /*flags*/
     eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_EnableInEditmode |

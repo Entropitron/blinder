@@ -238,7 +238,7 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "axis",
                     "Axis",
                     "Axis to align to the vector",
@@ -248,7 +248,7 @@ static void node_rna(StructRNA *srna)
                     nullptr,
                     true);
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "pivot_axis",
                     "Pivot Axis",
                     "Axis to rotate around",

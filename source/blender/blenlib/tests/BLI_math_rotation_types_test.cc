@@ -4,7 +4,7 @@
 
 #include "testing/testing.h"
 
-#include "DNA_action_types.h"
+#include "BLD_action_types.h"
 
 #include "BLI_math_base_c.hh"
 #include "BLI_math_rotation.hh"

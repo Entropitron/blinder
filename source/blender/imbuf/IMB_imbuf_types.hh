@@ -17,7 +17,7 @@
 #include "BLI_mutex.hh"
 #include "BLI_string_ref.hh"
 
-#include "DNA_image_enums.h"
+#include "BLD_image_enums.h"
 #include "IMB_imbuf_enums.h"
 
 #include <atomic>

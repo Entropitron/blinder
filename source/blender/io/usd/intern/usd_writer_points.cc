@@ -10,8 +10,8 @@
 #include "BLK_attribute.hh"
 #include "BLK_report.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include <pxr/base/vt/array.h>
 #include <pxr/usd/usdGeom/points.h>

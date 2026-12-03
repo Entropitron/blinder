@@ -31,14 +31,14 @@
 #include "BLI_utildefines.hh"
 #include "BLT_translation.hh"
 
-#include "DNA_action_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_listBase.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_action_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_listBase.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -2999,7 +2999,7 @@ void BLK_pose_channels_clear_with_null_bone(Object *armature_ob, const bool do_i
       /* If `do_id_user` is false, we are working with copy on write data in which case we should
        * not be deleting any drivers of missing bones. See #158665.  */
       if (do_id_user) {
-        BLK_animdata_drivers_remove_for_rna_struct(armature_ob->id, *RNA_PoseBone, &pchan);
+        BLK_animdata_drivers_remove_for_rna_struct(armature_ob->id, *BLR_PoseBone, &pchan);
       }
       BLK_pose_channel_free_ex(&pchan, do_id_user);
       BLK_pose_channels_hash_free(pose);

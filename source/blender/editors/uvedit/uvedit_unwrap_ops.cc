@@ -12,10 +12,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_global.hh"
 
@@ -69,8 +69,8 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -129,7 +129,7 @@ static bool uvedit_ensure_uvs(Object *obedit)
 
 static void uv_map_operator_property_correct_aspect(wmOperatorType *ot)
 {
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna,
       "correct_aspect",
       true,
@@ -282,18 +282,18 @@ static UnwrapOptions unwrap_options_get(wmOperator *op, Object *ob, const ToolSe
     options.slim.no_flip = ts->uvcalc_flag & UVCALC_UNWRAP_NO_FLIP;
   }
   else {
-    options.method = RNA_enum_get(op->ptr, "method");
-    options.correct_aspect = RNA_boolean_get(op->ptr, "correct_aspect");
-    options.fill_holes = RNA_boolean_get(op->ptr, "fill_holes");
-    options.use_subsurf = RNA_boolean_get(op->ptr, "use_subsurf_data");
-    options.use_original_bounds = RNA_boolean_get(op->ptr, "use_original_bounds");
+    options.method = BLR_enum_get(op->ptr, "method");
+    options.correct_aspect = BLR_boolean_get(op->ptr, "correct_aspect");
+    options.fill_holes = BLR_boolean_get(op->ptr, "fill_holes");
+    options.use_subsurf = BLR_boolean_get(op->ptr, "use_subsurf_data");
+    options.use_original_bounds = BLR_boolean_get(op->ptr, "use_original_bounds");
 
-    options.use_weights = RNA_boolean_get(op->ptr, "use_weights");
-    RNA_string_get(op->ptr, "weight_group", options.weight_group);
-    options.slim.weight_influence = RNA_float_get(op->ptr, "weight_factor");
+    options.use_weights = BLR_boolean_get(op->ptr, "use_weights");
+    BLR_string_get(op->ptr, "weight_group", options.weight_group);
+    options.slim.weight_influence = BLR_float_get(op->ptr, "weight_factor");
 
-    options.slim.iterations = RNA_int_get(op->ptr, "iterations");
-    options.slim.no_flip = RNA_boolean_get(op->ptr, "no_flip");
+    options.slim.iterations = BLR_int_get(op->ptr, "iterations");
+    options.slim.no_flip = BLR_boolean_get(op->ptr, "no_flip");
   }
 
 #ifndef WITH_UV_SLIM
@@ -335,9 +335,9 @@ template<typename T>
 static bool rna_property_sync_flag(
     PointerRNA *ptr, const char *prop_name, T flag, bool flipped, T *value_p)
 {
-  if (PropertyRNA *prop = RNA_struct_find_property(ptr, prop_name)) {
-    if (RNA_property_is_set(ptr, prop)) {
-      if (RNA_property_boolean_get(ptr, prop) ^ flipped) {
+  if (PropertyRNA *prop = BLR_struct_find_property(ptr, prop_name)) {
+    if (BLR_property_is_set(ptr, prop)) {
+      if (BLR_property_boolean_get(ptr, prop) ^ flipped) {
         *value_p |= flag;
       }
       else {
@@ -345,7 +345,7 @@ static bool rna_property_sync_flag(
       }
       return true;
     }
-    RNA_property_boolean_set(ptr, prop, ((*value_p & flag) > T{}) ^ flipped);
+    BLR_property_boolean_set(ptr, prop, ((*value_p & flag) > T{}) ^ flipped);
     return false;
   }
   BLI_assert_unreachable();
@@ -354,12 +354,12 @@ static bool rna_property_sync_flag(
 
 static bool rna_property_sync_enum(PointerRNA *ptr, const char *prop_name, int *value_p)
 {
-  if (PropertyRNA *prop = RNA_struct_find_property(ptr, prop_name)) {
-    if (RNA_property_is_set(ptr, prop)) {
-      *value_p = RNA_property_enum_get(ptr, prop);
+  if (PropertyRNA *prop = BLR_struct_find_property(ptr, prop_name)) {
+    if (BLR_property_is_set(ptr, prop)) {
+      *value_p = BLR_property_enum_get(ptr, prop);
       return true;
     }
-    RNA_property_enum_set(ptr, prop, *value_p);
+    BLR_property_enum_set(ptr, prop, *value_p);
     return false;
   }
   BLI_assert_unreachable();
@@ -379,12 +379,12 @@ static bool rna_property_sync_enum_char(PointerRNA *ptr, const char *prop_name, 
 
 static bool rna_property_sync_int(PointerRNA *ptr, const char *prop_name, int *value_p)
 {
-  if (PropertyRNA *prop = RNA_struct_find_property(ptr, prop_name)) {
-    if (RNA_property_is_set(ptr, prop)) {
-      *value_p = RNA_property_int_get(ptr, prop);
+  if (PropertyRNA *prop = BLR_struct_find_property(ptr, prop_name)) {
+    if (BLR_property_is_set(ptr, prop)) {
+      *value_p = BLR_property_int_get(ptr, prop);
       return true;
     }
-    RNA_property_int_set(ptr, prop, *value_p);
+    BLR_property_int_set(ptr, prop, *value_p);
     return false;
   }
   BLI_assert_unreachable();
@@ -393,12 +393,12 @@ static bool rna_property_sync_int(PointerRNA *ptr, const char *prop_name, int *v
 
 static bool rna_property_sync_float(PointerRNA *ptr, const char *prop_name, float *value_p)
 {
-  if (PropertyRNA *prop = RNA_struct_find_property(ptr, prop_name)) {
-    if (RNA_property_is_set(ptr, prop)) {
-      *value_p = RNA_property_float_get(ptr, prop);
+  if (PropertyRNA *prop = BLR_struct_find_property(ptr, prop_name)) {
+    if (BLR_property_is_set(ptr, prop)) {
+      *value_p = BLR_property_float_get(ptr, prop);
       return true;
     }
-    RNA_property_float_set(ptr, prop, *value_p);
+    BLR_property_float_set(ptr, prop, *value_p);
     return false;
   }
   BLI_assert_unreachable();
@@ -407,12 +407,12 @@ static bool rna_property_sync_float(PointerRNA *ptr, const char *prop_name, floa
 
 static bool rna_property_sync_string(PointerRNA *ptr, const char *prop_name, char value_p[])
 {
-  if (PropertyRNA *prop = RNA_struct_find_property(ptr, prop_name)) {
-    if (RNA_property_is_set(ptr, prop)) {
-      RNA_property_string_get(ptr, prop, value_p);
+  if (PropertyRNA *prop = BLR_struct_find_property(ptr, prop_name)) {
+    if (BLR_property_is_set(ptr, prop)) {
+      BLR_property_string_get(ptr, prop, value_p);
       return true;
     }
-    RNA_property_string_set(ptr, prop, value_p);
+    BLR_property_string_set(ptr, prop, value_p);
     return false;
   }
   BLI_assert_unreachable();
@@ -1070,7 +1070,7 @@ static bool minimize_stretch_init(bContext *C, wmOperator *op)
 
   UnwrapOptions options{};
   options.topology_from_uvs = true;
-  options.fill_holes = RNA_boolean_get(op->ptr, "fill_holes");
+  options.fill_holes = BLR_boolean_get(op->ptr, "fill_holes");
   options.only_selected_faces = true;
   options.only_selected_uvs = true;
   options.correct_aspect = true;
@@ -1085,8 +1085,8 @@ static bool minimize_stretch_init(bContext *C, wmOperator *op)
   MinStretch *ms = MEM_new<MinStretch>(__func__);
   ms->scene = scene;
   ms->objects_edit = objects;
-  ms->blend = RNA_float_get(op->ptr, "blend");
-  ms->iterations = RNA_int_get(op->ptr, "iterations");
+  ms->blend = BLR_float_get(op->ptr, "blend");
+  ms->iterations = BLR_int_get(op->ptr, "iterations");
   ms->i = 0;
   ms->handle = construct_param_handle_multi(scene, objects, &options);
   ms->lasttime = BLI_time_now_seconds();
@@ -1113,7 +1113,7 @@ static void minimize_stretch_iteration(bContext *C, wmOperator *op, bool interac
   geometry::uv_parametrizer_stretch_iter(ms->handle);
 
   ms->i++;
-  RNA_int_set(op->ptr, "iterations", ms->i);
+  BLR_int_set(op->ptr, "iterations", ms->i);
 
   if (interactive && (BLI_time_now_seconds() - ms->lasttime > 0.5)) {
     char str[UI_MAX_DRAW_STR];
@@ -1187,7 +1187,7 @@ static wmOperatorStatus minimize_stretch_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  iterations = RNA_int_get(op->ptr, "iterations");
+  iterations = BLR_int_get(op->ptr, "iterations");
   for (i = 0; i < iterations; i++) {
     minimize_stretch_iteration(C, op, false);
   }
@@ -1233,7 +1233,7 @@ static wmOperatorStatus minimize_stretch_modal(bContext *C, wmOperator *op, cons
         if (ms->blend < 0.95f) {
           ms->blend += 0.1f;
           ms->lasttime = 0.0f;
-          RNA_float_set(op->ptr, "blend", ms->blend);
+          BLR_float_set(op->ptr, "blend", ms->blend);
           minimize_stretch_iteration(C, op, true);
         }
       }
@@ -1244,7 +1244,7 @@ static wmOperatorStatus minimize_stretch_modal(bContext *C, wmOperator *op, cons
         if (ms->blend > 0.05f) {
           ms->blend -= 0.1f;
           ms->lasttime = 0.0f;
-          RNA_float_set(op->ptr, "blend", ms->blend);
+          BLR_float_set(op->ptr, "blend", ms->blend);
           minimize_stretch_iteration(C, op, true);
         }
       }
@@ -1292,13 +1292,13 @@ void UV_OT_minimize_stretch(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "fill_holes",
                   true,
                   "Fill Holes",
                   "Virtually fill holes in mesh before unwrapping, to better avoid overlaps and "
                   "preserve symmetry");
-  RNA_def_float_factor(ot->srna,
+  BLR_def_float_factor(ot->srna,
                        "blend",
                        0.0f,
                        0.0f,
@@ -1307,7 +1307,7 @@ void UV_OT_minimize_stretch(wmOperatorType *ot)
                        "Blend factor between stretch minimized and original",
                        0.0f,
                        1.0f);
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "iterations",
               0,
               0,
@@ -1766,12 +1766,12 @@ static wmOperatorStatus pack_islands_exec(bContext *C, wmOperator *op)
   }
 
   /* RNA props */
-  const int udim_source = RNA_enum_get(op->ptr, "udim_source");
-  if (RNA_struct_property_is_set(op->ptr, "margin")) {
-    scene->toolsettings->uvcalc_margin = RNA_float_get(op->ptr, "margin");
+  const int udim_source = BLR_enum_get(op->ptr, "udim_source");
+  if (BLR_struct_property_is_set(op->ptr, "margin")) {
+    scene->toolsettings->uvcalc_margin = BLR_float_get(op->ptr, "margin");
   }
   else {
-    RNA_float_set(op->ptr, "margin", scene->toolsettings->uvcalc_margin);
+    BLR_float_set(op->ptr, "margin", scene->toolsettings->uvcalc_margin);
   }
 
   UVPackIslandsData *pid = MEM_new<UVPackIslandsData>(__func__);
@@ -1803,28 +1803,28 @@ static wmOperatorStatus pack_islands_exec(bContext *C, wmOperator *op)
   }
 
   pack_island_params.setFromUnwrapOptions(options);
-  if (RNA_boolean_get(op->ptr, "rotate")) {
+  if (BLR_boolean_get(op->ptr, "rotate")) {
     pack_island_params.rotate_method = eUVPackIsland_RotationMethod(
-        RNA_enum_get(op->ptr, "rotate_method"));
+        BLR_enum_get(op->ptr, "rotate_method"));
   }
   else {
     pack_island_params.rotate_method = ED_UVPACK_ROTATION_NONE;
   }
-  pack_island_params.scale_to_fit = RNA_boolean_get(op->ptr, "scale");
-  pack_island_params.merge_overlap = RNA_boolean_get(op->ptr, "merge_overlap");
+  pack_island_params.scale_to_fit = BLR_boolean_get(op->ptr, "scale");
+  pack_island_params.merge_overlap = BLR_boolean_get(op->ptr, "merge_overlap");
 
-  if (RNA_boolean_get(op->ptr, "pin")) {
-    pack_island_params.pin_method = eUVPackIsland_PinMethod(RNA_enum_get(op->ptr, "pin_method"));
+  if (BLR_boolean_get(op->ptr, "pin")) {
+    pack_island_params.pin_method = eUVPackIsland_PinMethod(BLR_enum_get(op->ptr, "pin_method"));
   }
   else {
     pack_island_params.pin_method = ED_UVPACK_PIN_NONE;
   }
 
   pack_island_params.margin_method = eUVPackIsland_MarginMethod(
-      RNA_enum_get(op->ptr, "margin_method"));
-  pack_island_params.margin = RNA_float_get(op->ptr, "margin");
+      BLR_enum_get(op->ptr, "margin_method"));
+  pack_island_params.margin = BLR_float_get(op->ptr, "margin");
   pack_island_params.shape_method = eUVPackIsland_ShapeMethod(
-      RNA_enum_get(op->ptr, "shape_method"));
+      BLR_enum_get(op->ptr, "shape_method"));
 
   if (udim_source == PACK_UDIM_SRC_ACTIVE) {
     pack_island_params.setUDIMOffsetFromSpaceImage(sima);
@@ -1883,7 +1883,7 @@ static const EnumPropertyItem pack_rotate_method_items[] = {
      0,
      "Cardinal",
      "Only 90 degree rotations are allowed"},
-    RNA_ENUM_ITEM_SEPR,
+    BLR_ENUM_ITEM_SEPR,
 
 #define PACK_ROTATE_METHOD_AXIS_ALIGNED_OFFSET 3
     {ED_UVPACK_ROTATION_AXIS_ALIGNED,
@@ -1907,7 +1907,7 @@ static const EnumPropertyItem pack_rotate_method_items[] = {
 static const EnumPropertyItem pack_shape_method_items[] = {
     {ED_UVPACK_SHAPE_CONCAVE, "CONCAVE", 0, "Exact Shape (Concave)", "Uses exact geometry"},
     {ED_UVPACK_SHAPE_CONVEX, "CONVEX", 0, "Boundary Shape (Convex)", "Uses convex hull"},
-    RNA_ENUM_ITEM_SEPR,
+    BLR_ENUM_ITEM_SEPR,
     {ED_UVPACK_SHAPE_AABB, "AABB", 0, "Bounding Box", "Uses bounding boxes"},
     {0, nullptr, 0, nullptr, nullptr},
 };
@@ -1940,7 +1940,7 @@ static void uv_pack_islands_ui(bContext * /*C*/, wmOperator *op)
   {
     layout.prop(op->ptr, "rotate", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     ui::Layout &row = layout.row(true);
-    row.active_set(RNA_boolean_get(op->ptr, "rotate"));
+    row.active_set(BLR_boolean_get(op->ptr, "rotate"));
     row.prop(op->ptr, "rotate_method", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     layout.separator();
   }
@@ -1950,7 +1950,7 @@ static void uv_pack_islands_ui(bContext * /*C*/, wmOperator *op)
   {
     layout.prop(op->ptr, "pin", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     ui::Layout &row = layout.row(true);
-    row.active_set(RNA_boolean_get(op->ptr, "pin"));
+    row.active_set(BLR_boolean_get(op->ptr, "pin"));
     row.prop(op->ptr, "pin_method", UI_ITEM_NONE, IFACE_("Lock Method"), ICON_NONE);
     layout.separator();
   }
@@ -2006,37 +2006,37 @@ void UV_OT_pack_islands(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* properties */
-  RNA_def_enum(ot->srna, "udim_source", pack_target, PACK_UDIM_SRC_CLOSEST, "Pack to", "");
-  RNA_def_boolean(ot->srna, "rotate", true, "Rotate", "Rotate islands to improve layout");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna, "udim_source", pack_target, PACK_UDIM_SRC_CLOSEST, "Pack to", "");
+  BLR_def_boolean(ot->srna, "rotate", true, "Rotate", "Rotate islands to improve layout");
+  BLR_def_enum(ot->srna,
                "rotate_method",
                pack_rotate_method_items,
                ED_UVPACK_ROTATION_ANY,
                "Rotation Method",
                "");
-  RNA_def_boolean(ot->srna, "scale", true, "Scale", "Scale islands to fill unit square");
-  RNA_def_boolean(
+  BLR_def_boolean(ot->srna, "scale", true, "Scale", "Scale islands to fill unit square");
+  BLR_def_boolean(
       ot->srna, "merge_overlap", false, "Merge Overlapping", "Overlapping islands stick together");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "margin_method",
                pack_margin_method_items,
                ED_UVPACK_MARGIN_SCALED,
                "Margin Method",
                "");
-  RNA_def_float_factor(
+  BLR_def_float_factor(
       ot->srna, "margin", 0.001f, 0.0f, 1.0f, "Margin", "Space between islands", 0.0f, 1.0f);
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "pin",
                   false,
                   "Lock Pinned Islands",
                   "Constrain islands containing any pinned UV's");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "pin_method",
                pinned_islands_method_items,
                ED_UVPACK_PIN_LOCK_ALL,
                "Pin Method",
                "");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "shape_method",
                pack_shape_method_items,
                ED_UVPACK_SHAPE_CONCAVE,
@@ -2073,8 +2073,8 @@ static wmOperatorStatus average_islands_scale_exec(bContext *C, wmOperator *op)
   }
 
   /* RNA props */
-  const bool scale_uv = RNA_boolean_get(op->ptr, "scale_uv");
-  const bool shear = RNA_boolean_get(op->ptr, "shear");
+  const bool scale_uv = BLR_boolean_get(op->ptr, "scale_uv");
+  const bool shear = BLR_boolean_get(op->ptr, "shear");
 
   ParamHandle *handle = construct_param_handle_multi(scene, objects, &options);
   geometry::uv_parametrizer_average(handle, false, scale_uv, shear);
@@ -2107,8 +2107,8 @@ void UV_OT_average_islands_scale(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "scale_uv", false, "Non-Uniform", "Scale U and V independently");
-  RNA_def_boolean(ot->srna, "shear", false, "Shear", "Reduce shear within islands");
+  BLR_def_boolean(ot->srna, "scale_uv", false, "Non-Uniform", "Scale U and V independently");
+  BLR_def_boolean(ot->srna, "shear", false, "Shear", "Reduce shear within islands");
 }
 
 /** \} */
@@ -2413,10 +2413,10 @@ static void uv_map_transform(bContext *C, wmOperator *op, float rotmat[3][3])
   Object *obedit = CTX_data_edit_object(C);
   RegionView3D *rv3d = CTX_wm_region_view3d(C);
 
-  const int align = RNA_enum_get(op->ptr, "align");
-  const int direction = RNA_enum_get(op->ptr, "direction");
-  const float radius = RNA_struct_find_property(op->ptr, "radius") ?
-                           RNA_float_get(op->ptr, "radius") :
+  const int align = BLR_enum_get(op->ptr, "align");
+  const int direction = BLR_enum_get(op->ptr, "direction");
+  const float radius = BLR_struct_find_property(op->ptr, "radius") ?
+                           BLR_float_get(op->ptr, "radius") :
                            1.0f;
 
   /* Be compatible to the "old" sphere/cylinder mode. */
@@ -2465,27 +2465,27 @@ static void uv_transform_properties(wmOperatorType *ot, int radius)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "direction",
                direction_items,
                VIEW_ON_EQUATOR,
                "Direction",
                "Direction of the sphere or cylinder");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "align",
                align_items,
                POLAR_ZX,
                "Align",
                "How to determine rotation around the pole");
-  RNA_def_enum(ot->srna, "pole", pole_items, PINCH, "Pole", "How to handle faces at the poles");
-  RNA_def_boolean(ot->srna,
+  BLR_def_enum(ot->srna, "pole", pole_items, PINCH, "Pole", "How to handle faces at the poles");
+  BLR_def_boolean(ot->srna,
                   "seam",
                   false,
                   "Preserve Seams",
                   "Separate projections by islands isolated by seams");
 
   if (radius) {
-    RNA_def_float(ot->srna,
+    BLR_def_float(ot->srna,
                   "radius",
                   1.0f,
                   0.0f,
@@ -2597,13 +2597,13 @@ static void uv_map_clip_correct_properties_ex(wmOperatorType *ot, bool clip_to_b
   uv_map_operator_property_correct_aspect(ot);
   /* Optional, since not all unwrapping types need to be clipped. */
   if (clip_to_bounds) {
-    RNA_def_boolean(ot->srna,
+    BLR_def_boolean(ot->srna,
                     "clip_to_bounds",
                     false,
                     "Clip to Bounds",
                     "Clip UV coordinates to bounds after unwrapping");
   }
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "scale_to_bounds",
                   false,
                   "Scale to Bounds",
@@ -2632,10 +2632,10 @@ static void uv_map_clip_correct(const Scene *scene,
   BMLoop *l;
   BMIter iter, liter;
   float dx, dy, min[2], max[2];
-  const bool correct_aspect = RNA_boolean_get(op->ptr, "correct_aspect");
-  const bool clip_to_bounds = (RNA_struct_find_property(op->ptr, "clip_to_bounds") &&
-                               RNA_boolean_get(op->ptr, "clip_to_bounds"));
-  const bool scale_to_bounds = RNA_boolean_get(op->ptr, "scale_to_bounds");
+  const bool correct_aspect = BLR_boolean_get(op->ptr, "correct_aspect");
+  const bool clip_to_bounds = (BLR_struct_find_property(op->ptr, "clip_to_bounds") &&
+                               BLR_boolean_get(op->ptr, "clip_to_bounds"));
+  const bool scale_to_bounds = BLR_boolean_get(op->ptr, "scale_to_bounds");
 
   INIT_MINMAX2(min, max);
 
@@ -2926,8 +2926,8 @@ static wmOperatorStatus unwrap_exec(bContext *C, wmOperator *op)
   pack_island_params.rotate_method = ED_UVPACK_ROTATION_ANY;
   pack_island_params.pin_method = ED_UVPACK_PIN_IGNORE;
   pack_island_params.margin_method = eUVPackIsland_MarginMethod(
-      RNA_enum_get(op->ptr, "margin_method"));
-  pack_island_params.margin = RNA_float_get(op->ptr, "margin");
+      BLR_enum_get(op->ptr, "margin_method"));
+  pack_island_params.margin = BLR_float_get(op->ptr, "margin");
 
   if (!options.use_original_bounds) {
     uvedit_pack_islands_multi(
@@ -2958,11 +2958,11 @@ static void unwrap_draw(bContext * /*C*/, wmOperator *op)
   layout.use_property_decorate_set(false);
 
   /* Main draw call */
-  PointerRNA ptr = RNA_pointer_create_discrete(nullptr, op->type->srna, op->properties);
+  PointerRNA ptr = BLR_pointer_create_discrete(nullptr, op->type->srna, op->properties);
 
   ui::Layout *col = &layout.column(true);
   col->prop(&ptr, "method", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  bool is_slim = RNA_enum_get(op->ptr, "method") == UVCALC_UNWRAP_METHOD_MINIMUM_STRETCH;
+  bool is_slim = BLR_enum_get(op->ptr, "method") == UVCALC_UNWRAP_METHOD_MINIMUM_STRETCH;
 
   if (is_slim) {
     col->prop(&ptr, "iterations", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -2971,7 +2971,7 @@ static void unwrap_draw(bContext * /*C*/, wmOperator *op)
     col->separator();
     col->prop(&ptr, "use_weights", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
-    if (RNA_boolean_get(op->ptr, "use_weights")) {
+    if (BLR_boolean_get(op->ptr, "use_weights")) {
       col = &layout.column(true);
       col->prop(&ptr, "weight_group", UI_ITEM_NONE, std::nullopt, ICON_NONE);
       col->prop(&ptr, "weight_factor", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -2984,7 +2984,7 @@ static void unwrap_draw(bContext * /*C*/, wmOperator *op)
   col->separator();
   col->prop(&ptr, "use_subsurf_data", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   col->prop(&ptr, "use_original_bounds", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  const bool use_original_bounds = RNA_boolean_get(op->ptr, "use_original_bounds");
+  const bool use_original_bounds = BLR_boolean_get(op->ptr, "use_original_bounds");
 
   col->separator();
 
@@ -3026,7 +3026,7 @@ void UV_OT_unwrap(wmOperatorType *ot)
   ot->ui = unwrap_draw;
 
   /* properties */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna,
       "method",
       method_items,
@@ -3034,7 +3034,7 @@ void UV_OT_unwrap(wmOperatorType *ot)
       "Method",
       "Unwrapping method (Angle Based usually gives better results than Conformal, while "
       "being somewhat slower)");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "fill_holes",
                   tool_settings_default.uvcalc_flag & UVCALC_FILLHOLES,
                   "Fill Holes",
@@ -3043,36 +3043,36 @@ void UV_OT_unwrap(wmOperatorType *ot)
 
   uv_map_operator_property_correct_aspect(ot);
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna,
       "use_subsurf_data",
       false,
       "Use Subdivision Surface",
       "Map UVs taking vertex position after Subdivision Surface modifier has been applied");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_original_bounds",
                   false,
                   "Original Bounds",
                   "Unwrap islands into their original bounds, instead of re-packing");
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "margin_method",
                pack_margin_method_items,
                ED_UVPACK_MARGIN_SCALED,
                "Margin Method",
                "");
-  RNA_def_float_factor(
+  BLR_def_float_factor(
       ot->srna, "margin", 0.001f, 0.0f, 1.0f, "Margin", "Space between islands", 0.0f, 1.0f);
 
   /* SLIM only */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "no_flip",
                   tool_settings_default.uvcalc_flag & UVCALC_UNWRAP_NO_FLIP,
                   "No Flip",
                   "Prevent flipping UV's, "
                   "flipping may lower distortion depending on the position of pins");
 
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "iterations",
               tool_settings_default.uvcalc_iterations,
               0,
@@ -3082,18 +3082,18 @@ void UV_OT_unwrap(wmOperatorType *ot)
               1,
               30);
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_weights",
                   tool_settings_default.uvcalc_flag & UVCALC_UNWRAP_USE_WEIGHTS,
                   "Importance Weights",
                   "Whether to take into account per-vertex importance weights");
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "weight_group",
                  tool_settings_default_uvcalc_weight_group,
                  MAX_VGROUP_NAME,
                  "Weight Group",
                  "Vertex group name for importance weights (modulating the deform)");
-  RNA_def_float(
+  BLR_def_float(
       ot->srna,
       "weight_factor",
       tool_settings_default.uvcalc_weight_factor,
@@ -3253,9 +3253,9 @@ static wmOperatorStatus smart_project_exec(bContext *C, wmOperator *op)
     only_selected_uvs = true;
   }
 
-  const float project_angle_limit = RNA_float_get(op->ptr, "angle_limit");
-  const float island_margin = RNA_float_get(op->ptr, "island_margin");
-  const float area_weight = RNA_float_get(op->ptr, "area_weight");
+  const float project_angle_limit = BLR_float_get(op->ptr, "angle_limit");
+  const float island_margin = BLR_float_get(op->ptr, "island_margin");
+  const float area_weight = BLR_float_get(op->ptr, "area_weight");
 
   const float project_angle_limit_cos = cosf(project_angle_limit);
   const float project_angle_limit_half_cos = cosf(project_angle_limit / 2);
@@ -3396,16 +3396,16 @@ static wmOperatorStatus smart_project_exec(bContext *C, wmOperator *op)
     scene->toolsettings->uvcalc_margin = island_margin;
 
     /* Depsgraph refresh functions are called here. */
-    const bool correct_aspect = RNA_boolean_get(op->ptr, "correct_aspect");
+    const bool correct_aspect = BLR_boolean_get(op->ptr, "correct_aspect");
 
     geometry::UVPackIsland_Params params;
-    params.rotate_method = eUVPackIsland_RotationMethod(RNA_enum_get(op->ptr, "rotate_method"));
+    params.rotate_method = eUVPackIsland_RotationMethod(BLR_enum_get(op->ptr, "rotate_method"));
     params.only_selected_uvs = only_selected_uvs;
     params.only_selected_faces = true;
     params.correct_aspect = correct_aspect;
     params.use_seams = true;
-    params.margin_method = eUVPackIsland_MarginMethod(RNA_enum_get(op->ptr, "margin_method"));
-    params.margin = RNA_float_get(op->ptr, "island_margin");
+    params.margin_method = eUVPackIsland_MarginMethod(BLR_enum_get(op->ptr, "margin_method"));
+    params.margin = BLR_float_get(op->ptr, "island_margin");
 
     uvedit_pack_islands_multi(
         scene, objects_changed, nullptr, nullptr, false, true, nullptr, &params);
@@ -3441,7 +3441,7 @@ void UV_OT_smart_project(wmOperatorType *ot)
   ot->invoke = smart_project_invoke;
 
   /* properties */
-  prop = RNA_def_float_rotation(ot->srna,
+  prop = BLR_def_float_rotation(ot->srna,
                                 "angle_limit",
                                 0,
                                 nullptr,
@@ -3451,15 +3451,15 @@ void UV_OT_smart_project(wmOperatorType *ot)
                                 "Lower for more projection groups, higher for less distortion",
                                 DEG2RADF(0.0f),
                                 DEG2RADF(89.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(66.0f));
+  BLR_def_property_float_default(prop, DEG2RADF(66.0f));
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "margin_method",
                pack_margin_method_items,
                ED_UVPACK_MARGIN_SCALED,
                "Margin Method",
                "");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "rotate_method",
                /* Only show aligned options as the rotation from a projection
                 * generated from a direction vector isn't meaningful. */
@@ -3467,7 +3467,7 @@ void UV_OT_smart_project(wmOperatorType *ot)
                ED_UVPACK_ROTATION_AXIS_ALIGNED_Y,
                "Rotation Method",
                "");
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "island_margin",
                 0.0f,
                 0.0f,
@@ -3476,7 +3476,7 @@ void UV_OT_smart_project(wmOperatorType *ot)
                 "Margin to reduce bleed from adjacent islands",
                 0.0f,
                 1.0f);
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "area_weight",
                 0.0f,
                 0.0f,
@@ -3504,13 +3504,13 @@ static wmOperatorStatus uv_from_view_invoke(bContext *C, wmOperator *op, const w
   const Camera *camera = ED_view3d_camera_data_get(v3d, rv3d);
   PropertyRNA *prop;
 
-  prop = RNA_struct_find_property(op->ptr, "camera_bounds");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_boolean_set(op->ptr, prop, (camera != nullptr));
+  prop = BLR_struct_find_property(op->ptr, "camera_bounds");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_boolean_set(op->ptr, prop, (camera != nullptr));
   }
-  prop = RNA_struct_find_property(op->ptr, "correct_aspect");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_boolean_set(op->ptr, prop, (camera == nullptr));
+  prop = BLR_struct_find_property(op->ptr, "correct_aspect");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_boolean_set(op->ptr, prop, (camera == nullptr));
   }
 
   return uv_from_view_exec(C, op);
@@ -3532,7 +3532,7 @@ static wmOperatorStatus uv_from_view_exec(bContext *C, wmOperator *op)
   float rotmat[4][4];
   float objects_pos_offset[4];
 
-  const bool use_orthographic = RNA_boolean_get(op->ptr, "orthographic");
+  const bool use_orthographic = BLR_boolean_get(op->ptr, "orthographic");
 
   /* NOTE: objects that aren't touched are set to nullptr (to skip clipping). */
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
@@ -3592,7 +3592,7 @@ static wmOperatorStatus uv_from_view_exec(bContext *C, wmOperator *op)
       }
     }
     else if (camera) {
-      const bool camera_bounds = RNA_boolean_get(op->ptr, "camera_bounds");
+      const bool camera_bounds = BLR_boolean_get(op->ptr, "camera_bounds");
       ProjCameraInfo *uci = BLK_uvproject_camera_info(
           v3d->camera,
           obedit->object_to_world().ptr(),
@@ -3680,8 +3680,8 @@ void UV_OT_project_from_view(wmOperatorType *ot)
   ot->poll = uv_from_view_poll;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "orthographic", false, "Orthographic", "Use orthographic projection");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna, "orthographic", false, "Orthographic", "Use orthographic projection");
+  BLR_def_boolean(ot->srna,
                   "camera_bounds",
                   true,
                   "Camera Bounds",
@@ -3985,8 +3985,8 @@ static wmOperatorStatus sphere_project_exec(bContext *C, wmOperator *op)
     uv_map_transform(C, op, rotmat);
     uv_map_transform_center(scene, v3d, obedit, bm, center, nullptr);
 
-    const bool fan = RNA_enum_get(op->ptr, "pole");
-    const bool use_seams = RNA_boolean_get(op->ptr, "seam");
+    const bool fan = BLR_enum_get(op->ptr, "pole");
+    const bool use_seams = BLR_boolean_get(op->ptr, "seam");
 
     if (use_seams) {
       BM_mesh_elem_hflag_disable_all(bm, BM_FACE, BM_ELEM_TAG, false);
@@ -4164,8 +4164,8 @@ static wmOperatorStatus cylinder_project_exec(bContext *C, wmOperator *op)
     uv_map_transform(C, op, rotmat);
     uv_map_transform_center(scene, v3d, obedit, bm, center, nullptr);
 
-    const bool fan = RNA_enum_get(op->ptr, "pole");
-    const bool use_seams = RNA_boolean_get(op->ptr, "seam");
+    const bool fan = BLR_enum_get(op->ptr, "pole");
+    const bool use_seams = BLR_boolean_get(op->ptr, "seam");
 
     if (use_seams) {
       BM_mesh_elem_hflag_disable_all(bm, BM_FACE, BM_ELEM_TAG, false);
@@ -4290,8 +4290,8 @@ static wmOperatorStatus cube_project_exec(bContext *C, wmOperator *op)
     only_selected_uvs = true;
   }
 
-  PropertyRNA *prop_cube_size = RNA_struct_find_property(op->ptr, "cube_size");
-  const float cube_size_init = RNA_property_float_get(op->ptr, prop_cube_size);
+  PropertyRNA *prop_cube_size = BLR_struct_find_property(op->ptr, "cube_size");
+  const float cube_size_init = BLR_property_float_get(op->ptr, prop_cube_size);
 
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
@@ -4311,7 +4311,7 @@ static wmOperatorStatus cube_project_exec(bContext *C, wmOperator *op)
     float bounds[2][3];
     float (*bounds_buf)[3] = nullptr;
 
-    if (!RNA_property_is_set(op->ptr, prop_cube_size)) {
+    if (!BLR_property_is_set(op->ptr, prop_cube_size)) {
       bounds_buf = bounds;
     }
 
@@ -4326,7 +4326,7 @@ static wmOperatorStatus cube_project_exec(bContext *C, wmOperator *op)
       cube_size = std::max({UNPACK3(dims)});
       if (ob_index == 0) {
         /* This doesn't fit well with, multiple objects. */
-        RNA_property_float_set(op->ptr, prop_cube_size, cube_size);
+        BLR_property_float_set(op->ptr, prop_cube_size, cube_size);
       }
     }
 
@@ -4356,7 +4356,7 @@ void UV_OT_cube_project(wmOperatorType *ot)
   ot->poll = ED_operator_uvmap;
 
   /* properties */
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "cube_size",
                 1.0f,
                 0.0f,

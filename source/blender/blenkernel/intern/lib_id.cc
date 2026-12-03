@@ -18,16 +18,16 @@
 
 #include "CLG_log.h"
 
-#include "DNA_defs.h"
+#include "BLD_defs.h"
 #include "MEM_guardedalloc.h"
 
 /* all types are needed here, in order to do memory operations */
-#include "DNA_ID.h"
-#include "DNA_anim_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_key_types.h"
-#include "DNA_node_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_ID.h"
+#include "BLD_anim_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_key_types.h"
+#include "BLD_node_types.h"
+#include "BLD_workspace_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
@@ -66,7 +66,7 @@
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "BLO_read_write.hh"
 
@@ -1146,12 +1146,12 @@ bool id_single_user(bContext *C, ID *id, PointerRNA *ptr, PropertyRNA *prop)
   if (id && (ID_REAL_USERS(id) > 1)) {
     /* If property isn't editable,
      * we're going to have an extra block hanging around until we save. */
-    if (RNA_property_editable(ptr, prop)) {
+    if (BLR_property_editable(ptr, prop)) {
       Main *bmain = CTX_data_main(C);
       /* copy animation actions too */
       newid = BLK_id_copy_ex(bmain, id, nullptr, LIB_ID_COPY_DEFAULT | LIB_ID_COPY_ACTIONS);
       if (newid != nullptr) {
-        /* us is 1 by convention with new IDs, but RNA_property_pointer_set
+        /* us is 1 by convention with new IDs, but BLR_property_pointer_set
          * will also increment it if it's a user-reference-counting usage, decrement it here. */
         id_us_min(newid);
         /* 'Never unused' IDs types should always have an extra 'virtual' user ensured. */
@@ -1160,9 +1160,9 @@ bool id_single_user(bContext *C, ID *id, PointerRNA *ptr, PropertyRNA *prop)
         }
 
         /* assign copy */
-        PointerRNA idptr = RNA_id_pointer_create(newid);
-        RNA_property_pointer_set(ptr, prop, idptr, nullptr);
-        RNA_property_update(C, ptr, prop);
+        PointerRNA idptr = BLR_id_pointer_create(newid);
+        BLR_property_pointer_set(ptr, prop, idptr, nullptr);
+        BLR_property_update(C, ptr, prop);
 
         return true;
       }

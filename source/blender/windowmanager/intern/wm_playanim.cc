@@ -62,8 +62,8 @@
 #include "GPU_matrix.hh"
 #include "GPU_state.hh"
 
-#include "DNA_scene_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLF_api.hh"
 

@@ -10,10 +10,10 @@
 
 #include <optional>
 
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_workspace_types.h"
 
 #include "ED_screen_types.hh"
 

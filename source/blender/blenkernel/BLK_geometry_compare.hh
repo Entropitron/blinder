@@ -7,7 +7,7 @@
 #include "BLK_curves.hh"
 #include "BLK_mesh_types.hh"
 
-#include "DNA_lattice_types.h"
+#include "BLD_lattice_types.h"
 
 /** \file
  * \ingroup bke

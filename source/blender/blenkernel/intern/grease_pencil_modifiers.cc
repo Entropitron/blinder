@@ -11,11 +11,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_colorband_types.h"
-#include "DNA_grease_pencil_modifier_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_colorband_types.h"
+#include "BLD_grease_pencil_modifier_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLK_colortools.hh"
 #include "BLK_deform.hh"

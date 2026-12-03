@@ -15,9 +15,9 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_windowmanager_types.h"
+#include "BLD_windowmanager_types.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "BLK_image.hh"
 
@@ -41,25 +41,25 @@ static void image_sequence_get_frame_ranges(StringRefNull blendfile_path,
                                             bool *r_was_relative)
 {
   char dir[FILE_MAX];
-  const bool do_frame_range = RNA_boolean_get(op->ptr, "use_sequence_detection");
+  const bool do_frame_range = BLR_boolean_get(op->ptr, "use_sequence_detection");
   ImageFrameRange *range = nullptr;
   int range_first_frame = 0;
   /* Track when a new series of files are found that aren't compatible with the previous file. */
   char base_head[FILE_MAX], base_tail[FILE_MAX];
 
-  RNA_string_get(op->ptr, "directory", dir);
+  BLR_string_get(op->ptr, "directory", dir);
   /* Make absolute so we can be sure a relative path is always `root_path` relative. */
   BLI_path_abs(dir, blendfile_path.c_str());
   /* Operators using `ED_image_filesel_detect_sequences` should have a `relative_path` option. */
-  BLI_assert(RNA_struct_find_property(op->ptr, "relative_path"));
-  if (RNA_boolean_get(op->ptr, "relative_path")) {
+  BLI_assert(BLR_struct_find_property(op->ptr, "relative_path"));
+  if (BLR_boolean_get(op->ptr, "relative_path")) {
     BLI_path_rel(dir, root_path.c_str());
   }
 
-  RNA_BEGIN (op->ptr, itemptr, "files") {
+  BLR_BEGIN (op->ptr, itemptr, "files") {
     char head[FILE_MAX], tail[FILE_MAX];
     ushort digits;
-    char *filename = RNA_string_get_alloc(&itemptr, "name", nullptr, 0, nullptr);
+    char *filename = BLR_string_get_alloc(&itemptr, "name", nullptr, 0, nullptr);
     ImageFrame *frame = MEM_new_zeroed<ImageFrame>("image_frame");
 
     /* use the first file in the list as base filename */
@@ -91,7 +91,7 @@ static void image_sequence_get_frame_ranges(StringRefNull blendfile_path,
     BLI_addtail(&range->frames, frame);
     MEM_delete(filename);
   }
-  RNA_END;
+  BLR_END;
 
   *r_was_relative = BLI_path_is_rel(dir);
 }
@@ -170,8 +170,8 @@ ListBaseT<ImageFrameRange> ED_image_filesel_detect_sequences(StringRefNull blend
   StringRefNull base_path = blendfile_path;
 
   /* File browser. */
-  if (RNA_struct_property_is_set(op->ptr, "directory") &&
-      RNA_struct_property_is_set(op->ptr, "files"))
+  if (BLR_struct_property_is_set(op->ptr, "directory") &&
+      BLR_struct_property_is_set(op->ptr, "files"))
   {
     image_sequence_get_frame_ranges(blendfile_path, root_path, op, &ranges, &was_relative);
     /* The `root_path` will be used as the blend-file path, if it is relative. */
@@ -180,7 +180,7 @@ ListBaseT<ImageFrameRange> ED_image_filesel_detect_sequences(StringRefNull blend
   /* File-path property for drag & drop etc. */
   else {
     char filepath[FILE_MAX];
-    RNA_string_get(op->ptr, "filepath", filepath);
+    BLR_string_get(op->ptr, "filepath", filepath);
 
     /* Treat the file-path as a single selected file, equivalent to the `directory` & `files`. */
     const char *filename = BLI_path_basename(filepath);

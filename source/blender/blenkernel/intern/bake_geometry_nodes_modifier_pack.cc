@@ -14,8 +14,8 @@
 #include "BLK_path_templates.hh"
 #include "BLK_report.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
 
 #include "MOD_nodes.hh"
 

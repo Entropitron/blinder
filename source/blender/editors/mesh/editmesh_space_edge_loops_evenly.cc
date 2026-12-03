@@ -14,14 +14,14 @@
 #include "BLK_layer.hh"
 #include "BLK_report.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "ED_mesh.hh"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -69,10 +69,10 @@ static wmOperatorStatus edbm_space_edge_loops_evenly_exec(bContext *C, wmOperato
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
-  const float factor = RNA_float_get(op->ptr, "factor");
-  const int interpolation = RNA_enum_get(op->ptr, "interpolation");
+  const float factor = BLR_float_get(op->ptr, "factor");
+  const int interpolation = BLR_enum_get(op->ptr, "interpolation");
   bool lock[3];
-  RNA_boolean_get_array(op->ptr, "lock", lock);
+  BLR_boolean_get_array(op->ptr, "lock", lock);
   bool has_edges_selected = false;
   bool has_faces_selected = false;
   bool changed_multi = false;
@@ -142,7 +142,7 @@ static void edbm_space_edge_loops_evenly_ui(bContext * /*C*/, wmOperator *op)
   layout.prop(op->ptr, "interpolation", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   ui::Layout &lock_row = layout.row(true, IFACE_("Lock"));
-  PropertyRNA *lock_prop = RNA_struct_find_property(op->ptr, "lock");
+  PropertyRNA *lock_prop = BLR_struct_find_property(op->ptr, "lock");
   lock_row.prop(op->ptr, lock_prop, 0, 0, ui::ITEM_R_TOGGLE, "X", ICON_NONE);
   lock_row.prop(op->ptr, lock_prop, 1, 0, ui::ITEM_R_TOGGLE, "Y", ICON_NONE);
   lock_row.prop(op->ptr, lock_prop, 2, 0, ui::ITEM_R_TOGGLE, "Z", ICON_NONE);
@@ -163,15 +163,15 @@ void MESH_OT_space_edge_loops_evenly(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
   ot->ui = edbm_space_edge_loops_evenly_ui;
 
-  RNA_def_float_factor(
+  BLR_def_float_factor(
       ot->srna, "factor", 1.0f, 0.0f, 1.0f, "Factor", "Spacing effect factor", 0.0f, 1.0f);
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "interpolation",
                prop_interpolation_items,
                0,
                "Interpolation",
                "Algorithm used for interpolation");
-  RNA_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
+  BLR_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
 }
 
 }  // namespace blinder

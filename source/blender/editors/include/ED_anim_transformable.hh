@@ -16,9 +16,9 @@
 #include "BLI_span.hh"
 #include "BLI_string_ref.hh"
 
-#include "DNA_action_types.h"
+#include "BLD_action_types.h"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 namespace blinder {
 

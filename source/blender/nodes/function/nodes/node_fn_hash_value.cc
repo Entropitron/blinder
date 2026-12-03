@@ -9,7 +9,7 @@
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
@@ -190,7 +190,7 @@ static int node_gpu_material(GPUMaterial *mat,
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(
+  BLR_def_node_enum(
       srna,
       "data_type",
       "Data Type",

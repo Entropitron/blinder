@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "DNA_session_uid_types.h"
+#include "BLD_session_uid_types.h"
 
 #include "BLI_map.hh"
 

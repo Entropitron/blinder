@@ -6,7 +6,7 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"

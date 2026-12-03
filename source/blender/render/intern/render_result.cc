@@ -22,8 +22,8 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector_set.hh"
 
-#include "DNA_layer_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_appdir.hh"
 #include "BLK_image.hh"

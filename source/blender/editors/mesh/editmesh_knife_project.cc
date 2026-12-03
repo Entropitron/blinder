@@ -6,8 +6,8 @@
  * \ingroup edmesh
  */
 
-#include "DNA_curve_types.h"
-#include "DNA_object_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_listbase.hh"
@@ -26,8 +26,8 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_types.hh"
 
@@ -102,7 +102,7 @@ static void knifeproject_poly_from_object(const bContext *C,
 static wmOperatorStatus knifeproject_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_data_scene(C);
-  const bool cut_through = RNA_boolean_get(op->ptr, "cut_through");
+  const bool cut_through = BLR_boolean_get(op->ptr, "cut_through");
 
   Vector<Array<float2>> polys;
 
@@ -161,7 +161,7 @@ void MESH_OT_knife_project(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING;
 
   /* parameters */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "cut_through",
                   false,
                   "Cut Through",

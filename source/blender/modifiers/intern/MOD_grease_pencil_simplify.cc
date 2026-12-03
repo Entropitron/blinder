@@ -12,8 +12,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_geometry_fields.hh"
 #include "BLK_geometry_set.hh"
@@ -31,8 +31,8 @@
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -200,7 +200,7 @@ static void panel_draw(const bContext *C, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  int mode = RNA_enum_get(ptr, "mode");
+  int mode = BLR_enum_get(ptr, "mode");
 
   layout.use_property_split_set(true);
 
@@ -240,7 +240,7 @@ ModifierTypeInfo modifierType_GreasePencilSimplify = {
     /*name*/ N_("Simplify"),
     /*struct_name*/ "GreasePencilSimplifyModifierData",
     /*struct_size*/ sizeof(GreasePencilSimplifyModifierData),
-    /*srna*/ &RNA_GreasePencilSimplifyModifier,
+    /*srna*/ &BLR_GreasePencilSimplifyModifier,
     /*type*/ ModifierTypeType::Nonconstructive,
     /*flags*/
     eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |

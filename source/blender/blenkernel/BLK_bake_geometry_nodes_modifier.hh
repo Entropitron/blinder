@@ -18,7 +18,7 @@
 #include "BLK_bake_items_serialize.hh"
 #include "BLK_bake_values.hh"
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 namespace blinder {
 

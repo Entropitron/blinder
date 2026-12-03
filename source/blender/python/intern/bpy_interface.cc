@@ -32,7 +32,7 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #include "bpy.hh"
 #include "bpy_audaspace.hh"
@@ -44,10 +44,10 @@
 
 #include "bpy_app_translations.hh"
 
-#include "DNA_freestyle_types.h"
-#include "DNA_layer_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_text_types.h"
+#include "BLD_freestyle_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_text_types.h"
 
 #include "BLK_appdir.hh"
 #include "BLK_context.hh"
@@ -678,7 +678,7 @@ void BPY_python_end(const bool do_python_exit)
   BPY_rna_props_clear_all();
 
   /* Free other Python data. */
-  RNA_bpy_exit();
+  BLR_bpy_exit();
 
   BPY_rna_exit();
 

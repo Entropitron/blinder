@@ -15,7 +15,7 @@
 
 #include "NOD_multi_function.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -109,7 +109,7 @@ static void node_shader_buts_tex_noise(ui::Layout &layout, bContext * /*C*/, Poi
 {
   layout.prop(ptr, "noise_dimensions", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
   layout.prop(ptr, "noise_type", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
-  if (ELEM(RNA_enum_get(ptr, "noise_type"), SHD_NOISE_FBM)) {
+  if (ELEM(BLR_enum_get(ptr, "noise_type"), SHD_NOISE_FBM)) {
     layout.prop(ptr, "normalize", ui::ITEM_R_SPLIT_EMPTY_NAME, std::nullopt, ICON_NONE);
   }
 }

@@ -25,9 +25,9 @@
  * - updating can optionally keyframe the camera object.
  */
 
-#include "DNA_camera_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "MEM_guardedalloc.h"
 

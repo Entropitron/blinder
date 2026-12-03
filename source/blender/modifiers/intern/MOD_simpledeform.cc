@@ -14,8 +14,8 @@
 #include "BLI_utildefines.hh"
 #include "BLT_translation.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_deform.hh"
 #include "BLK_lib_query.hh"
@@ -24,8 +24,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_ui_common.hh"
 #include "MOD_util.hh"
@@ -441,7 +441,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  int deform_method = RNA_enum_get(ptr, "deform_method");
+  int deform_method = BLR_enum_get(ptr, "deform_method");
 
   ui::Layout &row = layout.row(false);
   row.prop(ptr, "deform_method", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
@@ -469,7 +469,7 @@ static void restrictions_panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  int deform_method = RNA_enum_get(ptr, "deform_method");
+  int deform_method = BLR_enum_get(ptr, "deform_method");
 
   layout.use_property_split_set(true);
 
@@ -480,7 +480,7 @@ static void restrictions_panel_draw(const bContext * /*C*/, Panel *panel)
            MOD_SIMPLEDEFORM_MODE_STRETCH,
            MOD_SIMPLEDEFORM_MODE_TWIST))
   {
-    int deform_axis = RNA_enum_get(ptr, "deform_axis");
+    int deform_axis = BLR_enum_get(ptr, "deform_axis");
 
     ui::Layout &row = layout.row(true, IFACE_("Lock"));
     if (deform_axis != 0) {
@@ -510,7 +510,7 @@ ModifierTypeInfo modifierType_SimpleDeform = {
     /*name*/ N_("SimpleDeform"),
     /*struct_name*/ "SimpleDeformModifierData",
     /*struct_size*/ sizeof(SimpleDeformModifierData),
-    /*srna*/ &RNA_SimpleDeformModifier,
+    /*srna*/ &BLR_SimpleDeformModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
 
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs |

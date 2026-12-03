@@ -13,12 +13,12 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_customdata_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_customdata_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_attribute.h"
 #include "BLK_attribute.hh"
@@ -30,8 +30,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_types.hh" /* For UI free bake operator. */
 
@@ -480,7 +480,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   ui::Layout &col = layout.column(false);
   col.prop(ptr, "geometry_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  if (RNA_enum_get(ptr, "geometry_mode") == MOD_OCEAN_GEOM_GENERATE) {
+  if (BLR_enum_get(ptr, "geometry_mode") == MOD_OCEAN_GEOM_GENERATE) {
     ui::Layout &sub = col.column(true);
     sub.prop(ptr, "repeat_x", UI_ITEM_NONE, IFACE_("Repeat X"), ICON_NONE);
     sub.prop(ptr, "repeat_y", UI_ITEM_NONE, IFACE_("Y"), ICON_NONE);
@@ -527,7 +527,7 @@ static void waves_panel_draw(const bContext * /*C*/, Panel *panel)
   col = &layout.column(false);
   col->prop(ptr, "wave_alignment", ui::ITEM_R_SLIDER, IFACE_("Alignment"), ICON_NONE);
   ui::Layout &sub = col->column(false);
-  sub.active_set(RNA_float_get(ptr, "wave_alignment") > 0.0f);
+  sub.active_set(BLR_float_get(ptr, "wave_alignment") > 0.0f);
   sub.prop(ptr, "wave_direction", UI_ITEM_NONE, IFACE_("Direction"), ICON_NONE);
   sub.prop(ptr, "damping", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
@@ -547,7 +547,7 @@ static void foam_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  bool use_foam = RNA_boolean_get(ptr, "use_foam");
+  bool use_foam = BLR_boolean_get(ptr, "use_foam");
 
   layout.use_property_split_set(true);
 
@@ -563,7 +563,7 @@ static void spray_panel_draw_header(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  bool use_foam = RNA_boolean_get(ptr, "use_foam");
+  bool use_foam = BLR_boolean_get(ptr, "use_foam");
 
   ui::Layout &row = layout.row(false);
   row.active_set(use_foam);
@@ -577,8 +577,8 @@ static void spray_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  bool use_foam = RNA_boolean_get(ptr, "use_foam");
-  bool use_spray = RNA_boolean_get(ptr, "use_spray");
+  bool use_foam = BLR_boolean_get(ptr, "use_foam");
+  bool use_spray = BLR_boolean_get(ptr, "use_spray");
 
   layout.use_property_split_set(true);
 
@@ -594,7 +594,7 @@ static void spectrum_panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, nullptr);
 
-  int spectrum = RNA_enum_get(ptr, "spectrum");
+  int spectrum = BLR_enum_get(ptr, "spectrum");
 
   layout.use_property_split_set(true);
 
@@ -614,8 +614,8 @@ static void bake_panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.use_property_split_set(true);
 
-  bool is_cached = RNA_boolean_get(ptr, "is_cached");
-  bool use_foam = RNA_boolean_get(ptr, "use_foam");
+  bool is_cached = BLR_boolean_get(ptr, "is_cached");
+  bool use_foam = BLR_boolean_get(ptr, "use_foam");
 
   if (is_cached) {
     PointerRNA op_ptr = layout.op("OBJECT_OT_ocean_bake",
@@ -623,7 +623,7 @@ static void bake_panel_draw(const bContext * /*C*/, Panel *panel)
                                   ICON_NONE,
                                   wm::OpCallContext::InvokeDefault,
                                   UI_ITEM_NONE);
-    RNA_boolean_set(&op_ptr, "free", true);
+    BLR_boolean_set(&op_ptr, "free", true);
   }
   else {
     PointerRNA op_ptr = layout.op("OBJECT_OT_ocean_bake",
@@ -631,7 +631,7 @@ static void bake_panel_draw(const bContext * /*C*/, Panel *panel)
                                   ICON_NONE,
                                   wm::OpCallContext::InvokeDefault,
                                   UI_ITEM_NONE);
-    RNA_boolean_set(&op_ptr, "free", false);
+    BLR_boolean_set(&op_ptr, "free", false);
   }
 
   layout.prop(ptr, "filepath", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -676,7 +676,7 @@ ModifierTypeInfo modifierType_Ocean = {
     /*name*/ N_("Ocean"),
     /*struct_name*/ "OceanModifierData",
     /*struct_size*/ sizeof(OceanModifierData),
-    /*srna*/ &RNA_OceanModifier,
+    /*srna*/ &BLR_OceanModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode,

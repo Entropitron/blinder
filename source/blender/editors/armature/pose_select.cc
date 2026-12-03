@@ -8,13 +8,13 @@
 
 #include <cstring>
 
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_windowmanager_enums.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_windowmanager_enums.h"
 
 #include "BLI_assert.hh"
 #include "BLI_listbase.hh"
@@ -33,9 +33,9 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_types.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -645,7 +645,7 @@ static wmOperatorStatus pose_select_connected_invoke(bContext *C,
                                                      const wmEvent *event)
 {
   bPoseChannel *pchan, *curPChan, *next = nullptr;
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
 
   view3d_operator_needs_gpu(C);
 
@@ -715,12 +715,12 @@ void POSE_OT_select_linked_pick(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "extend",
                          false,
                          "Extend",
                          "Extend selection instead of deselecting everything first");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 static wmOperatorStatus pose_select_linked_exec(bContext *C, wmOperator * /*op*/)
@@ -782,7 +782,7 @@ void POSE_OT_select_linked(wmOperatorType *ot)
 
 static wmOperatorStatus pose_de_select_all_exec(bContext *C, wmOperator *op)
 {
-  int action = RNA_enum_get(op->ptr, "action");
+  int action = BLR_enum_get(op->ptr, "action");
 
   Scene *scene = CTX_data_scene(C);
   int multipaint = scene->toolsettings->multipaint;
@@ -949,8 +949,8 @@ void POSE_OT_select_constraint_target(wmOperatorType *ot)
  * selected we then keep the non-active objects untouched (selected/unselected). */
 static wmOperatorStatus pose_select_hierarchy_exec(bContext *C, wmOperator *op)
 {
-  const int direction = RNA_enum_get(op->ptr, "direction");
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
+  const int direction = BLR_enum_get(op->ptr, "direction");
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
   bool changed = false;
 
   if (direction == BONE_SELECT_PARENT) {
@@ -994,9 +994,9 @@ void POSE_OT_select_hierarchy(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "direction", direction_items, BONE_SELECT_PARENT, "Direction", "");
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  BLR_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
 }
 
 /* -------------------------------------- */
@@ -1262,8 +1262,8 @@ static bool pose_select_same_keyingset(bContext *C, ReportList *reports, bool ex
 static wmOperatorStatus pose_select_grouped_exec(bContext *C, wmOperator *op)
 {
   Object *ob = BLK_object_pose_armature_get(CTX_data_active_object(C));
-  const SelectRelatedMode mode = SelectRelatedMode(RNA_enum_get(op->ptr, "type"));
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
+  const SelectRelatedMode mode = SelectRelatedMode(BLR_enum_get(op->ptr, "type"));
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
   bool changed = false;
 
   /* sanity check */
@@ -1369,12 +1369,12 @@ void POSE_OT_select_grouped(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "extend",
                   false,
                   "Extend",
                   "Extend selection instead of deselecting everything first");
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_select_grouped_types, 0, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", prop_select_grouped_types, 0, "Type", "");
 }
 
 /* -------------------------------------- */
@@ -1402,8 +1402,8 @@ static wmOperatorStatus pose_select_mirror_exec(bContext *C, wmOperator *op)
   Object *ob_active = CTX_data_active_object(C);
 
   const bool is_weight_paint = (ob_active->mode & OB_MODE_WEIGHT_PAINT) != 0;
-  const bool active_only = RNA_boolean_get(op->ptr, "only_active");
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
+  const bool active_only = BLR_boolean_get(op->ptr, "only_active");
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
 
   const auto set_bone_selection_flags = extend ? bone_selection_flags_add :
                                                  bone_selection_flags_set;
@@ -1488,9 +1488,9 @@ void POSE_OT_select_mirror(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "only_active", false, "Active Only", "Only operate on the active bone");
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  BLR_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
 }
 
 }  // namespace blinder

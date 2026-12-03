@@ -17,11 +17,11 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -41,8 +41,8 @@
 
 #include "RE_engine.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -383,10 +383,10 @@ static void panel_draw(const bContext *C, Panel *panel)
         IFACE_("Adaptive Subdivision"));
     if (adaptive_panel.body) {
       Scene *scene = CTX_data_scene(C);
-      PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-      PointerRNA cycles_ptr = RNA_pointer_get(&scene_ptr, "cycles");
-      const float render_rate = RNA_float_get(&cycles_ptr, "dicing_rate");
-      const float preview_rate = RNA_float_get(&cycles_ptr, "preview_dicing_rate");
+      PointerRNA scene_ptr = BLR_id_pointer_create(&scene->id);
+      PointerRNA cycles_ptr = BLR_pointer_get(&scene_ptr, "cycles");
+      const float render_rate = BLR_float_get(&cycles_ptr, "dicing_rate");
+      const float preview_rate = BLR_float_get(&cycles_ptr, "preview_dicing_rate");
       std::string render_str, preview_str;
 
       adaptive_panel.body->active_set(smd->flags & eSubsurfModifierFlag_UseAdaptiveSubdivision);
@@ -426,7 +426,7 @@ static void panel_draw(const bContext *C, Panel *panel)
 
     ui::Layout &col = advanced_layout->column(true);
     col.active_set((smd->flags & eSubsurfModifierFlag_UseAdaptiveSubdivision) ||
-                   RNA_boolean_get(ptr, "use_limit_surface"));
+                   BLR_boolean_get(ptr, "use_limit_surface"));
     col.prop(ptr, "quality", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
     advanced_layout->prop(ptr, "uv_smooth", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -448,7 +448,7 @@ ModifierTypeInfo modifierType_Subsurf = {
     /*name*/ N_("Subdivision"),
     /*struct_name*/ "SubsurfModifierData",
     /*struct_size*/ sizeof(SubsurfModifierData),
-    /*srna*/ &RNA_SubsurfModifier,
+    /*srna*/ &BLR_SubsurfModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_SupportsEditmode | eModifierTypeFlag_EnableInEditmode |

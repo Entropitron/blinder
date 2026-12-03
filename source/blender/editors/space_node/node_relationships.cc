@@ -10,8 +10,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_array_utils.hh"
-#include "DNA_node_types.h"
+#include "BLD_array_utils.hh"
+#include "BLD_node_types.h"
 
 #include "BLI_easing.hh"
 #include "BLI_listbase.hh"
@@ -33,9 +33,9 @@
 #include "ED_space_api.hh"
 #include "ED_viewer_path.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -119,7 +119,7 @@ static void pick_input_link_by_link_intersect(const bContext &C,
   bNodeTree &node_tree = *snode->edittree;
 
   float2 drag_start;
-  RNA_float_get_array(op.ptr, "drag_start", drag_start);
+  BLR_float_get_array(op.ptr, "drag_start", drag_start);
   bNodeSocket *socket = node_find_indicated_socket(*snode, *region, drag_start, SOCK_IN);
   bNode &node = socket->owner_node();
 
@@ -1731,14 +1731,14 @@ static wmOperatorStatus node_link_invoke(bContext *C, wmOperator *op, const wmEv
   SpaceNode &snode = *CTX_wm_space_node(C);
   ARegion &region = *CTX_wm_region(C);
 
-  bool detach = RNA_boolean_get(op->ptr, "detach");
+  bool detach = BLR_boolean_get(op->ptr, "detach");
 
   int2 mval;
   WM_event_drag_start_mval(event, &region, mval);
 
   float2 cursor;
   ui::view2d_region_to_view(&region.v2d, mval[0], mval[1], &cursor[0], &cursor[1]);
-  RNA_float_set_array(op->ptr, "drag_start", cursor);
+  BLR_float_set_array(op->ptr, "drag_start", cursor);
 
   ED_preview_kill_jobs(CTX_wm_manager(C), &bmain);
 
@@ -1777,8 +1777,8 @@ void NODE_OT_link(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING;
 
-  RNA_def_boolean(ot->srna, "detach", false, "Detach", "Detach and redirect existing links");
-  RNA_def_float_array(ot->srna,
+  BLR_def_boolean(ot->srna, "detach", false, "Detach", "Detach and redirect existing links");
+  BLR_def_float_array(ot->srna,
                       "drag_start",
                       2,
                       nullptr,
@@ -1810,7 +1810,7 @@ static wmOperatorStatus node_make_link_exec(bContext *C, wmOperator *op)
   Main &bmain = *CTX_data_main(C);
   SpaceNode &snode = *CTX_wm_space_node(C);
   bNodeTree &node_tree = *snode.edittree;
-  const bool replace = RNA_boolean_get(op->ptr, "replace");
+  const bool replace = BLR_boolean_get(op->ptr, "replace");
 
   ED_preview_kill_jobs(CTX_wm_manager(C), &bmain);
 
@@ -1840,7 +1840,7 @@ void NODE_OT_link_make(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "replace", false, "Replace", "Replace socket connections with the new links");
 }
 
@@ -1857,9 +1857,9 @@ static wmOperatorStatus cut_links_exec(bContext *C, wmOperator *op)
   const ARegion &region = *CTX_wm_region(C);
 
   Vector<float2> path;
-  RNA_BEGIN (op->ptr, itemptr, "path") {
+  BLR_BEGIN (op->ptr, itemptr, "path") {
     float2 loc_region;
-    RNA_float_get_array(&itemptr, "loc", loc_region);
+    BLR_float_get_array(&itemptr, "loc", loc_region);
     float2 loc_view;
     ui::view2d_region_to_view(&region.v2d, loc_region.x, loc_region.y, &loc_view.x, &loc_view.y);
     path.append(loc_view);
@@ -1867,7 +1867,7 @@ static wmOperatorStatus cut_links_exec(bContext *C, wmOperator *op)
       break;
     }
   }
-  RNA_END;
+  BLR_END;
 
   if (path.is_empty()) {
     return OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH;
@@ -1935,11 +1935,11 @@ void NODE_OT_links_cut(wmOperatorType *ot)
 
   /* properties */
   PropertyRNA *prop;
-  prop = RNA_def_collection_runtime(ot->srna, "path", RNA_OperatorMousePath, "Path", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_collection_runtime(ot->srna, "path", BLR_OperatorMousePath, "Path", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
   /* internal */
-  RNA_def_int(ot->srna, "cursor", WM_CURSOR_KNIFE, 0, INT_MAX, "Cursor", "", 0, INT_MAX);
+  BLR_def_int(ot->srna, "cursor", WM_CURSOR_KNIFE, 0, INT_MAX, "Cursor", "", 0, INT_MAX);
 }
 
 /** \} */
@@ -1966,9 +1966,9 @@ static wmOperatorStatus mute_links_exec(bContext *C, wmOperator *op)
   bNodeTree &ntree = *snode.edittree;
 
   Vector<float2> path;
-  RNA_BEGIN (op->ptr, itemptr, "path") {
+  BLR_BEGIN (op->ptr, itemptr, "path") {
     float2 loc_region;
-    RNA_float_get_array(&itemptr, "loc", loc_region);
+    BLR_float_get_array(&itemptr, "loc", loc_region);
     float2 loc_view;
     ui::view2d_region_to_view(&region.v2d, loc_region.x, loc_region.y, &loc_view.x, &loc_view.y);
     path.append(loc_view);
@@ -1976,7 +1976,7 @@ static wmOperatorStatus mute_links_exec(bContext *C, wmOperator *op)
       break;
     }
   }
-  RNA_END;
+  BLR_END;
 
   if (path.is_empty()) {
     return OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH;
@@ -2061,11 +2061,11 @@ void NODE_OT_links_mute(wmOperatorType *ot)
 
   /* properties */
   PropertyRNA *prop;
-  prop = RNA_def_collection_runtime(ot->srna, "path", RNA_OperatorMousePath, "Path", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_collection_runtime(ot->srna, "path", BLR_OperatorMousePath, "Path", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
   /* internal */
-  RNA_def_int(ot->srna, "cursor", WM_CURSOR_MUTE, 0, INT_MAX, "Cursor", "", 0, INT_MAX);
+  BLR_def_int(ot->srna, "cursor", WM_CURSOR_MUTE, 0, INT_MAX, "Cursor", "", 0, INT_MAX);
 }
 
 /** \} */

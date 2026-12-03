@@ -14,8 +14,8 @@
 #include "BLK_paint_bvh.hh"
 #include "BLK_paint_bvh_pixels.hh"
 
-#include "DNA_image_types.h"
-#include "DNA_object_types.h"
+#include "BLD_image_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_geom_c.hh"

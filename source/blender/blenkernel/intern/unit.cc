@@ -18,7 +18,7 @@
 #include "BLI_string_utf8_symbols.hh"
 #include "BLI_sys_types.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_unit.hh" /* own include */
 

@@ -14,13 +14,13 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_screen_types.h"
-#include "DNA_shader_fx_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_shader_fx_types.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "FX_shader_types.hh"
 #include "FX_ui_common.hh"
@@ -47,7 +47,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   PointerRNA *ptr = shaderfx_panel_get_property_pointers(panel, nullptr);
 
-  int mode = RNA_enum_get(ptr, "mode");
+  int mode = BLR_enum_get(ptr, "mode");
 
   layout.use_property_split_set(true);
 

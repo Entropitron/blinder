@@ -9,10 +9,10 @@
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
-#include "DNA_node_types.h"
-#include "DNA_space_types.h"
+#include "BLD_node_types.h"
+#include "BLD_space_types.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 

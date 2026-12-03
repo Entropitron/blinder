@@ -19,7 +19,7 @@
 
 #include "BLK_idprop.hh"
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_filetype.hh"

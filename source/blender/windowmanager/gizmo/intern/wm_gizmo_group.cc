@@ -26,7 +26,7 @@
 #include "BLK_screen.hh"
 #include "BLK_workspace.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_keymap.hh"
@@ -335,9 +335,9 @@ static wmOperatorStatus gizmo_select_invoke(bContext *C, wmOperator *op, const w
   wmGizmoMapSelectState *msel = &gzmap->gzmap_context.select;
   wmGizmo *highlight = gzmap->gzmap_context.highlight;
 
-  bool extend = RNA_boolean_get(op->ptr, "extend");
-  bool deselect = RNA_boolean_get(op->ptr, "deselect");
-  bool toggle = RNA_boolean_get(op->ptr, "toggle");
+  bool extend = BLR_boolean_get(op->ptr, "extend");
+  bool deselect = BLR_boolean_get(op->ptr, "deselect");
+  bool toggle = BLR_boolean_get(op->ptr, "toggle");
 
   /* Deselect all first. */
   if (extend == false && deselect == false && toggle == false) {
@@ -858,9 +858,9 @@ static wmKeyMap *WM_gizmogroup_keymap_template_select_ex(wmKeyConfig *kc,
       params.modifier = 0;
       params.direction = KM_ANY;
       wmKeyMapItem *kmi = WM_keymap_add_item(km, "GIZMOGROUP_OT_gizmo_select", &params);
-      RNA_boolean_set(kmi->ptr, "extend", false);
-      RNA_boolean_set(kmi->ptr, "deselect", false);
-      RNA_boolean_set(kmi->ptr, "toggle", false);
+      BLR_boolean_set(kmi->ptr, "extend", false);
+      BLR_boolean_set(kmi->ptr, "deselect", false);
+      BLR_boolean_set(kmi->ptr, "toggle", false);
     }
     {
       KeyMapItem_Params params{};
@@ -869,9 +869,9 @@ static wmKeyMap *WM_gizmogroup_keymap_template_select_ex(wmKeyConfig *kc,
       params.modifier = KM_SHIFT;
       params.direction = KM_ANY;
       wmKeyMapItem *kmi = WM_keymap_add_item(km, "GIZMOGROUP_OT_gizmo_select", &params);
-      RNA_boolean_set(kmi->ptr, "extend", false);
-      RNA_boolean_set(kmi->ptr, "deselect", false);
-      RNA_boolean_set(kmi->ptr, "toggle", true);
+      BLR_boolean_set(kmi->ptr, "extend", false);
+      BLR_boolean_set(kmi->ptr, "deselect", false);
+      BLR_boolean_set(kmi->ptr, "toggle", true);
     }
   }
 

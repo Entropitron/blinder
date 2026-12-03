@@ -16,13 +16,13 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_color_types.h" /* CurveMapping. */
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_color_types.h" /* CurveMapping. */
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLK_colortools.hh" /* CurveMapping. */
 #include "BLK_customdata.hh"
@@ -38,8 +38,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
@@ -114,8 +114,8 @@ static void foreach_ID_link(ModifierData *md, Object *ob, IDWalkFunc walk, void 
 
 static void foreach_tex_link(ModifierData *md, Object *ob, TexWalkFunc walk, void *user_data)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_Modifier, md);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, "mask_texture");
+  PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_Modifier, md);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, "mask_texture");
   walk(user_data, ob, md, &ptr, prop);
 }
 
@@ -304,7 +304,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   sub = &row->row(true);
   sub->prop(ptr, "use_add", UI_ITEM_NONE, "", ICON_NONE);
   sub = &sub->row(true);
-  sub->active_set(RNA_boolean_get(ptr, "use_add"));
+  sub->active_set(BLR_boolean_get(ptr, "use_add"));
   sub->use_property_split_set(false);
   sub->prop(ptr, "add_threshold", ui::ITEM_R_SLIDER, IFACE_("Threshold"), ICON_NONE);
   row->decorator(ptr, "add_threshold", 0);
@@ -315,7 +315,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   sub = &row->row(true);
   sub->prop(ptr, "use_remove", UI_ITEM_NONE, "", ICON_NONE);
   sub = &sub->row(true);
-  sub->active_set(RNA_boolean_get(ptr, "use_remove"));
+  sub->active_set(BLR_boolean_get(ptr, "use_remove"));
   sub->use_property_split_set(false);
   sub->prop(ptr, "remove_threshold", ui::ITEM_R_SLIDER, IFACE_("Threshold"), ICON_NONE);
   row->decorator(ptr, "remove_threshold", 0);
@@ -339,7 +339,7 @@ static void falloff_panel_draw(const bContext * /*C*/, Panel *panel)
   ui::Layout &sub = row.row(true);
   sub.use_property_split_set(false);
   row.prop(ptr, "invert_falloff", UI_ITEM_NONE, "", ICON_ARROW_LEFTRIGHT);
-  if (RNA_enum_get(ptr, "falloff_type") == MOD_WVG_MAPPING_CURVE) {
+  if (BLR_enum_get(ptr, "falloff_type") == MOD_WVG_MAPPING_CURVE) {
     template_curve_mapping(&layout, ptr, "map_curve", 0, false, false, false, false, false);
   }
 }
@@ -392,7 +392,7 @@ ModifierTypeInfo modifierType_WeightVGEdit = {
     /*name*/ N_("VertexWeightEdit"),
     /*struct_name*/ "WeightVGEditModifierData",
     /*struct_size*/ sizeof(WeightVGEditModifierData),
-    /*srna*/ &RNA_VertexWeightEditModifier,
+    /*srna*/ &BLR_VertexWeightEditModifier,
     /*type*/ ModifierTypeType::NonGeometrical,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_SupportsEditmode,

@@ -29,7 +29,7 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "DNA_genfile.h"
+#include "BLD_genfile.h"
 
 #include "FN_init.hh"
 
@@ -41,7 +41,7 @@
 #include "RE_engine.h"
 #include "RE_texture.h"
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_modifier.hh"
@@ -69,7 +69,7 @@ void gtest_setup()
   fftw::initialize_float();
   IMB_init();
   MOV_init();
-  RNA_init();
+  BLR_init();
   RE_texture_rng_init();
   RE_engines_init();
   bke::node_system_init();
@@ -88,7 +88,7 @@ void gtest_teardown()
   BLK_icons_free();
   BLK_materials_exit();
   bke::node_system_exit();
-  RNA_exit();
+  BLR_exit();
   BLI_threadapi_exit();
   RE_texture_rng_exit();
   RE_engines_exit();

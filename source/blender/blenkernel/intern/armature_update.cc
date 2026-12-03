@@ -16,10 +16,10 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_armature_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_object_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_anim_path.h"

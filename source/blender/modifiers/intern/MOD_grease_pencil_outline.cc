@@ -16,8 +16,8 @@
 #include "BLI_span.hh"
 #include "BLI_virtual_array.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_curves.hh"
 #include "BLK_geometry_set.hh"
@@ -43,8 +43,8 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
@@ -324,7 +324,7 @@ ModifierTypeInfo modifierType_GreasePencilOutline = {
     /*name*/ N_("Outline"),
     /*struct_name*/ "GreasePencilOutlineModifierData",
     /*struct_size*/ sizeof(GreasePencilOutlineModifierData),
-    /*srna*/ &RNA_GreasePencilOutlineModifier,
+    /*srna*/ &BLR_GreasePencilOutlineModifier,
     /*type*/ ModifierTypeType::Nonconstructive,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,

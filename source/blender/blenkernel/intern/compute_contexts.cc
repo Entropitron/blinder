@@ -10,8 +10,8 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_node_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_types.h"
 
 #include "BLK_compute_context_cache.hh"
 #include "BLK_compute_contexts.hh"

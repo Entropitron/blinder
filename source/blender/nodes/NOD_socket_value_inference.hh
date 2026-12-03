@@ -13,7 +13,7 @@
 
 #include "BLK_compute_context_cache_fwd.hh"
 
-#include "DNA_material_types.h"
+#include "BLD_material_types.h"
 #include "NOD_node_in_compute_context.hh"
 
 namespace blinder {

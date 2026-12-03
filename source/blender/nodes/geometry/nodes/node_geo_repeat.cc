@@ -14,8 +14,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLK_screen.hh"
 
@@ -48,8 +48,8 @@ static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *current_
     return;
   }
   bNode &output_node = const_cast<bNode &>(*zone->output_node());
-  PointerRNA output_node_ptr = RNA_pointer_create_discrete(
-      current_node_ptr->owner_id, RNA_Node, &output_node);
+  PointerRNA output_node_ptr = BLR_pointer_create_discrete(
+      current_node_ptr->owner_id, BLR_Node, &output_node);
 
   if (ui::Layout *panel = layout.panel(C, "repeat_items", false, IFACE_("Repeat Items"))) {
     socket_items::ui::draw_items_list_with_operators<RepeatItemsAccessor>(
@@ -343,7 +343,7 @@ NOD_REGISTER_NODE(node_register)
 
 namespace nodes {
 
-StructRNA **RepeatItemsAccessor::item_srna = &RNA_RepeatItem;
+StructRNA **RepeatItemsAccessor::item_srna = &BLR_RepeatItem;
 
 void RepeatItemsAccessor::blend_write_item(BlendWriter *writer, const ItemT &item)
 {

@@ -13,8 +13,8 @@
  * \note Similar logic to `view3d_navigate_fly.cc` changes here may apply there too.
  */
 
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "MEM_guardedalloc.h"
 

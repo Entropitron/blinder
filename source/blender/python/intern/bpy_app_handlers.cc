@@ -17,7 +17,7 @@
 
 #include "BLK_callbacks.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "bpy_app_handlers.hh"
 #include "bpy_rna.hh"

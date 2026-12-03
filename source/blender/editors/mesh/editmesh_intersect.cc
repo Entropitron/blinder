@@ -6,8 +6,8 @@
  * \ingroup edmesh
  */
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_linklist_stack.hh"
 #include "BLI_math_geom_c.hh"
@@ -23,8 +23,8 @@
 #include "BLK_mesh_types.hh"
 #include "BLK_report.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_types.hh"
 
@@ -141,16 +141,16 @@ enum {
 
 static wmOperatorStatus edbm_intersect_exec(bContext *C, wmOperator *op)
 {
-  const int mode = RNA_enum_get(op->ptr, "mode");
+  const int mode = BLR_enum_get(op->ptr, "mode");
   int (*test_fn)(BMFace *, void *);
   bool use_separate_all = false;
   bool use_separate_cut = false;
-  const int separate_mode = RNA_enum_get(op->ptr, "separate_mode");
-  const float eps = RNA_float_get(op->ptr, "threshold");
+  const int separate_mode = BLR_enum_get(op->ptr, "separate_mode");
+  const float eps = BLR_float_get(op->ptr, "threshold");
 #ifdef WITH_GMP
-  const bool exact = RNA_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT;
+  const bool exact = BLR_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT;
 #else
-  if (RNA_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT) {
+  if (BLR_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT) {
     BLK_report(op->reports, RPT_WARNING, "Compiled without GMP, using \"float\" solver");
   }
   const bool exact = false;
@@ -242,7 +242,7 @@ static void edbm_intersect_ui(bContext * /*C*/, wmOperator *op)
 {
   ui::Layout &layout = *op->layout;
 
-  bool use_exact = RNA_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT;
+  bool use_exact = BLR_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT;
 
   layout.use_property_split_set(true);
   layout.use_property_decorate_set(false);
@@ -310,12 +310,12 @@ void MESH_OT_intersect(wmOperatorType *ot)
   ot->ui = edbm_intersect_ui;
 
   /* props */
-  RNA_def_enum(ot->srna, "mode", isect_mode_items, ISECT_SEL_UNSEL, "Source", "");
-  RNA_def_enum(
+  BLR_def_enum(ot->srna, "mode", isect_mode_items, ISECT_SEL_UNSEL, "Source", "");
+  BLR_def_enum(
       ot->srna, "separate_mode", isect_separate_items, ISECT_SEPARATE_CUT, "Separate Mode", "");
-  RNA_def_float_distance(
+  BLR_def_float_distance(
       ot->srna, "threshold", 0.000001f, 0.0, 0.01, "Merge Threshold", "", 0.0, 0.001);
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "solver",
                isect_intersect_solver_items,
                ISECT_SOLVER_EXACT,
@@ -337,18 +337,18 @@ void MESH_OT_intersect(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_intersect_boolean_exec(bContext *C, wmOperator *op)
 {
-  const int boolean_operation = RNA_enum_get(op->ptr, "operation");
-  bool use_swap = RNA_boolean_get(op->ptr, "use_swap");
-  bool use_self = RNA_boolean_get(op->ptr, "use_self");
+  const int boolean_operation = BLR_enum_get(op->ptr, "operation");
+  bool use_swap = BLR_boolean_get(op->ptr, "use_swap");
+  bool use_self = BLR_boolean_get(op->ptr, "use_self");
 #ifdef WITH_GMP
-  const bool use_exact = RNA_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT;
+  const bool use_exact = BLR_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT;
 #else
-  if (RNA_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT) {
+  if (BLR_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT) {
     BLK_report(op->reports, RPT_WARNING, "Compiled without GMP, using \"float\" solver");
   }
   const bool use_exact = false;
 #endif
-  const float eps = RNA_float_get(op->ptr, "threshold");
+  const float eps = BLR_float_get(op->ptr, "threshold");
   int (*test_fn)(BMFace *, void *);
   bool has_isect;
 
@@ -402,7 +402,7 @@ static void edbm_intersect_boolean_ui(bContext * /*C*/, wmOperator *op)
 {
   ui::Layout &layout = *op->layout;
 
-  bool use_exact = RNA_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT;
+  bool use_exact = BLR_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT;
 
   layout.use_property_split_set(true);
   layout.use_property_decorate_set(false);
@@ -448,22 +448,22 @@ void MESH_OT_intersect_boolean(wmOperatorType *ot)
   ot->ui = edbm_intersect_boolean_ui;
 
   /* props */
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "operation",
                isect_boolean_operation_items,
                BMESH_ISECT_BOOLEAN_DIFFERENCE,
                "Boolean Operation",
                "Which boolean operation to apply");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_swap",
                   false,
                   "Swap",
                   "Use with difference intersection to swap which side is kept");
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "use_self", false, "Self Intersection", "Do self-union or self-intersection");
-  RNA_def_float_distance(
+  BLR_def_float_distance(
       ot->srna, "threshold", 0.000001f, 0.0, 0.01, "Merge Threshold", "", 0.0, 0.001);
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "solver",
                isect_boolean_solver_items,
                ISECT_SOLVER_EXACT,

@@ -11,11 +11,11 @@
 #include "BLK_fcurve.hh"
 #include "BLK_scene.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "ANIM_keyframing.hh"
 #include "ANIM_keyingsets.hh"
@@ -184,7 +184,7 @@ bool autokeyframe_pchan(bContext *C, Scene *scene, Object *ob, bPoseChannel *pch
    * 3) Free the extra info.
    */
   Vector<PointerRNA> sources;
-  relative_keyingset_add_source(sources, &ob->id, RNA_PoseBone, pchan);
+  relative_keyingset_add_source(sources, &ob->id, BLR_PoseBone, pchan);
   apply_keyingset(C, &sources, ks, ModifyKeyMode::INSERT, BLK_scene_frame_get(scene));
 
   return true;
@@ -229,7 +229,7 @@ void autokeyframe_pose_channel(bContext *C,
 
   Vector<PointerRNA> sources;
   /* Add data-source override for the camera object. */
-  relative_keyingset_add_source(sources, id, RNA_PoseBone, pose_channel);
+  relative_keyingset_add_source(sources, id, BLR_PoseBone, pose_channel);
 
   /* only insert into active keyingset? */
   if (is_keying_flag(scene, AUTOKEY_FLAG_ONLYKEYINGSET) && (active_ks)) {
@@ -329,12 +329,12 @@ bool autokeyframe_property(bContext *C,
       const std::optional<std::string> group = (fcu && fcu->grp) ? std::optional(fcu->grp->name) :
                                                                    std::nullopt;
       const std::string path = fcu ? std::string(fcu->rna_path()) :
-                                     RNA_path_from_ID_to_property(ptr, prop).value_or("");
+                                     BLR_path_from_ID_to_property(ptr, prop).value_or("");
       /* NOTE: `rnaindex == -1` is a magic number, meaning either "operate on
        * all elements" or "not an array property". */
       const std::optional<int> array_index = rnaindex < 0 ? std::nullopt : std::optional(rnaindex);
 
-      PointerRNA id_pointer = RNA_id_pointer_create(ptr->owner_id);
+      PointerRNA id_pointer = BLR_id_pointer_create(ptr->owner_id);
       CombinedKeyingResult result = insert_keyframes(bmain,
                                                      &id_pointer,
                                                      group,

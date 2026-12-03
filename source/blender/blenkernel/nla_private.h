@@ -11,10 +11,10 @@
 #include "BLI_bitmap.hh"
 #include "BLI_ghash.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_listBase.h"
+#include "BLD_anim_types.h"
+#include "BLD_listBase.h"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 namespace blinder {
 

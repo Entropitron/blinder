@@ -10,7 +10,7 @@
 
 #include "BLI_vector.hh"
 
-#include "DNA_space_types.h"
+#include "BLD_space_types.h"
 
 namespace blinder {
 

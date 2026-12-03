@@ -24,12 +24,12 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_curves_types.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "ED_object.hh"
 #include "ED_screen.hh"

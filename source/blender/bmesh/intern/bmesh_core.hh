@@ -8,7 +8,7 @@
  * \ingroup bmesh
  */
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
 #include "BLK_customdata.hh"
 

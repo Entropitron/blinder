@@ -17,10 +17,10 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_space_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_space_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_customdata.hh"
@@ -36,8 +36,8 @@
 #include "ED_transform.hh"
 #include "ED_uvedit.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -947,7 +947,7 @@ static wmOperatorStatus uv_rip_exec(bContext *C, wmOperator *op)
   bool changed_multi = false;
 
   float co[2];
-  RNA_float_get_array(op->ptr, "location", co);
+  BLR_float_get_array(op->ptr, "location", co);
 
   float aspx, aspy;
   {
@@ -990,7 +990,7 @@ static wmOperatorStatus uv_rip_invoke(bContext *C, wmOperator *op, const wmEvent
   float co[2];
 
   ui::view2d_region_to_view(&region->v2d, event->mval[0], event->mval[1], &co[0], &co[1]);
-  RNA_float_set_array(op->ptr, "location", co);
+  BLR_float_set_array(op->ptr, "location", co);
 
   return uv_rip_exec(C, op);
 }
@@ -1012,7 +1012,7 @@ void UV_OT_rip(wmOperatorType *ot)
   ed::transform::properties_register(ot, P_MIRROR_DUMMY);
 
   /* properties */
-  RNA_def_float_vector(
+  BLR_def_float_vector(
       ot->srna,
       "location",
       2,

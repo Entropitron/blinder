@@ -11,8 +11,8 @@
 
 #include <climits>
 
-#include "DNA_listBase.h"
-#include "DNA_scene_types.h"
+#include "BLD_listBase.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_index_mask.hh"
 #include "BLI_vector_set.hh"

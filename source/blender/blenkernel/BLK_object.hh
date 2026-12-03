@@ -19,8 +19,8 @@
 #include "BLI_sys_types.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_object_enums.h"
-#include "DNA_userdef_enums.h"
+#include "BLD_object_enums.h"
+#include "BLD_userdef_enums.h"
 
 namespace blinder {
 
@@ -229,7 +229,7 @@ bool BLK_object_obdata_is_libdata(const Object *ob);
  * Perform deep-copy of object and its 'children' data-blocks (obdata, materials, actions, etc.).
  *
  * \param dupflag: Controls which sub-data are also duplicated
- * (see #eDupli_ID_Flags in DNA_userdef_types.h).
+ * (see #eDupli_ID_Flags in BLD_userdef_types.h).
  * \param duplicate_options: Additional context information about current duplicate call (e.g. if
  * it's part of a higher-level duplication or not, etc.). (see #eLibIDDuplicateFlags in
  * BLK_lib_id.hh).

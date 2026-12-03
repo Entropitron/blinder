@@ -6,8 +6,8 @@
  * \ingroup edinterface
  */
 
-#include "DNA_screen_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"

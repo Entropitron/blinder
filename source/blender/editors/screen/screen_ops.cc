@@ -11,7 +11,7 @@
 #include <fmt/format.h>
 #include <optional>
 
-#include "DNA_space_types.h"
+#include "BLD_space_types.h"
 #include "MEM_guardedalloc.h"
 
 #include "BLI_build_config.hh"
@@ -23,19 +23,19 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_workspace_types.h"
 
 #include "BLK_callbacks.hh"
 #include "BLK_context.hh"
@@ -83,10 +83,10 @@
 #include "ED_undo.hh"
 #include "ED_view3d.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -897,7 +897,7 @@ bool ED_operator_editmball(bContext *C)
 
 bool ED_operator_camera_poll(bContext *C)
 {
-  Camera *cam = static_cast<Camera *>(CTX_data_pointer_get_type(C, "camera", RNA_Camera).data);
+  Camera *cam = static_cast<Camera *>(CTX_data_pointer_get_type(C, "camera", BLR_Camera).data);
   return (cam != nullptr && ID_IS_EDITABLE(cam));
 }
 
@@ -1333,7 +1333,7 @@ static wmOperatorStatus actionzone_invoke(bContext *C, wmOperator *op, const wmE
   sad->az = az;
   sad->x = event->xy[0];
   sad->y = event->xy[1];
-  sad->modifier = RNA_int_get(op->ptr, "modifier");
+  sad->modifier = BLR_int_get(op->ptr, "modifier");
 
   /* Region azones directly react on mouse clicks. */
   if (ELEM(sad->az->type, AZONE_REGION, AZONE_FULLSCREEN, AZONE_REGION_QUAD)) {
@@ -1503,7 +1503,7 @@ static void SCREEN_OT_actionzone(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_BLOCKING | OPTYPE_INTERNAL;
 
-  RNA_def_int(ot->srna, "modifier", 0, 0, 2, "Modifier", "Modifier state", 0, 2);
+  BLR_def_int(ot->srna, "modifier", 0, 0, 2, "Modifier", "Modifier state", 0, 2);
 }
 
 /** \} */
@@ -1673,7 +1673,7 @@ static wmOperatorStatus area_swap_exec(bContext *C, wmOperator *op)
 {
   ScrArea *sa1, *sa2;
   int cursor[2];
-  RNA_int_get_array(op->ptr, "cursor", cursor);
+  BLR_int_get_array(op->ptr, "cursor", cursor);
   screen_area_edge_from_cursor(C, cursor, &sa1, &sa2);
   if (sa1 == nullptr || sa2 == nullptr) {
     return OPERATOR_CANCELLED;
@@ -1697,7 +1697,7 @@ static void SCREEN_OT_area_swap(wmOperatorType *ot)
   ot->flag = OPTYPE_BLOCKING;
 
   /* rna */
-  RNA_def_int_vector(
+  BLR_def_int_vector(
       ot->srna, "cursor", 2, nullptr, INT_MIN, INT_MAX, "Cursor", "", INT_MIN, INT_MAX);
 }
 
@@ -2064,8 +2064,8 @@ static bool area_move_reinit(bContext *C, wmOperator *op, bool extend, const int
     return false;
   }
 
-  RNA_int_set(op->ptr, "x", xy[0]);
-  RNA_int_set(op->ptr, "y", xy[1]);
+  BLR_int_set(op->ptr, "x", xy[0]);
+  BLR_int_set(op->ptr, "y", xy[1]);
   if (md->dir_axis == SCREEN_AXIS_H) {
     md->origval = actedge->v1->vec.y;
   }
@@ -2108,9 +2108,9 @@ static bool area_move_init(bContext *C, wmOperator *op, bool extend)
   ScrArea *area = CTX_wm_area(C);
 
   /* required properties */
-  int x = RNA_int_get(op->ptr, "x");
-  int y = RNA_int_get(op->ptr, "y");
-  bool snap_prop = RNA_boolean_get(op->ptr, "snap");
+  int x = BLR_int_get(op->ptr, "x");
+  int y = BLR_int_get(op->ptr, "y");
+  bool snap_prop = BLR_boolean_get(op->ptr, "snap");
 
   /* setup */
   ScrEdge *actedge = screen_geom_find_active_scredge(win, screen, x, y);
@@ -2459,7 +2459,7 @@ static void area_move_apply_do(bContext *C, int delta, sAreaMoveData *md)
 static void area_move_apply(bContext *C, wmOperator *op)
 {
   sAreaMoveData *md = static_cast<sAreaMoveData *>(op->customdata);
-  int delta = RNA_int_get(op->ptr, "delta");
+  int delta = BLR_int_get(op->ptr, "delta");
 
   area_move_apply_do(C, delta, md);
 }
@@ -2499,8 +2499,8 @@ static wmOperatorStatus area_move_exec(bContext *C, wmOperator *op)
 /* interaction callback */
 static wmOperatorStatus area_move_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  RNA_int_set(op->ptr, "x", event->xy[0]);
-  RNA_int_set(op->ptr, "y", event->xy[1]);
+  BLR_int_set(op->ptr, "x", event->xy[0]);
+  BLR_int_set(op->ptr, "y", event->xy[1]);
 
   if (!area_move_init(C, op, event->modifier & KM_SHIFT)) {
     return OPERATOR_PASS_THROUGH;
@@ -2526,7 +2526,7 @@ static wmOperatorStatus area_move_invoke(bContext *C, wmOperator *op, const wmEv
 static void area_move_cancel(bContext *C, wmOperator *op)
 {
 
-  RNA_int_set(op->ptr, "delta", 0);
+  BLR_int_set(op->ptr, "delta", 0);
   area_move_apply(C, op);
   area_move_exit(C, op);
 }
@@ -2547,11 +2547,11 @@ static wmOperatorStatus area_move_modal(bContext *C, wmOperator *op, const wmEve
       break;
     }
     case MOUSEMOVE: {
-      int x = RNA_int_get(op->ptr, "x");
-      int y = RNA_int_get(op->ptr, "y");
+      int x = BLR_int_get(op->ptr, "x");
+      int y = BLR_int_get(op->ptr, "y");
 
       const int delta = (md->dir_axis == SCREEN_AXIS_V) ? event->xy[0] - x : event->xy[1] - y;
-      RNA_int_set(op->ptr, "delta", delta);
+      BLR_int_set(op->ptr, "delta", delta);
 
       area_move_apply(C, op);
 
@@ -2628,12 +2628,12 @@ static void SCREEN_OT_area_move(wmOperatorType *ot)
   ot->flag = OPTYPE_BLOCKING | OPTYPE_INTERNAL;
 
   /* rna */
-  RNA_def_int(ot->srna, "x", 0, INT_MIN, INT_MAX, "X", "", INT_MIN, INT_MAX);
-  RNA_def_int(ot->srna, "y", 0, INT_MIN, INT_MAX, "Y", "", INT_MIN, INT_MAX);
-  RNA_def_int(ot->srna, "delta", 0, INT_MIN, INT_MAX, "Delta", "", INT_MIN, INT_MAX);
+  BLR_def_int(ot->srna, "x", 0, INT_MIN, INT_MAX, "X", "", INT_MIN, INT_MAX);
+  BLR_def_int(ot->srna, "y", 0, INT_MIN, INT_MAX, "Y", "", INT_MIN, INT_MAX);
+  BLR_def_int(ot->srna, "delta", 0, INT_MIN, INT_MAX, "Delta", "", INT_MIN, INT_MAX);
 
-  prop = RNA_def_boolean(ot->srna, "snap", false, "Snapping", "Enable snapping");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "snap", false, "Snapping", "Enable snapping");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -2645,7 +2645,7 @@ static void SCREEN_OT_area_move(wmOperatorType *ot)
 static wmOperatorStatus area_edge_merge_exec(bContext *C, wmOperator *op)
 {
   int cursor[2];
-  RNA_int_get_array(op->ptr, "cursor", cursor);
+  BLR_int_get_array(op->ptr, "cursor", cursor);
 
   bScreen *screen = CTX_wm_screen(C);
   wmWindow *win = CTX_wm_window(C);
@@ -2679,9 +2679,9 @@ static void SCREEN_OT_edge_merge(wmOperatorType *ot)
   ot->flag = OPTYPE_INTERNAL;
 
   /* rna */
-  prop = RNA_def_int_vector(
+  prop = BLR_def_int_vector(
       ot->srna, "cursor", 2, nullptr, INT_MIN, INT_MAX, "Cursor", "", INT_MIN, INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -2759,10 +2759,10 @@ static void area_split_draw_cb(const wmWindow * /*win*/, void *userdata)
   const wmOperator *op = static_cast<const wmOperator *>(userdata);
 
   sAreaSplitData *sd = static_cast<sAreaSplitData *>(op->customdata);
-  const eScreenAxis dir_axis = eScreenAxis(RNA_enum_get(op->ptr, "direction"));
+  const eScreenAxis dir_axis = eScreenAxis(BLR_enum_get(op->ptr, "direction"));
 
   if (area_split_allowed(sd->sarea, dir_axis)) {
-    float fac = RNA_float_get(op->ptr, "factor");
+    float fac = BLR_float_get(op->ptr, "factor");
     screen_draw_split_preview(sd->sarea, dir_axis, fac);
   }
 }
@@ -2790,7 +2790,7 @@ static bool area_split_init(bContext *C, wmOperator *op)
   }
 
   /* required properties */
-  const eScreenAxis dir_axis = eScreenAxis(RNA_enum_get(op->ptr, "direction"));
+  const eScreenAxis dir_axis = eScreenAxis(BLR_enum_get(op->ptr, "direction"));
 
   /* custom data */
   sAreaSplitData *sd = MEM_new_zeroed<sAreaSplitData>("op_area_split");
@@ -2845,8 +2845,8 @@ static bool area_split_apply(bContext *C, wmOperator *op)
   bScreen *screen = CTX_wm_screen(C);
   sAreaSplitData *sd = static_cast<sAreaSplitData *>(op->customdata);
 
-  float fac = RNA_float_get(op->ptr, "factor");
-  const eScreenAxis dir_axis = eScreenAxis(RNA_enum_get(op->ptr, "direction"));
+  float fac = BLR_float_get(op->ptr, "factor");
+  const eScreenAxis dir_axis = eScreenAxis(BLR_enum_get(op->ptr, "direction"));
 
   if (!area_split_allowed(sd->sarea, dir_axis)) {
     return false;
@@ -2920,7 +2920,7 @@ static void area_split_exit(bContext *C, wmOperator *op)
 static void area_split_preview_update_cursor(bContext *C, wmOperator *op)
 {
   sAreaSplitData *sd = static_cast<sAreaSplitData *>(op->customdata);
-  const eScreenAxis dir_axis = eScreenAxis(RNA_enum_get(op->ptr, "direction"));
+  const eScreenAxis dir_axis = eScreenAxis(BLR_enum_get(op->ptr, "direction"));
   if (area_split_allowed(sd->sarea, dir_axis)) {
     WM_cursor_set(CTX_wm_window(C),
                   (dir_axis == SCREEN_AXIS_H) ? WM_CURSOR_H_SPLIT : WM_CURSOR_V_SPLIT);
@@ -2939,9 +2939,9 @@ static wmOperatorStatus area_split_invoke(bContext *C, wmOperator *op, const wmE
   /* no full window splitting allowed */
   BLI_assert(screen->state == SCREENNORMAL);
 
-  PropertyRNA *prop_dir = RNA_struct_find_property(op->ptr, "direction");
-  PropertyRNA *prop_factor = RNA_struct_find_property(op->ptr, "factor");
-  PropertyRNA *prop_cursor = RNA_struct_find_property(op->ptr, "cursor");
+  PropertyRNA *prop_dir = BLR_struct_find_property(op->ptr, "direction");
+  PropertyRNA *prop_factor = BLR_struct_find_property(op->ptr, "factor");
+  PropertyRNA *prop_cursor = BLR_struct_find_property(op->ptr, "cursor");
 
   eScreenAxis dir_axis;
   if (event->type == EVT_ACTIONZONE_AREA) {
@@ -2984,27 +2984,27 @@ static wmOperatorStatus area_split_invoke(bContext *C, wmOperator *op, const wmE
       factor = 1.0f - factor;
     }
 
-    RNA_property_float_set(op->ptr, prop_factor, factor);
+    BLR_property_float_set(op->ptr, prop_factor, factor);
 
-    RNA_property_enum_set(op->ptr, prop_dir, dir_axis);
+    BLR_property_enum_set(op->ptr, prop_dir, dir_axis);
 
     /* general init, also non-UI case, adds customdata, sets area and defaults */
     if (!area_split_init(C, op)) {
       return OPERATOR_PASS_THROUGH;
     }
   }
-  else if (RNA_property_is_set(op->ptr, prop_dir)) {
+  else if (BLR_property_is_set(op->ptr, prop_dir)) {
     ScrArea *area = CTX_wm_area(C);
     if (area == nullptr) {
       return OPERATOR_CANCELLED;
     }
-    dir_axis = eScreenAxis(RNA_property_enum_get(op->ptr, prop_dir));
+    dir_axis = eScreenAxis(BLR_property_enum_get(op->ptr, prop_dir));
     if (dir_axis == SCREEN_AXIS_H) {
-      RNA_property_float_set(
+      BLR_property_float_set(
           op->ptr, prop_factor, float(event->xy[0] - area->v1->vec.x) / float(area->winx));
     }
     else {
-      RNA_property_float_set(
+      BLR_property_float_set(
           op->ptr, prop_factor, float(event->xy[1] - area->v1->vec.y) / float(area->winy));
     }
 
@@ -3016,8 +3016,8 @@ static wmOperatorStatus area_split_invoke(bContext *C, wmOperator *op, const wmE
     int event_co[2];
 
     /* retrieve initial mouse coord, so we can find the active edge */
-    if (RNA_property_is_set(op->ptr, prop_cursor)) {
-      RNA_property_int_get_array(op->ptr, prop_cursor, event_co);
+    if (BLR_property_is_set(op->ptr, prop_cursor)) {
+      BLR_property_int_get_array(op->ptr, prop_cursor, event_co);
     }
     else {
       copy_v2_v2_int(event_co, event->xy);
@@ -3034,7 +3034,7 @@ static wmOperatorStatus area_split_invoke(bContext *C, wmOperator *op, const wmE
 
     dir_axis = screen_geom_edge_is_horizontal(actedge) ? SCREEN_AXIS_V : SCREEN_AXIS_H;
 
-    RNA_property_enum_set(op->ptr, prop_dir, dir_axis);
+    BLR_property_enum_set(op->ptr, prop_dir, dir_axis);
 
     /* special case, adds customdata, sets defaults */
     if (!area_split_menu_init(C, op)) {
@@ -3141,7 +3141,7 @@ static int area_split_snap_calc_location(const bScreen *screen,
 static wmOperatorStatus area_split_modal(bContext *C, wmOperator *op, const wmEvent *event)
 {
   sAreaSplitData *sd = static_cast<sAreaSplitData *>(op->customdata);
-  PropertyRNA *prop_dir = RNA_struct_find_property(op->ptr, "direction");
+  PropertyRNA *prop_dir = BLR_struct_find_property(op->ptr, "direction");
   bool update_factor = false;
 
   /* execute the events */
@@ -3169,8 +3169,8 @@ static wmOperatorStatus area_split_modal(bContext *C, wmOperator *op, const wmEv
     case EVT_TABKEY:
       if (event->val == KM_PRESS) {
         if (sd->sarea) {
-          const eScreenAxis dir_axis = eScreenAxis(RNA_property_enum_get(op->ptr, prop_dir));
-          RNA_property_enum_set(
+          const eScreenAxis dir_axis = eScreenAxis(BLR_property_enum_get(op->ptr, prop_dir));
+          BLR_property_enum_set(
               op->ptr, prop_dir, (dir_axis == SCREEN_AXIS_V) ? SCREEN_AXIS_H : SCREEN_AXIS_V);
           area_split_preview_update_cursor(C, op);
           update_factor = true;
@@ -3194,7 +3194,7 @@ static wmOperatorStatus area_split_modal(bContext *C, wmOperator *op, const wmEv
   }
 
   if (update_factor) {
-    const eScreenAxis dir_axis = eScreenAxis(RNA_property_enum_get(op->ptr, prop_dir));
+    const eScreenAxis dir_axis = eScreenAxis(BLR_property_enum_get(op->ptr, prop_dir));
 
     sd->delta = (dir_axis == SCREEN_AXIS_V) ? event->xy[0] - sd->origval :
                                               event->xy[1] - sd->origval;
@@ -3239,7 +3239,7 @@ static wmOperatorStatus area_split_modal(bContext *C, wmOperator *op, const wmEv
     CTX_wm_screen(C)->do_draw = true;
 
     float fac = float(sd->delta + sd->origval - sd->origmin) / sd->origsize;
-    RNA_float_set(op->ptr, "factor", fac);
+    BLR_float_set(op->ptr, "factor", fac);
   }
 
   return OPERATOR_RUNNING_MODAL;
@@ -3268,9 +3268,9 @@ static void SCREEN_OT_area_split(wmOperatorType *ot)
   ot->flag = OPTYPE_BLOCKING | OPTYPE_INTERNAL;
 
   /* rna */
-  RNA_def_enum(ot->srna, "direction", prop_direction_items, SCREEN_AXIS_H, "Direction", "");
-  RNA_def_float(ot->srna, "factor", 0.5f, 0.0, 1.0, "Factor", "", 0.0, 1.0);
-  RNA_def_int_vector(
+  BLR_def_enum(ot->srna, "direction", prop_direction_items, SCREEN_AXIS_H, "Direction", "");
+  BLR_def_float(ot->srna, "factor", 0.5f, 0.0, 1.0, "Factor", "", 0.0, 1.0);
+  BLR_def_int_vector(
       ot->srna, "cursor", 2, nullptr, INT_MIN, INT_MAX, "Cursor", "", INT_MIN, INT_MAX);
 }
 
@@ -3900,7 +3900,7 @@ static wmOperatorStatus frame_offset_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  int delta = RNA_int_get(op->ptr, "delta");
+  int delta = BLR_int_get(op->ptr, "delta");
 
   /* In order to jump from e.g. 1.5 to 1 the delta needs to be incremented by 1 since the sub-frame
    * is always zeroed. Otherwise it would jump to 0. */
@@ -3945,7 +3945,7 @@ static void SCREEN_OT_frame_offset(wmOperatorType *ot)
   ot->undo_group = "Frame Change";
 
   /* rna */
-  RNA_def_int(ot->srna, "delta", 0, INT_MIN, INT_MAX, "Delta", "", INT_MIN, INT_MAX);
+  BLR_def_int(ot->srna, "delta", 0, INT_MIN, INT_MAX, "Delta", "", INT_MIN, INT_MAX);
 }
 
 /** \} */
@@ -3973,7 +3973,7 @@ static wmOperatorStatus frame_jump_exec(bContext *C, wmOperator *op)
 
     sad->flag |= ANIMPLAY_FLAG_USE_NEXT_FRAME;
 
-    if (RNA_boolean_get(op->ptr, "end")) {
+    if (BLR_boolean_get(op->ptr, "end")) {
       sad->nextfra = playback_range.end_frame;
     }
     else {
@@ -3981,7 +3981,7 @@ static wmOperatorStatus frame_jump_exec(bContext *C, wmOperator *op)
     }
   }
   else {
-    if (RNA_boolean_get(op->ptr, "end")) {
+    if (BLR_boolean_get(op->ptr, "end")) {
       scene->r.cfra = playback_range.end_frame;
     }
     else {
@@ -4016,7 +4016,7 @@ static void SCREEN_OT_frame_jump(wmOperatorType *ot)
   ot->undo_group = "Frame Change";
 
   /* rna */
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "end", false, "Last Frame", "Jump to the last frame of the frame range");
 }
 
@@ -4030,7 +4030,7 @@ static void SCREEN_OT_frame_jump(wmOperatorType *ot)
 static wmOperatorStatus frame_jump_delta_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_wm_space_seq(C) != nullptr ? CTX_data_sequencer_scene(C) : CTX_data_scene(C);
-  const bool backward = RNA_boolean_get(op->ptr, "backward");
+  const bool backward = BLR_boolean_get(op->ptr, "backward");
 
   if (scene == nullptr) {
     return OPERATOR_CANCELLED;
@@ -4100,7 +4100,7 @@ static void SCREEN_OT_time_jump(wmOperatorType *ot)
   ot->undo_group = "Frame Change";
 
   /* rna */
-  RNA_def_boolean(ot->srna, "backward", false, "Backwards", "Jump backwards in time");
+  BLR_def_boolean(ot->srna, "backward", false, "Backwards", "Jump backwards in time");
 }
 
 /** \} */
@@ -4205,7 +4205,7 @@ static bool scene_to_first_key_column_in_range(Scene *scene,
 static wmOperatorStatus keyframe_jump_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_wm_space_seq(C) != nullptr ? CTX_data_sequencer_scene(C) : CTX_data_scene(C);
-  const bool next = RNA_boolean_get(op->ptr, "next");
+  const bool next = BLR_boolean_get(op->ptr, "next");
   bool done = false;
 
   /* sanity checks */
@@ -4344,7 +4344,7 @@ static void SCREEN_OT_keyframe_jump(wmOperatorType *ot)
   ot->undo_group = "Frame Change";
 
   /* properties */
-  RNA_def_boolean(ot->srna, "next", true, "Next Keyframe", "");
+  BLR_def_boolean(ot->srna, "next", true, "Next Keyframe", "");
 }
 
 /** \} */
@@ -4405,7 +4405,7 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
     playback_range = BLK_scene_get_playback_range(scene);
   }
 
-  const bool next = RNA_boolean_get(op->ptr, "next");
+  const bool next = BLR_boolean_get(op->ptr, "next");
   const SearchDirection direction = next ? SearchDirection::FORWARDS : SearchDirection::BACKWARDS;
 
   ListBaseT<TimeMarker> *markers = ED_scene_markers_get(C, scene);
@@ -4464,7 +4464,7 @@ static void SCREEN_OT_marker_jump(wmOperatorType *ot)
   ot->undo_group = "Frame Change";
 
   /* properties */
-  RNA_def_boolean(ot->srna, "next", true, "Next Marker", "");
+  BLR_def_boolean(ot->srna, "next", true, "Next Marker", "");
 }
 
 /** \} */
@@ -4477,7 +4477,7 @@ static void SCREEN_OT_marker_jump(wmOperatorType *ot)
 static wmOperatorStatus screen_set_exec(bContext *C, wmOperator *op)
 {
   WorkSpace *workspace = CTX_wm_workspace(C);
-  int delta = RNA_int_get(op->ptr, "delta");
+  int delta = BLR_int_get(op->ptr, "delta");
   if (delta == 0) [[unlikely]] { /* Avoids an assert which would step next anyway. */
     delta = 1;
   }
@@ -4498,7 +4498,7 @@ static void SCREEN_OT_screen_set(wmOperatorType *ot)
   ot->poll = ED_operator_screenactive;
 
   /* rna */
-  RNA_def_int(ot->srna, "delta", 1, -1, 1, "Delta", "", -1, 1);
+  BLR_def_int(ot->srna, "delta", 1, -1, 1, "Delta", "", -1, 1);
 }
 
 /** \} */
@@ -4512,7 +4512,7 @@ static wmOperatorStatus screen_maximize_area_exec(bContext *C, wmOperator *op)
 {
   bScreen *screen = CTX_wm_screen(C);
   ScrArea *area = nullptr;
-  const bool hide_panels = RNA_boolean_get(op->ptr, "use_hide_panels");
+  const bool hide_panels = BLR_boolean_get(op->ptr, "use_hide_panels");
 
   BLI_assert(!screen->temp);
 
@@ -4576,9 +4576,9 @@ static void SCREEN_OT_screen_full_area(wmOperatorType *ot)
   ot->poll = screen_maximize_area_poll;
   ot->flag = 0;
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna, "use_hide_panels", false, "Hide Panels", "Hide all the panels (Focus Mode)");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -4706,15 +4706,15 @@ static bool area_join_init(bContext *C, wmOperator *op, ScrArea *sa1, ScrArea *s
     PropertyRNA *prop;
     int cursor[2];
 
-    prop = RNA_struct_find_property(op->ptr, "source_xy");
-    if (RNA_property_is_set(op->ptr, prop)) {
-      RNA_property_int_get_array(op->ptr, prop, cursor);
+    prop = BLR_struct_find_property(op->ptr, "source_xy");
+    if (BLR_property_is_set(op->ptr, prop)) {
+      BLR_property_int_get_array(op->ptr, prop, cursor);
       sa1 = BLK_screen_find_area_xy(CTX_wm_screen(C), SPACE_TYPE_ANY, cursor);
     }
 
-    prop = RNA_struct_find_property(op->ptr, "target_xy");
-    if (RNA_property_is_set(op->ptr, prop)) {
-      RNA_property_int_get_array(op->ptr, prop, cursor);
+    prop = BLR_struct_find_property(op->ptr, "target_xy");
+    if (BLR_property_is_set(op->ptr, prop)) {
+      BLR_property_int_get_array(op->ptr, prop, cursor);
       sa2 = BLK_screen_find_area_xy(CTX_wm_screen(C), SPACE_TYPE_ANY, cursor);
     }
   }
@@ -5302,19 +5302,19 @@ static void screen_area_touch_menu_create(bContext *C, ScrArea *area)
                              ICON_SPLIT_HORIZONTAL,
                              wm::OpCallContext::ExecDefault,
                              UI_ITEM_NONE);
-  RNA_enum_set(&ptr, "direction", SCREEN_AXIS_H);
-  RNA_float_set(&ptr, "factor", 0.49999f);
+  BLR_enum_set(&ptr, "direction", SCREEN_AXIS_H);
+  BLR_float_set(&ptr, "factor", 0.49999f);
   int2 pos = {area->totrct.xmin + area->winx / 2, area->totrct.ymin + area->winy / 2};
-  RNA_int_set_array(&ptr, "cursor", pos);
+  BLR_int_set_array(&ptr, "cursor", pos);
 
   ptr = layout.op("SCREEN_OT_area_split",
                   IFACE_("Vertical Split"),
                   ICON_SPLIT_VERTICAL,
                   wm::OpCallContext::ExecDefault,
                   UI_ITEM_NONE);
-  RNA_enum_set(&ptr, "direction", SCREEN_AXIS_V);
-  RNA_float_set(&ptr, "factor", 0.49999f);
-  RNA_int_set_array(&ptr, "cursor", pos);
+  BLR_enum_set(&ptr, "direction", SCREEN_AXIS_V);
+  BLR_float_set(&ptr, "factor", 0.49999f);
+  BLR_int_set_array(&ptr, "cursor", pos);
 
   layout.separator();
 
@@ -5327,7 +5327,7 @@ static void screen_area_touch_menu_create(bContext *C, ScrArea *area)
             ICON_NONE);
 
   ptr = layout.op("SCREEN_OT_screen_full_area", IFACE_("Focus Mode"), ICON_NONE);
-  RNA_boolean_set(&ptr, "use_hide_panels", true);
+  BLR_boolean_set(&ptr, "use_hide_panels", true);
 
   layout.op("SCREEN_OT_area_dupli", std::nullopt, ICON_NONE);
   layout.separator();
@@ -5563,7 +5563,7 @@ static void SCREEN_OT_area_join(wmOperatorType *ot)
   ot->flag = OPTYPE_BLOCKING;
 
   /* rna */
-  RNA_def_int_vector(ot->srna,
+  BLR_def_int_vector(ot->srna,
                      "source_xy",
                      2,
                      nullptr,
@@ -5573,7 +5573,7 @@ static void SCREEN_OT_area_join(wmOperatorType *ot)
                      "",
                      INT_MIN,
                      INT_MAX);
-  RNA_def_int_vector(ot->srna,
+  BLR_def_int_vector(ot->srna,
                      "target_xy",
                      2,
                      nullptr,
@@ -5612,8 +5612,8 @@ static wmOperatorStatus screen_area_options_invoke(bContext *C,
                              wm::OpCallContext::InvokeDefault,
                              UI_ITEM_NONE);
   /* store initial mouse cursor position. */
-  RNA_int_set_array(&ptr, "cursor", event->xy);
-  RNA_enum_set(&ptr, "direction", SCREEN_AXIS_V);
+  BLR_int_set_array(&ptr, "cursor", event->xy);
+  BLR_enum_set(&ptr, "direction", SCREEN_AXIS_V);
 
   /* Horizontal Split */
   ptr = layout.op("SCREEN_OT_area_split",
@@ -5622,8 +5622,8 @@ static wmOperatorStatus screen_area_options_invoke(bContext *C,
                   wm::OpCallContext::InvokeDefault,
                   UI_ITEM_NONE);
   /* store initial mouse cursor position. */
-  RNA_int_set_array(&ptr, "cursor", event->xy);
-  RNA_enum_set(&ptr, "direction", SCREEN_AXIS_H);
+  BLR_int_set_array(&ptr, "cursor", event->xy);
+  BLR_enum_set(&ptr, "direction", SCREEN_AXIS_H);
 
   if (sa1 && sa2) {
     layout.separator();
@@ -5639,8 +5639,8 @@ static wmOperatorStatus screen_area_options_invoke(bContext *C,
                       ELEM(dir, SCREEN_DIR_N, SCREEN_DIR_S) ? ICON_AREA_JOIN_UP : ICON_AREA_JOIN,
                       wm::OpCallContext::ExecDefault,
                       UI_ITEM_NONE);
-      RNA_int_set_array(&ptr, "source_xy", int2{sa2->totrct.xmin, sa2->totrct.ymin});
-      RNA_int_set_array(&ptr, "target_xy", int2{sa1->totrct.xmin, sa1->totrct.ymin});
+      BLR_int_set_array(&ptr, "source_xy", int2{sa2->totrct.xmin, sa2->totrct.ymin});
+      BLR_int_set_array(&ptr, "target_xy", int2{sa1->totrct.xmin, sa1->totrct.ymin});
 
       ptr = layout.op(
           "SCREEN_OT_area_join",
@@ -5648,8 +5648,8 @@ static wmOperatorStatus screen_area_options_invoke(bContext *C,
           ELEM(dir, SCREEN_DIR_N, SCREEN_DIR_S) ? ICON_AREA_JOIN_DOWN : ICON_AREA_JOIN_LEFT,
           wm::OpCallContext::ExecDefault,
           UI_ITEM_NONE);
-      RNA_int_set_array(&ptr, "source_xy", int2{sa1->totrct.xmin, sa1->totrct.ymin});
-      RNA_int_set_array(&ptr, "target_xy", int2{sa2->totrct.xmin, sa2->totrct.ymin});
+      BLR_int_set_array(&ptr, "source_xy", int2{sa1->totrct.xmin, sa1->totrct.ymin});
+      BLR_int_set_array(&ptr, "target_xy", int2{sa2->totrct.xmin, sa2->totrct.ymin});
 
       layout.separator();
     }
@@ -5662,7 +5662,7 @@ static wmOperatorStatus screen_area_options_invoke(bContext *C,
                     ICON_AREA_SWAP,
                     wm::OpCallContext::ExecDefault,
                     UI_ITEM_NONE);
-    RNA_int_set_array(&ptr, "cursor", event->xy);
+    BLR_int_set_array(&ptr, "cursor", event->xy);
   }
 
   if (screen_geom_edge_can_extend(CTX_wm_window(C), edge)) {
@@ -5672,7 +5672,7 @@ static wmOperatorStatus screen_area_options_invoke(bContext *C,
                     ICON_NONE,
                     blinder::wm::OpCallContext::ExecDefault,
                     UI_ITEM_NONE);
-    RNA_int_set_array(&ptr, "cursor", event->xy);
+    BLR_int_set_array(&ptr, "cursor", event->xy);
   }
 
   popup_menu_end(C, pup);
@@ -5813,7 +5813,7 @@ static wmOperatorStatus repeat_history_invoke(bContext *C,
     if ((lastop->type->flag & OPTYPE_REGISTER) && WM_operator_repeat_check(C, lastop)) {
       PointerRNA op_ptr = layout.op(
           op->type, WM_operatortype_name(lastop->type, lastop->ptr), ICON_NONE);
-      RNA_int_set(&op_ptr, "index", i);
+      BLR_int_set(&op_ptr, "index", i);
     }
   }
 
@@ -5827,7 +5827,7 @@ static wmOperatorStatus repeat_history_exec(bContext *C, wmOperator *op)
   wmWindowManager *wm = CTX_wm_manager(C);
 
   op = static_cast<wmOperator *>(
-      BLI_findlink(&wm->runtime->operators, RNA_int_get(op->ptr, "index")));
+      BLI_findlink(&wm->runtime->operators, BLR_int_get(op->ptr, "index")));
   if (op) {
     /* let's put it as last operator in list */
     BLI_remlink(&wm->runtime->operators, op);
@@ -5851,7 +5851,7 @@ static void SCREEN_OT_repeat_history(wmOperatorType *ot)
   ot->exec = repeat_history_exec;
   ot->poll = repeat_history_poll;
 
-  RNA_def_int(ot->srna, "index", 0, 0, INT_MAX, "Index", "", 0, 1000);
+  BLR_def_int(ot->srna, "index", 0, 0, INT_MAX, "Index", "", 0, 1000);
 }
 
 /** \} */
@@ -6070,11 +6070,11 @@ static void SCREEN_OT_region_quadview(wmOperatorType *ot)
 
 static wmOperatorStatus region_toggle_exec(bContext *C, wmOperator *op)
 {
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "region_type");
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "region_type");
 
   ARegion *region;
-  if (RNA_property_is_set(op->ptr, prop)) {
-    region = BLK_area_find_region_type(CTX_wm_area(C), RNA_property_enum_get(op->ptr, prop));
+  if (BLR_property_is_set(op->ptr, prop)) {
+    region = BLK_area_find_region_type(CTX_wm_area(C), BLR_property_enum_get(op->ptr, prop));
   }
   else {
     region = CTX_wm_region(C);
@@ -6113,7 +6113,7 @@ static void SCREEN_OT_region_toggle(wmOperatorType *ot)
   ot->poll = region_toggle_poll;
   ot->flag = 0;
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "region_type",
                rna_enum_region_type_items,
                0,
@@ -6244,7 +6244,7 @@ static void screen_area_menu_items(ScrArea *area, ui::Layout &layout)
                     ICON_NONE,
                     wm::OpCallContext::InvokeDefault,
                     UI_ITEM_NONE);
-    RNA_boolean_set(&ptr, "use_hide_panels", true);
+    BLR_boolean_set(&ptr, "use_hide_panels", true);
   }
 
   layout.op("SCREEN_OT_area_dupli", std::nullopt, ICON_NONE);
@@ -6256,8 +6256,8 @@ void ED_screens_header_tools_menu_create(bContext *C, ui::Layout *layout, void *
 {
   ScrArea *area = CTX_wm_area(C);
   {
-    PointerRNA ptr = RNA_pointer_create_discrete(
-        id_cast<ID *>(CTX_wm_screen(C)), RNA_Space, area->spacedata.first());
+    PointerRNA ptr = BLR_pointer_create_discrete(
+        id_cast<ID *>(CTX_wm_screen(C)), BLR_Space, area->spacedata.first());
     if (!ELEM(area->spacetype, SPACE_TOPBAR)) {
       layout->prop(&ptr, "show_region_header", UI_ITEM_NONE, IFACE_("Show Header"), ICON_NONE);
     }
@@ -6289,8 +6289,8 @@ void ED_screens_footer_tools_menu_create(bContext *C, ui::Layout *layout, void *
   ScrArea *area = CTX_wm_area(C);
 
   {
-    PointerRNA ptr = RNA_pointer_create_discrete(
-        id_cast<ID *>(CTX_wm_screen(C)), RNA_Space, area->spacedata.first());
+    PointerRNA ptr = BLR_pointer_create_discrete(
+        id_cast<ID *>(CTX_wm_screen(C)), BLR_Space, area->spacedata.first());
     layout->prop(&ptr, "show_region_footer", UI_ITEM_NONE, IFACE_("Show Footer"), ICON_NONE);
   }
 
@@ -6316,7 +6316,7 @@ void ED_screens_region_flip_menu_create(bContext *C, ui::Layout *layout, void * 
 
 static void ed_screens_statusbar_menu_create(ui::Layout &layout, void * /*arg*/)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(nullptr, RNA_PreferencesView, &U);
+  PointerRNA ptr = BLR_pointer_create_discrete(nullptr, BLR_PreferencesView, &U);
   layout.prop(&ptr, "show_statusbar_stats", UI_ITEM_NONE, IFACE_("Scene Statistics"), ICON_NONE);
   layout.prop(
       &ptr, "show_statusbar_scene_duration", UI_ITEM_NONE, IFACE_("Scene Duration"), ICON_NONE);
@@ -7111,11 +7111,11 @@ void ED_screen_scrubbing_disable(bContext &C,
 
 static wmOperatorStatus screen_animation_play_exec(bContext *C, wmOperator *op)
 {
-  int mode = RNA_boolean_get(op->ptr, "reverse") ? -1 : 1;
+  int mode = BLR_boolean_get(op->ptr, "reverse") ? -1 : 1;
   int sync = -1;
 
-  if (RNA_struct_property_is_set(op->ptr, "sync")) {
-    sync = RNA_boolean_get(op->ptr, "sync");
+  if (BLR_struct_property_is_set(op->ptr, "sync")) {
+    sync = BLR_boolean_get(op->ptr, "sync");
   }
 
   const wmOperatorStatus status = ED_screen_animation_play(C, sync, mode);
@@ -7145,11 +7145,11 @@ static void SCREEN_OT_animation_play(wmOperatorType *ot)
   ot->poll = operator_screenactive_norender;
   ot->undo_group = "Frame Change";
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna, "reverse", false, "Play in Reverse", "Animation is played backwards");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "sync", false, "Sync", "Drop frames to maintain framerate");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "sync", false, "Sync", "Drop frames to maintain framerate");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -7206,7 +7206,7 @@ static wmOperatorStatus screen_animation_cancel_exec(bContext *C, wmOperator *op
   bScreen *screen = ED_screen_animation_playing(CTX_wm_manager(C));
 
   if (screen) {
-    bool restore_start_frame = RNA_boolean_get(op->ptr, "restore_frame") && screen->animtimer;
+    bool restore_start_frame = BLR_boolean_get(op->ptr, "restore_frame") && screen->animtimer;
     int frame;
     Scene *scene;
     if (restore_start_frame) {
@@ -7242,7 +7242,7 @@ static void SCREEN_OT_animation_cancel(wmOperatorType *ot)
 
   ot->poll = ED_operator_screenactive;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "restore_frame",
                   true,
                   "Restore Frame",
@@ -7276,7 +7276,7 @@ static void SCREEN_OT_animation_cancel(wmOperatorType *ot)
 #if 0
 static wmOperatorStatus box_select_exec(bContext *C, wmOperator *op)
 {
-  int event_type = RNA_int_get(op->ptr, "event_type");
+  int event_type = BLR_int_get(op->ptr, "event_type");
 
   if (event_type == LEFTMOUSE) {
     printf("box select do select\n");
@@ -7306,7 +7306,7 @@ static void SCREEN_OT_box_select(wmOperatorType *ot)
   ot->poll = ED_operator_areaactive;
 
   /* rna */
-  RNA_def_int(ot->srna, "event_type", 0, INT_MIN, INT_MAX, "Event Type", "", INT_MIN, INT_MAX);
+  BLR_def_int(ot->srna, "event_type", 0, INT_MIN, INT_MAX, "Event Type", "", INT_MIN, INT_MAX);
   WM_operator_properties_border(ot);
 }
 #endif
@@ -7362,15 +7362,15 @@ static void SCREEN_OT_back_to_previous(wmOperatorType *ot)
 
 static wmOperatorStatus userpref_show_exec(bContext *C, wmOperator *op)
 {
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "section");
-  if (prop && RNA_property_is_set(op->ptr, prop)) {
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "section");
+  if (prop && BLR_property_is_set(op->ptr, prop)) {
     /* Set active section via RNA, so it can fail properly. */
 
-    PointerRNA pref_ptr = RNA_pointer_create_discrete(nullptr, RNA_Preferences, &U);
-    PropertyRNA *active_section_prop = RNA_struct_find_property(&pref_ptr, "active_section");
+    PointerRNA pref_ptr = BLR_pointer_create_discrete(nullptr, BLR_Preferences, &U);
+    PropertyRNA *active_section_prop = BLR_struct_find_property(&pref_ptr, "active_section");
 
-    RNA_property_enum_set(&pref_ptr, active_section_prop, RNA_property_enum_get(op->ptr, prop));
-    RNA_property_update(C, &pref_ptr, active_section_prop);
+    BLR_property_enum_set(&pref_ptr, active_section_prop, BLR_property_enum_get(op->ptr, prop));
+    BLR_property_update(C, &pref_ptr, active_section_prop);
   }
 
   /* changes context! */
@@ -7394,11 +7394,11 @@ static std::string userpref_show_get_description(bContext *C,
                                                  wmOperatorType * /*ot*/,
                                                  PointerRNA *ptr)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, "section");
-  if (RNA_property_is_set(ptr, prop)) {
-    int section = RNA_property_enum_get(ptr, prop);
+  PropertyRNA *prop = BLR_struct_find_property(ptr, "section");
+  if (BLR_property_is_set(ptr, prop)) {
+    int section = BLR_property_enum_get(ptr, prop);
     const char *section_name;
-    if (RNA_property_enum_name_gettexted(C, ptr, prop, section, &section_name)) {
+    if (BLR_property_enum_name_gettexted(C, ptr, prop, section, &section_name)) {
       return fmt::format(fmt::runtime(TIP_("Show {} preferences")), section_name);
     }
   }
@@ -7420,13 +7420,13 @@ static void SCREEN_OT_userpref_show(wmOperatorType *ot)
   ot->poll = ED_operator_screenactive_nobackground; /* Not in background as this opens a window. */
   ot->get_description = userpref_show_get_description;
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "section",
                       rna_enum_preference_section_items,
                       0,
                       "",
                       "Section to activate in the Preferences");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 /** \} */
@@ -7449,10 +7449,10 @@ static wmOperatorStatus project_settings_show_exec(bContext *C, wmOperator *op)
     ED_region_visibility_change_update(C, area, region_header);
 
     /* Set the section if specified. */
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "section");
-    if (prop && RNA_property_is_set(op->ptr, prop)) {
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "section");
+    if (prop && BLR_property_is_set(op->ptr, prop)) {
       char section_name[MAX_NAME];
-      RNA_property_string_get(op->ptr, prop, section_name);
+      BLR_property_string_get(op->ptr, prop, section_name);
       ARegion *region_props = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
       if (region_props) {
         ui::panel_category_active_set(region_props, section_name);
@@ -7479,13 +7479,13 @@ static void SCREEN_OT_project_settings_show(wmOperatorType *ot)
   ot->exec = project_settings_show_exec;
   ot->poll = ED_operator_screenactive_nobackground; /* Not in background as this opens a window. */
 
-  prop = RNA_def_string(ot->srna,
+  prop = BLR_def_string(ot->srna,
                         "section",
                         "General",
                         MAX_NAME,
                         "Active Section",
                         "Section to activate in Project Settings");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 /** \} */
@@ -7857,33 +7857,33 @@ static bool space_type_set_or_cycle_poll(bContext *C)
 
 static wmOperatorStatus space_type_set_or_cycle_exec(bContext *C, wmOperator *op)
 {
-  const int space_type = RNA_enum_get(op->ptr, "space_type");
+  const int space_type = BLR_enum_get(op->ptr, "space_type");
 
   ScrArea *area = CTX_wm_area(C);
-  PointerRNA ptr = RNA_pointer_create_discrete(id_cast<ID *>(CTX_wm_screen(C)), RNA_Area, area);
-  PropertyRNA *prop_type = RNA_struct_find_property(&ptr, "type");
-  PropertyRNA *prop_ui_type = RNA_struct_find_property(&ptr, "ui_type");
+  PointerRNA ptr = BLR_pointer_create_discrete(id_cast<ID *>(CTX_wm_screen(C)), BLR_Area, area);
+  PropertyRNA *prop_type = BLR_struct_find_property(&ptr, "type");
+  PropertyRNA *prop_ui_type = BLR_struct_find_property(&ptr, "ui_type");
 
   if (area->spacetype != space_type) {
     /* Set the type. */
-    RNA_property_enum_set(&ptr, prop_type, space_type);
+    BLR_property_enum_set(&ptr, prop_type, space_type);
     /* Specify that we want last-used if there are subtypes. */
     area->butspacetype_subtype = -1;
-    RNA_property_update(C, &ptr, prop_type);
+    BLR_property_update(C, &ptr, prop_type);
   }
   else {
     /* Types match, cycle the subtype. */
-    const int space_type_ui = RNA_property_enum_get(&ptr, prop_ui_type);
+    const int space_type_ui = BLR_property_enum_get(&ptr, prop_ui_type);
     const EnumPropertyItem *item;
     int item_len;
     bool free;
-    RNA_property_enum_items(C, &ptr, prop_ui_type, &item, &item_len, &free);
-    int index = RNA_enum_from_value(item, space_type_ui);
+    BLR_property_enum_items(C, &ptr, prop_ui_type, &item, &item_len, &free);
+    int index = BLR_enum_from_value(item, space_type_ui);
     for (int i = 1; i < item_len; i++) {
       const EnumPropertyItem *item_test = &item[(index + i) % item_len];
       if ((item_test->value >> 16) == space_type) {
-        RNA_property_enum_set(&ptr, prop_ui_type, item_test->value);
-        RNA_property_update(C, &ptr, prop_ui_type);
+        BLR_property_enum_set(&ptr, prop_ui_type, item_test->value);
+        BLR_property_update(C, &ptr, prop_ui_type);
         break;
       }
     }
@@ -7908,7 +7908,7 @@ static void SCREEN_OT_space_type_set_or_cycle(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  RNA_def_enum(ot->srna, "space_type", rna_enum_space_type_items, SPACE_EMPTY, "Type", "");
+  BLR_def_enum(ot->srna, "space_type", rna_enum_space_type_items, SPACE_EMPTY, "Type", "");
 }
 
 /** \} */
@@ -7943,12 +7943,12 @@ static void context_cycle_prop_get(bScreen *screen,
 
   switch (area->spacetype) {
     case SPACE_PROPERTIES:
-      *r_ptr = RNA_pointer_create_discrete(
-          &screen->id, RNA_SpaceProperties, area->spacedata.first());
+      *r_ptr = BLR_pointer_create_discrete(
+          &screen->id, BLR_SpaceProperties, area->spacedata.first());
       propname = "context";
       break;
     case SPACE_USERPREF:
-      *r_ptr = RNA_pointer_create_discrete(nullptr, RNA_Preferences, &U);
+      *r_ptr = BLR_pointer_create_discrete(nullptr, BLR_Preferences, &U);
       propname = "active_section";
       break;
     default:
@@ -7956,23 +7956,23 @@ static void context_cycle_prop_get(bScreen *screen,
       propname = "";
   }
 
-  *r_prop = RNA_struct_find_property(r_ptr, propname);
+  *r_prop = BLR_struct_find_property(r_ptr, propname);
 }
 
 static wmOperatorStatus space_context_cycle_invoke(bContext *C,
                                                    wmOperator *op,
                                                    const wmEvent * /*event*/)
 {
-  const eScreenCycle direction = eScreenCycle(RNA_enum_get(op->ptr, "direction"));
+  const eScreenCycle direction = eScreenCycle(BLR_enum_get(op->ptr, "direction"));
 
   PointerRNA ptr;
   PropertyRNA *prop;
   context_cycle_prop_get(CTX_wm_screen(C), CTX_wm_area(C), &ptr, &prop);
-  const int old_context = RNA_property_enum_get(&ptr, prop);
-  const int new_context = RNA_property_enum_step(
+  const int old_context = BLR_property_enum_get(&ptr, prop);
+  const int new_context = BLR_property_enum_step(
       C, &ptr, prop, old_context, direction == SPACE_CONTEXT_CYCLE_PREV ? -1 : 1);
-  RNA_property_enum_set(&ptr, prop, new_context);
-  RNA_property_update(C, &ptr, prop);
+  BLR_property_enum_set(&ptr, prop, new_context);
+  BLR_property_update(C, &ptr, prop);
 
   return OPERATOR_FINISHED;
 }
@@ -7990,7 +7990,7 @@ static void SCREEN_OT_space_context_cycle(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "direction",
                space_context_cycle_direction,
                SPACE_CONTEXT_CYCLE_NEXT,
@@ -8014,7 +8014,7 @@ static wmOperatorStatus space_workspace_cycle_invoke(bContext *C,
   }
 
   Main *bmain = CTX_data_main(C);
-  const eScreenCycle direction = eScreenCycle(RNA_enum_get(op->ptr, "direction"));
+  const eScreenCycle direction = eScreenCycle(BLR_enum_get(op->ptr, "direction"));
   WorkSpace *workspace_src = WM_window_get_active_workspace(win);
 
   Vector<ID *> ordered = BLK_id_ordered_list(&bmain->workspaces.cast<ID>());
@@ -8056,7 +8056,7 @@ static void SCREEN_OT_workspace_cycle(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "direction",
                space_context_cycle_direction,
                SPACE_CONTEXT_CYCLE_NEXT,
@@ -8162,7 +8162,7 @@ static bool blend_file_drop_poll(bContext * /*C*/, wmDrag *drag, const wmEvent *
 static void blend_file_drop_copy(bContext * /*C*/, wmDrag *drag, wmDropBox *drop)
 {
   /* copy drag path to properties */
-  RNA_string_set(drop->ptr, "filepath", WM_drag_get_single_path(drag));
+  BLR_string_set(drop->ptr, "filepath", WM_drag_get_single_path(drag));
 }
 
 static bool screen_drop_scene_poll(bContext *C, wmDrag *drag, const wmEvent * /*event*/)
@@ -8179,7 +8179,7 @@ static void screen_drop_scene_copy(bContext *C, wmDrag *drag, wmDropBox *drop)
 {
   ID *id = WM_drag_get_local_ID_or_import_from_asset(C, drag, ID_SCE);
   if (id) {
-    RNA_int_set(drop->ptr, "session_uid", int(id->session_uid));
+    BLR_int_set(drop->ptr, "session_uid", int(id->session_uid));
   }
 }
 

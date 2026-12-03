@@ -11,8 +11,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_noise_c.hh"
 
-#include "DNA_material_types.h"
-#include "DNA_object_types.h"
+#include "BLD_material_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_colortools.hh"
 #include "BLK_particle.h"

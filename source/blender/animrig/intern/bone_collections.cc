@@ -15,7 +15,7 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_armature_types.h"
+#include "BLD_armature_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -25,7 +25,7 @@
 #include "BLK_lib_id.hh"
 #include "BLK_lib_override.hh"
 
-#include "RNA_path.hh"
+#include "BLR_path.hh"
 
 #include "ANIM_armature_iter.hh"
 #include "ANIM_bone_collections.hh"
@@ -618,14 +618,14 @@ void ANIM_armature_bonecoll_name_set(Main &bmain,
   const DriverMap driver_map = BLK_animdata_build_driver_target_map(bmain);
   BLK_animdata_fix_paths(armature->id,
                          "collections",
-                         RNA_path_name_to_infix(old_name),
-                         RNA_path_name_to_infix(bcoll->name),
+                         BLR_path_name_to_infix(old_name),
+                         BLR_path_name_to_infix(bcoll->name),
                          /*verify_paths=*/true,
                          driver_map);
   BLK_animdata_fix_paths(armature->id,
                          "collections_all",
-                         RNA_path_name_to_infix(old_name),
-                         RNA_path_name_to_infix(bcoll->name),
+                         BLR_path_name_to_infix(old_name),
+                         BLR_path_name_to_infix(bcoll->name),
                          /*verify_paths=*/true,
                          driver_map);
 }

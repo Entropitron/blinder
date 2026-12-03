@@ -15,8 +15,8 @@
 #include "BLK_mesh_wrapper.hh"
 #include "BLK_subdiv_modifier.hh"
 #include "BLI_math_vector_types.hh"
-#include "DNA_object_enums.h"
-#include "DNA_object_types.h"
+#include "BLD_object_enums.h"
+#include "BLD_object_types.h"
 
 #include "GPU_material.hh"
 

@@ -11,8 +11,8 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_legacy_convert.hh"

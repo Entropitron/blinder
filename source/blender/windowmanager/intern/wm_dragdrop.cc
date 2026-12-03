@@ -13,10 +13,10 @@
 
 #include "AS_asset_representation.hh"
 
-#include "DNA_asset_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_asset_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -58,7 +58,7 @@
 #include "UI_interface_icons.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"

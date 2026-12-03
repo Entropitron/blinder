@@ -9,7 +9,7 @@
 #include <cstddef>
 #include <cstdlib>
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
@@ -18,8 +18,8 @@
 #include "BLK_addon.h" /* own include */
 #include "BLK_idprop.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_userdef_types.h"
+#include "BLD_listBase.h"
+#include "BLD_userdef_types.h"
 
 #include "MEM_guardedalloc.h"
 

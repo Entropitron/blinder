@@ -30,16 +30,16 @@
 #include "BLT_translation.hh"
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_anim_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_material_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_material_types.h"
 
 /* For dereferencing pointers. */
-#include "DNA_key_types.h"
-#include "DNA_object_types.h"
-#include "DNA_vfont_types.h"
+#include "BLD_key_types.h"
+#include "BLD_object_types.h"
+#include "BLD_vfont_types.h"
 
 #include "BLK_curve.hh"
 #include "BLK_curveprofile.h"

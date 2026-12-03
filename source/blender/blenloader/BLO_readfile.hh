@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
-#include "DNA_ID_enums.h"
-#include "DNA_listBase.h"
+#include "BLD_ID_enums.h"
+#include "BLD_listBase.h"
 
 #include "BLI_compiler_attrs.hh"
 #include "BLI_enum_flags.hh"
@@ -383,7 +383,7 @@ void BLO_read_invalidate_message(BlendHandle *bh, Main *bmain, const char *messa
 /**
  * Options controlling behavior of append/link code.
  * \note merged with 'user-level' options from operators etc. in 16 lower bits
- * (see #eFileSel_Params_Flag in DNA_space_types.h).
+ * (see #eFileSel_Params_Flag in BLD_space_types.h).
  */
 enum eBLOLibLinkFlags {
   /** Generate a placeholder (empty ID) if not found in current lib file. */

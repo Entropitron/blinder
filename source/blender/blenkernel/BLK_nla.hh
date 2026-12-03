@@ -11,7 +11,7 @@
 /** Temp constant defined for these functions only. */
 #define NLASTRIP_MIN_LEN_THRESH 0.1f
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"

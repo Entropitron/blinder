@@ -7,7 +7,7 @@
  */
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include <cstddef>
 #include <cstdio>
@@ -16,30 +16,30 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_anim_types.h"
-#include "DNA_brush_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_curveprofile_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_lightprobe_types.h"
-#include "DNA_linestyle_types.h"
-#include "DNA_mask_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_rigidbody_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_sound_types.h"
-#include "DNA_space_types.h"
-#include "DNA_text_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_vfont_types.h"
-#include "DNA_view3d_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_world_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_brush_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_curveprofile_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_lightprobe_types.h"
+#include "BLD_linestyle_types.h"
+#include "BLD_mask_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_rigidbody_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_sound_types.h"
+#include "BLD_space_types.h"
+#include "BLD_text_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_vfont_types.h"
+#include "BLD_view3d_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_world_types.h"
 
 #include "BLI_function_ref.hh"
 #include "BLI_listbase.hh"
@@ -102,7 +102,7 @@
 
 #include "RE_engine.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_iterator.hh"

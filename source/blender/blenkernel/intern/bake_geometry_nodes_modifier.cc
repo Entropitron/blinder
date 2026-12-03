@@ -14,8 +14,8 @@
 #include "BLK_main.hh"
 #include "BLK_path_templates.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_node_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"

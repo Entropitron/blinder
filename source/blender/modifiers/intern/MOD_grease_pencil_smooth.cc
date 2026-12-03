@@ -12,10 +12,10 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_screen_types.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "BLK_curves.hh"
 #include "BLK_geometry_set.hh"
@@ -30,7 +30,7 @@
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -245,7 +245,7 @@ static void panel_draw(const bContext *C, Panel *panel)
   layout.prop(ptr, "step", UI_ITEM_NONE, IFACE_("Repeat"), ICON_NONE);
 
   ui::Layout &col = layout.column(false);
-  col.active_set(RNA_boolean_get(ptr, "use_edit_position"));
+  col.active_set(BLR_boolean_get(ptr, "use_edit_position"));
   col.prop(ptr, "use_keep_shape", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   col.prop(ptr, "use_smooth_ends", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
@@ -270,7 +270,7 @@ ModifierTypeInfo modifierType_GreasePencilSmooth = {
     /*name*/ N_("Smooth"),
     /*struct_name*/ "GreasePencilSmoothModifierData",
     /*struct_size*/ sizeof(GreasePencilSmoothModifierData),
-    /*srna*/ &RNA_GreasePencilSmoothModifier,
+    /*srna*/ &BLR_GreasePencilSmoothModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/
     eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |

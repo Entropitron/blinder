@@ -11,7 +11,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_string_utf8.hh"
 
-#include "DNA_space_types.h"
+#include "BLD_space_types.h"
 
 #include "BLK_screen.hh"
 

@@ -13,9 +13,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_ghash.hh"
 #include "BLI_math_matrix_c.hh"
@@ -43,9 +43,9 @@
 #include "GPU_batch.hh"
 #include "GPU_state.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -2287,7 +2287,7 @@ static StitchStateInit stitch_extract_rna_selection(wmOperator *op, const Span<O
    * for all objects. */
   state_init.objs_selection_count = MEM_new_array_zeroed<int>(objects.size(),
                                                               "objects_selection_count");
-  RNA_int_get_array(op->ptr, "objects_selection_count", state_init.objs_selection_count);
+  BLR_int_get_array(op->ptr, "objects_selection_count", state_init.objs_selection_count);
 
   int total_selected = 0;
   for (uint ob_index = 0; ob_index < objects.size(); ob_index++) {
@@ -2296,15 +2296,15 @@ static StitchStateInit stitch_extract_rna_selection(wmOperator *op, const Span<O
 
   state_init.selected_uvs = MEM_new_array_zeroed<UvElementID>(total_selected, "selected_uvs_arr");
   int sel_idx = 0;
-  RNA_BEGIN (op->ptr, itemptr, "selection") {
+  BLR_BEGIN (op->ptr, itemptr, "selection") {
     BLI_assert(sel_idx < total_selected);
-    state_init.selected_uvs[sel_idx].faceIndex = RNA_int_get(&itemptr, "face_index");
-    state_init.selected_uvs[sel_idx].elementIndex = RNA_int_get(&itemptr, "element_index");
+    state_init.selected_uvs[sel_idx].faceIndex = BLR_int_get(&itemptr, "face_index");
+    state_init.selected_uvs[sel_idx].elementIndex = BLR_int_get(&itemptr, "element_index");
     sel_idx++;
   }
-  RNA_END;
+  BLR_END;
 
-  RNA_collection_clear(op->ptr, "selection");
+  BLR_collection_clear(op->ptr, "selection");
 
   return state_init;
 }
@@ -2318,11 +2318,11 @@ static StitchStateContainer *stitch_settings_init_for_operator(const Span<Object
     return nullptr;
   }
 
-  if (objects.size() > RNA_MAX_ARRAY_LENGTH) {
+  if (objects.size() > BLR_MAX_ARRAY_LENGTH) {
     BLK_reportf(op->reports,
                 RPT_ERROR,
                 "Stitching only works with less than %i objects selected (%i selected)",
-                RNA_MAX_ARRAY_LENGTH,
+                BLR_MAX_ARRAY_LENGTH,
                 int(objects.size()));
     return nullptr;
   }
@@ -2330,17 +2330,17 @@ static StitchStateContainer *stitch_settings_init_for_operator(const Span<Object
   StitchStateContainer *ssc = MEM_new<StitchStateContainer>("stitch collection");
   ToolSettings *ts = scene->toolsettings;
 
-  ssc->use_limit = RNA_boolean_get(op->ptr, "use_limit");
-  ssc->limit_dist = RNA_float_get(op->ptr, "limit");
-  ssc->snap_islands = RNA_boolean_get(op->ptr, "snap_islands");
-  ssc->midpoints = RNA_boolean_get(op->ptr, "midpoint_snap");
-  ssc->clear_seams = RNA_boolean_get(op->ptr, "clear_seams");
-  ssc->active_object_index = RNA_int_get(op->ptr, "active_object_index");
-  ssc->static_island = RNA_int_get(op->ptr, "static_island");
+  ssc->use_limit = BLR_boolean_get(op->ptr, "use_limit");
+  ssc->limit_dist = BLR_float_get(op->ptr, "limit");
+  ssc->snap_islands = BLR_boolean_get(op->ptr, "snap_islands");
+  ssc->midpoints = BLR_boolean_get(op->ptr, "midpoint_snap");
+  ssc->clear_seams = BLR_boolean_get(op->ptr, "clear_seams");
+  ssc->active_object_index = BLR_int_get(op->ptr, "active_object_index");
+  ssc->static_island = BLR_int_get(op->ptr, "static_island");
   ssc->ignore_seam_boundary = false;
   ssc->only_selected_uvs = false;
-  if (RNA_struct_property_is_set(op->ptr, "mode")) {
-    ssc->mode = RNA_enum_get(op->ptr, "mode");
+  if (BLR_struct_property_is_set(op->ptr, "mode")) {
+    ssc->mode = BLR_enum_get(op->ptr, "mode");
   }
   else {
     if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
@@ -2389,7 +2389,7 @@ static int stitch_init_all(const Scene *scene,
                            const StitchModes stored_mode,
                            wmOperator *op)
 {
-  if (objects.is_empty() || objects.size() > RNA_MAX_ARRAY_LENGTH) {
+  if (objects.is_empty() || objects.size() > BLR_MAX_ARRAY_LENGTH) {
     return 0;
   }
 
@@ -2397,8 +2397,8 @@ static int stitch_init_all(const Scene *scene,
    * object list and the loop that consumes it live; null `op` (e.g. unwrap's
    * internal stitch) means nothing to restore. */
   StitchStateInit state_init = {};
-  if (op && RNA_struct_property_is_set(op->ptr, "selection") &&
-      RNA_struct_property_is_set(op->ptr, "objects_selection_count"))
+  if (op && BLR_struct_property_is_set(op->ptr, "selection") &&
+      BLR_struct_property_is_set(op->ptr, "objects_selection_count"))
   {
     state_init = stitch_extract_rna_selection(op, objects);
   }
@@ -2498,7 +2498,7 @@ static StitchStateContainer *stitch_init_from_operator(bContext *C, wmOperator *
                                objects,
                                CTX_wm_region(C),
                                ssc,
-                               StitchModes(RNA_enum_get(op->ptr, "stored_mode")),
+                               StitchModes(BLR_enum_get(op->ptr, "stored_mode")),
                                op))
   {
     MEM_SAFE_DELETE(ssc);
@@ -2545,16 +2545,16 @@ static void stitch_exit(bContext *C, wmOperator *op, int finished)
   StitchStateContainer *ssc = static_cast<StitchStateContainer *>(op->customdata);
 
   if (finished) {
-    RNA_float_set(op->ptr, "limit", ssc->limit_dist);
-    RNA_boolean_set(op->ptr, "use_limit", ssc->use_limit);
-    RNA_boolean_set(op->ptr, "snap_islands", ssc->snap_islands);
-    RNA_boolean_set(op->ptr, "midpoint_snap", ssc->midpoints);
-    RNA_boolean_set(op->ptr, "clear_seams", ssc->clear_seams);
-    RNA_enum_set(op->ptr, "mode", ssc->mode);
-    RNA_enum_set(op->ptr, "stored_mode", ssc->mode);
-    RNA_int_set(op->ptr, "active_object_index", ssc->active_object_index);
+    BLR_float_set(op->ptr, "limit", ssc->limit_dist);
+    BLR_boolean_set(op->ptr, "use_limit", ssc->use_limit);
+    BLR_boolean_set(op->ptr, "snap_islands", ssc->snap_islands);
+    BLR_boolean_set(op->ptr, "midpoint_snap", ssc->midpoints);
+    BLR_boolean_set(op->ptr, "clear_seams", ssc->clear_seams);
+    BLR_enum_set(op->ptr, "mode", ssc->mode);
+    BLR_enum_set(op->ptr, "stored_mode", ssc->mode);
+    BLR_int_set(op->ptr, "active_object_index", ssc->active_object_index);
 
-    RNA_int_set(op->ptr, "static_island", ssc->static_island);
+    BLR_int_set(op->ptr, "static_island", ssc->static_island);
 
     int *objs_selection_count = MEM_new_array_uninitialized<int>(ssc->objects_len,
                                                                  "objects_selection_count");
@@ -2562,7 +2562,7 @@ static void stitch_exit(bContext *C, wmOperator *op, int finished)
     /* Store selection for re-execution of stitch
      * - Store all selected UVs in "selection"
      * - Store how many each object has in "objects_selection_count". */
-    RNA_collection_clear(op->ptr, "selection");
+    BLR_collection_clear(op->ptr, "selection");
     for (uint ob_index = 0; ob_index < ssc->objects_len; ob_index++) {
       StitchState *state = ssc->states[ob_index];
       Object *obedit = state->obedit;
@@ -2577,19 +2577,19 @@ static void stitch_exit(bContext *C, wmOperator *op, int finished)
         else {
           element = (static_cast<UvEdge *>(state->selection_stack[i]))->element;
         }
-        RNA_collection_add(op->ptr, "selection", &itemptr);
+        BLR_collection_add(op->ptr, "selection", &itemptr);
 
-        RNA_int_set(&itemptr, "face_index", BM_elem_index_get(element->l->f));
-        RNA_int_set(&itemptr, "element_index", element->loop_of_face_index);
+        BLR_int_set(&itemptr, "face_index", BM_elem_index_get(element->l->f));
+        BLR_int_set(&itemptr, "element_index", element->loop_of_face_index);
       }
       uvedit_live_unwrap_update(sima, scene, obedit);
 
       objs_selection_count[ob_index] = state->selection_size;
     }
 
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "objects_selection_count");
-    RNA_def_property_array(prop, ssc->objects_len);
-    RNA_int_set_array(op->ptr, "objects_selection_count", objs_selection_count);
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "objects_selection_count");
+    BLR_def_property_array(prop, ssc->objects_len);
+    BLR_int_set_array(op->ptr, "objects_selection_count", objs_selection_count);
     MEM_delete(objs_selection_count);
   }
 
@@ -2880,15 +2880,15 @@ void UV_OT_stitch(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* properties */
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "use_limit", false, "Use Limit", "Stitch UVs within a specified limit distance");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "snap_islands",
                   true,
                   "Snap Islands",
                   "Snap islands together (on edge stitch mode, rotates the islands too)");
 
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "limit",
                 0.01f,
                 0.0f,
@@ -2897,7 +2897,7 @@ void UV_OT_stitch(wmOperatorType *ot)
                 "Limit distance in normalized coordinates",
                 0.0,
                 FLT_MAX);
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "static_island",
               0,
               0,
@@ -2906,7 +2906,7 @@ void UV_OT_stitch(wmOperatorType *ot)
               "Island that stays in place when stitching islands",
               0,
               INT_MAX);
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "active_object_index",
               0,
               0,
@@ -2915,31 +2915,31 @@ void UV_OT_stitch(wmOperatorType *ot)
               "Index of the active object",
               0,
               INT_MAX);
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "midpoint_snap",
                   false,
                   "Snap at Midpoint",
                   "UVs are stitched at midpoint instead of at static island");
-  RNA_def_boolean(ot->srna, "clear_seams", true, "Clear Seams", "Clear seams of stitched edges");
-  RNA_def_enum(ot->srna,
+  BLR_def_boolean(ot->srna, "clear_seams", true, "Clear Seams", "Clear seams of stitched edges");
+  BLR_def_enum(ot->srna,
                "mode",
                stitch_modes,
                STITCH_VERT,
                "Operation Mode",
                "Use vertex or edge stitching");
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "stored_mode",
                       stitch_modes,
                       STITCH_VERT,
                       "Stored Operation Mode",
                       "Use vertex or edge stitching");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_collection_runtime(ot->srna, "selection", RNA_SelectedUvElement, "Selection", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_collection_runtime(ot->srna, "selection", BLR_SelectedUvElement, "Selection", "");
   /* Selection should not be editable or viewed in toolbar */
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 
   /* test should not be editable or viewed in toolbar */
-  prop = RNA_def_int_array(ot->srna,
+  prop = BLR_def_int_array(ot->srna,
                            "objects_selection_count",
                            1,
                            nullptr,
@@ -2949,8 +2949,8 @@ void UV_OT_stitch(wmOperatorType *ot)
                            "",
                            0,
                            INT_MAX);
-  RNA_def_property_array(prop, 6);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_array(prop, 6);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 }  // namespace blinder

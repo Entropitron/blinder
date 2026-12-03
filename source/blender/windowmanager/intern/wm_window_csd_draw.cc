@@ -10,8 +10,8 @@
 
 #include <algorithm>
 
-#include "DNA_vec_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_vec_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_index_range.hh"
 #include "BLI_math_vector_types.hh"

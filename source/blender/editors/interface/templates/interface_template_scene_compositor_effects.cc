@@ -16,9 +16,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_listBase.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
 
 #include "WM_api.hh"
 
@@ -27,8 +27,8 @@
 #include "BLK_scene_runtime.hh"
 #include "BLK_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "NOD_caller_ui.hh"
 #include "NOD_eval_log.hh"
@@ -49,7 +49,7 @@ static void draw_effect_extra_menu(bContext *C, ui::Layout *layout, void *effect
     PointerRNA operator_ptr = layout->op("SCENE_OT_duplicate_compositor_effect",
                                          CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Duplicate"),
                                          ICON_DUPLICATE);
-    RNA_string_set(&operator_ptr, "name", effect->name);
+    BLR_string_set(&operator_ptr, "name", effect->name);
   }
 
   layout->separator();
@@ -61,8 +61,8 @@ static void draw_effect_extra_menu(bContext *C, ui::Layout *layout, void *effect
                                      ICON_TRIA_UP,
                                      wm::OpCallContext::InvokeDefault,
                                      UI_ITEM_NONE);
-    RNA_string_set(&operator_ptr, "name", effect->name);
-    RNA_int_set(&operator_ptr, "index", 0);
+    BLR_string_set(&operator_ptr, "name", effect->name);
+    BLR_int_set(&operator_ptr, "index", 0);
     row.enabled_set(effect->previous != nullptr);
   }
 
@@ -73,15 +73,15 @@ static void draw_effect_extra_menu(bContext *C, ui::Layout *layout, void *effect
                                      ICON_TRIA_DOWN,
                                      wm::OpCallContext::InvokeDefault,
                                      UI_ITEM_NONE);
-    RNA_string_set(&operator_ptr, "name", effect->name);
-    RNA_int_set(&operator_ptr, "index", scene->compositor_effects.count() - 1);
+    BLR_string_set(&operator_ptr, "name", effect->name);
+    BLR_int_set(&operator_ptr, "index", scene->compositor_effects.count() - 1);
     row.enabled_set(effect->next != nullptr);
   }
 
   layout->separator();
 
-  PointerRNA effect_ptr = RNA_pointer_create_discrete(
-      &scene->id, RNA_SceneCompositorEffect, effect);
+  PointerRNA effect_ptr = BLR_pointer_create_discrete(
+      &scene->id, BLR_SceneCompositorEffect, effect);
   layout->prop(&effect_ptr, "show_node_group_selector", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
 
@@ -100,7 +100,7 @@ static void draw_effect_panel_header(const bContext * /*C*/, Panel *panel)
   }
   PointerRNA set_active_operator_ptr = icon_row.op(
       "SCENE_OT_set_active_compositor_effect", "", ICON_NODE_COMPOSITING);
-  RNA_string_set(&set_active_operator_ptr, "name", effect->name);
+  BLR_string_set(&set_active_operator_ptr, "name", effect->name);
 
   ui::Layout &buttons_row = layout.row(true);
   ui::Layout &name_row = buttons_row.row(true);
@@ -126,7 +126,7 @@ static void draw_effect_panel_header(const bContext * /*C*/, Panel *panel)
   ui::Layout &remove_row = buttons_row.row(false);
   remove_row.emboss_set(ui::EmbossType::None);
   PointerRNA remove_operator_ptr = remove_row.op("SCENE_OT_remove_compositor_effect", "", ICON_X);
-  RNA_string_set(&remove_operator_ptr, "name", effect->name);
+  BLR_string_set(&remove_operator_ptr, "name", effect->name);
 
   layout.separator();
 }
@@ -139,8 +139,8 @@ static void reorder_effect(bContext *C, Panel *panel, const int new_index)
   wmOperatorType *operator_type = WM_operatortype_find("SCENE_OT_move_compositor_effect_to_index",
                                                        false);
   PointerRNA properties_ptr = WM_operator_properties_create_ptr(operator_type);
-  RNA_string_set(&properties_ptr, "name", effect->name);
-  RNA_int_set(&properties_ptr, "index", new_index);
+  BLR_string_set(&properties_ptr, "name", effect->name);
+  BLR_int_set(&properties_ptr, "index", new_index);
   WM_operator_name_call_ptr(
       C, operator_type, wm::OpCallContext::InvokeDefault, &properties_ptr, nullptr);
   WM_operator_properties_free(&properties_ptr);
@@ -196,7 +196,7 @@ static void draw_property_for_socket(
        * not have enough information about what type of ID to select for editing the values. This
        * is because pointer IDProperties contain no information about their type. */
       Main *bmain = CTX_data_main(&C);
-      PointerRNA bmain_ptr = RNA_main_pointer_create(bmain);
+      PointerRNA bmain_ptr = BLR_main_pointer_create(bmain);
       row.prop_search(&input_ptr, "value", &bmain_ptr, "objects", name, ICON_OBJECT_DATA);
       break;
     }
@@ -238,7 +238,7 @@ static void draw_property_for_socket(
 static void draw_effect_inputs(const bContext &C, PointerRNA &effect_ptr, ui::Layout &layout)
 {
   SceneCompositorEffect &effect = *effect_ptr.data_as<SceneCompositorEffect>();
-  PointerRNA properties_ptr = RNA_pointer_get(&effect_ptr, "properties");
+  PointerRNA properties_ptr = BLR_pointer_get(&effect_ptr, "properties");
 
   effect.node_group->ensure_interface_cache();
   Array<nodes::socket_usage_inference::SocketUsage> input_usages;
@@ -276,8 +276,8 @@ static void draw_effect_inputs(const bContext &C, PointerRNA &effect_ptr, ui::La
           if (&socket == effect.node_group->interface_inputs().first()) {
           }
           else if (!(socket.flag & NODE_INTERFACE_SOCKET_HIDE_IN_MODIFIER)) {
-            PointerRNA inputs_ptr = RNA_pointer_get(&properties_ptr, "inputs");
-            PointerRNA input_ptr = RNA_pointer_get(&inputs_ptr, socket.identifier);
+            PointerRNA inputs_ptr = BLR_pointer_get(&properties_ptr, "inputs");
+            PointerRNA input_ptr = BLR_pointer_get(&inputs_ptr, socket.identifier);
             draw_property_for_socket(
                 C, layout, socket, input_ptr, *effect.node_group, input_usages);
           }
@@ -456,7 +456,7 @@ void template_scene_compositor_effects(Layout * /*layout*/, bContext *C)
     for (SceneCompositorEffect &effect : *effects) {
       /* Create custom data RNA pointer. */
       PointerRNA *effect_ptr = MEM_new<PointerRNA>(__func__);
-      *effect_ptr = RNA_pointer_create_discrete(&scene->id, RNA_SceneCompositorEffect, &effect);
+      *effect_ptr = BLR_pointer_create_discrete(&scene->id, BLR_SceneCompositorEffect, &effect);
 
       panel_add_instanced(
           C, region, &region->panels, SCENE_COMPOSITOR_EFFECT_PANEL_IDNAME, effect_ptr);
@@ -474,7 +474,7 @@ void template_scene_compositor_effects(Layout * /*layout*/, bContext *C)
       }
 
       PointerRNA *effect_ptr = MEM_new<PointerRNA>(__func__);
-      *effect_ptr = RNA_pointer_create_discrete(&scene->id, RNA_SceneCompositorEffect, &effect);
+      *effect_ptr = BLR_pointer_create_discrete(&scene->id, BLR_SceneCompositorEffect, &effect);
       panel_custom_data_set(panel, effect_ptr);
 
       panel = panel->next;

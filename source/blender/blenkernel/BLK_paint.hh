@@ -27,10 +27,10 @@
 
 #include "BLK_paint_types.hh"
 
-#include "DNA_brush_enums.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_enums.h"
-#include "DNA_scene_types.h"
+#include "BLD_brush_enums.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_enums.h"
+#include "BLD_scene_types.h"
 
 namespace blinder {
 

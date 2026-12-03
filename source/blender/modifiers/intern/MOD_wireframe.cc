@@ -12,9 +12,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_deform.hh"
 #include "BLK_mesh.hh"
@@ -22,8 +22,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
@@ -119,7 +119,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   ui::Layout &row = layout.row(true, IFACE_("Crease Edges"));
   row.prop(ptr, "use_crease", UI_ITEM_NONE, "", ICON_NONE);
   ui::Layout &sub = row.row(true);
-  sub.active_set(RNA_boolean_get(ptr, "use_crease"));
+  sub.active_set(BLR_boolean_get(ptr, "use_crease"));
   sub.prop(ptr, "crease_weight", ui::ITEM_R_SLIDER, "", ICON_NONE);
 
   layout.prop(ptr, "material_offset", UI_ITEM_NONE, IFACE_("Material Offset"), ICON_NONE);
@@ -134,7 +134,7 @@ static void vertex_group_panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  bool has_vertex_group = RNA_string_length(ptr, "vertex_group") != 0;
+  bool has_vertex_group = BLR_string_length(ptr, "vertex_group") != 0;
 
   layout.use_property_split_set(true);
 
@@ -158,7 +158,7 @@ ModifierTypeInfo modifierType_Wireframe = {
     /*name*/ N_("Wireframe"),
     /*struct_name*/ "WireframeModifierData",
     /*struct_size*/ sizeof(WireframeModifierData),
-    /*srna*/ &RNA_WireframeModifier,
+    /*srna*/ &BLR_WireframeModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_WIREFRAME,

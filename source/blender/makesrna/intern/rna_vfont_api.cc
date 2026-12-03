@@ -6,18 +6,18 @@
  * \ingroup RNA
  */
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "BLK_packedFile.hh"
 
 #include "rna_internal.hh"
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 namespace blinder {
 
-#  include "DNA_vfont_types.h"
+#  include "BLD_vfont_types.h"
 
 #  include "BLK_lib_id.hh"
 #  include "BLK_library.hh"
@@ -52,18 +52,18 @@ static void rna_VectorFont_unpack(VFont *vfont, Main *bmain, ReportList *reports
 
 namespace blinder {
 
-void RNA_api_vfont(StructRNA *srna)
+void BLR_api_vfont(StructRNA *srna)
 {
   FunctionRNA *func;
 
-  func = RNA_def_function(srna, "pack", "rna_VectorFont_pack");
-  RNA_def_function_ui_description(func, "Pack the font into the current blend file");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
+  func = BLR_def_function(srna, "pack", "rna_VectorFont_pack");
+  BLR_def_function_ui_description(func, "Pack the font into the current blend file");
+  BLR_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
 
-  func = RNA_def_function(srna, "unpack", "rna_VectorFont_unpack");
-  RNA_def_function_ui_description(func, "Unpack the font to the samples filename");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  RNA_def_enum(
+  func = BLR_def_function(srna, "unpack", "rna_VectorFont_unpack");
+  BLR_def_function_ui_description(func, "Unpack the font to the samples filename");
+  BLR_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
+  BLR_def_enum(
       func, "method", rna_enum_unpack_method_items, PF_USE_LOCAL, "method", "How to unpack");
 }
 

@@ -16,14 +16,14 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_light_types.h"
-#include "DNA_material_types.h"
-#include "DNA_texture_types.h"
-#include "DNA_world_types.h"
+#include "BLD_light_types.h"
+#include "BLD_material_types.h"
+#include "BLD_texture_types.h"
+#include "BLD_world_types.h"
 
 #include "ED_render.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 
@@ -46,7 +46,7 @@ void template_preview(Layout *layout,
   char _preview_id[sizeof(uiPreview::preview_id)];
 
   if (id && !ELEM(GS(id->name), ID_MA, ID_TE, ID_WO, ID_LA, ID_LS)) {
-    RNA_warning("Expected ID of type material, texture, light, world or line style");
+    BLR_warning("Expected ID of type material, texture, light, world or line style");
     return;
   }
 
@@ -144,7 +144,7 @@ void template_preview(Layout *layout,
       }
 
       /* Create RNA Pointer */
-      PointerRNA material_ptr = RNA_id_pointer_create(&ma->id);
+      PointerRNA material_ptr = BLR_id_pointer_create(&ma->id);
 
       col = &row->column(true);
       col->scale_x_set(1.5);
@@ -160,7 +160,7 @@ void template_preview(Layout *layout,
 
     if (pr_texture) {
       /* Create RNA Pointer */
-      PointerRNA texture_ptr = RNA_id_pointer_create(id);
+      PointerRNA texture_ptr = BLR_id_pointer_create(id);
 
       layout->row(true);
       Button *but = uiDefButV(block,

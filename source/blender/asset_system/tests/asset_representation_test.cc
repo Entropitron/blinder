@@ -15,8 +15,8 @@
 #  include "BLI_string.hh"
 #endif
 
-#include "DNA_asset_types.h"
-#include "DNA_object_types.h"
+#include "BLD_asset_types.h"
+#include "BLD_object_types.h"
 
 #include "../intern/utils.hh"
 

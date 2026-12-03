@@ -11,9 +11,9 @@
 
 #include "BLI_string_ref.hh"
 
-#include "DNA_camera_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "MOV_write.hh"
 

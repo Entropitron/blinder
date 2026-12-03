@@ -14,11 +14,11 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLK_deform.hh"
 #include "BLK_image.hh"
@@ -31,8 +31,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -90,8 +90,8 @@ static void foreach_ID_link(ModifierData *md, Object *ob, IDWalkFunc walk, void 
 
 static void foreach_tex_link(ModifierData *md, Object *ob, TexWalkFunc walk, void *user_data)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_Modifier, md);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, "texture");
+  PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_Modifier, md);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, "texture");
   walk(user_data, ob, md, &ptr, prop);
 }
 
@@ -338,11 +338,11 @@ static void panel_draw(const bContext *C, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  PointerRNA obj_data_ptr = RNA_pointer_get(&ob_ptr, "data");
+  PointerRNA obj_data_ptr = BLR_pointer_get(&ob_ptr, "data");
 
-  PointerRNA texture_ptr = RNA_pointer_get(ptr, "texture");
+  PointerRNA texture_ptr = BLR_pointer_get(ptr, "texture");
   bool has_texture = texture_ptr.has_data();
-  int texture_coords = RNA_enum_get(ptr, "texture_coords");
+  int texture_coords = BLR_enum_get(ptr, "texture_coords");
 
   layout.use_property_split_set(true);
 
@@ -353,9 +353,9 @@ static void panel_draw(const bContext *C, Panel *panel)
   col->prop(ptr, "texture_coords", UI_ITEM_NONE, IFACE_("Coordinates"), ICON_NONE);
   if (texture_coords == MOD_DISP_MAP_OBJECT) {
     col->prop(ptr, "texture_coords_object", UI_ITEM_NONE, IFACE_("Object"), ICON_NONE);
-    PointerRNA texture_coords_obj_ptr = RNA_pointer_get(ptr, "texture_coords_object");
-    if (texture_coords_obj_ptr && (RNA_enum_get(&texture_coords_obj_ptr, "type") == OB_ARMATURE)) {
-      PointerRNA texture_coords_obj_data_ptr = RNA_pointer_get(&texture_coords_obj_ptr, "data");
+    PointerRNA texture_coords_obj_ptr = BLR_pointer_get(ptr, "texture_coords_object");
+    if (texture_coords_obj_ptr && (BLR_enum_get(&texture_coords_obj_ptr, "type") == OB_ARMATURE)) {
+      PointerRNA texture_coords_obj_data_ptr = BLR_pointer_get(&texture_coords_obj_ptr, "data");
       col->prop_search(ptr,
                        "texture_coords_bone",
                        &texture_coords_obj_data_ptr,
@@ -364,7 +364,7 @@ static void panel_draw(const bContext *C, Panel *panel)
                        ICON_NONE);
     }
   }
-  else if (texture_coords == MOD_DISP_MAP_UV && RNA_enum_get(&ob_ptr, "type") == OB_MESH) {
+  else if (texture_coords == MOD_DISP_MAP_UV && BLR_enum_get(&ob_ptr, "type") == OB_MESH) {
     col->prop_search(ptr, "uv_layer", &obj_data_ptr, "uv_layers", std::nullopt, ICON_GROUP_UVS);
   }
 
@@ -372,7 +372,7 @@ static void panel_draw(const bContext *C, Panel *panel)
 
   col = &layout.column(false);
   col->prop(ptr, "direction", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  if (ELEM(RNA_enum_get(ptr, "direction"),
+  if (ELEM(BLR_enum_get(ptr, "direction"),
            MOD_DISP_DIR_X,
            MOD_DISP_DIR_Y,
            MOD_DISP_DIR_Z,
@@ -402,7 +402,7 @@ ModifierTypeInfo modifierType_Displace = {
     /*name*/ N_("Displace"),
     /*struct_name*/ "DisplaceModifierData",
     /*struct_size*/ sizeof(DisplaceModifierData),
-    /*srna*/ &RNA_DisplaceModifier,
+    /*srna*/ &BLR_DisplaceModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_DISPLACE,

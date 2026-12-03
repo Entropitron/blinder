@@ -9,12 +9,12 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_math_rotation_c.hh"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "WM_api.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "view3d_intern.hh"
 
@@ -47,9 +47,9 @@ static wmOperatorStatus vieworbit_exec(bContext *C, wmOperator *op)
 {
   float angle;
   {
-    PropertyRNA *prop_angle = RNA_struct_find_property(op->ptr, "angle");
-    angle = RNA_property_is_set(op->ptr, prop_angle) ?
-                RNA_property_float_get(op->ptr, prop_angle) :
+    PropertyRNA *prop_angle = BLR_struct_find_property(op->ptr, "angle");
+    angle = BLR_property_is_set(op->ptr, prop_angle) ?
+                BLR_property_float_get(op->ptr, prop_angle) :
                 DEG2RADF(U.pad_rot_angle);
   }
 
@@ -86,7 +86,7 @@ static wmOperatorStatus vieworbit_exec(bContext *C, wmOperator *op)
   float quat_mul[4];
   float quat_new[4];
 
-  int orbitdir = RNA_enum_get(op->ptr, "type");
+  int orbitdir = BLR_enum_get(op->ptr, "type");
   if (ELEM(orbitdir, V3D_VIEW_STEPLEFT, V3D_VIEW_STEPRIGHT)) {
     if (orbitdir == V3D_VIEW_STEPRIGHT) {
       angle = -angle;
@@ -153,10 +153,10 @@ void VIEW3D_OT_view_orbit(wmOperatorType *ot)
   ot->flag = 0;
 
   /* properties */
-  prop = RNA_def_float(ot->srna, "angle", 0, -FLT_MAX, FLT_MAX, "Roll", "", -FLT_MAX, FLT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_float(ot->srna, "angle", 0, -FLT_MAX, FLT_MAX, "Roll", "", -FLT_MAX, FLT_MAX);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "type", prop_view_orbit_items, 0, "Orbit", "Direction of View Orbit");
 }
 

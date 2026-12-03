@@ -9,9 +9,9 @@
  */
 
 #include "BLI_color_types.hh"
-#include "DNA_collection_types.h"
-#include "DNA_curves_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_scene_types.h"
 #include "DRW_render.hh"
 
 #include "MEM_guardedalloc.h"
@@ -23,11 +23,11 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_customdata_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_particle_types.h"
+#include "BLD_customdata_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_particle_types.h"
 
 #include "BLK_customdata.hh"
 #include "BLK_mesh.hh"

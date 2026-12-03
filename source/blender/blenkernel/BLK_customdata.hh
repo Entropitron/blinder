@@ -4,7 +4,7 @@
 
 /** \file
  * \ingroup bke
- * \brief CustomData interface, see also DNA_customdata_types.h.
+ * \brief CustomData interface, see also BLD_customdata_types.h.
  */
 
 #pragma once
@@ -21,7 +21,7 @@
 
 #include "BLK_volume_enums.hh"
 
-#include "DNA_customdata_types.h"
+#include "BLD_customdata_types.h"
 
 namespace blinder {
 

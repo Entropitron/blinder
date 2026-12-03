@@ -11,10 +11,10 @@
 #include "BLI_set.hh"
 #include "BLI_vector_set.hh"
 
-#include "DNA_color_types.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_material_types.h"
-#include "DNA_modifier_types.h"
+#include "BLD_color_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_material_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLK_colortools.hh"
 #include "BLK_curves.hh"
@@ -26,8 +26,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -95,10 +95,10 @@ void read_influence_data(BlendDataReader *reader,
 
 void draw_layer_filter_settings(const bContext * /*C*/, ui::Layout &layout, PointerRNA *ptr)
 {
-  PointerRNA ob_ptr = RNA_pointer_create_discrete(ptr->owner_id, RNA_Object, ptr->owner_id);
-  PointerRNA obj_data_ptr = RNA_pointer_get(&ob_ptr, "data");
-  const bool use_layer_pass = RNA_boolean_get(ptr, "use_layer_pass_filter");
-  const bool use_layer_group_filter = RNA_boolean_get(ptr, "use_layer_group_filter");
+  PointerRNA ob_ptr = BLR_pointer_create_discrete(ptr->owner_id, BLR_Object, ptr->owner_id);
+  PointerRNA obj_data_ptr = BLR_pointer_get(&ob_ptr, "data");
+  const bool use_layer_pass = BLR_boolean_get(ptr, "use_layer_pass_filter");
+  const bool use_layer_group_filter = BLR_boolean_get(ptr, "use_layer_group_filter");
 
   layout.use_property_split_set(true);
 
@@ -137,9 +137,9 @@ void draw_layer_filter_settings(const bContext * /*C*/, ui::Layout &layout, Poin
 
 void draw_material_filter_settings(const bContext * /*C*/, ui::Layout &layout, PointerRNA *ptr)
 {
-  PointerRNA ob_ptr = RNA_pointer_create_discrete(ptr->owner_id, RNA_Object, ptr->owner_id);
-  PointerRNA obj_data_ptr = RNA_pointer_get(&ob_ptr, "data");
-  const bool use_material_pass = RNA_boolean_get(ptr, "use_material_pass_filter");
+  PointerRNA ob_ptr = BLR_pointer_create_discrete(ptr->owner_id, BLR_Object, ptr->owner_id);
+  PointerRNA obj_data_ptr = BLR_pointer_get(&ob_ptr, "data");
+  const bool use_material_pass = BLR_boolean_get(ptr, "use_material_pass_filter");
 
   layout.use_property_split_set(true);
 
@@ -163,8 +163,8 @@ void draw_material_filter_settings(const bContext * /*C*/, ui::Layout &layout, P
 
 void draw_vertex_group_settings(const bContext * /*C*/, ui::Layout &layout, PointerRNA *ptr)
 {
-  PointerRNA ob_ptr = RNA_pointer_create_discrete(ptr->owner_id, RNA_Object, ptr->owner_id);
-  bool has_vertex_group = RNA_string_length(ptr, "vertex_group_name") != 0;
+  PointerRNA ob_ptr = BLR_pointer_create_discrete(ptr->owner_id, BLR_Object, ptr->owner_id);
+  bool has_vertex_group = BLR_string_length(ptr, "vertex_group_name") != 0;
 
   layout.use_property_split_set(true);
 
@@ -180,7 +180,7 @@ void draw_vertex_group_settings(const bContext * /*C*/, ui::Layout &layout, Poin
 
 void draw_custom_curve_settings(const bContext * /*C*/, ui::Layout &layout, PointerRNA *ptr)
 {
-  bool use_custom_curve = RNA_boolean_get(ptr, "use_custom_curve");
+  bool use_custom_curve = BLR_boolean_get(ptr, "use_custom_curve");
 
   layout.use_property_split_set(true);
   ui::Layout &row = layout.row(true);

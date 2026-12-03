@@ -11,9 +11,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_screen_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -23,8 +23,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 #include "MOD_ui_common.hh"
 #include "MOD_util.hh"
@@ -551,7 +551,7 @@ ModifierTypeInfo modifierType_LaplacianSmooth = {
     /*name*/ N_("LaplacianSmooth"),
     /*struct_name*/ "LaplacianSmoothModifierData",
     /*struct_size*/ sizeof(LaplacianSmoothModifierData),
-    /*srna*/ &RNA_LaplacianSmoothModifier,
+    /*srna*/ &BLR_LaplacianSmoothModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_SMOOTH,

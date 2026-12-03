@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "DNA_listBase.h"
-#include "DNA_scene_types.h"
+#include "BLD_listBase.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_kdopbvh.hh"
 #include "BLI_map.hh"

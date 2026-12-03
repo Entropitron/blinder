@@ -8,9 +8,9 @@
  * This file contains blender-side implementation of feature detection.
  */
 
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_movieclip_types.h"
-#include "DNA_object_types.h" /* SELECT */
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_movieclip_types.h"
+#include "BLD_object_types.h" /* SELECT */
 
 #include "BLK_tracking.hh"
 

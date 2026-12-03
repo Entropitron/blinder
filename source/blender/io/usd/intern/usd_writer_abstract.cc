@@ -16,8 +16,8 @@
 #include "BLI_assert.hh"
 #include "BLI_bounds_types.hh"
 
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
 
 #include "WM_types.hh"
 

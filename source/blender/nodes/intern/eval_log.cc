@@ -38,9 +38,9 @@
 #include "BLK_volume_grid.hh"
 #include "BLK_volume_openvdb.hh"
 
-#include "DNA_grease_pencil_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_space_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_space_types.h"
 
 #include "ED_geometry.hh"
 #include "ED_node.hh"

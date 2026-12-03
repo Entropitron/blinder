@@ -24,17 +24,17 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_armature_types.h"
-#include "DNA_asset_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_object_force_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_asset_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_anim_visualization.h"
 #include "BLK_armature.hh"
@@ -85,10 +85,10 @@
 #include "ED_screen.hh"
 #include "ED_undo.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_types.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_icons.hh"
@@ -142,7 +142,7 @@ static bool object_mode_set_ok_or_report(ReportList *reports)
 
 Object *context_object(const bContext *C)
 {
-  return static_cast<Object *>(CTX_data_pointer_get_type(C, "object", RNA_Object).data);
+  return static_cast<Object *>(CTX_data_pointer_get_type(C, "object", BLR_Object).data);
 }
 
 Object *context_active_object(const bContext *C)
@@ -298,7 +298,7 @@ static wmOperatorStatus object_hide_view_clear_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const View3D *v3d = CTX_wm_view3d(C);
-  const bool select = RNA_boolean_get(op->ptr, "select");
+  const bool select = BLR_boolean_get(op->ptr, "select");
   bool changed = false;
 
   BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
@@ -346,7 +346,7 @@ void OBJECT_OT_hide_view_clear(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "select", true, "Select", "Select revealed objects");
+  BLR_def_boolean(ot->srna, "select", true, "Select", "Select revealed objects");
 }
 
 static wmOperatorStatus object_hide_view_set_exec(bContext *C, wmOperator *op)
@@ -355,7 +355,7 @@ static wmOperatorStatus object_hide_view_set_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const View3D *v3d = CTX_wm_view3d(C);
-  const bool unselected = RNA_boolean_get(op->ptr, "unselected");
+  const bool unselected = BLR_boolean_get(op->ptr, "unselected");
   bool changed = false;
   const bool confirm = op->flag & OP_IS_INVOKE;
   uint hide_count = 0;
@@ -415,18 +415,18 @@ void OBJECT_OT_hide_view_set(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   PropertyRNA *prop;
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna, "unselected", false, "Unselected", "Hide unselected rather than selected objects");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 }
 
 static wmOperatorStatus object_hide_collection_exec(bContext *C, wmOperator *op)
 {
   View3D *v3d = CTX_wm_view3d(C);
 
-  int index = RNA_int_get(op->ptr, "collection_index");
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
-  const bool toggle = RNA_boolean_get(op->ptr, "toggle");
+  int index = BLR_int_get(op->ptr, "collection_index");
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
+  const bool toggle = BLR_boolean_get(op->ptr, "toggle");
 
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
@@ -492,7 +492,7 @@ void collection_hide_menu_draw(const bContext *C, ui::Layout &layout)
       icon = ICON_LAYER_USED;
     }
     PointerRNA op_ptr = row.op("OBJECT_OT_hide_collection", lc.collection->id.name + 2, icon);
-    RNA_int_set(&op_ptr, "collection_index", index);
+    BLR_int_set(&op_ptr, "collection_index", index);
   }
 }
 
@@ -501,13 +501,13 @@ static wmOperatorStatus object_hide_collection_invoke(bContext *C,
                                                       const wmEvent *event)
 {
   /* Immediately execute if collection index was specified. */
-  int index = RNA_int_get(op->ptr, "collection_index");
+  int index = BLR_int_get(op->ptr, "collection_index");
   if (index != COLLECTION_INVALID_INDEX) {
     /* Only initialize extend from the shift key if the property isn't set
      * (typically initialized from the key-map). */
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "extend");
-    if (!RNA_property_is_set(op->ptr, prop)) {
-      RNA_property_boolean_set(op->ptr, prop, (event->modifier & KM_SHIFT) != 0);
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "extend");
+    if (!BLR_property_is_set(op->ptr, prop)) {
+      BLR_property_boolean_set(op->ptr, prop, (event->modifier & KM_SHIFT) != 0);
     }
     return object_hide_collection_exec(C, op);
   }
@@ -540,7 +540,7 @@ void OBJECT_OT_hide_collection(wmOperatorType *ot)
 
   /* Properties. */
   PropertyRNA *prop;
-  prop = RNA_def_int(ot->srna,
+  prop = BLR_def_int(ot->srna,
                      "collection_index",
                      COLLECTION_INVALID_INDEX,
                      COLLECTION_INVALID_INDEX,
@@ -549,11 +549,11 @@ void OBJECT_OT_hide_collection(wmOperatorType *ot)
                      "Index of the collection to change visibility",
                      0,
                      INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna, "toggle", false, "Toggle", "Toggle visibility");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend visibility");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  prop = BLR_def_boolean(ot->srna, "toggle", false, "Toggle", "Toggle visibility");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  prop = BLR_def_boolean(ot->srna, "extend", false, "Extend", "Extend visibility");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 }
 
 /** \} */
@@ -1304,8 +1304,8 @@ static wmOperatorStatus object_calculate_paths_invoke(bContext *C,
   /* set default settings from existing/stored settings */
   {
     bAnimVizSettings *avs = &ob->avs;
-    RNA_enum_set(op->ptr, "display_type", avs->path_type);
-    RNA_enum_set(op->ptr, "range", avs->path_range);
+    BLR_enum_set(op->ptr, "display_type", avs->path_type);
+    BLR_enum_set(op->ptr, "range", avs->path_range);
   }
 
   /* show popup dialog to allow editing of range... */
@@ -1318,8 +1318,8 @@ static wmOperatorStatus object_calculate_paths_invoke(bContext *C,
 static wmOperatorStatus object_calculate_paths_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_data_scene(C);
-  eMotionPaths_Types path_type = eMotionPaths_Types(RNA_enum_get(op->ptr, "display_type"));
-  eMotionPath_Ranges path_range = eMotionPath_Ranges(RNA_enum_get(op->ptr, "range"));
+  eMotionPaths_Types path_type = eMotionPaths_Types(BLR_enum_get(op->ptr, "display_type"));
+  eMotionPath_Ranges path_range = eMotionPath_Ranges(BLR_enum_get(op->ptr, "range"));
 
   Vector<Object *> selected_objects;
   /* set up path data for objects being calculated */
@@ -1367,13 +1367,13 @@ void OBJECT_OT_paths_calculate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "display_type",
                rna_enum_motionpath_display_type_items,
                MOTIONPATH_TYPE_RANGE,
                "Display Type",
                "");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "range",
                rna_enum_motionpath_range_items,
                MOTIONPATH_RANGE_SCENE,
@@ -1543,7 +1543,7 @@ void motion_paths_clear(bContext *C, bool only_selected)
 /* operator callback for this */
 static wmOperatorStatus object_clear_paths_exec(bContext *C, wmOperator *op)
 {
-  bool only_selected = RNA_boolean_get(op->ptr, "only_selected");
+  bool only_selected = BLR_boolean_get(op->ptr, "only_selected");
 
   /* use the backend function for this */
   motion_paths_clear(C, only_selected);
@@ -1558,7 +1558,7 @@ static std::string object_clear_paths_get_description(bContext * /*C*/,
                                                       wmOperatorType * /*ot*/,
                                                       PointerRNA *ptr)
 {
-  const bool only_selected = RNA_boolean_get(ptr, "only_selected");
+  const bool only_selected = BLR_boolean_get(ptr, "only_selected");
   if (only_selected) {
     return TIP_("Clear motion paths of selected objects");
   }
@@ -1580,12 +1580,12 @@ void OBJECT_OT_paths_clear(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_boolean(ot->srna,
+  ot->prop = BLR_def_boolean(ot->srna,
                              "only_selected",
                              false,
                              "Only Selected",
                              "Only clear motion paths of selected objects");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(ot->prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -1646,7 +1646,7 @@ static wmOperatorStatus shade_smooth_exec(bContext *C, wmOperator *op)
     BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
     Object *obact = BLK_view_layer_active_object_get(view_layer);
     if (obact && (obact->mode & OB_MODE_ALL_PAINT_MESH)) {
-      ctx_objects.append(RNA_id_pointer_create(&obact->id));
+      ctx_objects.append(BLR_id_pointer_create(&obact->id));
     }
   }
 
@@ -1686,10 +1686,10 @@ static wmOperatorStatus shade_smooth_exec(bContext *C, wmOperator *op)
     bool changed = false;
     if (data->id_type() == ID_ME) {
       Mesh &mesh = *reinterpret_cast<Mesh *>(data);
-      const bool keep_sharp_edges = RNA_boolean_get(op->ptr, "keep_sharp_edges");
+      const bool keep_sharp_edges = BLR_boolean_get(op->ptr, "keep_sharp_edges");
       bke::mesh_smooth_set(mesh, use_smooth || use_smooth_by_angle, keep_sharp_edges);
       if (use_smooth_by_angle) {
-        const float angle = RNA_float_get(op->ptr, "angle");
+        const float angle = BLR_float_get(op->ptr, "angle");
         bke::mesh_sharp_edges_set_from_angle(mesh, angle, keep_sharp_edges);
       }
       BLK_mesh_batch_cache_dirty_tag(reinterpret_cast<Mesh *>(data), BLK_MESH_BATCH_DIRTY_ALL);
@@ -1747,7 +1747,7 @@ void OBJECT_OT_shade_flat(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "keep_sharp_edges",
                   true,
                   "Keep Sharp Edges",
@@ -1768,7 +1768,7 @@ void OBJECT_OT_shade_smooth(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "keep_sharp_edges",
                   true,
                   "Keep Sharp Edges",
@@ -1787,13 +1787,13 @@ void OBJECT_OT_shade_smooth_by_angle(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_property(ot->srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, 0.0f, DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(30.0f));
-  RNA_def_property_ui_text(
+  PropertyRNA *prop = BLR_def_property(ot->srna, "angle", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_range(prop, 0.0f, DEG2RADF(180.0f));
+  BLR_def_property_float_default(prop, DEG2RADF(30.0f));
+  BLR_def_property_ui_text(
       prop, "Angle", "Maximum angle between face normals that will be considered as smooth");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "keep_sharp_edges",
                   true,
                   "Keep Sharp Edges",
@@ -1811,7 +1811,7 @@ static wmOperatorStatus shade_auto_smooth_exec(bContext *C, wmOperator *op)
   Main &bmain = *CTX_data_main(C);
   Scene &scene = *CTX_data_scene(C);
 
-  const bool use_auto_smooth = RNA_boolean_get(op->ptr, "use_auto_smooth");
+  const bool use_auto_smooth = BLR_boolean_get(op->ptr, "use_auto_smooth");
 
   Vector<PointerRNA> ctx_objects;
   CTX_data_selected_editable_objects(C, &ctx_objects);
@@ -1846,7 +1846,7 @@ static void shade_auto_smooth_ui(bContext * /*C*/, wmOperator *op)
   layout.prop(op->ptr, "use_auto_smooth", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   ui::Layout &col = layout.column(false);
-  col.active_set(RNA_boolean_get(op->ptr, "use_auto_smooth"));
+  col.active_set(BLR_boolean_get(op->ptr, "use_auto_smooth"));
   layout.prop(op->ptr, "angle", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
 
@@ -1866,17 +1866,17 @@ void OBJECT_OT_shade_auto_smooth(wmOperatorType *ot)
 
   PropertyRNA *prop;
 
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "use_auto_smooth",
                          true,
                          "Auto Smooth",
                          "Add modifier to set edge sharpness automatically");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_property(ot->srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, 0.0f, DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(30.0f));
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(ot->srna, "angle", PROP_FLOAT, PROP_ANGLE);
+  BLR_def_property_range(prop, 0.0f, DEG2RADF(180.0f));
+  BLR_def_property_float_default(prop, DEG2RADF(30.0f));
+  BLR_def_property_ui_text(
       prop, "Angle", "Maximum angle between face normals that will be considered as smooth");
 }
 
@@ -1903,17 +1903,17 @@ static const EnumPropertyItem *object_mode_set_itemf(bContext *C,
   if (ob) {
     while (input->identifier) {
       if (mode_compat_test(ob, eObjectMode(input->value))) {
-        RNA_enum_item_add(&item, &totitem, input);
+        BLR_enum_item_add(&item, &totitem, input);
       }
       input++;
     }
   }
   else {
     /* We need at least this one! */
-    RNA_enum_items_add_value(&item, &totitem, input, OB_MODE_OBJECT);
+    BLR_enum_items_add_value(&item, &totitem, input, OB_MODE_OBJECT);
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
 
   *r_free = true;
 
@@ -1931,8 +1931,8 @@ static wmOperatorStatus object_mode_set_exec(bContext *C, wmOperator *op)
 {
   const bool use_submode = STREQ(op->idname, "OBJECT_OT_mode_set_with_submode");
   Object *ob = CTX_data_active_object(C);
-  eObjectMode mode = eObjectMode(RNA_enum_get(op->ptr, "mode"));
-  const bool toggle = RNA_boolean_get(op->ptr, "toggle");
+  eObjectMode mode = eObjectMode(BLR_enum_get(op->ptr, "mode"));
+  const bool toggle = BLR_boolean_get(op->ptr, "toggle");
 
   if (!mode_compat_test(ob, mode)) {
     return OPERATOR_PASS_THROUGH;
@@ -2004,9 +2004,9 @@ static wmOperatorStatus object_mode_set_exec(bContext *C, wmOperator *op)
   if (use_submode) {
     if (ob->type == OB_MESH) {
       if (ob->mode & OB_MODE_EDIT) {
-        PropertyRNA *prop = RNA_struct_find_property(op->ptr, "mesh_select_mode");
-        if (RNA_property_is_set(op->ptr, prop)) {
-          int mesh_select_mode = RNA_property_enum_get(op->ptr, prop);
+        PropertyRNA *prop = BLR_struct_find_property(op->ptr, "mesh_select_mode");
+        if (BLR_property_is_set(op->ptr, prop)) {
+          int mesh_select_mode = BLR_property_enum_get(op->ptr, prop);
           if (mesh_select_mode != 0) {
             EDBM_selectmode_set_multi(C, mesh_select_mode);
           }
@@ -2046,13 +2046,13 @@ void OBJECT_OT_mode_set(wmOperatorType *ot)
   /* flags */
   ot->flag = 0; /* no register/undo here, leave it to operators being called */
 
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "mode", rna_enum_object_mode_items, OB_MODE_OBJECT, "Mode", "");
-  RNA_def_enum_funcs(ot->prop, object_mode_set_itemf);
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  BLR_def_enum_funcs(ot->prop, object_mode_set_itemf);
+  BLR_def_property_flag(ot->prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(ot->srna, "toggle", false, "Toggle", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "toggle", false, "Toggle", "");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 void OBJECT_OT_mode_set_with_submode(wmOperatorType *ot)
@@ -2066,9 +2066,9 @@ void OBJECT_OT_mode_set_with_submode(wmOperatorType *ot)
   /* properties */
   /* we could add other types - particle for eg. */
   PropertyRNA *prop;
-  prop = RNA_def_enum_flag(
+  prop = BLR_def_enum_flag(
       ot->srna, "mesh_select_mode", rna_enum_mesh_select_mode_items, 0, "Mesh Mode", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -2105,17 +2105,17 @@ static bool move_to_collection_poll(bContext *C)
 static wmOperatorStatus move_to_collection_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "collection_uid");
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "collection_uid");
   const bool is_link = STREQ(op->idname, "OBJECT_OT_link_to_collection");
-  const bool is_new = RNA_boolean_get(op->ptr, "is_new");
+  const bool is_new = BLR_boolean_get(op->ptr, "is_new");
 
-  if (!RNA_property_is_set(op->ptr, prop)) {
+  if (!BLR_property_is_set(op->ptr, prop)) {
     BLK_report(op->reports, RPT_ERROR, "No collection selected");
     return OPERATOR_CANCELLED;
   }
   Scene *src_scene = CTX_data_scene(C);
 
-  int collection_uid = RNA_property_int_get(op->ptr, prop);
+  int collection_uid = BLR_property_int_get(op->ptr, prop);
   Scene *dest_scene = nullptr;
   Collection *collection = BLK_collection_from_session_uid(bmain, collection_uid, &dest_scene);
   if (collection == nullptr) {
@@ -2134,7 +2134,7 @@ static wmOperatorStatus move_to_collection_exec(bContext *C, wmOperator *op)
 
   if (is_new) {
     char new_collection_name[MAX_ID_NAME - 2];
-    RNA_string_get(op->ptr, "new_collection_name", new_collection_name);
+    BLR_string_get(op->ptr, "new_collection_name", new_collection_name);
     collection = BLK_collection_add(bmain, collection, new_collection_name);
   }
 
@@ -2220,20 +2220,20 @@ static wmOperatorStatus move_to_collection_invoke(bContext *C,
     return OPERATOR_CANCELLED;
   }
   objects.free_no_destruct();
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "collection_uid");
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "collection_uid");
   bool is_move = STREQ(op->type->idname, "OBJECT_OT_move_to_collection");
-  if (!RNA_property_is_set(op->ptr, prop)) {
+  if (!BLR_property_is_set(op->ptr, prop)) {
     WM_menu_name_call(C,
                       is_move ? "OBJECT_MT_move_to_collection" : "OBJECT_MT_link_to_collection",
                       wm::OpCallContext::InvokeDefault);
     return OPERATOR_FINISHED;
   }
 
-  if (!RNA_boolean_get(op->ptr, "is_new")) {
+  if (!BLR_boolean_get(op->ptr, "is_new")) {
     return move_to_collection_exec(C, op);
   }
 
-  int collection_uid = RNA_property_int_get(op->ptr, prop);
+  int collection_uid = BLR_property_int_get(op->ptr, prop);
   Collection *collection = BLK_collection_from_session_uid(CTX_data_main(C), collection_uid);
 
   if (!collection) {
@@ -2241,13 +2241,13 @@ static wmOperatorStatus move_to_collection_invoke(bContext *C,
     return OPERATOR_CANCELLED;
   }
 
-  prop = RNA_struct_find_property(op->ptr, "new_collection_name");
-  if (!RNA_property_is_set(op->ptr, prop)) {
+  prop = BLR_struct_find_property(op->ptr, "new_collection_name");
+  if (!BLR_property_is_set(op->ptr, prop)) {
     char name[MAX_ID_NAME - 2];
 
     BLK_collection_new_name_get(collection, name);
 
-    RNA_property_string_set(op->ptr, prop, name);
+    BLR_property_string_set(op->ptr, prop, name);
     return WM_operator_props_dialog_popup(C,
                                           op,
                                           200,
@@ -2275,24 +2275,24 @@ static void move_to_collection_menu_draw(Menu *menu,
   if (!is_scene_collection) {
     PointerRNA op_ptr = layout.op(
         ot, is_move ? IFACE_("Move Inside") : IFACE_("Link Inside"), ICON_NONE);
-    RNA_int_set(&op_ptr, "collection_uid", collection->id.session_uid);
+    BLR_int_set(&op_ptr, "collection_uid", collection->id.session_uid);
     layout.separator();
   }
 
   PointerRNA op_ptr = layout.op(
       ot, CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "New Collection"), ICON_ADD);
-  RNA_int_set(&op_ptr, "collection_uid", collection->id.session_uid);
-  RNA_boolean_set(&op_ptr, "is_new", true);
+  BLR_int_set(&op_ptr, "collection_uid", collection->id.session_uid);
+  BLR_boolean_set(&op_ptr, "is_new", true);
 
   if (is_scene_collection) {
     layout.separator();
     op_ptr = layout.op(ot, BLK_collection_ui_name_get(collection), icon);
-    RNA_int_set(&op_ptr, "collection_uid", collection->id.session_uid);
+    BLR_int_set(&op_ptr, "collection_uid", collection->id.session_uid);
   }
 
   for (CollectionChild &child : collection->children) {
     collection = child.collection;
-    const PointerRNA ptr = RNA_id_pointer_create(&collection->id);
+    const PointerRNA ptr = BLR_id_pointer_create(&collection->id);
     layout.context_ptr_set("collection", &ptr);
     layout.menu(is_move ? "OBJECT_MT_move_to_collection_recursive" :
                           "OBJECT_MT_link_to_collection_recursive",
@@ -2304,7 +2304,7 @@ static void move_to_collection_menu_draw(Menu *menu,
 static void move_to_collection_recursive_menu_draw(const bContext * /*C*/, Menu *menu)
 {
   ui::Layout &layout = *menu->layout;
-  const PointerRNA *ptr = layout.context_ptr_get("collection", RNA_Collection);
+  const PointerRNA *ptr = layout.context_ptr_get("collection", BLR_Collection);
   Collection *collection = ptr ? ptr->data_as<Collection>() : nullptr;
   if (!collection) {
     return;
@@ -2321,7 +2321,7 @@ static void move_to_collection_menu_draw(const bContext *C, Menu *menu)
     PointerRNA op_ptr = layout.op("WM_OT_search_single_menu",
                                   CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Search..."),
                                   ICON_VIEWZOOM);
-    RNA_string_set(&op_ptr, "menu_idname", menu->type->idname);
+    BLR_string_set(&op_ptr, "menu_idname", menu->type->idname);
     layout.separator();
   }
   move_to_collection_menu_draw(menu, scene->master_collection, ICON_SCENE_DATA, true);
@@ -2384,7 +2384,7 @@ void OBJECT_OT_move_to_collection(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_int(ot->srna,
+  prop = BLR_def_int(ot->srna,
                      "collection_uid",
                      COLLECTION_INVALID_INDEX,
                      COLLECTION_INVALID_INDEX,
@@ -2393,16 +2393,16 @@ void OBJECT_OT_move_to_collection(wmOperatorType *ot)
                      "Session UID of the collection to move to",
                      0,
                      INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna, "is_new", false, "New", "Move objects to a new collection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_string(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  prop = BLR_def_boolean(ot->srna, "is_new", false, "New", "Move objects to a new collection");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  prop = BLR_def_string(ot->srna,
                         "new_collection_name",
                         nullptr,
                         MAX_ID_NAME - 2,
                         "Name",
                         "Name of the newly added collection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
   ot->prop = prop;
 }
 
@@ -2423,7 +2423,7 @@ void OBJECT_OT_link_to_collection(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_int(ot->srna,
+  prop = BLR_def_int(ot->srna,
                      "collection_uid",
                      COLLECTION_INVALID_INDEX,
                      COLLECTION_INVALID_INDEX,
@@ -2432,16 +2432,16 @@ void OBJECT_OT_link_to_collection(wmOperatorType *ot)
                      "Session UID of the collection to link to",
                      0,
                      INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna, "is_new", false, "New", "Link objects to a new collection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_string(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  prop = BLR_def_boolean(ot->srna, "is_new", false, "New", "Link objects to a new collection");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  prop = BLR_def_string(ot->srna,
                         "new_collection_name",
                         nullptr,
                         MAX_ID_NAME - 2,
                         "Name",
                         "Name of the newly added collection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
   ot->prop = prop;
 }
 

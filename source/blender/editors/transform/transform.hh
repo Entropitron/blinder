@@ -16,9 +16,9 @@
 #include "ED_transform.hh"
 #include "ED_view3d.hh"
 
-#include "DNA_curve_enums.h"
-#include "DNA_listBase.h"
-#include "DNA_windowmanager_enums.h"
+#include "BLD_curve_enums.h"
+#include "BLD_listBase.h"
+#include "BLD_windowmanager_enums.h"
 
 #include "DEG_depsgraph.hh"
 
@@ -486,7 +486,7 @@ struct TransDataExtension {
   float r_mtx[3][3];
   /** Inverse of previous one. */
   float r_smtx[3][3];
-  /** Rotation mode, as defined in #eRotationModes (DNA_action_types.h). */
+  /** Rotation mode, as defined in #eRotationModes (BLD_action_types.h). */
   int rotOrder;
   /** Original object transformation used for rigid bodies. */
   float oloc[3], orot[3], oquat[4], orotAxis[3], orotAngle;

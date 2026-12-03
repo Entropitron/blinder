@@ -10,8 +10,8 @@
 #include "BLK_light.h"
 #include "BLK_object.hh"
 
-#include "DNA_light_types.h"
-#include "DNA_object_types.h"
+#include "BLD_light_types.h"
+#include "BLD_object_types.h"
 
 #include <pxr/usd/usdLux/diskLight.h>
 #include <pxr/usd/usdLux/distantLight.h>

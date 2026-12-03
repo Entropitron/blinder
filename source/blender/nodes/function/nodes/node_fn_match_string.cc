@@ -106,7 +106,7 @@ static void node_label(const bNodeTree * /*tree*/,
                        int label_maxncpy)
 {
   const char *name;
-  bool enum_label = RNA_enum_name(rna_enum_node_match_string_items, node->custom1, &name);
+  bool enum_label = BLR_enum_name(rna_enum_node_match_string_items, node->custom1, &name);
   if (!enum_label) {
     name = N_("Unknown");
   }

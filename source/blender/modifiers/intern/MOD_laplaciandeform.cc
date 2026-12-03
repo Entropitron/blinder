@@ -17,9 +17,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_deform.hh"
 #include "BLK_mesh_mapping.hh"
@@ -29,8 +29,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_ui_common.hh"
 #include "MOD_util.hh"
@@ -791,8 +791,8 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  bool is_bind = RNA_boolean_get(ptr, "is_bind");
-  bool has_vertex_group = RNA_string_length(ptr, "vertex_group") != 0;
+  bool is_bind = BLR_boolean_get(ptr, "is_bind");
+  bool has_vertex_group = BLR_string_length(ptr, "vertex_group") != 0;
 
   layout.use_property_split_set(true);
 
@@ -861,7 +861,7 @@ ModifierTypeInfo modifierType_LaplacianDeform = {
     /*name*/ N_("LaplacianDeform"),
     /*struct_name*/ "LaplacianDeformModifierData",
     /*struct_size*/ sizeof(LaplacianDeformModifierData),
-    /*srna*/ &RNA_LaplacianDeformModifier,
+    /*srna*/ &BLR_LaplacianDeformModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_MESHDEFORM,

@@ -9,8 +9,8 @@
 #include "BLK_object.hh"
 #include "BLK_report.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
 
 #include "usd_attribute_utils.hh"
 #include "usd_mesh_utils.hh"

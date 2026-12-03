@@ -23,7 +23,7 @@ namespace blinder::geometry {
 /**
  * \warning Each of following enum values  are saved in files.
  * Currently, they also need to be in sync with values in `bmesh_opdefines.h`
- * and `DNA_modifier_types.h`.
+ * and `BLD_modifier_types.h`.
  */
 enum class BevelAffect {
   Vertices = 0,

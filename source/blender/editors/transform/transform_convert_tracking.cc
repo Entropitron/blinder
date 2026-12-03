@@ -6,7 +6,7 @@
  * \ingroup edtransform
  */
 
-#include "DNA_space_types.h"
+#include "BLD_space_types.h"
 
 #include "MEM_guardedalloc.h"
 

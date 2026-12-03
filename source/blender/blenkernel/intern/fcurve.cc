@@ -16,9 +16,9 @@
 
 #include "ANIM_action.hh"
 
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
-#include "DNA_curve_types.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_curve_types.h"
 
 #include "BLI_easing.hh"
 #include "BLI_ghash.hh"
@@ -47,8 +47,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
 
 #include "CLG_log.h"
 
@@ -261,13 +261,13 @@ FCurve *id_data_find_fcurve(
     return nullptr;
   }
 
-  PointerRNA ptr = RNA_pointer_create_discrete(id, type, data);
-  prop = RNA_struct_find_property(&ptr, prop_name);
+  PointerRNA ptr = BLR_pointer_create_discrete(id, type, data);
+  prop = BLR_struct_find_property(&ptr, prop_name);
   if (prop == nullptr) {
     return nullptr;
   }
 
-  const std::optional<std::string> path = RNA_path_from_ID_to_property(&ptr, prop);
+  const std::optional<std::string> path = BLR_path_from_ID_to_property(&ptr, prop);
   if (!path) {
     return nullptr;
   }
@@ -423,11 +423,11 @@ FCurve *BLK_fcurve_find_by_rna_context_ui(bContext * /*C*/,
     }
 
     /* The F-Curve either exists or it doesn't here... */
-    return BLK_fcurve_find(&strip->fcurves, RNA_property_identifier(prop), rnaindex);
+    return BLK_fcurve_find(&strip->fcurves, BLR_property_identifier(prop), rnaindex);
   }
 
   /* There must be some RNA-pointer + property combo. */
-  if (!prop || !ptr->owner_id || !RNA_property_animateable(ptr, prop)) {
+  if (!prop || !ptr->owner_id || !BLR_property_animateable(ptr, prop)) {
     return nullptr;
   }
 
@@ -437,7 +437,7 @@ FCurve *BLK_fcurve_find_by_rna_context_ui(bContext * /*C*/,
   }
 
   /* XXX This function call can become a performance bottleneck. */
-  const std::optional<std::string> rna_path = RNA_path_from_ID_to_property(ptr, prop);
+  const std::optional<std::string> rna_path = BLR_path_from_ID_to_property(ptr, prop);
   if (!rna_path) {
     return nullptr;
   }

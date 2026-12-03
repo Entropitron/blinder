@@ -18,7 +18,7 @@
 #include <optional>
 #include <string>
 
-#include "DNA_windowmanager_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_bounds_types.hh"
@@ -1594,7 +1594,7 @@ void WM_operatortype_props_advanced_end(wmOperatorType *ot);
 #define WM_operatortype_prop_tag(property, tags) \
   { \
     CHECK_TYPE(tags, eOperatorPropTags); \
-    RNA_def_property_tags(prop, tags); \
+    BLR_def_property_tags(prop, tags); \
   } \
   (void)0
 

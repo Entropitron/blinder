@@ -16,9 +16,9 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_curve_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_anim_path.h"
 #include "BLK_curve.hh"

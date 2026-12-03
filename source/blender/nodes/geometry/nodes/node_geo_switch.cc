@@ -14,7 +14,7 @@
 #include "NOD_socket.hh"
 #include "NOD_socket_search_link.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
@@ -289,7 +289,7 @@ static const bNodeSocket *node_internally_linked_input(const bNodeTree & /*tree*
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "input_type",
                     "Input Type",
                     "",

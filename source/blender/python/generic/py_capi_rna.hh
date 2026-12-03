@@ -21,7 +21,7 @@ struct EnumPropertyItem;
 [[nodiscard]] char *pyrna_enum_repr(const EnumPropertyItem *item);
 
 /**
- * Same as #RNA_enum_value_from_id, but raises an exception.
+ * Same as #BLR_enum_value_from_id, but raises an exception.
  */
 [[nodiscard]] int pyrna_enum_value_from_id(const EnumPropertyItem *item,
                                            const char *identifier,

@@ -20,8 +20,8 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_object_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLT_translation.hh"
 
@@ -52,8 +52,8 @@
 #include "ED_space_api.hh"
 #include "ED_view3d.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"
@@ -973,20 +973,20 @@ static wmOperatorStatus quadriflow_remesh_exec(bContext *C, wmOperator *op)
   job->owner = CTX_data_active_object(C);
   job->scene = CTX_data_scene(C);
 
-  job->target_faces = RNA_int_get(op->ptr, "target_faces");
-  job->seed = RNA_int_get(op->ptr, "seed");
+  job->target_faces = BLR_int_get(op->ptr, "target_faces");
+  job->seed = BLR_int_get(op->ptr, "seed");
 
-  job->use_mesh_symmetry = RNA_boolean_get(op->ptr, "use_mesh_symmetry");
+  job->use_mesh_symmetry = BLR_boolean_get(op->ptr, "use_mesh_symmetry");
 
-  job->use_preserve_sharp = RNA_boolean_get(op->ptr, "use_preserve_sharp");
-  job->use_preserve_boundary = RNA_boolean_get(op->ptr, "use_preserve_boundary");
+  job->use_preserve_sharp = BLR_boolean_get(op->ptr, "use_preserve_sharp");
+  job->use_preserve_boundary = BLR_boolean_get(op->ptr, "use_preserve_boundary");
 
 #ifdef USE_MESH_CURVATURE
-  job->use_mesh_curvature = RNA_boolean_get(op->ptr, "use_mesh_curvature");
+  job->use_mesh_curvature = BLR_boolean_get(op->ptr, "use_mesh_curvature");
 #endif
 
-  job->preserve_attributes = RNA_boolean_get(op->ptr, "preserve_attributes");
-  job->smooth_normals = RNA_boolean_get(op->ptr, "smooth_normals");
+  job->preserve_attributes = BLR_boolean_get(op->ptr, "preserve_attributes");
+  job->smooth_normals = BLR_boolean_get(op->ptr, "smooth_normals");
 
   /* Update the target face count if symmetry is enabled */
   Object *ob = CTX_data_active_object(C);
@@ -1046,31 +1046,31 @@ static wmOperatorStatus quadriflow_remesh_exec(bContext *C, wmOperator *op)
 
 static bool quadriflow_check(bContext *C, wmOperator *op)
 {
-  int mode = RNA_enum_get(op->ptr, "mode");
+  int mode = BLR_enum_get(op->ptr, "mode");
 
   if (mode == QUADRIFLOW_REMESH_EDGE_LENGTH) {
-    float area = RNA_float_get(op->ptr, "mesh_area");
+    float area = BLR_float_get(op->ptr, "mesh_area");
     if (area < 0.0f) {
       Object *ob = CTX_data_active_object(C);
       area = BLK_mesh_calc_area(id_cast<const Mesh *>(ob->data));
-      RNA_float_set(op->ptr, "mesh_area", area);
+      BLR_float_set(op->ptr, "mesh_area", area);
     }
     int faces_num;
-    float edge_len = RNA_float_get(op->ptr, "target_edge_length");
+    float edge_len = BLR_float_get(op->ptr, "target_edge_length");
 
     faces_num = area / (edge_len * edge_len);
-    RNA_int_set(op->ptr, "target_faces", faces_num);
+    BLR_int_set(op->ptr, "target_faces", faces_num);
   }
   else if (mode == QUADRIFLOW_REMESH_RATIO) {
     Object *ob = CTX_data_active_object(C);
     Mesh *mesh = id_cast<Mesh *>(ob->data);
 
     int faces_num;
-    float ratio = RNA_float_get(op->ptr, "target_ratio");
+    float ratio = BLR_float_get(op->ptr, "target_ratio");
 
     faces_num = mesh->faces_num * ratio;
 
-    RNA_int_set(op->ptr, "target_faces", faces_num);
+    BLR_int_set(op->ptr, "target_faces", faces_num);
   }
 
   return true;
@@ -1079,10 +1079,10 @@ static bool quadriflow_check(bContext *C, wmOperator *op)
 /* Hide the target variables if they are not active */
 static bool quadriflow_poll_property(const bContext *C, wmOperator *op, const PropertyRNA *prop)
 {
-  const char *prop_id = RNA_property_identifier(prop);
+  const char *prop_id = BLR_property_identifier(prop);
 
   if (STRPREFIX(prop_id, "target")) {
-    int mode = RNA_enum_get(op->ptr, "mode");
+    int mode = BLR_enum_get(op->ptr, "mode");
 
     if (STREQ(prop_id, "target_edge_length") && mode != QUADRIFLOW_REMESH_EDGE_LENGTH) {
       return false;
@@ -1090,19 +1090,19 @@ static bool quadriflow_poll_property(const bContext *C, wmOperator *op, const Pr
     if (STREQ(prop_id, "target_faces")) {
       if (mode != QUADRIFLOW_REMESH_FACES) {
         /* Make sure we can edit the target_faces value even if it doesn't start as EDITABLE */
-        float area = RNA_float_get(op->ptr, "mesh_area");
+        float area = BLR_float_get(op->ptr, "mesh_area");
         if (area < -0.8f) {
           area += 0.2f;
           /* Make sure we have up to date values from the start */
-          RNA_def_property_flag(const_cast<PropertyRNA *>(prop), PROP_EDITABLE);
+          BLR_def_property_flag(const_cast<PropertyRNA *>(prop), PROP_EDITABLE);
           quadriflow_check(const_cast<bContext *>(C), op);
         }
 
         /* Only disable input */
-        RNA_def_property_clear_flag(const_cast<PropertyRNA *>(prop), PROP_EDITABLE);
+        BLR_def_property_clear_flag(const_cast<PropertyRNA *>(prop), PROP_EDITABLE);
       }
       else {
-        RNA_def_property_flag(const_cast<PropertyRNA *>(prop), PROP_EDITABLE);
+        BLR_def_property_flag(const_cast<PropertyRNA *>(prop), PROP_EDITABLE);
       }
     }
     else if (STREQ(prop_id, "target_ratio") && mode != QUADRIFLOW_REMESH_RATIO) {
@@ -1155,50 +1155,50 @@ void OBJECT_OT_quadriflow_remesh(wmOperatorType *ot)
   PropertyRNA *prop;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_mesh_symmetry",
                   true,
                   "Use Mesh Symmetry",
                   "Generates a symmetrical mesh using the mesh symmetry configuration");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_preserve_sharp",
                   false,
                   "Preserve Sharp",
                   "Try to preserve sharp features on the mesh");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_preserve_boundary",
                   false,
                   "Preserve Mesh Boundary",
                   "Try to preserve mesh boundary on the mesh");
 #ifdef USE_MESH_CURVATURE
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_mesh_curvature",
                   false,
                   "Use Mesh Curvature",
                   "Take the mesh curvature into account when remeshing");
 #endif
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "preserve_attributes",
                   false,
                   "Preserve Attributes",
                   "Reproject attributes onto the new mesh");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "smooth_normals",
                   false,
                   "Smooth Normals",
                   "Set the output mesh normals to smooth");
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "mode",
                mode_type_items,
                QUADRIFLOW_REMESH_FACES,
                "Mode",
                "How to specify the amount of detail for the new mesh");
 
-  prop = RNA_def_float(ot->srna,
+  prop = BLR_def_float(ot->srna,
                        "target_ratio",
                        1,
                        0,
@@ -1208,7 +1208,7 @@ void OBJECT_OT_quadriflow_remesh(wmOperatorType *ot)
                        0.0f,
                        1.0f);
 
-  prop = RNA_def_float(ot->srna,
+  prop = BLR_def_float(ot->srna,
                        "target_edge_length",
                        0.1f,
                        0.0000001f,
@@ -1218,7 +1218,7 @@ void OBJECT_OT_quadriflow_remesh(wmOperatorType *ot)
                        0.00001f,
                        1.0f);
 
-  prop = RNA_def_int(ot->srna,
+  prop = BLR_def_int(ot->srna,
                      "target_faces",
                      4000,
                      1,
@@ -1228,7 +1228,7 @@ void OBJECT_OT_quadriflow_remesh(wmOperatorType *ot)
                      1,
                      INT_MAX);
 
-  prop = RNA_def_float(
+  prop = BLR_def_float(
       ot->srna,
       "mesh_area",
       -1.0f,
@@ -1238,9 +1238,9 @@ void OBJECT_OT_quadriflow_remesh(wmOperatorType *ot)
       "This property is only used to cache the object area for later calculations",
       0.0f,
       FLT_MAX);
-  RNA_def_property_flag(prop, (PROP_HIDDEN | PROP_SKIP_SAVE));
+  BLR_def_property_flag(prop, (PROP_HIDDEN | PROP_SKIP_SAVE));
 
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "seed",
               0,
               0,

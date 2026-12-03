@@ -12,8 +12,8 @@
 #include "BLI_string_ref.hh"
 #include "BLI_string_utf8.hh"
 
-#include "DNA_node_types.h"
-#include "DNA_space_types.h"
+#include "BLD_node_types.h"
+#include "BLD_space_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_main_invariants.hh"
@@ -22,8 +22,8 @@
 #include "BLK_node_tree_update.hh"
 #include "BLK_node_tree_zones.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #include "ED_node.hh"
 #include "ED_screen.hh"

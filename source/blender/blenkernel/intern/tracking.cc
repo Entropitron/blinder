@@ -15,12 +15,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_anim_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_movieclip_types.h"
-#include "DNA_object_types.h" /* SELECT */
-#include "DNA_scene_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_movieclip_types.h"
+#include "BLD_object_types.h" /* SELECT */
+#include "BLD_scene_types.h"
 
 #include "BLI_bitmap_draw_2d.hh"
 #include "BLI_ghash.hh"
@@ -50,7 +50,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "libmv-capi.h"
 #include "tracking_private.hh"
@@ -1182,7 +1182,7 @@ float BLK_tracking_track_get_weight_for_marker(MovieClip *clip,
   float weight = track->weight;
 
   weight_fcurve = id_data_find_fcurve(
-      &clip->id, track, RNA_MovieTrackingTrack, "weight", 0, nullptr);
+      &clip->id, track, BLR_MovieTrackingTrack, "weight", 0, nullptr);
 
   if (weight_fcurve) {
     int scene_framenr = BLK_movieclip_remap_clip_to_scene_frame(clip, marker->framenr);

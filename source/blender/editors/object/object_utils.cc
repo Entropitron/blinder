@@ -9,11 +9,11 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_armature_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_object_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"

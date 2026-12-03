@@ -24,7 +24,7 @@
 #include "util/log.h"
 #include "util/math.h"
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLK_anonymous_attribute_id.hh"
 #include "BLK_attribute.h"

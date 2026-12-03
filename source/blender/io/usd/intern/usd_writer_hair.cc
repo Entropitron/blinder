@@ -14,9 +14,9 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "DNA_material_types.h"
-#include "DNA_object_types.h"
-#include "DNA_particle_types.h"
+#include "BLD_material_types.h"
+#include "BLD_object_types.h"
+#include "BLD_particle_types.h"
 
 namespace blinder::io::usd {
 

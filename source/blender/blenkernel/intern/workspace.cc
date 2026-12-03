@@ -10,7 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
@@ -30,10 +30,10 @@
 #include "BLK_viewer_path.hh"
 #include "BLK_workspace.hh"
 
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_workspace_types.h"
 
 #include "MEM_guardedalloc.h"
 

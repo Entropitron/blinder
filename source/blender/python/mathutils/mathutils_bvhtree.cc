@@ -31,8 +31,8 @@
 #include "mathutils_bvhtree.hh" /* own include */
 
 #ifndef MATH_STANDALONE
-#  include "DNA_mesh_types.h"
-#  include "DNA_object_types.h"
+#  include "BLD_mesh_types.h"
+#  include "BLD_object_types.h"
 
 #  include "BLK_customdata.hh"
 #  include "BLK_lib_id.hh"

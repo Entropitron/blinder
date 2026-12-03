@@ -12,8 +12,8 @@
 
 #include "DRW_render.hh"
 
-#include "DNA_space_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_space_types.h"
+#include "BLD_view3d_types.h"
 
 #include "BLK_colortools.hh"
 #include "BLK_image.hh"

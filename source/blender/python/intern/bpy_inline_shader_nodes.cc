@@ -10,11 +10,11 @@
 #include "BLK_lib_id.hh"
 #include "BLK_node.hh"
 
-#include "DNA_light_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
+#include "BLD_light_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
 
-#include "DNA_world_types.h"
+#include "BLD_world_types.h"
 #include "NOD_shader_nodes_inline.hh"
 
 #include "bpy_inline_shader_nodes.hh"

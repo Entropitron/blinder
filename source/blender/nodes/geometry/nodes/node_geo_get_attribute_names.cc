@@ -6,7 +6,7 @@
 
 #include "BLI_sort.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "NOD_geometry_nodes_list.hh"
 

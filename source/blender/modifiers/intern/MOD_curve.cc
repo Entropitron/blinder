@@ -12,9 +12,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_curve.hh"
 #include "BLK_deform.hh"
@@ -26,8 +26,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -185,7 +185,7 @@ ModifierTypeInfo modifierType_Curve = {
     /*name*/ N_("Curve"),
     /*struct_name*/ "CurveModifierData",
     /*struct_size*/ sizeof(CurveModifierData),
-    /*srna*/ &RNA_CurveModifier,
+    /*srna*/ &BLR_CurveModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsCVs | eModifierTypeFlag_AcceptsVertexCosOnly |
         eModifierTypeFlag_SupportsEditmode,

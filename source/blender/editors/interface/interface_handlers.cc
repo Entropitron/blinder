@@ -17,10 +17,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_brush_types.h"
-#include "DNA_curveprofile_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_brush_types.h"
+#include "BLD_curveprofile_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_array_utils_c.hh"
@@ -75,8 +75,8 @@
 #include "buttons/interface_textbox.hh"
 #include "interface_intern.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "CLG_log.h"
 
@@ -756,25 +756,25 @@ static bool rna_is_userdef(PointerRNA *ptr, PropertyRNA *prop)
   if (!prop) {
     return false;
   }
-  if (RNA_property_flag(prop) & PROP_NO_DEG_UPDATE) {
+  if (BLR_property_flag(prop) & PROP_NO_DEG_UPDATE) {
     return false;
   }
 
-  if (RNA_struct_is_a(ptr->type, RNA_ProjectAssetLibrary)) {
+  if (BLR_struct_is_a(ptr->type, BLR_ProjectAssetLibrary)) {
     return false;
   }
 
-  StructRNA *base = RNA_struct_base(ptr->type);
+  StructRNA *base = BLR_struct_base(ptr->type);
   if (base == nullptr) {
     base = ptr->type;
   }
 
   bool is_userdef = false;
   if (ELEM(base,
-           RNA_AddonPreferences,
-           RNA_KeyConfigPreferences,
-           RNA_KeyMapItem,
-           RNA_UserAssetLibrary))
+           BLR_AddonPreferences,
+           BLR_KeyConfigPreferences,
+           BLR_KeyMapItem,
+           BLR_UserAssetLibrary))
   {
     is_userdef = true;
   }
@@ -782,7 +782,7 @@ static bool rna_is_userdef(PointerRNA *ptr, PropertyRNA *prop)
     switch (ptr->owner_id->id_type()) {
       case ID_WM: {
         for (const AncestorPointerRNA &ancestor : ptr->ancestors) {
-          if (RNA_struct_is_a(ancestor.type, RNA_KeyConfigPreferences)) {
+          if (BLR_struct_is_a(ancestor.type, BLR_KeyConfigPreferences)) {
             is_userdef = true;
             break;
           }
@@ -796,7 +796,7 @@ static bool rna_is_userdef(PointerRNA *ptr, PropertyRNA *prop)
   }
   else if (ptr->owner_id == nullptr) {
     for (const AncestorPointerRNA &ancestor : ptr->ancestors) {
-      if (RNA_struct_is_a(ancestor.type, RNA_AddonPreferences)) {
+      if (BLR_struct_is_a(ancestor.type, BLR_AddonPreferences)) {
         is_userdef = true;
         break;
       }
@@ -1129,7 +1129,7 @@ static void apply_but_autokey(bContext *C, Button *but)
     return;
   }
 
-  if (RNA_property_subtype(but->rnaprop) == PROP_PASSWORD) {
+  if (BLR_property_subtype(but->rnaprop) == PROP_PASSWORD) {
     return;
   }
 
@@ -1197,7 +1197,7 @@ static void apply_but_funcs_after(bContext *C)
     }
 
     if (after.rnapoin) {
-      RNA_property_update(C, &after.rnapoin, after.rnaprop);
+      BLR_property_update(C, &after.rnapoin, after.rnaprop);
     }
 
     if (after.context) {
@@ -1637,8 +1637,8 @@ static void multibut_states_create(Button *but_active, HandleButtonData *data)
   /* Edit buttons proportionally to each other.
    * NOTE: if we mix buttons which are proportional and others which are not,
    * this may work a bit strangely. */
-  if ((but_active->rnaprop && (RNA_property_flag(but_active->rnaprop) & PROP_PROPORTIONAL)) ||
-      ELEM(but_active->unit_type, RNA_SUBTYPE_UNIT_VALUE(PROP_UNIT_LENGTH)))
+  if ((but_active->rnaprop && (BLR_property_flag(but_active->rnaprop) & PROP_PROPORTIONAL)) ||
+      ELEM(but_active->unit_type, BLR_SUBTYPE_UNIT_VALUE(PROP_UNIT_LENGTH)))
   {
     if (data->origvalue != 0.0) {
       data->multi_data.is_proportional = true;
@@ -1972,8 +1972,8 @@ static bool selectcontext_begin(bContext *C, Button *but, uiSelectContextStore *
     bool use_path_from_id;
 
     /* some facts we want to know */
-    const bool is_array = RNA_property_array_check(prop);
-    const int rna_type = RNA_property_type(prop);
+    const bool is_array = BLR_property_array_check(prop);
+    const int rna_type = BLR_property_type(prop);
 
     std::optional<std::string> path;
     if (context_copy_to_selected_list(C, &ptr, prop, &lb, &use_path_from_id, &path) &&
@@ -2001,32 +2001,32 @@ static bool selectcontext_begin(bContext *C, Button *but, uiSelectContextStore *
         other->ptr = lptr;
         if (is_array) {
           if (rna_type == PROP_FLOAT) {
-            other->val_f = RNA_property_float_get_index(&lptr, lprop, index);
+            other->val_f = BLR_property_float_get_index(&lptr, lprop, index);
           }
           else if (rna_type == PROP_INT) {
-            other->val_i = RNA_property_int_get_index(&lptr, lprop, index);
+            other->val_i = BLR_property_int_get_index(&lptr, lprop, index);
           }
           /* ignored for now */
 #  if 0
           else if (rna_type == PROP_BOOLEAN) {
-            other->val_b = RNA_property_boolean_get_index(&lptr, lprop, index);
+            other->val_b = BLR_property_boolean_get_index(&lptr, lprop, index);
           }
 #  endif
         }
         else {
           if (rna_type == PROP_FLOAT) {
-            other->val_f = RNA_property_float_get(&lptr, lprop);
+            other->val_f = BLR_property_float_get(&lptr, lprop);
           }
           else if (rna_type == PROP_INT) {
-            other->val_i = RNA_property_int_get(&lptr, lprop);
+            other->val_i = BLR_property_int_get(&lptr, lprop);
           }
           /* ignored for now */
 #  if 0
           else if (rna_type == PROP_BOOLEAN) {
-            other->val_b = RNA_property_boolean_get(&lptr, lprop);
+            other->val_b = BLR_property_boolean_get(&lptr, lprop);
           }
           else if (rna_type == PROP_ENUM) {
-            other->val_i = RNA_property_enum_get(&lptr, lprop);
+            other->val_i = BLR_property_enum_get(&lptr, lprop);
           }
 #  endif
         }
@@ -2068,50 +2068,50 @@ static void selectcontext_apply(bContext *C,
 
     std::variant<bool, int, float, std::string, PointerRNA> delta, min, max;
 
-    const bool is_array = RNA_property_array_check(prop);
-    const int rna_type = RNA_property_type(prop);
+    const bool is_array = BLR_property_array_check(prop);
+    const int rna_type = BLR_property_type(prop);
 
     if (rna_type == PROP_FLOAT) {
       delta.emplace<float>(use_delta ? (value - value_orig) : value);
       float min_v, max_v;
-      RNA_property_float_range(&but->rnapoin, prop, &min_v, &max_v);
+      BLR_property_float_range(&but->rnapoin, prop, &min_v, &max_v);
       min.emplace<float>(min_v);
       max.emplace<float>(max_v);
     }
     else if (rna_type == PROP_INT) {
       delta.emplace<int>(int(use_delta ? (value - value_orig) : value));
       int min_v, max_v;
-      RNA_property_int_range(&but->rnapoin, prop, &min_v, &max_v);
+      BLR_property_int_range(&but->rnapoin, prop, &min_v, &max_v);
       min.emplace<int>(min_v);
       max.emplace<int>(max_v);
     }
     else if (rna_type == PROP_ENUM) {
       /* Not a delta in fact. */
-      delta.emplace<int>(RNA_property_enum_get(&but->rnapoin, prop));
+      delta.emplace<int>(BLR_property_enum_get(&but->rnapoin, prop));
     }
     else if (rna_type == PROP_BOOLEAN) {
       if (is_array) {
         /* Not a delta in fact. */
-        delta.emplace<bool>(RNA_property_boolean_get_index(&but->rnapoin, prop, index));
+        delta.emplace<bool>(BLR_property_boolean_get_index(&but->rnapoin, prop, index));
       }
       else {
         /* Not a delta in fact. */
-        delta.emplace<bool>(RNA_property_boolean_get(&but->rnapoin, prop));
+        delta.emplace<bool>(BLR_property_boolean_get(&but->rnapoin, prop));
       }
     }
     else if (rna_type == PROP_POINTER) {
       /* Not a delta in fact. */
-      delta.emplace<PointerRNA>(RNA_property_pointer_get(&but->rnapoin, prop));
+      delta.emplace<PointerRNA>(BLR_property_pointer_get(&but->rnapoin, prop));
     }
     else if (rna_type == PROP_STRING) {
       /* Not a delta in fact. */
-      delta.emplace<std::string>(RNA_property_string_get(&but->rnapoin, prop));
+      delta.emplace<std::string>(BLR_property_string_get(&but->rnapoin, prop));
     }
 
 #  ifdef USE_ALLSELECT_LAYER_HACK
     /* make up for not having 'handle_layer_buttons' */
     {
-      const PropertySubType subtype = RNA_property_subtype(prop);
+      const PropertySubType subtype = BLR_property_subtype(prop);
 
       if ((rna_type == PROP_BOOLEAN) && ELEM(subtype, PROP_LAYER, PROP_LAYER_MEMBER) && is_array &&
           /* could check for 'handle_layer_buttons' */
@@ -2119,15 +2119,15 @@ static void selectcontext_apply(bContext *C,
       {
         wmWindow *win = CTX_wm_window(C);
         if ((win->runtime->eventstate->modifier & KM_SHIFT) == 0) {
-          const int len = RNA_property_array_length(&but->rnapoin, prop);
+          const int len = BLR_property_array_length(&but->rnapoin, prop);
           bool *tmparray = MEM_new_array_zeroed<bool>(len, __func__);
 
           tmparray[index] = true;
 
           for (uiSelectContextElem &other : selctx_data->elems) {
             PointerRNA lptr = other.ptr;
-            RNA_property_boolean_set_array(&lptr, lprop, tmparray);
-            RNA_property_update(C, &lptr, lprop);
+            BLR_property_boolean_set_array(&lptr, lprop, tmparray);
+            BLR_property_update(C, &lptr, lprop);
           }
 
           MEM_delete(tmparray);
@@ -2145,46 +2145,46 @@ static void selectcontext_apply(bContext *C,
         float other_value = std::get<float>(delta) + (use_delta ? other.val_f : 0.0f);
         CLAMP(other_value, std::get<float>(min), std::get<float>(max));
         if (is_array) {
-          RNA_property_float_set_index(&lptr, lprop, index, other_value);
+          BLR_property_float_set_index(&lptr, lprop, index, other_value);
         }
         else {
-          RNA_property_float_set(&lptr, lprop, other_value);
+          BLR_property_float_set(&lptr, lprop, other_value);
         }
       }
       else if (rna_type == PROP_INT) {
         int other_value = std::get<int>(delta) + (use_delta ? other.val_i : 0);
         CLAMP(other_value, std::get<int>(min), std::get<int>(max));
         if (is_array) {
-          RNA_property_int_set_index(&lptr, lprop, index, other_value);
+          BLR_property_int_set_index(&lptr, lprop, index, other_value);
         }
         else {
-          RNA_property_int_set(&lptr, lprop, other_value);
+          BLR_property_int_set(&lptr, lprop, other_value);
         }
       }
       else if (rna_type == PROP_BOOLEAN) {
         const bool other_value = std::get<bool>(delta);
         if (is_array) {
-          RNA_property_boolean_set_index(&lptr, lprop, index, other_value);
+          BLR_property_boolean_set_index(&lptr, lprop, index, other_value);
         }
         else {
-          RNA_property_boolean_set(&lptr, lprop, other_value);
+          BLR_property_boolean_set(&lptr, lprop, other_value);
         }
       }
       else if (rna_type == PROP_ENUM) {
         const int other_value = std::get<int>(delta);
         BLI_assert(!is_array);
-        RNA_property_enum_set(&lptr, lprop, other_value);
+        BLR_property_enum_set(&lptr, lprop, other_value);
       }
       else if (rna_type == PROP_POINTER) {
         const PointerRNA &other_value = std::get<PointerRNA>(delta);
-        RNA_property_pointer_set(&lptr, lprop, other_value, nullptr);
+        BLR_property_pointer_set(&lptr, lprop, other_value, nullptr);
       }
       else if (rna_type == PROP_STRING) {
         const std::string &other_value = std::get<std::string>(delta);
-        RNA_property_string_set(&lptr, lprop, other_value.c_str());
+        BLR_property_string_set(&lptr, lprop, other_value.c_str());
       }
 
-      RNA_property_update(C, &lptr, prop);
+      BLR_property_update(C, &lptr, prop);
     }
   }
 }
@@ -2283,12 +2283,12 @@ static bool but_drag_init(bContext *C, Button *but, HandleButtonData *data, cons
       drag_info->has_alpha = button_color_has_alpha(but);
 
       /* TODO: support more button pointer types. */
-      if (but->rnaprop && RNA_property_subtype(but->rnaprop) == PROP_COLOR_GAMMA) {
+      if (but->rnaprop && BLR_property_subtype(but->rnaprop) == PROP_COLOR_GAMMA) {
         button_v4_get(but, drag_info->color);
         drag_info->gamma_corrected = true;
         valid = true;
       }
-      else if (but->rnaprop && RNA_property_subtype(but->rnaprop) == PROP_COLOR) {
+      else if (but->rnaprop && BLR_property_subtype(but->rnaprop) == PROP_COLOR) {
         button_v4_get(but, drag_info->color);
         drag_info->gamma_corrected = false;
         valid = true;
@@ -2616,7 +2616,7 @@ static void but_get_pasted_text_from_clipboard(const bool ensure_utf8,
 
 static int get_but_property_array_length(Button *but)
 {
-  return RNA_property_array_length(&but->rnapoin, but->rnaprop);
+  return BLR_property_array_length(&but->rnapoin, but->rnaprop);
 }
 
 static void but_set_float_array(
@@ -2624,7 +2624,7 @@ static void but_set_float_array(
 {
   button_activate_state(C, but, BUTTON_STATE_NUM_EDITING);
 
-  RNA_property_float_set_array_at_most(&but->rnapoin, but->rnaprop, values, values_len);
+  BLR_property_float_set_array_at_most(&but->rnapoin, but->rnaprop, values, values_len);
   if (data) {
     if (but->type == ButtonType::Unitvec) {
       BLI_assert(values_len == 3);
@@ -2656,7 +2656,7 @@ static void but_copy_numeric_array(Button *but, char *output, int output_maxncpy
 {
   const int values_len = get_but_property_array_length(but);
   Array<float, 16> values(values_len);
-  RNA_property_float_get_array(&but->rnapoin, but->rnaprop, values.data());
+  BLR_property_float_get_array(&but->rnapoin, but->rnaprop, values.data());
   float_array_to_string(values.data(), values_len, output, output_maxncpy);
 }
 
@@ -2745,7 +2745,7 @@ static void but_copy_color(Button *but, char *output, int output_maxncpy)
   float rgba[4];
 
   if (but->rnaprop && get_but_property_array_length(but) >= 4) {
-    rgba[3] = RNA_property_float_get_index(&but->rnapoin, but->rnaprop, 3);
+    rgba[3] = BLR_property_float_get_index(&but->rnapoin, but->rnaprop, 3);
   }
   else {
     rgba[3] = 1.0f;
@@ -2754,7 +2754,7 @@ static void but_copy_color(Button *but, char *output, int output_maxncpy)
   button_v3_get(but, rgba);
 
   /* convert to linear color to do compatible copy between gamma and non-gamma */
-  if (but->rnaprop && RNA_property_subtype(but->rnaprop) == PROP_COLOR_GAMMA) {
+  if (but->rnaprop && BLR_property_subtype(but->rnaprop) == PROP_COLOR_GAMMA) {
     srgb_to_linearrgb_v3_v3(rgba, rgba);
   }
 
@@ -2777,7 +2777,7 @@ static void but_paste_color(bContext *C, Button *but, char *buf_paste)
   if (is_parsed) {
     if (but->rnaprop) {
       /* Assume linear colors in buffer. */
-      if (RNA_property_subtype(but->rnaprop) == PROP_COLOR_GAMMA) {
+      if (BLR_property_subtype(but->rnaprop) == PROP_COLOR_GAMMA) {
         linearrgb_to_srgb_v3_v3(rgba, rgba);
       }
 
@@ -2894,14 +2894,14 @@ static bool but_copy_menu(bContext *C, Button *but, char *output, int output_max
     return false;
   }
 
-  const int type = RNA_property_type(prop);
+  const int type = BLR_property_type(prop);
   if (type != PROP_ENUM) {
     return false;
   }
 
-  const int active_item = RNA_property_enum_get(&but->rnapoin, prop);
+  const int active_item = BLR_property_enum_get(&but->rnapoin, prop);
   EnumPropertyItem item;
-  const bool found = RNA_property_enum_item_from_value(C, &but->rnapoin, prop, active_item, &item);
+  const bool found = BLR_property_enum_item_from_value(C, &but->rnapoin, prop, active_item, &item);
   if (!found) {
     return false;
   }
@@ -2933,21 +2933,21 @@ static void but_paste_menu(bContext *C, Button *but, const StringRef value)
     return;
   }
 
-  const int type = RNA_property_type(prop);
+  const int type = BLR_property_type(prop);
   if (type != PROP_ENUM) {
     return;
   }
 
   int item_index;
-  const bool found = RNA_property_enum_value(
+  const bool found = BLR_property_enum_value(
       C, &but->rnapoin, prop, std::string(value).c_str(), &item_index);
   if (!found) {
     WM_global_reportf(
         RPT_ERROR, "Paste of \"%s\": cannot assign value to property", std::string(value).c_str());
     return;
   }
-  RNA_property_enum_set(&but->rnapoin, prop, item_index);
-  RNA_property_update(C, &but->rnapoin, prop);
+  BLR_property_enum_set(&but->rnapoin, prop, item_index);
+  BLR_property_update(C, &but->rnapoin, prop);
 }
 
 static bool but_copy_popover(Button *but, char *output, int output_maxncpy)
@@ -3185,7 +3185,7 @@ static int text_position_to_hidden(Button *but, int pos)
 
 void button_text_password_hide(std::string &password_str, Button *but, const bool restore)
 {
-  if (!(but->rnaprop && RNA_property_subtype(but->rnaprop) == PROP_PASSWORD)) {
+  if (!(but->rnaprop && BLR_property_subtype(but->rnaprop) == PROP_PASSWORD)) {
     return;
   }
 
@@ -3747,7 +3747,7 @@ static void button_edit_unit_hint_refresh(bContext *C, Button *but, HandleButton
   /* Unit completion (hint) is only done for buttons with a unit or with a property such as
    * percentage or pixel for e.g. For everything else, we reset the completion to an empty string.
    */
-  const PropertySubType subtype = but->rnaprop ? RNA_property_subtype(but->rnaprop) : PROP_NONE;
+  const PropertySubType subtype = but->rnaprop ? BLR_property_subtype(but->rnaprop) : PROP_NONE;
   const std::optional<StringRef> subtype_hint = button_edit_unit_hint_get_from_prop_subtype(
       subtype);
   if (!button_is_unit(but) && !subtype_hint.has_value()) {
@@ -3757,7 +3757,7 @@ static void button_edit_unit_hint_refresh(bContext *C, Button *but, HandleButton
 
   /* Set the completion text (hint) to the unit that is used by this value. */
   std::string name_short;
-  const int unit_type = RNA_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
+  const int unit_type = BLR_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
   if (unit_type != PROP_NONE) {
     /* If the string contains the unit already, don't add it as a hint. */
     if (BLK_unit_string_contains_unit(data->text_edit.edit_string, unit_type)) {
@@ -5316,7 +5316,7 @@ static int do_but_TAB(
 #endif
 
   if (data->state == BUTTON_STATE_HIGHLIGHT) {
-    const int rna_type = but->rnaprop ? RNA_property_type(but->rnaprop) : 0;
+    const int rna_type = but->rnaprop ? BLR_property_type(but->rnaprop) : 0;
 
     if (is_property && ELEM(rna_type, PROP_POINTER, PROP_STRING) &&
         (but->custom_data != nullptr) && (event->type == LEFTMOUSE) &&
@@ -5894,7 +5894,7 @@ static float numedit_apply_snapf(
 
     if (button_is_unit(but)) {
       const UnitSettings *unit = but->block->unit;
-      const int unit_type = RNA_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
+      const int unit_type = BLR_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
 
       if (BLK_unit_is_valid(unit->system, unit_type)) {
         fac = float(BLK_unit_base_scalar(unit->system, unit_type));
@@ -7331,27 +7331,27 @@ static int do_but_COLOR(bContext *C, Button *but, HandleButtonData *data, const 
             else if (brush->flag & BRUSH_USE_GRADIENT) {
               float *target = &brush->gradient->data[brush->gradient->cur].r;
 
-              if (but->rnaprop && RNA_property_subtype(but->rnaprop) == PROP_COLOR_GAMMA) {
-                RNA_property_float_get_array_at_most(&but->rnapoin, but->rnaprop, target, 3);
+              if (but->rnaprop && BLR_property_subtype(but->rnaprop) == PROP_COLOR_GAMMA) {
+                BLR_property_float_get_array_at_most(&but->rnapoin, but->rnaprop, target, 3);
                 IMB_colormanagement_srgb_to_scene_linear_v3(target, target);
               }
-              else if (but->rnaprop && RNA_property_subtype(but->rnaprop) == PROP_COLOR) {
-                RNA_property_float_get_array_at_most(&but->rnapoin, but->rnaprop, target, 3);
+              else if (but->rnaprop && BLR_property_subtype(but->rnaprop) == PROP_COLOR) {
+                BLR_property_float_get_array_at_most(&but->rnapoin, but->rnaprop, target, 3);
               }
               BLK_brush_tag_unsaved_changes(brush);
             }
             else {
               bool updated = false;
 
-              if (but->rnaprop && RNA_property_subtype(but->rnaprop) == PROP_COLOR_GAMMA) {
-                RNA_property_float_get_array_at_most(
+              if (but->rnaprop && BLR_property_subtype(but->rnaprop) == PROP_COLOR_GAMMA) {
+                BLR_property_float_get_array_at_most(
                     &but->rnapoin, but->rnaprop, color, ARRAY_SIZE(color));
                 IMB_colormanagement_srgb_to_scene_linear_v3(color, color);
                 BLK_brush_color_set(paint, brush, color);
                 updated = true;
               }
-              else if (but->rnaprop && RNA_property_subtype(but->rnaprop) == PROP_COLOR) {
-                RNA_property_float_get_array_at_most(
+              else if (but->rnaprop && BLR_property_subtype(but->rnaprop) == PROP_COLOR) {
+                BLR_property_float_get_array_at_most(
                     &but->rnapoin, but->rnaprop, color, ARRAY_SIZE(color));
                 BLK_brush_color_set(paint, brush, color);
                 updated = true;
@@ -7360,9 +7360,9 @@ static int do_but_COLOR(bContext *C, Button *but, HandleButtonData *data, const 
               if (updated) {
                 PropertyRNA *brush_color_prop;
 
-                PointerRNA brush_ptr = RNA_id_pointer_create(&brush->id);
-                brush_color_prop = RNA_struct_find_property(&brush_ptr, "color");
-                RNA_property_update(C, &brush_ptr, brush_color_prop);
+                PointerRNA brush_ptr = BLR_id_pointer_create(&brush->id);
+                brush_color_prop = BLR_struct_find_property(&brush_ptr, "color");
+                BLR_property_update(C, &brush_ptr, brush_color_prop);
               }
             }
           }
@@ -7727,14 +7727,14 @@ static int do_but_HSVCUBE(
 
         /* reset only value */
 
-        len = RNA_property_array_length(&but->rnapoin, but->rnaprop);
+        len = BLR_property_array_length(&but->rnapoin, but->rnaprop);
         if (ELEM(len, 3, 4)) {
           float rgb[3], def_hsv[3];
           float def[4];
           ColorPicker *cpicker = static_cast<ColorPicker *>(but->custom_data);
           float *hsv = cpicker->hsv_perceptual;
 
-          RNA_property_float_get_default_array(&but->rnapoin, but->rnaprop, def);
+          BLR_property_float_get_default_array(&but->rnapoin, but->rnaprop, def);
           rgb_to_color_picker_HSVCUBE_v(hsv_but, def, def_hsv);
 
           button_v3_get(but, rgb);
@@ -7747,7 +7747,7 @@ static int do_but_HSVCUBE(
           button_v3_set(but, rgb);
           apply_but_func(C, but);
 
-          RNA_property_update(C, &but->rnapoin, but->rnaprop);
+          BLR_property_update(C, &but->rnapoin, but->rnaprop);
           return WM_UI_HANDLER_BREAK;
         }
       }
@@ -8016,12 +8016,12 @@ static int do_but_HSVCIRCLE(
 
       /* reset only saturation */
 
-      len = RNA_property_array_length(&but->rnapoin, but->rnaprop);
+      len = BLR_property_array_length(&but->rnapoin, but->rnaprop);
       if (len >= 3) {
         float rgb[3], def_hsv[3];
         float *def = MEM_new_array_zeroed<float>(len, __func__);
 
-        RNA_property_float_get_default_array(&but->rnapoin, but->rnaprop, def);
+        BLR_property_float_get_default_array(&but->rnapoin, but->rnaprop, def);
         color_picker_hsv_to_rgb(def, def_hsv);
 
         button_v3_get(but, rgb);
@@ -8034,7 +8034,7 @@ static int do_but_HSVCIRCLE(
         button_v3_set(but, rgb);
         apply_but_func(C, but);
 
-        RNA_property_update(C, &but->rnapoin, but->rnaprop);
+        BLR_property_update(C, &but->rnapoin, but->rnaprop);
 
         MEM_delete(def);
       }
@@ -10432,26 +10432,26 @@ static void foreach_semi_modal_but_as_active(bContext *C,
 static bool button_value_default(Button *but, double *r_value)
 {
   if (but->rnaprop != nullptr && button_is_rna_valid(but)) {
-    const int type = RNA_property_type(but->rnaprop);
+    const int type = BLR_property_type(but->rnaprop);
     if (ELEM(type, PROP_FLOAT, PROP_INT)) {
       double default_value;
       switch (type) {
         case PROP_INT:
-          if (RNA_property_array_check(but->rnaprop)) {
+          if (BLR_property_array_check(but->rnaprop)) {
             default_value = double(
-                RNA_property_int_get_default_index(&but->rnapoin, but->rnaprop, but->rnaindex));
+                BLR_property_int_get_default_index(&but->rnapoin, but->rnaprop, but->rnaindex));
           }
           else {
-            default_value = double(RNA_property_int_get_default(&but->rnapoin, but->rnaprop));
+            default_value = double(BLR_property_int_get_default(&but->rnapoin, but->rnaprop));
           }
           break;
         case PROP_FLOAT:
-          if (RNA_property_array_check(but->rnaprop)) {
+          if (BLR_property_array_check(but->rnaprop)) {
             default_value = double(
-                RNA_property_float_get_default_index(&but->rnapoin, but->rnaprop, but->rnaindex));
+                BLR_property_float_get_default_index(&but->rnapoin, but->rnaprop, but->rnaindex));
           }
           else {
-            default_value = double(RNA_property_float_get_default(&but->rnapoin, but->rnaprop));
+            default_value = double(BLR_property_float_get_default(&but->rnapoin, but->rnaprop));
           }
           break;
       }
@@ -10727,7 +10727,7 @@ static int handle_button_event(bContext *C, const wmEvent *event, Button *but)
     /* Reset the button value when empty text is typed. */
     if ((data->cancel == false) && (data->text_edit.edit_string != nullptr) &&
         (data->text_edit.edit_string[0] == '\0') &&
-        (but->rnaprop && ELEM(RNA_property_type(but->rnaprop), PROP_FLOAT, PROP_INT)))
+        (but->rnaprop && ELEM(BLR_property_type(but->rnaprop), PROP_FLOAT, PROP_INT)))
     {
       MEM_SAFE_DELETE(data->text_edit.edit_string);
       button_value_default(but, &data->value);
@@ -10827,7 +10827,7 @@ static int handle_uilist_event(bContext *C, const wmEvent *event, ARegion *regio
          (event->modifier == 0)) ||
         (ELEM(type, WHEELUPMOUSE, WHEELDOWNMOUSE) && (event->modifier == KM_CTRL)))
     {
-      const int value_orig = RNA_property_int_get(&listbox->rnapoin, listbox->rnaprop);
+      const int value_orig = BLR_property_int_get(&listbox->rnapoin, listbox->rnaprop);
       int value, min, max;
 
       value = value_orig;
@@ -10872,12 +10872,12 @@ static int handle_uilist_event(bContext *C, const wmEvent *event, ARegion *regio
 
       CLAMP(value, 0, dyn_data->items_len - 1);
 
-      RNA_property_int_range(&listbox->rnapoin, listbox->rnaprop, &min, &max);
+      BLR_property_int_range(&listbox->rnapoin, listbox->rnaprop, &min, &max);
       CLAMP(value, min, max);
 
       if (value != value_orig) {
-        RNA_property_int_set(&listbox->rnapoin, listbox->rnaprop, value);
-        RNA_property_update(C, &listbox->rnapoin, listbox->rnaprop);
+        BLR_property_int_set(&listbox->rnapoin, listbox->rnaprop, value);
+        BLR_property_update(C, &listbox->rnapoin, listbox->rnaprop);
 
         Button *but = button_first(listbox->block);
         if (but && but->type == ButtonType::ListRow) {
@@ -11484,7 +11484,7 @@ static void set_initial_search_query_from_event(const wmEvent *event,
   char buf[sizeof(event->utf8_buf) + 1];
   memcpy(buf, event->utf8_buf, num_bytes);
   buf[num_bytes] = '\0';
-  RNA_string_set(props, prop_name.c_str(), buf);
+  BLR_string_set(props, prop_name.c_str(), buf);
 }
 
 static int handle_menu_letter_press_search(PopupBlockHandle *menu, const wmEvent *event)
@@ -11496,7 +11496,7 @@ static int handle_menu_letter_press_search(PopupBlockHandle *menu, const wmEvent
     after->optype = ot;
     after->opcontext = wm::OpCallContext::InvokeDefault;
     after->opptr = MEM_new<PointerRNA>(__func__, WM_operator_properties_create_ptr(ot));
-    RNA_string_set(after->opptr, "menu_idname", menu->menu_idname);
+    BLR_string_set(after->opptr, "menu_idname", menu->menu_idname);
     set_initial_search_query_from_event(event, after->opptr, "initial_query");
     menu->menuretval = RETURN_OK;
     return WM_UI_HANDLER_BREAK;
@@ -12006,7 +12006,7 @@ static int handle_menu_event(bContext *C,
 
               /* exception for rna layer buts */
               if (but.rnapoin && but.rnaprop &&
-                  ELEM(RNA_property_subtype(but.rnaprop), PROP_LAYER, PROP_LAYER_MEMBER))
+                  ELEM(BLR_property_subtype(but.rnaprop), PROP_LAYER, PROP_LAYER_MEMBER))
               {
                 if (but.rnaindex == act - 1) {
                   doit = true;
@@ -13298,46 +13298,46 @@ void popup_handlers_remove_all(bContext *C, ListBaseT<wmEventHandler> *handlers)
  */
 static bool button_references_srna(Button &button, const StructRNA *srna)
 {
-  if (RNA_struct_is_a(button.rnapoin.type, srna)) {
+  if (BLR_struct_is_a(button.rnapoin.type, srna)) {
     return true;
   }
-  if (button.opptr && RNA_struct_is_a(button.opptr->type, srna)) {
+  if (button.opptr && BLR_struct_is_a(button.opptr->type, srna)) {
     return true;
   }
-  if (MenuType *mt = button_menutype_get(&button); mt && RNA_struct_is_a(mt->rna_ext.srna, srna)) {
+  if (MenuType *mt = button_menutype_get(&button); mt && BLR_struct_is_a(mt->rna_ext.srna, srna)) {
     return true;
   }
-  if (PanelType *pt = button_paneltype_get(&button); pt && RNA_struct_is_a(pt->rna_ext.srna, srna))
+  if (PanelType *pt = button_paneltype_get(&button); pt && BLR_struct_is_a(pt->rna_ext.srna, srna))
   {
     return true;
   }
   if (wmOperatorType *ot = button_operatortype_get_from_enum_menu(&button, nullptr);
-      ot && RNA_struct_is_a(ot->rna_ext.srna, srna))
+      ot && BLR_struct_is_a(ot->rna_ext.srna, srna))
   {
     return true;
   }
   if (button.type == ButtonType::SearchMenu) {
     const ButtonSearch &search_button = static_cast<const ButtonSearch &>(button);
-    if (RNA_struct_is_a(search_button.rnasearchpoin.type, srna)) {
+    if (BLR_struct_is_a(search_button.rnasearchpoin.type, srna)) {
       return true;
     }
   }
 
   if (button.type == ButtonType::Decorator) {
     const ButtonDecorator &decorator_button = static_cast<const ButtonDecorator &>(button);
-    if (RNA_struct_is_a(decorator_button.decorated_rnapoin.type, srna)) {
+    if (BLR_struct_is_a(decorator_button.decorated_rnapoin.type, srna)) {
       return true;
     }
   }
   for (ButtonExtraOpIcon &extra_op_icon : button.extra_op_icons) {
-    if (RNA_struct_is_a(extra_op_icon.optype_params->optype->rna_ext.srna, srna)) {
+    if (BLR_struct_is_a(extra_op_icon.optype_params->optype->rna_ext.srna, srna)) {
       return true;
     }
   }
   if (button.context) {
     for (const bContextStoreEntry &entry : button.context->entries) {
       if (const PointerRNA *ptr = std::get_if<PointerRNA>(&entry.value)) {
-        if (RNA_struct_is_a(ptr->type, srna)) {
+        if (BLR_struct_is_a(ptr->type, srna)) {
           return true;
         }
       }
@@ -13359,7 +13359,7 @@ static bool popup_needs_update_for_unreg_srna_recursive(bContext *C,
   bool valid_for_refresh = popup_block_handle->can_refresh;
 
   if (popup_block_handle->srna_owner &&
-      RNA_struct_is_a(popup_block_handle->srna_owner, srna_to_unreg))
+      BLR_struct_is_a(popup_block_handle->srna_owner, srna_to_unreg))
   {
     have_reference = true;
     valid_for_refresh = false;
@@ -13489,7 +13489,7 @@ static Button *block_find_rna_text_button(Block &block,
   for (Button &but : block.buttons()) {
     if (ELEM(but.type, ButtonType::Text, ButtonType::TextBox)) {
       if (but.rnaprop && but.rnapoin.data == rna_poin_data) {
-        if (STREQ(RNA_property_identifier(but.rnaprop), rna_prop_id)) {
+        if (STREQ(BLR_property_identifier(but.rnaprop), rna_prop_id)) {
           return &but;
         }
       }

@@ -12,10 +12,10 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_screen_types.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "BLK_colortools.hh"
 #include "BLK_curves.hh"
@@ -29,7 +29,7 @@
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -179,11 +179,11 @@ static void panel_draw(const bContext *C, Panel *panel)
   layout.use_property_split_set(true);
 
   layout.prop(ptr, "use_uniform_thickness", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  if (RNA_boolean_get(ptr, "use_uniform_thickness")) {
+  if (BLR_boolean_get(ptr, "use_uniform_thickness")) {
     layout.prop(ptr, "thickness", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
   else {
-    const bool is_weighted = !RNA_boolean_get(ptr, "use_weight_factor");
+    const bool is_weighted = !BLR_boolean_get(ptr, "use_weight_factor");
     ui::Layout &row = layout.row(true);
     row.active_set(is_weighted);
     row.prop(ptr, "thickness_factor", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -214,7 +214,7 @@ ModifierTypeInfo modifierType_GreasePencilThickness = {
     /*name*/ N_("Thickness"),
     /*struct_name*/ "GreasePencilThickModifierData",
     /*struct_size*/ sizeof(GreasePencilThickModifierData),
-    /*srna*/ &RNA_GreasePencilThickModifierData,
+    /*srna*/ &BLR_GreasePencilThickModifierData,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/
     eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |

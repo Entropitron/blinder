@@ -6,7 +6,7 @@
 
 #include "BLI_math_vector_types.hh"
 
-#include "DNA_vec_types.h"
+#include "BLD_vec_types.h"
 
 namespace blinder {
 

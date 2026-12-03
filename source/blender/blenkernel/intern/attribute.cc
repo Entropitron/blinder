@@ -14,11 +14,11 @@
 #include "BLK_anonymous_attribute_id.hh"
 #include "MEM_guardedalloc.h"
 
-#include "DNA_ID.h"
-#include "DNA_curves_types.h"
-#include "DNA_customdata_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_ID.h"
+#include "BLD_curves_types.h"
+#include "BLD_customdata_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLI_index_range.hh"
 #include "BLI_string.hh"

@@ -15,7 +15,7 @@
 #include "BLI_task.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_volume_types.h"
+#include "BLD_volume_types.h"
 
 #include "BLK_volume_grid.hh"
 #include "BLK_volume_openvdb.hh"

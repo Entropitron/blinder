@@ -19,7 +19,7 @@
 #include "BLK_mesh.hh"
 #include "BLK_mesh_mapping.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "GEO_mesh_selection.hh"
 #include "GEO_mesh_split_edges.hh"

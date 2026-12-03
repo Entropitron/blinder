@@ -11,9 +11,9 @@
 
 #include "BLI_listbase.hh"
 
-#include "DNA_brush_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
+#include "BLD_brush_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
 
 namespace blinder {
 

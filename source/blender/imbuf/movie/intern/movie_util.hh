@@ -15,7 +15,7 @@ extern "C" {
 #  include <libavutil/hwcontext.h>
 #  include <libavutil/pixfmt.h>
 }
-#  include "DNA_scene_types.h"
+#  include "BLD_scene_types.h"
 
 struct AVFrame;
 struct AVStream;

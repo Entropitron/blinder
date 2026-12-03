@@ -19,9 +19,9 @@
 #include "BLK_modifier.hh"
 #include "BLK_object.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_object_force_types.h"
-#include "DNA_object_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_object_types.h"
 
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_physics.hh"

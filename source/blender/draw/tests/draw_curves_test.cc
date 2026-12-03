@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
-#include "DNA_curves_types.h"
+#include "BLD_curves_types.h"
 
 #include "BLK_curves.hh"
 

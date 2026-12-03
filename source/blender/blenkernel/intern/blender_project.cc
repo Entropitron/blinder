@@ -26,10 +26,10 @@
 #include "BLI_string_ref.hh"
 #include "BLI_string_utils.hh"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
-#include "DNA_asset_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_asset_types.h"
+#include "BLD_userdef_types.h"
 
 namespace blinder {
 

@@ -24,7 +24,7 @@
 
 #include "CLG_log.h"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "gpu_capabilities_private.hh"
 #include "gpu_platform_private.hh"

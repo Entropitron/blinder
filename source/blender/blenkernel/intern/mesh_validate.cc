@@ -13,8 +13,8 @@
 #include "BLK_attribute_math.hh"
 #include "CLG_log.h"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
 
 #include "BLI_array_utils.hh"
 #include "BLI_index_ranges_builder.hh"

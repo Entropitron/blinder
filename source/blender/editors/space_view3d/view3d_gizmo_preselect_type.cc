@@ -12,8 +12,8 @@
  * \note This is a slight misuse of gizmo's, since clicking performs no action.
  */
 
-#include "DNA_mesh_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_view3d_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -29,8 +29,8 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_toolsystem.hh"
@@ -254,10 +254,10 @@ static int gizmo_preselect_elem_test_select(bContext *C, wmGizmo *gz, const int 
     EDBM_preselect_preview_clear(gz_ele->psel);
   }
 
-  RNA_int_set(gz->ptr, "object_index", gz_ele->base_index);
-  RNA_int_set(gz->ptr, "vert_index", gz_ele->vert_index);
-  RNA_int_set(gz->ptr, "edge_index", gz_ele->edge_index);
-  RNA_int_set(gz->ptr, "face_index", gz_ele->face_index);
+  BLR_int_set(gz->ptr, "object_index", gz_ele->base_index);
+  BLR_int_set(gz->ptr, "vert_index", gz_ele->vert_index);
+  BLR_int_set(gz->ptr, "edge_index", gz_ele->edge_index);
+  BLR_int_set(gz->ptr, "face_index", gz_ele->face_index);
 
   if (best.ele) {
     ARegion *region = CTX_wm_region(C);
@@ -310,10 +310,10 @@ static void GIZMO_GT_mesh_preselect_elem_3d(wmGizmoType *gzt)
 
   gzt->struct_size = sizeof(MeshElemGizmo3D);
 
-  RNA_def_int(gzt->srna, "object_index", -1, -1, INT_MAX, "Object Index", "", -1, INT_MAX);
-  RNA_def_int(gzt->srna, "vert_index", -1, -1, INT_MAX, "Vert Index", "", -1, INT_MAX);
-  RNA_def_int(gzt->srna, "edge_index", -1, -1, INT_MAX, "Edge Index", "", -1, INT_MAX);
-  RNA_def_int(gzt->srna, "face_index", -1, -1, INT_MAX, "Face Index", "", -1, INT_MAX);
+  BLR_def_int(gzt->srna, "object_index", -1, -1, INT_MAX, "Object Index", "", -1, INT_MAX);
+  BLR_def_int(gzt->srna, "vert_index", -1, -1, INT_MAX, "Vert Index", "", -1, INT_MAX);
+  BLR_def_int(gzt->srna, "edge_index", -1, -1, INT_MAX, "Edge Index", "", -1, INT_MAX);
+  BLR_def_int(gzt->srna, "face_index", -1, -1, INT_MAX, "Face Index", "", -1, INT_MAX);
 }
 
 /** \} */
@@ -362,12 +362,12 @@ static int loopcut_tool_preview_cuts_from_toolsettings(const bContext *C)
     return default_cuts;
   }
 
-  PointerRNA loopcut_ptr = RNA_pointer_get(&tool_props, "MESH_OT_loopcut");
+  PointerRNA loopcut_ptr = BLR_pointer_get(&tool_props, "MESH_OT_loopcut");
   if (!loopcut_ptr) {
     return default_cuts;
   }
 
-  return RNA_int_get(&loopcut_ptr, "number_cuts");
+  return BLR_int_get(&loopcut_ptr, "number_cuts");
 }
 
 static int gizmo_preselect_edgering_test_select(bContext *C, wmGizmo *gz, const int mval[2])
@@ -448,8 +448,8 @@ static int gizmo_preselect_edgering_test_select(bContext *C, wmGizmo *gz, const 
       EDBM_preselect_edgering_clear(gz_ring->psel);
     }
 
-    RNA_int_set(gz->ptr, "object_index", gz_ring->base_index);
-    RNA_int_set(gz->ptr, "edge_index", gz_ring->edge_index);
+    BLR_int_set(gz->ptr, "object_index", gz_ring->base_index);
+    BLR_int_set(gz->ptr, "edge_index", gz_ring->edge_index);
 
     ARegion *region = CTX_wm_region(C);
     ED_region_tag_redraw_editor_overlays(region);
@@ -501,8 +501,8 @@ static void GIZMO_GT_mesh_preselect_edgering_3d(wmGizmoType *gzt)
 
   gzt->struct_size = sizeof(MeshEdgeRingGizmo3D);
 
-  RNA_def_int(gzt->srna, "object_index", -1, -1, INT_MAX, "Object Index", "", -1, INT_MAX);
-  RNA_def_int(gzt->srna, "edge_index", -1, -1, INT_MAX, "Edge Index", "", -1, INT_MAX);
+  BLR_def_int(gzt->srna, "object_index", -1, -1, INT_MAX, "Object Index", "", -1, INT_MAX);
+  BLR_def_int(gzt->srna, "edge_index", -1, -1, INT_MAX, "Edge Index", "", -1, INT_MAX);
 }
 
 /** \} */
@@ -535,7 +535,7 @@ void ED_view3d_gizmo_mesh_preselect_get_active(const bContext *C,
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  const int object_index = RNA_int_get(gz->ptr, "object_index");
+  const int object_index = BLR_int_get(gz->ptr, "object_index");
 
   /* weak, allocate an array just to access the index. */
   Base *base = nullptr;
@@ -557,12 +557,12 @@ void ED_view3d_gizmo_mesh_preselect_get_active(const bContext *C,
     PropertyRNA *prop;
 
     /* Ring select only defines edge, check properties exist first. */
-    prop = RNA_struct_find_property(gz->ptr, "vert_index");
-    const int vert_index = prop ? RNA_property_int_get(gz->ptr, prop) : -1;
-    prop = RNA_struct_find_property(gz->ptr, "edge_index");
-    const int edge_index = prop ? RNA_property_int_get(gz->ptr, prop) : -1;
-    prop = RNA_struct_find_property(gz->ptr, "face_index");
-    const int face_index = prop ? RNA_property_int_get(gz->ptr, prop) : -1;
+    prop = BLR_struct_find_property(gz->ptr, "vert_index");
+    const int vert_index = prop ? BLR_property_int_get(gz->ptr, prop) : -1;
+    prop = BLR_struct_find_property(gz->ptr, "edge_index");
+    const int edge_index = prop ? BLR_property_int_get(gz->ptr, prop) : -1;
+    prop = BLR_struct_find_property(gz->ptr, "face_index");
+    const int face_index = prop ? BLR_property_int_get(gz->ptr, prop) : -1;
 
     if (vert_index != -1) {
       *r_ele = reinterpret_cast<BMElem *>(BM_vert_at_index_find(bm, vert_index));
@@ -596,11 +596,11 @@ void ED_view3d_gizmo_mesh_preselect_clear(wmGizmo *gz)
 
   const char *prop_ids[] = {"object_index", "vert_index", "edge_index", "face_index"};
   for (int i = 0; i < ARRAY_SIZE(prop_ids); i++) {
-    PropertyRNA *prop = RNA_struct_find_property(gz->ptr, prop_ids[i]);
+    PropertyRNA *prop = BLR_struct_find_property(gz->ptr, prop_ids[i]);
     if (prop == nullptr) {
       continue;
     }
-    RNA_property_int_set(gz->ptr, prop, -1);
+    BLR_property_int_set(gz->ptr, prop, -1);
   }
 }
 

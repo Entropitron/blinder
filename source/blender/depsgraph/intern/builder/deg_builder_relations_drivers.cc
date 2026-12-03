@@ -15,10 +15,10 @@
 
 #include "BLI_listbase.hh"
 
-#include "DNA_anim_types.h"
+#include "BLD_anim_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
 
 #include "BLK_anim_data.hh"
 
@@ -53,7 +53,7 @@ bool DriverDescriptor::determine_relations_needed()
     return false;
   }
 
-  if (RNA_property_array_check(property_rna_)) {
+  if (BLR_property_array_check(property_rna_)) {
     /* Drivers on array elements always need relations. */
     is_array_ = true;
     return true;
@@ -61,7 +61,7 @@ bool DriverDescriptor::determine_relations_needed()
 
   /* Drivers on Booleans and Enums (when used as bit-flags) can write to the same memory location,
    * so they need relations between each other. */
-  return ELEM(RNA_property_type(property_rna_), PROP_BOOLEAN, PROP_ENUM);
+  return ELEM(BLR_property_type(property_rna_), PROP_BOOLEAN, PROP_ENUM);
 }
 
 bool DriverDescriptor::driver_relations_needed() const
@@ -107,7 +107,7 @@ void DriverDescriptor::split_rna_path()
 
 bool DriverDescriptor::resolve_rna()
 {
-  return RNA_path_resolve_property(
+  return BLR_path_resolve_property(
       id_ptr_, fcu_->rna_path().c_str(), &pointer_rna_, &property_rna_);
 }
 
@@ -172,7 +172,7 @@ void DepsgraphRelationBuilder::build_driver_relations(IDNode *id_node)
   /* Mapping from RNA prefix -> set of driver descriptors: */
   Map<std::string, Vector<DriverDescriptor>> driver_groups;
 
-  PointerRNA id_ptr = RNA_id_pointer_create(id_orig);
+  PointerRNA id_ptr = BLR_id_pointer_create(id_orig);
 
   for (FCurve &fcu : adt->drivers) {
     if (fcu.rna_path().is_empty()) {

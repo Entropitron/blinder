@@ -21,8 +21,8 @@
 #include "BLI_task.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_scene_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_userdef_types.h"
 
 #include "MEM_guardedalloc.h"
 

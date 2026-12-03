@@ -26,9 +26,9 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_userdef_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_listBase.h"
+#include "BLD_userdef_types.h"
+#include "BLD_workspace_types.h"
 
 #include "BLK_global.hh"
 #include "BLK_main.hh"

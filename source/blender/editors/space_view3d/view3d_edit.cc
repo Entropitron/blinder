@@ -8,9 +8,9 @@
  * 3D view manipulation/operators.
  */
 
-#include "DNA_armature_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_world_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_world_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -38,8 +38,8 @@
 #include "WM_api.hh"
 #include "WM_message.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "ED_screen.hh"
 #include "ED_transform.hh"
@@ -534,7 +534,7 @@ static wmOperatorStatus view3d_set_roll_exec(bContext *C, wmOperator *op)
   View3D *v3d;
   ARegion *region;
 
-  const float angle = RNA_float_get(op->ptr, "angle");
+  const float angle = BLR_float_get(op->ptr, "angle");
 
   /* no nullptr check is needed, poll checks */
   ED_view3d_context_user_region(C, &v3d, &region);
@@ -558,8 +558,8 @@ void VIEW3D_OT_view_roll_set(wmOperatorType *ot)
   ot->poll = ED_operator_rv3d_user_region_poll;
 
   /* properties */
-  ot->prop = RNA_def_float(ot->srna, "angle", 0, -FLT_MAX, FLT_MAX, "Roll", "", -FLT_MAX, FLT_MAX);
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  ot->prop = BLR_def_float(ot->srna, "angle", 0, -FLT_MAX, FLT_MAX, "Roll", "", -FLT_MAX, FLT_MAX);
+  BLR_def_property_flag(ot->prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -586,7 +586,7 @@ static wmOperatorStatus view3d_flip_view_exec(bContext *C, wmOperator *op)
   View3D *v3d;
   ARegion *region;
 
-  const FlipDirection direction = FlipDirection(RNA_enum_get(op->ptr, "direction"));
+  const FlipDirection direction = FlipDirection(BLR_enum_get(op->ptr, "direction"));
 
   ED_view3d_context_user_region(C, &v3d, &region);
   ED_view3d_smooth_view_force_finish(C, v3d, region);
@@ -613,13 +613,13 @@ void VIEW3D_OT_view_flip(wmOperatorType *ot)
   ot->exec = view3d_flip_view_exec;
   ot->poll = view3d_camera_user_poll;
 
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "direction",
                           prop_flip_directions,
                           int(FlipDirection::Horizontal),
                           "Flip Direction",
                           "");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(ot->prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -727,7 +727,7 @@ static Camera *background_image_camera_from_context(bContext *C)
     return nullptr;
   }
 
-  return static_cast<Camera *>(CTX_data_pointer_get_type(C, "camera", RNA_Camera).data);
+  return static_cast<Camera *>(CTX_data_pointer_get_type(C, "camera", BLR_Camera).data);
 }
 
 static wmOperatorStatus camera_background_image_add_exec(bContext *C, wmOperator *op)
@@ -770,16 +770,16 @@ void VIEW3D_OT_camera_background_image_add(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO | OPTYPE_REGISTER;
 
   /* properties */
-  PropertyRNA *prop = RNA_def_string(
+  PropertyRNA *prop = BLR_def_string(
       ot->srna, "filepath", nullptr, FILE_MAX, "Filepath", "Path to image file");
-  RNA_def_property_subtype(prop, PROP_FILEPATH);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE | PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  prop = RNA_def_boolean(ot->srna,
+  BLR_def_property_subtype(prop, PROP_FILEPATH);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE | PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+  prop = BLR_def_boolean(ot->srna,
                          "relative_path",
                          true,
                          "Relative Path",
                          "Select the file relative to the blend file");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
   WM_operator_properties_id_lookup(ot, true);
 }
@@ -792,8 +792,8 @@ void VIEW3D_OT_camera_background_image_add(wmOperatorType *ot)
 
 static wmOperatorStatus camera_background_image_remove_exec(bContext *C, wmOperator *op)
 {
-  Camera *cam = static_cast<Camera *>(CTX_data_pointer_get_type(C, "camera", RNA_Camera).data);
-  const int index = RNA_int_get(op->ptr, "index");
+  Camera *cam = static_cast<Camera *>(CTX_data_pointer_get_type(C, "camera", BLR_Camera).data);
+  const int index = BLR_int_get(op->ptr, "index");
   CameraBGImage *bgpic_rem = static_cast<CameraBGImage *>(BLI_findlink(&cam->bg_images, index));
 
   if (bgpic_rem) {
@@ -837,7 +837,7 @@ void VIEW3D_OT_camera_background_image_remove(wmOperatorType *ot)
   ot->flag = 0;
 
   /* properties */
-  RNA_def_int(
+  BLR_def_int(
       ot->srna, "index", 0, 0, INT_MAX, "Index", "Background image index to remove", 0, INT_MAX);
 }
 
@@ -1230,7 +1230,7 @@ void ED_view3d_cursor3d_update(bContext *C,
   {
     wmMsgBus *mbus = CTX_wm_message_bus(C);
     wmMsgParams_RNA msg_key_params = {{}};
-    msg_key_params.ptr = RNA_pointer_create_discrete(&scene->id, RNA_View3DCursor, &scene->cursor);
+    msg_key_params.ptr = BLR_pointer_create_discrete(&scene->id, BLR_View3DCursor, &scene->cursor);
     WM_msg_publish_rna_params(mbus, &msg_key_params);
   }
 
@@ -1241,15 +1241,15 @@ static wmOperatorStatus view3d_cursor3d_invoke(bContext *C, wmOperator *op, cons
 {
   bool use_depth = (U.uiflag & USER_DEPTH_CURSOR);
   {
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "use_depth");
-    if (RNA_property_is_set(op->ptr, prop)) {
-      use_depth = RNA_property_boolean_get(op->ptr, prop);
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "use_depth");
+    if (BLR_property_is_set(op->ptr, prop)) {
+      use_depth = BLR_property_boolean_get(op->ptr, prop);
     }
     else {
-      RNA_property_boolean_set(op->ptr, prop, use_depth);
+      BLR_property_boolean_set(op->ptr, prop, use_depth);
     }
   }
-  const enum eV3DCursorOrient orientation = eV3DCursorOrient(RNA_enum_get(op->ptr, "orientation"));
+  const enum eV3DCursorOrient orientation = eV3DCursorOrient(BLR_enum_get(op->ptr, "orientation"));
   ED_view3d_cursor3d_update(C, event->mval, use_depth, orientation);
 
   /* Use pass-through to allow click-drag to transform the cursor. */
@@ -1285,17 +1285,17 @@ void VIEW3D_OT_cursor3d(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna, "use_depth", true, "Surface Project", "Project onto the surface");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "orientation",
                       orientation_items,
                       V3D_CURSOR_ORIENT_VIEW,
                       "Orientation",
                       "Preset viewpoint to use");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -1317,7 +1317,7 @@ static wmOperatorStatus toggle_shading_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   View3D *v3d = CTX_wm_view3d(C);
   ScrArea *area = CTX_wm_area(C);
-  const eDrawType type = eDrawType(RNA_enum_get(op->ptr, "type"));
+  const eDrawType type = eDrawType(BLR_enum_get(op->ptr, "type"));
 
   if (type == OB_SOLID) {
     if (v3d->shading.type != type) {
@@ -1364,9 +1364,9 @@ void VIEW3D_OT_toggle_shading(wmOperatorType *ot)
   ot->exec = toggle_shading_exec;
   ot->poll = ED_operator_view3d_active;
 
-  prop = RNA_def_enum(
+  prop = BLR_def_enum(
       ot->srna, "type", prop_shading_type_items, 0, "Type", "Shading type to toggle");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */

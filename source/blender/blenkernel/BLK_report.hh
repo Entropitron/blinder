@@ -14,7 +14,7 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_mutex.hh"
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
 struct CLG_LogRef;
 

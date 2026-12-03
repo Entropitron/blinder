@@ -6,17 +6,17 @@
  * \ingroup edutil
  */
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 #include "MEM_guardedalloc.h"
 
-#include "DNA_armature_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_curves_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"

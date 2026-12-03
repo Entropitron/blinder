@@ -11,8 +11,8 @@
 #include "BLK_lattice.hh"
 #include "BLK_object.hh"
 
-#include "DNA_curve_types.h"
-#include "DNA_lattice_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_lattice_types.h"
 
 #include "ED_transform_snap_object_context.hh"
 

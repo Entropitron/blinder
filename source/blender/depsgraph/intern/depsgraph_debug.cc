@@ -8,7 +8,7 @@
  * Implementation of tools for debugging the depsgraph
  */
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_global.hh"
 

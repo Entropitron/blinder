@@ -27,9 +27,9 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-#include "DNA_ID.h"
-#include "DNA_collection_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_ID.h"
+#include "BLD_collection_types.h"
+#include "BLD_screen_types.h"
 
 #include "ED_object.hh"
 #include "ED_outliner.hh"
@@ -39,7 +39,7 @@
 
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -316,7 +316,7 @@ static bool view3d_geometry_nodes_drop_poll(bContext *C, wmDrag *drag, const wmE
       return false;
     }
     if (wmDropBox *drop_box = drag->drop_state.active_dropbox) {
-      const uint32_t uid = RNA_int_get(drop_box->ptr, "session_uid");
+      const uint32_t uid = BLR_int_get(drop_box->ptr, "session_uid");
       const bNodeTree *node_tree = reinterpret_cast<const bNodeTree *>(
           BLK_libblock_find_session_uid(CTX_data_main(C), ID_NT, uid));
       if (node_tree) {
@@ -363,7 +363,7 @@ static void view3d_ob_drop_copy_local_id(bContext * /*C*/, wmDrag *drag, wmDropB
 {
   ID *id = WM_drag_get_local_ID(drag, ID_OB);
 
-  RNA_int_set(drop->ptr, "session_uid", id->session_uid);
+  BLR_int_set(drop->ptr, "session_uid", id->session_uid);
   /* Don't duplicate ID's which were just imported. Only do that for existing, local IDs. */
   BLI_assert(drag->type != WM_DRAG_ASSET);
 
@@ -372,7 +372,7 @@ static void view3d_ob_drop_copy_local_id(bContext * /*C*/, wmDrag *drag, wmDropB
 
   view3d_ob_drop_matrix_from_snap(snap_state, id_cast<Object *>(id), obmat_final);
 
-  RNA_float_set_array(drop->ptr, "matrix", &obmat_final[0][0]);
+  BLR_float_set_array(drop->ptr, "matrix", &obmat_final[0][0]);
 }
 
 /**
@@ -502,7 +502,7 @@ static void view3d_ob_drop_copy_external_asset(bContext *C, wmDrag *drag, wmDrop
   ED_outliner_select_sync_from_object_tag(C);
 
   /* Do after making local, since that changes the session UID. */
-  RNA_int_set(drop->ptr, "session_uid", id->session_uid);
+  BLR_int_set(drop->ptr, "session_uid", id->session_uid);
 
   /* Make sure the depsgraph is evaluated so the new object's transforms are up-to-date.
    * The evaluated #Object::object_to_world() will be copied back to the original object
@@ -515,7 +515,7 @@ static void view3d_ob_drop_copy_external_asset(bContext *C, wmDrag *drag, wmDrop
 
     view3d_ob_drop_matrix_from_snap(snap_state, id_cast<Object *>(id), obmat_final);
 
-    RNA_float_set_array(drop->ptr, "matrix", &obmat_final[0][0]);
+    BLR_float_set_array(drop->ptr, "matrix", &obmat_final[0][0]);
   }
 }
 
@@ -548,14 +548,14 @@ static void view3d_collection_drop_matrix_from_snap(V3DSnapCursorState *snap_sta
 static void view3d_collection_drop_copy_local_id(bContext * /*C*/, wmDrag *drag, wmDropBox *drop)
 {
   ID *id = WM_drag_get_local_ID(drag, ID_GR);
-  RNA_int_set(drop->ptr, "session_uid", int(id->session_uid));
+  BLR_int_set(drop->ptr, "session_uid", int(id->session_uid));
 
   V3DSnapCursorState *snap_state = ED_view3d_cursor_snap_state_active_get();
 
   float loc[3], rot[3];
   view3d_collection_drop_matrix_from_snap(snap_state, loc, rot);
-  RNA_float_set_array(drop->ptr, "location", loc);
-  RNA_float_set_array(drop->ptr, "rotation", rot);
+  BLR_float_set_array(drop->ptr, "location", loc);
+  BLR_float_set_array(drop->ptr, "rotation", rot);
 }
 
 /* Mostly the same logic as #view3d_ob_drop_copy_external_asset(), just different enough to make
@@ -611,15 +611,15 @@ static void view3d_collection_drop_copy_external_asset(bContext *C, wmDrag *drag
   ED_outliner_select_sync_from_object_tag(C);
 
   /* Do after making local, since that changes the session UID. */
-  RNA_int_set(drop->ptr, "session_uid", int(id->session_uid));
-  RNA_boolean_set(drop->ptr, "use_instance", asset_drag->import_settings.use_instance_collections);
+  BLR_int_set(drop->ptr, "session_uid", int(id->session_uid));
+  BLR_boolean_set(drop->ptr, "use_instance", asset_drag->import_settings.use_instance_collections);
 
   V3DSnapCursorState *snap_state = static_cast<V3DSnapCursorState *>(drop->draw_data);
   if (snap_state) {
     float loc[3], rot[3];
     view3d_collection_drop_matrix_from_snap(snap_state, loc, rot);
-    RNA_float_set_array(drop->ptr, "location", loc);
-    RNA_float_set_array(drop->ptr, "rotation", rot);
+    BLR_float_set_array(drop->ptr, "location", loc);
+    BLR_float_set_array(drop->ptr, "rotation", rot);
   }
 
   /* XXX Without an undo push here, there will be a crash when the user modifies operator
@@ -638,7 +638,7 @@ static void view3d_id_drop_copy(bContext *C, wmDrag *drag, wmDropBox *drop)
 static void view3d_geometry_nodes_drop_copy(bContext *C, wmDrag *drag, wmDropBox *drop)
 {
   view3d_id_drop_copy(C, drag, drop);
-  RNA_boolean_set(drop->ptr, "show_datablock_in_modifier", (drag->type != WM_DRAG_ASSET));
+  BLR_boolean_set(drop->ptr, "show_datablock_in_modifier", (drag->type != WM_DRAG_ASSET));
 }
 
 static void view3d_id_drop_copy_with_type(bContext *C, wmDrag *drag, wmDropBox *drop)
@@ -655,7 +655,7 @@ static void view3d_id_drop_copy_with_type(bContext *C, wmDrag *drag, wmDropBox *
   }
 
   if (idtype) {
-    RNA_enum_set(drop->ptr, "type", *idtype);
+    BLR_enum_set(drop->ptr, "type", *idtype);
   }
   if (id) {
     WM_operator_properties_id_lookup_set_from_id(drop->ptr, id);
@@ -668,7 +668,7 @@ static void view3d_id_path_drop_copy(bContext *C, wmDrag *drag, wmDropBox *drop)
 
   if (id) {
     WM_operator_properties_id_lookup_set_from_id(drop->ptr, id);
-    RNA_struct_property_unset(drop->ptr, "filepath");
+    BLR_struct_property_unset(drop->ptr, "filepath");
     return;
   }
 }

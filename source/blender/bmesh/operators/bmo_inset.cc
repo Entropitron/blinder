@@ -18,7 +18,7 @@
 #include "BLI_memarena.hh"
 #include "BLI_utildefines_stack.hh"
 
-#include "DNA_modifier_enums.h"
+#include "BLD_modifier_enums.h"
 
 #include "BLK_customdata.hh"
 

@@ -33,7 +33,7 @@
 /* lib includes */
 #include "MEM_guardedalloc.h"
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
 #include "BLI_fileops.hh"
 #include "BLI_fileops_types.hh"

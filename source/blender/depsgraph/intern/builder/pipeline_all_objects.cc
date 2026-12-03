@@ -12,7 +12,7 @@
 #include "intern/builder/deg_builder_relations.h"
 #include "intern/depsgraph.hh"
 
-#include "DNA_layer_types.h"
+#include "BLD_layer_types.h"
 
 namespace blinder::deg {
 

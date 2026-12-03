@@ -9,15 +9,15 @@
 #include "BLI_math_angle_types.hh"
 #include "BLI_math_vector.hh"
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
 #include "BLK_layer.hh"
 #include "BLK_mesh_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -31,8 +31,8 @@ namespace blinder::ed::mesh {
 
 static wmOperatorStatus set_sharpness_by_angle_exec(bContext *C, wmOperator *op)
 {
-  const float angle_limit_cos = std::cos(RNA_float_get(op->ptr, "angle"));
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
+  const float angle_limit_cos = std::cos(BLR_float_get(op->ptr, "angle"));
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
   const Main *bmain = CTX_data_main(C);
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, CTX_data_scene(C), CTX_data_view_layer(C), CTX_wm_view3d(C));
@@ -83,7 +83,7 @@ void MESH_OT_set_sharpness_by_angle(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_float_rotation(ot->srna,
+  PropertyRNA *prop = BLR_def_float_rotation(ot->srna,
                                              "angle",
                                              0,
                                              nullptr,
@@ -93,9 +93,9 @@ void MESH_OT_set_sharpness_by_angle(wmOperatorType *ot)
                                              "",
                                              math::AngleRadian::from_degree(1.0f).radian(),
                                              math::AngleRadian::from_degree(180.0f).radian());
-  RNA_def_property_float_default(prop, math::AngleRadian::from_degree(30.0f).radian());
+  BLR_def_property_float_default(prop, math::AngleRadian::from_degree(30.0f).radian());
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "extend",
                   false,
                   "Extend",

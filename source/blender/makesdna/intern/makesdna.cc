@@ -25,7 +25,7 @@
  * Higher numbers give more output.
  */
 
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include <algorithm>
 #include <cctype>
@@ -42,8 +42,8 @@
 #include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
-#include "DNA_genfile.h"
-#include "DNA_sdna_types.h"
+#include "BLD_genfile.h"
+#include "BLD_sdna_types.h"
 #include "dna_parse.h"
 #include "dna_utils.h"
 
@@ -169,7 +169,7 @@ static TypeTable build_type_table(const Span<dna::ParsedStruct> parsed_structs)
    *
    * \warning Order of function calls here must be aligned with #eSDNA_Type.
    * \warning uint is not allowed! use in structs an unsigned int.
-   * \warning sizes must match #DNA_elem_type_size().
+   * \warning sizes must match #BLD_elem_type_size().
    */
   table.add_builtin("char", 1, SDNA_TYPE_CHAR);
   table.add_builtin("uchar", 1, SDNA_TYPE_UCHAR);
@@ -222,7 +222,7 @@ static int member_size_native(const TypeInfo &member_type, const dna::ParsedMemb
 {
   const char *cp = parsed_member.member_name.c_str();
   const int namelen = int(parsed_member.member_name.size());
-  const int array_num = (cp[namelen - 1] == ']') ? DNA_member_array_num(cp) : 1;
+  const int array_num = (cp[namelen - 1] == ']') ? BLD_member_array_num(cp) : 1;
   /* Pointer size. */
   if (cp[0] == '*' || cp[1] == '*') {
     return sizeof(void *) * array_num;
@@ -313,7 +313,7 @@ static int compute_type_size_and_alignment(TypeTable &table,
           /* is it a pointer or function pointer? */
           if (cp[0] == '*' || cp[1] == '*') {
             /* has the name an extra length? (array) */
-            const int array_num = (cp[namelen - 1] == ']') ? DNA_member_array_num(cp) : 1;
+            const int array_num = (cp[namelen - 1] == ']') ? BLD_member_array_num(cp) : 1;
 
             if (array_num == 0) {
               fprintf(stderr,
@@ -369,7 +369,7 @@ static int compute_type_size_and_alignment(TypeTable &table,
           }
           else if (member_type.size_native) {
             /* has the name an extra length? (array) */
-            const int array_num = (cp[namelen - 1] == ']') ? DNA_member_array_num(cp) : 1;
+            const int array_num = (cp[namelen - 1] == ']') ? BLD_member_array_num(cp) : 1;
 
             if (array_num == 0) {
               fprintf(stderr,
@@ -690,7 +690,7 @@ static void write_sdna_type_offsets(FILE *file, const Span<dna::ParsedStruct> pa
 /** Write the `dna_struct_ids.cc` file for `sdna_struct_id_get<T>()`. */
 static void write_sdna_struct_ids(FILE *file, const Span<dna::ParsedStruct> parsed_structs)
 {
-  fprintf(file, "#include \"DNA_sdna_type_ids.hh\"\n\n");
+  fprintf(file, "#include \"BLD_sdna_type_ids.hh\"\n\n");
   fprintf(file, "namespace blinder {\n");
   fprintf(file, "namespace dna {\n\n");
   fprintf(file, "int sdna_struct_id_get_max() { return %d; }\n", int(parsed_structs.size()));
@@ -713,9 +713,9 @@ static void write_rna_defaults(FILE *file,
                                const Span<dna::ParsedStruct> parsed_structs)
 {
   fprintf(file, "/* Default struct member values for RNA. */\n");
-  fprintf(file, "#define DNA_DEPRECATED_ALLOW\n");
-  fprintf(file, "#define DNA_NO_EXTERNAL_CONSTRUCTORS\n");
-  fprintf(file, "#include \"DNA_sdna_type_ids.hh\"\n\n");
+  fprintf(file, "#define BLD_DEPRECATED_ALLOW\n");
+  fprintf(file, "#define BLD_NO_EXTERNAL_CONSTRUCTORS\n");
+  fprintf(file, "#include \"BLD_sdna_type_ids.hh\"\n\n");
 
   for (const char *filename : includefiles) {
     fprintf(file, "#include \"%s%s\"\n", base_directory.c_str(), filename);
@@ -734,21 +734,21 @@ static void write_rna_defaults(FILE *file,
       default_var = "U_theme_default";
     }
     else {
-      fprintf(file, "static const %s DNA_DEFAULT_%s = {};\n", name.c_str(), name.c_str());
-      default_var = "DNA_DEFAULT_" + name;
+      fprintf(file, "static const %s BLD_DEFAULT_%s = {};\n", name.c_str(), name.c_str());
+      default_var = "BLD_DEFAULT_" + name;
     }
 
     /* Table with pointer to each member. */
     fprintf(file, "static const void *const member_defaults_%s[] = {\n", name.c_str());
     for (const dna::ParsedMember &pm : parsed_struct.members) {
-      const StringRef bare_id = DNA_member_id_string_ref(pm.member_name);
+      const StringRef bare_id = BLD_member_id_string_ref(pm.member_name);
       fprintf(file, "  &%s.%.*s,\n", default_var.c_str(), int(bare_id.size()), bare_id.data());
     }
     fprintf(file, "};\n");
   }
 
   /* Table with all structs. */
-  fprintf(file, "\nextern const void *const *const DNA_member_default_table[] = {\n");
+  fprintf(file, "\nextern const void *const *const BLD_member_default_table[] = {\n");
   for (const dna::ParsedStruct &parsed_struct : parsed_structs) {
     fprintf(file, "  member_defaults_%s,\n", parsed_struct.type_name.c_str());
   }
@@ -766,7 +766,7 @@ static void write_sdna_verify(FILE *file,
   fprintf(file, "/* Verify struct sizes and member offsets are as expected by DNA. */\n");
   fprintf(file, "#include \"BLI_assert.hh\"\n\n");
   /* Needed so we can find offsets of deprecated structs. */
-  fprintf(file, "#define DNA_DEPRECATED_ALLOW\n");
+  fprintf(file, "#define BLD_DEPRECATED_ALLOW\n");
   /* Workaround enum naming collision in static asserts
    * (ideally this included a unique name/id per file). */
   fprintf(file, "#define assert_line_ assert_line_DNA_\n");
@@ -782,7 +782,7 @@ static void write_sdna_verify(FILE *file,
     int offset = 0;
     for (const dna::ParsedMember &parsed_member : parsed_struct.members) {
       const TypeInfo &member_type = table.lookup(parsed_member.type_name);
-      const StringRef alias_id = DNA_member_id_string_ref(parsed_member.alias_member_name);
+      const StringRef alias_id = BLD_member_id_string_ref(parsed_member.alias_member_name);
       fprintf(file,
               "BLI_STATIC_ASSERT(offsetof(struct %s, %.*s) == %d, \"DNA member offset "
               "verify\");\n",
@@ -810,7 +810,7 @@ static void write_sdna_verify(FILE *file,
 
 static bool apply_renames(Vector<dna::ParsedStruct> &parsed_structs)
 {
-  const DnaRenameMaps rename_maps = DNA_rename_maps_alias_to_static();
+  const DnaRenameMaps rename_maps = BLD_rename_maps_alias_to_static();
 
   for (dna::ParsedStruct &parsed_struct : parsed_structs) {
     /* Save the original C++ name and rewrite. */
@@ -829,13 +829,13 @@ static bool apply_renames(Vector<dna::ParsedStruct> &parsed_structs)
 
       /* Rewrite the member name. */
       std::string &member_name = parsed_member.member_name;
-      StringRef stripped = DNA_member_id_string_ref(member_name);
+      StringRef stripped = BLD_member_id_string_ref(member_name);
       const StringRef *member_static = rename_maps.members.lookup_ptr(
           {parsed_struct.type_name, std::string(stripped)});
       if (member_static != nullptr) {
         const size_t prefix_len = stripped.data() - member_name.data();
         member_name.replace(prefix_len, stripped.size(), *member_static);
-        stripped = DNA_member_id_string_ref(member_name);
+        stripped = BLD_member_id_string_ref(member_name);
       }
 
       /* Sanity check to ensure all member names are still unique. */
@@ -1109,12 +1109,12 @@ int main(int argc, char **argv)
 static void UNUSED_FUNCTION(dna_rename_defs_ensure)()
 {
   using namespace blinder;
-#define DNA_STRUCT_RENAME(old, new) (void)sizeof(new);
-#define DNA_STRUCT_RENAME_MEMBER(new_struct_name, old, new) (void)offsetof(new_struct_name, new);
+#define BLD_STRUCT_RENAME(old, new) (void)sizeof(new);
+#define BLD_STRUCT_RENAME_MEMBER(new_struct_name, old, new) (void)offsetof(new_struct_name, new);
 #include "dna_rename_defs.h"
 
-#undef DNA_STRUCT_RENAME
-#undef DNA_STRUCT_RENAME_MEMBER
+#undef BLD_STRUCT_RENAME
+#undef BLD_STRUCT_RENAME_MEMBER
 }
 
 /** \} */

@@ -12,7 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_screen_types.h"
+#include "BLD_screen_types.h"
 
 #include "AS_asset_representation.hh"
 
@@ -37,9 +37,9 @@
 
 #include "interface_intern.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #ifdef WITH_PYTHON
 #  include "BPY_extern.hh"
@@ -93,7 +93,7 @@ static IDProperty *shortcut_property_from_rna_for_enum(bContext *C,
   }
 
   const char *identifier = nullptr;
-  RNA_property_enum_identifier(
+  BLR_property_enum_identifier(
       C, &but_parent->rnapoin, but_parent->rnaprop, but->retval, &identifier);
 
   if (identifier == nullptr) {
@@ -118,7 +118,7 @@ static const char *shortcut_get_operator_property(bContext *C, Button *but, IDPr
   }
 
   if (but->rnaprop) {
-    const PropertyType rnaprop_type = RNA_property_type(but->rnaprop);
+    const PropertyType rnaprop_type = BLR_property_type(but->rnaprop);
 
     if (rnaprop_type == PROP_BOOLEAN) {
       /* Boolean */
@@ -145,7 +145,7 @@ static const char *shortcut_get_operator_property(bContext *C, Button *but, IDPr
     if ((but->block->handle != nullptr)) {
       Button *but_parent = but->block->handle->popup_create_vars.but;
       if (but_parent && but_parent->rnaprop &&
-          (RNA_property_type(but_parent->rnaprop) == PROP_ENUM))
+          (BLR_property_type(but_parent->rnaprop) == PROP_ENUM))
       {
         *r_prop = shortcut_property_from_rna_for_enum(C, but_parent, but);
         if (*r_prop == nullptr) {
@@ -257,7 +257,7 @@ static Block *menu_change_shortcut(bContext *C, ARegion *region, void *arg)
 
   BLI_assert(kmi != nullptr);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(&wm->id, RNA_KeyMapItem, kmi);
+  PointerRNA ptr = BLR_pointer_create_discrete(&wm->id, BLR_KeyMapItem, kmi);
 
   Block *block = block_begin(C, region, "_popup", EmbossType::Emboss);
   block_func_handle_set(block, but_shortcut_name_func, but);
@@ -318,7 +318,7 @@ static Block *menu_add_shortcut(bContext *C, ARegion *region, void *arg)
   km = WM_keymap_guess_opname(C, idname);
   kmi = WM_keymap_item_find_id(km, kmi_id);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(&wm->id, RNA_KeyMapItem, kmi);
+  PointerRNA ptr = BLR_pointer_create_discrete(&wm->id, BLR_KeyMapItem, kmi);
 
   Block *block = block_begin(C, region, "_popup", EmbossType::Emboss);
   block_func_handle_set(block, but_shortcut_name_func, but);
@@ -391,7 +391,7 @@ static bool but_is_user_menu_compatible(bContext *C, Button *but)
     result = true;
   }
   else if (but->rnaprop) {
-    if (RNA_property_type(but->rnaprop) == PROP_BOOLEAN) {
+    if (BLR_property_type(but->rnaprop) == PROP_BOOLEAN) {
       std::optional<std::string> data_path = WM_context_path_resolve_full(C, &but->rnapoin);
       if (data_path.has_value()) {
         result = true;
@@ -427,9 +427,9 @@ static bUserMenuItem *but_user_menu_find(bContext *C, Button *but, bUserMenu *um
       return nullptr;
     }
     /* Ignore the actual array index [pass -1] since the index is handled separately. */
-    const std::string prop_id = RNA_property_is_idprop(but->rnaprop) ?
-                                    RNA_path_property_py(&but->rnapoin, but->rnaprop, -1) :
-                                    RNA_property_identifier(but->rnaprop);
+    const std::string prop_id = BLR_property_is_idprop(but->rnaprop) ?
+                                    BLR_path_property_py(&but->rnapoin, but->rnaprop, -1) :
+                                    BLR_property_identifier(but->rnaprop);
     bUserMenuItem *umi = reinterpret_cast<bUserMenuItem *>(ED_screen_user_menu_item_find_prop(
         &um->items, member_id_data_path->c_str(), prop_id.c_str(), but->rnaindex));
     return umi;
@@ -439,7 +439,7 @@ static bUserMenuItem *but_user_menu_find(bContext *C, Button *but, bUserMenu *um
   PropertyRNA *prop_enum = nullptr;
   if ((ot = button_operatortype_get_from_enum_menu(but, &prop_enum))) {
     return reinterpret_cast<bUserMenuItem *>(ED_screen_user_menu_item_find_operator(
-        &um->items, ot, nullptr, RNA_property_identifier(prop_enum), but->opcontext));
+        &um->items, ot, nullptr, BLR_property_identifier(prop_enum), but->opcontext));
   }
 
   MenuType *mt = button_menutype_get(but);
@@ -465,7 +465,7 @@ static void but_user_menu_add(bContext *C, Button *but, bUserMenu *um)
       /* Hard code overrides for generic operators. */
       if (but_is_tool(but)) {
         char idname[64];
-        RNA_string_get(but->opptr, "name", idname);
+        BLR_string_get(but->opptr, "name", idname);
 #ifdef WITH_PYTHON
         {
           const char *expr_imports[] = {"bpy", "bl_ui", nullptr};
@@ -513,9 +513,9 @@ static void but_user_menu_add(bContext *C, Button *but, bUserMenu *um)
     }
     else {
       /* Ignore the actual array index [pass -1] since the index is handled separately. */
-      const std::string prop_id = RNA_property_is_idprop(but->rnaprop) ?
-                                      RNA_path_property_py(&but->rnapoin, but->rnaprop, -1) :
-                                      RNA_property_identifier(but->rnaprop);
+      const std::string prop_id = BLR_property_is_idprop(but->rnaprop) ?
+                                      BLR_path_property_py(&but->rnapoin, but->rnaprop, -1) :
+                                      BLR_property_identifier(but->rnaprop);
       /* NOTE: ignore 'drawstr', use property idname always. */
       ED_screen_user_menu_item_add_prop(
           &um->items, "", member_id_data_path->c_str(), prop_id.c_str(), but->rnaindex);
@@ -529,14 +529,14 @@ static void but_user_menu_add(bContext *C, Button *but, bUserMenu *um)
                                           WM_operatortype_name(ot, nullptr).c_str(),
                                           ot,
                                           nullptr,
-                                          RNA_property_identifier(prop),
+                                          BLR_property_identifier(prop),
                                           but->opcontext);
   }
 }
 
 static bool but_menu_add_path_operators(Layout &layout, PointerRNA *ptr, PropertyRNA *prop)
 {
-  const PropertySubType subtype = RNA_property_subtype(prop);
+  const PropertySubType subtype = BLR_property_subtype(prop);
   wmOperatorType *ot = WM_operatortype_find("WM_OT_path_open", true);
   char filepath[FILE_MAX];
   char dir[FILE_MAXDIR];
@@ -546,7 +546,7 @@ static bool but_menu_add_path_operators(Layout &layout, PointerRNA *ptr, Propert
   BLI_assert(ELEM(subtype, PROP_FILEPATH, PROP_DIRPATH));
   UNUSED_VARS_NDEBUG(subtype);
 
-  RNA_property_string_get(ptr, prop, filepath);
+  BLR_property_string_get(ptr, prop, filepath);
 
   if (BLI_path_is_rel(filepath)) {
     if (ptr->owner_id == nullptr) {
@@ -570,7 +570,7 @@ static bool but_menu_add_path_operators(Layout &layout, PointerRNA *ptr, Propert
                           ICON_NONE,
                           wm::OpCallContext::InvokeDefault,
                           UI_ITEM_NONE);
-    RNA_string_set(&props_ptr, "filepath", filepath);
+    BLR_string_set(&props_ptr, "filepath", filepath);
   }
   else {
     /* This is a directory, so ensure it ends in a slash. */
@@ -584,7 +584,7 @@ static bool but_menu_add_path_operators(Layout &layout, PointerRNA *ptr, Propert
                         ICON_NONE,
                         wm::OpCallContext::InvokeDefault,
                         UI_ITEM_NONE);
-  RNA_string_set(&props_ptr, "filepath", dir);
+  BLR_string_set(&props_ptr, "filepath", dir);
 
   return true;
 }
@@ -629,23 +629,23 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
   else if (but->rnapoin && but->rnaprop) {
     PointerRNA *ptr = &but->rnapoin;
     PropertyRNA *prop = but->rnaprop;
-    const PropertyType type = RNA_property_type(prop);
-    const PropertySubType subtype = RNA_property_subtype(prop);
-    bool is_anim = RNA_property_anim_editable(ptr, prop);
-    const bool is_idprop = RNA_property_is_idprop(prop);
+    const PropertyType type = BLR_property_type(prop);
+    const PropertySubType subtype = BLR_property_subtype(prop);
+    bool is_anim = BLR_property_anim_editable(ptr, prop);
+    const bool is_idprop = BLR_property_is_idprop(prop);
 
     /* second slower test,
      * saved people finding keyframe items in menus when its not possible */
     if (is_anim) {
-      is_anim = RNA_property_path_from_ID_check(&but->rnapoin, but->rnaprop);
+      is_anim = BLR_property_path_from_ID_check(&but->rnapoin, but->rnaprop);
     }
 
     /* determine if we can key a single component of an array */
-    const bool is_array = RNA_property_array_length(&but->rnapoin, but->rnaprop) != 0;
+    const bool is_array = BLR_property_array_length(&but->rnapoin, but->rnaprop) != 0;
     const bool is_array_component = (is_array && but->rnaindex != -1);
     const bool is_whole_array = (is_array && but->rnaindex == -1);
 
-    const eRNAOverrideStatus override_status = RNA_property_override_library_status(
+    const eRNAOverrideStatus override_status = BLR_property_override_library_status(
         CTX_data_main(C), ptr, prop, -1);
     const bool is_overridable = flag_is_set(override_status, eRNAOverrideStatus::LibOverridable);
 
@@ -661,30 +661,30 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
             "ANIM_OT_keyframe_insert_button",
             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Replace Keyframes"),
             ICON_KEY_HLT);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op("ANIM_OT_keyframe_insert_button",
                            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Replace Single Keyframe"),
                            ICON_NONE);
-        RNA_boolean_set(&op_ptr, "all", false);
+        BLR_boolean_set(&op_ptr, "all", false);
         op_ptr = layout.op("ANIM_OT_keyframe_delete_button",
                            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Keyframes"),
                            ICON_NONE);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op("ANIM_OT_keyframe_delete_button",
                            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Single Keyframe"),
                            ICON_NONE);
-        RNA_boolean_set(&op_ptr, "all", false);
+        BLR_boolean_set(&op_ptr, "all", false);
       }
       else {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_keyframe_insert_button",
             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Replace Keyframe"),
             ICON_KEY_HLT);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op("ANIM_OT_keyframe_delete_button",
                            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Keyframe"),
                            ICON_NONE);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
       }
 
       /* keyframe settings */
@@ -699,39 +699,39 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
             "ANIM_OT_keyframe_insert_button",
             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Insert Keyframes"),
             ICON_KEY_HLT);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op("ANIM_OT_keyframe_insert_button",
                            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Insert Single Keyframe"),
                            ICON_NONE);
-        RNA_boolean_set(&op_ptr, "all", false);
+        BLR_boolean_set(&op_ptr, "all", false);
       }
       else {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_keyframe_insert_button",
             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Insert Keyframe"),
             ICON_KEY_HLT);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
       }
     }
 
-    if ((but->flag & BUT_ANIMATED) && (but->rnapoin.type != RNA_NlaStrip)) {
+    if ((but->flag & BUT_ANIMATED) && (but->rnapoin.type != BLR_NlaStrip)) {
       if (is_array_component) {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_keyframe_clear_button",
             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Keyframes"),
             ICON_KEY_DEHLT);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op("ANIM_OT_keyframe_clear_button",
                            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Single Keyframes"),
                            ICON_NONE);
-        RNA_boolean_set(&op_ptr, "all", false);
+        BLR_boolean_set(&op_ptr, "all", false);
       }
       else {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_keyframe_clear_button",
             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Keyframes"),
             ICON_KEY_DEHLT);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
       }
     }
 
@@ -747,7 +747,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
             ICON_GRAPH,
             wm::OpCallContext::InvokeDefault,
             UI_ITEM_NONE);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
 
         op_ptr = layout.op(
             ot,
@@ -755,7 +755,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
             ICON_NONE,
             wm::OpCallContext::InvokeDefault,
             UI_ITEM_NONE);
-        RNA_boolean_set(&op_ptr, "all", false);
+        BLR_boolean_set(&op_ptr, "all", false);
       }
       else {
         PointerRNA op_ptr;
@@ -767,7 +767,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
                            ICON_NONE,
                            wm::OpCallContext::InvokeDefault,
                            UI_ITEM_NONE);
-        RNA_boolean_set(&op_ptr, "all", false);
+        BLR_boolean_set(&op_ptr, "all", false);
       }
     }
 
@@ -780,18 +780,18 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
             "ANIM_OT_driver_button_remove",
             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Drivers"),
             ICON_X);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op("ANIM_OT_driver_button_remove",
                            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Single Driver"),
                            ICON_NONE);
-        RNA_boolean_set(&op_ptr, "all", false);
+        BLR_boolean_set(&op_ptr, "all", false);
       }
       else {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_driver_button_remove",
             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Driver"),
             ICON_X);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
       }
 
       if (is_whole_array) {
@@ -799,7 +799,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
             "UI_OT_copy_driver_to_selected_button",
             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Drivers to Selected"),
             ICON_NONE);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
       }
       else {
         layout.op("ANIM_OT_copy_driver_button",
@@ -814,13 +814,13 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
             "UI_OT_copy_driver_to_selected_button",
             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Driver to Selected"),
             ICON_NONE);
-        RNA_boolean_set(&op_ptr, "all", false);
+        BLR_boolean_set(&op_ptr, "all", false);
         if (is_array_component) {
           PointerRNA op_ptr = layout.op(
               "UI_OT_copy_driver_to_selected_button",
               CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy All Drivers to Selected"),
               ICON_NONE);
-          RNA_boolean_set(&op_ptr, "all", true);
+          BLR_boolean_set(&op_ptr, "all", true);
         }
 
         layout.op("ANIM_OT_driver_button_edit",
@@ -865,12 +865,12 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
             "ANIM_OT_keyingset_button_add",
             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add All to Keying Set"),
             ICON_KEYINGSET);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op(
             "ANIM_OT_keyingset_button_add",
             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Single to Keying Set"),
             ICON_NONE);
-        RNA_boolean_set(&op_ptr, "all", false);
+        BLR_boolean_set(&op_ptr, "all", false);
         layout.op("ANIM_OT_keyingset_button_remove",
                   CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove from Keying Set"),
                   ICON_NONE);
@@ -880,7 +880,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
             "ANIM_OT_keyingset_button_add",
             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add to Keying Set"),
             ICON_KEYINGSET);
-        RNA_boolean_set(&op_ptr, "all", true);
+        BLR_boolean_set(&op_ptr, "all", true);
         layout.op("ANIM_OT_keyingset_button_remove",
                   CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove from Keying Set"),
                   ICON_NONE);
@@ -899,19 +899,19 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
               "UI_OT_override_remove_button",
               CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Overrides"),
               ICON_X);
-          RNA_boolean_set(&op_ptr, "all", true);
+          BLR_boolean_set(&op_ptr, "all", true);
           op_ptr = layout.op(
               "UI_OT_override_remove_button",
               CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Single Override"),
               ICON_X);
-          RNA_boolean_set(&op_ptr, "all", false);
+          BLR_boolean_set(&op_ptr, "all", false);
         }
         else {
           PointerRNA op_ptr = layout.op(
               "UI_OT_override_remove_button",
               CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Override"),
               ICON_X);
-          RNA_boolean_set(&op_ptr, "all", true);
+          BLR_boolean_set(&op_ptr, "all", true);
         }
       }
       else {
@@ -922,13 +922,13 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
                              ICON_NONE,
                              wm::OpCallContext::InvokeDefault,
                              UI_ITEM_NONE);
-          RNA_boolean_set(&op_ptr, "all", true);
+          BLR_boolean_set(&op_ptr, "all", true);
           op_ptr = layout.op(ot,
                              CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Single Override"),
                              ICON_NONE,
                              wm::OpCallContext::InvokeDefault,
                              UI_ITEM_NONE);
-          RNA_boolean_set(&op_ptr, "all", false);
+          BLR_boolean_set(&op_ptr, "all", false);
         }
         else {
           op_ptr = layout.op(ot,
@@ -936,7 +936,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
                              ICON_NONE,
                              wm::OpCallContext::InvokeDefault,
                              UI_ITEM_NONE);
-          RNA_boolean_set(&op_ptr, "all", false);
+          BLR_boolean_set(&op_ptr, "all", false);
         }
       }
     }
@@ -945,8 +945,8 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
 
     /* Property Operators */
     /* Swap render X and Y dimensions. */
-    if (but->rnaprop && but->rnapoin.type == RNA_RenderSettings) {
-      const std::string prop_id = RNA_property_identifier(but->rnaprop);
+    if (but->rnaprop && but->rnapoin.type == BLR_RenderSettings) {
+      const std::string prop_id = BLR_property_identifier(but->rnaprop);
       if (ELEM(prop_id, "resolution_x", "resolution_y")) {
         layout.op("RENDER_OT_swap_dimensions",
                   CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Swap Dimensions"),
@@ -963,19 +963,19 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
           "UI_OT_reset_default_button",
           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Reset All to Default Values"),
           ICON_LOOP_BACK);
-      RNA_boolean_set(&op_ptr, "all", true);
+      BLR_boolean_set(&op_ptr, "all", true);
       op_ptr = layout.op(
           "UI_OT_reset_default_button",
           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Reset Single to Default Value"),
           ICON_NONE);
-      RNA_boolean_set(&op_ptr, "all", false);
+      BLR_boolean_set(&op_ptr, "all", false);
     }
     else {
       PointerRNA op_ptr = layout.op(
           "UI_OT_reset_default_button",
           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Reset to Default Value"),
           ICON_LOOP_BACK);
-      RNA_boolean_set(&op_ptr, "all", true);
+      BLR_boolean_set(&op_ptr, "all", true);
     }
 
     if (is_idprop && !is_array && ELEM(type, PROP_INT, PROP_FLOAT)) {
@@ -991,18 +991,18 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
           "UI_OT_copy_to_selected_button",
           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy All to Selected"),
           ICON_NONE);
-      RNA_boolean_set(&op_ptr, "all", true);
+      BLR_boolean_set(&op_ptr, "all", true);
       op_ptr = layout.op("UI_OT_copy_to_selected_button",
                          CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Single to Selected"),
                          ICON_NONE);
-      RNA_boolean_set(&op_ptr, "all", false);
+      BLR_boolean_set(&op_ptr, "all", false);
     }
     else {
       PointerRNA op_ptr = layout.op(
           "UI_OT_copy_to_selected_button",
           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy to Selected"),
           ICON_NONE);
-      RNA_boolean_set(&op_ptr, "all", true);
+      BLR_boolean_set(&op_ptr, "all", true);
     }
 
     layout.op("UI_OT_copy_data_path_button",
@@ -1012,7 +1012,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         "UI_OT_copy_data_path_button",
         CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Full Data Path"),
         ICON_NONE);
-    RNA_boolean_set(&op_ptr, "full_path", true);
+    BLR_boolean_set(&op_ptr, "full_path", true);
 
     if (ptr->owner_id && !is_whole_array &&
         ELEM(type, PROP_BOOLEAN, PROP_INT, PROP_FLOAT, PROP_ENUM))
@@ -1038,16 +1038,16 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         });
     layout.separator();
   }
-  else if (but->optype && but->opptr && RNA_struct_property_is_set(but->opptr, "filepath")) {
+  else if (but->optype && but->opptr && BLR_struct_property_is_set(but->opptr, "filepath")) {
     /* Operator with "filepath" string property of PROP_FILEPATH subtype. */
-    PropertyRNA *prop = RNA_struct_find_property(but->opptr, "filepath");
-    const PropertySubType subtype = RNA_property_subtype(prop);
+    PropertyRNA *prop = BLR_struct_find_property(but->opptr, "filepath");
+    const PropertySubType subtype = BLR_property_subtype(prop);
 
-    if (prop && RNA_property_type(prop) == PROP_STRING &&
+    if (prop && BLR_property_type(prop) == PROP_STRING &&
         subtype == PropertySubType::PROP_FILEPATH)
     {
       char filepath[FILE_MAX] = {0};
-      RNA_property_string_get(but->opptr, prop, filepath);
+      BLR_property_string_get(but->opptr, prop, filepath);
       if (filepath[0] && BLI_exists(filepath)) {
         wmOperatorType *ot = WM_operatortype_find("WM_OT_path_open", true);
         PointerRNA props_ptr;
@@ -1058,7 +1058,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
                               ICON_NONE,
                               wm::OpCallContext::InvokeDefault,
                               UI_ITEM_NONE);
-        RNA_string_set(&props_ptr, "filepath", dir);
+        BLR_string_set(&props_ptr, "filepath", dir);
         layout.separator();
       }
     }
@@ -1100,7 +1100,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
   if ((but->optype == nullptr) && (but->menu_create_func == nullptr)) {
     /* If the button represents an id, it can set the "id" context pointer. */
     if (false) {
-      const ID *id = static_cast<const ID *>(CTX_data_pointer_get_type(C, "id", RNA_ID).data);
+      const ID *id = static_cast<const ID *>(CTX_data_pointer_get_type(C, "id", BLR_ID).data);
 
       /* Gray out items depending on if data-block is an asset. Preferably this could be done via
        * operator poll, but that doesn't work since the operator also works with "selected_ids",
@@ -1129,7 +1129,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
   /* Pointer properties and string properties with
    * prop_search support jumping to target object/bone. */
   if (but->rnapoin && but->rnaprop) {
-    const PropertyType prop_type = RNA_property_type(but->rnaprop);
+    const PropertyType prop_type = BLR_property_type(but->rnaprop);
     if (((prop_type == PROP_POINTER) ||
          (prop_type == PROP_STRING && but->type == ButtonType::SearchMenu &&
           (static_cast<ButtonSearch *>(but))->items_update_fn ==
@@ -1311,7 +1311,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
             ICON_NONE,
             wm::OpCallContext::ExecDefault,
             UI_ITEM_NONE);
-        RNA_string_set(&ptr_props, "doc_id", manual_id.value().c_str());
+        BLR_string_set(&ptr_props, "doc_id", manual_id.value().c_str());
       }
     }
   }
@@ -1325,8 +1325,8 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
     if (!block_is_menu(but->block) || (but->block->handle && but->block->handle->can_refresh)) {
       Layout &sub = layout.column(true);
       if (but->block->handle) {
-        PointerRNA region_ptr = RNA_pointer_create_discrete(
-            id_cast<ID *>(CTX_wm_screen(C)), RNA_Region, but->block->handle->region);
+        PointerRNA region_ptr = BLR_pointer_create_discrete(
+            id_cast<ID *>(CTX_wm_screen(C)), BLR_Region, but->block->handle->region);
         sub.context_ptr_set("popup_region", &region_ptr);
       }
       sub.op("UI_OT_editsource",
@@ -1407,7 +1407,7 @@ int popup_context_menu_for_panel(bContext *C, ARegion *region, Panel *panel)
     return WM_UI_HANDLER_CONTINUE;
   }
 
-  PointerRNA ptr = RNA_pointer_create_discrete(&screen->id, RNA_Panel, panel);
+  PointerRNA ptr = BLR_pointer_create_discrete(&screen->id, BLR_Panel, panel);
 
   PopupMenu *pup = popup_menu_begin(C, IFACE_("Sidebar"), ICON_NONE);
   Layout &layout = *popup_menu_layout(pup);
@@ -1436,7 +1436,7 @@ int popup_context_menu_for_panel(bContext *C, ARegion *region, Panel *panel)
     layout.separator();
   }
 
-  PointerRNA prefs_ptr = RNA_pointer_create_discrete(nullptr, RNA_PreferencesSystem, &U);
+  PointerRNA prefs_ptr = BLR_pointer_create_discrete(nullptr, BLR_PreferencesSystem, &U);
   layout.prop(
       &prefs_ptr, "show_panel_tabs_compact", UI_ITEM_NONE, IFACE_("Compact Tabs"), ICON_NONE);
 

@@ -27,9 +27,9 @@
 #include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_curve_types.h"
-#include "DNA_object_types.h"
-#include "DNA_vfont_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_object_types.h"
+#include "BLD_vfont_types.h"
 
 #include "BLK_anim_path.h"
 #include "BLK_curve.hh"

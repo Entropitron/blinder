@@ -16,44 +16,44 @@
 #include <optional>
 
 #include "BLK_global.hh"
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_span.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_cachefile_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_cloth_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_curves_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_key_types.h"
-#include "DNA_light_types.h"
-#include "DNA_lightprobe_types.h"
-#include "DNA_linestyle_types.h"
-#include "DNA_mask_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_movieclip_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_force_types.h"
-#include "DNA_object_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_rigidbody_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_sound_types.h"
-#include "DNA_speaker_types.h"
-#include "DNA_texture_types.h"
-#include "DNA_vfont_types.h"
-#include "DNA_volume_types.h"
-#include "DNA_world_types.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_cachefile_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_cloth_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_key_types.h"
+#include "BLD_light_types.h"
+#include "BLD_lightprobe_types.h"
+#include "BLD_linestyle_types.h"
+#include "BLD_mask_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_movieclip_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_object_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_rigidbody_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_sound_types.h"
+#include "BLD_speaker_types.h"
+#include "BLD_texture_types.h"
+#include "BLD_vfont_types.h"
+#include "BLD_volume_types.h"
+#include "BLD_world_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -80,9 +80,9 @@
 #include "BLK_shader_fx.hh"
 #include "BLK_shrinkwrap.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 #include "ANIM_action.hh"
 #ifdef WITH_SEQUENCER
@@ -1679,7 +1679,7 @@ void DepsgraphRelationBuilder::build_animdata_fcurve_target(
   PointerRNA ptr;
   PropertyRNA *prop;
   int index;
-  if (!RNA_path_resolve_full(&id_ptr, fcu->rna_path().c_str(), &ptr, &prop, &index)) {
+  if (!BLR_path_resolve_full(&id_ptr, fcu->rna_path().c_str(), &ptr, &prop, &index)) {
     return;
   }
   Node *node_to = rna_node_query_.find_node(&ptr, prop, RNAPointerSource::ENTRY);
@@ -1731,7 +1731,7 @@ void DepsgraphRelationBuilder::build_animdata_action_targets(ID *id,
     return;
   }
 
-  PointerRNA id_ptr = RNA_id_pointer_create(id);
+  PointerRNA id_ptr = BLR_id_pointer_create(id);
 
   for (animrig::Layer *layer : action.layers()) {
     for (animrig::Strip *strip : layer->strips()) {
@@ -1927,7 +1927,7 @@ void DepsgraphRelationBuilder::build_driver_data(ID *id, FCurve *fcu)
    * Bone objects, because the armature data doesn't have per-bone components,
    * and generic add_relation can only add one link. */
   ID *id_ptr = property_entry_key.ptr.owner_id;
-  bool is_bone = id_ptr && property_entry_key.ptr.type == RNA_Bone;
+  bool is_bone = id_ptr && property_entry_key.ptr.type == BLR_Bone;
   /* If the Bone property is referenced via obj.pose.bones[].bone,
    * the RNA pointer refers to the Object ID, so skip to data. */
   if (is_bone && id_ptr->id_type() == ID_OB) {
@@ -1943,7 +1943,7 @@ void DepsgraphRelationBuilder::build_driver_data(ID *id, FCurve *fcu)
       return;
     }
 
-    const char *prop_identifier = RNA_property_identifier(property_entry_key.prop);
+    const char *prop_identifier = BLR_property_identifier(property_entry_key.prop);
     const bool driver_targets_bbone = STRPREFIX(prop_identifier, "bbone_");
 
     /* Find objects which use this, and make their eval callbacks depend on this. */
@@ -1989,9 +1989,9 @@ void DepsgraphRelationBuilder::build_driver_data(ID *id, FCurve *fcu)
      * data-block, which means driver execution should wait for that
      * data-block to be copied. */
     {
-      PointerRNA id_ptr = RNA_id_pointer_create(id);
+      PointerRNA id_ptr = BLR_id_pointer_create(id);
       PointerRNA ptr;
-      if (RNA_path_resolve_full(&id_ptr, rna_path.c_str(), &ptr, nullptr, nullptr)) {
+      if (BLR_path_resolve_full(&id_ptr, rna_path.c_str(), &ptr, nullptr, nullptr)) {
         if (id_ptr.owner_id != ptr.owner_id) {
           ComponentKey cow_key(ptr.owner_id, NodeType::COPY_ON_EVAL);
           add_relation(
@@ -2130,7 +2130,7 @@ void DepsgraphRelationBuilder::build_driver_scene_camera_variable(const Operatio
 
   for (TimeMarker &marker : scene->markers) {
     if (!ELEM(marker.camera, nullptr, scene->camera)) {
-      PointerRNA camera_ptr = RNA_id_pointer_create(&marker.camera->id);
+      PointerRNA camera_ptr = BLR_id_pointer_create(&marker.camera->id);
       build_driver_id_property(camera_ptr, rna_path);
       build_driver_rna_path_variable(driver_key, self_key, &scene->id, camera_ptr, rna_path);
       animated = true;
@@ -2211,7 +2211,7 @@ void DepsgraphRelationBuilder::build_driver_id_property(const PointerRNA &target
   PointerRNA ptr;
   PropertyRNA *prop;
   int index;
-  if (!RNA_path_resolve_full(&target_prop, rna_path_from_target_prop, &ptr, &prop, &index)) {
+  if (!BLR_path_resolve_full(&target_prop, rna_path_from_target_prop, &ptr, &prop, &index)) {
     return;
   }
   if (prop == nullptr) {
@@ -2223,10 +2223,10 @@ void DepsgraphRelationBuilder::build_driver_id_property(const PointerRNA &target
   if (ptr.owner_id) {
     build_id(ptr.owner_id);
   }
-  const char *prop_identifier = RNA_property_identifier(prop);
+  const char *prop_identifier = BLR_property_identifier(prop);
   /* Custom properties of bones are placed in their components to improve granularity. */
   OperationKey id_property_key;
-  if (RNA_struct_is_a(ptr.type, RNA_PoseBone)) {
+  if (BLR_struct_is_a(ptr.type, BLR_PoseBone)) {
     const bPoseChannel *pchan = static_cast<const bPoseChannel *>(ptr.data);
     id_property_key = OperationKey(
         ptr.owner_id, NodeType::BONE, pchan->name, OperationCode::ID_PROPERTY, prop_identifier);

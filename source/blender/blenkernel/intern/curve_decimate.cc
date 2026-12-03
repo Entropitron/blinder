@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "DNA_curve_types.h"
+#include "BLD_curve_types.h"
 
 #include "BLI_heap.hh"
 #include "BLI_math_vector_c.hh"

@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "DNA_grease_pencil_types.h"
+#include "BLD_grease_pencil_types.h"
 
 namespace blinder {
 

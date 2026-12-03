@@ -21,11 +21,11 @@
 #include "BLI_task_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_curve_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_curve.hh"
 #include "BLK_displist.h"

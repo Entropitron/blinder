@@ -17,8 +17,8 @@
 
 #include "IMB_imbuf.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_c.hh"
 #include "UI_interface_layout.hh"
@@ -33,7 +33,7 @@ void template_project_splash(Layout *layout, bContext *C)
   Main *bmain = CTX_data_main(C);
   PointerRNA project_ptr = BLK_blender_project_write_callback(
       bmain, [](bke::BlenderProject *project) {
-        return RNA_pointer_create_discrete(nullptr, RNA_BlenderProject, project);
+        return BLR_pointer_create_discrete(nullptr, BLR_BlenderProject, project);
       });
   if (project_ptr.data == nullptr) {
     return;

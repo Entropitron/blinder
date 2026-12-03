@@ -11,25 +11,25 @@
 #include <cstring>
 #include <optional>
 
-#include "DNA_anim_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_key_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_light_types.h"
-#include "DNA_lightprobe_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_force_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_speaker_types.h"
-#include "DNA_vfont_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_key_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_light_types.h"
+#include "BLD_lightprobe_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_speaker_types.h"
+#include "BLD_vfont_types.h"
 
 #include "BLI_array_utils.hh"
 #include "BLI_bounds.hh"
@@ -107,9 +107,9 @@
 #include "GEO_join_geometries.hh"
 #include "GEO_mesh_to_curve.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "UI_interface_icons.hh"
 #include "UI_interface_layout.hh"
@@ -227,7 +227,7 @@ static void object_add_drop_xy_props(wmOperatorType *ot)
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_int(ot->srna,
+  prop = BLR_def_int(ot->srna,
                      "drop_x",
                      0,
                      INT_MIN,
@@ -236,8 +236,8 @@ static void object_add_drop_xy_props(wmOperatorType *ot)
                      "X-coordinate (screen space) to place the new object under",
                      INT_MIN,
                      INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna,
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_int(ot->srna,
                      "drop_y",
                      0,
                      INT_MIN,
@@ -246,13 +246,13 @@ static void object_add_drop_xy_props(wmOperatorType *ot)
                      "Y-coordinate (screen space) to place the new object under",
                      INT_MIN,
                      INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 static bool object_add_drop_xy_is_set(const wmOperator *op)
 {
-  return RNA_struct_property_is_set(op->ptr, "drop_x") &&
-         RNA_struct_property_is_set(op->ptr, "drop_y");
+  return BLR_struct_property_is_set(op->ptr, "drop_x") &&
+         BLR_struct_property_is_set(op->ptr, "drop_y");
 }
 
 /**
@@ -268,8 +268,8 @@ static bool object_add_drop_xy_get(bContext *C, wmOperator *op, int (*r_mval)[2]
   }
 
   const ARegion *region = CTX_wm_region(C);
-  (*r_mval)[0] = RNA_int_get(op->ptr, "drop_x") - region->winrct.xmin;
-  (*r_mval)[1] = RNA_int_get(op->ptr, "drop_y") - region->winrct.ymin;
+  (*r_mval)[0] = BLR_int_get(op->ptr, "drop_x") - region->winrct.xmin;
+  (*r_mval)[1] = BLR_int_get(op->ptr, "drop_y") - region->winrct.ymin;
 
   return true;
 }
@@ -283,8 +283,8 @@ static wmOperatorStatus object_add_drop_xy_generic_invoke(bContext *C,
                                                           const wmEvent *event)
 {
   if (!object_add_drop_xy_is_set(op)) {
-    RNA_int_set(op->ptr, "drop_x", event->xy[0]);
-    RNA_int_set(op->ptr, "drop_y", event->xy[1]);
+    BLR_int_set(op->ptr, "drop_x", event->xy[0]);
+    BLR_int_set(op->ptr, "drop_y", event->xy[1]);
   }
   return op->type->exec(C, op);
 }
@@ -404,18 +404,18 @@ float new_primitive_matrix(bContext *C,
 
 static void view_align_update(Main * /*main*/, Scene * /*scene*/, PointerRNA *ptr)
 {
-  RNA_struct_system_idprops_unset(ptr, "rotation");
+  BLR_struct_system_idprops_unset(ptr, "rotation");
 }
 
 void add_unit_props_size(wmOperatorType *ot, float default_value)
 {
-  RNA_def_float_distance(
+  BLR_def_float_distance(
       ot->srna, "size", default_value, 0.0, OBJECT_ADD_SIZE_MAXF, "Size", "", 0.001, 100.00);
 }
 
 void add_unit_props_radius_ex(wmOperatorType *ot, float default_value)
 {
-  RNA_def_float_distance(
+  BLR_def_float_distance(
       ot->srna, "radius", default_value, 0.0, OBJECT_ADD_SIZE_MAXF, "Radius", "", 0.001, 100.00);
 }
 
@@ -429,19 +429,19 @@ void add_generic_props(wmOperatorType *ot, bool do_editmode)
   PropertyRNA *prop;
 
   if (do_editmode) {
-    prop = RNA_def_boolean(ot->srna,
+    prop = BLR_def_boolean(ot->srna,
                            "enter_editmode",
                            false,
                            "Enter Edit Mode",
                            "Enter edit mode when adding this object");
-    RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+    BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
   }
   /* NOTE: this property gets hidden for add-camera operator. */
-  prop = RNA_def_enum(
+  prop = BLR_def_enum(
       ot->srna, "align", align_options, ALIGN_WORLD, "Align", "The alignment of the new object");
-  RNA_def_property_update_runtime(prop, view_align_update);
+  BLR_def_property_update_runtime(prop, view_align_update);
 
-  prop = RNA_def_float_vector_xyz(ot->srna,
+  prop = BLR_def_float_vector_xyz(ot->srna,
                                   "location",
                                   3,
                                   nullptr,
@@ -451,8 +451,8 @@ void add_generic_props(wmOperatorType *ot, bool do_editmode)
                                   "Location for the newly added object",
                                   -1000.0f,
                                   1000.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_float_rotation(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_float_rotation(ot->srna,
                                 "rotation",
                                 3,
                                 nullptr,
@@ -462,9 +462,9 @@ void add_generic_props(wmOperatorType *ot, bool do_editmode)
                                 "Rotation for the newly added object",
                                 DEG2RADF(-360.0f),
                                 DEG2RADF(360.0f));
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_float_vector_xyz(ot->srna,
+  prop = BLR_def_float_vector_xyz(ot->srna,
                                   "scale",
                                   3,
                                   nullptr,
@@ -474,12 +474,12 @@ void add_generic_props(wmOperatorType *ot, bool do_editmode)
                                   "Scale for the newly added object",
                                   -1000.0f,
                                   1000.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 void add_mesh_props(wmOperatorType *ot)
 {
-  RNA_def_boolean(ot->srna, "calc_uvs", true, "Generate UVs", "Generate a default UV map");
+  BLR_def_boolean(ot->srna, "calc_uvs", true, "Generate UVs", "Generate a default UV map");
 }
 
 void add_generic_get_opts(bContext *C,
@@ -502,14 +502,14 @@ void add_generic_get_opts(bContext *C,
      * Typically the property will exist when the argument is non-null. */
     *r_enter_editmode = false;
 
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "enter_editmode");
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "enter_editmode");
     if (prop != nullptr) {
-      if (RNA_property_is_set(op->ptr, prop) && r_enter_editmode) {
-        *r_enter_editmode = RNA_property_boolean_get(op->ptr, prop);
+      if (BLR_property_is_set(op->ptr, prop) && r_enter_editmode) {
+        *r_enter_editmode = BLR_property_boolean_get(op->ptr, prop);
       }
       else {
         *r_enter_editmode = (U.flag & USER_ADD_EDITMODE) != 0;
-        RNA_property_boolean_set(op->ptr, prop, *r_enter_editmode);
+        BLR_property_boolean_set(op->ptr, prop, *r_enter_editmode);
       }
     }
   }
@@ -526,12 +526,12 @@ void add_generic_get_opts(bContext *C,
       r_loc = _loc;
     }
 
-    if (RNA_struct_property_is_set(op->ptr, "location")) {
-      RNA_float_get_array(op->ptr, "location", r_loc);
+    if (BLR_struct_property_is_set(op->ptr, "location")) {
+      BLR_float_get_array(op->ptr, "location", r_loc);
     }
     else {
       location_from_view(C, r_loc);
-      RNA_float_set_array(op->ptr, "location", r_loc);
+      BLR_float_set_array(op->ptr, "location", r_loc);
     }
   }
 
@@ -546,51 +546,51 @@ void add_generic_get_opts(bContext *C,
       r_rot = _rot;
     }
 
-    if (RNA_struct_property_is_set(op->ptr, "rotation")) {
+    if (BLR_struct_property_is_set(op->ptr, "rotation")) {
       /* If rotation is set, always use it. Alignment (and corresponding user preference)
        * can be ignored since this is in world space anyway.
        * To not confuse (e.g. on redo), don't set it to #ALIGN_WORLD in the op UI though. */
       *r_is_view_aligned = false;
-      RNA_float_get_array(op->ptr, "rotation", r_rot);
+      BLR_float_get_array(op->ptr, "rotation", r_rot);
     }
     else {
       int alignment = ALIGN_WORLD;
-      PropertyRNA *prop = RNA_struct_find_property(op->ptr, "align");
+      PropertyRNA *prop = BLR_struct_find_property(op->ptr, "align");
 
-      if (RNA_property_is_set(op->ptr, prop)) {
+      if (BLR_property_is_set(op->ptr, prop)) {
         /* If alignment is set, always use it. */
         *r_is_view_aligned = alignment == ALIGN_VIEW;
-        alignment = RNA_property_enum_get(op->ptr, prop);
+        alignment = BLR_property_enum_get(op->ptr, prop);
       }
       else {
         /* If alignment is not set, use User Preferences. */
         *r_is_view_aligned = (U.flag & USER_ADD_VIEWALIGNED) != 0;
         if (*r_is_view_aligned) {
-          RNA_property_enum_set(op->ptr, prop, ALIGN_VIEW);
+          BLR_property_enum_set(op->ptr, prop, ALIGN_VIEW);
           alignment = ALIGN_VIEW;
         }
         else if ((U.flag & USER_ADD_CURSORALIGNED) != 0) {
-          RNA_property_enum_set(op->ptr, prop, ALIGN_CURSOR);
+          BLR_property_enum_set(op->ptr, prop, ALIGN_CURSOR);
           alignment = ALIGN_CURSOR;
         }
         else {
-          RNA_property_enum_set(op->ptr, prop, ALIGN_WORLD);
+          BLR_property_enum_set(op->ptr, prop, ALIGN_WORLD);
           alignment = ALIGN_WORLD;
         }
       }
       switch (alignment) {
         case ALIGN_WORLD:
-          RNA_float_get_array(op->ptr, "rotation", r_rot);
+          BLR_float_get_array(op->ptr, "rotation", r_rot);
           break;
         case ALIGN_VIEW:
           rotation_from_view(C, r_rot, view_align_axis);
-          RNA_float_set_array(op->ptr, "rotation", r_rot);
+          BLR_float_set_array(op->ptr, "rotation", r_rot);
           break;
         case ALIGN_CURSOR: {
           const Scene *scene = CTX_data_scene(C);
           const float3x3 tmat = scene->cursor.matrix<float3x3>();
           mat3_normalized_to_eul(r_rot, tmat.ptr());
-          RNA_float_set_array(op->ptr, "rotation", r_rot);
+          BLR_float_set_array(op->ptr, "rotation", r_rot);
           break;
         }
       }
@@ -607,14 +607,14 @@ void add_generic_get_opts(bContext *C,
     /* For now this is optional, we can make it always use. */
     copy_v3_fl(r_scale, 1.0f);
 
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "scale");
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "scale");
     if (prop != nullptr) {
-      if (RNA_property_is_set(op->ptr, prop)) {
-        RNA_property_float_get_array(op->ptr, prop, r_scale);
+      if (BLR_property_is_set(op->ptr, prop)) {
+        BLR_property_float_get_array(op->ptr, prop, r_scale);
       }
       else {
         copy_v3_fl(r_scale, 1.0f);
-        RNA_property_float_set_array(op->ptr, prop, r_scale);
+        BLR_property_float_set_array(op->ptr, prop, r_scale);
       }
     }
   }
@@ -718,9 +718,9 @@ static wmOperatorStatus object_add_exec(bContext *C, wmOperator *op)
   WM_operator_view3d_unit_defaults(C, op);
   add_generic_get_opts(C, op, 'Z', loc, rot, nullptr, &enter_editmode, &local_view_bits, nullptr);
 
-  radius = RNA_float_get(op->ptr, "radius");
+  radius = BLR_float_get(op->ptr, "radius");
   Object *ob = add_type(
-      C, RNA_enum_get(op->ptr, "type"), nullptr, loc, rot, enter_editmode, local_view_bits);
+      C, BLR_enum_get(op->ptr, "type"), nullptr, loc, rot, enter_editmode, local_view_bits);
 
   if (ob->type == OB_LATTICE) {
     /* lattice is a special case!
@@ -750,8 +750,8 @@ void OBJECT_OT_add(wmOperatorType *ot)
 
   /* properties */
   add_unit_props_radius(ot);
-  PropertyRNA *prop = RNA_def_enum(ot->srna, "type", rna_enum_object_type_items, 0, "Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  PropertyRNA *prop = BLR_def_enum(ot->srna, "type", rna_enum_object_type_items, 0, "Type", "");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
 
   add_generic_props(ot, true);
 }
@@ -820,11 +820,11 @@ static wmOperatorStatus lattice_add_to_selected_exec(bContext *C, wmOperator *op
   add_generic_get_opts(
       C, op, 'Z', location, rotation_euler, nullptr, &enter_editmode, &local_view_bits, nullptr);
 
-  const float margin = RNA_float_get(op->ptr, "margin");
-  const bool add_modifiers = RNA_boolean_get(op->ptr, "add_modifiers");
-  const int resolution_u = RNA_int_get(op->ptr, "resolution_u");
-  const int resolution_v = RNA_int_get(op->ptr, "resolution_v");
-  const int resolution_w = RNA_int_get(op->ptr, "resolution_w");
+  const float margin = BLR_float_get(op->ptr, "margin");
+  const bool add_modifiers = BLR_boolean_get(op->ptr, "add_modifiers");
+  const int resolution_u = BLR_int_get(op->ptr, "resolution_u");
+  const int resolution_v = BLR_int_get(op->ptr, "resolution_v");
+  const int resolution_w = BLR_int_get(op->ptr, "resolution_w");
   CTX_data_ensure_evaluated_depsgraph(C);
   float orientation_matrix[3][3];
 
@@ -843,9 +843,9 @@ static wmOperatorStatus lattice_add_to_selected_exec(bContext *C, wmOperator *op
   /* Disable fit to selected when there are no valid targets
    * (either nothing is selected or meshes with no geometry). */
   if (targets.is_empty() || !bounds_opt.has_value()) {
-    RNA_boolean_set(op->ptr, "fit_to_selected", false);
+    BLR_boolean_set(op->ptr, "fit_to_selected", false);
   }
-  const bool fit_to_selected = RNA_boolean_get(op->ptr, "fit_to_selected");
+  const bool fit_to_selected = BLR_boolean_get(op->ptr, "fit_to_selected");
 
   Object *ob_lattice = add_type(
       C, OB_LATTICE, nullptr, location, rotation_euler, enter_editmode, local_view_bits);
@@ -873,7 +873,7 @@ static wmOperatorStatus lattice_add_to_selected_exec(bContext *C, wmOperator *op
   }
   else {
     /* Fallback when fit to selected is off. */
-    copy_v3_fl(ob_lattice->scale, RNA_float_get(op->ptr, "radius"));
+    copy_v3_fl(ob_lattice->scale, BLR_float_get(op->ptr, "radius"));
 
     /* Apply user specified Euler rotation instead of cached quat. */
     ob_lattice->rotmode = ROT_MODE_EUL;
@@ -920,14 +920,14 @@ static bool object_add_to_selected_poll_property(const bContext * /*C*/,
                                                  wmOperator *op,
                                                  const PropertyRNA *prop)
 {
-  const char *prop_id = RNA_property_identifier(prop);
+  const char *prop_id = BLR_property_identifier(prop);
 
   /* Shows only relevant redo properties.
    * If `fit_to_selected` is:
    * - true: location & rotation are ignored.
    * - false: margin is ignored since it only applies to the "fit".
    */
-  if (RNA_boolean_get(op->ptr, "fit_to_selected")) {
+  if (BLR_boolean_get(op->ptr, "fit_to_selected")) {
     if (STR_ELEM(prop_id, "radius", "align", "location", "rotation")) {
       return false;
     }
@@ -957,15 +957,15 @@ void OBJECT_OT_lattice_add_to_selected(wmOperatorType *ot)
   /* properties */
   PropertyRNA *prop;
 
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "fit_to_selected",
                          true,
                          "Fit to Selected",
                          "Resize lattice to fit selected deformable objects");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
   add_unit_props_radius(ot);
-  prop = RNA_def_float(ot->srna,
+  prop = BLR_def_float(ot->srna,
                        "margin",
                        0.0f,
                        0.0f,
@@ -974,16 +974,16 @@ void OBJECT_OT_lattice_add_to_selected(wmOperatorType *ot)
                        "Add margin to lattice dimensions",
                        0.0f,
                        10.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "add_modifiers",
                          true,
                          "Add Modifiers",
                          "Automatically add lattice modifiers to selected objects");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_int(ot->srna,
+  prop = BLR_def_int(ot->srna,
                      "resolution_u",
                      2,
                      1,
@@ -992,13 +992,13 @@ void OBJECT_OT_lattice_add_to_selected(wmOperatorType *ot)
                      "Lattice resolution in U direction",
                      1,
                      64);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_int(
+  prop = BLR_def_int(
       ot->srna, "resolution_v", 2, 1, 64, "V", "Lattice resolution in V direction", 1, 64);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_int(
+  prop = BLR_def_int(
       ot->srna, "resolution_w", 2, 1, 64, "W", "Lattice resolution in W direction", 1, 64);
   add_generic_props(ot, true);
 }
@@ -1032,8 +1032,8 @@ static wmOperatorStatus lightprobe_add_exec(bContext *C, wmOperator *op)
   WM_operator_view3d_unit_defaults(C, op);
   add_generic_get_opts(C, op, 'Z', loc, rot, nullptr, &enter_editmode, &local_view_bits, nullptr);
 
-  eLightProbeType type = eLightProbeType(RNA_enum_get(op->ptr, "type"));
-  float radius = RNA_float_get(op->ptr, "radius");
+  eLightProbeType type = eLightProbeType(BLR_enum_get(op->ptr, "type"));
+  float radius = BLR_float_get(op->ptr, "radius");
 
   Object *ob = add_type(
       C, OB_LIGHTPROBE, get_lightprobe_defname(type), loc, rot, false, local_view_bits);
@@ -1061,7 +1061,7 @@ void OBJECT_OT_lightprobe_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", lightprobe_type_items, 0, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", lightprobe_type_items, 0, "Type", "");
 
   add_unit_props_radius(ot);
   add_generic_props(ot, true);
@@ -1121,8 +1121,8 @@ static wmOperatorStatus effector_add_exec(bContext *C, wmOperator *op)
   WM_operator_view3d_unit_defaults(C, op);
   add_generic_get_opts(C, op, 'Z', loc, rot, nullptr, nullptr, &local_view_bits, nullptr);
 
-  const ePFieldType type = static_cast<ePFieldType>(RNA_enum_get(op->ptr, "type"));
-  float dia = RNA_float_get(op->ptr, "radius");
+  const ePFieldType type = static_cast<ePFieldType>(BLR_enum_get(op->ptr, "type"));
+  float dia = BLR_float_get(op->ptr, "radius");
 
   Object *ob;
   if (type == PFIELD_GUIDE) {
@@ -1157,7 +1157,7 @@ void OBJECT_OT_effector_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", field_type_items, 0, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", field_type_items, 0, "Type", "");
 
   add_unit_props_radius(ot);
   add_generic_props(ot, true);
@@ -1175,7 +1175,7 @@ static wmOperatorStatus object_camera_add_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_scene(C);
 
   /* force view align for cameras */
-  RNA_enum_set(op->ptr, "align", ALIGN_VIEW);
+  BLR_enum_set(op->ptr, "align", ALIGN_VIEW);
 
   ushort local_view_bits;
   bool enter_editmode;
@@ -1219,8 +1219,8 @@ void OBJECT_OT_camera_add(wmOperatorType *ot)
   add_generic_props(ot, true);
 
   /* hide this for cameras, default */
-  prop = RNA_struct_type_find_property(ot->srna, "align");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_struct_type_find_property(ot->srna, "align");
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 /** \} */
@@ -1258,8 +1258,8 @@ static wmOperatorStatus object_metaball_add_exec(bContext *C, wmOperator *op)
   /* Halving here is done to account for constant values from #BLK_mball_element_add.
    * While the default radius of the resulting meta element is 2,
    * we want to pass in 1 so other values such as resolution are scaled by 1.0. */
-  const float dia = RNA_float_get(op->ptr, "radius") / 2.0f;
-  const int type = RNA_enum_get(op->ptr, "type");
+  const float dia = BLR_float_get(op->ptr, "radius") / 2.0f;
+  const int type = BLR_enum_get(op->ptr, "type");
 
   MetaBall *mball = id_cast<MetaBall *>(obedit->data);
   for (MetaElem &existing : mball->elems) {
@@ -1301,7 +1301,7 @@ void OBJECT_OT_metaball_add(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_metaelem_type_items, 0, "Primitive", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", rna_enum_metaelem_type_items, 0, "Primitive", "");
 
   add_unit_props_radius_ex(ot, 2.0f);
   add_generic_props(ot, true);
@@ -1328,7 +1328,7 @@ static wmOperatorStatus object_add_text_exec(bContext *C, wmOperator *op)
   }
 
   obedit = add_type(C, OB_FONT, nullptr, loc, rot, enter_editmode, local_view_bits);
-  BLK_object_obdata_size_init(obedit, RNA_float_get(op->ptr, "size"));
+  BLK_object_obdata_size_init(obedit, BLR_float_get(op->ptr, "size"));
 
   return OPERATOR_FINISHED;
 }
@@ -1395,7 +1395,7 @@ static wmOperatorStatus object_armature_add_exec(bContext *C, wmOperator *op)
   BoneCollection *default_bonecoll = ANIM_armature_bonecoll_new(armature, "");
   ANIM_armature_bonecoll_active_set(armature, default_bonecoll);
 
-  dia = RNA_float_get(op->ptr, "radius");
+  dia = BLR_float_get(op->ptr, "radius");
   ED_armature_ebone_add_primitive(obedit, dia, view_aligned);
 
   /* userdef */
@@ -1434,7 +1434,7 @@ void OBJECT_OT_armature_add(wmOperatorType *ot)
 static wmOperatorStatus object_empty_add_exec(bContext *C, wmOperator *op)
 {
   Object *ob;
-  int type = RNA_enum_get(op->ptr, "type");
+  int type = BLR_enum_get(op->ptr, "type");
   ushort local_view_bits;
   float loc[3], rot[3];
 
@@ -1444,7 +1444,7 @@ static wmOperatorStatus object_empty_add_exec(bContext *C, wmOperator *op)
   ob = add_type(C, OB_EMPTY, nullptr, loc, rot, false, local_view_bits);
 
   BLK_object_empty_draw_type_set(ob, type);
-  BLK_object_obdata_size_init(ob, RNA_float_get(op->ptr, "radius"));
+  BLK_object_obdata_size_init(ob, BLR_float_get(op->ptr, "radius"));
 
   return OPERATOR_FINISHED;
 }
@@ -1465,7 +1465,7 @@ void OBJECT_OT_empty_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_object_empty_drawtype_items, 0, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", rna_enum_object_empty_drawtype_items, 0, "Type", "");
 
   add_unit_props_radius(ot);
   add_generic_props(ot, false);
@@ -1494,7 +1494,7 @@ static wmOperatorStatus object_image_add_exec(bContext *C, wmOperator *op)
   Object *ob = add_type(C, OB_EMPTY, nullptr, loc, rot, false, local_view_bits);
   ob->empty_drawsize = 5.0f;
 
-  if (RNA_boolean_get(op->ptr, "background")) {
+  if (BLR_boolean_get(op->ptr, "background")) {
     /* When "background" has been set to "true", set image to render in the background. */
     ob->empty_image_depth = OB_EMPTY_IMAGE_DEPTH_BACK;
     ob->empty_image_visibility_flag = OB_EMPTY_IMAGE_HIDE_BACK;
@@ -1514,32 +1514,32 @@ static wmOperatorStatus object_image_add_exec(bContext *C, wmOperator *op)
 
 static wmOperatorStatus object_image_add_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  if (!RNA_struct_property_is_set(op->ptr, "align")) {
+  if (!BLR_struct_property_is_set(op->ptr, "align")) {
     /* Default to Aligned unless something else was explicitly passed. */
-    RNA_enum_set(op->ptr, "align", ALIGN_VIEW);
+    BLR_enum_set(op->ptr, "align", ALIGN_VIEW);
   }
 
   /* Check if the user has not specified the image to load.
    * If they have not, assume this is a drag an drop operation. */
-  if (!RNA_struct_property_is_set(op->ptr, "filepath") &&
+  if (!BLR_struct_property_is_set(op->ptr, "filepath") &&
       !WM_operator_properties_id_lookup_is_set(op->ptr))
   {
     WM_event_add_fileselect(C, op);
     return OPERATOR_RUNNING_MODAL;
   }
 
-  if (!RNA_struct_property_is_set(op->ptr, "background")) {
+  if (!BLR_struct_property_is_set(op->ptr, "background")) {
     /* Check if we should switch to "background" mode. */
     RegionView3D *rv3d = CTX_wm_region_view3d(C);
     if (rv3d->persp != RV3D_PERSP) {
-      RNA_boolean_set(op->ptr, "background", true);
+      BLR_boolean_set(op->ptr, "background", true);
     }
   }
 
   float loc[3];
   location_from_view(C, loc);
   ED_view3d_cursor3d_position(C, event->mval, false, loc);
-  RNA_float_set_array(op->ptr, "location", loc);
+  BLR_float_set_array(op->ptr, "location", loc);
 
   Object *ob_cursor = ED_view3d_give_object_under_cursor(C, event->mval);
 
@@ -1601,17 +1601,17 @@ void OBJECT_OT_empty_image_add(wmOperatorType *ot)
   WM_operator_properties_id_lookup(ot, true);
   add_generic_props(ot, false);
   PropertyRNA *prop;
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "background",
                          false,
                          "Put in Background",
                          "Make the image render behind all objects");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
   /* Hide the filepath and relative path prop */
-  prop = RNA_struct_type_find_property(ot->srna, "filepath");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_PRESET);
-  prop = RNA_struct_type_find_property(ot->srna, "relative_path");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_struct_type_find_property(ot->srna, "filepath");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_PRESET);
+  prop = BLR_struct_type_find_property(ot->srna, "relative_path");
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 /** \} */
@@ -1636,7 +1636,7 @@ static wmOperatorStatus object_grease_pencil_add_exec(bContext *C, wmOperator *o
   Scene *scene = CTX_data_scene(C);
   Object *original_active_object = CTX_data_active_object(C);
   /* TODO: For now, only support adding the 'Stroke' type. */
-  const int type = RNA_enum_get(op->ptr, "type");
+  const int type = BLR_enum_get(op->ptr, "type");
 
   ushort local_view_bits;
   float loc[3], rot[3];
@@ -1672,8 +1672,8 @@ static wmOperatorStatus object_grease_pencil_add_exec(bContext *C, wmOperator *o
 
   Object *object = add_type(C, OB_GREASE_PENCIL, ob_name, loc, rot, false, local_view_bits);
   GreasePencil &grease_pencil_id = *id_cast<GreasePencil *>(object->data);
-  const bool use_in_front = RNA_boolean_get(op->ptr, "use_in_front");
-  const bool use_lights = RNA_boolean_get(op->ptr, "use_lights");
+  const bool use_in_front = BLR_boolean_get(op->ptr, "use_in_front");
+  const bool use_lights = BLR_boolean_get(op->ptr, "use_lights");
 
   switch (type) {
     case GP_EMPTY: {
@@ -1685,7 +1685,7 @@ static wmOperatorStatus object_grease_pencil_add_exec(bContext *C, wmOperator *o
       break;
     }
     case GP_STROKE: {
-      const float radius = RNA_float_get(op->ptr, "radius");
+      const float radius = BLR_float_get(op->ptr, "radius");
       const float3 scale(radius);
 
       float4x4 mat;
@@ -1699,7 +1699,7 @@ static wmOperatorStatus object_grease_pencil_add_exec(bContext *C, wmOperator *o
       break;
     }
     case GP_MONKEY: {
-      const float radius = RNA_float_get(op->ptr, "radius");
+      const float radius = BLR_float_get(op->ptr, "radius");
       const float3 scale(radius);
 
       float4x4 mat;
@@ -1715,9 +1715,9 @@ static wmOperatorStatus object_grease_pencil_add_exec(bContext *C, wmOperator *o
     case GREASE_PENCIL_LINEART_OBJECT:
     case GREASE_PENCIL_LINEART_SCENE:
     case GREASE_PENCIL_LINEART_COLLECTION: {
-      const int type = RNA_enum_get(op->ptr, "type");
-      const int stroke_depth_order = RNA_enum_get(op->ptr, "stroke_depth_order");
-      const float stroke_depth_offset = RNA_float_get(op->ptr, "stroke_depth_offset");
+      const int type = BLR_enum_get(op->ptr, "type");
+      const int stroke_depth_order = BLR_enum_get(op->ptr, "stroke_depth_order");
+      const float stroke_depth_offset = BLR_float_get(op->ptr, "stroke_depth_offset");
 
 #ifdef WITH_GREASE_PENCIL_EDITOR
       greasepencil::create_blank(*bmain, *object, scene->r.cfra);
@@ -1782,11 +1782,11 @@ static wmOperatorStatus object_grease_pencil_add_invoke(bContext *C,
                                                         wmOperator *op,
                                                         const wmEvent * /*event*/)
 {
-  const int type = RNA_enum_get(op->ptr, "type");
+  const int type = BLR_enum_get(op->ptr, "type");
 
   /* Only disable "use_in_front" if it's one of the non-LineArt types */
   if (ELEM(type, GP_EMPTY, GP_STROKE, GP_MONKEY)) {
-    RNA_boolean_set(op->ptr, "use_in_front", false);
+    BLR_boolean_set(op->ptr, "use_in_front", false);
   }
 
   return object_grease_pencil_add_exec(C, op);
@@ -1807,14 +1807,14 @@ void OBJECT_OT_grease_pencil_add(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_object_gpencil_type_items, 0, "Type", "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  RNA_def_boolean(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna, "type", rna_enum_object_gpencil_type_items, 0, "Type", "");
+  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_boolean(ot->srna,
                   "use_in_front",
                   true,
                   "Show In Front",
                   "Show Line Art Grease Pencil in front of everything");
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "stroke_depth_offset",
                 0.05f,
                 0.0f,
@@ -1823,9 +1823,9 @@ void OBJECT_OT_grease_pencil_add(wmOperatorType *ot)
                 "Stroke offset for the Line Art modifier",
                 0.0f,
                 0.5f);
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "use_lights", true, "Use Lights", "Use lights for this Grease Pencil object");
-  RNA_def_enum(
+  BLR_def_enum(
       ot->srna,
       "stroke_depth_order",
       rna_enum_gpencil_add_stroke_depth_order_items,
@@ -1863,7 +1863,7 @@ static wmOperatorStatus object_light_add_exec(bContext *C, wmOperator *op)
 {
   Object *ob;
   Light *la;
-  eLightType type = eLightType(RNA_enum_get(op->ptr, "type"));
+  eLightType type = eLightType(BLR_enum_get(op->ptr, "type"));
   ushort local_view_bits;
   float loc[3], rot[3];
 
@@ -1872,7 +1872,7 @@ static wmOperatorStatus object_light_add_exec(bContext *C, wmOperator *op)
 
   ob = add_type(C, OB_LAMP, get_light_defname(type), loc, rot, false, local_view_bits);
 
-  float size = RNA_float_get(op->ptr, "radius");
+  float size = BLR_float_get(op->ptr, "radius");
   /* Better defaults for light size. */
   switch (type) {
     case LA_LOCAL:
@@ -1913,8 +1913,8 @@ void OBJECT_OT_light_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_light_type_items, 0, "Type", "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_LIGHT);
+  ot->prop = BLR_def_enum(ot->srna, "type", rna_enum_light_type_items, 0, "Type", "");
+  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_LIGHT);
 
   add_unit_props_radius(ot);
   add_generic_props(ot, false);
@@ -1945,7 +1945,7 @@ static std::optional<CollectionAddInfo> collection_add_info_get_from_op(bContext
 
   Main *bmain = CTX_data_main(C);
 
-  PropertyRNA *prop_location = RNA_struct_find_property(op->ptr, "location");
+  PropertyRNA *prop_location = BLR_struct_find_property(op->ptr, "location");
 
   add_info.collection = reinterpret_cast<Collection *>(
       WM_operator_properties_id_lookup_from_name_or_session_uid(bmain, op->ptr, ID_GR));
@@ -1956,15 +1956,15 @@ static std::optional<CollectionAddInfo> collection_add_info_get_from_op(bContext
   }
   else {
     add_info.collection = static_cast<Collection *>(
-        BLI_findlink(&bmain->collections, RNA_enum_get(op->ptr, "collection")));
+        BLI_findlink(&bmain->collections, BLR_enum_get(op->ptr, "collection")));
   }
 
   if (update_location_if_necessary && CTX_wm_region_view3d(C)) {
     int mval[2];
-    if (!RNA_property_is_set(op->ptr, prop_location) && object_add_drop_xy_get(C, op, &mval)) {
+    if (!BLR_property_is_set(op->ptr, prop_location) && object_add_drop_xy_get(C, op, &mval)) {
       location_from_view(C, add_info.loc);
       ED_view3d_cursor3d_position(C, mval, false, add_info.loc);
-      RNA_property_float_set_array(op->ptr, prop_location, add_info.loc);
+      BLR_property_float_set_array(op->ptr, prop_location, add_info.loc);
     }
   }
 
@@ -2022,8 +2022,8 @@ static wmOperatorStatus object_instance_add_invoke(bContext *C,
                                                    const wmEvent *event)
 {
   if (!object_add_drop_xy_is_set(op)) {
-    RNA_int_set(op->ptr, "drop_x", event->xy[0]);
-    RNA_int_set(op->ptr, "drop_y", event->xy[1]);
+    BLR_int_set(op->ptr, "drop_x", event->xy[0]);
+    BLR_int_set(op->ptr, "drop_y", event->xy[1]);
   }
 
   if (!WM_operator_properties_id_lookup_is_set(op->ptr)) {
@@ -2050,11 +2050,11 @@ void OBJECT_OT_collection_instance_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_string(
+  BLR_def_string(
       ot->srna, "name", "Collection", MAX_ID_NAME - 2, "Name", "Collection name to add");
-  prop = RNA_def_enum(ot->srna, "collection", rna_enum_dummy_NULL_items, 0, "Collection", "");
-  RNA_def_enum_funcs(prop, RNA_collection_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  prop = BLR_def_enum(ot->srna, "collection", rna_enum_dummy_NULL_items, 0, "Collection", "");
+  BLR_def_enum_funcs(prop, BLR_collection_itemf);
+  BLR_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
   ot->prop = prop;
   add_generic_props(ot, false);
 
@@ -2094,7 +2094,7 @@ static wmOperatorStatus collection_drop_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  if (RNA_boolean_get(op->ptr, "use_instance")) {
+  if (BLR_boolean_get(op->ptr, "use_instance")) {
     /* In case no active editable collection is found, link/append code will have added imported
      * collections/objects to a new collection (see code in
      * `loose_data_instantiate_ensure_active_collection`). There is no easy way to retrieve these
@@ -2164,18 +2164,18 @@ void OBJECT_OT_collection_external_asset_drop(wmOperatorType *ot)
 
   add_generic_props(ot, false);
 
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "use_instance",
                          true,
                          "Instance",
                          "Add the dropped collection as collection instance");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
   object_add_drop_xy_props(ot);
 
-  prop = RNA_def_enum(ot->srna, "collection", rna_enum_dummy_NULL_items, 0, "Collection", "");
-  RNA_def_enum_funcs(prop, RNA_collection_itemf);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN | PROP_ENUM_NO_TRANSLATE);
+  prop = BLR_def_enum(ot->srna, "collection", rna_enum_dummy_NULL_items, 0, "Collection", "");
+  BLR_def_enum_funcs(prop, BLR_collection_itemf);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN | PROP_ENUM_NO_TRANSLATE);
   ot->prop = prop;
 }
 
@@ -2194,10 +2194,10 @@ static wmOperatorStatus object_data_instance_add_exec(bContext *C, wmOperator *o
   ushort local_view_bits;
   float loc[3], rot[3];
 
-  PropertyRNA *prop_type = RNA_struct_find_property(op->ptr, "type");
-  PropertyRNA *prop_location = RNA_struct_find_property(op->ptr, "location");
+  PropertyRNA *prop_type = BLR_struct_find_property(op->ptr, "type");
+  PropertyRNA *prop_location = BLR_struct_find_property(op->ptr, "location");
 
-  const short id_type = RNA_property_enum_get(op->ptr, prop_type);
+  const short id_type = BLR_property_enum_get(op->ptr, prop_type);
   id = WM_operator_properties_id_lookup_from_name_or_session_uid(bmain, op->ptr, ID_Type(id_type));
   if (id == nullptr) {
     return OPERATOR_CANCELLED;
@@ -2209,10 +2209,10 @@ static wmOperatorStatus object_data_instance_add_exec(bContext *C, wmOperator *o
 
   if (CTX_wm_region_view3d(C)) {
     int mval[2];
-    if (!RNA_property_is_set(op->ptr, prop_location) && object_add_drop_xy_get(C, op, &mval)) {
+    if (!BLR_property_is_set(op->ptr, prop_location) && object_add_drop_xy_get(C, op, &mval)) {
       location_from_view(C, loc);
       ED_view3d_cursor3d_position(C, mval, false, loc);
-      RNA_property_float_set_array(op->ptr, prop_location, loc);
+      BLR_property_float_set_array(op->ptr, prop_location, loc);
     }
   }
 
@@ -2240,8 +2240,8 @@ void OBJECT_OT_data_instance_add(wmOperatorType *ot)
 
   /* properties */
   WM_operator_properties_id_lookup(ot, true);
-  PropertyRNA *prop = RNA_def_enum(ot->srna, "type", rna_enum_id_type_items, 0, "Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  PropertyRNA *prop = BLR_def_enum(ot->srna, "type", rna_enum_id_type_items, 0, "Type", "");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
   add_generic_props(ot, false);
 
   object_add_drop_xy_props(ot);
@@ -2553,7 +2553,7 @@ static wmOperatorStatus object_delete_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   wmWindowManager *wm = CTX_wm_manager(C);
-  const bool use_global = RNA_boolean_get(op->ptr, "use_global");
+  const bool use_global = BLR_boolean_get(op->ptr, "use_global");
   const bool confirm = op->flag & OP_IS_INVOKE;
   uint changed_count = 0;
   uint tagged_count = 0;
@@ -2661,7 +2661,7 @@ static wmOperatorStatus object_delete_invoke(bContext *C,
                                              wmOperator *op,
                                              const wmEvent * /*event*/)
 {
-  if (RNA_boolean_get(op->ptr, "confirm")) {
+  if (BLR_boolean_get(op->ptr, "confirm")) {
     return WM_operator_confirm_ex(C,
                                   op,
                                   IFACE_("Delete selected objects?"),
@@ -2689,9 +2689,9 @@ void OBJECT_OT_delete(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   PropertyRNA *prop;
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna, "use_global", false, "Delete Globally", "Remove object from all scenes");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
   WM_operator_properties_confirm_or_exec(ot);
 }
 
@@ -3041,8 +3041,8 @@ static wmOperatorStatus object_duplicates_make_real_exec(bContext *C, wmOperator
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   Scene *scene = CTX_data_scene(C);
 
-  const bool use_base_parent = RNA_boolean_get(op->ptr, "use_base_parent");
-  const bool use_hierarchy = RNA_boolean_get(op->ptr, "use_hierarchy");
+  const bool use_base_parent = BLR_boolean_get(op->ptr, "use_base_parent");
+  const bool use_hierarchy = BLR_boolean_get(op->ptr, "use_hierarchy");
 
   BLK_main_id_newptr_and_tag_clear(bmain);
 
@@ -3077,13 +3077,13 @@ void OBJECT_OT_duplicates_make_real(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_boolean(ot->srna,
+  ot->prop = BLR_def_boolean(ot->srna,
                              "use_base_parent",
                              false,
                              "Parent",
                              "Parent newly created objects to the original instancer");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  RNA_def_boolean(
+  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_boolean(
       ot->srna, "use_hierarchy", false, "Keep Hierarchy", "Maintain parent child relationships");
 }
 
@@ -3130,13 +3130,13 @@ static const EnumPropertyItem *convert_target_itemf(bContext *C,
   EnumPropertyItem *item = nullptr;
   int totitem = 0;
 
-  RNA_enum_items_add_value(&item, &totitem, convert_target_items, OB_MESH);
-  RNA_enum_items_add_value(&item, &totitem, convert_target_items, OB_CURVES_LEGACY);
-  RNA_enum_items_add_value(&item, &totitem, convert_target_items, OB_CURVES);
-  RNA_enum_items_add_value(&item, &totitem, convert_target_items, OB_POINTCLOUD);
-  RNA_enum_items_add_value(&item, &totitem, convert_target_items, OB_GREASE_PENCIL);
+  BLR_enum_items_add_value(&item, &totitem, convert_target_items, OB_MESH);
+  BLR_enum_items_add_value(&item, &totitem, convert_target_items, OB_CURVES_LEGACY);
+  BLR_enum_items_add_value(&item, &totitem, convert_target_items, OB_CURVES);
+  BLR_enum_items_add_value(&item, &totitem, convert_target_items, OB_POINTCLOUD);
+  BLR_enum_items_add_value(&item, &totitem, convert_target_items, OB_GREASE_PENCIL);
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
 
   *r_free = true;
 
@@ -3825,9 +3825,9 @@ static Object *convert_mesh_to_grease_pencil(Base &base,
   ob->flag |= OB_DONE;
   Object *newob = get_object_for_conversion(base, info, r_new_base);
 
-  const bool generate_faces = RNA_boolean_get(info.op_props, "faces");
-  const int thickness = RNA_int_get(info.op_props, "thickness");
-  const float offset = RNA_float_get(info.op_props, "offset");
+  const bool generate_faces = BLR_boolean_get(info.op_props, "faces");
+  const int thickness = BLR_int_get(info.op_props, "thickness");
+  const float offset = BLR_float_get(info.op_props, "offset");
 
   /* To be compatible with the thickness value of legacy Grease Pencil. */
   const float stroke_radius = float(thickness) / 2 *
@@ -4587,9 +4587,9 @@ static wmOperatorStatus object_convert_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  const short target = RNA_enum_get(op->ptr, "target");
-  bool keep_original = RNA_boolean_get(op->ptr, "keep_original");
-  const bool do_merge_customdata = RNA_boolean_get(op->ptr, "merge_customdata");
+  const short target = BLR_enum_get(op->ptr, "target");
+  bool keep_original = BLR_boolean_get(op->ptr, "keep_original");
+  const bool do_merge_customdata = BLR_boolean_get(op->ptr, "merge_customdata");
 
   Vector<PointerRNA> selected_editable_bases;
   CTX_data_selected_editable_bases(C, &selected_editable_bases);
@@ -4821,9 +4821,9 @@ static wmOperatorStatus object_convert_exec(bContext *C, wmOperator *op)
 
   if (incompatible_count != 0) {
     const char *target_type_name = "";
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "target");
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "target");
     BLI_assert(prop != nullptr);
-    RNA_property_enum_name(C, op->ptr, prop, target, &target_type_name);
+    BLR_property_enum_name(C, op->ptr, prop, target, &target_type_name);
     if (incompatible_count == selected_editable_bases.size()) {
       BLK_reportf(op->reports,
                   RPT_INFO,
@@ -4858,7 +4858,7 @@ static void object_convert_ui(bContext * /*C*/, wmOperator *op)
   layout.prop(op->ptr, "target", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   layout.prop(op->ptr, "keep_original", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
-  const int target = RNA_enum_get(op->ptr, "target");
+  const int target = BLR_enum_get(op->ptr, "target");
   if (target == OB_MESH) {
     layout.prop(op->ptr, "merge_customdata", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
@@ -4888,27 +4888,27 @@ void OBJECT_OT_convert(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = prop = RNA_def_enum(
+  ot->prop = prop = BLR_def_enum(
       ot->srna, "target", convert_target_items, OB_MESH, "Target", "Type of object to convert to");
-  RNA_def_enum_funcs(prop, convert_target_itemf);
+  BLR_def_enum_funcs(prop, convert_target_itemf);
 
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "keep_original",
                          false,
                          "Keep Original",
                          "Keep original objects instead of replacing them");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_OBJECT);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_OBJECT);
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna,
       "merge_customdata",
       true,
       "Merge UVs",
       "Merge UV coordinates that share a vertex to account for imprecision in some modifiers");
 
-  RNA_def_int(ot->srna, "thickness", 5, 1, 100, "Thickness", "", 1, 100);
-  RNA_def_boolean(ot->srna, "faces", true, "Export Faces", "Export faces as filled strokes");
-  RNA_def_float_distance(ot->srna,
+  BLR_def_int(ot->srna, "thickness", 5, 1, 100, "Thickness", "", 1, 100);
+  BLR_def_boolean(ot->srna, "faces", true, "Export Faces", "Export faces as filled strokes");
+  BLR_def_float_distance(ot->srna,
                          "offset",
                          0.01f,
                          0.0,
@@ -5052,7 +5052,7 @@ static wmOperatorStatus duplicate_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const bool linked = RNA_boolean_get(op->ptr, "linked");
+  const bool linked = BLR_boolean_get(op->ptr, "linked");
   const eDupli_ID_Flags dupflag = (linked) ? eDupli_ID_Flags{} : eDupli_ID_Flags(U.dupflag);
 
   /* We need to handle that here ourselves, because we may duplicate several objects, in which case
@@ -5154,20 +5154,20 @@ void OBJECT_OT_duplicate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* to give to transform */
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "linked",
                          false,
                          "Linked",
                          "Duplicate object but not object data, linking to the original data");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "mode",
                       rna_enum_transform_mode_type_items,
                       ed::transform::TFM_TRANSLATION,
                       "Mode",
                       "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 /** \} */
@@ -5183,7 +5183,7 @@ static wmOperatorStatus object_add_named_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const bool linked = RNA_boolean_get(op->ptr, "linked");
+  const bool linked = BLR_boolean_get(op->ptr, "linked");
   const eDupli_ID_Flags dupflag = (linked) ? eDupli_ID_Flags{} : eDupli_ID_Flags(U.dupflag);
 
   /* Find object, create fake base. */
@@ -5237,10 +5237,10 @@ static wmOperatorStatus object_add_named_exec(bContext *C, wmOperator *op)
   WM_event_add_notifier(C, NC_SCENE | ND_LAYER_CONTENT, scene);
   ED_outliner_select_sync_from_object_tag(C);
 
-  PropertyRNA *prop_matrix = RNA_struct_find_property(op->ptr, "matrix");
-  if (RNA_property_is_set(op->ptr, prop_matrix)) {
+  PropertyRNA *prop_matrix = BLR_struct_find_property(op->ptr, "matrix");
+  if (BLR_property_is_set(op->ptr, prop_matrix)) {
     Object *ob_add = basen->object;
-    RNA_property_float_get_array(
+    BLR_property_float_get_array(
         op->ptr, prop_matrix, ob_add->runtime->object_to_world.base_ptr());
     BLK_object_apply_mat4(ob_add, ob_add->object_to_world().ptr(), true, true);
 
@@ -5273,7 +5273,7 @@ void OBJECT_OT_add_named(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   PropertyRNA *prop;
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "linked",
                   false,
                   "Linked",
@@ -5281,9 +5281,9 @@ void OBJECT_OT_add_named(wmOperatorType *ot)
 
   WM_operator_properties_id_lookup(ot, true);
 
-  prop = RNA_def_float_matrix(
+  prop = BLR_def_float_matrix(
       ot->srna, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "Matrix", "", 0.0f, 0.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
   object_add_drop_xy_props(ot);
 }
@@ -5325,14 +5325,14 @@ static wmOperatorStatus object_transform_to_mouse_exec(bContext *C, wmOperator *
   /* Ensure the locations are updated so snap reads the evaluated active location. */
   CTX_data_ensure_evaluated_depsgraph(C);
 
-  PropertyRNA *prop_matrix = RNA_struct_find_property(op->ptr, "matrix");
-  if (RNA_property_is_set(op->ptr, prop_matrix)) {
+  PropertyRNA *prop_matrix = BLR_struct_find_property(op->ptr, "matrix");
+  if (BLR_property_is_set(op->ptr, prop_matrix)) {
     ObjectsInViewLayerParams params = {0};
     Vector<Object *> objects = BLK_view_layer_array_selected_objects_params(
         view_layer, nullptr, &params);
 
     float matrix[4][4];
-    RNA_property_float_get_array(op->ptr, prop_matrix, &matrix[0][0]);
+    BLR_property_float_get_array(op->ptr, prop_matrix, &matrix[0][0]);
 
     float mat_src_unit[4][4];
     float mat_dst_unit[4][4];
@@ -5383,15 +5383,15 @@ void OBJECT_OT_transform_to_mouse(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   PropertyRNA *prop;
-  prop = RNA_def_string(
+  prop = BLR_def_string(
       ot->srna,
       "name",
       nullptr,
       MAX_ID_NAME - 2,
       "Name",
       "Object name to place (uses the active object when this and 'session_uid' are unset)");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_int(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  prop = BLR_def_int(ot->srna,
                      "session_uid",
                      0,
                      INT32_MIN,
@@ -5401,11 +5401,11 @@ void OBJECT_OT_transform_to_mouse(wmOperatorType *ot)
                      "'name' are unset)",
                      INT32_MIN,
                      INT32_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 
-  prop = RNA_def_float_matrix(
+  prop = BLR_def_float_matrix(
       ot->srna, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "Matrix", "", 0.0f, 0.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
   object_add_drop_xy_props(ot);
 }
@@ -5564,7 +5564,7 @@ static bool active_shape_key_editable_poll(bContext *C)
 static wmOperatorStatus join_shapes_exec(bContext *C, wmOperator *op)
 {
   return ED_mesh_shapes_join_objects_exec(
-      C, true, RNA_boolean_get(op->ptr, "use_mirror"), op->reports);
+      C, true, BLR_boolean_get(op->ptr, "use_mirror"), op->reports);
 }
 
 void OBJECT_OT_join_shapes(wmOperatorType *ot)
@@ -5580,15 +5580,15 @@ void OBJECT_OT_join_shapes(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_boolean(
+  PropertyRNA *prop = BLR_def_boolean(
       ot->srna, "use_mirror", false, "Mirror", "Mirror the new shape key values");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 static wmOperatorStatus update_all_shape_keys_exec(bContext *C, wmOperator *op)
 {
   return ED_mesh_shapes_join_objects_exec(
-      C, false, RNA_boolean_get(op->ptr, "use_mirror"), op->reports);
+      C, false, BLR_boolean_get(op->ptr, "use_mirror"), op->reports);
 }
 
 static bool object_update_shapes_poll(bContext *C)
@@ -5618,9 +5618,9 @@ void OBJECT_OT_update_shapes(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_boolean(
+  PropertyRNA *prop = BLR_def_boolean(
       ot->srna, "use_mirror", false, "Mirror", "Mirror the new shape key values");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */

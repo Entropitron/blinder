@@ -9,14 +9,14 @@
 #include <algorithm>
 #include <cstdlib>
 
-#include "DNA_anim_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_object_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_object_types.h"
 
 #include "BLT_translation.hh"
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "rna_internal.hh"
 
@@ -185,11 +185,11 @@ static const EnumPropertyItem rna_enum_driver_target_context_property_items[] = 
 
 }  // namespace blinder
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include <algorithm>
 
-#  include "DNA_scene_types.h"
+#  include "BLD_scene_types.h"
 
 #  include "BLI_listbase.hh"
 #  include "BLI_string.hh"
@@ -218,23 +218,23 @@ static StructRNA *rna_FModifierType_refine(PointerRNA *ptr)
 
   switch (fcm->type) {
     case FMODIFIER_TYPE_GENERATOR:
-      return RNA_FModifierGenerator;
+      return BLR_FModifierGenerator;
     case FMODIFIER_TYPE_FN_GENERATOR:
-      return RNA_FModifierFunctionGenerator;
+      return BLR_FModifierFunctionGenerator;
     case FMODIFIER_TYPE_ENVELOPE:
-      return RNA_FModifierEnvelope;
+      return BLR_FModifierEnvelope;
     case FMODIFIER_TYPE_CYCLES:
-      return RNA_FModifierCycles;
+      return BLR_FModifierCycles;
     case FMODIFIER_TYPE_NOISE:
-      return RNA_FModifierNoise;
+      return BLR_FModifierNoise;
     case FMODIFIER_TYPE_LIMITS:
-      return RNA_FModifierLimits;
+      return BLR_FModifierLimits;
     case FMODIFIER_TYPE_STEPPED:
-      return RNA_FModifierStepped;
+      return BLR_FModifierStepped;
     case FMODIFIER_TYPE_SMOOTH:
-      return RNA_FModifierSmooth;
+      return BLR_FModifierSmooth;
     default:
-      return RNA_UnknownType;
+      return BLR_UnknownType;
   }
 }
 
@@ -600,7 +600,7 @@ static std::optional<std::string> rna_FCurve_path(const PointerRNA *ptr)
   animrig::Action &action = reinterpret_cast<bAction *>(ptr->owner_id)->wrap();
 
   if (std::optional<AncestorPointerRNA> channelbag_ancestor_ptr =
-          RNA_struct_search_closest_ancestor_by_type(ptr, RNA_ActionChannelbag))
+          BLR_struct_search_closest_ancestor_by_type(ptr, BLR_ActionChannelbag))
   {
     /* Pass the FCurve ancestors to the Channelbag pointer as well, to give the
      * rna_Channelbag_path() direct access to the containing ActionLayer. */
@@ -629,12 +629,12 @@ static std::optional<std::string> rna_FCurve_path(const PointerRNA *ptr)
       for (animrig::Channelbag *channelbag : strip_data.channelbags()) {
         const int fcurve_index = channelbag->fcurves().first_index_try(fcurve);
         if (fcurve_index != -1) {
-          const PointerRNA layer_ptr = RNA_pointer_create_id_subdata(
-              action.id, RNA_ActionLayer, layer);
-          const PointerRNA strip_ptr = RNA_pointer_create_with_parent(
-              layer_ptr, RNA_ActionStrip, strip);
-          const PointerRNA channelbag_ptr = RNA_pointer_create_with_parent(
-              layer_ptr, RNA_ActionChannelbag, channelbag);
+          const PointerRNA layer_ptr = BLR_pointer_create_id_subdata(
+              action.id, BLR_ActionLayer, layer);
+          const PointerRNA strip_ptr = BLR_pointer_create_with_parent(
+              layer_ptr, BLR_ActionStrip, strip);
+          const PointerRNA channelbag_ptr = BLR_pointer_create_with_parent(
+              layer_ptr, BLR_ActionChannelbag, channelbag);
           const std::optional<std::string> channelbag_path = rna_Channelbag_path(&channelbag_ptr);
           return fmt::format("{}.fcurves[{}]", *channelbag_path, fcurve_index);
         }
@@ -771,7 +771,7 @@ static void rna_FCurve_update_data_ex(ID *id, FCurve *fcu, Main *bmain)
 /* RNA update callback for F-Curves after curve shape changes */
 static void rna_FCurve_update_data(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
-  BLI_assert(ptr->type == RNA_FCurve);
+  BLI_assert(ptr->type == BLR_FCurve);
   rna_FCurve_update_data_ex(ptr->owner_id, static_cast<FCurve *>(ptr->data), bmain);
 }
 
@@ -792,7 +792,7 @@ static PointerRNA rna_FCurve_active_modifier_get(PointerRNA *ptr)
 {
   FCurve *fcu = static_cast<FCurve *>(ptr->data);
   FModifier *fcm = find_active_fmodifier(&fcu->modifiers);
-  return RNA_pointer_create_with_parent(*ptr, RNA_FModifier, fcm);
+  return BLR_pointer_create_with_parent(*ptr, BLR_FModifier, fcm);
 }
 
 static void rna_FCurve_active_modifier_set(PointerRNA *ptr,
@@ -936,7 +936,7 @@ static void rna_FModifier_active_update(Main *bmain, Scene *scene, PointerRNA *p
 }
 
 static int rna_FModifierGenerator_coefficients_get_length(const PointerRNA *ptr,
-                                                          int length[RNA_MAX_ARRAY_DIMENSION])
+                                                          int length[BLR_MAX_ARRAY_DIMENSION])
 {
   const FModifier *fcm = static_cast<FModifier *>(ptr->data);
   const FMod_Generator *gen = static_cast<const FMod_Generator *>(fcm->data);
@@ -1303,52 +1303,52 @@ static void rna_def_fmodifier_generator(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "FModifierGenerator", "FModifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "FModifierGenerator", "FModifier");
+  BLR_def_struct_ui_text(
       srna, "Generator F-Modifier", "Deterministically generate values for the modified F-Curve");
-  RNA_def_struct_sdna_from(srna, "FMod_Generator", "data");
+  BLR_def_struct_sdna_from(srna, "FMod_Generator", "data");
 
   /* define common props */
-  prop = RNA_def_property(srna, "use_additive", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCM_GENERATOR_ADDITIVE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_additive", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FCM_GENERATOR_ADDITIVE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop,
                            "Additive",
                            "Values generated by this modifier are applied on top of "
                            "the existing values instead of overwriting them");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, generator_mode_items);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Mode", "Type of generator to use");
-  RNA_def_property_update(
+  prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, generator_mode_items);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Mode", "Type of generator to use");
+  BLR_def_property_update(
       prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_verify_data_update");
 
   /* order of the polynomial */
-  prop = RNA_def_property(srna, "poly_order", PROP_INT, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "poly_order", PROP_INT, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop,
       "Polynomial Order",
       "The highest power of 'x' for this polynomial (number of coefficients - 1)");
-  RNA_def_property_range(prop, 1, 100);
-  RNA_def_property_update(
+  BLR_def_property_range(prop, 1, 100);
+  BLR_def_property_update(
       prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_verify_data_update");
 
   /* coefficients array */
-  prop = RNA_def_property(srna, "coefficients", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_array(prop, 32);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_FModifierGenerator_coefficients_get_length");
-  RNA_def_property_float_funcs(prop,
+  prop = BLR_def_property(srna, "coefficients", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_array(prop, 32);
+  BLR_def_property_flag(prop, PROP_DYNAMIC);
+  BLR_def_property_dynamic_array_funcs(prop, "rna_FModifierGenerator_coefficients_get_length");
+  BLR_def_property_float_funcs(prop,
                                "rna_FModifierGenerator_coefficients_get",
                                "rna_FModifierGenerator_coefficients_set",
                                nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Coefficients", "Coefficients for 'x' (starting from lowest power of x^0)");
-  RNA_def_property_update(
+  BLR_def_property_update(
       prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_verify_data_update");
 }
 
@@ -1369,52 +1369,52 @@ static void rna_def_fmodifier_function_generator(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "FModifierFunctionGenerator", "FModifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "FModifierFunctionGenerator", "FModifier");
+  BLR_def_struct_ui_text(
       srna, "Built-In Function F-Modifier", "Generate values using a built-in function");
-  RNA_def_struct_sdna_from(srna, "FMod_FunctionGenerator", "data");
+  BLR_def_struct_sdna_from(srna, "FMod_FunctionGenerator", "data");
 
   /* coefficients */
-  prop = RNA_def_property(srna, "amplitude", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "amplitude", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Amplitude", "Scale factor determining the maximum/minimum values");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
-  RNA_def_property_float_default(prop, 1.0);
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_float_default(prop, 1.0);
 
-  prop = RNA_def_property(srna, "phase_multiplier", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "phase_multiplier", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Phase Multiplier", "Scale factor determining the 'speed' of the function");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
-  RNA_def_property_float_default(prop, 1.0);
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_float_default(prop, 1.0);
 
-  prop = RNA_def_property(srna, "phase_offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Phase Offset", "Constant factor to offset time by for function");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "phase_offset", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Phase Offset", "Constant factor to offset time by for function");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "value_offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Value Offset", "Constant factor to offset values by");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "value_offset", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Value Offset", "Constant factor to offset values by");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
   /* flags */
-  prop = RNA_def_property(srna, "use_additive", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCM_GENERATOR_ADDITIVE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_additive", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FCM_GENERATOR_ADDITIVE);
+  BLR_def_property_ui_text(prop,
                            "Additive",
                            "Values generated by this modifier are applied on top of "
                            "the existing values instead of overwriting them");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "function_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, prop_type_items);
-  RNA_def_property_ui_text(prop, "Type", "Type of built-in function to use");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "function_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_enum_sdna(prop, nullptr, "type");
+  BLR_def_property_enum_items(prop, prop_type_items);
+  BLR_def_property_ui_text(prop, "Type", "Type of built-in function to use");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 }
 
 /* --------- */
@@ -1424,32 +1424,32 @@ static void rna_def_fmodifier_envelope_ctrl(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "FModifierEnvelopeControlPoint", nullptr);
-  RNA_def_struct_ui_text(srna, "Envelope Control Point", "Control point for envelope F-Modifier");
-  RNA_def_struct_sdna(srna, "FCM_EnvelopeData");
+  srna = BLR_def_struct(brna, "FModifierEnvelopeControlPoint", nullptr);
+  BLR_def_struct_ui_text(srna, "Envelope Control Point", "Control point for envelope F-Modifier");
+  BLR_def_struct_sdna(srna, "FCM_EnvelopeData");
 
   /* min/max extents
    * - for now, these are allowed to go past each other, so that we can have inverted action
    * - technically, the range is limited by the settings in the envelope-modifier data, not here...
    */
-  prop = RNA_def_property(srna, "min", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "min");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Minimum Value", "Lower bound of envelope at this control-point");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "min", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "min");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Minimum Value", "Lower bound of envelope at this control-point");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "max");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Maximum Value", "Upper bound of envelope at this control-point");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "max", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "max");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Maximum Value", "Upper bound of envelope at this control-point");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
   /* Frame */
-  prop = RNA_def_property(srna, "frame", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "time");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Frame", "Frame this control-point occurs on");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "frame", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_float_sdna(prop, nullptr, "time");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Frame", "Frame this control-point occurs on");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
   /* TODO: */
   /* - selection flags (not implemented in UI yet though) */
@@ -1462,17 +1462,17 @@ static void rna_def_fmodifier_envelope_control_points(BlenderRNA *brna, Property
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "FModifierEnvelopeControlPoints");
-  srna = RNA_def_struct(brna, "FModifierEnvelopeControlPoints", nullptr);
-  RNA_def_struct_sdna(srna, "FModifier");
+  BLR_def_property_srna(cprop, "FModifierEnvelopeControlPoints");
+  srna = BLR_def_struct(brna, "FModifierEnvelopeControlPoints", nullptr);
+  BLR_def_struct_sdna(srna, "FModifier");
 
-  RNA_def_struct_ui_text(
+  BLR_def_struct_ui_text(
       srna, "Control Points", "Control points defining the shape of the envelope");
 
-  func = RNA_def_function(srna, "add", "rna_FModifierEnvelope_points_add");
-  RNA_def_function_ui_description(func, "Add a control point to a FModifierEnvelope");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_float(func,
+  func = BLR_def_function(srna, "add", "rna_FModifierEnvelope_points_add");
+  BLR_def_function_ui_description(func, "Add a control point to a FModifierEnvelope");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
+  parm = BLR_def_float(func,
                        "frame",
                        0.0f,
                        -FLT_MAX,
@@ -1481,18 +1481,18 @@ static void rna_def_fmodifier_envelope_control_points(BlenderRNA *brna, Property
                        "Frame to add this control-point",
                        -FLT_MAX,
                        FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(
       func, "point", "FModifierEnvelopeControlPoint", "", "Newly created control-point");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "remove", "rna_FModifierEnvelope_points_remove");
-  RNA_def_function_ui_description(func, "Remove a control-point from an FModifierEnvelope");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(
+  func = BLR_def_function(srna, "remove", "rna_FModifierEnvelope_points_remove");
+  BLR_def_function_ui_description(func, "Remove a control-point from an FModifierEnvelope");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
+  parm = BLR_def_pointer(
       func, "point", "FModifierEnvelopeControlPoint", "", "Control-point to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
 }
 
 static void rna_def_fmodifier_envelope(BlenderRNA *brna)
@@ -1500,42 +1500,42 @@ static void rna_def_fmodifier_envelope(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "FModifierEnvelope", "FModifier");
-  RNA_def_struct_ui_text(srna, "Envelope F-Modifier", "Scale the values of the modified F-Curve");
-  RNA_def_struct_sdna_from(srna, "FMod_Envelope", "data");
+  srna = BLR_def_struct(brna, "FModifierEnvelope", "FModifier");
+  BLR_def_struct_ui_text(srna, "Envelope F-Modifier", "Scale the values of the modified F-Curve");
+  BLR_def_struct_sdna_from(srna, "FMod_Envelope", "data");
 
   /* Collections */
-  prop = RNA_def_property(srna, "control_points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "data", "totvert");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_struct_type(prop, "FModifierEnvelopeControlPoint");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "control_points", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "data", "totvert");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_struct_type(prop, "FModifierEnvelopeControlPoint");
+  BLR_def_property_ui_text(
       prop, "Control Points", "Control points defining the shape of the envelope");
   rna_def_fmodifier_envelope_control_points(brna, prop);
 
   /* Range Settings */
-  prop = RNA_def_property(srna, "reference_value", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "midval");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "reference_value", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "midval");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Reference Value", "Value that envelope's influence is centered around / based on");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "default_min", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "min");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "default_min", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "min");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Default Minimum", "Lower distance from Reference Value for 1:1 default influence");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
-  RNA_def_property_float_default(prop, -1.0);
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_float_default(prop, -1.0);
 
-  prop = RNA_def_property(srna, "default_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "max");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "default_max", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "max");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Default Maximum", "Upper distance from Reference Value for 1:1 default influence");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
-  RNA_def_property_float_default(prop, 1.0);
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_float_default(prop, 1.0);
 }
 
 /* --------- */
@@ -1562,42 +1562,42 @@ static void rna_def_fmodifier_cycles(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "FModifierCycles", "FModifier");
-  RNA_def_struct_ui_text(srna, "Cycles F-Modifier", "Repeat the values of the modified F-Curve");
-  RNA_def_struct_sdna_from(srna, "FMod_Cycles", "data");
+  srna = BLR_def_struct(brna, "FModifierCycles", "FModifier");
+  BLR_def_struct_ui_text(srna, "Cycles F-Modifier", "Repeat the values of the modified F-Curve");
+  BLR_def_struct_sdna_from(srna, "FMod_Cycles", "data");
 
   /* before */
-  prop = RNA_def_property(srna, "mode_before", PROP_ENUM, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_enum_sdna(prop, nullptr, "before_mode");
-  RNA_def_property_enum_items(prop, prop_type_items);
-  RNA_def_property_ui_text(prop, "Before Mode", "Cycling mode to use before first keyframe");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "mode_before", PROP_ENUM, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_enum_sdna(prop, nullptr, "before_mode");
+  BLR_def_property_enum_items(prop, prop_type_items);
+  BLR_def_property_ui_text(prop, "Before Mode", "Cycling mode to use before first keyframe");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "cycles_before", PROP_INT, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_int_sdna(prop, nullptr, "before_cycles");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "cycles_before", PROP_INT, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_int_sdna(prop, nullptr, "before_cycles");
+  BLR_def_property_ui_text(
       prop,
       "Before Cycles",
       "Maximum number of cycles to allow before first keyframe (0 = infinite)");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
   /* after */
-  prop = RNA_def_property(srna, "mode_after", PROP_ENUM, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_enum_sdna(prop, nullptr, "after_mode");
-  RNA_def_property_enum_items(prop, prop_type_items);
-  RNA_def_property_ui_text(prop, "After Mode", "Cycling mode to use after last keyframe");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "mode_after", PROP_ENUM, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_enum_sdna(prop, nullptr, "after_mode");
+  BLR_def_property_enum_items(prop, prop_type_items);
+  BLR_def_property_ui_text(prop, "After Mode", "Cycling mode to use after last keyframe");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "cycles_after", PROP_INT, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_int_sdna(prop, nullptr, "after_cycles");
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "cycles_after", PROP_INT, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_int_sdna(prop, nullptr, "after_cycles");
+  BLR_def_property_ui_text(prop,
                            "After Cycles",
                            "Maximum number of cycles to allow after last keyframe (0 = infinite)");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 }
 
 /* --------- */
@@ -1607,66 +1607,66 @@ static void rna_def_fmodifier_limits(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "FModifierLimits", "FModifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "FModifierLimits", "FModifier");
+  BLR_def_struct_ui_text(
       srna, "Limit F-Modifier", "Limit the time/value ranges of the modified F-Curve");
-  RNA_def_struct_sdna_from(srna, "FMod_Limits", "data");
+  BLR_def_struct_sdna_from(srna, "FMod_Limits", "data");
 
-  prop = RNA_def_property(srna, "use_min_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCM_LIMIT_XMIN);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Minimum X", "Use the minimum X value");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "use_min_x", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FCM_LIMIT_XMIN);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Minimum X", "Use the minimum X value");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "use_min_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCM_LIMIT_YMIN);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Minimum Y", "Use the minimum Y value");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "use_min_y", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FCM_LIMIT_YMIN);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Minimum Y", "Use the minimum Y value");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "use_max_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCM_LIMIT_XMAX);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Maximum X", "Use the maximum X value");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "use_max_x", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FCM_LIMIT_XMAX);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Maximum X", "Use the maximum X value");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "use_max_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCM_LIMIT_YMAX);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Maximum Y", "Use the maximum Y value");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "use_max_y", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FCM_LIMIT_YMAX);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Maximum Y", "Use the maximum Y value");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "min_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rect.xmin");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "min_x", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rect.xmin");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_float_funcs(
       prop, nullptr, "rna_FModifierLimits_minx_set", "rna_FModifierLimits_minx_range");
-  RNA_def_property_ui_text(prop, "Minimum X", "Lowest X value to allow");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_ui_text(prop, "Minimum X", "Lowest X value to allow");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "min_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rect.ymin");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "min_y", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rect.ymin");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_float_funcs(
       prop, nullptr, "rna_FModifierLimits_miny_set", "rna_FModifierLimits_miny_range");
-  RNA_def_property_ui_text(prop, "Minimum Y", "Lowest Y value to allow");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_ui_text(prop, "Minimum Y", "Lowest Y value to allow");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "max_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rect.xmax");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "max_x", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rect.xmax");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_float_funcs(
       prop, nullptr, "rna_FModifierLimits_maxx_set", "rna_FModifierLimits_maxx_range");
-  RNA_def_property_ui_text(prop, "Maximum X", "Highest X value to allow");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_ui_text(prop, "Maximum X", "Highest X value to allow");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "max_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rect.ymax");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "max_y", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rect.ymax");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_float_funcs(
       prop, nullptr, "rna_FModifierLimits_maxy_set", "rna_FModifierLimits_maxy_range");
-  RNA_def_property_ui_text(prop, "Maximum Y", "Highest Y value to allow");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_ui_text(prop, "Maximum Y", "Highest Y value to allow");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 }
 
 /* --------- */
@@ -1684,83 +1684,83 @@ static void rna_def_fmodifier_noise(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "FModifierNoise", "FModifier");
-  RNA_def_struct_ui_text(srna, "Noise F-Modifier", "Give randomness to the modified F-Curve");
-  RNA_def_struct_sdna_from(srna, "FMod_Noise", "data");
+  srna = BLR_def_struct(brna, "FModifierNoise", "FModifier");
+  BLR_def_struct_ui_text(srna, "Noise F-Modifier", "Give randomness to the modified F-Curve");
+  BLR_def_struct_sdna_from(srna, "FMod_Noise", "data");
 
-  prop = RNA_def_property(srna, "blend_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "modification");
-  RNA_def_property_enum_items(prop, prop_modification_items);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Blend Type", "Method of modifying the existing F-Curve");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "blend_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "modification");
+  BLR_def_property_enum_items(prop, prop_modification_items);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Blend Type", "Method of modifying the existing F-Curve");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "size");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Scale", "Scaling (in time) of the noise");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
-  RNA_def_property_float_default(prop, 1.0);
+  prop = BLR_def_property(srna, "scale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "size");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Scale", "Scaling (in time) of the noise");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_float_default(prop, 1.0);
 
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "strength");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "strength");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop,
       "Strength",
       "Amplitude of the noise - the amount that it modifies the underlying curve");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
-  RNA_def_property_float_default(prop, 1.0);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_float_default(prop, 1.0);
 
-  prop = RNA_def_property(srna, "phase", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "phase");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Phase", "A random seed for the noise effect");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
-  RNA_def_property_float_default(prop, 1.0);
+  prop = BLR_def_property(srna, "phase", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "phase");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Phase", "A random seed for the noise effect");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_float_default(prop, 1.0);
 
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "offset");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Offset", "Time offset for the noise effect");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
-  RNA_def_property_float_default(prop, 0.0);
+  prop = BLR_def_property(srna, "offset", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "offset");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Offset", "Time offset for the noise effect");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_float_default(prop, 0.0);
 
-  prop = RNA_def_property(srna, "lacunarity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "lacunarity");
-  RNA_def_property_float_default(prop, 2.0);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "lacunarity", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "lacunarity");
+  BLR_def_property_float_default(prop, 2.0);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop,
                            "Lacunarity",
                            "Gap between successive frequencies. Depth needs to be greater than 0 "
                            "for this to have an effect");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "roughness", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "roughness");
-  RNA_def_property_float_default(prop, 0.5);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "roughness", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "roughness");
+  BLR_def_property_float_default(prop, 0.5);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop,
                            "Roughness",
                            "Amount of high frequency detail. Depth needs to be greater than 0 for "
                            "this to have an effect");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "depth", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "depth");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Depth", "Amount of fine level detail present in the noise");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  prop = BLR_def_property(srna, "depth", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "depth");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Depth", "Amount of fine level detail present in the noise");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "use_legacy_noise", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "legacy_noise", 1);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_legacy_noise", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "legacy_noise", 1);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop,
                            "Legacy Noise",
                            "Use the legacy way of generating noise. Has the issue that it can "
                            "produce values outside of -1/1");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 }
 
 /* --------- */
@@ -1770,64 +1770,64 @@ static void rna_def_fmodifier_stepped(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "FModifierStepped", "FModifier");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "FModifierStepped", "FModifier");
+  BLR_def_struct_ui_text(
       srna,
       "Stepped Interpolation F-Modifier",
       "Hold each interpolated value from the F-Curve for several frames without "
       "changing the timing");
-  RNA_def_struct_sdna_from(srna, "FMod_Stepped", "data");
+  BLR_def_struct_sdna_from(srna, "FMod_Stepped", "data");
 
   /* properties */
-  prop = RNA_def_property(srna, "frame_step", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "step_size");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Step Size", "Number of frames to hold each value");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
-  RNA_def_property_float_default(prop, 2.0);
+  prop = BLR_def_property(srna, "frame_step", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "step_size");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Step Size", "Number of frames to hold each value");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_float_default(prop, 2.0);
 
-  prop = RNA_def_property(srna, "frame_offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "offset");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "frame_offset", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "offset");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop,
                            "Offset",
                            "Reference number of frames before frames get held "
                            "(use to get hold for '1-3' vs '5-7' holding patterns)");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "use_frame_start", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCM_STEPPED_NO_BEFORE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_frame_start", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FCM_STEPPED_NO_BEFORE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Use Start Frame", "Restrict modifier to only act after its 'start' frame");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "use_frame_end", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCM_STEPPED_NO_AFTER);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_frame_end", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FCM_STEPPED_NO_AFTER);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Use End Frame", "Restrict modifier to only act before its 'end' frame");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "frame_start", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "start_frame");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_funcs(prop,
+  prop = BLR_def_property(srna, "frame_start", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "start_frame");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_float_funcs(prop,
                                nullptr,
                                "rna_FModifierStepped_frame_start_set",
                                "rna_FModifierStepped_start_frame_range");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Start Frame", "Frame that modifier's influence starts (if applicable)");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "frame_end", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "end_frame");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "frame_end", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "end_frame");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_float_funcs(
       prop, nullptr, "rna_FModifierStepped_frame_end_set", "rna_FModifierStepped_end_frame_range");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "End Frame", "Frame that modifier's influence ends (if applicable)");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 }
 
 /* --------- */
@@ -1837,30 +1837,30 @@ static void rna_def_fmodifier_smooth(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "FModifierSmooth", "FModifier");
-  RNA_def_struct_ui_text(srna, "Smooth F-Modifier", "Smooth curve using Gaussian smoothing");
-  RNA_def_struct_sdna_from(srna, "FMod_Smooth", "data");
+  srna = BLR_def_struct(brna, "FModifierSmooth", "FModifier");
+  BLR_def_struct_ui_text(srna, "Smooth F-Modifier", "Smooth curve using Gaussian smoothing");
+  BLR_def_struct_sdna_from(srna, "FMod_Smooth", "data");
 
-  prop = RNA_def_property(srna, "sigma", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "sigma");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_range(prop, 0.1, 100.0);
-  RNA_def_property_ui_range(prop, 0.1, 2.0, 0.05, 3);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "sigma", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_float_sdna(prop, nullptr, "sigma");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_range(prop, 0.1, 100.0);
+  BLR_def_property_ui_range(prop, 0.1, 2.0, 0.05, 3);
+  BLR_def_property_ui_text(prop,
                            "Sigma",
                            "The shape of the Gaussian distribution in frames. Lower values will "
                            "increase sharpness across the Filter Width.");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "filter_width", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "filter_width");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_range(prop, 1, 32);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "filter_width", PROP_INT, PROP_TIME);
+  BLR_def_property_int_sdna(prop, nullptr, "filter_width");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_range(prop, 1, 32);
+  BLR_def_property_ui_text(prop,
                            "Filter Width",
                            "The number of frames to average around each keyframe. Higher values "
                            "allow more smoothing, but will decrease performance.");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
 }
 
 /* --------- */
@@ -1871,122 +1871,122 @@ static void rna_def_fmodifier(BlenderRNA *brna)
   PropertyRNA *prop;
 
   /* base struct definition */
-  srna = RNA_def_struct(brna, "FModifier", nullptr);
-  RNA_def_struct_refine_func(srna, "rna_FModifierType_refine");
-  RNA_def_struct_ui_text(srna, "F-Modifier", "Modifier for values of F-Curve");
+  srna = BLR_def_struct(brna, "FModifier", nullptr);
+  BLR_def_struct_refine_func(srna, "rna_FModifierType_refine");
+  BLR_def_struct_ui_text(srna, "F-Modifier", "Modifier for values of F-Curve");
 
   /* name */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_fModifier_name_set");
-  RNA_def_property_ui_text(prop, "Name", "F-Curve Modifier name");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER | NA_RENAME, nullptr);
-  RNA_def_struct_name_property(srna, prop);
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_fModifier_name_set");
+  BLR_def_property_ui_text(prop, "Name", "F-Curve Modifier name");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER | NA_RENAME, nullptr);
+  BLR_def_struct_name_property(srna, prop);
 
   /* type */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_fmodifier_type_items);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
-  RNA_def_property_ui_text(prop, "Type", "F-Curve Modifier Type");
+  prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_enum_items(prop, rna_enum_fmodifier_type_items);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
+  BLR_def_property_ui_text(prop, "Type", "F-Curve Modifier Type");
 
   /* settings */
-  prop = RNA_def_property(srna, "show_expanded", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ui_expand_flag", 0);
-  // RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_FModifier_show_expanded_set");
-  RNA_def_property_ui_text(prop, "Expanded", "F-Curve Modifier's panel is expanded in UI");
-  RNA_def_property_ui_icon(prop, ICON_RIGHTARROW, 1);
+  prop = BLR_def_property(srna, "show_expanded", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "ui_expand_flag", 0);
+  // BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_boolean_funcs(prop, nullptr, "rna_FModifier_show_expanded_set");
+  BLR_def_property_ui_text(prop, "Expanded", "F-Curve Modifier's panel is expanded in UI");
+  BLR_def_property_ui_icon(prop, ICON_RIGHTARROW, 1);
 
-  prop = RNA_def_property(srna, "mute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FMODIFIER_FLAG_MUTED);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Enabled", "Enable F-Curve modifier evaluation");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
-  RNA_def_property_ui_icon(prop, ICON_CHECKBOX_HLT, -1);
+  prop = BLR_def_property(srna, "mute", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FMODIFIER_FLAG_MUTED);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Enabled", "Enable F-Curve modifier evaluation");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
+  BLR_def_property_ui_icon(prop, ICON_CHECKBOX_HLT, -1);
 
-  prop = RNA_def_property(srna, "is_valid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", FMODIFIER_FLAG_DISABLED);
-  // RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_valid", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", FMODIFIER_FLAG_DISABLED);
+  // BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Disabled", "F-Curve Modifier has invalid settings and will not be evaluated");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
 
   /* TODO: setting this to true must ensure that all others in stack are turned off too... */
-  prop = RNA_def_property(srna, "active", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FMODIFIER_FLAG_ACTIVE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Active", "F-Curve modifier will show settings in the editor");
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_FModifier_active_set");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_active_update");
-  RNA_def_property_ui_icon(prop, ICON_RADIOBUT_OFF, 1);
+  prop = BLR_def_property(srna, "active", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FMODIFIER_FLAG_ACTIVE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Active", "F-Curve modifier will show settings in the editor");
+  BLR_def_property_boolean_funcs(prop, nullptr, "rna_FModifier_active_set");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_active_update");
+  BLR_def_property_ui_icon(prop, ICON_RADIOBUT_OFF, 1);
 
   /* restricted range */
-  prop = RNA_def_property(srna, "use_restricted_range", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FMODIFIER_FLAG_RANGERESTRICT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_restricted_range", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FMODIFIER_FLAG_RANGERESTRICT);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop,
       "Restrict Frame Range",
       "F-Curve Modifier is only applied for the specified frame range to help "
       "mask off effects in order to chain them");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "frame_start", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sfra");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "frame_start", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "sfra");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_float_funcs(
       prop, nullptr, "rna_FModifier_start_frame_set", "rna_FModifier_start_frame_range");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Start Frame",
       "Frame that modifier's influence starts (if Restrict Frame Range is in use)");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "frame_end", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "efra");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "frame_end", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "efra");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_float_funcs(
       prop, nullptr, "rna_FModifier_end_frame_set", "rna_FModifier_end_frame_range");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "End Frame",
       "Frame that modifier's influence ends (if Restrict Frame Range is in use)");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "blend_in", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "blendin");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_funcs(prop, nullptr, nullptr, "rna_FModifier_blending_range");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "blend_in", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "blendin");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_float_funcs(prop, nullptr, nullptr, "rna_FModifier_blending_range");
+  BLR_def_property_ui_text(
       prop, "Blend In", "Number of frames from start frame for influence to take effect");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "blend_out", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "blendout");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_funcs(prop, nullptr, nullptr, "rna_FModifier_blending_range");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "blend_out", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "blendout");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_float_funcs(prop, nullptr, nullptr, "rna_FModifier_blending_range");
+  BLR_def_property_ui_text(
       prop, "Blend Out", "Number of frames from end frame for influence to fade out");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
 
   /* influence */
-  prop = RNA_def_property(srna, "use_influence", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FMODIFIER_FLAG_USEINFLUENCE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_influence", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FMODIFIER_FLAG_USEINFLUENCE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Use Influence", "F-Curve Modifier's effects will be tempered by a default factor");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
 
-  prop = RNA_def_property(srna, "influence", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "influence");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "influence", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "influence");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_float_default(prop, 1.0f);
+  BLR_def_property_ui_text(
       prop, "Influence", "Amount of influence F-Curve Modifier will have when not fading in/out");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_FModifier_update");
 }
 
 /* *********************** */
@@ -2000,12 +2000,12 @@ static void rna_def_drivertarget(BlenderRNA *brna)
       {DTAR_TRANSCHAN_LOCX, "LOC_X", 0, "X Location", ""},
       {DTAR_TRANSCHAN_LOCY, "LOC_Y", 0, "Y Location", ""},
       {DTAR_TRANSCHAN_LOCZ, "LOC_Z", 0, "Z Location", ""},
-      RNA_ENUM_ITEM_SEPR,
+      BLR_ENUM_ITEM_SEPR,
       {DTAR_TRANSCHAN_ROTX, "ROT_X", 0, "X Rotation", ""},
       {DTAR_TRANSCHAN_ROTY, "ROT_Y", 0, "Y Rotation", ""},
       {DTAR_TRANSCHAN_ROTZ, "ROT_Z", 0, "Z Rotation", ""},
       {DTAR_TRANSCHAN_ROTW, "ROT_W", 0, "W Rotation", ""},
-      RNA_ENUM_ITEM_SEPR,
+      BLR_ENUM_ITEM_SEPR,
       {DTAR_TRANSCHAN_SCALEX, "SCALE_X", 0, "X Scale", ""},
       {DTAR_TRANSCHAN_SCALEY, "SCALE_Y", 0, "Y Scale", ""},
       {DTAR_TRANSCHAN_SCALEZ, "SCALE_Z", 0, "Z Scale", ""},
@@ -2033,92 +2033,92 @@ static void rna_def_drivertarget(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "DriverTarget", nullptr);
-  RNA_def_struct_ui_text(srna, "Driver Target", "Source of input values for driver variables");
+  srna = BLR_def_struct(brna, "DriverTarget", nullptr);
+  BLR_def_struct_ui_text(srna, "Driver Target", "Source of input values for driver variables");
 
   /* Target Properties - ID-block to Drive */
-  prop = RNA_def_property(srna, "id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ID");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_clear_flag(prop, PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_editable_func(prop, "rna_DriverTarget_id_editable");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "id", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ID");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_clear_flag(prop, PROP_ID_REFCOUNT);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_editable_func(prop, "rna_DriverTarget_id_editable");
+  BLR_def_property_pointer_funcs(
       prop, nullptr, "rna_DriverTarget_id_set", "rna_DriverTarget_id_typef", nullptr);
-  RNA_def_property_ui_text(prop,
+  BLR_def_property_ui_text(prop,
                            "ID",
                            "ID-block that the specific property used can be found from "
                            "(id_type property must be set first)");
-  RNA_def_property_update(prop, 0, "rna_DriverTarget_update_data");
+  BLR_def_property_update(prop, 0, "rna_DriverTarget_update_data");
 
-  prop = RNA_def_property(srna, "id_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "idtype");
-  RNA_def_property_enum_items(prop, rna_enum_id_type_items);
-  RNA_def_property_enum_default(prop, ID_OB);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_DriverTarget_id_type_set", nullptr);
-  RNA_def_property_editable_func(prop, "rna_DriverTarget_id_type_editable");
-  RNA_def_property_ui_text(prop, "ID Type", "Type of ID-block that can be used");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
-  RNA_def_property_update(prop, 0, "rna_DriverTarget_update_data");
+  prop = BLR_def_property(srna, "id_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "idtype");
+  BLR_def_property_enum_items(prop, rna_enum_id_type_items);
+  BLR_def_property_enum_default(prop, ID_OB);
+  BLR_def_property_enum_funcs(prop, nullptr, "rna_DriverTarget_id_type_set", nullptr);
+  BLR_def_property_editable_func(prop, "rna_DriverTarget_id_type_editable");
+  BLR_def_property_ui_text(prop, "ID Type", "Type of ID-block that can be used");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_update(prop, 0, "rna_DriverTarget_update_data");
 
   /* Target Properties - Property to Drive */
-  prop = RNA_def_property(srna, "data_path", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "data_path", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_DriverTarget_RnaPath_get",
                                 "rna_DriverTarget_RnaPath_length",
                                 "rna_DriverTarget_RnaPath_set");
-  RNA_def_property_ui_text(prop, "Data Path", "RNA Path (from ID-block) to property used");
-  RNA_def_property_update(prop, 0, "rna_DriverTarget_update_data");
+  BLR_def_property_ui_text(prop, "Data Path", "RNA Path (from ID-block) to property used");
+  BLR_def_property_update(prop, 0, "rna_DriverTarget_update_data");
 
-  prop = RNA_def_property(srna, "bone_target", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "pchan_name");
-  RNA_def_property_ui_text(prop, "Bone Name", "Name of PoseBone to use as target");
-  RNA_def_property_update(prop, 0, "rna_DriverTarget_update_data");
+  prop = BLR_def_property(srna, "bone_target", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "pchan_name");
+  BLR_def_property_ui_text(prop, "Bone Name", "Name of PoseBone to use as target");
+  BLR_def_property_update(prop, 0, "rna_DriverTarget_update_data");
 
-  prop = RNA_def_property(srna, "transform_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "transChan");
-  RNA_def_property_enum_items(prop, prop_trans_chan_items);
-  RNA_def_property_ui_text(prop, "Type", "Driver variable type");
-  RNA_def_property_update(prop, 0, "rna_DriverTarget_update_data");
+  prop = BLR_def_property(srna, "transform_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "transChan");
+  BLR_def_property_enum_items(prop, prop_trans_chan_items);
+  BLR_def_property_ui_text(prop, "Type", "Driver variable type");
+  BLR_def_property_update(prop, 0, "rna_DriverTarget_update_data");
 
-  prop = RNA_def_property(srna, "rotation_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "rotation_mode");
-  RNA_def_property_enum_items(prop, rna_enum_driver_target_rotation_mode_items);
-  RNA_def_property_ui_text(prop, "Rotation Mode", "Mode for calculating rotation channel values");
-  RNA_def_property_update(prop, 0, "rna_DriverTarget_update_data");
+  prop = BLR_def_property(srna, "rotation_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "rotation_mode");
+  BLR_def_property_enum_items(prop, rna_enum_driver_target_rotation_mode_items);
+  BLR_def_property_ui_text(prop, "Rotation Mode", "Mode for calculating rotation channel values");
+  BLR_def_property_update(prop, 0, "rna_DriverTarget_update_data");
 
-  prop = RNA_def_property(srna, "transform_space", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, prop_local_space_items);
-  RNA_def_property_ui_text(prop, "Transform Space", "Space in which transforms are used");
-  RNA_def_property_update(prop, 0, "rna_DriverTarget_update_data");
+  prop = BLR_def_property(srna, "transform_space", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
+  BLR_def_property_enum_items(prop, prop_local_space_items);
+  BLR_def_property_ui_text(prop, "Transform Space", "Space in which transforms are used");
+  BLR_def_property_update(prop, 0, "rna_DriverTarget_update_data");
 
-  prop = RNA_def_property(srna, "context_property", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "context_property");
-  RNA_def_property_enum_items(prop, rna_enum_driver_target_context_property_items);
-  RNA_def_property_enum_default(prop, DTAR_CONTEXT_PROPERTY_ACTIVE_SCENE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "context_property", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "context_property");
+  BLR_def_property_enum_items(prop, rna_enum_driver_target_context_property_items);
+  BLR_def_property_enum_default(prop, DTAR_CONTEXT_PROPERTY_ACTIVE_SCENE);
+  BLR_def_property_ui_text(
       prop, "Context Property", "Type of a context-dependent data-block to access property from");
-  RNA_def_property_update(prop, 0, "rna_DriverTarget_update_data");
+  BLR_def_property_update(prop, 0, "rna_DriverTarget_update_data");
 
-  prop = RNA_def_property(srna, "use_fallback_value", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "options", DTAR_OPTION_USE_FALLBACK);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_fallback_value", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "options", DTAR_OPTION_USE_FALLBACK);
+  BLR_def_property_ui_text(prop,
                            "Use Fallback",
                            "Use the fallback value if the data path cannot be resolved, instead "
                            "of failing to evaluate the driver");
-  RNA_def_property_update(prop, 0, "rna_DriverTarget_update_data");
+  BLR_def_property_update(prop, 0, "rna_DriverTarget_update_data");
 
-  prop = RNA_def_property(srna, "fallback_value", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "fallback_value");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "fallback_value", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "fallback_value");
+  BLR_def_property_ui_text(
       prop, "Fallback", "The value to use if the data path cannot be resolved");
-  RNA_def_property_update(prop, 0, "rna_DriverTarget_update_data");
+  BLR_def_property_update(prop, 0, "rna_DriverTarget_update_data");
 
-  prop = RNA_def_property(srna, "is_fallback_used", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", DTAR_FLAG_FALLBACK_USED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_fallback_used", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", DTAR_FLAG_FALLBACK_USED);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(
       prop,
       "Is Fallback Used",
       "Indicates that the most recent variable evaluation used the fallback value");
@@ -2158,43 +2158,43 @@ static void rna_def_drivervar(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "DriverVariable", nullptr);
-  RNA_def_struct_sdna(srna, "DriverVar");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "DriverVariable", nullptr);
+  BLR_def_struct_sdna(srna, "DriverVar");
+  BLR_def_struct_ui_text(
       srna, "Driver Variable", "Variable from some source/target for driver relationship");
 
   /* Variable Name */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_DriverVariable_name_set");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_struct_name_property(srna, prop);
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_DriverVariable_name_set");
+  BLR_def_property_ui_text(
       prop,
       "Name",
       "Name to use in scripted expressions/functions (no spaces or dots are allowed, "
       "and must start with a letter)");
-  RNA_def_property_update(prop, 0, "rna_DriverVariable_update_name");
+  BLR_def_property_update(prop, 0, "rna_DriverVariable_update_name");
 
   /* Enums */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_type_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_DriverVariable_type_set", nullptr);
-  RNA_def_property_ui_text(prop, "Type", "Driver variable type");
-  RNA_def_property_update(prop, 0, "rna_DriverVariable_update_data");
+  prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_type_items);
+  BLR_def_property_enum_funcs(prop, nullptr, "rna_DriverVariable_type_set", nullptr);
+  BLR_def_property_ui_text(prop, "Type", "Driver variable type");
+  BLR_def_property_update(prop, 0, "rna_DriverVariable_update_data");
 
   /* Targets */
   /* TODO: for nicer API, only expose the relevant props via subclassing,
    *       instead of exposing the collection of targets */
-  prop = RNA_def_property(srna, "targets", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "targets", "num_targets");
-  RNA_def_property_struct_type(prop, "DriverTarget");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Targets", "Sources of input data for evaluating this variable");
+  prop = BLR_def_property(srna, "targets", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "targets", "num_targets");
+  BLR_def_property_struct_type(prop, "DriverTarget");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Targets", "Sources of input data for evaluating this variable");
 
   /* Name Validity Flags */
-  prop = RNA_def_property(srna, "is_name_valid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", DVAR_FLAG_INVALID_NAME);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Is Name Valid", "Is this a valid name for a driver variable");
+  prop = BLR_def_property(srna, "is_name_valid", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", DVAR_FLAG_INVALID_NAME);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Is Name Valid", "Is this a valid name for a driver variable");
 }
 
 /* channeldriver.variables.* */
@@ -2206,29 +2206,29 @@ static void rna_def_channeldriver_variables(BlenderRNA *brna, PropertyRNA *cprop
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "ChannelDriverVariables");
-  srna = RNA_def_struct(brna, "ChannelDriverVariables", nullptr);
-  RNA_def_struct_sdna(srna, "ChannelDriver");
-  RNA_def_struct_ui_text(
+  BLR_def_property_srna(cprop, "ChannelDriverVariables");
+  srna = BLR_def_struct(brna, "ChannelDriverVariables", nullptr);
+  BLR_def_struct_sdna(srna, "ChannelDriver");
+  BLR_def_struct_ui_text(
       srna, "ChannelDriver Variables", "Collection of channel driver Variables");
 
   /* add variable */
-  func = RNA_def_function(srna, "new", "rna_Driver_new_variable");
-  RNA_def_function_ui_description(func, "Add a new variable for the driver");
+  func = BLR_def_function(srna, "new", "rna_Driver_new_variable");
+  BLR_def_function_ui_description(func, "Add a new variable for the driver");
   /* return type */
-  parm = RNA_def_pointer(func, "var", "DriverVariable", "", "Newly created Driver Variable");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "var", "DriverVariable", "", "Newly created Driver Variable");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
   /* remove variable */
-  func = RNA_def_function(srna, "remove", "rna_Driver_remove_variable");
-  RNA_def_function_ui_description(func, "Remove an existing variable from the driver");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  func = BLR_def_function(srna, "remove", "rna_Driver_remove_variable");
+  BLR_def_function_ui_description(func, "Remove an existing variable from the driver");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
   /* target to remove */
-  parm = RNA_def_pointer(
+  parm = BLR_def_pointer(
       func, "variable", "DriverVariable", "", "Variable to remove from the driver");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 }
 
 static void rna_def_channeldriver(BlenderRNA *brna)
@@ -2245,56 +2245,56 @@ static void rna_def_channeldriver(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "Driver", nullptr);
-  RNA_def_struct_sdna(srna, "ChannelDriver");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "Driver", nullptr);
+  BLR_def_struct_sdna(srna, "ChannelDriver");
+  BLR_def_struct_ui_text(
       srna, "Driver", "Driver for the value of a setting based on an external value");
-  RNA_def_struct_ui_icon(srna, ICON_DRIVER);
+  BLR_def_struct_ui_icon(srna, ICON_DRIVER);
 
   /* Enums */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_type_items);
-  RNA_def_property_ui_text(prop, "Type", "Driver type");
-  RNA_def_property_update(prop, 0, "rna_ChannelDriver_update_data");
+  prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_type_items);
+  BLR_def_property_ui_text(prop, "Type", "Driver type");
+  BLR_def_property_update(prop, 0, "rna_ChannelDriver_update_data");
 
   /* String values */
-  prop = RNA_def_property(srna, "expression", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Expression", "Expression to use for Scripted Expression");
-  RNA_def_property_update(prop, 0, "rna_ChannelDriver_update_expr");
+  prop = BLR_def_property(srna, "expression", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Expression", "Expression to use for Scripted Expression");
+  BLR_def_property_update(prop, 0, "rna_ChannelDriver_update_expr");
 
   /* Collections */
-  prop = RNA_def_property(srna, "variables", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "variables", nullptr);
-  RNA_def_property_struct_type(prop, "DriverVariable");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Variables", "Properties acting as inputs for this driver");
+  prop = BLR_def_property(srna, "variables", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "variables", nullptr);
+  BLR_def_property_struct_type(prop, "DriverVariable");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Variables", "Properties acting as inputs for this driver");
   rna_def_channeldriver_variables(brna, prop);
 
   /* Settings */
-  prop = RNA_def_property(srna, "use_self", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", DRIVER_FLAG_USE_SELF);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_self", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", DRIVER_FLAG_USE_SELF);
+  BLR_def_property_ui_text(
       prop,
       "Use Self",
       "Include a 'self' variable in the name-space, "
       "so drivers can easily reference the data being modified (object, bone, etc...)");
 
   /* State Info (for Debugging) */
-  prop = RNA_def_property(srna, "is_valid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", DRIVER_FLAG_INVALID);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_valid", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", DRIVER_FLAG_INVALID);
+  BLR_def_property_ui_text(
       prop, "Invalid", "Driver could not be evaluated in past, so should be skipped");
 
-  prop = RNA_def_property(srna, "is_simple_expression", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_ChannelDriver_is_simple_expression_get", nullptr);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_simple_expression", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_boolean_funcs(prop, "rna_ChannelDriver_is_simple_expression_get", nullptr);
+  BLR_def_property_ui_text(
       prop,
       "Simple Expression",
       "The scripted expression can be evaluated without using the full Python interpreter");
 
   /* Functions */
-  RNA_api_drivers(srna);
+  BLR_api_drivers(srna);
 }
 
 /* *********************** */
@@ -2304,22 +2304,22 @@ static void rna_def_fpoint(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "FCurveSample", nullptr);
-  RNA_def_struct_sdna(srna, "FPoint");
-  RNA_def_struct_ui_text(srna, "F-Curve Sample", "Sample point for F-Curve");
+  srna = BLR_def_struct(brna, "FCurveSample", nullptr);
+  BLR_def_struct_sdna(srna, "FPoint");
+  BLR_def_struct_ui_text(srna, "F-Curve Sample", "Sample point for F-Curve");
 
   /* Boolean values */
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", 1);
-  RNA_def_property_ui_text(prop, "Select", "Selection status");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_SELECTED, nullptr);
+  prop = BLR_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", 1);
+  BLR_def_property_ui_text(prop, "Select", "Selection status");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_SELECTED, nullptr);
 
   /* Vector value */
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_COORDS); /* keyframes are dimensionless */
-  RNA_def_property_float_sdna(prop, nullptr, "vec");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Point", "Point coordinates");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, nullptr);
+  prop = BLR_def_property(srna, "co", PROP_FLOAT, PROP_COORDS); /* keyframes are dimensionless */
+  BLR_def_property_float_sdna(prop, nullptr, "vec");
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_ui_text(prop, "Point", "Point coordinates");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, nullptr);
 }
 
 /**
@@ -2331,121 +2331,121 @@ static void rna_def_fkeyframe(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "Keyframe", nullptr);
-  RNA_def_struct_sdna(srna, "BezTriple");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "Keyframe", nullptr);
+  BLR_def_struct_sdna(srna, "BezTriple");
+  BLR_def_struct_ui_text(
       srna, "Keyframe", "Bézier curve point with two handles defining a Keyframe on an F-Curve");
 
   /* Boolean values */
-  prop = RNA_def_property(srna, "select_left_handle", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "f1", SELECT);
-  RNA_def_property_ui_text(prop, "Handle 1 selected", "Left handle selection status");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_SELECTED, nullptr);
+  prop = BLR_def_property(srna, "select_left_handle", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "f1", SELECT);
+  BLR_def_property_ui_text(prop, "Handle 1 selected", "Left handle selection status");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_SELECTED, nullptr);
 
-  prop = RNA_def_property(srna, "select_right_handle", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "f3", SELECT);
-  RNA_def_property_ui_text(prop, "Handle 2 selected", "Right handle selection status");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_SELECTED, nullptr);
+  prop = BLR_def_property(srna, "select_right_handle", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "f3", SELECT);
+  BLR_def_property_ui_text(prop, "Handle 2 selected", "Right handle selection status");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_SELECTED, nullptr);
 
-  prop = RNA_def_property(srna, "select_control_point", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "f2", SELECT);
-  RNA_def_property_ui_text(prop, "Select", "Control point selection status");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_SELECTED, nullptr);
+  prop = BLR_def_property(srna, "select_control_point", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "f2", SELECT);
+  BLR_def_property_ui_text(prop, "Select", "Control point selection status");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_SELECTED, nullptr);
 
   /* Enums */
-  prop = RNA_def_property(srna, "handle_left_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "h1");
-  RNA_def_property_enum_items(prop, rna_enum_keyframe_handle_type_items);
-  RNA_def_property_ui_text(prop, "Left Handle Type", "Handle types");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
+  prop = BLR_def_property(srna, "handle_left_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "h1");
+  BLR_def_property_enum_items(prop, rna_enum_keyframe_handle_type_items);
+  BLR_def_property_ui_text(prop, "Left Handle Type", "Handle types");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
 
-  prop = RNA_def_property(srna, "handle_right_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "h2");
-  RNA_def_property_enum_items(prop, rna_enum_keyframe_handle_type_items);
-  RNA_def_property_ui_text(prop, "Right Handle Type", "Handle types");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
+  prop = BLR_def_property(srna, "handle_right_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "h2");
+  BLR_def_property_enum_items(prop, rna_enum_keyframe_handle_type_items);
+  BLR_def_property_ui_text(prop, "Right Handle Type", "Handle types");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
 
-  prop = RNA_def_property(srna, "interpolation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "ipo");
-  RNA_def_property_enum_items(prop, rna_enum_beztriple_interpolation_mode_items);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "interpolation", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "ipo");
+  BLR_def_property_enum_items(prop, rna_enum_beztriple_interpolation_mode_items);
+  BLR_def_property_ui_text(prop,
                            "Interpolation",
                            "Interpolation method to use for segment of the F-Curve from "
                            "this Keyframe until the next Keyframe");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "hide");
-  RNA_def_property_enum_items(prop, rna_enum_beztriple_keyframe_type_items);
-  RNA_def_property_ui_text(prop, "Type", "Type of keyframe (for visual purposes only)");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
+  prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "hide");
+  BLR_def_property_enum_items(prop, rna_enum_beztriple_keyframe_type_items);
+  BLR_def_property_ui_text(prop, "Type", "Type of keyframe (for visual purposes only)");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
 
-  prop = RNA_def_property(srna, "easing", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "easing");
-  RNA_def_property_enum_items(prop, rna_enum_beztriple_interpolation_easing_items);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "easing", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "easing");
+  BLR_def_property_enum_items(prop, rna_enum_beztriple_interpolation_easing_items);
+  BLR_def_property_ui_text(prop,
                            "Easing",
                            "Which ends of the segment between this and the next keyframe easing "
                            "interpolation is applied to");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
 
-  prop = RNA_def_property(srna, "back", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "back");
-  RNA_def_property_ui_text(prop, "Back", "Amount of overshoot for 'back' easing");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
+  prop = BLR_def_property(srna, "back", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "back");
+  BLR_def_property_ui_text(prop, "Back", "Amount of overshoot for 'back' easing");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
 
-  prop = RNA_def_property(srna, "amplitude", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "amplitude");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX); /* only positive values... */
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "amplitude", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "amplitude");
+  BLR_def_property_range(prop, 0.0f, FLT_MAX); /* only positive values... */
+  BLR_def_property_ui_text(
       prop, "Amplitude", "Amount to boost elastic bounces for 'elastic' easing");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
 
-  prop = RNA_def_property(srna, "period", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "period");
-  RNA_def_property_ui_text(prop, "Period", "Time between bounces for elastic easing");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
+  prop = BLR_def_property(srna, "period", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "period");
+  BLR_def_property_ui_text(prop, "Period", "Time between bounces for elastic easing");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
 
   /* Vector values */
-  prop = RNA_def_property(
+  prop = BLR_def_property(
       srna, "handle_left", PROP_FLOAT, PROP_COORDS); /* keyframes are dimensionless */
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_float_funcs(
       prop, "rna_FKeyframe_handle1_get", "rna_FKeyframe_handle1_set", nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Left Handle", "Coordinates of the left handle (before the control point)");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_Keyframe_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_Keyframe_update");
 
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_COORDS); /* keyframes are dimensionless */
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "co", PROP_FLOAT, PROP_COORDS); /* keyframes are dimensionless */
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_float_funcs(
       prop, "rna_FKeyframe_ctrlpoint_get", "rna_FKeyframe_ctrlpoint_set", nullptr);
-  RNA_def_property_ui_text(prop, "Control Point", "Coordinates of the control point");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_Keyframe_update");
+  BLR_def_property_ui_text(prop, "Control Point", "Coordinates of the control point");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_Keyframe_update");
 
-  prop = RNA_def_property(
+  prop = BLR_def_property(
       srna, "co_ui", PROP_FLOAT, PROP_COORDS); /* keyframes are dimensionless */
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_float_funcs(
       prop, "rna_FKeyframe_ctrlpoint_get", "rna_FKeyframe_ctrlpoint_ui_set", nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop,
       "Control Point",
       "Coordinates of the control point. Note: Changing this value also updates the handles "
       "similar to using the graph editor transform operator");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_Keyframe_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_Keyframe_update");
 
-  prop = RNA_def_property(
+  prop = BLR_def_property(
       srna, "handle_right", PROP_FLOAT, PROP_COORDS); /* keyframes are dimensionless */
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(
+  BLR_def_property_array(prop, 2);
+  BLR_def_property_float_funcs(
       prop, "rna_FKeyframe_handle2_get", "rna_FKeyframe_handle2_set", nullptr);
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Right Handle", "Coordinates of the right handle (after the control point)");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_Keyframe_update");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_Keyframe_update");
 }
 
 static void rna_def_fcurve_modifiers(BlenderRNA *brna, PropertyRNA *cprop)
@@ -2457,38 +2457,38 @@ static void rna_def_fcurve_modifiers(BlenderRNA *brna, PropertyRNA *cprop)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "FCurveModifiers");
-  srna = RNA_def_struct(brna, "FCurveModifiers", nullptr);
-  RNA_def_struct_sdna(srna, "FCurve");
-  RNA_def_struct_ui_text(srna, "F-Curve Modifiers", "Collection of F-Curve Modifiers");
+  BLR_def_property_srna(cprop, "FCurveModifiers");
+  srna = BLR_def_struct(brna, "FCurveModifiers", nullptr);
+  BLR_def_struct_sdna(srna, "FCurve");
+  BLR_def_struct_ui_text(srna, "F-Curve Modifiers", "Collection of F-Curve Modifiers");
 
   /* Collection active property */
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "FModifier");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "active", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "FModifier");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_pointer_funcs(
       prop, "rna_FCurve_active_modifier_get", "rna_FCurve_active_modifier_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Active F-Curve Modifier", "Active F-Curve Modifier");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Active F-Curve Modifier", "Active F-Curve Modifier");
 
   /* Constraint collection */
-  func = RNA_def_function(srna, "new", "rna_FCurve_modifiers_new");
-  RNA_def_function_ui_description(func, "Add a constraint to this object");
+  func = BLR_def_function(srna, "new", "rna_FCurve_modifiers_new");
+  BLR_def_function_ui_description(func, "Add a constraint to this object");
   /* return type */
-  parm = RNA_def_pointer(func, "fmodifier", "FModifier", "", "New fmodifier");
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "fmodifier", "FModifier", "", "New fmodifier");
+  BLR_def_function_return(func, parm);
   /* object to add */
-  parm = RNA_def_enum(
+  parm = BLR_def_enum(
       func, "type", rna_enum_fmodifier_type_items, 1, "", "Constraint type to add");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "remove", "rna_FCurve_modifiers_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Remove a modifier from this F-Curve");
+  func = BLR_def_function(srna, "remove", "rna_FCurve_modifiers_remove");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(func, "Remove a modifier from this F-Curve");
   /* modifier to remove */
-  parm = RNA_def_pointer(func, "modifier", "FModifier", "", "Removed modifier");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  parm = BLR_def_pointer(func, "modifier", "FModifier", "", "Removed modifier");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 }
 
 /* fcurve.keyframe_points */
@@ -2514,15 +2514,15 @@ static void rna_def_fcurve_keyframe_points(BlenderRNA *brna, PropertyRNA *cprop)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_property_srna(cprop, "FCurveKeyframePoints");
-  srna = RNA_def_struct(brna, "FCurveKeyframePoints", nullptr);
-  RNA_def_struct_sdna(srna, "FCurve");
-  RNA_def_struct_ui_text(srna, "Keyframe Points", "Collection of keyframe points");
+  BLR_def_property_srna(cprop, "FCurveKeyframePoints");
+  srna = BLR_def_struct(brna, "FCurveKeyframePoints", nullptr);
+  BLR_def_struct_sdna(srna, "FCurve");
+  BLR_def_struct_ui_text(srna, "Keyframe Points", "Collection of keyframe points");
 
-  func = RNA_def_function(srna, "insert", "rna_FKeyframe_points_insert");
-  RNA_def_function_ui_description(func, "Add a keyframe point to a F-Curve");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  parm = RNA_def_float(func,
+  func = BLR_def_function(srna, "insert", "rna_FKeyframe_points_insert");
+  BLR_def_function_ui_description(func, "Add a keyframe point to a F-Curve");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  parm = BLR_def_float(func,
                        "frame",
                        0.0f,
                        -FLT_MAX,
@@ -2531,8 +2531,8 @@ static void rna_def_fcurve_keyframe_points(BlenderRNA *brna, PropertyRNA *cprop)
                        "X Value of this keyframe point",
                        -FLT_MAX,
                        FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_float(func,
                        "value",
                        0.0f,
                        -FLT_MAX,
@@ -2541,56 +2541,56 @@ static void rna_def_fcurve_keyframe_points(BlenderRNA *brna, PropertyRNA *cprop)
                        "Y Value of this keyframe point",
                        -FLT_MAX,
                        FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_enum_flag(func, "options", keyframe_flag_items, 0, "", "Keyframe options");
-  RNA_def_enum(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_enum_flag(func, "options", keyframe_flag_items, 0, "", "Keyframe options");
+  BLR_def_enum(func,
                "keyframe_type",
                rna_enum_beztriple_keyframe_type_items,
                BEZT_KEYTYPE_KEYFRAME,
                "",
                "Type of keyframe to insert");
-  parm = RNA_def_pointer(func, "keyframe", "Keyframe", "", "Newly created keyframe");
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "keyframe", "Keyframe", "", "Newly created keyframe");
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "add", "rna_FKeyframe_points_add");
-  RNA_def_function_ui_description(func, "Add a keyframe point to a F-Curve");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  parm = RNA_def_int(
+  func = BLR_def_function(srna, "add", "rna_FKeyframe_points_add");
+  BLR_def_function_ui_description(func, "Add a keyframe point to a F-Curve");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  parm = BLR_def_int(
       func, "count", 1, 0, INT_MAX, "Number", "Number of points to add to the spline", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "remove", "rna_FKeyframe_points_remove");
-  RNA_def_function_ui_description(func, "Remove keyframe from an F-Curve");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "keyframe", "Keyframe", "", "Keyframe to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = BLR_def_function(srna, "remove", "rna_FKeyframe_points_remove");
+  BLR_def_function_ui_description(func, "Remove keyframe from an F-Curve");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
+  parm = BLR_def_pointer(func, "keyframe", "Keyframe", "", "Keyframe to remove");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
   /* optional */
-  RNA_def_boolean(func,
+  BLR_def_boolean(func,
                   "fast",
                   false,
                   "Fast",
                   "Fast keyframe removal to avoid recalculating the curve each time");
 
-  func = RNA_def_function(srna, "clear", "rna_FKeyframe_points_clear");
-  RNA_def_function_ui_description(func, "Remove all keyframes from an F-Curve");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  func = BLR_def_function(srna, "clear", "rna_FKeyframe_points_clear");
+  BLR_def_function_ui_description(func, "Remove all keyframes from an F-Curve");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
 
-  func = RNA_def_function(srna, "sort", "rna_FKeyframe_points_sort");
-  RNA_def_function_ui_description(func, "Ensure all keyframe points are chronologically sorted");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  func = BLR_def_function(srna, "sort", "rna_FKeyframe_points_sort");
+  BLR_def_function_ui_description(func, "Ensure all keyframe points are chronologically sorted");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
 
-  func = RNA_def_function(srna, "deduplicate", "rna_FKeyframe_points_deduplicate");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "deduplicate", "rna_FKeyframe_points_deduplicate");
+  BLR_def_function_ui_description(
       func,
       "Ensure there are no duplicate keys. Assumes that the points have already been sorted");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
 
-  func = RNA_def_function(srna, "handles_recalc", "rna_FKeyframe_points_handles_recalc");
-  RNA_def_function_ui_description(func,
+  func = BLR_def_function(srna, "handles_recalc", "rna_FKeyframe_points_handles_recalc");
+  BLR_def_function_ui_description(func,
                                   "Update handles after modifications to the keyframe points, to "
                                   "update things like auto-clamping");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
 }
 
 static void rna_def_fcurve(BlenderRNA *brna)
@@ -2638,131 +2638,131 @@ static void rna_def_fcurve(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "FCurve", nullptr);
-  RNA_def_struct_ui_text(srna, "F-Curve", "F-Curve defining values of a period of time");
-  RNA_def_struct_ui_icon(srna, ICON_ANIM_DATA);
-  RNA_def_struct_path_func(srna, "rna_FCurve_path");
+  srna = BLR_def_struct(brna, "FCurve", nullptr);
+  BLR_def_struct_ui_text(srna, "F-Curve", "F-Curve defining values of a period of time");
+  BLR_def_struct_ui_icon(srna, ICON_ANIM_DATA);
+  BLR_def_struct_path_func(srna, "rna_FCurve_path");
 
   /* Enums */
-  prop = RNA_def_property(srna, "extrapolation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "extend");
-  RNA_def_property_enum_items(prop, prop_mode_extend_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "extrapolation", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "extend");
+  BLR_def_property_enum_items(prop, prop_mode_extend_items);
+  BLR_def_property_ui_text(
       prop,
       "Extrapolation",
       "Method used for evaluating value of F-Curve outside first and last keyframes");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FCurve_update_data");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FCurve_update_data");
 
   /* Pointers */
-  prop = RNA_def_property(srna, "driver", PROP_POINTER, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Driver", "Channel Driver (only set for Driver F-Curves)");
+  prop = BLR_def_property(srna, "driver", PROP_POINTER, PROP_NONE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Driver", "Channel Driver (only set for Driver F-Curves)");
 
-  prop = RNA_def_property(srna, "group", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "grp");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_ui_text(prop, "Group", "Action Group that this F-Curve belongs to");
-  RNA_def_property_pointer_funcs(prop, nullptr, "rna_FCurve_group_set", nullptr, nullptr);
-  RNA_def_property_update(prop, NC_ANIMATION, nullptr);
+  prop = BLR_def_property(srna, "group", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "grp");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_PTR_NO_OWNERSHIP);
+  BLR_def_property_ui_text(prop, "Group", "Action Group that this F-Curve belongs to");
+  BLR_def_property_pointer_funcs(prop, nullptr, "rna_FCurve_group_set", nullptr, nullptr);
+  BLR_def_property_update(prop, NC_ANIMATION, nullptr);
 
   /* Path + Array Index */
-  prop = RNA_def_property(srna, "data_path", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "data_path", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(
       prop, "rna_FCurve_RnaPath_get", "rna_FCurve_RnaPath_length", "rna_FCurve_RnaPath_set");
-  RNA_def_property_ui_text(prop, "Data Path", "RNA Path to property affected by F-Curve");
+  BLR_def_property_ui_text(prop, "Data Path", "RNA Path to property affected by F-Curve");
   /* XXX need an update callback for this to that animation gets evaluated */
-  RNA_def_property_update(prop, NC_ANIMATION, "rna_FCurve_update_data_relations");
+  BLR_def_property_update(prop, NC_ANIMATION, "rna_FCurve_update_data_relations");
 
   /* called 'index' when given as function arg */
-  prop = RNA_def_property(srna, "array_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "array_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_ui_text(
       prop, "RNA Array Index", "Index to the specific property affected by F-Curve if applicable");
   /* XXX need an update callback for this so that animation gets evaluated */
-  RNA_def_property_update(prop, NC_ANIMATION, "rna_FCurve_update_data_relations");
+  BLR_def_property_update(prop, NC_ANIMATION, "rna_FCurve_update_data_relations");
 
   /* Color */
-  prop = RNA_def_property(srna, "color_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_mode_color_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "color_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_mode_color_items);
+  BLR_def_property_ui_text(
       prop, "Color Mode", "Method used to determine color of F-Curve in Graph Editor");
-  RNA_def_property_update(prop, NC_ANIMATION, nullptr);
+  BLR_def_property_update(prop, NC_ANIMATION, nullptr);
 
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Color", "Color of the F-Curve in the Graph Editor");
-  RNA_def_property_update(prop, NC_ANIMATION, nullptr);
+  prop = BLR_def_property(srna, "color", PROP_FLOAT, PROP_COLOR_GAMMA);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Color", "Color of the F-Curve in the Graph Editor");
+  BLR_def_property_update(prop, NC_ANIMATION, nullptr);
 
   /* Flags */
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCURVE_SELECTED);
-  RNA_def_property_ui_text(prop, "Select", "F-Curve is selected for editing");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_SELECTED, nullptr);
+  prop = BLR_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FCURVE_SELECTED);
+  BLR_def_property_ui_text(prop, "Select", "F-Curve is selected for editing");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_SELECTED, nullptr);
 
-  prop = RNA_def_property(srna, "lock", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCURVE_PROTECTED);
-  RNA_def_property_ui_text(prop, "Lock", "F-Curve's settings cannot be edited");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
+  prop = BLR_def_property(srna, "lock", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FCURVE_PROTECTED);
+  BLR_def_property_ui_text(prop, "Lock", "F-Curve's settings cannot be edited");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
 
-  prop = RNA_def_property(srna, "mute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCURVE_MUTED);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Muted", "Disable F-Curve evaluation");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, "rna_FCurve_update_eval");
+  prop = BLR_def_property(srna, "mute", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", FCURVE_MUTED);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Muted", "Disable F-Curve evaluation");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, "rna_FCurve_update_eval");
 
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", FCURVE_VISIBLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", FCURVE_VISIBLE);
+  BLR_def_property_ui_text(
       prop, "Hide", "F-Curve and its keyframes are hidden in the Graph Editor graphs");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  BLR_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
 
-  prop = RNA_def_property(srna, "auto_smoothing", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_fcurve_auto_smoothing_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "auto_smoothing", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_fcurve_auto_smoothing_items);
+  BLR_def_property_ui_text(
       prop, "Auto Handle Smoothing", "Algorithm used to compute automatic handles");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FCurve_update_data");
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FCurve_update_data");
 
   /* State Info (for Debugging) */
-  prop = RNA_def_property(srna, "is_valid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", FCURVE_DISABLED);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "is_valid", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", FCURVE_DISABLED);
+  BLR_def_property_ui_text(
       prop,
       "Valid",
       "False when F-Curve could not be evaluated in past, so should be skipped "
       "when evaluating");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, nullptr);
+  BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, nullptr);
 
-  prop = RNA_def_property(srna, "is_empty", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_FCurve_is_empty_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "is_empty", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_FCurve_is_empty_get", nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop,
                            "Empty",
                            "True if the curve contributes no animation due to lack of "
                            "keyframes or useful modifiers, and should be deleted");
 
   /* Collections */
-  prop = RNA_def_property(srna, "sampled_points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "fpt", "totvert");
-  RNA_def_property_struct_type(prop, "FCurveSample");
-  RNA_def_property_ui_text(prop, "Sampled Points", "Sampled animation data");
+  prop = BLR_def_property(srna, "sampled_points", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "fpt", "totvert");
+  BLR_def_property_struct_type(prop, "FCurveSample");
+  BLR_def_property_ui_text(prop, "Sampled Points", "Sampled animation data");
 
-  prop = RNA_def_property(srna, "keyframe_points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "bezt", "totvert");
-  RNA_def_property_struct_type(prop, "Keyframe");
-  RNA_def_property_ui_text(prop, "Keyframes", "User-editable keyframes");
+  prop = BLR_def_property(srna, "keyframe_points", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "bezt", "totvert");
+  BLR_def_property_struct_type(prop, "Keyframe");
+  BLR_def_property_ui_text(prop, "Keyframes", "User-editable keyframes");
   rna_def_fcurve_keyframe_points(brna, prop);
 
-  prop = RNA_def_property(srna, "modifiers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "FModifier");
-  RNA_def_property_ui_text(prop, "Modifiers", "Modifiers affecting the shape of the F-Curve");
+  prop = BLR_def_property(srna, "modifiers", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "FModifier");
+  BLR_def_property_ui_text(prop, "Modifiers", "Modifiers affecting the shape of the F-Curve");
   rna_def_fcurve_modifiers(brna, prop);
 
   /* Functions */
   /* -- evaluate -- */
-  func = RNA_def_function(srna, "evaluate", "evaluate_fcurve"); /* calls the C/API direct */
-  RNA_def_function_ui_description(func, "Evaluate F-Curve");
-  parm = RNA_def_float(func,
+  func = BLR_def_function(srna, "evaluate", "evaluate_fcurve"); /* calls the C/API direct */
+  BLR_def_function_ui_description(func, "Evaluate F-Curve");
+  parm = BLR_def_float(func,
                        "frame",
                        1.0f,
                        -FLT_MAX,
@@ -2771,9 +2771,9 @@ static void rna_def_fcurve(BlenderRNA *brna)
                        "Evaluate F-Curve at given frame",
                        -FLT_MAX,
                        FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* return value */
-  parm = RNA_def_float(func,
+  parm = BLR_def_float(func,
                        "value",
                        0,
                        -FLT_MAX,
@@ -2782,42 +2782,42 @@ static void rna_def_fcurve(BlenderRNA *brna)
                        "Value of F-Curve specific frame",
                        -FLT_MAX,
                        FLT_MAX);
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 
   /* -- update / recalculate -- */
-  func = RNA_def_function(srna, "update", "rna_FCurve_update_data_ex");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "update", "rna_FCurve_update_data_ex");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  BLR_def_function_ui_description(
       func, "Ensure keyframes are sorted in chronological order and handles are set correctly");
 
   /* -- time extents/range -- */
-  func = RNA_def_function(srna, "range", "rna_FCurve_range");
-  RNA_def_function_ui_description(func, "Get the time extents for F-Curve");
+  func = BLR_def_function(srna, "range", "rna_FCurve_range");
+  BLR_def_function_ui_description(func, "Get the time extents for F-Curve");
   /* return value */
-  parm = RNA_def_float_vector(
+  parm = BLR_def_float_vector(
       func, "range", 2, nullptr, -FLT_MAX, FLT_MAX, "Range", "Min/Max values", -FLT_MAX, FLT_MAX);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
+  BLR_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  BLR_def_function_output(func, parm);
 
   /* -- auto-flag validity (ensures valid handling for data type) -- */
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "update_autoflags", "update_autoflags_fcurve"); /* calls the C/API direct */
-  RNA_def_function_ui_description(
+  BLR_def_function_ui_description(
       func,
       "Update FCurve flags set automatically from affected property "
       "(currently, integer/discrete flags set when the property is not a float)");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(
+  BLR_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
+  parm = BLR_def_pointer(
       func, "data", "AnyType", "Data", "Data containing the property controlled by given FCurve");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
 
   /* Functions */
-  RNA_api_fcurves(srna);
+  BLR_api_fcurves(srna);
 }
 
 /* *********************** */
 
-void RNA_def_fcurve(BlenderRNA *brna)
+void BLR_def_fcurve(BlenderRNA *brna)
 {
   rna_def_fcurve(brna);
   rna_def_fkeyframe(brna);

@@ -6,9 +6,9 @@
  * \ingroup edmesh
  */
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_view3d_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -25,14 +25,14 @@
 #include "ED_mesh.hh"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
 #include "BLK_annotations.h"
-#include "DNA_gpencil_legacy_types.h"
+#include "BLD_gpencil_legacy_types.h"
 #ifdef WITH_GREASE_PENCIL_EDITOR
 #  include "ED_gpencil_legacy.hh"
 #endif
@@ -70,11 +70,11 @@ static wmOperatorStatus edbm_fit_edge_loops_to_annotation_exec(bContext *C, wmOp
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
-  const float factor = RNA_float_get(op->ptr, "factor");
-  const int method = RNA_enum_get(op->ptr, "method");
-  const bool delete_strokes = RNA_boolean_get(op->ptr, "delete_strokes");
+  const float factor = BLR_float_get(op->ptr, "factor");
+  const int method = BLR_enum_get(op->ptr, "method");
+  const bool delete_strokes = BLR_boolean_get(op->ptr, "delete_strokes");
   bool lock[3];
-  RNA_boolean_get_array(op->ptr, "lock", lock);
+  BLR_boolean_get_array(op->ptr, "lock", lock);
   bool changed_multi = false;
 
 #ifdef WITH_GREASE_PENCIL_EDITOR
@@ -174,7 +174,7 @@ static void edbm_fit_edge_loops_to_annotation_ui(bContext * /*C*/, wmOperator *o
   layout.prop(op->ptr, "delete_strokes", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   ui::Layout &lock_row = layout.row(true, IFACE_("Lock"));
-  PropertyRNA *lock_prop = RNA_struct_find_property(op->ptr, "lock");
+  PropertyRNA *lock_prop = BLR_struct_find_property(op->ptr, "lock");
   lock_row.prop(op->ptr, lock_prop, 0, 0, ui::ITEM_R_TOGGLE, "X", ICON_NONE);
   lock_row.prop(op->ptr, lock_prop, 1, 0, ui::ITEM_R_TOGGLE, "Y", ICON_NONE);
   lock_row.prop(op->ptr, lock_prop, 2, 0, ui::ITEM_R_TOGGLE, "Z", ICON_NONE);
@@ -192,20 +192,20 @@ void MESH_OT_fit_edge_loops_to_annotation(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float_factor(
+  BLR_def_float_factor(
       ot->srna, "factor", 1.0f, 0.0f, 1.0f, "Factor", "Annotation factor", 0.0f, 1.0f);
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "delete_strokes",
                   false,
                   "Delete Strokes",
                   "Remove strokes if they have been used");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "method",
                prop_method_items,
                0,
                "Method",
                "Method of distributing the vertices over the stroke");
-  RNA_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
+  BLR_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
 }
 
 }  // namespace blinder

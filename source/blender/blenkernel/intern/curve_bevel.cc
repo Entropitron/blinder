@@ -16,9 +16,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_curve_types.h"
-#include "DNA_curveprofile_types.h"
-#include "DNA_object_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_curveprofile_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_curve.hh"
 #include "BLK_displist.h"

@@ -22,14 +22,14 @@
 #include "MEM_guardedalloc.h"
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_gpencil_legacy_types.h"
+#include "BLD_gpencil_legacy_types.h"
 
-#include "DNA_movieclip_types.h"
-#include "DNA_node_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_space_types.h"
+#include "BLD_movieclip_types.h"
+#include "BLD_node_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_space_types.h"
 
 #include "BLI_fileops.hh"
 #include "BLI_listbase.hh"

@@ -20,8 +20,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_tree_view.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #ifdef WITH_GREASE_PENCIL_EDITOR
 #  include "ED_grease_pencil.hh"
@@ -244,12 +244,12 @@ class LayerViewItem : public AbstractTreeViewItem {
 
   void on_activate(bContext &C) override
   {
-    PointerRNA layers_ptr = RNA_pointer_create_discrete(
-        &grease_pencil_.id, RNA_GreasePencilv3Layers, nullptr);
-    PointerRNA value_ptr = RNA_pointer_create_discrete(
-        &grease_pencil_.id, RNA_GreasePencilLayer, &layer_);
+    PointerRNA layers_ptr = BLR_pointer_create_discrete(
+        &grease_pencil_.id, BLR_GreasePencilv3Layers, nullptr);
+    PointerRNA value_ptr = BLR_pointer_create_discrete(
+        &grease_pencil_.id, BLR_GreasePencilLayer, &layer_);
 
-    PropertyRNA *prop = RNA_struct_find_property(&layers_ptr, "active");
+    PropertyRNA *prop = BLR_struct_find_property(&layers_ptr, "active");
 
     if (grease_pencil_.has_active_group()) {
       WM_msg_publish_rna_prop(CTX_wm_message_bus(&C),
@@ -259,8 +259,8 @@ class LayerViewItem : public AbstractTreeViewItem {
                               active);
     }
 
-    RNA_property_pointer_set(&layers_ptr, prop, value_ptr, nullptr);
-    RNA_property_update(&C, &layers_ptr, prop);
+    BLR_property_pointer_set(&layers_ptr, prop, value_ptr, nullptr);
+    BLR_property_update(&C, &layers_ptr, prop);
 
     ED_undo_push(&C, "Active Grease Pencil Layer");
   }
@@ -272,12 +272,12 @@ class LayerViewItem : public AbstractTreeViewItem {
 
   bool rename(const bContext &C, StringRefNull new_name) override
   {
-    PointerRNA layer_ptr = RNA_pointer_create_discrete(
-        &grease_pencil_.id, RNA_GreasePencilLayer, &layer_);
-    PropertyRNA *prop = RNA_struct_find_property(&layer_ptr, "name");
+    PointerRNA layer_ptr = BLR_pointer_create_discrete(
+        &grease_pencil_.id, BLR_GreasePencilLayer, &layer_);
+    PropertyRNA *prop = BLR_struct_find_property(&layer_ptr, "name");
 
-    RNA_property_string_set(&layer_ptr, prop, new_name.c_str());
-    RNA_property_update(&const_cast<bContext &>(C), &layer_ptr, prop);
+    BLR_property_string_set(&layer_ptr, prop, new_name.c_str());
+    BLR_property_update(&const_cast<bContext &>(C), &layer_ptr, prop);
 
     ED_undo_push(&const_cast<bContext &>(C), "Rename Grease Pencil Layer");
     return true;
@@ -326,8 +326,8 @@ class LayerViewItem : public AbstractTreeViewItem {
 
   void build_layer_buttons(Layout &row)
   {
-    PointerRNA layer_ptr = RNA_pointer_create_discrete(
-        &grease_pencil_.id, RNA_GreasePencilLayer, &layer_);
+    PointerRNA layer_ptr = BLR_pointer_create_discrete(
+        &grease_pencil_.id, BLR_GreasePencilLayer, &layer_);
 
     Layout *sub = &row.row(true);
     sub->active_set(layer_.parent_group().use_masks());
@@ -376,12 +376,12 @@ class LayerGroupViewItem : public AbstractTreeViewItem {
 
     /* Let RNA handle the property change. This makes sure all the notifiers and DEG
      * update calls are properly called. */
-    PointerRNA group_ptr = RNA_pointer_create_discrete(
-        &grease_pencil_.id, RNA_GreasePencilLayerGroup, &group_);
-    PropertyRNA *prop = RNA_struct_find_property(&group_ptr, "is_expanded");
+    PointerRNA group_ptr = BLR_pointer_create_discrete(
+        &grease_pencil_.id, BLR_GreasePencilLayerGroup, &group_);
+    PropertyRNA *prop = BLR_struct_find_property(&group_ptr, "is_expanded");
 
-    RNA_property_boolean_set(&group_ptr, prop, is_expanded);
-    RNA_property_update(&C, &group_ptr, prop);
+    BLR_property_boolean_set(&group_ptr, prop, is_expanded);
+    BLR_property_update(&C, &group_ptr, prop);
   }
 
   void build_row(Layout &row) override
@@ -413,12 +413,12 @@ class LayerGroupViewItem : public AbstractTreeViewItem {
 
   void on_activate(bContext &C) override
   {
-    PointerRNA grease_pencil_ptr = RNA_pointer_create_discrete(
-        &grease_pencil_.id, RNA_GreasePencilv3LayerGroup, nullptr);
-    PointerRNA value_ptr = RNA_pointer_create_discrete(
-        &grease_pencil_.id, RNA_GreasePencilLayerGroup, &group_);
+    PointerRNA grease_pencil_ptr = BLR_pointer_create_discrete(
+        &grease_pencil_.id, BLR_GreasePencilv3LayerGroup, nullptr);
+    PointerRNA value_ptr = BLR_pointer_create_discrete(
+        &grease_pencil_.id, BLR_GreasePencilLayerGroup, &group_);
 
-    PropertyRNA *prop = RNA_struct_find_property(&grease_pencil_ptr, "active");
+    PropertyRNA *prop = BLR_struct_find_property(&grease_pencil_ptr, "active");
 
     if (grease_pencil_.has_active_layer()) {
       WM_msg_publish_rna_prop(CTX_wm_message_bus(&C),
@@ -428,8 +428,8 @@ class LayerGroupViewItem : public AbstractTreeViewItem {
                               active);
     }
 
-    RNA_property_pointer_set(&grease_pencil_ptr, prop, value_ptr, nullptr);
-    RNA_property_update(&C, &grease_pencil_ptr, prop);
+    BLR_property_pointer_set(&grease_pencil_ptr, prop, value_ptr, nullptr);
+    BLR_property_update(&C, &grease_pencil_ptr, prop);
 
     ED_undo_push(&C, "Active Grease Pencil Group");
   }
@@ -441,12 +441,12 @@ class LayerGroupViewItem : public AbstractTreeViewItem {
 
   bool rename(const bContext &C, StringRefNull new_name) override
   {
-    PointerRNA group_ptr = RNA_pointer_create_discrete(
-        &grease_pencil_.id, RNA_GreasePencilLayerGroup, &group_);
-    PropertyRNA *prop = RNA_struct_find_property(&group_ptr, "name");
+    PointerRNA group_ptr = BLR_pointer_create_discrete(
+        &grease_pencil_.id, BLR_GreasePencilLayerGroup, &group_);
+    PropertyRNA *prop = BLR_struct_find_property(&group_ptr, "name");
 
-    RNA_property_string_set(&group_ptr, prop, new_name.c_str());
-    RNA_property_update(&const_cast<bContext &>(C), &group_ptr, prop);
+    BLR_property_string_set(&group_ptr, prop, new_name.c_str());
+    BLR_property_update(&const_cast<bContext &>(C), &group_ptr, prop);
 
     ED_undo_push(&const_cast<bContext &>(C), "Rename Grease Pencil Layer Group");
     return true;
@@ -499,8 +499,8 @@ class LayerGroupViewItem : public AbstractTreeViewItem {
 
   void build_layer_group_buttons(Layout &row)
   {
-    PointerRNA group_ptr = RNA_pointer_create_discrete(
-        &grease_pencil_.id, RNA_GreasePencilLayerGroup, &group_);
+    PointerRNA group_ptr = BLR_pointer_create_discrete(
+        &grease_pencil_.id, BLR_GreasePencilLayerGroup, &group_);
 
     Layout *sub = &row.row(true);
     if (group_.as_node().parent_group()) {

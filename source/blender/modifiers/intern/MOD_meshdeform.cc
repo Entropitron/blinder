@@ -16,9 +16,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_deform.hh"
 #include "BLK_lib_query.hh"
@@ -30,8 +30,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -505,7 +505,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  bool is_bound = RNA_boolean_get(ptr, "is_bound");
+  bool is_bound = BLR_boolean_get(ptr, "is_bound");
 
   layout.use_property_split_set(true);
 
@@ -670,7 +670,7 @@ ModifierTypeInfo modifierType_MeshDeform = {
     /*name*/ N_("MeshDeform"),
     /*struct_name*/ "MeshDeformModifierData",
     /*struct_size*/ sizeof(MeshDeformModifierData),
-    /*srna*/ &RNA_MeshDeformModifier,
+    /*srna*/ &BLR_MeshDeformModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsCVs | eModifierTypeFlag_AcceptsVertexCosOnly |
         eModifierTypeFlag_SupportsEditmode,

@@ -22,13 +22,13 @@
 
 #include "AS_essentials_library.hh"
 
-#include "DNA_ID.h"
-#include "DNA_image_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_packedFile_types.h"
-#include "DNA_sound_types.h"
-#include "DNA_vfont_types.h"
-#include "DNA_volume_types.h"
+#include "BLD_ID.h"
+#include "BLD_image_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_packedFile_types.h"
+#include "BLD_sound_types.h"
+#include "BLD_vfont_types.h"
+#include "BLD_volume_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"

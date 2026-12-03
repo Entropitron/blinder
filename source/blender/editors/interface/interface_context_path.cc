@@ -9,13 +9,13 @@
 #include "BLF_api.hh"
 #include "BLI_vector.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder::ui {
 
@@ -32,15 +32,15 @@ void context_path_add_generic(Vector<ContextPathItem> &path,
     return;
   }
 
-  PointerRNA rna_ptr = RNA_pointer_create_discrete(nullptr, &rna_type, ptr);
+  PointerRNA rna_ptr = BLR_pointer_create_discrete(nullptr, &rna_type, ptr);
   char name_buf[128], *name;
-  name = RNA_struct_name_get_alloc(&rna_ptr, name_buf, sizeof(name_buf), nullptr);
+  name = BLR_struct_name_get_alloc(&rna_ptr, name_buf, sizeof(name_buf), nullptr);
 
   /* Use a blank icon by default to check whether to retrieve it automatically from the type. */
-  const BIFIconID icon = icon_override == ICON_NONE ? RNA_struct_ui_icon(rna_ptr.type) :
+  const BIFIconID icon = icon_override == ICON_NONE ? BLR_struct_ui_icon(rna_ptr.type) :
                                                       icon_override;
 
-  if (&rna_type == RNA_NodeTree) {
+  if (&rna_type == BLR_NodeTree) {
     ID *id = static_cast<ID *>(ptr);
     path.append({name, icon, ID_REAL_USERS(id), handle_func, menu_func, menu_arg});
   }

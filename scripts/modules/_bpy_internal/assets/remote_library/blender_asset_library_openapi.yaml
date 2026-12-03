@@ -335,7 +335,7 @@ components:
     CustomPropertyTypeV1:
       type: string
       description: >
-        Type of IDProperty, see `eIDPropertyType` in `DNA_ID_enumms.h`. For now,
+        Type of IDProperty, see `eIDPropertyType` in `BLD_ID_enumms.h`. For now,
         type `ID` and `IDPARRAY` are not supported.
       enum:
         [

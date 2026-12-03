@@ -9,16 +9,16 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include "BLK_context.hh"
 #  include "BLK_global.hh"
 #  include "BLI_math_vector_c.hh"
-#  include "DNA_scene_types.h"
+#  include "BLD_scene_types.h"
 #  include "IMB_imbuf.hh"
 #  include "IMB_imbuf_types.hh"
 #  include "RE_pipeline.h"
@@ -43,16 +43,16 @@ static void texture_evaluate(Tex *tex, const float value[3], float r_color[4])
 
 namespace blinder {
 
-void RNA_api_texture(StructRNA *srna)
+void BLR_api_texture(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "evaluate", "texture_evaluate");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "evaluate", "texture_evaluate");
+  BLR_def_function_ui_description(
       func, "Evaluate the texture at the given coordinate and returns the result");
 
-  parm = RNA_def_float_vector(
+  parm = BLR_def_float_vector(
       func,
       "value",
       3,
@@ -64,10 +64,10 @@ void RNA_api_texture(StructRNA *srna)
       "",
       -1e4,
       1e4);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
   /* return location and normal */
-  parm = RNA_def_float_vector(
+  parm = BLR_def_float_vector(
       func,
       "result",
       4,
@@ -79,8 +79,8 @@ void RNA_api_texture(StructRNA *srna)
       nullptr,
       -1e4,
       1e4);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
+  BLR_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  BLR_def_function_output(func, parm);
 }
 
 }  // namespace blinder

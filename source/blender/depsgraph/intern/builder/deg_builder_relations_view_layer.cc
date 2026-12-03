@@ -13,8 +13,8 @@
 #include <cstdlib>
 #include <cstring> /* required for STREQ later on. */
 
-#include "DNA_collection_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_listbase.hh"
 

@@ -22,8 +22,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_message.hh"
@@ -74,7 +74,7 @@ static wmGizmo *tool_generic_create_gizmo(const bContext *C, wmGizmoGroup *gzgro
 
   unit_m4(gz->matrix_offset);
 
-  RNA_enum_set(gz->ptr, "icon", ICON_NONE);
+  BLR_enum_set(gz->ptr, "icon", ICON_NONE);
 
   bToolRef *tref = WM_toolsystem_ref_from_context(const_cast<bContext *>(C));
   PointerRNA gzgt_ptr;
@@ -82,30 +82,30 @@ static wmGizmo *tool_generic_create_gizmo(const bContext *C, wmGizmoGroup *gzgro
       tref, gzgroup->type, &gzgt_ptr);
 
   if (gzgroup->type->idname == handle_normal_id) {
-    const float radius = (gzgt_ptr_is_valid ? RNA_float_get(&gzgt_ptr, "radius") :
+    const float radius = (gzgt_ptr_is_valid ? BLR_float_get(&gzgt_ptr, "radius") :
                                               handle_normal_radius_default) /
                          12.0f;
 
     gz->scale_basis = radius / U.gizmo_size;
     gz->matrix_offset[3][2] -= 12.0;
-    RNA_enum_set(gz->ptr,
+    BLR_enum_set(gz->ptr,
                  "draw_options",
                  (ED_GIZMO_BUTTON_SHOW_BACKDROP | ED_GIZMO_BUTTON_SHOW_HELPLINE |
                   ED_GIZMO_BUTTON_SHOW_OUTLINE));
   }
   else {
-    const float radius = gzgt_ptr_is_valid ? RNA_float_get(&gzgt_ptr, "radius") :
+    const float radius = gzgt_ptr_is_valid ? BLR_float_get(&gzgt_ptr, "radius") :
                                              handle_free_radius_default;
 
     gz->scale_basis = radius / U.gizmo_size;
 
-    RNA_enum_set(gz->ptr, "draw_options", ED_GIZMO_BUTTON_SHOW_BACKDROP);
+    BLR_enum_set(gz->ptr, "draw_options", ED_GIZMO_BUTTON_SHOW_BACKDROP);
 
     /* Make the center low alpha. */
     WM_gizmo_set_line_width(gz, 2.0f);
-    RNA_float_set(gz->ptr,
+    BLR_float_set(gz->ptr,
                   "backdrop_fill_alpha",
-                  gzgt_ptr_is_valid ? RNA_float_get(&gzgt_ptr, "backdrop_fill_alpha") : 0.125f);
+                  gzgt_ptr_is_valid ? BLR_float_get(&gzgt_ptr, "backdrop_fill_alpha") : 0.125f);
   }
 
   wmWindowManager *wm = CTX_wm_manager(C);
@@ -181,8 +181,8 @@ static void WIDGETGROUP_gizmo_message_subscribe(const bContext *C,
     };
 
     Scene *scene = CTX_data_scene(C);
-    PointerRNA toolsettings_ptr = RNA_pointer_create_discrete(
-        &scene->id, RNA_ToolSettings, scene->toolsettings);
+    PointerRNA toolsettings_ptr = BLR_pointer_create_discrete(
+        &scene->id, BLR_ToolSettings, scene->toolsettings);
 
     for (int i = 0; i < ARRAY_SIZE(props); i++) {
       WM_msg_subscribe_rna(
@@ -207,7 +207,7 @@ void VIEW3D_GGT_tool_generic_handle_normal(wmGizmoGroupType *gzgt)
   gzgt->refresh = WIDGETGROUP_tool_generic_refresh;
   gzgt->message_subscribe = WIDGETGROUP_gizmo_message_subscribe;
 
-  RNA_def_float(gzgt->srna,
+  BLR_def_float(gzgt->srna,
                 "radius",
                 handle_normal_radius_default,
                 0.0f,
@@ -235,7 +235,7 @@ void VIEW3D_GGT_tool_generic_handle_free(wmGizmoGroupType *gzgt)
   gzgt->refresh = WIDGETGROUP_tool_generic_refresh;
   gzgt->message_subscribe = WIDGETGROUP_gizmo_message_subscribe;
 
-  RNA_def_float(gzgt->srna,
+  BLR_def_float(gzgt->srna,
                 "radius",
                 handle_free_radius_default,
                 0.0f,
@@ -244,7 +244,7 @@ void VIEW3D_GGT_tool_generic_handle_free(wmGizmoGroupType *gzgt)
                 "Radius in pixels",
                 0.0f,
                 1000.0f);
-  RNA_def_float(
+  BLR_def_float(
       gzgt->srna, "backdrop_fill_alpha", 0.125, 0.0f, 1.0f, "Backdrop Alpha", "", 0.0f, 1.0f);
 }
 

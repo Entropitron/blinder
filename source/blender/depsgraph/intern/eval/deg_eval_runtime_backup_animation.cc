@@ -8,14 +8,14 @@
 
 #include "intern/eval/deg_eval_runtime_backup_animation.h"
 
-#include "DNA_anim_types.h"
+#include "BLD_anim_types.h"
 
 #include "BLK_anim_data.hh"
 #include "BLK_animsys.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_types.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_types.hh"
 
 #include "intern/depsgraph.hh"
 
@@ -44,7 +44,7 @@ void AnimationBackup::init_from_id(ID *id)
    * the current version of backup. */
   return;
 
-  PointerRNA id_pointer_rna = RNA_id_pointer_create(id);
+  PointerRNA id_pointer_rna = BLR_id_pointer_create(id);
   BLK_fcurves_id_cb(id, [&](ID *cb_id, FCurve *fcurve) {
     const ParsedRNAPathRef rna_path = fcurve->rna_path_parsed();
     if (rna_path.is_empty()) {
@@ -76,7 +76,7 @@ void AnimationBackup::restore_to_id(ID *id)
 {
   return;
 
-  PointerRNA id_pointer_rna = RNA_id_pointer_create(id);
+  PointerRNA id_pointer_rna = BLR_id_pointer_create(id);
   for (const AnimationValueBackup &value_backup : values_backup) {
     /* Resolve path to the property.
      *

@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "DNA_object_enums.h"
-#include "DNA_view3d_types.h"
+#include "BLD_object_enums.h"
+#include "BLD_view3d_types.h"
 
 #include "IMB_imbuf_types.hh"
 

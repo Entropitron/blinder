@@ -8,9 +8,9 @@
 
 #include <algorithm>
 
-#include "DNA_anim_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_mask_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_mask_types.h"
 
 #include "MEM_guardedalloc.h"
 

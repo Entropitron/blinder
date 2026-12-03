@@ -11,8 +11,8 @@
 #include "BLI_rand.hh"
 #include "BLI_task.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_object_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_geometry_set.hh"
 #include "BLK_geometry_set_instances.hh"

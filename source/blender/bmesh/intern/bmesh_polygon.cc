@@ -13,7 +13,7 @@
 #include <array>
 #include <cmath>
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_linklist.hh"

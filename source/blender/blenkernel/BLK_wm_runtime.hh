@@ -12,7 +12,7 @@
 
 #include "BLK_report.hh"
 
-#include "DNA_windowmanager_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_set.hh"
 

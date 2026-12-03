@@ -6,7 +6,7 @@
  * \ingroup shdnodes
  */
 
-#include "DNA_texture_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLK_colorband.hh"
 

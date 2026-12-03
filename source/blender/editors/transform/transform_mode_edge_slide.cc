@@ -27,7 +27,7 @@
 #include "ED_mesh.hh"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface.hh"
 #include "UI_view2d.hh"
@@ -943,14 +943,14 @@ static void initEdgeSlide(TransInfo *t, wmOperator *op)
     /* The following properties could be unset when transitioning from this
      * operator to another and back. For example pressing "G" to move, and
      * then "G" again to go back to edge slide. */
-    prop = RNA_struct_find_property(op->ptr, "single_side");
-    use_double_side = (prop) ? !RNA_property_boolean_get(op->ptr, prop) : true;
-    prop = RNA_struct_find_property(op->ptr, "use_even");
-    use_even = (prop) ? RNA_property_boolean_get(op->ptr, prop) : false;
-    prop = RNA_struct_find_property(op->ptr, "flipped");
-    flipped = (prop) ? RNA_property_boolean_get(op->ptr, prop) : false;
-    prop = RNA_struct_find_property(op->ptr, "use_clamp");
-    use_clamp = (prop) ? RNA_property_boolean_get(op->ptr, prop) : true;
+    prop = BLR_struct_find_property(op->ptr, "single_side");
+    use_double_side = (prop) ? !BLR_property_boolean_get(op->ptr, prop) : true;
+    prop = BLR_struct_find_property(op->ptr, "use_even");
+    use_even = (prop) ? BLR_property_boolean_get(op->ptr, prop) : false;
+    prop = BLR_struct_find_property(op->ptr, "flipped");
+    flipped = (prop) ? BLR_property_boolean_get(op->ptr, prop) : false;
+    prop = BLR_struct_find_property(op->ptr, "use_clamp");
+    use_clamp = (prop) ? BLR_property_boolean_get(op->ptr, prop) : true;
   }
   initEdgeSlide_ex(t, use_double_side, use_even, flipped, use_clamp);
 }

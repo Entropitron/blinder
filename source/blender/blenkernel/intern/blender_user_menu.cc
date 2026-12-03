@@ -15,7 +15,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_blender_user_menu.hh"
 #include "BLK_idprop.hh"

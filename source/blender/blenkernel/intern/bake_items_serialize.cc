@@ -27,13 +27,13 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_volume_types.h"
+#include "BLD_object_types.h"
+#include "BLD_volume_types.h"
 
 #include "FN_field.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_list.hh"
@@ -319,28 +319,28 @@ std::optional<ImplicitSharingInfoAndData> BlobReadSharing::read_shared(
 static StringRefNull get_domain_io_name(const AttrDomain domain)
 {
   const char *io_name = "unknown";
-  RNA_enum_id_from_value(rna_enum_attribute_domain_items, int(domain), &io_name);
+  BLR_enum_id_from_value(rna_enum_attribute_domain_items, int(domain), &io_name);
   return io_name;
 }
 
 static StringRefNull get_data_type_io_name(const eCustomDataType data_type)
 {
   const char *io_name = "unknown";
-  RNA_enum_id_from_value(rna_enum_attribute_type_items, data_type, &io_name);
+  BLR_enum_id_from_value(rna_enum_attribute_type_items, data_type, &io_name);
   return io_name;
 }
 
 static StringRefNull get_storage_type_io_name(const AttrStorageType storage_type)
 {
   const char *io_name = "unknown";
-  RNA_enum_id_from_value(rna_enum_attr_storage_type_items, int(storage_type), &io_name);
+  BLR_enum_id_from_value(rna_enum_attr_storage_type_items, int(storage_type), &io_name);
   return io_name;
 }
 
 static std::optional<AttrDomain> get_domain_from_io_name(const StringRefNull io_name)
 {
   int domain;
-  if (!RNA_enum_value_from_identifier(rna_enum_attribute_domain_items, io_name.c_str(), &domain)) {
+  if (!BLR_enum_value_from_identifier(rna_enum_attribute_domain_items, io_name.c_str(), &domain)) {
     return std::nullopt;
   }
   return AttrDomain(domain);
@@ -349,7 +349,7 @@ static std::optional<AttrDomain> get_domain_from_io_name(const StringRefNull io_
 static std::optional<eCustomDataType> get_data_type_from_io_name(const StringRefNull io_name)
 {
   int domain;
-  if (!RNA_enum_value_from_identifier(rna_enum_attribute_type_items, io_name.c_str(), &domain)) {
+  if (!BLR_enum_value_from_identifier(rna_enum_attribute_type_items, io_name.c_str(), &domain)) {
     return std::nullopt;
   }
   return eCustomDataType(domain);
@@ -358,7 +358,7 @@ static std::optional<eCustomDataType> get_data_type_from_io_name(const StringRef
 static std::optional<AttrStorageType> get_storage_type_from_io_name(const StringRefNull io_name)
 {
   int storage_type;
-  if (!RNA_enum_value_from_identifier(
+  if (!BLR_enum_value_from_identifier(
           rna_enum_attr_storage_type_items, io_name.c_str(), &storage_type))
   {
     return std::nullopt;

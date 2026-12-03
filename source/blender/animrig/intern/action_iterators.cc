@@ -16,11 +16,11 @@
 #include "BLK_armature.hh"
 #include "BLK_nla.hh"
 
-#include "DNA_constraint_types.h"
-#include "DNA_object_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_object_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -208,8 +208,8 @@ bool foreach_action_slot_use_with_rna(ID &animated_id,
   if (adt) {
     if (adt->action) {
       /* Direct assignment. */
-      PointerRNA ptr = RNA_pointer_create_discrete(&animated_id, RNA_AnimData, adt);
-      PropertyRNA *prop = RNA_struct_find_property(&ptr, "action_slot");
+      PointerRNA ptr = BLR_pointer_create_discrete(&animated_id, BLR_AnimData, adt);
+      PropertyRNA *prop = BLR_struct_find_property(&ptr, "action_slot");
       if (!callback(animated_id, adt->action, ptr, *prop, adt->last_slot_identifier)) {
         return false;
       }
@@ -218,8 +218,8 @@ bool foreach_action_slot_use_with_rna(ID &animated_id,
     /* NLA strips. */
     const bool looped_until_last_strip = bke::nla::foreach_strip_adt(*adt, [&](NlaStrip *strip) {
       if (strip->act) {
-        PointerRNA ptr = RNA_pointer_create_discrete(&animated_id, RNA_NlaStrip, strip);
-        PropertyRNA *prop = RNA_struct_find_property(&ptr, "action_slot");
+        PointerRNA ptr = BLR_pointer_create_discrete(&animated_id, BLR_NlaStrip, strip);
+        PropertyRNA *prop = BLR_struct_find_property(&ptr, "action_slot");
 
         if (!callback(animated_id, strip->act, ptr, *prop, strip->last_slot_identifier)) {
           return false;
@@ -255,8 +255,8 @@ bool foreach_action_slot_use_with_rna(ID &animated_id,
       return true;
     }
 
-    PointerRNA ptr = RNA_pointer_create_discrete(&animated_id, RNA_ActionConstraint, &constraint);
-    PropertyRNA *prop = RNA_struct_find_property(&ptr, "action_slot");
+    PointerRNA ptr = BLR_pointer_create_discrete(&animated_id, BLR_ActionConstraint, &constraint);
+    PropertyRNA *prop = BLR_struct_find_property(&ptr, "action_slot");
 
     return callback(
         animated_id, constraint_data->act, ptr, *prop, constraint_data->last_slot_identifier);

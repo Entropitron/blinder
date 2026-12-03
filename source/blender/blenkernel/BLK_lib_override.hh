@@ -427,7 +427,7 @@ bool BLK_lib_override_library_property_rna_path_change(IDOverrideLibrary *libove
  * \param idpoin: Pointer to the override ID.
  * \param library_prop: The library override property to find the matching RNA property for.
  * \param r_index: The RNA array flat index (i.e. flattened index in case of multi-dimensional
- * array properties). See #RNA_path_resolve_full family of functions for details.
+ * array properties). See #BLR_path_resolve_full family of functions for details.
  */
 bool BLK_lib_override_rna_property_find(PointerRNA *idpoin,
                                         const IDOverrideLibraryProperty *library_prop,

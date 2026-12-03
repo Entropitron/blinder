@@ -15,8 +15,8 @@
 
 #include "WM_api.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "ED_screen.hh"
 
@@ -205,8 +205,8 @@ static wmOperatorStatus viewroll_exec(bContext *C, wmOperator *op)
     vod->init_navigation(C, nullptr, &ViewOpsType_roll);
   }
 
-  int type = RNA_enum_get(op->ptr, "type");
-  float angle = (type == 0) ? RNA_float_get(op->ptr, "angle") : DEG2RADF(U.pad_rot_angle);
+  int type = BLR_enum_get(op->ptr, "type");
+  float angle = (type == 0) ? BLR_float_get(op->ptr, "angle") : DEG2RADF(U.pad_rot_angle);
   float mousevec[3];
   float quat_new[4];
 
@@ -253,9 +253,9 @@ static wmOperatorStatus viewroll_invoke(bContext *C, wmOperator *op, const wmEve
 {
   ViewOpsData *vod;
 
-  bool use_angle = RNA_enum_get(op->ptr, "type") != 0;
+  bool use_angle = BLR_enum_get(op->ptr, "type") != 0;
 
-  if (use_angle || RNA_struct_property_is_set(op->ptr, "angle")) {
+  if (use_angle || BLR_struct_property_is_set(op->ptr, "angle")) {
     viewroll_exec(C, op);
   }
   else {
@@ -326,16 +326,16 @@ void VIEW3D_OT_view_roll(wmOperatorType *ot)
   ot->flag = 0;
 
   /* properties */
-  ot->prop = prop = RNA_def_float(
+  ot->prop = prop = BLR_def_float(
       ot->srna, "angle", 0, -FLT_MAX, FLT_MAX, "Roll", "", -FLT_MAX, FLT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_enum(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_enum(ot->srna,
                       "type",
                       prop_view_roll_items,
                       0,
                       "Roll Angle Source",
                       "How roll angle is calculated");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */

@@ -26,14 +26,14 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "DNA_ID.h"
-#include "DNA_collection_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_ID.h"
+#include "BLD_collection_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
 
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "bpy_geometry_set.hh"
 #include "bpy_rna.hh"
@@ -132,7 +132,7 @@ static BPy_GeometrySet *BPy_GeometrySet_static_from_evaluated_object(PyObject * 
   const bool valid_object_type = DEG_object_has_geometry_component(evaluated_object);
   if (!valid_object_type) {
     const char *ob_type_name = "<unknown>";
-    RNA_enum_name_from_value(rna_enum_object_type_items, evaluated_object->type, &ob_type_name);
+    BLR_enum_name_from_value(rna_enum_object_type_items, evaluated_object->type, &ob_type_name);
     PyErr_Format(PyExc_TypeError, "Expected a geometry object, not %.200s", ob_type_name);
     return nullptr;
   }

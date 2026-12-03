@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_lib_id.hh"
@@ -10,7 +10,7 @@
 #include "BLK_subdiv.hh"
 #include "BLK_subdiv_mesh.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "GEO_foreach_geometry.hh"
 #include "GEO_randomize.hh"

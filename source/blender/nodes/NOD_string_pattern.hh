@@ -12,7 +12,7 @@
 
 #include "BLI_string_ref.hh"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 namespace blinder::nodes {
 

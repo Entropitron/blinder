@@ -6,12 +6,12 @@
  * \ingroup edanimation
  */
 
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
-#include "DNA_object_types.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_object_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"

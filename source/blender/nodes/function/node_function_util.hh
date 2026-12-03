@@ -9,7 +9,7 @@
 
 #include "BLI_math_vector.hh"  // IWYU pragma: export
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "BLK_node.hh"
 #include "BLK_node_legacy_types.hh"  // IWYU pragma: export
@@ -22,7 +22,7 @@
 
 #include "FN_multi_function_builder.hh"  // IWYU pragma: export
 
-#include "RNA_access.hh"  // IWYU pragma: export
+#include "BLR_access.hh"  // IWYU pragma: export
 
 namespace blinder {
 

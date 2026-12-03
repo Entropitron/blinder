@@ -10,12 +10,12 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_image_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_sound_types.h"
-#include "DNA_vfont_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_image_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_sound_types.h"
+#include "BLD_vfont_types.h"
 
 #include "NOD_geo_viewer.hh"
 #include "NOD_node_extra_info.hh"
@@ -31,8 +31,8 @@
 #include "ED_outliner.hh"
 #include "ED_viewer_path.hh"
 
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "GEO_foreach_geometry.hh"
 
@@ -549,7 +549,7 @@ NOD_REGISTER_NODE(node_register)
 
 namespace nodes {
 
-StructRNA **GeoViewerItemsAccessor::item_srna = &RNA_NodeGeometryViewerItem;
+StructRNA **GeoViewerItemsAccessor::item_srna = &BLR_NodeGeometryViewerItem;
 
 void GeoViewerItemsAccessor::blend_write_item(BlendWriter *writer,
                                               const NodeGeometryViewerItem &item)

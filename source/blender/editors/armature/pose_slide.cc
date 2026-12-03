@@ -37,9 +37,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_fcurve.hh"
 #include "BLK_nla.hh"
@@ -51,9 +51,9 @@
 #include "BLK_scene.hh"
 #include "BLK_unit.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -242,15 +242,15 @@ static int pose_slide_init(bContext *C, wmOperator *op, ePoseSlide_Modes mode)
   pso->mode = mode;
 
   /* Set range info from property values - these may get overridden for the invoke(). */
-  pso->prev_frame = RNA_int_get(op->ptr, "prev_frame");
-  pso->next_frame = RNA_int_get(op->ptr, "next_frame");
+  pso->prev_frame = BLR_int_get(op->ptr, "prev_frame");
+  pso->next_frame = BLR_int_get(op->ptr, "next_frame");
 
   /* Get the set of properties/axes that can be operated on. */
-  pso->channels = ePoseSlide_Channels(RNA_enum_get(op->ptr, "channels"));
-  pso->axis_mutability = ed::AxisMutable(RNA_enum_get(op->ptr, "axis_lock"));
+  pso->channels = ePoseSlide_Channels(BLR_enum_get(op->ptr, "channels"));
+  pso->axis_mutability = ed::AxisMutable(BLR_enum_get(op->ptr, "axis_lock"));
 
   pso->slider = ED_slider_create(C);
-  ED_slider_factor_set(pso->slider, RNA_float_get(op->ptr, "factor"));
+  ED_slider_factor_set(pso->slider, BLR_float_get(op->ptr, "factor"));
 
   /* For each Pose-Channel which gets affected, get the F-Curves for that channel
    * and set the relevant transform flags. */
@@ -433,7 +433,7 @@ static void pose_slide_apply_property_snapshots(tPoseSlideOp &pso,
                                                 const Span<PropertySnapshot> snapshots)
 {
   for (const PropertySnapshot &snapshot : snapshots) {
-    std::optional<std::string> path = RNA_path_from_ID_to_property(&slide_subject.ptr,
+    std::optional<std::string> path = BLR_path_from_ID_to_property(&slide_subject.ptr,
                                                                    snapshot.property);
     if (!path) {
       BLI_assert_unreachable();
@@ -849,19 +849,19 @@ static wmOperatorStatus pose_slide_invoke_common(bContext *C, wmOperator *op, co
     /* New set the frames. */
     /* Previous frame. */
     pso->prev_frame = (pk) ? (pk->cfra) : (pso->current_frame - 1);
-    RNA_int_set(op->ptr, "prev_frame", pso->prev_frame);
+    BLR_int_set(op->ptr, "prev_frame", pso->prev_frame);
     /* Next frame. */
     pso->next_frame = (nk) ? (nk->cfra) : (pso->current_frame + 1);
-    RNA_int_set(op->ptr, "next_frame", pso->next_frame);
+    BLR_int_set(op->ptr, "next_frame", pso->next_frame);
   }
   else {
     /* Current frame itself is a keyframe, so just take keyframes on either side. */
     /* Previous frame. */
     pso->prev_frame = (ak->prev) ? (ak->prev->cfra) : (pso->current_frame - 1);
-    RNA_int_set(op->ptr, "prev_frame", pso->prev_frame);
+    BLR_int_set(op->ptr, "prev_frame", pso->prev_frame);
     /* Next frame. */
     pso->next_frame = (ak->next) ? (ak->next->cfra) : (pso->current_frame + 1);
-    RNA_int_set(op->ptr, "next_frame", pso->next_frame);
+    BLR_int_set(op->ptr, "next_frame", pso->next_frame);
   }
 
   /* Apply NLA mapping corrections so the frame look-ups work. */
@@ -911,11 +911,11 @@ static void pose_slide_toggle_channels_mode(wmOperator *op,
     /* Only this set of channels */
     pso->channels = channel;
   }
-  RNA_enum_set(op->ptr, "channels", pso->channels);
+  BLR_enum_set(op->ptr, "channels", pso->channels);
 
   /* Reset axis limits too for good measure */
   pso->axis_mutability = ed::AXIS_MUTABLE_ALL;
-  RNA_enum_set(op->ptr, "axis_lock", pso->axis_mutability);
+  BLR_enum_set(op->ptr, "axis_lock", pso->axis_mutability);
 }
 
 /**
@@ -928,7 +928,7 @@ static bool pose_slide_toggle_axis_mutability(wmOperator *op,
   /* Axis can only be set when a transform is set - it doesn't make sense otherwise */
   if (ELEM(pso->channels, PS_TFM_ALL, PS_TFM_BBONE_SHAPE, PS_TFM_PROPS)) {
     pso->axis_mutability = ed::AXIS_MUTABLE_ALL;
-    RNA_enum_set(op->ptr, "axis_lock", pso->axis_mutability);
+    BLR_enum_set(op->ptr, "axis_lock", pso->axis_mutability);
     return false;
   }
 
@@ -941,7 +941,7 @@ static bool pose_slide_toggle_axis_mutability(wmOperator *op,
     /* Only this axis */
     pso->axis_mutability = axis;
   }
-  RNA_enum_set(op->ptr, "axis_lock", pso->axis_mutability);
+  BLR_enum_set(op->ptr, "axis_lock", pso->axis_mutability);
 
   /* Setting changed, so pose update is needed */
   return true;
@@ -1020,7 +1020,7 @@ static wmOperatorStatus pose_slide_modal(bContext *C, wmOperator *op, const wmEv
 
         float factor = value / 100;
         ED_slider_factor_set(pso->slider, factor);
-        RNA_float_set(op->ptr, "factor", ED_slider_factor_get(pso->slider));
+        BLR_float_set(op->ptr, "factor", ED_slider_factor_get(pso->slider));
 
         /* Update pose to reflect the new values (see below) */
         do_pose_update = true;
@@ -1107,7 +1107,7 @@ static wmOperatorStatus pose_slide_modal(bContext *C, wmOperator *op, const wmEv
   /* Perform pose updates - in response to some user action
    * (e.g. pressing a key or moving the mouse). */
   if (do_pose_update) {
-    RNA_float_set(op->ptr, "factor", ED_slider_factor_get(pso->slider));
+    BLR_float_set(op->ptr, "factor", ED_slider_factor_get(pso->slider));
 
     /* Update percentage indicator in header. */
     pose_slide_draw_status(C, pso);
@@ -1166,7 +1166,7 @@ static void pose_slide_opdef_properties(wmOperatorType *ot)
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_float_factor(ot->srna,
+  prop = BLR_def_float_factor(ot->srna,
                               "factor",
                               0.5f,
                               0.0f,
@@ -1175,9 +1175,9 @@ static void pose_slide_opdef_properties(wmOperatorType *ot)
                               "Weighting factor for which keyframe is favored more",
                               0.0,
                               1.0);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_int(ot->srna,
+  prop = BLR_def_int(ot->srna,
                      "prev_frame",
                      0,
                      MINAFRAME,
@@ -1186,9 +1186,9 @@ static void pose_slide_opdef_properties(wmOperatorType *ot)
                      "Frame number of keyframe immediately before the current frame",
                      0,
                      50);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_int(ot->srna,
+  prop = BLR_def_int(ot->srna,
                      "next_frame",
                      0,
                      MINAFRAME,
@@ -1197,22 +1197,22 @@ static void pose_slide_opdef_properties(wmOperatorType *ot)
                      "Frame number of keyframe immediately after the current frame",
                      0,
                      50);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "channels",
                       prop_channels_types,
                       PS_TFM_ALL,
                       "Channels",
                       "Set of properties that are affected");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_enum(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_enum(ot->srna,
                       "axis_lock",
                       prop_axis_lock_types,
                       ed::AXIS_MUTABLE_ALL,
                       "Axis Lock",
                       "Transform axis to restrict effects to");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /* ------------------------------------ */
@@ -1650,7 +1650,7 @@ static wmOperatorStatus pose_propagate_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_scene(C);
   ListBaseT<SlideSubject> slide_subjects = {nullptr, nullptr};
 
-  const int mode = RNA_enum_get(op->ptr, "mode");
+  const int mode = BLR_enum_get(op->ptr, "mode");
 
   /* Isolate F-Curves related to the selected bones. */
   slide_subjects_get(C, &slide_subjects);
@@ -1663,7 +1663,7 @@ static wmOperatorStatus pose_propagate_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  const float end_frame = RNA_float_get(op->ptr, "end_frame");
+  const float end_frame = BLR_float_get(op->ptr, "end_frame");
   const float current_frame = BLK_scene_frame_get(scene);
 
   ListBaseT<FrameLink> target_frames = {nullptr, nullptr};
@@ -1776,13 +1776,13 @@ void POSE_OT_propagate(wmOperatorType *ot)
 
   /* properties */
   /* TODO: add "fade out" control for tapering off amount of propagation as time goes by? */
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "mode",
                           terminate_items,
                           POSE_PROPAGATE_NEXT_KEY,
                           "Terminate Mode",
                           "Method used to determine when to stop propagating pose to keyframes");
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "end_frame",
                 250.0,
                 FLT_MIN,

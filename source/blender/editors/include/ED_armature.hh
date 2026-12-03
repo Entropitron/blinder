@@ -11,9 +11,9 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_span.hh"
 
-#include "DNA_armature_types.h"
-#include "DNA_listBase.h"
-#include "DNA_windowmanager_enums.h"
+#include "BLD_armature_types.h"
+#include "BLD_listBase.h"
+#include "BLD_windowmanager_enums.h"
 
 namespace blinder {
 

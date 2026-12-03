@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLK_colortools.hh"
 #include "BLK_curves.hh"
@@ -23,8 +23,8 @@
 
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
@@ -238,7 +238,7 @@ static void panel_draw(const bContext *C, Panel *panel)
   layout.use_property_split_set(true);
 
   const GreasePencilModifierColorMode color_mode = GreasePencilModifierColorMode(
-      RNA_enum_get(ptr, "color_mode"));
+      BLR_enum_get(ptr, "color_mode"));
 
   layout.prop(ptr, "color_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
@@ -246,8 +246,8 @@ static void panel_draw(const bContext *C, Panel *panel)
     layout.prop(ptr, "hardness_factor", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
   else {
-    const bool use_uniform_opacity = RNA_boolean_get(ptr, "use_uniform_opacity");
-    const bool use_weight_as_factor = RNA_boolean_get(ptr, "use_weight_as_factor");
+    const bool use_uniform_opacity = BLR_boolean_get(ptr, "use_uniform_opacity");
+    const bool use_weight_as_factor = BLR_boolean_get(ptr, "use_weight_as_factor");
 
     layout.prop(ptr, "use_uniform_opacity", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     const char *text = (use_uniform_opacity) ? IFACE_("Opacity") : IFACE_("Opacity Factor");
@@ -299,7 +299,7 @@ ModifierTypeInfo modifierType_GreasePencilOpacity = {
     /*name*/ N_("Opacity"),
     /*struct_name*/ "GreasePencilOpacityModifierData",
     /*struct_size*/ sizeof(GreasePencilOpacityModifierData),
-    /*srna*/ &RNA_GreasePencilOpacityModifier,
+    /*srna*/ &BLR_GreasePencilOpacityModifier,
     /*type*/ ModifierTypeType::NonGeometrical,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,

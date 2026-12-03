@@ -6,7 +6,7 @@
  * \ingroup edcurves
  */
 
-#include "DNA_curve_types.h"
+#include "BLD_curve_types.h"
 
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
@@ -40,10 +40,10 @@
 
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -61,7 +61,7 @@ namespace ed::curves {
 #define STROKE_CYCLIC_DIST_PX 8
 
 /* -------------------------------------------------------------------- */
-/** \name StrokeElem / #RNA_OperatorStrokeElement Conversion Functions
+/** \name StrokeElem / #BLR_OperatorStrokeElement Conversion Functions
  * \{ */
 
 struct StrokeElem {
@@ -293,11 +293,11 @@ static bool stroke_elem_project_fallback_elem(const CurveDrawData *cdd,
 static void curve_draw_stroke_to_operator_elem(wmOperator *op, const StrokeElem *selem)
 {
   PointerRNA itemptr;
-  RNA_collection_add(op->ptr, "stroke", &itemptr);
+  BLR_collection_add(op->ptr, "stroke", &itemptr);
 
-  RNA_float_set_array(&itemptr, "mouse", selem->mval);
-  RNA_float_set_array(&itemptr, "location", selem->location_world);
-  RNA_float_set(&itemptr, "pressure", selem->pressure);
+  BLR_float_set_array(&itemptr, "mouse", selem->mval);
+  BLR_float_set_array(&itemptr, "location", selem->location_world);
+  BLR_float_set(&itemptr, "pressure", selem->pressure);
 }
 
 static void curve_draw_stroke_from_operator_elem(wmOperator *op, PointerRNA *itemptr)
@@ -306,11 +306,11 @@ static void curve_draw_stroke_from_operator_elem(wmOperator *op, PointerRNA *ite
 
   StrokeElem *selem = static_cast<StrokeElem *>(BLI_mempool_calloc(cdd->stroke_elem_pool));
 
-  RNA_float_get_array(itemptr, "mouse", selem->mval);
-  RNA_float_get_array(itemptr, "location", selem->location_world);
+  BLR_float_get_array(itemptr, "mouse", selem->mval);
+  BLR_float_get_array(itemptr, "location", selem->location_world);
   mul_v3_m4v3(
       selem->location_local, cdd->vc.obedit->world_to_object().ptr(), selem->location_world);
-  selem->pressure = RNA_float_get(itemptr, "pressure");
+  selem->pressure = BLR_float_get(itemptr, "pressure");
 }
 
 static void curve_draw_stroke_to_operator(wmOperator *op)
@@ -330,10 +330,10 @@ static void curve_draw_stroke_to_operator(wmOperator *op)
 
 static void curve_draw_stroke_from_operator(wmOperator *op)
 {
-  RNA_BEGIN (op->ptr, itemptr, "stroke") {
+  BLR_BEGIN (op->ptr, itemptr, "stroke") {
     curve_draw_stroke_from_operator_elem(op, &itemptr);
   }
-  RNA_END;
+  BLR_END;
 }
 
 /** \} */
@@ -608,7 +608,7 @@ static bool curve_draw_init(bContext *C, wmOperator *op, bool is_invoke)
 
     /* Using an empty stroke complicates logic later,
      * it's simplest to disallow early on (see: #94085). */
-    if (RNA_collection_is_empty(op->ptr, "stroke")) {
+    if (BLR_collection_is_empty(op->ptr, "stroke")) {
       MEM_delete(cdd);
       BLK_report(op->reports, RPT_ERROR, "The \"stroke\" cannot be empty");
       return false;
@@ -617,7 +617,7 @@ static bool curve_draw_init(bContext *C, wmOperator *op, bool is_invoke)
 
   op->customdata = cdd;
   cdd->bevel_radius = 1.0f;
-  cdd->is_curve_2d = RNA_boolean_get(op->ptr, "is_curve_2d");
+  cdd->is_curve_2d = BLR_boolean_get(op->ptr, "is_curve_2d");
 
   const CurvePaintSettings *cps = &cdd->vc.scene->toolsettings->curve_paint_settings;
 
@@ -762,11 +762,11 @@ static wmOperatorStatus curves_draw_exec(bContext *C, wmOperator *op)
   }
 
   /* error in object local space */
-  const int fit_method = RNA_enum_get(op->ptr, "fit_method");
-  const float error_threshold = RNA_float_get(op->ptr, "error_threshold");
-  const float corner_angle = RNA_float_get(op->ptr, "corner_angle");
-  const bool use_cyclic = RNA_boolean_get(op->ptr, "use_cyclic");
-  const bool bezier_as_nurbs = RNA_boolean_get(op->ptr, "bezier_as_nurbs");
+  const int fit_method = BLR_enum_get(op->ptr, "fit_method");
+  const float error_threshold = BLR_float_get(op->ptr, "error_threshold");
+  const float corner_angle = BLR_float_get(op->ptr, "corner_angle");
+  const bool use_cyclic = BLR_boolean_get(op->ptr, "use_cyclic");
+  const bool bezier_as_nurbs = BLR_boolean_get(op->ptr, "bezier_as_nurbs");
   bool is_cyclic = (stroke_len > 2) && use_cyclic;
 
   const float radius_min = cps->radius_min;
@@ -1052,7 +1052,7 @@ static wmOperatorStatus curves_draw_exec(bContext *C, wmOperator *op)
 
 static wmOperatorStatus curves_draw_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  if (RNA_struct_property_is_set(op->ptr, "stroke")) {
+  if (BLR_struct_property_is_set(op->ptr, "stroke")) {
     return curves_draw_exec(C, op);
   }
 
@@ -1064,7 +1064,7 @@ static wmOperatorStatus curves_draw_invoke(bContext *C, wmOperator *op, const wm
 
   const CurvePaintSettings *cps = &cdd->vc.scene->toolsettings->curve_paint_settings;
 
-  const bool is_modal = RNA_boolean_get(op->ptr, "wait_for_input");
+  const bool is_modal = BLR_boolean_get(op->ptr, "wait_for_input");
 
   /* Fallback (in case we can't find the depth on first test). */
   {
@@ -1162,20 +1162,20 @@ static void curve_draw_exec_precalc(wmOperator *op)
   const CurvePaintSettings *cps = &cdd->vc.scene->toolsettings->curve_paint_settings;
   PropertyRNA *prop;
 
-  prop = RNA_struct_find_property(op->ptr, "fit_method");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_enum_set(op->ptr, prop, cps->fit_method);
+  prop = BLR_struct_find_property(op->ptr, "fit_method");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_enum_set(op->ptr, prop, cps->fit_method);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "corner_angle");
-  if (!RNA_property_is_set(op->ptr, prop)) {
+  prop = BLR_struct_find_property(op->ptr, "corner_angle");
+  if (!BLR_property_is_set(op->ptr, prop)) {
     const float corner_angle = (cps->flag & CURVE_PAINT_FLAG_CORNERS_DETECT) ? cps->corner_angle :
                                                                                float(M_PI);
-    RNA_property_float_set(op->ptr, prop, corner_angle);
+    BLR_property_float_set(op->ptr, prop, corner_angle);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "error_threshold");
-  if (!RNA_property_is_set(op->ptr, prop)) {
+  prop = BLR_struct_find_property(op->ptr, "error_threshold");
+  if (!BLR_property_is_set(op->ptr, prop)) {
 
     /* Error isn't set so we'll have to calculate it from the pixel values. */
     BLI_mempool_iter iter;
@@ -1195,11 +1195,11 @@ static void curve_draw_exec_precalc(wmOperator *op)
     }
     scale_px = ((len_3d > 0.0f) && (len_2d > 0.0f)) ? (len_3d / len_2d) : 0.0f;
     float error_threshold = (cps->error_threshold * UI_SCALE_FAC) * scale_px;
-    RNA_property_float_set(op->ptr, prop, error_threshold);
+    BLR_property_float_set(op->ptr, prop, error_threshold);
   }
 
-  prop = RNA_struct_find_property(op->ptr, "use_cyclic");
-  if (!RNA_property_is_set(op->ptr, prop)) {
+  prop = BLR_struct_find_property(op->ptr, "use_cyclic");
+  if (!BLR_property_is_set(op->ptr, prop)) {
     bool use_cyclic = false;
 
     if (BLI_mempool_len(cdd->stroke_elem_pool) > 2) {
@@ -1221,7 +1221,7 @@ static void curve_draw_exec_precalc(wmOperator *op)
       }
     }
 
-    RNA_property_boolean_set(op->ptr, prop, use_cyclic);
+    BLR_property_boolean_set(op->ptr, prop, use_cyclic);
   }
 
   if ((cps->radius_taper_start != 0.0f) || (cps->radius_taper_end != 0.0f)) {
@@ -1333,7 +1333,7 @@ void CURVES_OT_draw(wmOperatorType *ot)
   /* properties */
   PropertyRNA *prop;
 
-  prop = RNA_def_float_distance(ot->srna,
+  prop = BLR_def_float_distance(ot->srna,
                                 "error_threshold",
                                 0.0f,
                                 0.0f,
@@ -1342,34 +1342,34 @@ void CURVES_OT_draw(wmOperatorType *ot)
                                 "Error distance threshold (in object units)",
                                 0.0001f,
                                 10.0f);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
-  RNA_def_property_ui_range(prop, 0.0, 10, 1, 4);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_ui_range(prop, 0.0, 10, 1, 4);
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "fit_method",
                rna_enum_curve_fit_method_items,
                CURVE_PAINT_FIT_METHOD_REFIT,
                "Fit Method",
                "");
 
-  prop = RNA_def_float_distance(
+  prop = BLR_def_float_distance(
       ot->srna, "corner_angle", DEG2RADF(70.0f), 0.0f, M_PI, "Corner Angle", "", 0.0f, M_PI);
-  RNA_def_property_subtype(prop, PROP_ANGLE);
+  BLR_def_property_subtype(prop, PROP_ANGLE);
 
-  prop = RNA_def_boolean(ot->srna, "use_cyclic", true, "Cyclic", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "use_cyclic", true, "Cyclic", "");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_collection_runtime(ot->srna, "stroke", RNA_OperatorStrokeElement, "Stroke", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_collection_runtime(ot->srna, "stroke", BLR_OperatorStrokeElement, "Stroke", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(ot->srna, "is_curve_2d", false, "Curve 2D", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "is_curve_2d", false, "Curve 2D", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(ot->srna, "bezier_as_nurbs", false, "As NURBS", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "bezier_as_nurbs", false, "As NURBS", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 }  // namespace ed::curves

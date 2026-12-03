@@ -20,8 +20,8 @@
 #include "BLI_string_utf8_symbols.hh"
 #include "BLI_sys_types.hh" /* size_t */
 
-#include "DNA_listBase.h"
-#include "DNA_userdef_types.h"
+#include "BLD_listBase.h"
+#include "BLD_userdef_types.h"
 
 #include "UI_interface_icons.hh"
 #include "UI_interface_types.hh"

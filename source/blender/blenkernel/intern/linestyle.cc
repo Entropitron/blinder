@@ -16,11 +16,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_layer_types.h"
-#include "DNA_material_types.h" /* for ramp blend */
-#include "DNA_object_types.h"
-#include "DNA_sdna_type_ids.hh"
-#include "DNA_texture_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_material_types.h" /* for ramp blend */
+#include "BLD_object_types.h"
+#include "BLD_sdna_type_ids.hh"
+#include "BLD_texture_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_rotation_c.hh"

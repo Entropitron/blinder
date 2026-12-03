@@ -8,8 +8,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "BLT_translation.hh"
 
@@ -25,8 +25,8 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -75,11 +75,11 @@ static void mesh_bisect_interactive_calc(bContext *C,
   ARegion *region = CTX_wm_region(C);
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
 
-  int x_start = RNA_int_get(op->ptr, "xstart");
-  int y_start = RNA_int_get(op->ptr, "ystart");
-  int x_end = RNA_int_get(op->ptr, "xend");
-  int y_end = RNA_int_get(op->ptr, "yend");
-  const bool use_flip = RNA_boolean_get(op->ptr, "flip");
+  int x_start = BLR_int_get(op->ptr, "xstart");
+  int y_start = BLR_int_get(op->ptr, "ystart");
+  int x_end = BLR_int_get(op->ptr, "xend");
+  int y_end = BLR_int_get(op->ptr, "yend");
+  const bool use_flip = BLR_boolean_get(op->ptr, "flip");
 
   /* reference location (some point in front of the view) for finding a point on a plane */
   const float *co_ref = rv3d->ofs;
@@ -116,8 +116,8 @@ static wmOperatorStatus mesh_bisect_invoke(bContext *C, wmOperator *op, const wm
 
   /* If the properties are set or there is no rv3d,
    * skip modal and exec immediately. */
-  if ((CTX_wm_region_view3d(C) == nullptr) || (RNA_struct_property_is_set(op->ptr, "plane_co") &&
-                                               RNA_struct_property_is_set(op->ptr, "plane_no")))
+  if ((CTX_wm_region_view3d(C) == nullptr) || (BLR_struct_property_is_set(op->ptr, "plane_co") &&
+                                               BLR_struct_property_is_set(op->ptr, "plane_no")))
   {
     return mesh_bisect_exec(C, op);
   }
@@ -138,9 +138,9 @@ static wmOperatorStatus mesh_bisect_invoke(bContext *C, wmOperator *op, const wm
 
   /* Support flipping if side matters. */
   wmOperatorStatus ret;
-  const bool clear_inner = RNA_boolean_get(op->ptr, "clear_inner");
-  const bool clear_outer = RNA_boolean_get(op->ptr, "clear_outer");
-  const bool use_fill = RNA_boolean_get(op->ptr, "use_fill");
+  const bool clear_inner = BLR_boolean_get(op->ptr, "clear_inner");
+  const bool clear_outer = BLR_boolean_get(op->ptr, "clear_outer");
+  const bool use_fill = BLR_boolean_get(op->ptr, "use_fill");
   if ((clear_inner != clear_outer) || use_fill) {
     ret = WM_gesture_straightline_active_side_invoke(C, op, event);
   }
@@ -241,26 +241,26 @@ static wmOperatorStatus mesh_bisect_exec(bContext *C, wmOperator *op)
   float plane_no[3];
   float imat[4][4];
 
-  const float thresh = RNA_float_get(op->ptr, "threshold");
-  const bool use_fill = RNA_boolean_get(op->ptr, "use_fill");
-  const bool clear_inner = RNA_boolean_get(op->ptr, "clear_inner");
-  const bool clear_outer = RNA_boolean_get(op->ptr, "clear_outer");
+  const float thresh = BLR_float_get(op->ptr, "threshold");
+  const bool use_fill = BLR_boolean_get(op->ptr, "use_fill");
+  const bool clear_inner = BLR_boolean_get(op->ptr, "clear_inner");
+  const bool clear_outer = BLR_boolean_get(op->ptr, "clear_outer");
 
   PropertyRNA *prop_plane_co;
   PropertyRNA *prop_plane_no;
 
-  prop_plane_co = RNA_struct_find_property(op->ptr, "plane_co");
-  if (RNA_property_is_set(op->ptr, prop_plane_co)) {
-    RNA_property_float_get_array(op->ptr, prop_plane_co, plane_co);
+  prop_plane_co = BLR_struct_find_property(op->ptr, "plane_co");
+  if (BLR_property_is_set(op->ptr, prop_plane_co)) {
+    BLR_property_float_get_array(op->ptr, prop_plane_co, plane_co);
   }
   else {
     copy_v3_v3(plane_co, scene->cursor.location);
-    RNA_property_float_set_array(op->ptr, prop_plane_co, plane_co);
+    BLR_property_float_set_array(op->ptr, prop_plane_co, plane_co);
   }
 
-  prop_plane_no = RNA_struct_find_property(op->ptr, "plane_no");
-  if (RNA_property_is_set(op->ptr, prop_plane_no)) {
-    RNA_property_float_get_array(op->ptr, prop_plane_no, plane_no);
+  prop_plane_no = BLR_struct_find_property(op->ptr, "plane_no");
+  if (BLR_property_is_set(op->ptr, prop_plane_no)) {
+    BLR_property_float_get_array(op->ptr, prop_plane_no, plane_no);
   }
   else {
     if (rv3d) {
@@ -271,7 +271,7 @@ static wmOperatorStatus mesh_bisect_exec(bContext *C, wmOperator *op)
       plane_no[0] = plane_no[1] = 0.0f;
       plane_no[2] = 1.0f;
     }
-    RNA_property_float_set_array(op->ptr, prop_plane_no, plane_no);
+    BLR_property_float_set_array(op->ptr, prop_plane_no, plane_no);
   }
 
   wmGesture *gesture = static_cast<wmGesture *>(op->customdata);
@@ -284,8 +284,8 @@ static wmOperatorStatus mesh_bisect_exec(bContext *C, wmOperator *op)
   if (opdata != nullptr) {
     mesh_bisect_interactive_calc(C, op, plane_co, plane_no);
     /* Write back to the props. */
-    RNA_property_float_set_array(op->ptr, prop_plane_no, plane_no);
-    RNA_property_float_set_array(op->ptr, prop_plane_co, plane_co);
+    BLR_property_float_set_array(op->ptr, prop_plane_no, plane_no);
+    BLR_property_float_set_array(op->ptr, prop_plane_co, plane_co);
   }
   /* End Modal */
   /* -------------------------------------------------------------------- */
@@ -420,7 +420,7 @@ void MESH_OT_bisect(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_float_vector_xyz(ot->srna,
+  prop = BLR_def_float_vector_xyz(ot->srna,
                                   "plane_co",
                                   3,
                                   nullptr,
@@ -430,8 +430,8 @@ void MESH_OT_bisect(wmOperatorType *ot)
                                   "A point on the plane",
                                   -1e4f,
                                   1e4f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_float_vector(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_float_vector(ot->srna,
                               "plane_no",
                               3,
                               nullptr,
@@ -441,17 +441,17 @@ void MESH_OT_bisect(wmOperatorType *ot)
                               "The direction the plane points",
                               -1.0f,
                               1.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(ot->srna, "use_fill", false, "Fill", "Fill in the cut");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MASK);
+  prop = BLR_def_boolean(ot->srna, "use_fill", false, "Fill", "Fill in the cut");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MASK);
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "clear_inner", false, "Clear Inner", "Remove geometry behind the plane");
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "clear_outer", false, "Clear Outer", "Remove geometry in front of the plane");
 
-  prop = RNA_def_float(ot->srna,
+  prop = BLR_def_float(ot->srna,
                        "threshold",
                        0.0001,
                        0.0,
@@ -461,7 +461,7 @@ void MESH_OT_bisect(wmOperatorType *ot)
                        0.00001,
                        0.1);
   /* Without higher precision, the default value displays as zero. */
-  RNA_def_property_ui_range(prop, 0.0, 10.0, 0.01, 5);
+  BLR_def_property_ui_range(prop, 0.0, 10.0, 0.01, 5);
 
   WM_operator_properties_gesture_straightline(ot, WM_CURSOR_EDIT);
 
@@ -515,8 +515,8 @@ static void gizmo_mesh_bisect_update_from_op(GizmoGroup *ggd)
 
   float plane_co[3], plane_no[3];
 
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_plane_co, plane_co);
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_plane_no, plane_no);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_plane_co, plane_co);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_plane_no, plane_no);
 
   WM_gizmo_set_matrix_location(ggd->translate_z, plane_co);
   WM_gizmo_set_matrix_location(ggd->rotate_c, plane_co);
@@ -552,8 +552,8 @@ static void gizmo_bisect_prop_depth_get(const wmGizmo *gz, wmGizmoProperty *gz_p
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_co[3], plane_no[3];
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_plane_co, plane_co);
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_plane_no, plane_no);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_plane_co, plane_co);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_plane_no, plane_no);
 
   value[0] = dot_v3v3(plane_no, plane_co) - dot_v3v3(plane_no, gz->matrix_basis[3]);
 }
@@ -570,8 +570,8 @@ static void gizmo_bisect_prop_depth_set(const wmGizmo *gz,
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_co[3], plane[4];
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_plane_co, plane_co);
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_plane_no, plane);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_plane_co, plane_co);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_plane_no, plane);
   normalize_v3(plane);
 
   plane[3] = -value[0] - dot_v3v3(plane, gz->matrix_basis[3]);
@@ -579,7 +579,7 @@ static void gizmo_bisect_prop_depth_set(const wmGizmo *gz,
   /* Keep our location, may be offset simply to be inside the viewport. */
   closest_to_plane_normalized_v3(plane_co, plane, plane_co);
 
-  RNA_property_float_set_array(op->ptr, ggd->data.prop_plane_co, plane_co);
+  BLR_property_float_set_array(op->ptr, ggd->data.prop_plane_co, plane_co);
 
   gizmo_bisect_exec(ggd);
 }
@@ -595,7 +595,7 @@ static void gizmo_bisect_prop_translate_get(const wmGizmo *gz,
   BLI_assert(gz_prop->type->array_length == 3);
   UNUSED_VARS_NDEBUG(gz_prop);
 
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_plane_co, static_cast<float *>(value_p));
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_plane_co, static_cast<float *>(value_p));
 }
 
 static void gizmo_bisect_prop_translate_set(const wmGizmo *gz,
@@ -608,7 +608,7 @@ static void gizmo_bisect_prop_translate_set(const wmGizmo *gz,
   BLI_assert(gz_prop->type->array_length == 3);
   UNUSED_VARS_NDEBUG(gz_prop);
 
-  RNA_property_float_set_array(
+  BLR_property_float_set_array(
       op->ptr, ggd->data.prop_plane_co, static_cast<const float *>(value_p));
 
   gizmo_bisect_exec(ggd);
@@ -625,7 +625,7 @@ static void gizmo_bisect_prop_angle_get(const wmGizmo *gz, wmGizmoProperty *gz_p
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_no[4];
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_plane_no, plane_no);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_plane_no, plane_no);
   normalize_v3(plane_no);
 
   float plane_no_proj[3];
@@ -653,7 +653,7 @@ static void gizmo_bisect_prop_angle_set(const wmGizmo *gz,
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_no[4];
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_plane_no, plane_no);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_plane_no, plane_no);
   normalize_v3(plane_no);
 
   float plane_no_proj[3];
@@ -669,7 +669,7 @@ static void gizmo_bisect_prop_angle_set(const wmGizmo *gz,
       mul_m3_v3(mat, plane_no);
 
       /* re-normalize - seems acceptable */
-      RNA_property_float_set_array(op->ptr, ggd->data.prop_plane_no, plane_no);
+      BLR_property_float_set_array(op->ptr, ggd->data.prop_plane_no, plane_no);
 
       gizmo_bisect_exec(ggd);
     }
@@ -704,8 +704,8 @@ static void gizmo_mesh_bisect_setup(const bContext *C, wmGizmoGroup *gzgroup)
   ui::theme::get_color_3fv(TH_GIZMO_PRIMARY, ggd->translate_c->color);
   ui::theme::get_color_3fv(TH_GIZMO_SECONDARY, ggd->rotate_c->color);
 
-  RNA_enum_set(ggd->translate_z->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_NORMAL);
-  RNA_enum_set(ggd->translate_c->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_RING_2D);
+  BLR_enum_set(ggd->translate_z->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_NORMAL);
+  BLR_enum_set(ggd->translate_c->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_RING_2D);
 
   WM_gizmo_set_flag(ggd->translate_c, WM_GIZMO_DRAW_VALUE, true);
   WM_gizmo_set_flag(ggd->rotate_c, WM_GIZMO_DRAW_VALUE, true);
@@ -713,8 +713,8 @@ static void gizmo_mesh_bisect_setup(const bContext *C, wmGizmoGroup *gzgroup)
   {
     ggd->data.context = const_cast<bContext *>(C);
     ggd->data.op = op;
-    ggd->data.prop_plane_co = RNA_struct_find_property(op->ptr, "plane_co");
-    ggd->data.prop_plane_no = RNA_struct_find_property(op->ptr, "plane_no");
+    ggd->data.prop_plane_co = BLR_struct_find_property(op->ptr, "plane_co");
+    ggd->data.prop_plane_no = BLR_struct_find_property(op->ptr, "plane_no");
   }
 
   gizmo_mesh_bisect_update_from_op(ggd);

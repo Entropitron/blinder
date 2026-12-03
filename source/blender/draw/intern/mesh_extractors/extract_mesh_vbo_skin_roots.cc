@@ -6,7 +6,7 @@
  * \ingroup draw
  */
 
-#include "DNA_meshdata_types.h"
+#include "BLD_meshdata_types.h"
 
 #include "extract_mesh.hh"
 

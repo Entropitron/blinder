@@ -26,12 +26,12 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_string_utf8.hh"
 
-#include "DNA_camera_types.h"
-#include "DNA_material_types.h"
-#include "DNA_world_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_material_types.h"
+#include "BLD_world_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLK_colortools.hh"
 #include "BLK_compute_context_cache.hh"
@@ -474,23 +474,23 @@ static void connect_nodes_to_aovs(const Span<bNodeTreePath *> treepath,
         PointerRNA ptr;
         switch (socket_preview->type) {
           case SOCK_FLOAT:
-            ptr = RNA_pointer_create_discrete(
-                id_cast<ID *>(active_nt), RNA_NodeSocket, socket_preview);
-            vec[0] = RNA_float_get(&ptr, "default_value");
+            ptr = BLR_pointer_create_discrete(
+                id_cast<ID *>(active_nt), BLR_NodeSocket, socket_preview);
+            vec[0] = BLR_float_get(&ptr, "default_value");
             vec[1] = vec[0];
             vec[2] = vec[0];
             break;
           case SOCK_VECTOR:
           case SOCK_RGBA:
-            ptr = RNA_pointer_create_discrete(
-                id_cast<ID *>(active_nt), RNA_NodeSocket, socket_preview);
-            RNA_float_get_array(&ptr, "default_value", vec);
+            ptr = BLR_pointer_create_discrete(
+                id_cast<ID *>(active_nt), BLR_NodeSocket, socket_preview);
+            BLR_float_get_array(&ptr, "default_value", vec);
             break;
           default:
             break;
         }
-        ptr = RNA_pointer_create_discrete(id_cast<ID *>(active_nt), RNA_NodeSocket, aov_socket);
-        RNA_float_set_array(&ptr, "default_value", vec);
+        ptr = BLR_pointer_create_discrete(id_cast<ID *>(active_nt), BLR_NodeSocket, aov_socket);
+        BLR_float_set_array(&ptr, "default_value", vec);
         continue;
       }
       node_preview = socket_preview->link->fromnode;

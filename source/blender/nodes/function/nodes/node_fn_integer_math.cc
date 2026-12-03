@@ -6,7 +6,7 @@
 
 #include "FN_multi_function_registry.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -139,7 +139,7 @@ static void node_label(const bNodeTree * /*ntree*/,
                        int label_maxncpy)
 {
   const char *name;
-  bool enum_label = RNA_enum_name(rna_enum_node_integer_math_items, node->custom1, &name);
+  bool enum_label = BLR_enum_name(rna_enum_node_integer_math_items, node->custom1, &name);
   if (!enum_label) {
     name = CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Unknown");
   }
@@ -330,15 +330,15 @@ static void node_rna(StructRNA *srna)
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_node_enum(srna,
+  prop = BLR_def_node_enum(srna,
                            "operation",
                            "Operation",
                            "",
                            rna_enum_node_integer_math_items,
                            NOD_inline_enum_accessors(custom1),
                            NODE_INTEGER_MATH_ADD);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_NODETREE);
-  RNA_def_property_update_runtime(prop, rna_Node_socket_update);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_NODETREE);
+  BLR_def_property_update_runtime(prop, rna_Node_socket_update);
 }
 
 static void node_register()

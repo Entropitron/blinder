@@ -20,7 +20,7 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_asset_types.h"
+#include "BLD_asset_types.h"
 
 #include "MEM_guardedalloc.h"
 

@@ -12,8 +12,8 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_editmesh.hh"
 #include "BLK_lattice.hh"
@@ -24,8 +24,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 #include "MOD_ui_common.hh"
 #include "MOD_util.hh"
@@ -156,7 +156,7 @@ ModifierTypeInfo modifierType_Lattice = {
     /*name*/ N_("Lattice"),
     /*struct_name*/ "LatticeModifierData",
     /*struct_size*/ sizeof(LatticeModifierData),
-    /*srna*/ &RNA_LatticeModifier,
+    /*srna*/ &BLR_LatticeModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsCVs | eModifierTypeFlag_AcceptsVertexCosOnly |
         eModifierTypeFlag_SupportsEditmode,

@@ -10,10 +10,10 @@
 
 #include "BLI_function_ref.hh"
 
-#include "DNA_boid_types.h" /* for #BoidData */
-#include "DNA_listBase.h"
-#include "DNA_particle_types.h"   /* for KDTree3d */
-#include "DNA_pointcache_types.h" /* for #BPHYS_TOT_DATA */
+#include "BLD_boid_types.h" /* for #BoidData */
+#include "BLD_listBase.h"
+#include "BLD_particle_types.h"   /* for KDTree3d */
+#include "BLD_pointcache_types.h" /* for #BPHYS_TOT_DATA */
 
 #include <stdio.h> /* for #FILE */
 
@@ -123,7 +123,7 @@ struct PTCacheID {
   unsigned int default_step;
   unsigned int max_step;
 
-  /** flags defined in `DNA_object_force_types.h`. */
+  /** flags defined in `BLD_object_force_types.h`. */
   unsigned int data_types, info_types;
 
   /** Copies point data to cache data. */

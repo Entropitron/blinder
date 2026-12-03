@@ -14,7 +14,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_rect.hh"
@@ -27,7 +27,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "BLT_translation.hh"
 
@@ -110,7 +110,7 @@ void color_picker_hsv_to_rgb(const float r_cp[3], float rgb[3])
 bool button_is_color_gamma(Button *but)
 {
   if (but->rnaprop) {
-    if (RNA_property_subtype(but->rnaprop) == PROP_COLOR_GAMMA) {
+    if (BLR_property_subtype(but->rnaprop) == PROP_COLOR_GAMMA) {
       return true;
     }
   }
@@ -121,9 +121,9 @@ bool button_is_color_gamma(Button *but)
 bool button_color_has_alpha(Button *but)
 {
   if (but->rnaprop) {
-    const PropertySubType prop_subtype = RNA_property_subtype(but->rnaprop);
+    const PropertySubType prop_subtype = BLR_property_subtype(but->rnaprop);
     if (ELEM(prop_subtype, PROP_COLOR, PROP_COLOR_GAMMA)) {
-      const int color_components_count = RNA_property_array_length(&but->rnapoin, but->rnaprop);
+      const int color_components_count = BLR_property_array_length(&but->rnapoin, but->rnaprop);
       if (color_components_count == 4) {
         return true;
       }
@@ -302,7 +302,7 @@ static void colorpicker_rgba_update_cb(bContext * /*C*/, void *picker_bt1, void 
     float rgba_scene_linear[4];
 
     zero_v4(rgba_scene_linear);
-    RNA_property_float_get_array_at_most(
+    BLR_property_float_get_array_at_most(
         &ptr, prop, rgba_scene_linear, ARRAY_SIZE(rgba_scene_linear));
     update_color_picker_buts_rgba(block, cpicker, false, rgba_scene_linear);
   }
@@ -329,7 +329,7 @@ static void colorpicker_hsv_perceptual_slider_update_cb(bContext * /*C*/, void *
     zero_v4(rgba_scene_linear);
     /* Get the current RGBA color for its (optional) Alpha component,
      * then update RGB components from the current HSV values. */
-    RNA_property_float_get_array_at_most(
+    BLR_property_float_get_array_at_most(
         &ptr, prop, rgba_scene_linear, ARRAY_SIZE(rgba_scene_linear));
     color_picker_hsv_to_rgb(cpicker->hsv_perceptual_slider, cpicker->rgb_perceptual_slider);
     copy_v3_v3(rgba_scene_linear, cpicker->rgb_perceptual_slider);
@@ -359,7 +359,7 @@ static void colorpicker_hsv_linear_slider_update_cb(bContext * /*C*/, void *bt1,
     zero_v4(rgba_scene_linear);
     /* Get the current RGBA color for its (optional) Alpha component,
      * then update RGB components from the current HSV values. */
-    RNA_property_float_get_array_at_most(
+    BLR_property_float_get_array_at_most(
         &ptr, prop, rgba_scene_linear, ARRAY_SIZE(rgba_scene_linear));
     color_picker_hsv_to_rgb(cpicker->hsv_linear_slider, rgba_scene_linear);
     update_color_picker_buts_rgba(but->block, cpicker, true, rgba_scene_linear);
@@ -387,7 +387,7 @@ static void colorpicker_rgb_perceptual_slider_update_cb(bContext * /*C*/, void *
     zero_v4(rgba_scene_linear);
     /* Get the current RGBA color for its (optional) Alpha component,
      * then update RGB components from the current HSV values. */
-    RNA_property_float_get_array_at_most(
+    BLR_property_float_get_array_at_most(
         &ptr, prop, rgba_scene_linear, ARRAY_SIZE(rgba_scene_linear));
     copy_v3_v3(rgba_scene_linear, cpicker->rgb_perceptual_slider);
     perceptual_to_scene_linear_space(but->block->is_color_gamma_picker, rgba_scene_linear);
@@ -419,7 +419,7 @@ static void colorpicker_hex_rna_cb(bContext * /*C*/, void *bt1, void *bt2)
   float rgba[4];
   if (prop) {
     zero_v4(rgba);
-    RNA_property_float_get_array_at_most(&ptr, prop, rgba, ARRAY_SIZE(rgba));
+    BLR_property_float_get_array_at_most(&ptr, prop, rgba, ARRAY_SIZE(rgba));
   }
   /* Override the current color with the parsed Hex string, preserving the original Alpha if the
    * hex string doesn't contain it. */
@@ -501,7 +501,7 @@ static void colorpicker_update_type_space_cb(bContext * /*C*/, void *picker_bt1,
   float rgba_scene_linear[4];
 
   zero_v4(rgba_scene_linear);
-  RNA_property_float_get_array_at_most(
+  BLR_property_float_get_array_at_most(
       &ptr, prop, rgba_scene_linear, ARRAY_SIZE(rgba_scene_linear));
   update_color_picker_buts_rgba(block, cpicker, false, rgba_scene_linear);
 
@@ -684,9 +684,9 @@ static void block_colorpicker(const bContext * /*C*/,
 
   picker_width = PICKER_TOTAL_W;
 
-  RNA_property_float_ui_range(ptr, prop, &softmin, &softmax, &step, &precision);
-  RNA_property_float_range(ptr, prop, &hardmin, &hardmax);
-  RNA_property_float_get_array_at_most(ptr, prop, rgba_scene_linear, 4);
+  BLR_property_float_ui_range(ptr, prop, &softmin, &softmax, &step, &precision);
+  BLR_property_float_range(ptr, prop, &hardmin, &hardmax);
+  BLR_property_float_get_array_at_most(ptr, prop, rgba_scene_linear, 4);
 
   color_picker_update_from_rgb_linear(
       cpicker, block->is_color_gamma_picker, false, rgba_scene_linear);

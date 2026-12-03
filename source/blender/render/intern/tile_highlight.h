@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "DNA_vec_types.h"
+#include "BLD_vec_types.h"
 
 #include "BLI_mutex.hh"
 #include "BLI_set.hh"

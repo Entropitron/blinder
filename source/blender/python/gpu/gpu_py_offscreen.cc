@@ -20,7 +20,7 @@
 #include "BLK_lib_id.hh" /* For #BLK_id_is_in_global_main. */
 #include "BLK_scene.hh"
 
-#include "DNA_view3d_types.h"
+#include "BLD_view3d_types.h"
 
 #include "GPU_context.hh"
 #include "GPU_framebuffer.hh"

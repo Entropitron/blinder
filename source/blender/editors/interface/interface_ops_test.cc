@@ -11,11 +11,11 @@
 #include "BLK_main.hh"
 #include "BLK_object.hh"
 
-#include "DNA_anim_types.h"
+#include "BLD_anim_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
@@ -54,13 +54,13 @@ class CopyDriversToSelected : public bke::BlenderGTestBase {
     cube = BLK_object_add_only_object(bmain, OB_EMPTY, "OBCube");
     suzanne = BLK_object_add_only_object(bmain, OB_EMPTY, "OBSuzanne");
 
-    cube_ptr = RNA_pointer_create_discrete(&cube->id, RNA_Object, &cube->id);
-    cube_quaternion_prop = RNA_struct_find_property(&cube_ptr, "rotation_quaternion");
-    cube_rotation_mode_prop = RNA_struct_find_property(&cube_ptr, "rotation_mode");
+    cube_ptr = BLR_pointer_create_discrete(&cube->id, BLR_Object, &cube->id);
+    cube_quaternion_prop = BLR_struct_find_property(&cube_ptr, "rotation_quaternion");
+    cube_rotation_mode_prop = BLR_struct_find_property(&cube_ptr, "rotation_mode");
 
-    suzanne_ptr = RNA_pointer_create_discrete(&suzanne->id, RNA_Object, &suzanne->id);
-    suzanne_quaternion_prop = RNA_struct_find_property(&suzanne_ptr, "rotation_quaternion");
-    suzanne_rotation_mode_prop = RNA_struct_find_property(&suzanne_ptr, "rotation_mode");
+    suzanne_ptr = BLR_pointer_create_discrete(&suzanne->id, BLR_Object, &suzanne->id);
+    suzanne_quaternion_prop = BLR_struct_find_property(&suzanne_ptr, "rotation_quaternion");
+    suzanne_rotation_mode_prop = BLR_struct_find_property(&suzanne_ptr, "rotation_mode");
 
     AnimData *adt_cube = BLK_animdata_ensure_id(&cube->id);
     AnimData *adt_suzanne = BLK_animdata_ensure_id(&suzanne->id);
@@ -94,7 +94,7 @@ class CopyDriversToSelected : public bke::BlenderGTestBase {
     STRNCPY_UTF8(suzanne_rotation_mode_driver->driver->expression, "4");
 
     /* Add animation to cube's fourth quaternion element. */
-    PointerRNA cube_ptr = RNA_pointer_create_discrete(&cube->id, RNA_Object, &cube->id);
+    PointerRNA cube_ptr = BLR_pointer_create_discrete(&cube->id, BLR_Object, &cube->id);
     bAction *act = animrig::id_action_ensure(bmain, &cube->id);
     FCurve *fcu = animrig::action_fcurve_ensure_ex(
         bmain, act, &cube_ptr, {"rotation_quaternion", 3});
@@ -105,7 +105,7 @@ class CopyDriversToSelected : public bke::BlenderGTestBase {
   void TearDown() override
   {
     BLK_main_free(bmain);
-    RNA_exit();
+    BLR_exit();
   }
 };
 

@@ -10,8 +10,8 @@
 
 #include <optional>
 
-#include "DNA_object_types.h"
-#include "DNA_session_uid_types.h"
+#include "BLD_object_types.h"
+#include "BLD_session_uid_types.h"
 
 #include "BLK_object_types.hh"
 

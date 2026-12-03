@@ -15,13 +15,13 @@
 
 #include <numbers>
 
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
 #include "ED_mesh.hh"
 #include "ED_screen.hh"
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -46,17 +46,17 @@ static wmOperatorStatus edbm_circularize_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  const float factor = RNA_float_get(op->ptr, "factor");
-  const float flatten = RNA_float_get(op->ptr, "flatten");
-  const bool regular = RNA_boolean_get(op->ptr, "regular");
-  const int fit_method = RNA_enum_get(op->ptr, "fit_method");
-  float custom_radius = RNA_float_get(op->ptr, "custom_radius");
-  if (!RNA_boolean_get(op->ptr, "use_custom_radius")) {
+  const float factor = BLR_float_get(op->ptr, "factor");
+  const float flatten = BLR_float_get(op->ptr, "flatten");
+  const bool regular = BLR_boolean_get(op->ptr, "regular");
+  const int fit_method = BLR_enum_get(op->ptr, "fit_method");
+  float custom_radius = BLR_float_get(op->ptr, "custom_radius");
+  if (!BLR_boolean_get(op->ptr, "use_custom_radius")) {
     custom_radius = 0.0f;
   }
-  const float angle = RNA_float_get(op->ptr, "angle");
+  const float angle = BLR_float_get(op->ptr, "angle");
   bool lock[3];
-  RNA_boolean_get_array(op->ptr, "lock", lock);
+  BLR_boolean_get_array(op->ptr, "lock", lock);
 
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -120,14 +120,14 @@ static void edbm_circularize_ui(bContext * /*C*/, wmOperator *op)
   ui::Layout &row = layout.row(true, IFACE_("Radius"));
   row.prop(op->ptr, "use_custom_radius", UI_ITEM_NONE, "", ICON_NONE);
   ui::Layout &sub = row.row(true);
-  sub.active_set(RNA_boolean_get(op->ptr, "use_custom_radius"));
+  sub.active_set(BLR_boolean_get(op->ptr, "use_custom_radius"));
   sub.prop(op->ptr, "custom_radius", UI_ITEM_NONE, "", ICON_NONE);
 
   layout.prop(op->ptr, "regular", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   layout.prop(op->ptr, "flatten", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   ui::Layout &lock_row = layout.row(true, IFACE_("Lock"));
-  PropertyRNA *lock_prop = RNA_struct_find_property(op->ptr, "lock");
+  PropertyRNA *lock_prop = BLR_struct_find_property(op->ptr, "lock");
   lock_row.prop(op->ptr, lock_prop, 0, 0, ui::ITEM_R_TOGGLE, "X", ICON_NONE);
   lock_row.prop(op->ptr, lock_prop, 1, 0, ui::ITEM_R_TOGGLE, "Y", ICON_NONE);
   lock_row.prop(op->ptr, lock_prop, 2, 0, ui::ITEM_R_TOGGLE, "Z", ICON_NONE);
@@ -149,15 +149,15 @@ void MESH_OT_circularize(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
   ot->ui = edbm_circularize_ui;
 
-  RNA_def_float_factor(
+  BLR_def_float_factor(
       ot->srna, "factor", 1.0f, 0.0f, 1.0f, "Factor", "Circularization factor", 0.0f, 1.0f);
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "fit_method",
                prop_fit_method_items,
                0,
                "Method",
                "Method used for fitting a circle to the vertices");
-  prop = RNA_def_float(ot->srna,
+  prop = BLR_def_float(ot->srna,
                        "angle",
                        0.0f,
                        -std::numbers::pi_v<float> * 2.0f,
@@ -166,10 +166,10 @@ void MESH_OT_circularize(wmOperatorType *ot)
                        "Rotate the circle",
                        -std::numbers::pi_v<float> * 2.0f,
                        std::numbers::pi_v<float> * 2.0f);
-  RNA_def_property_subtype(prop, PROP_ANGLE);
-  RNA_def_boolean(
+  BLR_def_property_subtype(prop, PROP_ANGLE);
+  BLR_def_boolean(
       ot->srna, "use_custom_radius", false, "Use Custom Radius", "Enable custom radius");
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "custom_radius",
                 1.0f,
                 0.0f,
@@ -178,13 +178,13 @@ void MESH_OT_circularize(wmOperatorType *ot)
                 "Radius of the circle",
                 0.0f,
                 1000.0f);
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "regular",
                   true,
                   "Space Evenly",
                   "Distribute vertices at constant distances along the circle, otherwise "
                   "preserves original spacing");
-  RNA_def_float_factor(ot->srna,
+  BLR_def_float_factor(ot->srna,
                        "flatten",
                        1.0f,
                        0.0f,
@@ -193,7 +193,7 @@ void MESH_OT_circularize(wmOperatorType *ot)
                        "Flatten the circle, instead of projecting it on the mesh",
                        0.0f,
                        1.0f);
-  RNA_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
+  BLR_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
 }
 
 }  // namespace blinder

@@ -22,17 +22,17 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_layer_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_enums.h"
-#include "DNA_scene_types.h"
-#include "DNA_space_types.h"
-#include "DNA_view3d_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_enums.h"
+#include "BLD_scene_types.h"
+#include "BLD_space_types.h"
+#include "BLD_view3d_types.h"
+#include "BLD_windowmanager_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLO_read_write.hh"
 
@@ -263,8 +263,8 @@ void rename_effect(Scene &scene,
   /* Fix all the animation data which may link to this. */
   BLK_animdata_fix_paths(scene.id,
                          "compositor_effects",
-                         RNA_path_name_to_infix(old_name.c_str()),
-                         RNA_path_name_to_infix(effect.name),
+                         BLR_path_name_to_infix(old_name.c_str()),
+                         BLR_path_name_to_infix(effect.name),
                          true,
                          *G_MAIN);
 }
@@ -381,8 +381,8 @@ void read_effects(Scene &scene, BlendDataReader &reader)
 
 const SceneCompositorEffect *get_effect_from_property(const PointerRNA &property_ptr)
 {
-  const std::optional<AncestorPointerRNA> effect_ptr = RNA_struct_search_closest_ancestor_by_type(
-      &property_ptr, RNA_SceneCompositorEffect);
+  const std::optional<AncestorPointerRNA> effect_ptr = BLR_struct_search_closest_ancestor_by_type(
+      &property_ptr, BLR_SceneCompositorEffect);
   if (effect_ptr.has_value()) {
     return static_cast<const SceneCompositorEffect *>(effect_ptr->data);
   }
@@ -415,9 +415,9 @@ void update_effect_node_group_interface(Main &main, Scene &scene, SceneComposito
     return;
   }
 
-  PointerRNA properties_ptr = RNA_pointer_create_discrete(
-      &scene.id, RNA_SceneCompositorEffectProperties, &effect);
-  RNA_ensure_and_sync_system_properties(main, properties_ptr, *effect.system_properties);
+  PointerRNA properties_ptr = BLR_pointer_create_discrete(
+      &scene.id, BLR_SceneCompositorEffectProperties, &effect);
+  BLR_ensure_and_sync_system_properties(main, properties_ptr, *effect.system_properties);
 
   DEG_id_tag_update(&scene.id, ID_RECALC_COMPOSITOR);
   WM_main_add_notifier(NC_SCENE | ND_COMPO_RESULT, &scene);

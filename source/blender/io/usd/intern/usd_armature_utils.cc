@@ -18,8 +18,8 @@
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
-#include "DNA_action_types.h"
-#include "DNA_armature_types.h"
+#include "BLD_action_types.h"
+#include "BLD_armature_types.h"
 
 namespace blinder::io::usd {
 

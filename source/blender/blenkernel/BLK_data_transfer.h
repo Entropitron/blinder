@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "DNA_modifier_enums.h"
+#include "BLD_modifier_enums.h"
 
 namespace blinder {
 

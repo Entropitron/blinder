@@ -14,12 +14,12 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLK_customdata.hh"
 #include "BLK_deform.hh"
@@ -31,8 +31,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
@@ -160,8 +160,8 @@ static void foreach_ID_link(ModifierData *md, Object *ob, IDWalkFunc walk, void 
 
 static void foreach_tex_link(ModifierData *md, Object *ob, TexWalkFunc walk, void *user_data)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_Modifier, md);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, "mask_texture");
+  PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_Modifier, md);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, "mask_texture");
   walk(user_data, ob, md, &ptr, prop);
 }
 
@@ -489,7 +489,7 @@ ModifierTypeInfo modifierType_WeightVGMix = {
     /*name*/ N_("VertexWeightMix"),
     /*struct_name*/ "WeightVGMixModifierData",
     /*struct_size*/ sizeof(WeightVGMixModifierData),
-    /*srna*/ &RNA_VertexWeightMixModifier,
+    /*srna*/ &BLR_VertexWeightMixModifier,
     /*type*/ ModifierTypeType::NonGeometrical,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsMapping |
         eModifierTypeFlag_SupportsEditmode,

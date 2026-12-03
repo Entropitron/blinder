@@ -8,8 +8,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_math_geom_c.hh"
@@ -25,8 +25,8 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_types.hh"
 
@@ -1009,7 +1009,7 @@ static wmOperatorStatus edbm_rip_invoke(bContext *C, wmOperator *op, const wmEve
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
-  const bool do_fill = RNA_boolean_get(op->ptr, "use_fill");
+  const bool do_fill = BLR_boolean_get(op->ptr, "use_fill");
 
   bool no_vertex_selected = true;
   bool error_face_selected = true;
@@ -1127,8 +1127,8 @@ void MESH_OT_rip(wmOperatorType *ot)
 
   /* to give to transform */
   ed::transform::properties_register(ot, P_PROPORTIONAL | P_MIRROR_DUMMY);
-  prop = RNA_def_boolean(ot->srna, "use_fill", false, "Fill", "Fill the ripped region");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  prop = BLR_def_boolean(ot->srna, "use_fill", false, "Fill", "Fill the ripped region");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
 }
 
 /** \} */

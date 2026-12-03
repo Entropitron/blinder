@@ -24,8 +24,8 @@
 #include "BLI_threads.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_ID.h"
-#include "DNA_collection_types.h"
+#include "BLD_ID.h"
+#include "BLD_collection_types.h"
 
 #include "BLK_bpath.hh"
 #include "BLK_global.hh"

@@ -13,7 +13,7 @@
 
 #include "WM_api.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "ED_screen.hh"
 
@@ -195,7 +195,7 @@ static wmOperatorStatus viewdolly_exec(bContext *C, wmOperator *op)
   ARegion *region;
   float mousevec[3];
 
-  const int delta = RNA_int_get(op->ptr, "delta");
+  const int delta = BLR_int_get(op->ptr, "delta");
 
   if (op->customdata) {
     ViewOpsData *vod = static_cast<ViewOpsData *>(op->customdata);
@@ -214,7 +214,7 @@ static wmOperatorStatus viewdolly_exec(bContext *C, wmOperator *op)
   v3d = area->spacedata.first_as<View3D>();
   rv3d = static_cast<RegionView3D *>(region->regiondata);
 
-  const bool use_cursor_init = RNA_boolean_get(op->ptr, "use_cursor_init");
+  const bool use_cursor_init = BLR_boolean_get(op->ptr, "use_cursor_init");
 
   /* overwrite the mouse vector with the view direction (zoom into the center) */
   if ((use_cursor_init && (U.uiflag & USER_ZOOM_TO_MOUSEPOS)) == 0) {
@@ -248,7 +248,7 @@ static wmOperatorStatus viewdolly_invoke(bContext *C, wmOperator *op, const wmEv
     return OPERATOR_CANCELLED;
   }
 
-  const bool use_cursor_init = RNA_boolean_get(op->ptr, "use_cursor_init");
+  const bool use_cursor_init = BLR_boolean_get(op->ptr, "use_cursor_init");
 
   vod = viewops_data_create(C, event, &ViewOpsType_dolly, use_cursor_init);
   op->customdata = vod;
@@ -287,12 +287,12 @@ static wmOperatorStatus viewdolly_invoke(bContext *C, wmOperator *op, const wmEv
   }
 
   /* if one or the other zoom position aren't set, set from event */
-  if (!RNA_struct_property_is_set(op->ptr, "mx") || !RNA_struct_property_is_set(op->ptr, "my")) {
-    RNA_int_set(op->ptr, "mx", event->xy[0]);
-    RNA_int_set(op->ptr, "my", event->xy[1]);
+  if (!BLR_struct_property_is_set(op->ptr, "mx") || !BLR_struct_property_is_set(op->ptr, "my")) {
+    BLR_int_set(op->ptr, "mx", event->xy[0]);
+    BLR_int_set(op->ptr, "my", event->xy[1]);
   }
 
-  if (RNA_struct_property_is_set(op->ptr, "delta")) {
+  if (BLR_struct_property_is_set(op->ptr, "delta")) {
     viewdolly_exec(C, op);
   }
   else {

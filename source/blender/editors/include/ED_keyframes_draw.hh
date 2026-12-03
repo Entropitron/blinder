@@ -10,7 +10,7 @@
 
 #include "BLI_sys_types.hh"
 
-#include "DNA_curve_types.h"
+#include "BLD_curve_types.h"
 
 #include "ED_anim_api.hh"
 #include "ED_keyframes_keylist.hh"

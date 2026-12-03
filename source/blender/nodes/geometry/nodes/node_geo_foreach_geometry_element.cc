@@ -8,8 +8,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "NOD_geo_foreach_geometry_element.hh"
 #include "NOD_node_extra_info.hh"
@@ -52,8 +52,8 @@ static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *current_
   const bool is_zone_input_node = current_node->type_legacy ==
                                   GEO_NODE_FOREACH_GEOMETRY_ELEMENT_INPUT;
   bNode &output_node = const_cast<bNode &>(*zone->output_node());
-  PointerRNA output_node_ptr = RNA_pointer_create_discrete(
-      current_node_ptr->owner_id, RNA_Node, &output_node);
+  PointerRNA output_node_ptr = BLR_pointer_create_discrete(
+      current_node_ptr->owner_id, BLR_Node, &output_node);
   auto &storage = *static_cast<NodeGeometryForeachGeometryElementOutput *>(output_node.storage);
 
   if (is_zone_input_node) {
@@ -181,7 +181,7 @@ static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
   const NodeGeometryForeachGeometryElementInput &storage = node_storage(node);
   bNode *output_node = tree.node_by_id(storage.output_node_id);
 
-  PointerRNA output_node_ptr = RNA_pointer_create_discrete(ptr->owner_id, RNA_Node, output_node);
+  PointerRNA output_node_ptr = BLR_pointer_create_discrete(ptr->owner_id, BLR_Node, output_node);
   layout.prop(&output_node_ptr, "domain", UI_ITEM_NONE, "", ICON_NONE);
 }
 
@@ -490,7 +490,7 @@ NOD_REGISTER_NODE(node_register)
 namespace nodes {
 
 StructRNA **ForeachGeometryElementInputItemsAccessor::item_srna =
-    &RNA_ForeachGeometryElementInputItem;
+    &BLR_ForeachGeometryElementInputItem;
 
 void ForeachGeometryElementInputItemsAccessor::blend_write_item(BlendWriter *writer,
                                                                 const ItemT &item)
@@ -505,7 +505,7 @@ void ForeachGeometryElementInputItemsAccessor::blend_read_data_item(BlendDataRea
 }
 
 StructRNA **ForeachGeometryElementMainItemsAccessor::item_srna =
-    &RNA_ForeachGeometryElementMainItem;
+    &BLR_ForeachGeometryElementMainItem;
 
 void ForeachGeometryElementMainItemsAccessor::blend_write_item(BlendWriter *writer,
                                                                const ItemT &item)
@@ -520,7 +520,7 @@ void ForeachGeometryElementMainItemsAccessor::blend_read_data_item(BlendDataRead
 }
 
 StructRNA **ForeachGeometryElementGenerationItemsAccessor::item_srna =
-    &RNA_ForeachGeometryElementGenerationItem;
+    &BLR_ForeachGeometryElementGenerationItem;
 
 void ForeachGeometryElementGenerationItemsAccessor::blend_write_item(BlendWriter *writer,
                                                                      const ItemT &item)

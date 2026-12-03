@@ -14,10 +14,10 @@
 #include "BLK_layer.hh"
 #include "BLK_mesh_types.hh"
 
-#include "DNA_ID.h"
-#include "DNA_layer_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_ID.h"
+#include "BLD_layer_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 namespace blinder {
 

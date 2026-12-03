@@ -9,7 +9,7 @@ set(INC
   ../makesrna
   ../editors/include
 
-  # RNA_prototypes.hh
+  # BLR_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
 
@@ -102,5 +102,5 @@ if(WITH_GTESTS)
   )
 endif()
 
-# RNA_prototypes.hh dna_type_offsets.h
+# BLR_prototypes.hh dna_type_offsets.h
 add_dependencies(bf_asset_system bf_rna)

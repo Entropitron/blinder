@@ -6,7 +6,7 @@
 #include <fmt/format.h>
 #include <regex>
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -833,7 +833,7 @@ NOD_REGISTER_NODE(node_register)
 
 namespace nodes {
 
-StructRNA **FormatStringItemsAccessor::item_srna = &RNA_NodeFunctionFormatStringItem;
+StructRNA **FormatStringItemsAccessor::item_srna = &BLR_NodeFunctionFormatStringItem;
 
 void FormatStringItemsAccessor::blend_write_item(BlendWriter *writer, const ItemT &item)
 {

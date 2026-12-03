@@ -10,15 +10,15 @@
 
 #include <cstring>
 
-#include "DNA_space_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_space_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
 
 #include "BLK_context.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_keymap.hh"
@@ -37,7 +37,7 @@ wmKeyMapItem *WM_keymap_add_menu(wmKeyMap *keymap,
                                  const KeyMapItem_Params *params)
 {
   wmKeyMapItem *kmi = WM_keymap_add_item(keymap, "WM_OT_call_menu", params);
-  RNA_string_set(kmi->ptr, "name", idname);
+  BLR_string_set(kmi->ptr, "name", idname);
   return kmi;
 }
 
@@ -46,7 +46,7 @@ wmKeyMapItem *WM_keymap_add_menu_pie(wmKeyMap *keymap,
                                      const KeyMapItem_Params *params)
 {
   wmKeyMapItem *kmi = WM_keymap_add_item(keymap, "WM_OT_call_menu_pie", params);
-  RNA_string_set(kmi->ptr, "name", idname);
+  BLR_string_set(kmi->ptr, "name", idname);
   return kmi;
 }
 
@@ -55,9 +55,9 @@ wmKeyMapItem *WM_keymap_add_panel(wmKeyMap *keymap,
                                   const KeyMapItem_Params *params)
 {
   wmKeyMapItem *kmi = WM_keymap_add_item(keymap, "WM_OT_call_panel", params);
-  RNA_string_set(kmi->ptr, "name", idname);
+  BLR_string_set(kmi->ptr, "name", idname);
   /* TODO: we might want to disable this. */
-  RNA_boolean_set(kmi->ptr, "keep_open", false);
+  BLR_boolean_set(kmi->ptr, "keep_open", false);
   return kmi;
 }
 
@@ -66,7 +66,7 @@ wmKeyMapItem *WM_keymap_add_tool(wmKeyMap *keymap,
                                  const KeyMapItem_Params *params)
 {
   wmKeyMapItem *kmi = WM_keymap_add_item(keymap, "WM_OT_tool_set_by_id", params);
-  RNA_string_set(kmi->ptr, "name", idname);
+  BLR_string_set(kmi->ptr, "name", idname);
   return kmi;
 }
 

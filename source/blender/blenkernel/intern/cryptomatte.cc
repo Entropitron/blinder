@@ -13,11 +13,11 @@
 #include "BLK_main.hh"
 #include "BLK_material.hh"
 
-#include "DNA_layer_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_dynstr.hh"
 #include "BLI_hash_mm3.hh"

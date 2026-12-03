@@ -18,7 +18,7 @@
 
 #include "BLK_editmesh.hh"
 
-#include "DNA_image_types.h"
+#include "BLD_image_types.h"
 
 #include "ED_uvedit.hh" /* Own include. */
 

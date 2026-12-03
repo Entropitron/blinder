@@ -16,9 +16,9 @@
 #include "BLI_rand_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
+#include "BLD_texture_types.h"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf_types.hh"

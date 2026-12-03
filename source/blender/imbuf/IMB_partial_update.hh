@@ -30,7 +30,7 @@
 #include "BLI_bit_vector.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_vec_types.h"
+#include "BLD_vec_types.h"
 
 #include "IMB_imbuf_types.hh"
 

@@ -10,7 +10,7 @@
 
 #include "BLK_collection.hh"
 
-#include "DNA_layer_types.h"
+#include "BLD_layer_types.h"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"

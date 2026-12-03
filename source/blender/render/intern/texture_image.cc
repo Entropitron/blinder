@@ -20,8 +20,8 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "DNA_image_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_image_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_rect.hh"

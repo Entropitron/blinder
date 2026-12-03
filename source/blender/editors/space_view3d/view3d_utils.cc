@@ -14,14 +14,14 @@
 #include <cstdio>
 #include <cstring>
 
-#include "DNA_camera_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_view3d_types.h"
-#include "DNA_world_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_view3d_types.h"
+#include "BLD_world_types.h"
 
-#include "RNA_path.hh"
+#include "BLR_path.hh"
 
 #include "MEM_guardedalloc.h"
 

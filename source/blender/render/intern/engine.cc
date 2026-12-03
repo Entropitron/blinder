@@ -18,8 +18,8 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_layer_types.h"
-#include "DNA_object_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_camera.h"
 #include "BLK_compositor.hh"

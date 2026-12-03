@@ -10,9 +10,9 @@
 
 #include "BLI_string.hh"
 
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
 
 #include "ANIM_action_legacy.hh"
 

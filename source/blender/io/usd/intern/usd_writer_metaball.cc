@@ -11,7 +11,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 namespace blinder::io::usd {
 

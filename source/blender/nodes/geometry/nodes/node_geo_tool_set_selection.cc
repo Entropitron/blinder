@@ -14,7 +14,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "GEO_foreach_geometry.hh"
 
@@ -200,7 +200,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "domain",
                     "Domain",
                     "",
@@ -221,7 +221,7 @@ static void node_rna(StructRNA *srna)
        "mode mask"},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "selection_type",
                     "Selection Type",
                     "",

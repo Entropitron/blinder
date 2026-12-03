@@ -20,20 +20,20 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_array_utils.hh"
-#include "DNA_collection_types.h"
-#include "DNA_curves_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_view3d_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_array_utils.hh"
+#include "BLD_collection_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_view3d_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLK_bake_data_block_map.hh"
 #include "BLK_bake_geometry_nodes_modifier.hh"
@@ -67,10 +67,10 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
@@ -282,8 +282,8 @@ static void foreach_ID_link(ModifierData *md, Object *ob, IDWalkFunc walk, void 
 
 static void foreach_tex_link(ModifierData *md, Object *ob, TexWalkFunc walk, void *user_data)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_Modifier, md);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, "texture");
+  PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_Modifier, md);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, "texture");
   walk(user_data, ob, md, &ptr, prop);
 }
 
@@ -397,9 +397,9 @@ static void update_system_properties(Main &bmain, Object &object, NodesModifierD
   if (!nmd.node_group || ID_MISSING(nmd.node_group)) {
     return;
   }
-  PointerRNA properties_ptr = RNA_pointer_create_discrete(
-      &object.id, RNA_NodesModifierProperties, &nmd);
-  RNA_ensure_and_sync_system_properties(bmain, properties_ptr, *nmd.modifier.system_properties);
+  PointerRNA properties_ptr = BLR_pointer_create_discrete(
+      &object.id, BLR_NodesModifierProperties, &nmd);
+  BLR_ensure_and_sync_system_properties(bmain, properties_ptr, *nmd.modifier.system_properties);
 }
 
 void MOD_nodes_update_interface(Main &bmain, Object *object, NodesModifierData *nmd)
@@ -1806,8 +1806,8 @@ static void modifyGeometry(ModifierData *md,
   bke::GeometryNodesModifierComputeContext modifier_compute_context{&data_block_compute_context,
                                                                     *nmd};
 
-  PointerRNA md_ptr = RNA_pointer_create_discrete(&ctx->object->id, RNA_NodesModifier, md);
-  PointerRNA properties_ptr = RNA_pointer_get(&md_ptr, "properties");
+  PointerRNA md_ptr = BLR_pointer_create_discrete(&ctx->object->id, BLR_NodesModifier, md);
+  PointerRNA properties_ptr = BLR_pointer_get(&md_ptr, "properties");
 
   geometry_set = nodes::execute_geometry_nodes_on_geometry(
       tree, properties_ptr, modifier_compute_context, call_data, std::move(geometry_set));
@@ -1876,9 +1876,9 @@ void NodesModifierUsageInferenceCache::ensure(const Object &object, const NodesM
   tree.ensure_interface_cache();
   tree.ensure_topology_cache();
 
-  PointerRNA nmd_ptr = RNA_pointer_create_discrete(
-      const_cast<ID *>(&object.id), RNA_NodesModifier, const_cast<NodesModifierData *>(&nmd));
-  PointerRNA properties_ptr = RNA_pointer_get(&nmd_ptr, "properties");
+  PointerRNA nmd_ptr = BLR_pointer_create_discrete(
+      const_cast<ID *>(&object.id), BLR_NodesModifier, const_cast<NodesModifierData *>(&nmd));
+  PointerRNA properties_ptr = BLR_pointer_get(&nmd_ptr, "properties");
 
   ResourceScope scope;
   const Vector<nodes::InferenceValue> group_input_values =
@@ -2173,7 +2173,7 @@ ModifierTypeInfo modifierType_Nodes = {
     /*name*/ N_("GeometryNodes"),
     /*struct_name*/ "NodesModifierData",
     /*struct_size*/ sizeof(NodesModifierData),
-    /*srna*/ &RNA_NodesModifier,
+    /*srna*/ &BLR_NodesModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/
     (eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs |

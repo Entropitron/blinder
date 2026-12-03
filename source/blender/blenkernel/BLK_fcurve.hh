@@ -12,10 +12,10 @@
 #include "BLI_span.hh"
 #include "BLI_string_ref.hh"
 
-#include "DNA_curve_types.h"
-#include "DNA_listBase.h"
+#include "BLD_curve_types.h"
+#include "BLD_listBase.h"
 
-#include "RNA_path.hh"
+#include "BLR_path.hh"
 
 namespace blinder {
 

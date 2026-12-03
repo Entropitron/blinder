@@ -55,11 +55,11 @@
 #include "BLK_subdiv_modifier.hh"
 #include "BLK_volume.hh"
 
-#include "DNA_camera_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_view3d_types.h"
-#include "DNA_world_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_view3d_types.h"
+#include "BLD_world_types.h"
 
 #include "ED_gpencil_legacy.hh"
 #include "ED_screen.hh"

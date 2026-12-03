@@ -16,7 +16,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
@@ -204,7 +204,7 @@ static const EnumPropertyItem *data_type_items_callback(bContext * /*C*/,
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "data_type",
                     "Data Type",
                     "",

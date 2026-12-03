@@ -21,13 +21,13 @@
 #include "BLK_global.hh"
 #include "BLK_preferences.h"
 
-#include "DNA_asset_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_asset_types.h"
+#include "BLD_userdef_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -233,7 +233,7 @@ struct TomlAssetLibrary {
     this->name = toml::find<std::string>(v, "name");
 
     std::string import_method_str = toml::find<std::string>(v, "import_method");
-    if (!RNA_enum_value_from_identifier(
+    if (!BLR_enum_value_from_identifier(
             rna_enum_asset_import_method_items, import_method_str.c_str(), &this->import_method))
     {
       toml::value var = v.at("import_method");
@@ -378,7 +378,7 @@ static toml::ordered_array project_variables_to_toml(BlenderProject *project)
     ProjectVariableStringSubtype string_subtype;
 
     const char *idname;
-    if (RNA_enum_id_from_value(rna_enum_project_variable_type_items, int(type), &idname) == 0) {
+    if (BLR_enum_id_from_value(rna_enum_project_variable_type_items, int(type), &idname) == 0) {
       /* This lookup should never fail. */
       BLI_assert_unreachable();
     }
@@ -394,7 +394,7 @@ static toml::ordered_array project_variables_to_toml(BlenderProject *project)
       case ProjectVariableType::STRING:
         variable_data["value"] = std::string(project_variable->value_string_get());
         string_subtype = project_variable->string_subtype_get();
-        if (RNA_enum_id_from_value(
+        if (BLR_enum_id_from_value(
                 rna_enum_project_variable_string_subtype_items, int(string_subtype), &idname) == 0)
         {
           /* This lookup should never fail. */
@@ -424,7 +424,7 @@ static toml::ordered_array project_asset_libraries_to_toml()
   for (auto &user_library : U.asset_libraries.items_mutable()) {
     if ((user_library.flag & ASSET_LIBRARY_PROJECT_DEFINED)) {
       const char *import_method;
-      if (RNA_enum_id_from_value(rna_enum_asset_import_method_items,
+      if (BLR_enum_id_from_value(rna_enum_asset_import_method_items,
                                  int(user_library.import_method),
                                  &import_method) == 0)
       {

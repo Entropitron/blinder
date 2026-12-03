@@ -13,10 +13,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_bvhutils.hh"
 #include "BLK_deform.hh"
@@ -30,8 +30,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -1595,9 +1595,9 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  PointerRNA target_ptr = RNA_pointer_get(ptr, "target");
+  PointerRNA target_ptr = BLR_pointer_get(ptr, "target");
 
-  bool is_bound = RNA_boolean_get(ptr, "is_bound");
+  bool is_bound = BLR_boolean_get(ptr, "is_bound");
 
   layout.use_property_split_set(true);
 
@@ -1612,7 +1612,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   col = &layout.column(false);
   col->enabled_set(!is_bound);
-  col->active_set(!is_bound && RNA_string_length(ptr, "vertex_group") != 0);
+  col->active_set(!is_bound && BLR_string_length(ptr, "vertex_group") != 0);
   col->prop(ptr, "use_sparse_bind", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   layout.separator();
@@ -1723,7 +1723,7 @@ ModifierTypeInfo modifierType_SurfaceDeform = {
     /*name*/ N_("SurfaceDeform"),
     /*struct_name*/ "SurfaceDeformModifierData",
     /*struct_size*/ sizeof(SurfaceDeformModifierData),
-    /*srna*/ &RNA_SurfaceDeformModifier,
+    /*srna*/ &BLR_SurfaceDeformModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_MESHDEFORM,

@@ -23,7 +23,7 @@
 #include <array>
 #include <atomic>
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
 #include "BLI_compiler_attrs.hh"
 #include "BLI_map.hh"
@@ -803,7 +803,7 @@ using MainListsArray = std::array<ListBaseT<ID> *, INDEX_ID_MAX - 1>;
  * in turn), without worrying about block types.
  *
  * \note The order of each ID type #ListBaseT in the array is determined by the `INDEX_ID_<IDTYPE>`
- * enum definitions in `DNA_ID.h`. See also the #FOREACH_MAIN_ID_BEGIN macro in `BLK_main.hh`
+ * enum definitions in `BLD_ID.h`. See also the #FOREACH_MAIN_ID_BEGIN macro in `BLK_main.hh`
  */
 MainListsArray BLK_main_lists_get(Main &bmain);
 

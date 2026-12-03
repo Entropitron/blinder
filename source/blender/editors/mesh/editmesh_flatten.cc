@@ -6,9 +6,9 @@
  * \ingroup edmesh
  */
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_view3d_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -22,8 +22,8 @@
 #include "ED_mesh.hh"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -47,10 +47,10 @@ static wmOperatorStatus edbm_flatten_exec(bContext *C, wmOperator *op)
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
-  const float factor = RNA_float_get(op->ptr, "factor");
-  const int method = RNA_enum_get(op->ptr, "method");
+  const float factor = BLR_float_get(op->ptr, "factor");
+  const int method = BLR_enum_get(op->ptr, "method");
   bool lock[3];
-  RNA_boolean_get_array(op->ptr, "lock", lock);
+  BLR_boolean_get_array(op->ptr, "lock", lock);
   bool changed = false;
   RegionView3D *rv3d = method == FLATTEN_VIEW ? CTX_wm_region_view3d(C) : nullptr;
 
@@ -98,7 +98,7 @@ static void edbm_flatten_ui(bContext * /*C*/, wmOperator *op)
   layout.prop(op->ptr, "method", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   ui::Layout &lock_row = layout.row(true, IFACE_("Lock"));
-  PropertyRNA *lock_prop = RNA_struct_find_property(op->ptr, "lock");
+  PropertyRNA *lock_prop = BLR_struct_find_property(op->ptr, "lock");
   lock_row.prop(op->ptr, lock_prop, 0, 0, ui::ITEM_R_TOGGLE, "X", ICON_NONE);
   lock_row.prop(op->ptr, lock_prop, 1, 0, ui::ITEM_R_TOGGLE, "Y", ICON_NONE);
   lock_row.prop(op->ptr, lock_prop, 2, 0, ui::ITEM_R_TOGGLE, "Z", ICON_NONE);
@@ -116,11 +116,11 @@ void MESH_OT_flatten(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float_factor(
+  BLR_def_float_factor(
       ot->srna, "factor", 1.0f, 0.0f, 1.0f, "Factor", "Flattening factor", 0.0f, 1.0f);
-  RNA_def_enum(
+  BLR_def_enum(
       ot->srna, "method", prop_method_items, 0, "Method", "Plane on which vertices are flattened");
-  RNA_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
+  BLR_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
 }
 
 }  // namespace blinder

@@ -9,9 +9,9 @@
 #include "draw_context_private.hh"
 #include "draw_subdivision.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_editmesh.hh"

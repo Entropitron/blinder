@@ -19,12 +19,12 @@
 #include "BLK_lib_id.hh"
 #include "BLK_report.hh"
 
-#include "DNA_material_types.h"
-#include "DNA_object_types.h"
+#include "BLD_material_types.h"
+#include "BLD_object_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 #include "bpy_rna.hh"
 
 #include <list>
@@ -111,7 +111,7 @@ class USDSceneExportContext {
   USDSceneExportContext(const USDHierarchyIterator *iter, Depsgraph *depsgraph)
       : stage_(iter->get_stage()), hierarchy_iterator_(iter)
   {
-    depsgraph_ptr_ = RNA_pointer_create_discrete(nullptr, RNA_Depsgraph, depsgraph);
+    depsgraph_ptr_ = BLR_pointer_create_discrete(nullptr, BLR_Depsgraph, depsgraph);
   }
 
   pxr::UsdStageRefPtr get_stage() const
@@ -133,7 +133,7 @@ class USDSceneExportContext {
       python::list id_list;
       for (ID *id : ids) {
         if (id) {
-          PointerRNA ptr_rna = RNA_id_pointer_create(id);
+          PointerRNA ptr_rna = BLR_id_pointer_create(id);
           id_list.append(ptr_rna);
         }
       }
@@ -470,8 +470,8 @@ class OnMaterialExportInvoker final : public USDHookInvoker {
         hook_context_(stage, export_params, reports),
         usd_material_(usd_material)
   {
-    material_ptr_ = RNA_pointer_create_discrete(
-        nullptr, RNA_Material, const_cast<Material *>(material));
+    material_ptr_ = BLR_pointer_create_discrete(
+        nullptr, BLR_Material, const_cast<Material *>(material));
   }
 
  private:
@@ -570,7 +570,7 @@ class OnMaterialImportInvoker final : public USDHookInvoker {
         hook_context_(stage, import_params, reports),
         usd_material_(usd_material)
   {
-    material_ptr_ = RNA_pointer_create_discrete(nullptr, RNA_Material, material);
+    material_ptr_ = BLR_pointer_create_discrete(nullptr, BLR_Material, material);
   }
 
   bool result() const
@@ -634,15 +634,15 @@ void call_import_hooks(USDStageReader *archive, ReportList *reports)
     Object *ob = reader->object();
 
     prim_map.lookup_or_add_default(reader->object_prim_path())
-        .append(RNA_id_pointer_create(&ob->id));
+        .append(BLR_id_pointer_create(&ob->id));
     if (ob->data) {
       prim_map.lookup_or_add_default(reader->data_prim_path())
-          .append(RNA_id_pointer_create(ob->data));
+          .append(BLR_id_pointer_create(ob->data));
     }
   }
 
   settings.usd_path_to_mat.foreach_item([&prim_map](const pxr::SdfPath &path, Material *mat) {
-    prim_map.lookup_or_add_default(path).append(RNA_id_pointer_create(&mat->id));
+    prim_map.lookup_or_add_default(path).append(BLR_id_pointer_create(&mat->id));
   });
 
   OnImportInvoker on_import(archive->stage(), prim_map, reports);

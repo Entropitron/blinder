@@ -16,9 +16,9 @@
 #include "BLK_scene.hh"
 #include "BLK_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "WM_api.hh"
 #include "WM_message.hh"
@@ -117,11 +117,11 @@ static void gizmo_mesh_spin_init_setup(const bContext * /*C*/, wmGizmoGroup *gzg
   for (int i = 0; i < 3; i++) {
     for (int j = 0; j < 2; j++) {
       wmGizmo *gz = WM_gizmo_new_ptr(gzt_button, gzgroup, nullptr);
-      PropertyRNA *prop = RNA_struct_find_property(gz->ptr, "shape");
-      RNA_property_string_set_bytes(
+      PropertyRNA *prop = BLR_struct_find_property(gz->ptr, "shape");
+      BLR_property_string_set_bytes(
           gz->ptr, prop, reinterpret_cast<const char *>(shape_plus), ARRAY_SIZE(shape_plus));
 
-      RNA_enum_set(gz->ptr, "draw_options", ED_GIZMO_BUTTON_SHOW_BACKDROP);
+      BLR_enum_set(gz->ptr, "draw_options", ED_GIZMO_BUTTON_SHOW_BACKDROP);
 
       float color[4];
       ui::theme::get_color_3fv(TH_AXIS_X + i, color);
@@ -147,7 +147,7 @@ static void gizmo_mesh_spin_init_setup(const bContext * /*C*/, wmGizmoGroup *gzg
   for (int i = 0; i < 3; i++) {
     wmGizmo *gz = ggd->gizmos.xyz_view[i];
 #ifndef USE_DIAL_HOVER
-    RNA_enum_set(gz->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_CLIP);
+    BLR_enum_set(gz->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_CLIP);
 #endif
     WM_gizmo_set_line_width(gz, 2.0f);
     float color[4];
@@ -157,7 +157,7 @@ static void gizmo_mesh_spin_init_setup(const bContext * /*C*/, wmGizmoGroup *gzg
     color[3] = alpha_hi;
     WM_gizmo_set_color_highlight(gz, color);
     WM_gizmo_set_scale(gz, INIT_SCALE_BASE);
-    RNA_float_set(gz->ptr,
+    BLR_float_set(gz->ptr,
                   "arc_partial_angle",
                   (M_PI * 2) - (dial_angle_partial * dial_angle_partial_margin));
   }
@@ -182,7 +182,7 @@ static void gizmo_mesh_spin_init_setup(const bContext * /*C*/, wmGizmoGroup *gzg
 #endif
 
   ggd->data.ot_spin = WM_operatortype_find("MESH_OT_spin", true);
-  ggd->data.gzgt_axis_prop = RNA_struct_type_find_property(gzgroup->type->srna, "axis");
+  ggd->data.gzgt_axis_prop = BLR_struct_type_find_property(gzgroup->type->srna, "axis");
 }
 
 static void gizmo_mesh_spin_init_refresh(const bContext *C, wmGizmoGroup *gzgroup);
@@ -205,7 +205,7 @@ static void gizmo_mesh_spin_init_refresh_axis_orientation(wmGizmoGroup *gzgroup,
 #ifndef USE_DIAL_HOVER
   {
     PointerRNA *ptr = WM_gizmo_operator_set(gz, 0, ggd->data.ot_spin, nullptr);
-    RNA_float_set_array(ptr, "axis", axis_vec);
+    BLR_float_set_array(ptr, "axis", axis_vec);
   }
 #endif
   if (axis_index < 3) {
@@ -219,7 +219,7 @@ static void gizmo_mesh_spin_init_refresh_axis_orientation(wmGizmoGroup *gzgroup,
       else {
         copy_v3_v3(axis_vec_flip, axis_vec);
       }
-      RNA_float_set_array(ptr, "axis", axis_vec_flip);
+      BLR_float_set_array(ptr, "axis", axis_vec_flip);
     }
   }
 }
@@ -259,13 +259,13 @@ static void gizmo_mesh_spin_init_draw_prepare(const bContext *C, wmGizmoGroup *g
     PointerRNA ptr;
     bToolRef *tref = WM_toolsystem_ref_from_context(const_cast<bContext *>(C));
     WM_toolsystem_ref_properties_ensure_from_gizmo_group(tref, gzgroup->type, &ptr);
-    const int axis_flag = RNA_property_enum_get(&ptr, ggd->data.gzgt_axis_prop);
+    const int axis_flag = BLR_property_enum_get(&ptr, ggd->data.gzgt_axis_prop);
     for (int i = 0; i < 4; i++) {
       bool hide = (axis_flag & (1 << i)) == 0;
       wmGizmo *gz = ggd->gizmos.xyz_view[i];
       WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, hide);
       if (!hide) {
-        RNA_float_set(gz->ptr,
+        BLR_float_set(gz->ptr,
                       "arc_partial_angle",
                       (M_PI * 2) - (dial_angle_partial * dial_angle_partial_margin));
       }
@@ -276,7 +276,7 @@ static void gizmo_mesh_spin_init_draw_prepare(const bContext *C, wmGizmoGroup *g
         wmGizmo *gz = ggd->gizmos.icon_button[i][j];
         if (gz->state & WM_GIZMO_STATE_HIGHLIGHT) {
           WM_gizmo_set_flag(ggd->gizmos.xyz_view[i], WM_GIZMO_HIDDEN, false);
-          RNA_float_set(ggd->gizmos.xyz_view[i]->ptr, "arc_partial_angle", 0.0f);
+          BLR_float_set(ggd->gizmos.xyz_view[i]->ptr, "arc_partial_angle", 0.0f);
           i = 3;
           break;
         }
@@ -403,7 +403,7 @@ static void gizmo_mesh_spin_init_refresh(const bContext *C, wmGizmoGroup *gzgrou
     PointerRNA ptr;
     bToolRef *tref = WM_toolsystem_ref_from_context(const_cast<bContext *>(C));
     WM_toolsystem_ref_properties_ensure_from_gizmo_group(tref, gzgroup->type, &ptr);
-    const int axis_flag = RNA_property_enum_get(&ptr, ggd->data.gzgt_axis_prop);
+    const int axis_flag = BLR_property_enum_get(&ptr, ggd->data.gzgt_axis_prop);
     for (int i = 0; i < ARRAY_SIZE(ggd->gizmos.icon_button); i++) {
       for (int j = 0; j < 2; j++) {
         wmGizmo *gz = ggd->gizmos.icon_button[i][j];
@@ -430,8 +430,8 @@ static void gizmo_mesh_spin_init_message_subscribe(const bContext *C,
   msg_sub_value_gz_tag_refresh.user_data = gzgroup->parent_gzmap;
   msg_sub_value_gz_tag_refresh.notify = WM_gizmo_do_msg_notify_tag_refresh;
 
-  PointerRNA cursor_ptr = RNA_pointer_create_discrete(
-      &scene->id, RNA_View3DCursor, &scene->cursor);
+  PointerRNA cursor_ptr = BLR_pointer_create_discrete(
+      &scene->id, BLR_View3DCursor, &scene->cursor);
   /* All cursor properties. */
   WM_msg_subscribe_rna(mbus, &cursor_ptr, nullptr, &msg_sub_value_gz_tag_refresh, __func__);
 
@@ -461,7 +461,7 @@ void MESH_GGT_spin(wmGizmoGroupType *gzgt)
   gzgt->draw_prepare = gizmo_mesh_spin_init_draw_prepare;
   gzgt->invoke_prepare = gizmo_mesh_spin_init_invoke_prepare;
 
-  RNA_def_enum_flag(gzgt->srna, "axis", rna_enum_axis_flag_xyz_items, (1 << 2), "Axis", "");
+  BLR_def_enum_flag(gzgt->srna, "axis", rna_enum_axis_flag_xyz_items, (1 << 2), "Axis", "");
 }
 
 #undef INIT_SCALE_BASE
@@ -534,8 +534,8 @@ static void gizmo_spin_exec(GizmoGroupData_SpinRedo *ggd)
 {
   if (ggd->is_init) {
     wmGizmo *gz = ggd->angle_z;
-    PropertyRNA *prop = RNA_struct_find_property(gz->ptr, "click_value");
-    RNA_property_unset(gz->ptr, prop);
+    PropertyRNA *prop = BLR_struct_find_property(gz->ptr, "click_value");
+    BLR_property_unset(gz->ptr, prop);
     ggd->is_init = false;
   }
 
@@ -559,8 +559,8 @@ static void gizmo_mesh_spin_redo_update_from_op(GizmoGroupData_SpinRedo *ggd)
 {
   wmOperator *op = ggd->data.op;
   float plane_co[3], plane_no[3];
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_axis_co, plane_co);
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_axis_no, plane_no);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_axis_co, plane_co);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_axis_no, plane_no);
   if (normalize_v3(plane_no) == 0.0f) [[unlikely]] {
     return;
   }
@@ -620,7 +620,7 @@ static void gizmo_spin_prop_depth_get(const wmGizmo *gz, wmGizmoProperty *gz_pro
 
   const float *plane_no = gz->matrix_basis[2];
   float plane_co[3];
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_axis_co, plane_co);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_axis_co, plane_co);
 
   value[0] = dot_v3v3(plane_no, plane_co) - dot_v3v3(plane_no, gz->matrix_basis[3]);
 }
@@ -638,7 +638,7 @@ static void gizmo_spin_prop_depth_set(const wmGizmo *gz,
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_co[3], plane[4];
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_axis_co, plane_co);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_axis_co, plane_co);
   normalize_v3_v3(plane, gz->matrix_basis[2]);
 
   plane[3] = -value[0] - dot_v3v3(plane, gz->matrix_basis[3]);
@@ -646,7 +646,7 @@ static void gizmo_spin_prop_depth_set(const wmGizmo *gz,
   /* Keep our location, may be offset simply to be inside the viewport. */
   closest_to_plane_normalized_v3(plane_co, plane, plane_co);
 
-  RNA_property_float_set_array(op->ptr, ggd->data.prop_axis_co, plane_co);
+  BLR_property_float_set_array(op->ptr, ggd->data.prop_axis_co, plane_co);
 
   gizmo_spin_exec(ggd);
 }
@@ -664,7 +664,7 @@ static void gizmo_spin_prop_translate_get(const wmGizmo *gz,
   BLI_assert(gz_prop->type->array_length == 3);
   UNUSED_VARS_NDEBUG(gz_prop);
 
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_axis_co, value);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_axis_co, value);
 }
 
 static void gizmo_spin_prop_translate_set(const wmGizmo *gz,
@@ -678,7 +678,7 @@ static void gizmo_spin_prop_translate_set(const wmGizmo *gz,
   BLI_assert(gz_prop->type->array_length == 3);
   UNUSED_VARS_NDEBUG(gz_prop);
 
-  RNA_property_float_set_array(op->ptr, ggd->data.prop_axis_co, static_cast<const float *>(value));
+  BLR_property_float_set_array(op->ptr, ggd->data.prop_axis_co, static_cast<const float *>(value));
 
   gizmo_spin_exec(ggd);
 }
@@ -697,7 +697,7 @@ static void gizmo_spin_prop_axis_angle_get(const wmGizmo *gz,
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_no[4];
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_axis_no, plane_no);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_axis_no, plane_no);
   normalize_v3(plane_no);
 
   const float *rotate_axis = gz->matrix_basis[2];
@@ -729,7 +729,7 @@ static void gizmo_spin_prop_axis_angle_set(const wmGizmo *gz,
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_no[4];
-  RNA_property_float_get_array(op->ptr, ggd->data.prop_axis_no, plane_no);
+  BLR_property_float_get_array(op->ptr, ggd->data.prop_axis_no, plane_no);
   normalize_v3(plane_no);
 
   const float *rotate_axis = gz->matrix_basis[2];
@@ -748,7 +748,7 @@ static void gizmo_spin_prop_axis_angle_set(const wmGizmo *gz,
       mul_m3_v3(mat, plane_no);
 
       /* re-normalize - seems acceptable */
-      RNA_property_float_set_array(op->ptr, ggd->data.prop_axis_no, plane_no);
+      BLR_property_float_set_array(op->ptr, ggd->data.prop_axis_no, plane_no);
 
       gizmo_spin_exec(ggd);
     }
@@ -765,7 +765,7 @@ static void gizmo_spin_prop_angle_get(const wmGizmo *gz, wmGizmoProperty *gz_pro
 
   BLI_assert(gz_prop->type->array_length == 1);
   UNUSED_VARS_NDEBUG(gz_prop);
-  value[0] = RNA_property_float_get(op->ptr, ggd->data.prop_angle);
+  value[0] = BLR_property_float_get(op->ptr, ggd->data.prop_angle);
 }
 
 static void gizmo_spin_prop_angle_set(const wmGizmo *gz,
@@ -778,7 +778,7 @@ static void gizmo_spin_prop_angle_set(const wmGizmo *gz,
   BLI_assert(gz_prop->type->array_length == 1);
   UNUSED_VARS_NDEBUG(gz_prop);
   const float *value = static_cast<const float *>(value_p);
-  RNA_property_float_set(op->ptr, ggd->data.prop_angle, value[0]);
+  BLR_property_float_set(op->ptr, ggd->data.prop_angle, value[0]);
 
   gizmo_spin_exec(ggd);
 }
@@ -830,7 +830,7 @@ static void gizmo_mesh_spin_redo_setup(const bContext *C, wmGizmoGroup *gzgroup)
     copy_v3_fl(gz->color_hi, 1.0f);
     gz->color_hi[3] = 0.1f;
     WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_VALUE, true);
-    RNA_enum_set(gz->ptr,
+    BLR_enum_set(gz->ptr,
                  "draw_options",
                  ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_MIRROR | ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_START_Y |
                      ED_GIZMO_DIAL_DRAW_FLAG_FILL);
@@ -842,7 +842,7 @@ static void gizmo_mesh_spin_redo_setup(const bContext *C, wmGizmoGroup *gzgroup)
     wmGizmo *gz = WM_gizmo_new_ptr(gzt_move, gzgroup, nullptr);
     ui::theme::get_color_3fv(TH_GIZMO_PRIMARY, gz->color);
     gz->color[3] = 0.6f;
-    RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_RING_2D);
+    BLR_enum_set(gz->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_RING_2D);
     WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_VALUE, true);
     WM_gizmo_set_scale(gz, 0.15);
     WM_gizmo_set_line_width(gz, 2.0f);
@@ -854,10 +854,10 @@ static void gizmo_mesh_spin_redo_setup(const bContext *C, wmGizmoGroup *gzgroup)
     wmGizmo *gz = WM_gizmo_new_ptr(gzt_dial, gzgroup, nullptr);
     copy_v3_v3(gz->color, gz->color_hi);
     gz->color[3] = 0.5f;
-    RNA_boolean_set(gz->ptr, "wrap_angle", false);
-    RNA_enum_set(gz->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_VALUE);
-    RNA_float_set(gz->ptr, "arc_inner_factor", 0.9f);
-    RNA_float_set(gz->ptr, "click_value", M_PI * 2);
+    BLR_boolean_set(gz->ptr, "wrap_angle", false);
+    BLR_enum_set(gz->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_VALUE);
+    BLR_float_set(gz->ptr, "arc_inner_factor", 0.9f);
+    BLR_float_set(gz->ptr, "click_value", M_PI * 2);
     WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_VALUE, true);
     WM_gizmo_set_scale(gz, 2.0f);
     WM_gizmo_set_line_width(gz, 1.0f);
@@ -868,8 +868,8 @@ static void gizmo_mesh_spin_redo_setup(const bContext *C, wmGizmoGroup *gzgroup)
   for (int i = 0; i < 2; i++) {
     wmGizmo *gz = WM_gizmo_new_ptr(gzt_arrow, gzgroup, nullptr);
     ui::theme::get_color_3fv(TH_AXIS_X + i, gz->color);
-    RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_NORMAL);
-    RNA_enum_set(gz->ptr, "draw_options", 0);
+    BLR_enum_set(gz->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_NORMAL);
+    BLR_enum_set(gz->ptr, "draw_options", 0);
     WM_gizmo_set_scale(gz, 1.2f);
     ggd->translate_xy[i] = gz;
   }
@@ -882,7 +882,7 @@ static void gizmo_mesh_spin_redo_setup(const bContext *C, wmGizmoGroup *gzgroup)
     WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_VALUE, true);
     WM_gizmo_set_line_width(gz, 3.0f);
     /* show the axis instead of mouse cursor */
-    RNA_enum_set(gz->ptr,
+    BLR_enum_set(gz->ptr,
                  "draw_options",
                  ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_MIRROR | ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_START_Y |
                      ED_GIZMO_DIAL_DRAW_FLAG_CLIP);
@@ -893,9 +893,9 @@ static void gizmo_mesh_spin_redo_setup(const bContext *C, wmGizmoGroup *gzgroup)
     ggd->data.context = const_cast<bContext *>(C);
     ggd->data.ot = ot;
     ggd->data.op = op;
-    ggd->data.prop_axis_co = RNA_struct_type_find_property(ot->srna, "center");
-    ggd->data.prop_axis_no = RNA_struct_type_find_property(ot->srna, "axis");
-    ggd->data.prop_angle = RNA_struct_type_find_property(ot->srna, "angle");
+    ggd->data.prop_axis_co = BLR_struct_type_find_property(ot->srna, "center");
+    ggd->data.prop_axis_no = BLR_struct_type_find_property(ot->srna, "axis");
+    ggd->data.prop_angle = BLR_struct_type_find_property(ot->srna, "angle");
   }
 
   /* The spin operator only knows about an axis,
@@ -933,8 +933,8 @@ static void gizmo_mesh_spin_redo_setup(const bContext *C, wmGizmoGroup *gzgroup)
     ARegion *region = CTX_wm_region(C);
     const wmEvent *event = win->runtime->eventstate;
     float plane_co[3], plane_no[3];
-    RNA_property_float_get_array(op->ptr, ggd->data.prop_axis_co, plane_co);
-    RNA_property_float_get_array(op->ptr, ggd->data.prop_axis_no, plane_no);
+    BLR_property_float_get_array(op->ptr, ggd->data.prop_axis_co, plane_co);
+    BLR_property_float_get_array(op->ptr, ggd->data.prop_axis_no, plane_no);
 
     gizmo_mesh_spin_redo_update_orient_axis(ggd, plane_no);
 

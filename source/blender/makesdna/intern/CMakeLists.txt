@@ -31,16 +31,16 @@ endif()
 set(dna_header_include_file "${CMAKE_CURRENT_BINARY_DIR}/dna_includes_all.h")
 set(dna_header_string_file "${CMAKE_CURRENT_BINARY_DIR}/dna_includes_as_strings.h")
 
-set(DNA_INCLUDE_TEXT "/* Do not edit manually, changes will be overwritten. */\n")
-set(DNA_FILE_LIST "/* Do not edit manually, changes will be overwritten. */\n")
+set(BLD_INCLUDE_TEXT "/* Do not edit manually, changes will be overwritten. */\n")
+set(BLD_FILE_LIST "/* Do not edit manually, changes will be overwritten. */\n")
 foreach(header ${SRC_DNA_INC})
   cmake_path(GET header FILENAME dna_header_file)
-  string(APPEND DNA_INCLUDE_TEXT "#include \"${header}\"\n")
-  string(APPEND DNA_FILE_LIST "\t\"${dna_header_file}\",\n")
+  string(APPEND BLD_INCLUDE_TEXT "#include \"${header}\"\n")
+  string(APPEND BLD_FILE_LIST "\t\"${dna_header_file}\",\n")
 endforeach()
 
-file(GENERATE OUTPUT ${dna_header_include_file} CONTENT "${DNA_INCLUDE_TEXT}")
-file(GENERATE OUTPUT ${dna_header_string_file} CONTENT "${DNA_FILE_LIST}")
+file(GENERATE OUTPUT ${dna_header_include_file} CONTENT "${BLD_INCLUDE_TEXT}")
+file(GENERATE OUTPUT ${dna_header_string_file} CONTENT "${BLD_FILE_LIST}")
 
 # -----------------------------------------------------------------------------
 # Build `makesdna` executable.

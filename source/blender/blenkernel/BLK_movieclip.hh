@@ -9,7 +9,7 @@
  */
 
 #include "BLI_enum_flags.hh"
-#include "DNA_movieclip_types.h"
+#include "BLD_movieclip_types.h"
 
 namespace blinder {
 

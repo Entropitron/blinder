@@ -6,7 +6,7 @@
  * \ingroup edtransform
  */
 
-#include "DNA_curve_types.h"
+#include "BLD_curve_types.h"
 
 #include "BLI_listbase.hh"
 

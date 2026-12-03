@@ -29,8 +29,8 @@
 #include "WM_api.hh"
 #include "WM_message.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "view3d_intern.hh"
 #include "view3d_navigate.hh" /* own include */
@@ -438,8 +438,8 @@ static wmOperatorStatus view3d_all_exec(bContext *C, wmOperator *op)
   View3D *v3d = CTX_wm_view3d(C);
   Scene *scene = CTX_data_scene(C);
 
-  const bool use_all_regions = RNA_boolean_get(op->ptr, "use_all_regions");
-  const bool center = RNA_boolean_get(op->ptr, "center");
+  const bool use_all_regions = BLR_boolean_get(op->ptr, "use_all_regions");
+  const bool center = BLR_boolean_get(op->ptr, "center");
   const int smooth_viewtx = WM_operator_smooth_viewtx_get(op);
 
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
@@ -505,7 +505,7 @@ void VIEW3D_OT_view_all(wmOperatorType *ot)
 
   /* properties */
   view3d_operator_properties_common(ot, V3D_OP_PROP_USE_ALL_REGIONS);
-  RNA_def_boolean(ot->srna, "center", false, "Center", "");
+  BLR_def_boolean(ot->srna, "center", false, "Center", "");
 }
 
 /** \} */
@@ -522,7 +522,7 @@ static wmOperatorStatus viewselected_exec(bContext *C, wmOperator *op)
   ARegion *region = CTX_wm_region(C);
   View3D *v3d = CTX_wm_view3d(C);
   bool do_zoom = true;
-  const bool use_all_regions = RNA_boolean_get(op->ptr, "use_all_regions");
+  const bool use_all_regions = BLR_boolean_get(op->ptr, "use_all_regions");
   const int smooth_viewtx = WM_operator_smooth_viewtx_get(op);
 
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);

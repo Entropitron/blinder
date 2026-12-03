@@ -18,7 +18,7 @@
 #include "BLI_span.hh"
 #include "BLI_virtual_array.hh"
 
-#include "DNA_windowmanager_enums.h"
+#include "BLD_windowmanager_enums.h"
 
 namespace blinder {
 

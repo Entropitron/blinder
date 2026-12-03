@@ -22,8 +22,8 @@ BlenderObjectCulling::BlenderObjectCulling(Scene *scene, blinder::Scene &b_scene
       distance_cull_margin_(0.0f)
 {
   if ((b_scene.r.mode & blinder::R_SIMPLIFY) != 0) {
-    blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene.id);
-    blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+    blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene.id);
+    blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
 
     const bool cam_supported = (scene->camera->get_camera_type() == CAMERA_PERSPECTIVE) ||
                                (scene->camera->get_camera_type() == CAMERA_ORTHOGRAPHIC);
@@ -49,8 +49,8 @@ void BlenderObjectCulling::init_object(Scene *scene, blinder::Object &b_ob)
     return;
   }
 
-  blinder::PointerRNA b_ob_rna_ptr = RNA_id_pointer_create(&b_ob.id);
-  blinder::PointerRNA cobject = RNA_pointer_get(&b_ob_rna_ptr, "cycles");
+  blinder::PointerRNA b_ob_rna_ptr = BLR_id_pointer_create(&b_ob.id);
+  blinder::PointerRNA cobject = BLR_pointer_get(&b_ob_rna_ptr, "cycles");
 
   use_camera_cull_ = use_scene_camera_cull_ && get_boolean(cobject, "use_camera_cull");
   use_distance_cull_ = use_scene_distance_cull_ && get_boolean(cobject, "use_distance_cull");

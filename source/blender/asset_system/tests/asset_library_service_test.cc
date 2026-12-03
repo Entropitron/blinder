@@ -14,7 +14,7 @@
 #include "BLK_gtest_base.hh"
 #include "BLK_main.hh"
 
-#include "DNA_asset_types.h"
+#include "BLD_asset_types.h"
 
 #include "CLG_log.h"
 

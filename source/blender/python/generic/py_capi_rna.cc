@@ -20,7 +20,7 @@
 #include "BLI_bitmap.hh"
 #include "BLI_dynstr.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -59,7 +59,7 @@ int pyrna_enum_value_from_id(const EnumPropertyItem *item,
                              int *r_value,
                              const char *error_prefix)
 {
-  if (RNA_enum_value_from_id(item, identifier, r_value) == 0) {
+  if (BLR_enum_value_from_id(item, identifier, r_value) == 0) {
     const char *enum_str = pyrna_enum_repr(item);
     PyErr_Format(
         PyExc_ValueError, "%s: '%.200s' not found in (%s)", error_prefix, identifier, enum_str);
@@ -187,9 +187,9 @@ int pyrna_enum_bitfield_from_set(const EnumPropertyItem *items,
 PyObject *pyrna_enum_bitfield_as_set(const EnumPropertyItem *items, int value)
 {
   PyObject *ret = PySet_New(nullptr);
-  const char *identifier[RNA_ENUM_BITFLAG_SIZE + 1];
+  const char *identifier[BLR_ENUM_BITFLAG_SIZE + 1];
 
-  if (RNA_enum_bitflag_identifiers(items, value, identifier)) {
+  if (BLR_enum_bitflag_identifiers(items, value, identifier)) {
     PyObject *item;
     int index;
     for (index = 0; identifier[index]; index++) {

@@ -11,13 +11,13 @@
 
 #include "NOD_geo_field_to_grid.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLO_read_write.hh"
 
 namespace blinder::nodes {
 
-StructRNA **FieldToGridItemsAccessor::item_srna = &RNA_GeometryNodeFieldToGridItem;
+StructRNA **FieldToGridItemsAccessor::item_srna = &BLR_GeometryNodeFieldToGridItem;
 int FieldToGridItemsAccessor::node_type = 0;
 
 void FieldToGridItemsAccessor::blend_write_item(BlendWriter *writer, const ItemT &item)

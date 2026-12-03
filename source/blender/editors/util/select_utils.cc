@@ -14,9 +14,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_windowmanager_types.h"
+#include "BLD_windowmanager_types.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_types.hh"
 
@@ -133,9 +133,9 @@ bool ED_select_similar_compare_float_tree(const KDTree<float> *tree,
 
 eSelectOp ED_select_op_from_operator(PointerRNA *ptr)
 {
-  const bool extend = RNA_boolean_get(ptr, "extend");
-  const bool deselect = RNA_boolean_get(ptr, "deselect");
-  const bool toggle = RNA_boolean_get(ptr, "toggle");
+  const bool extend = BLR_boolean_get(ptr, "extend");
+  const bool deselect = BLR_boolean_get(ptr, "deselect");
+  const bool toggle = BLR_boolean_get(ptr, "toggle");
 
   if (extend) {
     return SEL_OP_ADD;
@@ -153,8 +153,8 @@ SelectPick_Params ED_select_pick_params_from_operator(PointerRNA *ptr)
 {
   SelectPick_Params params = {};
   params.sel_op = ED_select_op_from_operator(ptr);
-  params.deselect_all = RNA_boolean_get(ptr, "deselect_all");
-  params.select_passthrough = RNA_boolean_get(ptr, "select_passthrough");
+  params.deselect_all = BLR_boolean_get(ptr, "deselect_all");
+  params.select_passthrough = BLR_boolean_get(ptr, "select_passthrough");
   return params;
 }
 
@@ -164,8 +164,8 @@ SelectPick_Params ED_select_pick_params_from_operator(PointerRNA *ptr)
 
 std::string ED_select_pick_get_name(wmOperatorType * /*ot*/, PointerRNA *ptr)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, "enumerate");
-  const bool enumerate = (prop && RNA_property_boolean_get(ptr, prop));
+  PropertyRNA *prop = BLR_struct_find_property(ptr, "enumerate");
+  const bool enumerate = (prop && BLR_property_boolean_get(ptr, prop));
 
   const SelectPick_Params params = ED_select_pick_params_from_operator(ptr);
   switch (params.sel_op) {
@@ -201,7 +201,7 @@ std::string ED_select_pick_get_name(wmOperatorType * /*ot*/, PointerRNA *ptr)
 std::string ED_select_circle_get_name(wmOperatorType * /*ot*/, PointerRNA *ptr)
 {
   /* Matches options in #WM_operator_properties_select_operation_simple */
-  const eSelectOp sel_op = eSelectOp(RNA_enum_get(ptr, "mode"));
+  const eSelectOp sel_op = eSelectOp(BLR_enum_get(ptr, "mode"));
   switch (sel_op) {
     case SEL_OP_ADD:
       return CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Circle Select (Extend)");

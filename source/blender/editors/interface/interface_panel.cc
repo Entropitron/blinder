@@ -26,14 +26,14 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_screen_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_recents.hh"
 #include "BLK_screen.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "BLF_api.hh"
 
@@ -52,7 +52,7 @@
 #include "GPU_matrix.hh"
 #include "GPU_state.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "interface_intern.hh"
 
@@ -567,7 +567,7 @@ static bool panel_custom_pin_to_last_get(const Panel *panel)
   if (panel->type->pin_to_last_property[0] != '\0') {
     PointerRNA *ptr = panel_custom_data_get(panel);
     if (ptr != nullptr && *ptr) {
-      return RNA_boolean_get(ptr, panel->type->pin_to_last_property);
+      return BLR_boolean_get(ptr, panel->type->pin_to_last_property);
     }
   }
 
@@ -579,9 +579,9 @@ static void panel_custom_pin_to_last_set(const bContext *C, const Panel *panel, 
   if (panel->type->pin_to_last_property[0] != '\0') {
     PointerRNA *ptr = panel_custom_data_get(panel);
     if (ptr != nullptr && *ptr) {
-      PropertyRNA *prop = RNA_struct_find_property(ptr, panel->type->pin_to_last_property);
-      RNA_boolean_set(ptr, panel->type->pin_to_last_property, value);
-      RNA_property_update(const_cast<bContext *>(C), ptr, prop);
+      PropertyRNA *prop = BLR_struct_find_property(ptr, panel->type->pin_to_last_property);
+      BLR_boolean_set(ptr, panel->type->pin_to_last_property, value);
+      BLR_property_update(const_cast<bContext *>(C), ptr, prop);
     }
   }
 }
@@ -595,7 +595,7 @@ static bool panel_custom_data_active_get(const Panel *panel)
   if (panel->type->active_property[0] != '\0') {
     PointerRNA *ptr = panel_custom_data_get(panel);
     if (ptr != nullptr && *ptr) {
-      return RNA_boolean_get(ptr, panel->type->active_property);
+      return BLR_boolean_get(ptr, panel->type->active_property);
     }
   }
 
@@ -610,9 +610,9 @@ static void panel_custom_data_active_set(Panel *panel)
 
   if (panel->type->active_property[0] != '\0') {
     PointerRNA *ptr = panel_custom_data_get(panel);
-    BLI_assert(RNA_struct_find_property(ptr, panel->type->active_property) != nullptr);
+    BLI_assert(BLR_struct_find_property(ptr, panel->type->active_property) != nullptr);
     if (ptr != nullptr && *ptr) {
-      RNA_boolean_set(ptr, panel->type->active_property, true);
+      BLR_boolean_set(ptr, panel->type->active_property, true);
     }
   }
 }
@@ -1587,9 +1587,9 @@ void panel_category_tabs_draw_all(const bContext *C,
   fontscale(&fstyle_points, aspect);
   BLF_size(fontid, fstyle_points * UI_SCALE_FAC);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(CTX_wm_screen(C)), RNA_Region, region);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, "active_panel_category");
+  PointerRNA ptr = BLR_pointer_create_discrete(
+      reinterpret_cast<ID *>(CTX_wm_screen(C)), BLR_Region, region);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, "active_panel_category");
   for (auto [i, pc_dyn] : region->runtime->panels_category.enumerate()) {
     Button *button = nullptr;
     const char *category_id = pc_dyn.idname;
@@ -1642,7 +1642,7 @@ void panel_category_tabs_draw_all(const bContext *C,
           button, [category = std::string(category_id)](const blinder::ui::Button * /*but*/) {
             return TIP_(category);
           });
-      /* Avoid default enum button tooltip for `RNA_Region::active_panel_category`. */
+      /* Avoid default enum button tooltip for `BLR_Region::active_panel_category`. */
       button_func_tooltip_custom_set_cpp(
           *button, [category = std::string(category_id)](bContext & /*C*/, ui::TooltipData &data) {
             tooltip_text_field_add(
@@ -1650,7 +1650,7 @@ void panel_category_tabs_draw_all(const bContext *C,
           });
     }
     else {
-      /* Avoid default enum button tooltip for `RNA_Region::active_panel_category`. */
+      /* Avoid default enum button tooltip for `BLR_Region::active_panel_category`. */
       button_drawflag_enable(button, BUT_NO_TOOLTIP);
     }
     button_func_set(button,
@@ -1713,9 +1713,9 @@ void panel_category_show_tab(const bContext &C, ARegion *region, StringRef categ
   if (!block) {
     return;
   }
-  PointerRNA ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(CTX_wm_screen(&C)), RNA_Region, region);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, "active_panel_category");
+  PointerRNA ptr = BLR_pointer_create_discrete(
+      reinterpret_cast<ID *>(CTX_wm_screen(&C)), BLR_Region, region);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, "active_panel_category");
   for (auto [i, pc_dyn] : region->runtime->panels_category.enumerate()) {
     const bool found = category == pc_dyn.idname;
     if (!found) {
@@ -2190,12 +2190,12 @@ static void panel_drag_collapse(const bContext *C,
       rect.ymax = block.rect.ymax + header.end_y;
 
       if (BLI_rctf_isect_segment(&rect, xy_a_block, xy_b_block)) {
-        RNA_boolean_set(
+        BLR_boolean_set(
             &header.open_owner_ptr, header.open_prop_name.c_str(), !dragcol_data->was_first_open);
-        RNA_property_update(
+        BLR_property_update(
             const_cast<bContext *>(C),
             &header.open_owner_ptr,
-            RNA_struct_find_property(&header.open_owner_ptr, header.open_prop_name.c_str()));
+            BLR_struct_find_property(&header.open_owner_ptr, header.open_prop_name.c_str()));
         ED_region_tag_redraw(region);
         ED_region_tag_refresh_ui(region);
       }
@@ -2285,12 +2285,12 @@ void panel_drag_collapse_handler_add(const bContext *C, const bool was_open)
 
 bool layout_panel_toggle_open(const bContext *C, LayoutPanelHeader *header)
 {
-  const bool is_open = RNA_boolean_get(&header->open_owner_ptr, header->open_prop_name.c_str());
-  RNA_boolean_set(&header->open_owner_ptr, header->open_prop_name.c_str(), !is_open);
-  RNA_property_update(
+  const bool is_open = BLR_boolean_get(&header->open_owner_ptr, header->open_prop_name.c_str());
+  BLR_boolean_set(&header->open_owner_ptr, header->open_prop_name.c_str(), !is_open);
+  BLR_property_update(
       const_cast<bContext *>(C),
       &header->open_owner_ptr,
-      RNA_struct_find_property(&header->open_owner_ptr, header->open_prop_name.c_str()));
+      BLR_struct_find_property(&header->open_owner_ptr, header->open_prop_name.c_str()));
   return !is_open;
 }
 
@@ -2671,9 +2671,9 @@ int handler_panel_region(bContext *C,
     {
       const Button *active_button = region_find_active_but(region);
       /* Expand/collapse panels when clicking the active category button. */
-      PointerRNA ptr = RNA_pointer_create_discrete(
-          reinterpret_cast<ID *>(CTX_wm_screen(C)), RNA_Region, region);
-      const int val = RNA_enum_get(&ptr, "active_panel_category");
+      PointerRNA ptr = BLR_pointer_create_discrete(
+          reinterpret_cast<ID *>(CTX_wm_screen(C)), BLR_Region, region);
+      const int val = BLR_enum_get(&ptr, "active_panel_category");
       if (active_button && active_button->hardmax == val) {
         const float aspect = BLI_rctf_size_y(&region->v2d.cur) /
                              (BLI_rcti_size_y(&region->v2d.mask) + 1);

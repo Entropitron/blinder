@@ -15,8 +15,8 @@
 
 #include "CLG_log.h"
 
-#include "DNA_asset_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_asset_types.h"
+#include "BLD_userdef_types.h"
 
 #include "on_disk_library.hh"
 #include "remote_library.hh"

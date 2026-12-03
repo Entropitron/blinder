@@ -8,7 +8,7 @@
  * Engine for drawing a selection map where the pixels indicate the selection indices.
  */
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_editmesh.hh"
 #include "BLK_mesh_types.hh"

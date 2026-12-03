@@ -7,7 +7,7 @@ set(INC
   ../editors/include
   ../makesrna
 
-  # RNA_prototypes.hh
+  # BLR_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
 
@@ -89,7 +89,7 @@ endif()
 blender_add_lib(bf_blenloader "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::blenloader ALIAS bf_blenloader)
 
-# RNA_prototypes.hh
+# BLR_prototypes.hh
 add_dependencies(bf_blenloader bf_rna)
 
 if(WITH_GTESTS)

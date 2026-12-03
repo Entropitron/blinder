@@ -17,8 +17,8 @@
 #include "BLK_global.hh"
 #include "BLK_layer.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh" /* Own include. */
 #include "WM_types.hh"
@@ -102,8 +102,8 @@ static void interactive_value_init_from_property(
 {
   float range[2];
   float step, precision;
-  RNA_property_float_ui_range(ptr, prop, &range[0], &range[1], &step, &precision);
-  const float value_final = RNA_property_float_get(ptr, prop);
+  BLR_property_float_ui_range(ptr, prop, &range[0], &range[1], &step, &precision);
+  const float value_final = BLR_property_float_get(ptr, prop);
   interactive_value_init(C, inter, event, value_final, range);
 }
 
@@ -199,7 +199,7 @@ static void op_generic_value_cancel(bContext * /*C*/, wmOperator *op)
 
 static wmOperatorStatus op_generic_value_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  if (RNA_property_is_set(op->ptr, op->type->prop)) {
+  if (BLR_property_is_set(op->ptr, op->type->prop)) {
     return WM_operator_call_notest(C, op);
   }
 
@@ -214,7 +214,7 @@ static wmOperatorStatus op_generic_value_invoke(bContext *C, wmOperator *op, con
 
   ObCustomData_ForEditMode *cd = MEM_new<ObCustomData_ForEditMode>(__func__);
   cd->launch_event = WM_userdef_event_type_from_keymap_type(event->type);
-  cd->wait_for_input = RNA_boolean_get(op->ptr, "wait_for_input");
+  cd->wait_for_input = BLR_boolean_get(op->ptr, "wait_for_input");
   cd->is_active = !cd->wait_for_input;
   cd->is_first = true;
 
@@ -258,7 +258,7 @@ static wmOperatorStatus op_generic_value_modal(bContext *C, wmOperator *op, cons
       if (cd->is_active && interactive_value_update(&cd->inter, event, &value_final)) {
         wmWindowManager *wm = CTX_wm_manager(C);
 
-        RNA_property_float_set(op->ptr, op->type->prop, value_final);
+        BLR_property_float_set(op->ptr, op->type->prop, value_final);
         if (cd->is_first == false) {
           op_generic_value_restore(op);
         }
@@ -333,8 +333,8 @@ void WM_operator_type_modal_from_exec_for_object_edit_coords(wmOperatorType *ot)
   ot->modal = op_generic_value_modal;
   ot->cancel = op_generic_value_cancel;
 
-  prop = RNA_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */

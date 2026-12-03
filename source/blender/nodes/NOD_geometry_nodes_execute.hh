@@ -13,7 +13,7 @@
 #include "BLI_resource_scope.hh"
 #include "BLI_vector_set.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "BLK_idprop.hh"
 

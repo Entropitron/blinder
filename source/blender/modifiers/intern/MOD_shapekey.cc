@@ -10,12 +10,12 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_key_types.h"
-#include "DNA_object_types.h"
+#include "BLD_key_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_key.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_modifiertypes.hh"
 
@@ -105,7 +105,7 @@ ModifierTypeInfo modifierType_ShapeKey = {
     /*name*/ N_("ShapeKey"),
     /*struct_name*/ "ShapeKeyModifierData",
     /*struct_size*/ sizeof(ShapeKeyModifierData),
-    /*srna*/ &RNA_Modifier,
+    /*srna*/ &BLR_Modifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsCVs | eModifierTypeFlag_AcceptsVertexCosOnly |
         eModifierTypeFlag_SupportsEditmode,

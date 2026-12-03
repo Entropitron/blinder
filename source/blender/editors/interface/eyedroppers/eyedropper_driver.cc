@@ -13,17 +13,17 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_anim_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_context.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_path.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_path.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -52,7 +52,7 @@ static bool driverdropper_init(bContext *C, wmOperator *op)
   Button *but = context_active_but_prop_get(C, &ddr->ptr, &ddr->prop, &ddr->index);
 
   if (!ddr->ptr || (ddr->prop == nullptr) ||
-      (RNA_property_driver_editable(&ddr->ptr, ddr->prop) == false) || (but->flag & BUT_DRIVEN))
+      (BLR_property_driver_editable(&ddr->ptr, ddr->prop) == false) || (but->flag & BUT_DRIVEN))
   {
     MEM_delete(ddr);
     return false;
@@ -80,7 +80,7 @@ static void driverdropper_sample(bContext *C, wmOperator *op, const wmEvent *eve
   DriverDropper *ddr = static_cast<DriverDropper *>(op->customdata);
   Button *but = eyedropper_get_property_button_under_mouse(C, event);
 
-  const short mapping_type = RNA_enum_get(op->ptr, "mapping_type");
+  const short mapping_type = BLR_enum_get(op->ptr, "mapping_type");
   const short flag = 0;
 
   /* we can only add a driver if we know what RNA property it corresponds to */
@@ -92,11 +92,11 @@ static void driverdropper_sample(bContext *C, wmOperator *op, const wmEvent *eve
   PropertyRNA *target_prop = but->rnaprop;
   const int target_index = but->rnaindex;
 
-  const std::optional<std::string> target_path = RNA_path_from_ID_to_property(target_ptr,
+  const std::optional<std::string> target_path = BLR_path_from_ID_to_property(target_ptr,
                                                                               target_prop);
 
   /* Get paths for the destination. */
-  const std::optional<std::string> dst_path = RNA_path_from_ID_to_property(&ddr->ptr, ddr->prop);
+  const std::optional<std::string> dst_path = BLR_path_from_ID_to_property(&ddr->ptr, ddr->prop);
 
   /* Now create driver(s) */
   if (target_path && dst_path) {
@@ -210,7 +210,7 @@ void UI_OT_eyedropper_driver(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_INTERNAL;
 
   /* properties */
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "mapping_type",
                prop_driver_create_mapping_types,
                0,

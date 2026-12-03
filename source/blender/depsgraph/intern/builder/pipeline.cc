@@ -15,7 +15,7 @@
 
 #include "BLK_global.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "deg_builder_cycle.h"
 #include "deg_builder_nodes.h"

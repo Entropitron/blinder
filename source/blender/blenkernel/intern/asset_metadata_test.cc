@@ -7,7 +7,7 @@
 
 #include "BLI_uuid.hh"
 
-#include "DNA_asset_types.h"
+#include "BLD_asset_types.h"
 
 #include "testing/testing.h"
 

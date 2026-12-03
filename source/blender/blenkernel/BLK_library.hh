@@ -9,8 +9,8 @@
  * API to manage `Library` data-blocks.
  */
 
-#include "DNA_ID.h"
-#include "DNA_listBase.h"
+#include "BLD_ID.h"
+#include "BLD_listBase.h"
 
 #include "BLI_map.hh"
 #include "BLI_set.hh"

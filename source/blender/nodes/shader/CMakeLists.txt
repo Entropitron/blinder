@@ -10,7 +10,7 @@ set(INC
   PRIVATE ../../editors/include
   PRIVATE ../../makesrna
   PRIVATE ../../../../intern/sky/include
-  # RNA_prototypes.hh
+  # BLR_prototypes.hh
   PRIVATE ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
 
@@ -115,5 +115,5 @@ add_library(bf::nodes::shader ALIAS bf_nodes_shader)
 
 blender_set_target_unity_build(bf_nodes_shader 10)
 
-# RNA_prototypes.hh
+# BLR_prototypes.hh
 add_dependencies(bf_nodes_shader bf_rna)

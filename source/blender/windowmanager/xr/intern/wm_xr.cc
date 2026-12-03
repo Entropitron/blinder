@@ -16,8 +16,8 @@
 #include "BLK_main.hh"
 #include "BLK_report.hh"
 
-#include "DNA_scene_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "ED_screen.hh"
 

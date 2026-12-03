@@ -10,7 +10,7 @@
 
 #include <cstring>
 
-#include "DNA_windowmanager_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "MEM_guardedalloc.h"
 

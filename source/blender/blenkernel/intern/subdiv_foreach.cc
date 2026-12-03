@@ -14,7 +14,7 @@
 #include "BLK_subdiv_foreach.hh"
 #include "BLK_subdiv_mesh.hh"
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 #include "MEM_guardedalloc.h"
 
 #include "atomic_ops.h"

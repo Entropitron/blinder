@@ -8,7 +8,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_stack_c.hh"

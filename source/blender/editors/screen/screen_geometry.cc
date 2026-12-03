@@ -16,8 +16,8 @@
 
 #include "BLK_screen.hh"
 
-#include "DNA_screen_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "ED_screen.hh"
 

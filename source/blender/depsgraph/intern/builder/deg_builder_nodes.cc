@@ -20,34 +20,34 @@
 #include "BLI_span.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_cachefile_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_curves_types.h"
-#include "DNA_key_types.h"
-#include "DNA_light_types.h"
-#include "DNA_lightprobe_types.h"
-#include "DNA_linestyle_types.h"
-#include "DNA_mask_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_movieclip_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_rigidbody_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_sound_types.h"
-#include "DNA_speaker_types.h"
-#include "DNA_texture_types.h"
-#include "DNA_vfont_types.h"
-#include "DNA_world_types.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_cachefile_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_key_types.h"
+#include "BLD_light_types.h"
+#include "BLD_lightprobe_types.h"
+#include "BLD_linestyle_types.h"
+#include "BLD_mask_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_movieclip_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_rigidbody_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_sound_types.h"
+#include "BLD_speaker_types.h"
+#include "BLD_texture_types.h"
+#include "BLD_vfont_types.h"
+#include "BLD_world_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -87,10 +87,10 @@
 #include "BLK_volume.hh"
 #include "BLK_world.h"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
-#include "RNA_types.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
+#include "BLR_types.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -1383,7 +1383,7 @@ void DepsgraphNodeBuilder::build_driver(ID *id, FCurve *fcurve, int driver_index
 
 void DepsgraphNodeBuilder::build_driver_variables(ID *id, FCurve *fcurve)
 {
-  PointerRNA id_ptr = RNA_id_pointer_create(id);
+  PointerRNA id_ptr = BLR_id_pointer_create(id);
 
   build_driver_id_property(id_ptr, fcurve->rna_path().c_str());
 
@@ -1427,7 +1427,7 @@ void DepsgraphNodeBuilder::build_driver_scene_camera_variable(Scene *scene,
   /* This skips scene->camera, which was already handled by the caller. */
   for (TimeMarker &marker : scene->markers) {
     if (!ELEM(marker.camera, nullptr, scene->camera)) {
-      PointerRNA camera_ptr = RNA_id_pointer_create(&marker.camera->id);
+      PointerRNA camera_ptr = BLR_id_pointer_create(&marker.camera->id);
       build_driver_id_property(camera_ptr, camera_path);
     }
   }
@@ -1443,7 +1443,7 @@ void DepsgraphNodeBuilder::build_driver_id_property(const PointerRNA &target_pro
   PointerRNA ptr;
   PropertyRNA *prop;
   int index;
-  if (!RNA_path_resolve_full(&target_prop, rna_path_from_target_prop, &ptr, &prop, &index)) {
+  if (!BLR_path_resolve_full(&target_prop, rna_path_from_target_prop, &ptr, &prop, &index)) {
     return;
   }
   if (prop == nullptr) {
@@ -1455,9 +1455,9 @@ void DepsgraphNodeBuilder::build_driver_id_property(const PointerRNA &target_pro
   if (ptr.owner_id) {
     build_id(ptr.owner_id);
   }
-  const char *prop_identifier = RNA_property_identifier(prop);
+  const char *prop_identifier = BLR_property_identifier(prop);
   /* Custom properties of bones are placed in their components to improve granularity. */
-  if (RNA_struct_is_a(ptr.type, RNA_PoseBone)) {
+  if (BLR_struct_is_a(ptr.type, BLR_PoseBone)) {
     const bPoseChannel *pchan = static_cast<const bPoseChannel *>(ptr.data);
     ensure_operation_node(ptr.owner_id,
                           NodeType::BONE,

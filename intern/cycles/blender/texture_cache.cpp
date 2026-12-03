@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
-#include "DNA_image_types.h"
+#include "BLD_image_types.h"
 
 #include "blender/CCL_api.h"
 

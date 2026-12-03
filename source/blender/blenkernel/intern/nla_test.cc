@@ -7,7 +7,7 @@
 #include "BLK_gtest_base.hh"
 #include "BLK_nla.hh"
 
-#include "DNA_anim_types.h"
+#include "BLD_anim_types.h"
 
 #include "testing/testing.h"
 

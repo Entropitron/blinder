@@ -20,9 +20,9 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -34,8 +34,8 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -112,7 +112,7 @@ static wmOperatorStatus screenshot_exec(bContext *C, wmOperator *op)
       ImBuf *ibuf;
       char filepath[FILE_MAX];
 
-      RNA_string_get(op->ptr, "filepath", filepath);
+      BLR_string_get(op->ptr, "filepath", filepath);
       BLI_path_abs(filepath, BLK_main_blendfile_path_from_global());
 
       /* operator ensures the extension */
@@ -164,7 +164,7 @@ static wmOperatorStatus screenshot_invoke(bContext *C, wmOperator *op, const wmE
   }
 
   if (screenshot_data_create(C, op, area)) {
-    if (RNA_struct_property_is_set(op->ptr, "filepath")) {
+    if (BLR_struct_property_is_set(op->ptr, "filepath")) {
       return screenshot_exec(C, op);
     }
 
@@ -179,7 +179,7 @@ static wmOperatorStatus screenshot_invoke(bContext *C, wmOperator *op, const wmE
       /* As the file isn't saved, only set the name and let the file selector pick a directory. */
       STRNCPY_UTF8(filepath, DATA_("screen"));
     }
-    RNA_string_set(op->ptr, "filepath", filepath);
+    BLR_string_set(op->ptr, "filepath", filepath);
 
     WM_event_add_fileselect(C, op);
 
@@ -203,7 +203,7 @@ static bool screenshot_draw_check_prop(PointerRNA * /*ptr*/,
                                        PropertyRNA *prop,
                                        void * /*user_data*/)
 {
-  const char *prop_id = RNA_property_identifier(prop);
+  const char *prop_id = BLR_property_identifier(prop);
 
   return !STREQ(prop_id, "filepath");
 }
@@ -217,7 +217,7 @@ static void screenshot_draw(bContext *C, wmOperator *op)
   layout.use_property_decorate_set(false);
 
   /* image template */
-  PointerRNA ptr = RNA_pointer_create_discrete(nullptr, RNA_ImageFormatSettings, &scd->im_format);
+  PointerRNA ptr = BLR_pointer_create_discrete(nullptr, BLR_ImageFormatSettings, &scd->im_format);
   uiTemplateImageSettings(&layout, C, &ptr, false);
 
   /* main draw call */

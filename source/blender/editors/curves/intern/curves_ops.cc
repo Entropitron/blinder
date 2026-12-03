@@ -45,20 +45,20 @@
 #include "BLK_particle.h"
 #include "BLK_report.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_scene_types.h"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -530,7 +530,7 @@ static wmOperatorStatus curves_convert_from_particle_system_exec(bContext *C, wm
   Depsgraph &depsgraph = *CTX_data_depsgraph_pointer(C);
   Object *ob_from_orig = object::context_active_object(C);
   ParticleSystem *psys_orig = static_cast<ParticleSystem *>(
-      CTX_data_pointer_get_type(C, "particle_system", RNA_ParticleSystem).data);
+      CTX_data_pointer_get_type(C, "particle_system", BLR_ParticleSystem).data);
   if (psys_orig == nullptr) {
     psys_orig = psys_get_current(ob_from_orig);
   }
@@ -702,7 +702,7 @@ static void snap_curves_to_surface_exec_object(Object &curves_ob,
 
 static wmOperatorStatus snap_curves_to_surface_exec(bContext *C, wmOperator *op)
 {
-  const AttachMode attach_mode = static_cast<AttachMode>(RNA_enum_get(op->ptr, "attach_mode"));
+  const AttachMode attach_mode = static_cast<AttachMode>(BLR_enum_get(op->ptr, "attach_mode"));
 
   bool found_invalid_uvs = false;
   bool found_missing_uvs = false;
@@ -769,7 +769,7 @@ static void CURVES_OT_snap_curves_to_surface(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "attach_mode",
                attach_mode_items,
                int(AttachMode::Nearest),
@@ -781,7 +781,7 @@ namespace set_selection_domain {
 
 static wmOperatorStatus curves_set_selection_domain_exec(bContext *C, wmOperator *op)
 {
-  const bke::AttrDomain domain = bke::AttrDomain(RNA_enum_get(op->ptr, "domain"));
+  const bke::AttrDomain domain = bke::AttrDomain(BLR_enum_get(op->ptr, "domain"));
 
   for (Curves *curves_id : get_unique_editable_curves(*C)) {
     if (bke::AttrDomain(curves_id->selection_domain) == domain) {
@@ -846,9 +846,9 @@ static void CURVES_OT_set_selection_domain(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = prop = RNA_def_enum(
+  ot->prop = prop = BLR_def_enum(
       ot->srna, "domain", rna_enum_attribute_curves_domain_items, 0, "Domain", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 static bool has_anything_selected(const Span<Curves *> curves_ids)
@@ -860,7 +860,7 @@ static bool has_anything_selected(const Span<Curves *> curves_ids)
 
 static wmOperatorStatus select_all_exec(bContext *C, wmOperator *op)
 {
-  int action = RNA_enum_get(op->ptr, "action");
+  int action = BLR_enum_get(op->ptr, "action");
 
   VectorSet<Curves *> unique_curves = get_unique_editable_curves(*C);
 
@@ -899,8 +899,8 @@ static wmOperatorStatus select_random_exec(bContext *C, wmOperator *op)
 {
   VectorSet<Curves *> unique_curves = curves::get_unique_editable_curves(*C);
 
-  const int seed = RNA_int_get(op->ptr, "seed");
-  const float probability = RNA_float_get(op->ptr, "probability");
+  const int seed = BLR_int_get(op->ptr, "seed");
+  const float probability = BLR_float_get(op->ptr, "probability");
 
   for (Curves *curves_id : unique_curves) {
     CurvesGeometry &curves = curves_id->geometry.wrap();
@@ -949,7 +949,7 @@ static void CURVES_OT_select_random(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "seed",
               0,
               INT32_MIN,
@@ -958,7 +958,7 @@ static void CURVES_OT_select_random(wmOperatorType *ot)
               "Source of randomness",
               INT32_MIN,
               INT32_MAX);
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "probability",
                 0.5f,
                 0.0f,
@@ -972,8 +972,8 @@ static void CURVES_OT_select_random(wmOperatorType *ot)
 static wmOperatorStatus select_ends_exec(bContext *C, wmOperator *op)
 {
   VectorSet<Curves *> unique_curves = curves::get_unique_editable_curves(*C);
-  const int amount_start = RNA_int_get(op->ptr, "amount_start");
-  const int amount_end = RNA_int_get(op->ptr, "amount_end");
+  const int amount_start = BLR_int_get(op->ptr, "amount_start");
+  const int amount_end = BLR_int_get(op->ptr, "amount_end");
 
   for (Curves *curves_id : unique_curves) {
     CurvesGeometry &curves = curves_id->geometry.wrap();
@@ -1030,7 +1030,7 @@ static void CURVES_OT_select_ends(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "amount_start",
               0,
               0,
@@ -1039,7 +1039,7 @@ static void CURVES_OT_select_ends(wmOperatorType *ot)
               "Number of points to select from the front",
               0,
               INT32_MAX);
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "amount_end",
               1,
               0,
@@ -1415,8 +1415,8 @@ namespace curve_type_set {
 
 static wmOperatorStatus exec(bContext *C, wmOperator *op)
 {
-  const CurveType dst_type = CurveType(RNA_enum_get(op->ptr, "type"));
-  const bool use_handles = RNA_boolean_get(op->ptr, "use_handles");
+  const CurveType dst_type = CurveType(BLR_enum_get(op->ptr, "type"));
+  const bool use_handles = BLR_boolean_get(op->ptr, "use_handles");
 
   for (Curves *curves_id : get_unique_editable_curves(*C)) {
     bke::CurvesGeometry &curves = curves_id->geometry.wrap();
@@ -1453,10 +1453,10 @@ static void CURVES_OT_curve_type_set(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "type", rna_enum_curves_type_items, CURVE_TYPE_POLY, "Type", "Curve type");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_handles",
                   false,
                   "Handles",
@@ -1501,7 +1501,7 @@ namespace subdivide {
 
 static wmOperatorStatus exec(bContext *C, wmOperator *op)
 {
-  const int number_cuts = RNA_int_get(op->ptr, "number_cuts");
+  const int number_cuts = BLR_int_get(op->ptr, "number_cuts");
 
   for (Curves *curves_id : get_unique_editable_curves(*C)) {
     bke::CurvesGeometry &curves = curves_id->geometry.wrap();
@@ -1559,9 +1559,9 @@ static void CURVES_OT_subdivide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   PropertyRNA *prop;
-  prop = RNA_def_int(ot->srna, "number_cuts", 1, 1, 1000, "Number of Cuts", "", 1, 10);
+  prop = BLR_def_int(ot->srna, "number_cuts", 1, 1, 1000, "Number of Cuts", "", 1, 10);
   /* Avoid re-using last value because it can cause an unexpectedly high number of subdivisions. */
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** Add new curves primitive to an existing curves object in edit mode. */
@@ -1643,7 +1643,7 @@ static wmOperatorStatus exec(bContext *C, wmOperator *op)
   Object *object = CTX_data_edit_object(C);
   Curves *active_curves_id = id_cast<Curves *>(object->data);
 
-  const float radius = RNA_float_get(op->ptr, "radius");
+  const float radius = BLR_float_get(op->ptr, "radius");
   append_primitive_curve(C, *active_curves_id, generate_circle_primitive(radius), *op);
 
   DEG_id_tag_update(&active_curves_id->id, ID_RECALC_GEOMETRY);
@@ -1703,7 +1703,7 @@ static wmOperatorStatus exec(bContext *C, wmOperator *op)
   Object *object = CTX_data_edit_object(C);
   Curves *active_curves_id = id_cast<Curves *>(object->data);
 
-  const float radius = RNA_float_get(op->ptr, "radius");
+  const float radius = BLR_float_get(op->ptr, "radius");
   append_primitive_curve(C, *active_curves_id, generate_bezier_primitive(radius), *op);
 
   DEG_id_tag_update(&active_curves_id->id, ID_RECALC_GEOMETRY);
@@ -1732,7 +1732,7 @@ namespace set_handle_type {
 
 static wmOperatorStatus exec(bContext *C, wmOperator *op)
 {
-  const SetHandleType dst_type = SetHandleType(RNA_enum_get(op->ptr, "type"));
+  const SetHandleType dst_type = SetHandleType(BLR_enum_get(op->ptr, "type"));
 
   auto new_handle_type = [&](const int8_t handle_type) {
     switch (dst_type) {
@@ -1830,7 +1830,7 @@ static void CURVES_OT_handle_type_set(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "type",
                           rna_enum_set_handle_type_items,
                           int(ed::curves::SetHandleType::Auto),
@@ -1882,8 +1882,8 @@ void operatormacros_curves()
                                     OPTYPE_UNDO | OPTYPE_REGISTER);
   WM_operatortype_macro_define(ot, "CURVES_OT_duplicate");
   otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_translate");
-  RNA_boolean_set(otmacro->ptr, "use_proportional_edit", false);
-  RNA_boolean_set(otmacro->ptr, "mirror", false);
+  BLR_boolean_set(otmacro->ptr, "use_proportional_edit", false);
+  BLR_boolean_set(otmacro->ptr, "mirror", false);
 
   ot = WM_operatortype_append_macro("CURVES_OT_extrude_move",
                                     "Extrude Curve and Move",
@@ -1891,8 +1891,8 @@ void operatormacros_curves()
                                     OPTYPE_UNDO | OPTYPE_REGISTER);
   WM_operatortype_macro_define(ot, "CURVES_OT_extrude");
   otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_translate");
-  RNA_boolean_set(otmacro->ptr, "use_proportional_edit", false);
-  RNA_boolean_set(otmacro->ptr, "mirror", false);
+  BLR_boolean_set(otmacro->ptr, "use_proportional_edit", false);
+  BLR_boolean_set(otmacro->ptr, "mirror", false);
 }
 
 void keymap_curves(wmKeyConfig *keyconf)

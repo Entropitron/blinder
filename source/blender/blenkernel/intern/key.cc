@@ -26,15 +26,15 @@
 #include "BLT_translation.hh"
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_ID.h"
-#include "DNA_curve_types.h"
-#include "DNA_key_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
+#include "BLD_ID.h"
+#include "BLD_curve_types.h"
+#include "BLD_key_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_anim_data.hh"
 #include "BLK_animsys.hh"
@@ -53,9 +53,9 @@
 #include "BLK_mesh.hh"
 #include "BLK_scene.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLO_read_write.hh"
 
@@ -140,7 +140,7 @@ static void shapekey_blend_write(BlendWriter *writer, ID *id, const void *id_add
   }
 }
 
-/* Old defines from DNA_ipo_types.h for data-type, stored in DNA - don't modify! */
+/* Old defines from BLD_ipo_types.h for data-type, stored in DNA - don't modify! */
 #define IPO_FLOAT 4
 #define IPO_BEZTRIPLE 100
 #define IPO_BPOINT 101
@@ -1462,10 +1462,10 @@ std::optional<std::string> BLK_keyblock_curval_rnapath_get(const Key *key, const
   if (ELEM(nullptr, key, kb)) {
     return std::nullopt;
   }
-  PointerRNA ptr = RNA_pointer_create_discrete(
-      const_cast<ID *>(&key->id), RNA_ShapeKey, (KeyBlock *)kb);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, "value");
-  return RNA_path_from_ID_to_property(&ptr, prop);
+  PointerRNA ptr = BLR_pointer_create_discrete(
+      const_cast<ID *>(&key->id), BLR_ShapeKey, (KeyBlock *)kb);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, "value");
+  return BLR_path_from_ID_to_property(&ptr, prop);
 }
 
 /* conversion functions */
@@ -1933,8 +1933,8 @@ void BLK_keyblock_rename(Main &bmain, Key *key, KeyBlock *kb, const char *newnam
   /* Fix all the animation data which may link to this. */
   BLK_animdata_fix_paths(key->id,
                          "key_blocks",
-                         RNA_path_name_to_infix(oldname),
-                         RNA_path_name_to_infix(kb->name),
+                         BLR_path_name_to_infix(oldname),
+                         BLR_path_name_to_infix(kb->name),
                          /*verify_paths=*/true,
                          bmain);
 }

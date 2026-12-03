@@ -8,11 +8,11 @@
 
 #include <cstdlib>
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "rna_internal.hh"
 
-#include "DNA_sound_types.h"
+#include "BLD_sound_types.h"
 
 #include "BLK_sound.hh"
 
@@ -34,7 +34,7 @@ static const EnumPropertyItem rna_enum_audio_channels_items[] = {
 
 }  // namespace blinder
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include "BLK_context.hh"
 #  include "BLK_library.hh"
@@ -76,53 +76,53 @@ static void rna_def_sound(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "Sound", "ID");
-  RNA_def_struct_sdna(srna, "bSound");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "Sound", "ID");
+  BLR_def_struct_sdna(srna, "bSound");
+  BLR_def_struct_ui_text(
       srna, "Sound", "Sound data-block referencing an external or packed sound file");
-  RNA_def_struct_ui_icon(srna, ICON_SOUND);
+  BLR_def_struct_ui_icon(srna, ICON_SOUND);
 
   // rna_def_ipo_common(srna);
 
-  prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_sdna(prop, nullptr, "filepath");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_ui_text(prop, "File Path", "Sound sample file used by this Sound data-block");
-  RNA_def_property_update(prop, 0, "rna_Sound_update");
+  prop = BLR_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
+  BLR_def_property_string_sdna(prop, nullptr, "filepath");
+  BLR_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+  BLR_def_property_ui_text(prop, "File Path", "Sound sample file used by this Sound data-block");
+  BLR_def_property_update(prop, 0, "rna_Sound_update");
 
-  prop = RNA_def_property(srna, "packed_file", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "packedfile");
-  RNA_def_property_ui_text(prop, "Packed File", "");
+  prop = BLR_def_property(srna, "packed_file", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "packedfile");
+  BLR_def_property_ui_text(prop, "Packed File", "");
 
-  prop = RNA_def_property(srna, "use_memory_cache", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", SOUND_FLAGS_CACHING);
-  RNA_def_property_ui_text(prop, "Caching", "The sound file is decoded and loaded into RAM");
-  RNA_def_property_update(prop, 0, "rna_Sound_caching_update");
+  prop = BLR_def_property(srna, "use_memory_cache", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", SOUND_FLAGS_CACHING);
+  BLR_def_property_ui_text(prop, "Caching", "The sound file is decoded and loaded into RAM");
+  BLR_def_property_update(prop, 0, "rna_Sound_caching_update");
 
-  prop = RNA_def_property(srna, "use_mono", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", SOUND_FLAGS_MONO);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_mono", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flags", SOUND_FLAGS_MONO);
+  BLR_def_property_ui_text(
       prop,
       "Mono",
       "If the file contains multiple audio channels they are rendered to a single one");
-  RNA_def_property_update(prop, 0, "rna_Sound_update");
+  BLR_def_property_update(prop, 0, "rna_Sound_update");
 
-  prop = RNA_def_property(srna, "samplerate", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "samplerate");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Sample Rate", "Sample rate of the audio in Hz");
+  prop = BLR_def_property(srna, "samplerate", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "samplerate");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Sample Rate", "Sample rate of the audio in Hz");
 
-  prop = RNA_def_property(srna, "channels", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "audio_channels");
-  RNA_def_property_enum_items(prop, rna_enum_audio_channels_items);
-  RNA_def_property_enum_default(prop, SOUND_CHANNELS_INVALID);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Audio channels", "Definition of audio channels");
+  prop = BLR_def_property(srna, "channels", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "audio_channels");
+  BLR_def_property_enum_items(prop, rna_enum_audio_channels_items);
+  BLR_def_property_enum_default(prop, SOUND_CHANNELS_INVALID);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Audio channels", "Definition of audio channels");
 
-  RNA_api_sound(srna);
+  BLR_api_sound(srna);
 }
 
-void RNA_def_sound(BlenderRNA *brna)
+void BLR_def_sound(BlenderRNA *brna)
 {
   rna_def_sound(brna);
 }

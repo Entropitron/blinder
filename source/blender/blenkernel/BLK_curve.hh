@@ -17,8 +17,8 @@
 #include "BLI_span.hh"
 #include "BLI_sys_types.hh"
 
-#include "DNA_curve_types.h"
-#include "DNA_listBase.h"
+#include "BLD_curve_types.h"
+#include "BLD_listBase.h"
 
 namespace blinder {
 

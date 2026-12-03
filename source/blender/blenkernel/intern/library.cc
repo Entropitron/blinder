@@ -13,9 +13,9 @@
 #include "CLG_log.h"
 
 /* all types are needed here, in order to do memory operations */
-#include "DNA_ID.h"
-#include "DNA_collection_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_ID.h"
+#include "BLD_collection_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_utildefines.hh"
 

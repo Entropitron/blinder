@@ -18,7 +18,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_mutex.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "draw_shader_shared.hh"
 

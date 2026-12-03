@@ -10,15 +10,15 @@
 #include <optional>
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_ID.h"
-#include "DNA_camera_types.h"
-#include "DNA_light_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_text_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_ID.h"
+#include "BLD_camera_types.h"
+#include "BLD_light_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_text_types.h"
+#include "BLD_view3d_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_geom_c.hh"

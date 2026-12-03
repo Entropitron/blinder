@@ -6,7 +6,7 @@
  * \ingroup spnode
  */
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "BLI_rect.hh"
 #include "BLI_utildefines.hh"
@@ -21,8 +21,8 @@
 #include "ED_screen.hh"
 #include "ED_space_api.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -338,7 +338,7 @@ static void backimage_zoom_init(bContext *C, wmOperator *op)
   backImageZoomData *zdata = MEM_new_zeroed<backImageZoomData>(__func__);
   op->customdata = zdata;
 
-  zdata->factor = RNA_float_get(op->ptr, "factor");
+  zdata->factor = BLR_float_get(op->ptr, "factor");
   zdata->offset = {snode->xof, snode->yof}; /* Current img offset for execute. */
 }
 
@@ -381,8 +381,8 @@ static wmOperatorStatus backimage_zoom_invoke(bContext *C, wmOperator *op, const
     return backimage_zoom_exec(C, op);
   }
 
-  if (RNA_boolean_get(op->ptr, "use_mouse_pos")) {
-    float fac = RNA_float_get(op->ptr, "factor");
+  if (BLR_boolean_get(op->ptr, "use_mouse_pos")) {
+    float fac = BLR_float_get(op->ptr, "factor");
 
     float2 img_center = {snode->xof + region->winx / 2.0f, snode->yof + region->winy / 2.0f};
 
@@ -412,8 +412,8 @@ void NODE_OT_backimage_zoom(wmOperatorType *ot)
   ot->flag = OPTYPE_BLOCKING;
 
   /* internal */
-  RNA_def_float(ot->srna, "factor", 1.2f, 0.0f, 10.0f, "Factor", "", 0.0f, 10.0f);
-  RNA_def_boolean(ot->srna, "use_mouse_pos", true, "Use Mouse Position", "Zoom to mouse position");
+  BLR_def_float(ot->srna, "factor", 1.2f, 0.0f, 10.0f, "Factor", "", 0.0f, 10.0f);
+  BLR_def_boolean(ot->srna, "use_mouse_pos", true, "Use Mouse Position", "Zoom to mouse position");
 }
 
 /** \} */

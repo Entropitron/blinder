@@ -18,13 +18,13 @@
 #include "UI_interface_layout.hh"
 #include "UI_tree_view.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph.hh"
 
 #include "DEG_depsgraph_build.hh"
-#include "DNA_key_types.h"
+#include "BLD_key_types.h"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -216,8 +216,8 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
     ui::Layout &sub = row.row(true);
     sub.alignment_set(ui::LayoutAlign::Right);
     sub.use_property_decorate_set(false);
-    PointerRNA shapekey_ptr = RNA_pointer_create_discrete(
-        &shape_key_.key->id, RNA_ShapeKey, shape_key_.kb);
+    PointerRNA shapekey_ptr = BLR_pointer_create_discrete(
+        &shape_key_.key->id, BLR_ShapeKey, shape_key_.kb);
 
     if (shape_key_.key->type == KEY_NORMAL) {
       sub.prop(&shapekey_ptr, "frame", ui::ITEM_R_ICON_ONLY, std::nullopt, ICON_NONE);
@@ -242,11 +242,11 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
 
   void on_activate(bContext &C) override
   {
-    PointerRNA object_ptr = RNA_pointer_create_discrete(
-        &shape_key_.object->id, RNA_Object, shape_key_.object);
-    PropertyRNA *prop = RNA_struct_find_property(&object_ptr, "active_shape_key_index");
-    RNA_property_int_set(&object_ptr, prop, shape_key_.index);
-    RNA_property_update(&C, &object_ptr, prop);
+    PointerRNA object_ptr = BLR_pointer_create_discrete(
+        &shape_key_.object->id, BLR_Object, shape_key_.object);
+    PropertyRNA *prop = BLR_struct_find_property(&object_ptr, "active_shape_key_index");
+    BLR_property_int_set(&object_ptr, prop, shape_key_.index);
+    BLR_property_update(&C, &object_ptr, prop);
 
     ED_undo_push(&C, "Set Active Shape Key");
   }
@@ -269,11 +269,11 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
 
   bool rename(const bContext &C, StringRefNull new_name) override
   {
-    PointerRNA shapekey_ptr = RNA_pointer_create_discrete(
-        &shape_key_.key->id, RNA_ShapeKey, shape_key_.kb);
-    PropertyRNA *prop = RNA_struct_find_property(&shapekey_ptr, "name");
-    RNA_property_string_set(&shapekey_ptr, prop, new_name.c_str());
-    RNA_property_update(&const_cast<bContext &>(C), &shapekey_ptr, prop);
+    PointerRNA shapekey_ptr = BLR_pointer_create_discrete(
+        &shape_key_.key->id, BLR_ShapeKey, shape_key_.kb);
+    PropertyRNA *prop = BLR_struct_find_property(&shapekey_ptr, "name");
+    BLR_property_string_set(&shapekey_ptr, prop, new_name.c_str());
+    BLR_property_update(&const_cast<bContext &>(C), &shapekey_ptr, prop);
     ED_undo_push(const_cast<bContext *>(&C), "Rename shape key");
     return true;
   }

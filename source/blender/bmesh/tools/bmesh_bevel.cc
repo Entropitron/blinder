@@ -12,9 +12,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_curveprofile_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
+#include "BLD_curveprofile_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLI_alloca.hh"
 #include "BLI_map.hh"

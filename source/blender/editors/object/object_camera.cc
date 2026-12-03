@@ -8,7 +8,7 @@
 
 #include "object_intern.hh"
 
-#include "DNA_camera_types.h"
+#include "BLD_camera_types.h"
 
 #include "BLK_context.hh"
 

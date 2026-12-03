@@ -54,9 +54,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_mask_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_vec_types.h"
+#include "BLD_mask_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_vec_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_delaunay_2d.hh"

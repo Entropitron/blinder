@@ -33,21 +33,21 @@
 #include "CLG_log.h"
 
 /* allow readfile to use deprecated functionality */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_asset_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_fileglobal_types.h"
-#include "DNA_genfile.h"
-#include "DNA_key_types.h"
-#include "DNA_layer_types.h"
-#include "DNA_node_types.h"
-#include "DNA_packedFile_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_sdna_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_asset_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_fileglobal_types.h"
+#include "BLD_genfile.h"
+#include "BLD_key_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_node_types.h"
+#include "BLD_packedFile_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_sdna_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "MEM_alloc_string_storage.hh"
 #include "MEM_guardedalloc.h"
@@ -935,29 +935,29 @@ static bool read_file_dna(FileData *fd, const char **r_error_message)
     else if (bhead->code == BLO_CODE_DNA1) {
       BLI_assert((fd->flags & FD_FLAGS_SWITCH_ENDIAN) == 0);
       const bool do_alias = false; /* Postpone until after #blo_do_versions_dna runs. */
-      fd->filesdna = DNA_sdna_from_data(&bhead[1], bhead->len, true, do_alias, r_error_message);
+      fd->filesdna = BLD_sdna_from_data(&bhead[1], bhead->len, true, do_alias, r_error_message);
       if (fd->filesdna) {
         blo_do_versions_dna(fd->filesdna.get(), fd->fileversion, subversion);
         /* Allow aliased lookups (must be after version patching DNA). */
-        DNA_sdna_alias_data_ensure_structs_map(fd->filesdna.get());
+        BLD_sdna_alias_data_ensure_structs_map(fd->filesdna.get());
 
-        fd->compflags = DNA_struct_get_compareflags(fd->filesdna.get(), fd->memsdna);
-        fd->reconstruct_info = DNA_reconstruct_info_create(
+        fd->compflags = BLD_struct_get_compareflags(fd->filesdna.get(), fd->memsdna);
+        fd->reconstruct_info = BLD_reconstruct_info_create(
             fd->filesdna.get(), fd->memsdna, fd->compflags);
         /* used to retrieve ID names from (bhead+1) */
-        fd->id_name_offset = DNA_struct_member_offset_by_name_with_alias(
+        fd->id_name_offset = BLD_struct_member_offset_by_name_with_alias(
             fd->filesdna.get(), "ID", "char", "name[]");
         BLI_assert(fd->id_name_offset != -1);
-        fd->id_asset_data_offset = DNA_struct_member_offset_by_name_with_alias(
+        fd->id_asset_data_offset = BLD_struct_member_offset_by_name_with_alias(
             fd->filesdna.get(), "ID", "AssetMetaData", "*asset_data");
-        fd->id_flag_offset = DNA_struct_member_offset_by_name_with_alias(
+        fd->id_flag_offset = BLD_struct_member_offset_by_name_with_alias(
             fd->filesdna.get(), "ID", "short", "flag");
-        fd->id_deep_hash_offset = DNA_struct_member_offset_by_name_with_alias(
+        fd->id_deep_hash_offset = BLD_struct_member_offset_by_name_with_alias(
             fd->filesdna.get(), "ID", "IDHash", "deep_hash");
 
-        fd->library_filepath_offset = DNA_struct_member_offset_by_name_with_alias(
+        fd->library_filepath_offset = BLD_struct_member_offset_by_name_with_alias(
             fd->filesdna.get(), "Library", "char", "filepath[]");
-        fd->library_flag_offset = DNA_struct_member_offset_by_name_with_alias(
+        fd->library_flag_offset = BLD_struct_member_offset_by_name_with_alias(
             fd->filesdna.get(), "Library", "ushort", "flag");
 
         fd->filesubversion = subversion;
@@ -1183,7 +1183,7 @@ static FileData *filedata_new(BlendFileReadReport *reports)
 
   FileData *fd = MEM_new<FileData>(__func__);
 
-  fd->memsdna = DNA_sdna_current_get();
+  fd->memsdna = BLD_sdna_current_get();
 
   fd->datamap = oldnewmap_new();
   fd->globmap = oldnewmap_new();
@@ -1425,7 +1425,7 @@ void blo_filedata_free(FileData *fd)
     MEM_delete(fd->compflags);
   }
   if (fd->reconstruct_info) {
-    DNA_reconstruct_info_free(fd->reconstruct_info);
+    BLD_reconstruct_info_free(fd->reconstruct_info);
   }
 
   if (fd->datamap) {
@@ -1837,7 +1837,7 @@ static const char *get_alloc_name(FileData *fd,
   }();
 
   const std::string block_alloc_name = is_id_data ? id_alloc_names[id_type_index] : blockname;
-  const std::string struct_name = DNA_struct_identifier(fd->filesdna.get(), bh->SDNAnr);
+  const std::string struct_name = BLD_struct_identifier(fd->filesdna.get(), bh->SDNAnr);
   keyT key{block_alloc_name + struct_name, bh->nr};
   if (!storage.contains(key)) {
     const std::string alloc_string = fmt::format(
@@ -1910,7 +1910,7 @@ static void *read_struct(
      * Written as a division to avoid overflow in `nr * struct_size`. */
     if (bh->SDNAnr != SDNA_RAW_DATA_STRUCT_INDEX && fd->compflags[bh->SDNAnr] != SDNA_CMP_REMOVED)
     {
-      const int64_t old_struct_size = DNA_struct_size(fd->filesdna.get(), bh->SDNAnr);
+      const int64_t old_struct_size = BLD_struct_size(fd->filesdna.get(), bh->SDNAnr);
       if (bh->nr < 1 || bh->nr > INT_MAX ||
           (old_struct_size != 0 && bh->nr > bh->len / old_struct_size)) [[unlikely]]
       {
@@ -1939,12 +1939,12 @@ static void *read_struct(
           }
         }
 #endif
-        temp = DNA_struct_reconstruct(
+        temp = BLD_struct_reconstruct(
             fd->reconstruct_info, bh->SDNAnr, bh->nr, (bh + 1), alloc_name, r_alloc_len);
       }
       else {
         /* SDNA_CMP_EQUAL */
-        const int alignment = DNA_struct_alignment(fd->filesdna.get(), bh->SDNAnr);
+        const int alignment = BLD_struct_alignment(fd->filesdna.get(), bh->SDNAnr);
         temp = MEM_new_uninitialized_aligned(bh->len, alignment, alloc_name);
 #ifdef USE_BHEAD_READ_ON_DEMAND
         if (BHEADN_FROM_BHEAD(bh)->has_data) {
@@ -6525,10 +6525,10 @@ void *BLO_read_struct_by_name_array(BlendDataReader *reader,
                                     const int64_t items_num,
                                     const void *old_address)
 {
-  const int struct_index = DNA_struct_find_with_alias(reader->fd->memsdna, struct_name);
-  BLI_assert(DNA_struct_identifier(const_cast<SDNA *>(reader->fd->memsdna), struct_index) ==
+  const int struct_index = BLD_struct_find_with_alias(reader->fd->memsdna, struct_name);
+  BLI_assert(BLD_struct_identifier(const_cast<SDNA *>(reader->fd->memsdna), struct_index) ==
              struct_name);
-  const size_t struct_size = size_t(DNA_struct_size(reader->fd->memsdna, struct_index));
+  const size_t struct_size = size_t(BLD_struct_size(reader->fd->memsdna, struct_index));
   return blo_read_struct_impl(reader, old_address, struct_size * items_num);
 }
 

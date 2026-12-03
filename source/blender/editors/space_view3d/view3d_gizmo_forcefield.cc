@@ -12,8 +12,8 @@
 #include "BLK_layer.hh"
 #include "BLK_lib_id.hh"
 
-#include "DNA_object_force_types.h"
-#include "DNA_object_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_object_types.h"
 
 #include "ED_gizmo_library.hh"
 
@@ -21,8 +21,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_types.hh"
 
@@ -69,7 +69,7 @@ static void WIDGETGROUP_forcefield_setup(const bContext * /*C*/, wmGizmoGroup *g
 
   wwrapper->gizmo = WM_gizmo_new("GIZMO_GT_arrow_3d", gzgroup, nullptr);
   wmGizmo *gz = wwrapper->gizmo;
-  RNA_enum_set(gz->ptr, "transform", ED_GIZMO_ARROW_XFORM_FLAG_CONSTRAINED);
+  BLR_enum_set(gz->ptr, "transform", ED_GIZMO_ARROW_XFORM_FLAG_CONSTRAINED);
   ED_gizmo_arrow3d_set_ui_range(gz, -200.0f, 200.0f);
   ED_gizmo_arrow3d_set_range_fac(gz, 6.0f);
 
@@ -97,7 +97,7 @@ static void WIDGETGROUP_forcefield_refresh(const bContext *C, wmGizmoGroup *gzgr
     const float size = (ob->type == OB_EMPTY) ? ob->empty_drawsize : 1.0f;
     const float ofs[3] = {0.0f, -size, 0.0f};
 
-    PointerRNA field_ptr = RNA_pointer_create_discrete(&ob->id, RNA_FieldSettings, pd);
+    PointerRNA field_ptr = BLR_pointer_create_discrete(&ob->id, BLR_FieldSettings, pd);
     WM_gizmo_set_matrix_location(gz, ob->object_to_world().location());
     WM_gizmo_set_matrix_rotation_from_z_axis(gz, ob->object_to_world().ptr()[2]);
     WM_gizmo_set_matrix_offset_location(gz, ofs);

@@ -19,19 +19,19 @@
 #include "BLK_node.hh"
 #include "BLK_node_runtime.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_node_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_listBase.h"
+#include "BLD_node_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "ED_gizmo_library.hh"
 #include "ED_image.hh"
 
 #include "IMB_imbuf_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -179,8 +179,8 @@ static void apply_socket_callback(
 {
   bNodeSocket *socket = bke::node_find_socket(node, SOCK_IN, socket_identifier);
   BLI_assert(socket != nullptr);
-  PointerRNA ptr = RNA_pointer_create_discrete(&node.owner_tree().id, RNA_NodeSocket, socket);
-  PropertyRNA *prop = RNA_struct_find_property(&ptr, "default_value");
+  PointerRNA ptr = BLR_pointer_create_discrete(&node.owner_tree().id, BLR_NodeSocket, socket);
+  PropertyRNA *prop = BLR_struct_find_property(&ptr, "default_value");
   callback(ptr, prop, index);
 }
 
@@ -268,12 +268,12 @@ void box_mask_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
   NodeBBoxWidgetGroup *mask_group = MEM_new<NodeBBoxWidgetGroup>(__func__);
   mask_group->border = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
 
-  RNA_enum_set(mask_group->border->ptr,
+  BLR_enum_set(mask_group->border->ptr,
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE | ED_GIZMO_CAGE_XFORM_FLAG_ROTATE |
                    ED_GIZMO_CAGE_XFORM_FLAG_SCALE);
 
-  RNA_enum_set(mask_group->border->ptr,
+  BLR_enum_set(mask_group->border->ptr,
                "draw_options",
                ED_GIZMO_CAGE_DRAW_FLAG_XFORM_CENTER_HANDLE |
                    ED_GIZMO_CAGE_DRAW_FLAG_CORNER_HANDLES);
@@ -345,7 +345,7 @@ static void gizmo_node_box_mask_prop_matrix_get(const wmGizmo *gz,
 
 static void gizmo_node_bbox_update(NodeBBoxWidgetGroup *bbox_group)
 {
-  RNA_property_update(
+  BLR_property_update(
       bbox_group->update_data.context, &bbox_group->update_data.ptr, bbox_group->update_data.prop);
 }
 
@@ -433,7 +433,7 @@ void box_mask_refresh(const bContext *C, wmGizmoGroup *gzgroup)
                                  float2(ibuf->display_offset) :
                                  float2(0.0f);
 
-  RNA_float_set_array(gz->ptr, "dimensions", mask_group->state.dims);
+  BLR_float_set_array(gz->ptr, "dimensions", mask_group->state.dims);
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
   const SpaceNode *snode = find_active_node_editor(C);
@@ -443,9 +443,9 @@ void box_mask_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 
   mask_group->update_data.context = const_cast<bContext *>(C);
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "Mask"_ustr);
-  mask_group->update_data.ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(snode->edittree), RNA_NodeSocket, source_input);
-  mask_group->update_data.prop = RNA_struct_find_property(&mask_group->update_data.ptr, "enabled");
+  mask_group->update_data.ptr = BLR_pointer_create_discrete(
+      reinterpret_cast<ID *>(snode->edittree), BLR_NodeSocket, source_input);
+  mask_group->update_data.prop = BLR_struct_find_property(&mask_group->update_data.ptr, "enabled");
   BLI_assert(mask_group->update_data.prop != nullptr);
 
   wmGizmoPropertyFnParams params{};
@@ -466,24 +466,24 @@ static void node_input_to_rect(const bNode *node,
 {
 
   const bNodeSocket *x_input = bke::node_find_socket(*node, SOCK_IN, "X"_ustr);
-  PointerRNA x_input_rna_pointer = RNA_pointer_create_discrete(
-      nullptr, RNA_NodeSocket, const_cast<bNodeSocket *>(x_input));
-  const float xmin = float(RNA_int_get(&x_input_rna_pointer, "default_value"));
+  PointerRNA x_input_rna_pointer = BLR_pointer_create_discrete(
+      nullptr, BLR_NodeSocket, const_cast<bNodeSocket *>(x_input));
+  const float xmin = float(BLR_int_get(&x_input_rna_pointer, "default_value"));
 
   const bNodeSocket *y_input = bke::node_find_socket(*node, SOCK_IN, "Y"_ustr);
-  PointerRNA y_input_rna_pointer = RNA_pointer_create_discrete(
-      nullptr, RNA_NodeSocket, const_cast<bNodeSocket *>(y_input));
-  const float ymin = float(RNA_int_get(&y_input_rna_pointer, "default_value"));
+  PointerRNA y_input_rna_pointer = BLR_pointer_create_discrete(
+      nullptr, BLR_NodeSocket, const_cast<bNodeSocket *>(y_input));
+  const float ymin = float(BLR_int_get(&y_input_rna_pointer, "default_value"));
 
   const bNodeSocket *width_input = bke::node_find_socket(*node, SOCK_IN, "Width"_ustr);
-  PointerRNA width_input_rna_pointer = RNA_pointer_create_discrete(
-      nullptr, RNA_NodeSocket, const_cast<bNodeSocket *>(width_input));
-  const float width = float(RNA_int_get(&width_input_rna_pointer, "default_value"));
+  PointerRNA width_input_rna_pointer = BLR_pointer_create_discrete(
+      nullptr, BLR_NodeSocket, const_cast<bNodeSocket *>(width_input));
+  const float width = float(BLR_int_get(&width_input_rna_pointer, "default_value"));
 
   const bNodeSocket *height_input = bke::node_find_socket(*node, SOCK_IN, "Height"_ustr);
-  PointerRNA height_input_rna_pointer = RNA_pointer_create_discrete(
-      nullptr, RNA_NodeSocket, const_cast<bNodeSocket *>(height_input));
-  const float height = float(RNA_int_get(&height_input_rna_pointer, "default_value"));
+  PointerRNA height_input_rna_pointer = BLR_pointer_create_discrete(
+      nullptr, BLR_NodeSocket, const_cast<bNodeSocket *>(height_input));
+  const float height = float(BLR_int_get(&height_input_rna_pointer, "default_value"));
 
   r_rect->xmin = (xmin + offset.x) / dims.x;
   r_rect->xmax = (xmin + width + offset.x) / dims.x;
@@ -497,30 +497,30 @@ static void node_input_from_rect(bNode *node,
                                  const float2 &offset)
 {
   bNodeSocket *x_input = bke::node_find_socket(*node, SOCK_IN, "X"_ustr);
-  PointerRNA x_input_rna_pointer = RNA_pointer_create_discrete(
-      nullptr, RNA_NodeSocket, const_cast<bNodeSocket *>(x_input));
+  PointerRNA x_input_rna_pointer = BLR_pointer_create_discrete(
+      nullptr, BLR_NodeSocket, const_cast<bNodeSocket *>(x_input));
 
   bNodeSocket *y_input = bke::node_find_socket(*node, SOCK_IN, "Y"_ustr);
-  PointerRNA y_input_rna_pointer = RNA_pointer_create_discrete(
-      nullptr, RNA_NodeSocket, const_cast<bNodeSocket *>(y_input));
+  PointerRNA y_input_rna_pointer = BLR_pointer_create_discrete(
+      nullptr, BLR_NodeSocket, const_cast<bNodeSocket *>(y_input));
 
   bNodeSocket *width_input = bke::node_find_socket(*node, SOCK_IN, "Width"_ustr);
-  PointerRNA width_input_rna_pointer = RNA_pointer_create_discrete(
-      nullptr, RNA_NodeSocket, const_cast<bNodeSocket *>(width_input));
+  PointerRNA width_input_rna_pointer = BLR_pointer_create_discrete(
+      nullptr, BLR_NodeSocket, const_cast<bNodeSocket *>(width_input));
 
   bNodeSocket *height_input = bke::node_find_socket(*node, SOCK_IN, "Height"_ustr);
-  PointerRNA height_input_rna_pointer = RNA_pointer_create_discrete(
-      nullptr, RNA_NodeSocket, const_cast<bNodeSocket *>(height_input));
+  PointerRNA height_input_rna_pointer = BLR_pointer_create_discrete(
+      nullptr, BLR_NodeSocket, const_cast<bNodeSocket *>(height_input));
 
   const float xmin = rect->xmin * dims.x - offset.x;
   const float width = rect->xmax * dims.x - offset.x - xmin;
   const float ymin = rect->ymin * dims.y - offset.y;
   const float height = rect->ymax * dims.y - offset.y - ymin;
 
-  RNA_int_set(&x_input_rna_pointer, "default_value", math::round(xmin));
-  RNA_int_set(&y_input_rna_pointer, "default_value", math::round(ymin));
-  RNA_int_set(&width_input_rna_pointer, "default_value", math::round(width));
-  RNA_int_set(&height_input_rna_pointer, "default_value", math::round(height));
+  BLR_int_set(&x_input_rna_pointer, "default_value", math::round(xmin));
+  BLR_int_set(&y_input_rna_pointer, "default_value", math::round(ymin));
+  BLR_int_set(&width_input_rna_pointer, "default_value", math::round(width));
+  BLR_int_set(&height_input_rna_pointer, "default_value", math::round(height));
 }
 
 static void gizmo_node_crop_prop_matrix_get(const wmGizmo *gz,
@@ -589,8 +589,8 @@ static bool show_crop_gizmo(const SpaceNode &snode)
       return false;
     }
     if (STREQ(input.name, "Alpha Crop") && !input.is_directly_linked()) {
-      PointerRNA input_rna_pointer = RNA_pointer_create_discrete(nullptr, RNA_NodeSocket, &input);
-      if (RNA_boolean_get(&input_rna_pointer, "default_value")) {
+      PointerRNA input_rna_pointer = BLR_pointer_create_discrete(nullptr, BLR_NodeSocket, &input);
+      if (BLR_boolean_get(&input_rna_pointer, "default_value")) {
         /* If Alpha Crop is not set, the image size changes depending on the input parameters,
          * so we can't usefully edit the crop in this case. */
         return true;
@@ -679,16 +679,16 @@ void crop_refresh(const bContext *C, wmGizmoGroup *gzgroup)
                                  float2(ibuf->display_offset) :
                                  float2(0.0f);
 
-  RNA_float_set_array(gz->ptr, "dimensions", crop_group->state.dims);
+  BLR_float_set_array(gz->ptr, "dimensions", crop_group->state.dims);
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
   bNode *node = bke::node_get_active(*snode->edittree);
 
   crop_group->update_data.context = const_cast<bContext *>(C);
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "Alpha Crop"_ustr);
-  crop_group->update_data.ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(snode->edittree), RNA_NodeSocket, source_input);
-  crop_group->update_data.prop = RNA_struct_find_property(&crop_group->update_data.ptr, "enabled");
+  crop_group->update_data.ptr = BLR_pointer_create_discrete(
+      reinterpret_cast<ID *>(snode->edittree), BLR_NodeSocket, source_input);
+  crop_group->update_data.prop = BLR_struct_find_property(&crop_group->update_data.ptr, "enabled");
   BLI_assert(crop_group->update_data.prop != nullptr);
 
   wmGizmoPropertyFnParams params{};
@@ -707,10 +707,10 @@ void crop_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
   NodeBBoxWidgetGroup *crop_group = MEM_new<NodeBBoxWidgetGroup>(__func__);
   crop_group->border = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
 
-  RNA_enum_set(crop_group->border->ptr,
+  BLR_enum_set(crop_group->border->ptr,
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE | ED_GIZMO_CAGE_XFORM_FLAG_SCALE);
-  RNA_enum_set(crop_group->border->ptr,
+  BLR_enum_set(crop_group->border->ptr,
                "draw_options",
                ED_GIZMO_CAGE_DRAW_FLAG_XFORM_CENTER_HANDLE |
                    ED_GIZMO_CAGE_DRAW_FLAG_CORNER_HANDLES);
@@ -835,7 +835,7 @@ void glare_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
   glare_group->gizmo = WM_gizmo_new("GIZMO_GT_move_3d", gzgroup, nullptr);
   wmGizmo *gz = glare_group->gizmo;
 
-  RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_CROSS_2D);
+  BLR_enum_set(gz->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_CROSS_2D);
 
   gz->scale_basis = 0.05f / 75.0f;
 
@@ -872,8 +872,8 @@ void glare_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 
   /* Need to set property here for undo. TODO: would prefer to do this in _init. */
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "Sun Position"_ustr);
-  PointerRNA socket_pointer = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(snode->edittree), RNA_NodeSocket, source_input);
+  PointerRNA socket_pointer = BLR_pointer_create_discrete(
+      reinterpret_cast<ID *>(snode->edittree), BLR_NodeSocket, source_input);
   WM_gizmo_target_property_def_rna(gz, "offset", &socket_pointer, "default_value", -1);
 
   WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_MODAL, true);
@@ -985,7 +985,7 @@ void corner_pin_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
     cpin_group->gizmos[i] = WM_gizmo_new_ptr(gzt_move_3d, gzgroup, nullptr);
     wmGizmo *gz = cpin_group->gizmos[i];
 
-    RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_CROSS_2D);
+    BLR_enum_set(gz->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_CROSS_2D);
 
     gz->scale_basis = 0.05f / 75.0;
   }
@@ -1030,8 +1030,8 @@ void corner_pin_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     if (sock->type == SOCK_VECTOR) {
       wmGizmo *gz = cpin_group->gizmos[i++];
 
-      PointerRNA sockptr = RNA_pointer_create_discrete(
-          id_cast<ID *>(snode->edittree), RNA_NodeSocket, sock);
+      PointerRNA sockptr = BLR_pointer_create_discrete(
+          id_cast<ID *>(snode->edittree), BLR_NodeSocket, sock);
       WM_gizmo_target_property_def_rna(gz, "offset", &sockptr, "default_value", -1);
 
       WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_MODAL, true);
@@ -1095,12 +1095,12 @@ void ellipse_mask_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
   NodeBBoxWidgetGroup *mask_group = MEM_new<NodeBBoxWidgetGroup>(__func__);
   mask_group->border = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
 
-  RNA_enum_set(mask_group->border->ptr,
+  BLR_enum_set(mask_group->border->ptr,
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE | ED_GIZMO_CAGE_XFORM_FLAG_ROTATE |
                    ED_GIZMO_CAGE_XFORM_FLAG_SCALE);
-  RNA_enum_set(mask_group->border->ptr, "draw_style", ED_GIZMO_CAGE2D_STYLE_CIRCLE);
-  RNA_enum_set(mask_group->border->ptr,
+  BLR_enum_set(mask_group->border->ptr, "draw_style", ED_GIZMO_CAGE2D_STYLE_CIRCLE);
+  BLR_enum_set(mask_group->border->ptr,
                "draw_options",
                ED_GIZMO_CAGE_DRAW_FLAG_XFORM_CENTER_HANDLE |
                    ED_GIZMO_CAGE_DRAW_FLAG_CORNER_HANDLES);
@@ -1225,7 +1225,7 @@ void split_refresh(const bContext *C, wmGizmoGroup *gzgroup)
                                   float2(ibuf->display_offset) :
                                   float2(0.0f);
 
-  RNA_float_set_array(gz->ptr, "dimensions", split_group->state.dims);
+  BLR_float_set_array(gz->ptr, "dimensions", split_group->state.dims);
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
   SpaceNode *snode = find_active_node_editor(C);
@@ -1235,9 +1235,9 @@ void split_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 
   split_group->update_data.context = const_cast<bContext *>(C);
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "Position"_ustr);
-  split_group->update_data.ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(snode->edittree), RNA_NodeSocket, source_input);
-  split_group->update_data.prop = RNA_struct_find_property(&split_group->update_data.ptr,
+  split_group->update_data.ptr = BLR_pointer_create_discrete(
+      reinterpret_cast<ID *>(snode->edittree), BLR_NodeSocket, source_input);
+  split_group->update_data.prop = BLR_struct_find_property(&split_group->update_data.ptr,
                                                            "enabled");
 
   wmGizmoPropertyFnParams params{};
@@ -1288,10 +1288,10 @@ void split_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
   NodeBBoxWidgetGroup *split_group = MEM_new<NodeBBoxWidgetGroup>(__func__);
   split_group->border = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
 
-  RNA_enum_set(split_group->border->ptr,
+  BLR_enum_set(split_group->border->ptr,
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE | ED_GIZMO_CAGE_XFORM_FLAG_ROTATE);
-  RNA_enum_set(split_group->border->ptr, "draw_options", ED_GIZMO_CAGE_DRAW_FLAG_NOP);
+  BLR_enum_set(split_group->border->ptr, "draw_options", ED_GIZMO_CAGE_DRAW_FLAG_NOP);
 
   gzgroup->customdata = split_group;
   gzgroup->customdata_free = [](void *customdata) {
@@ -1366,10 +1366,10 @@ void viewer_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
 
   transform_group->gizmo = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
 
-  RNA_enum_set(transform_group->gizmo->ptr,
+  BLR_enum_set(transform_group->gizmo->ptr,
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE | ED_GIZMO_CAGE_XFORM_FLAG_SCALE_UNIFORM);
-  RNA_enum_set(transform_group->gizmo->ptr,
+  BLR_enum_set(transform_group->gizmo->ptr,
                "draw_options",
                ED_GIZMO_CAGE_DRAW_FLAG_XFORM_CENTER_HANDLE |
                    ED_GIZMO_CAGE_DRAW_FLAG_CORNER_HANDLES);
@@ -1405,14 +1405,14 @@ void viewer_refresh(const bContext *C, wmGizmoGroup *gzgroup)
                                       float2(0.0f);
   const float2 dims = node_gizmo_safe_calc_dims(ibuf, GIZMO_NODE_DEFAULT_DIMS);
 
-  RNA_float_set_array(cage->ptr, "dimensions", dims);
+  BLR_float_set_array(cage->ptr, "dimensions", dims);
   WM_gizmo_set_matrix_location(cage, origin);
   WM_gizmo_set_flag(cage, WM_GIZMO_HIDDEN, false);
 
   /* Need to set property here for undo. TODO: would prefer to do this in _init. */
   SpaceNode *snode = CTX_wm_space_node(C);
 #if 0
-  PointerRNA nodeptr = RNA_pointer_create_discrete(snode->id, RNA_SpaceNodeEditor, snode);
+  PointerRNA nodeptr = BLR_pointer_create_discrete(snode->id, BLR_SpaceNodeEditor, snode);
   WM_gizmo_target_property_def_rna(cage, "offset", &nodeptr, "backdrop_offset", -1);
   WM_gizmo_target_property_def_rna(cage, "scale", &nodeptr, "backdrop_zoom", -1);
 #endif
@@ -1478,7 +1478,7 @@ void translate_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
 
   translate_group->border = WM_gizmo_new("GIZMO_GT_move_3d", gzgroup, nullptr);
 
-  RNA_enum_set(translate_group->border->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_CROSS_2D);
+  BLR_enum_set(translate_group->border->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_CROSS_2D);
 
   gzgroup->customdata = translate_group;
   gzgroup->customdata_free = [](void *customdata) {
@@ -1557,9 +1557,9 @@ void translate_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   }
   translate_group->update_data.context = const_cast<bContext *>(C);
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "X"_ustr);
-  translate_group->update_data.ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(snode->edittree), RNA_NodeSocket, source_input);
-  translate_group->update_data.prop = RNA_struct_find_property(&translate_group->update_data.ptr,
+  translate_group->update_data.ptr = BLR_pointer_create_discrete(
+      reinterpret_cast<ID *>(snode->edittree), BLR_NodeSocket, source_input);
+  translate_group->update_data.prop = BLR_struct_find_property(&translate_group->update_data.ptr,
                                                                "enabled");
   BLI_assert(translate_group->update_data.prop != nullptr);
 
@@ -1689,12 +1689,12 @@ void transform_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
 
   transform_group->border = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
 
-  RNA_enum_set(transform_group->border->ptr,
+  BLR_enum_set(transform_group->border->ptr,
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE | ED_GIZMO_CAGE_XFORM_FLAG_ROTATE |
                    ED_GIZMO_CAGE_XFORM_FLAG_SCALE_UNIFORM);
 
-  RNA_enum_set(transform_group->border->ptr,
+  BLR_enum_set(transform_group->border->ptr,
                "draw_options",
                ED_GIZMO_CAGE_DRAW_FLAG_XFORM_CENTER_HANDLE |
                    ED_GIZMO_CAGE_DRAW_FLAG_CORNER_HANDLES);
@@ -1865,13 +1865,13 @@ void transform_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     const float2 fallback = node_gizmo_safe_calc_dims(ibuf, GIZMO_NODE_DEFAULT_DIMS);
     transform_group->state.dims = gizmo_input_dims_from_log(*snode, *node, fallback);
   }
-  RNA_float_set_array(gz->ptr, "dimensions", transform_group->state.dims);
+  BLR_float_set_array(gz->ptr, "dimensions", transform_group->state.dims);
 
   transform_group->update_data.context = const_cast<bContext *>(C);
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "X"_ustr);
-  transform_group->update_data.ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(snode->edittree), RNA_NodeSocket, source_input);
-  transform_group->update_data.prop = RNA_struct_find_property(&transform_group->update_data.ptr,
+  transform_group->update_data.ptr = BLR_pointer_create_discrete(
+      reinterpret_cast<ID *>(snode->edittree), BLR_NodeSocket, source_input);
+  transform_group->update_data.prop = BLR_struct_find_property(&transform_group->update_data.ptr,
                                                                "enabled");
   BLI_assert(transform_group->update_data.prop != nullptr);
 
@@ -1992,13 +1992,13 @@ void scale_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     const float2 fallback = node_gizmo_safe_calc_dims(ibuf, GIZMO_NODE_DEFAULT_DIMS);
     scale_group->state.dims = gizmo_input_dims_from_log(*snode, *node, fallback);
   }
-  RNA_float_set_array(gz->ptr, "dimensions", scale_group->state.dims);
+  BLR_float_set_array(gz->ptr, "dimensions", scale_group->state.dims);
 
   scale_group->update_data.context = const_cast<bContext *>(C);
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "X"_ustr);
-  scale_group->update_data.ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(snode->edittree), RNA_NodeSocket, source_input);
-  scale_group->update_data.prop = RNA_struct_find_property(&scale_group->update_data.ptr,
+  scale_group->update_data.ptr = BLR_pointer_create_discrete(
+      reinterpret_cast<ID *>(snode->edittree), BLR_NodeSocket, source_input);
+  scale_group->update_data.prop = BLR_struct_find_property(&scale_group->update_data.ptr,
                                                            "enabled");
   BLI_assert(scale_group->update_data.prop != nullptr);
 
@@ -2021,8 +2021,8 @@ void scale_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
 
   scale_group->border = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
 
-  RNA_enum_set(scale_group->border->ptr, "transform", ED_GIZMO_CAGE_XFORM_FLAG_SCALE);
-  RNA_enum_set(scale_group->border->ptr, "draw_options", ED_GIZMO_CAGE_DRAW_FLAG_CORNER_HANDLES);
+  BLR_enum_set(scale_group->border->ptr, "transform", ED_GIZMO_CAGE_XFORM_FLAG_SCALE);
+  BLR_enum_set(scale_group->border->ptr, "draw_options", ED_GIZMO_CAGE_DRAW_FLAG_CORNER_HANDLES);
 
   gzgroup->customdata = scale_group;
   gzgroup->customdata_free = [](void *customdata) {

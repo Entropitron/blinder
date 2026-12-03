@@ -11,7 +11,7 @@
 #include "CLG_log.h"
 #include "MEM_guardedalloc.h"
 
-#include "DNA_ID.h"
+#include "BLD_ID.h"
 
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
@@ -21,8 +21,8 @@
 #include "WM_types.hh"
 #include "message_bus/intern/wm_message_bus_intern.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
 
 namespace blinder {
 
@@ -40,7 +40,7 @@ static uint wm_msg_rna_gset_hash(const void *key_p)
 {
   const wmMsgSubscribeKey_RNA *key = static_cast<const wmMsgSubscribeKey_RNA *>(key_p);
   const wmMsgParams_RNA *params = &key->msg.params;
-  //  printf("%s\n", RNA_struct_identifier(params->ptr.type));
+  //  printf("%s\n", BLR_struct_identifier(params->ptr.type));
   uint k = void_hash_uint(params->ptr.type);
   k ^= void_hash_uint(params->ptr.data);
   k ^= void_hash_uint(params->ptr.owner_id);
@@ -90,9 +90,9 @@ static void wm_msg_rna_repr(FILE *stream, const wmMsgSubscribeKey *msg_key)
           "%s.%s values_len=%d\n",
           m,
           m->msg.head.id,
-          m->msg.params.ptr.has_type() ? RNA_struct_identifier(m->msg.params.ptr.type) : none,
+          m->msg.params.ptr.has_type() ? BLR_struct_identifier(m->msg.params.ptr.type) : none,
           m->msg.params.prop ?
-              RNA_property_identifier(const_cast<PropertyRNA *>(m->msg.params.prop)) :
+              BLR_property_identifier(const_cast<PropertyRNA *>(m->msg.params.prop)) :
               none,
           m->head.values.count());
 }
@@ -138,10 +138,10 @@ static void wm_msg_rna_update_by_id(wmMsgBus *mbus, ID *id_src, ID *id_dst)
       }
       else {
         /* We need to resolve this from the new ID pointer. */
-        PointerRNA idptr = RNA_id_pointer_create(id_dst);
+        PointerRNA idptr = BLR_id_pointer_create(id_dst);
         PointerRNA ptr;
         PropertyRNA *prop = nullptr;
-        if (RNA_path_resolve(&idptr, key->msg.params.data_path, &ptr, &prop) &&
+        if (BLR_path_resolve(&idptr, key->msg.params.data_path, &ptr, &prop) &&
             (prop == nullptr) == (key->msg.params.prop == nullptr))
         {
           key->msg.params.ptr = ptr;
@@ -240,8 +240,8 @@ void WM_msg_publish_rna_params(wmMsgBus *mbus, const wmMsgParams_RNA *msg_key_pa
       WM_LOG_MSGBUS_PUB,
       "rna(id='%s', %s.%s)",
       msg_key_params->ptr.has_owner_id() ? ((ID *)msg_key_params->ptr.owner_id)->name : none,
-      msg_key_params->ptr.has_type() ? RNA_struct_identifier(msg_key_params->ptr.type) : none,
-      msg_key_params->prop ? RNA_property_identifier((PropertyRNA *)msg_key_params->prop) : none);
+      msg_key_params->ptr.has_type() ? BLR_struct_identifier(msg_key_params->ptr.type) : none,
+      msg_key_params->prop ? BLR_property_identifier((PropertyRNA *)msg_key_params->prop) : none);
 
   if ((key = WM_msg_lookup_rna(mbus, msg_key_params))) {
     WM_msg_publish_with_key(mbus, &key->head);
@@ -304,8 +304,8 @@ void WM_msg_subscribe_rna_params(wmMsgBus *mbus,
       WM_LOG_MSGBUS_SUB,
       "rna(id='%s', %s.%s, info='%s')",
       msg_key_params->ptr.has_owner_id() ? ((ID *)msg_key_params->ptr.owner_id)->name : none,
-      msg_key_params->ptr.has_type() ? RNA_struct_identifier(msg_key_params->ptr.type) : none,
-      msg_key_params->prop ? RNA_property_identifier((PropertyRNA *)msg_key_params->prop) : none,
+      msg_key_params->ptr.has_type() ? BLR_struct_identifier(msg_key_params->ptr.type) : none,
+      msg_key_params->prop ? BLR_property_identifier((PropertyRNA *)msg_key_params->prop) : none,
       id_repr);
 
   wmMsgSubscribeKey_RNA *msg_key = reinterpret_cast<wmMsgSubscribeKey_RNA *>(
@@ -315,7 +315,7 @@ void WM_msg_subscribe_rna_params(wmMsgBus *mbus,
     if (msg_key->msg.params.data_path == nullptr) {
       if (msg_key->msg.params.ptr.data != msg_key->msg.params.ptr.owner_id) {
         /* We assume prop type can't change. */
-        const std::optional<std::string> str = RNA_path_from_ID_to_struct(
+        const std::optional<std::string> str = BLR_path_from_ID_to_struct(
             &msg_key->msg.params.ptr);
         msg_key->msg.params.data_path = str ? BLI_strdupn(str->c_str(), str->size()) : nullptr;
       }
@@ -349,14 +349,14 @@ void WM_msg_subscribe_ID(wmMsgBus *mbus,
                          const char *id_repr)
 {
   wmMsgParams_RNA msg_key_params = {{}};
-  msg_key_params.ptr = RNA_id_pointer_create(id);
+  msg_key_params.ptr = BLR_id_pointer_create(id);
   WM_msg_subscribe_rna_params(mbus, &msg_key_params, msg_val_params, id_repr);
 }
 
 void WM_msg_publish_ID(wmMsgBus *mbus, ID *id)
 {
   wmMsgParams_RNA msg_key_params = {{}};
-  msg_key_params.ptr = RNA_id_pointer_create(id);
+  msg_key_params.ptr = BLR_id_pointer_create(id);
   WM_msg_publish_rna_params(mbus, &msg_key_params);
 }
 

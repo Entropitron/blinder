@@ -17,10 +17,10 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_c.hh"
 
-#include "DNA_armature_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -56,8 +56,8 @@
 
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "ANIM_armature.hh"
 
@@ -1240,11 +1240,11 @@ void gizmo_xform_message_subscribe(wmGizmoGroup *gzgroup,
   }
   TransformOrientationSlot *orient_slot = BLK_scene_orientation_slot_get_from_flag(scene,
                                                                                    orient_flag);
-  PointerRNA orient_ref_ptr = RNA_pointer_create_discrete(
-      &scene->id, RNA_TransformOrientationSlot, orient_slot);
+  PointerRNA orient_ref_ptr = BLR_pointer_create_discrete(
+      &scene->id, BLR_TransformOrientationSlot, orient_slot);
   const ToolSettings *ts = scene->toolsettings;
 
-  PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
+  PointerRNA scene_ptr = BLR_id_pointer_create(&scene->id);
   {
     const PropertyRNA *props[] = {
         &rna_Scene_transform_orientation_slots,
@@ -1257,8 +1257,8 @@ void gizmo_xform_message_subscribe(wmGizmoGroup *gzgroup,
   if ((ts->transform_pivot_point == V3D_AROUND_CURSOR) || (orient_slot->type == V3D_ORIENT_CURSOR))
   {
     /* We could be more specific here, for now subscribe to any cursor change. */
-    PointerRNA cursor_ptr = RNA_pointer_create_discrete(
-        &scene->id, RNA_View3DCursor, &scene->cursor);
+    PointerRNA cursor_ptr = BLR_pointer_create_discrete(
+        &scene->id, BLR_View3DCursor, &scene->cursor);
     WM_msg_subscribe_rna(mbus, &cursor_ptr, nullptr, &msg_sub_value_gz_tag_refresh, __func__);
   }
 
@@ -1275,8 +1275,8 @@ void gizmo_xform_message_subscribe(wmGizmoGroup *gzgroup,
     }
   }
 
-  PointerRNA toolsettings_ptr = RNA_pointer_create_discrete(
-      &scene->id, RNA_ToolSettings, scene->toolsettings);
+  PointerRNA toolsettings_ptr = BLR_pointer_create_discrete(
+      &scene->id, BLR_ToolSettings, scene->toolsettings);
 
   if (ELEM(type_fn, VIEW3D_GGT_xform_gizmo, VIEW3D_GGT_xform_shear)) {
     const PropertyRNA *props[] = {
@@ -1298,8 +1298,8 @@ void gizmo_xform_message_subscribe(wmGizmoGroup *gzgroup,
     }
   }
 
-  PointerRNA view3d_ptr = RNA_pointer_create_discrete(
-      &screen->id, RNA_SpaceView3D, area->spacedata.first_);
+  PointerRNA view3d_ptr = BLR_pointer_create_discrete(
+      &screen->id, BLR_SpaceView3D, area->spacedata.first_);
 
   if (type_fn == VIEW3D_GGT_xform_gizmo) {
     GizmoGroup *ggd = static_cast<GizmoGroup *>(gzgroup->customdata);
@@ -1442,13 +1442,13 @@ static void gizmo_3d_setup_draw_default(wmGizmo *axis, const int axis_idx)
     case MAN_AXIS_TRANS_X:
     case MAN_AXIS_TRANS_Y:
     case MAN_AXIS_TRANS_Z:
-      RNA_enum_set(axis->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_NORMAL);
+      BLR_enum_set(axis->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_NORMAL);
       break;
     case MAN_AXIS_SCALE_X:
     case MAN_AXIS_SCALE_Y:
     case MAN_AXIS_SCALE_Z:
-      RNA_enum_set(axis->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_BOX);
-      RNA_enum_set(axis->ptr, "draw_options", ED_GIZMO_ARROW_DRAW_FLAG_STEM);
+      BLR_enum_set(axis->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_BOX);
+      BLR_enum_set(axis->ptr, "draw_options", ED_GIZMO_ARROW_DRAW_FLAG_STEM);
       break;
     case MAN_AXIS_TRANS_XY:
     case MAN_AXIS_TRANS_YZ:
@@ -1456,26 +1456,26 @@ static void gizmo_3d_setup_draw_default(wmGizmo *axis, const int axis_idx)
     case MAN_AXIS_SCALE_XY:
     case MAN_AXIS_SCALE_YZ:
     case MAN_AXIS_SCALE_ZX:
-      RNA_enum_set(axis->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_PLANE);
-      RNA_enum_set(axis->ptr, "draw_options", 0);
-      RNA_float_set(axis->ptr, "length", MAN_AXIS_SCALE_PLANE_SCALE);
+      BLR_enum_set(axis->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_PLANE);
+      BLR_enum_set(axis->ptr, "draw_options", 0);
+      BLR_float_set(axis->ptr, "length", MAN_AXIS_SCALE_PLANE_SCALE);
       break;
 
     /* Primitive. */
     case MAN_AXIS_TRANS_C:
-      RNA_enum_set(axis->ptr, "draw_style", ED_GIZMO_PRIMITIVE_STYLE_CIRCLE);
-      RNA_boolean_set(axis->ptr, "draw_inner", false);
+      BLR_enum_set(axis->ptr, "draw_style", ED_GIZMO_PRIMITIVE_STYLE_CIRCLE);
+      BLR_boolean_set(axis->ptr, "draw_inner", false);
       WM_gizmo_set_scale(axis, 0.2f);
 
       /* Prevent axis gizmos overlapping the center point, see: #63744. */
       axis->select_bias = 2.0f;
       break;
     case MAN_AXIS_SCALE_C:
-      RNA_enum_set(axis->ptr, "draw_style", ED_GIZMO_PRIMITIVE_STYLE_ANNULUS);
-      RNA_boolean_set(axis->ptr, "draw_inner", false);
+      BLR_enum_set(axis->ptr, "draw_style", ED_GIZMO_PRIMITIVE_STYLE_ANNULUS);
+      BLR_boolean_set(axis->ptr, "draw_inner", false);
 
       /* Use 6 since this is '1.2' if the main scale is 0.2. */
-      RNA_float_set(axis->ptr, "arc_inner_factor", 6.0f);
+      BLR_float_set(axis->ptr, "arc_inner_factor", 6.0f);
       WM_gizmo_set_scale(axis, 0.2f);
 
       /* Prevent axis gizmos overlapping the center point, see: #63744. */
@@ -1486,16 +1486,16 @@ static void gizmo_3d_setup_draw_default(wmGizmo *axis, const int axis_idx)
     case MAN_AXIS_ROT_X:
     case MAN_AXIS_ROT_Y:
     case MAN_AXIS_ROT_Z:
-      RNA_enum_set(axis->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_CLIP);
+      BLR_enum_set(axis->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_CLIP);
       WM_gizmo_set_flag(axis, WM_GIZMO_DRAW_VALUE, true);
       break;
     case MAN_AXIS_ROT_C:
-      RNA_enum_set(axis->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_NOP);
+      BLR_enum_set(axis->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_NOP);
       WM_gizmo_set_flag(axis, WM_GIZMO_DRAW_VALUE, true);
       WM_gizmo_set_scale(axis, 1.2f);
       break;
     case MAN_AXIS_ROT_T:
-      RNA_enum_set(axis->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_FILL);
+      BLR_enum_set(axis->ptr, "draw_options", ED_GIZMO_DIAL_DRAW_FLAG_FILL);
       WM_gizmo_set_flag(axis, WM_GIZMO_SELECT_BACKGROUND, true);
       WM_gizmo_set_flag(axis, WM_GIZMO_DRAW_HOVER, true);
       break;
@@ -1531,7 +1531,7 @@ static void gizmo_3d_setup_draw_default(wmGizmo *axis, const int axis_idx)
   const short axis_type = gizmo_get_axis_type(axis_idx);
   switch (axis_type) {
     case MAN_AXES_ROTATE: {
-      RNA_float_set(axis->ptr, "incremental_angle", 0.0f);
+      BLR_float_set(axis->ptr, "incremental_angle", 0.0f);
       axis->select_bias = 0.0f;
       break;
     }
@@ -1546,7 +1546,7 @@ static void gizmo_3d_setup_draw_from_twtype(wmGizmo *axis, const int axis_idx, c
     case MAN_AXIS_TRANS_X:
     case MAN_AXIS_TRANS_Y:
     case MAN_AXIS_TRANS_Z:
-      RNA_enum_set(axis->ptr,
+      BLR_enum_set(axis->ptr,
                    "draw_options",
                    (twtype & (V3D_GIZMO_SHOW_OBJECT_ROTATE | V3D_GIZMO_SHOW_OBJECT_SCALE)) ?
                        0 :
@@ -1569,7 +1569,7 @@ static void gizmo_3d_setup_draw_from_twtype(wmGizmo *axis, const int axis_idx, c
       gizmo_line_range(twtype, axis_type, &start, &end);
       mul_v3_v3fl(axis->matrix_offset[3], axis->matrix_offset[2], start);
 
-      RNA_float_set(axis->ptr, "length", end - start);
+      BLR_float_set(axis->ptr, "length", end - start);
       WM_gizmo_set_flag(axis, WM_GIZMO_DRAW_OFFSET_SCALE, true);
       break;
     }
@@ -1599,8 +1599,8 @@ static void gizmo_3d_setup_draw_modal(wmGizmo *axis, const int axis_idx, const i
 
       float end, start_co[3] = {0.0f, 0.0f, 0.0f};
       gizmo_line_range(twtype, axis_type, nullptr, &end);
-      RNA_float_set(axis->ptr, "length", end);
-      RNA_enum_set(axis->ptr,
+      BLR_float_set(axis->ptr, "length", end);
+      BLR_enum_set(axis->ptr,
                    "draw_options",
                    ED_GIZMO_ARROW_DRAW_FLAG_STEM | ED_GIZMO_ARROW_DRAW_FLAG_ORIGIN);
       WM_gizmo_set_matrix_offset_location(axis, start_co);
@@ -1613,10 +1613,10 @@ static void gizmo_3d_setup_draw_modal(wmGizmo *axis, const int axis_idx, const i
     case MAN_AXIS_SCALE_XY:
     case MAN_AXIS_SCALE_YZ:
     case MAN_AXIS_SCALE_ZX:
-      RNA_enum_set(axis->ptr, "draw_options", ED_GIZMO_ARROW_DRAW_FLAG_ORIGIN);
+      BLR_enum_set(axis->ptr, "draw_options", ED_GIZMO_ARROW_DRAW_FLAG_ORIGIN);
       break;
     case MAN_AXIS_SCALE_C:
-      RNA_enum_set(axis->ptr, "draw_style", ED_GIZMO_PRIMITIVE_STYLE_CIRCLE);
+      BLR_enum_set(axis->ptr, "draw_style", ED_GIZMO_PRIMITIVE_STYLE_CIRCLE);
       break;
     default:
       break;
@@ -1624,9 +1624,9 @@ static void gizmo_3d_setup_draw_modal(wmGizmo *axis, const int axis_idx, const i
 
   switch (axis_type) {
     case MAN_AXES_ROTATE: {
-      PropertyRNA *prop = RNA_struct_find_property(axis->ptr, "draw_options");
-      const int dial_flag = RNA_property_enum_get(axis->ptr, prop);
-      RNA_property_enum_set(axis->ptr, prop, dial_flag | ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_VALUE);
+      PropertyRNA *prop = BLR_struct_find_property(axis->ptr, "draw_options");
+      const int dial_flag = BLR_property_enum_get(axis->ptr, prop);
+      BLR_property_enum_set(axis->ptr, prop, dial_flag | ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_VALUE);
       break;
     }
     default:
@@ -1771,7 +1771,7 @@ static wmOperatorStatus gizmo_modal(bContext *C,
         if (widget != ggd->gizmos[MAN_AXIS_ROT_C]) {
           ggd->rotation *= -1;
         }
-        RNA_float_set(
+        BLR_float_set(
             widget->ptr,
             "incremental_angle",
             transform_snap_increment_get(static_cast<const TransInfo *>(op->customdata)));
@@ -1845,12 +1845,12 @@ static void gizmogroup_init_properties_from_twtype(wmGizmoGroup *gzgroup)
     if (ptr) {
       PropertyRNA *prop;
       if (ELEM(true, UNPACK3(constraint_axis))) {
-        if ((prop = RNA_struct_find_property(ptr, "constraint_axis"))) {
-          RNA_property_boolean_set_array(ptr, prop, constraint_axis);
+        if ((prop = BLR_struct_find_property(ptr, "constraint_axis"))) {
+          BLR_property_boolean_set_array(ptr, prop, constraint_axis);
         }
       }
 
-      RNA_boolean_set(ptr, "release_confirm", true);
+      BLR_boolean_set(ptr, "release_confirm", true);
     }
   }
   MAN_ITER_AXES_END;
@@ -1919,7 +1919,7 @@ static void gizmo_refresh_from_matrix(wmGizmo *axis,
     case MAN_AXIS_SCALE_ZX:
       copy_m4_m4(axis->matrix_basis, twmat);
       if (scale) {
-        RNA_float_set(axis->ptr,
+        BLR_float_set(axis->ptr,
                       "length",
                       MAN_AXIS_SCALE_PLANE_SCALE * scale[aidx_norm == 2 ? 0 : aidx_norm + 1]);
       }
@@ -1931,7 +1931,7 @@ static void gizmo_refresh_from_matrix(wmGizmo *axis,
       if (scale) {
         float end;
         gizmo_line_range(twtype, axis_type, nullptr, &end);
-        RNA_float_set(axis->ptr, "length", end * scale[aidx_norm]);
+        BLR_float_set(axis->ptr, "length", end * scale[aidx_norm]);
       }
 
       break;
@@ -2145,7 +2145,7 @@ static void gizmo_3d_draw_invoke(wmGizmoGroup *gzgroup,
       gizmo_refresh_from_matrix(axis, axis_idx, ggd->twtype, rv3d->twmat, nullptr);
       gizmo_3d_setup_draw_default(axis, axis_idx);
       gizmo_3d_setup_draw_from_twtype(axis, axis_idx, ggd->twtype);
-      RNA_enum_set(axis->ptr, "draw_options", ED_GIZMO_ARROW_DRAW_FLAG_STEM);
+      BLR_enum_set(axis->ptr, "draw_options", ED_GIZMO_ARROW_DRAW_FLAG_STEM);
     }
   }
   else if (axis_active_type == MAN_AXES_ROTATE && axis_idx_active != MAN_AXIS_ROT_T) {
@@ -2177,7 +2177,7 @@ static void WIDGETGROUP_gizmo_invoke_prepare(const bContext *C,
     Scene *scene = CTX_data_scene(C);
     wmGizmoOpElem *gzop = WM_gizmo_operator_get(gz, 0);
     PointerRNA *ptr = &gzop->ptr;
-    PropertyRNA *prop_orient_type = RNA_struct_find_property(ptr, "orient_type");
+    PropertyRNA *prop_orient_type = BLR_struct_find_property(ptr, "orient_type");
     const TransformOrientationSlot *orient_slot = BLK_scene_orientation_slot_get_from_flag(
         scene, ggd->twtype_init);
     if ((gz == ggd->gizmos[MAN_AXIS_ROT_C]) ||
@@ -2185,12 +2185,12 @@ static void WIDGETGROUP_gizmo_invoke_prepare(const bContext *C,
     {
       /* #MAN_AXIS_ROT_C always uses the #V3D_ORIENT_VIEW orientation,
        * optionally we could set this orientation instead of unset the property. */
-      RNA_property_unset(ptr, prop_orient_type);
+      BLR_property_unset(ptr, prop_orient_type);
     }
     else {
       /* TODO: API function. */
       int index = BLK_scene_orientation_slot_get_index(orient_slot);
-      RNA_property_enum_set(ptr, prop_orient_type, index);
+      BLR_property_enum_set(ptr, prop_orient_type, index);
     }
   }
 
@@ -2217,7 +2217,7 @@ static void WIDGETGROUP_gizmo_invoke_prepare(const bContext *C,
     if (axis_type != MAN_AXES_ROTATE) {
       wmGizmoOpElem *gzop = WM_gizmo_operator_get(gz, 0);
       PointerRNA *ptr = &gzop->ptr;
-      PropertyRNA *prop_constraint_axis = RNA_struct_find_property(ptr, "constraint_axis");
+      PropertyRNA *prop_constraint_axis = BLR_struct_find_property(ptr, "constraint_axis");
       if (prop_constraint_axis) {
         bool constraint[3] = {false};
         constraint[axis] = true;
@@ -2226,7 +2226,7 @@ static void WIDGETGROUP_gizmo_invoke_prepare(const bContext *C,
             constraint[i] = !constraint[i];
           }
         }
-        RNA_property_boolean_set_array(ptr, prop_constraint_axis, constraint);
+        BLR_property_boolean_set_array(ptr, prop_constraint_axis, constraint);
       }
     }
   }
@@ -2316,7 +2316,7 @@ void VIEW3D_GGT_xform_gizmo(wmGizmoGroupType *gzgt)
       {0, "NONE", 0, "None", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  RNA_def_enum(gzgt->srna,
+  BLR_def_enum(gzgt->srna,
                "drag_action",
                rna_enum_gizmo_items,
                V3D_GIZMO_SHOW_OBJECT_TRANSLATE,

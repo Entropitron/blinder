@@ -15,11 +15,11 @@
 
 #include "CLG_log.h"
 
-#include "DNA_space_types.h"
+#include "BLD_space_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -59,31 +59,31 @@ static void file_handler_import_operator_write_ptr(const bke::FileHandlerType *f
 
   const auto supported_paths = file_handler->filter_supported_paths(paths);
 
-  PropertyRNA *filepath_prop = RNA_struct_find_property_check(props, "filepath", PROP_STRING);
+  PropertyRNA *filepath_prop = BLR_struct_find_property_check(props, "filepath", PROP_STRING);
   if (filepath_prop) {
-    RNA_property_string_set(&props, filepath_prop, paths[supported_paths[0]].c_str());
+    BLR_property_string_set(&props, filepath_prop, paths[supported_paths[0]].c_str());
   }
 
-  PropertyRNA *directory_prop = RNA_struct_find_property_check(props, "directory", PROP_STRING);
+  PropertyRNA *directory_prop = BLR_struct_find_property_check(props, "directory", PROP_STRING);
   char dir[FILE_MAX];
   BLI_path_split_dir_part(paths[0].c_str(), dir, sizeof(dir));
   if (directory_prop) {
-    RNA_property_string_set(&props, directory_prop, dir);
+    BLR_property_string_set(&props, directory_prop, dir);
   }
 
-  PropertyRNA *files_prop = RNA_struct_find_collection_property_check(
-      props, "files", RNA_OperatorFileListElement);
+  PropertyRNA *files_prop = BLR_struct_find_collection_property_check(
+      props, "files", BLR_OperatorFileListElement);
   if (files_prop) {
-    RNA_property_collection_clear(&props, files_prop);
+    BLR_property_collection_clear(&props, files_prop);
     for (const auto &index : supported_paths) {
       char file[FILE_MAX];
       STRNCPY(file, paths[index].c_str());
       BLI_path_rel(file, dir);
 
       PointerRNA item_ptr{};
-      RNA_property_collection_add(&props, files_prop, &item_ptr);
+      BLR_property_collection_add(&props, files_prop, &item_ptr);
       BLI_assert_msg(BLI_path_is_rel(file), "Expected path to be relative (start with '//')");
-      RNA_string_set(&item_ptr, "name", file + 2);
+      BLR_string_set(&item_ptr, "name", file + 2);
     }
   }
   const bool has_any_filepath_prop = filepath_prop || directory_prop || files_prop;
@@ -178,12 +178,12 @@ void WM_OT_drop_import_file(wmOperatorType *ot)
 
   PropertyRNA *prop;
 
-  prop = RNA_def_string_dir_path(
+  prop = BLR_def_string_dir_path(
       ot->srna, "directory", nullptr, FILE_MAX, "Directory", "Directory of the file");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
-  prop = RNA_def_collection_runtime(ot->srna, "files", RNA_OperatorFileListElement, "Files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_collection_runtime(ot->srna, "files", BLR_OperatorFileListElement, "Files", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 static void drop_import_file_copy(bContext * /*C*/, wmDrag *drag, wmDropBox *drop)

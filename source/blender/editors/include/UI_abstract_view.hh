@@ -24,8 +24,8 @@
 #include <optional>
 #include <string>
 
-#include "DNA_defs.h"
-#include "DNA_vec_types.h"
+#include "BLD_defs.h"
+#include "BLD_vec_types.h"
 
 #include "BLI_span.hh"
 #include "BLI_string_ref.hh"

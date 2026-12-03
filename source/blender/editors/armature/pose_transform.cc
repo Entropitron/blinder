@@ -6,12 +6,12 @@
  * \ingroup edarmature
  */
 
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -41,9 +41,9 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -409,7 +409,7 @@ static wmOperatorStatus apply_armature_pose2bones_exec(bContext *C, wmOperator *
   bPose *pose;
   Vector<PointerRNA> selected_bones;
 
-  const bool use_selected = RNA_boolean_get(op->ptr, "selected");
+  const bool use_selected = BLR_boolean_get(op->ptr, "selected");
 
   /* don't check if editmode (should be done by caller) */
   if (ob->type != OB_ARMATURE) {
@@ -487,7 +487,7 @@ static void apply_armature_pose2bones_ui(bContext *C, wmOperator *op)
   ui::Layout &layout = *op->layout;
   wmWindowManager *wm = CTX_wm_manager(C);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(&wm->id, op->type->srna, op->properties);
+  PointerRNA ptr = BLR_pointer_create_discrete(&wm->id, op->type->srna, op->properties);
 
   layout.prop(&ptr, "selected", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
@@ -507,7 +507,7 @@ void POSE_OT_armature_apply(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "selected",
                   false,
                   "Selected Only",
@@ -903,8 +903,8 @@ static wmOperatorStatus pose_paste_exec(bContext *C, wmOperator *op)
 {
   Object *ob = BLK_object_pose_armature_get(CTX_data_active_object(C));
   Scene *scene = CTX_data_scene(C);
-  const bool flip = RNA_boolean_get(op->ptr, "flipped");
-  bool selected_only = RNA_boolean_get(op->ptr, "selected_mask");
+  const bool flip = BLR_boolean_get(op->ptr, "flipped");
+  bool selected_only = BLR_boolean_get(op->ptr, "selected_mask");
 
   /* Get KeyingSet to use. */
   KeyingSet *ks = animrig::get_keyingset_for_autokeying(scene, ANIM_KS_WHOLE_CHARACTER_ID);
@@ -966,7 +966,7 @@ static wmOperatorStatus pose_paste_exec(bContext *C, wmOperator *op)
   int num_pasted_bones = 0;
   int num_skipped_bones = 0;
   int num_copied_bones = 0;
-  const float factor = RNA_float_get(op->ptr, "factor");
+  const float factor = BLR_float_get(op->ptr, "factor");
   for (bPoseChannel &pchan_from : pose_from->chanbase) {
     if ((pchan_from.flag & POSE_SELECTED) == 0) {
       /* This code pretends that bones that were not selected at copy time do not exist. */
@@ -1070,20 +1070,20 @@ void POSE_OT_paste(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "flipped",
                          false,
                          "Flipped on X-Axis",
                          "Paste the stored pose flipped on to current pose");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "selected_mask",
                   false,
                   "On Selected Only",
                   "Only paste the stored pose on to selected bones in the current pose");
 
-  RNA_def_float_factor(
+  BLR_def_float_factor(
       ot->srna,
       "factor",
       1.0f,
@@ -1349,7 +1349,7 @@ static wmOperatorStatus pose_clear_transform_generic_exec(bContext *C,
       /* do auto-keyframing as appropriate */
       if (animrig::autokeyframe_cfra_can_key(scene, &ob_iter->id)) {
         /* tag for autokeying later */
-        animrig::relative_keyingset_add_source(sources, &ob_iter->id, RNA_PoseBone, pchan);
+        animrig::relative_keyingset_add_source(sources, &ob_iter->id, BLR_PoseBone, pchan);
 
 #if 1 /* XXX: Ugly Hack - Run clearing function on evaluated copy of pchan */
         bPoseChannel *pchan_eval = BLK_pose_channel_find_name(ob_eval->pose, pchan->name);
@@ -1546,7 +1546,7 @@ static wmOperatorStatus pose_clear_user_transforms_exec(bContext *C, wmOperator 
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
   const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(
       depsgraph, float(scene->r.cfra));
-  const bool only_select = RNA_boolean_get(op->ptr, "only_selected");
+  const bool only_select = BLR_boolean_get(op->ptr, "only_selected");
 
   FOREACH_OBJECT_IN_MODE_BEGIN (bmain, scene, view_layer, v3d, OB_ARMATURE, OB_MODE_POSE, ob) {
     if ((ob->adt) && (ob->adt->action)) {
@@ -1614,7 +1614,7 @@ void POSE_OT_user_transforms_clear(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "only_selected", true, "Only Selected", "Only visible/selected bones");
+  BLR_def_boolean(ot->srna, "only_selected", true, "Only Selected", "Only visible/selected bones");
 }
 
 /** \} */

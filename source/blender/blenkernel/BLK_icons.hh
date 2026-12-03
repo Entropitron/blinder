@@ -21,7 +21,7 @@
 #include "BLI_span.hh"
 #include "BLI_sys_types.hh"
 
-#include "DNA_ID_enums.h"
+#include "BLD_ID_enums.h"
 
 namespace blinder {
 

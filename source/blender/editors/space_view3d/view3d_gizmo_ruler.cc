@@ -23,9 +23,9 @@
 #include "BLK_screen.hh"
 #include "BLK_unit.hh"
 
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_object_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_object_types.h"
+#include "BLD_view3d_types.h"
 
 #include "ED_gizmo_library.hh"
 #include "ED_gizmo_utils.hh"
@@ -39,7 +39,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_toolsystem.hh"
@@ -301,7 +301,7 @@ static void ruler_state_set(RulerInfo *ruler_info, int state)
 
   if (state == RULER_STATE_NORMAL) {
     WM_gizmo_set_flag(ruler_info->snap_data.gizmo, WM_GIZMO_DRAW_VALUE, false);
-    RNA_property_float_set_array(
+    BLR_property_float_set_array(
         ruler_info->snap_data.gizmo->ptr, ruler_info->snap_data.prop_prevpoint, nullptr);
   }
   else if (state == RULER_STATE_DRAG) {
@@ -407,9 +407,9 @@ static bool view3d_ruler_item_mousemove(const bContext *C,
           }
         }
         if (prev_point != nullptr) {
-          RNA_property_float_set_array(
+          BLR_property_float_set_array(
               snap_gizmo->ptr, ruler_info->snap_data.prop_prevpoint, *prev_point);
-          RNA_property_enum_set(
+          BLR_property_enum_set(
               snap_gizmo->ptr, ruler_info->snap_data.prop_snap_source_type, snap_type);
         }
 
@@ -1222,14 +1222,14 @@ static wmOperatorStatus gizmo_ruler_invoke(bContext *C, wmGizmo *gz, const wmEve
     }
 
     if (prev_point) {
-      RNA_property_float_set_array(
+      BLR_property_float_set_array(
           ruler_info->snap_data.gizmo->ptr, ruler_info->snap_data.prop_prevpoint, *prev_point);
-      RNA_property_enum_set(ruler_info->snap_data.gizmo->ptr,
+      BLR_property_enum_set(ruler_info->snap_data.gizmo->ptr,
                             ruler_info->snap_data.prop_snap_source_type,
                             snap_type);
     }
     else {
-      RNA_property_unset(ruler_info->snap_data.gizmo->ptr, ruler_info->snap_data.prop_prevpoint);
+      BLR_property_unset(ruler_info->snap_data.gizmo->ptr, ruler_info->snap_data.prop_prevpoint);
     }
   }
 
@@ -1248,7 +1248,7 @@ static void gizmo_ruler_exit(bContext *C, wmGizmo *gz, const bool cancel)
 
   if (!cancel) {
     if (ruler_info->state == RULER_STATE_DRAG) {
-      RNA_property_unset(ruler_info->snap_data.gizmo->ptr, ruler_info->snap_data.prop_prevpoint);
+      BLR_property_unset(ruler_info->snap_data.gizmo->ptr, ruler_info->snap_data.prop_prevpoint);
       ruler_state_set(ruler_info, RULER_STATE_NORMAL);
     }
     /* We could convert only the current gizmo, for now just re-generate. */
@@ -1327,8 +1327,8 @@ static void WIDGETGROUP_ruler_setup(const bContext *C, wmGizmoGroup *gzgroup)
   ruler_info->area = area;
   ruler_info->region = region;
   ruler_info->snap_data.gizmo = gizmo;
-  ruler_info->snap_data.prop_prevpoint = RNA_struct_find_property(gizmo->ptr, "prev_point");
-  ruler_info->snap_data.prop_snap_source_type = RNA_struct_find_property(gizmo->ptr,
+  ruler_info->snap_data.prop_prevpoint = BLR_struct_find_property(gizmo->ptr, "prev_point");
+  ruler_info->snap_data.prop_snap_source_type = BLR_struct_find_property(gizmo->ptr,
                                                                          "snap_source_type");
 
   gzgroup->customdata = ruler_info;
@@ -1408,10 +1408,10 @@ static wmOperatorStatus view3d_ruler_add_invoke(bContext *C, wmOperator *op, con
 
     view3d_ruler_item_mousemove(C, depsgraph, ruler_info, ruler_item, mval, false, do_snap);
     copy_v3_v3(inter->drag_start_co, ruler_item->co[inter->co_index]);
-    RNA_property_float_set_array(ruler_info->snap_data.gizmo->ptr,
+    BLR_property_float_set_array(ruler_info->snap_data.gizmo->ptr,
                                  ruler_info->snap_data.prop_prevpoint,
                                  inter->drag_start_co);
-    RNA_property_enum_set(ruler_info->snap_data.gizmo->ptr,
+    BLR_property_enum_set(ruler_info->snap_data.gizmo->ptr,
                           ruler_info->snap_data.prop_snap_source_type,
                           ruler_item->snap_type[inter->co_index]);
 

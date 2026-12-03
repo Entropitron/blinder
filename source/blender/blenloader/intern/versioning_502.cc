@@ -6,24 +6,24 @@
  * \ingroup blenloader
  */
 
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include <fmt/format.h>
 
 #include "NOD_geometry_nodes_srna.hh"
 
-#include "DNA_ID.h"
-#include "DNA_brush_types.h"
-#include "DNA_camera_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_node_tree_interface_types.h"
-#include "DNA_node_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_xr_types.h"
+#include "BLD_ID.h"
+#include "BLD_brush_types.h"
+#include "BLD_camera_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_tree_interface_types.h"
+#include "BLD_node_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_xr_types.h"
 
 #include "BLI_listbase_iterator.hh"
 #include "BLI_string.hh"
@@ -234,9 +234,9 @@ static void sanitize_node_tree_interface_socket_identifiers(bNodeTree &node_tree
     }
     auto &socket = *bke::node_interface::get_item_as<bNodeTreeInterfaceSocket>(item);
     /* Socket identifiers are required to be valid RNA identifiers and unique. */
-    if (!RNA_validate_identifier(socket.identifier, true)) {
+    if (!BLR_validate_identifier(socket.identifier, true)) {
       std::string prev_identifier(socket.identifier);
-      RNA_identifier_sanitize(socket.identifier, true);
+      BLR_identifier_sanitize(socket.identifier, true);
       if (all_identifiers.contains(socket.identifier)) {
         std::string new_identifier = BLI_uniquename_cb(
             [&](StringRef name) { return all_identifiers.contains(name); },

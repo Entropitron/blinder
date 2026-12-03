@@ -26,7 +26,7 @@
  * specific functions look in `ED_viewer_path.hh`.
  */
 
-#include "DNA_viewer_path_types.h"
+#include "BLD_viewer_path_types.h"
 
 namespace blinder {
 

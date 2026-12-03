@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "DNA_view3d_enums.h"
+#include "BLD_view3d_enums.h"
 
 #include <cstdint>
 

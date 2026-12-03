@@ -9,8 +9,8 @@
  * RNA still link these symbols. They do not register or execute a node tree.
  */
 
-#include "DNA_node_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_node_types.h"
+#include "BLD_texture_types.h"
 
 #include "RE_texture.h"
 

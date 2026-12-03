@@ -10,8 +10,8 @@
 
 #include <fmt/format.h>
 
-#include "DNA_ID.h"
-#include "DNA_node_types.h"
+#include "BLD_ID.h"
+#include "BLD_node_types.h"
 
 #include "BLI_color_types.hh"
 #include "BLI_listbase.hh"
@@ -36,19 +36,19 @@
 #include "BLK_node_socket_value.hh"
 #include "BLK_node_tree_update.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_mask_types.h"
-#include "DNA_material_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_sound_types.h"
-#include "DNA_text_types.h"
-#include "DNA_vfont_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_mask_types.h"
+#include "BLD_material_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_sound_types.h"
+#include "BLD_text_types.h"
+#include "BLD_vfont_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -763,16 +763,16 @@ static bke::bNodeSocketType *make_standard_socket_type(
 
   /* set the RNA type
    * uses the exact same identifier as the socket type idname */
-  srna = stype->ext_socket.srna = RNA_struct_find(socket_idname.c_str());
+  srna = stype->ext_socket.srna = BLR_struct_find(socket_idname.c_str());
   BLI_assert(srna != nullptr);
   /* associate the RNA type with the socket type */
-  RNA_struct_blender_type_set(srna, stype);
+  BLR_struct_blender_type_set(srna, stype);
 
   /* set the interface RNA type */
-  srna = stype->ext_interface.srna = RNA_struct_find(interface_idname.c_str());
+  srna = stype->ext_interface.srna = BLR_struct_find(interface_idname.c_str());
   BLI_assert(srna != nullptr);
   /* associate the RNA type with the socket type */
-  RNA_struct_blender_type_set(srna, stype);
+  BLR_struct_blender_type_set(srna, stype);
 
   /* extra type info for standard socket types */
   stype->type = type;
@@ -805,10 +805,10 @@ static bke::bNodeSocketType *make_socket_type_virtual()
 
   /* set the RNA type
    * uses the exact same identifier as the socket type idname */
-  srna = stype->ext_socket.srna = RNA_struct_find(socket_idname);
+  srna = stype->ext_socket.srna = BLR_struct_find(socket_idname);
   BLI_assert(srna != nullptr);
   /* associate the RNA type with the socket type */
-  RNA_struct_blender_type_set(srna, stype);
+  BLR_struct_blender_type_set(srna, stype);
 
   /* extra type info for standard socket types */
   stype->type = SOCK_CUSTOM;
@@ -828,7 +828,7 @@ static void make_common_type_prop(StructRNA &srna,
                                   const nodes::GeometryNodesInputType default_type,
                                   nodes::GeneratedTreeSrnaData &r_generated)
 {
-  PropertyRNA *prop = RNA_def_enum(
+  PropertyRNA *prop = BLR_def_enum(
       &srna,
       "type",
       items,
@@ -836,10 +836,10 @@ static void make_common_type_prop(StructRNA &srna,
       r_generated.scope.add_value(fmt::format(fmt::runtime(TIP_("Type for {}")), socket.name()))
           .c_str(),
       "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-  RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+  BLR_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
 }
 static void make_common_type_prop(StructRNA &srna,
                                   const bNodeTreeInterfaceSocket &socket,
@@ -847,14 +847,14 @@ static void make_common_type_prop(StructRNA &srna,
                                   const nodes::CompositorNodesInputType default_type,
                                   nodes::GeneratedTreeSrnaData &r_generated)
 {
-  PropertyRNA *prop = RNA_def_enum(
+  PropertyRNA *prop = BLR_def_enum(
       &srna,
       "type",
       items,
       int(default_type),
       r_generated.scope.add_value(fmt::format("{} {}", TIP_("Type for"), socket.name())).c_str(),
       "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
 }
 
 /* Find the strip that owns the compositor properties an input value belongs to. Works both
@@ -862,16 +862,16 @@ static void make_common_type_prop(StructRNA &srna,
 #ifdef WITH_SEQUENCER
 static Strip *find_compositor_properties_strip(PointerRNA *ptr, Editing *ed)
 {
-  if (const std::optional<AncestorPointerRNA> strip = RNA_struct_search_closest_ancestor_by_type(
-          ptr, RNA_Strip))
+  if (const std::optional<AncestorPointerRNA> strip = BLR_struct_search_closest_ancestor_by_type(
+          ptr, BLR_Strip))
   {
     return static_cast<Strip *>(strip->data);
   }
 
   /* Modifier fallback for properties pointers created without a strip ancestor. */
   if (const std::optional<AncestorPointerRNA> ancestor =
-          RNA_struct_search_closest_ancestor_by_type(ptr,
-                                                     RNA_SequencerCompositorModifierProperties))
+          BLR_struct_search_closest_ancestor_by_type(ptr,
+                                                     BLR_SequencerCompositorModifierProperties))
   {
     auto *cmd = static_cast<SequencerCompositorModifierData *>(ancestor->data);
     Strip *found_strip = nullptr;
@@ -887,7 +887,7 @@ static Strip *find_compositor_properties_strip(PointerRNA *ptr, Editing *ed)
 
   /* Effect fallback for properties pointers created without a strip ancestor. */
   if (const std::optional<AncestorPointerRNA> ancestor =
-          RNA_struct_search_closest_ancestor_by_type(ptr, RNA_SequencerCompositorEffectProperties))
+          BLR_struct_search_closest_ancestor_by_type(ptr, BLR_SequencerCompositorEffectProperties))
   {
     const void *effectdata = ancestor->data;
     Strip *found_strip = nullptr;
@@ -906,7 +906,7 @@ static Strip *find_compositor_properties_strip(PointerRNA *ptr, Editing *ed)
 
 static void set_common_sequencer_update_function(PropertyRNA *prop)
 {
-  RNA_def_property_update_runtime(prop, [](Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr) {
+  BLR_def_property_update_runtime(prop, [](Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr) {
 #ifdef WITH_SEQUENCER
     Scene *sequencer_scene = reinterpret_cast<Scene *>(ptr->owner_id);
     Editing *ed = seq::editing_get(sequencer_scene);
@@ -921,14 +921,14 @@ static void set_common_sequencer_update_function(PropertyRNA *prop)
     UNUSED_VARS(ptr);
 #endif
   });
-  RNA_def_property_update_notifier(prop, NC_SCENE | ND_SEQUENCER);
+  BLR_def_property_update_notifier(prop, NC_SCENE | ND_SEQUENCER);
 }
 
 static void make_common_attribute_name_prop(StructRNA &srna,
                                             const bNodeTreeInterfaceSocket &socket,
                                             nodes::GeneratedTreeSrnaData &r_generated)
 {
-  PropertyRNA *prop = RNA_def_string(
+  PropertyRNA *prop = BLR_def_string(
       &srna,
       "attribute_name",
       socket.default_attribute_name,
@@ -937,9 +937,9 @@ static void make_common_attribute_name_prop(StructRNA &srna,
           .add_value(fmt::format(fmt::runtime(TIP_("Attribute for {}")), socket.name()))
           .c_str(),
       socket.description().c_str());
-  RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-  RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+  BLR_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
 }
 
 static void make_common_value_and_attribute_props(StructRNA &srna,
@@ -985,12 +985,12 @@ static void data_block_pointer_update(Main *bmain, Scene * /*scene*/, PointerRNA
 
 static void set_scene_compositor_effect_property_common_properties(PropertyRNA *property)
 {
-  RNA_def_property_override_flag(property, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_update_runtime(
+  BLR_def_property_override_flag(property, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_update_runtime(
       property, [](Main * /*bmain*/, Scene *scene, PointerRNA * /*property_ptr*/) {
         DEG_id_tag_update(&scene->id, ID_RECALC_COMPOSITOR);
       });
-  RNA_def_property_update_notifier(property, NC_SCENE | ND_COMPO_RESULT);
+  BLR_def_property_update_notifier(property, NC_SCENE | ND_COMPO_RESULT);
 }
 
 static bke::bNodeSocketType *make_socket_type_bool()
@@ -1013,11 +1013,11 @@ static bke::bNodeSocketType *make_socket_type_bool()
                                                 const bNodeTreeInterfaceSocket &socket,
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
     const auto *data = static_cast<const bNodeSocketValueBoolean *>(socket.socket_data);
-    PropertyRNA *prop = RNA_def_boolean(
+    PropertyRNA *prop = BLR_def_boolean(
         &srna, "value", data->value, socket.name().c_str(), socket.description().c_str());
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
     make_common_type_prop(
         srna,
         socket,
@@ -1029,7 +1029,7 @@ static bke::bNodeSocketType *make_socket_type_bool()
                  nodes::GeometryNodesInputType::Value),
         r_generated);
     make_common_attribute_name_prop(srna, socket, r_generated);
-    prop = RNA_def_string(
+    prop = BLR_def_string(
         &srna,
         "layer_name",
         nullptr,
@@ -1037,16 +1037,16 @@ static bke::bNodeSocketType *make_socket_type_bool()
         r_generated.scope.add_value(fmt::format(fmt::runtime(TIP_("Layer for {}")), socket.name()))
             .c_str(),
         socket.description().c_str());
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                   StructRNA &srna,
                                                   const bNodeTreeInterfaceSocket &socket,
                                                   nodes::GeneratedTreeSrnaData &r_generated) {
     const auto *data = static_cast<const bNodeSocketValueBoolean *>(socket.socket_data);
-    PropertyRNA *prop = RNA_def_boolean(
+    PropertyRNA *prop = BLR_def_boolean(
         &srna, "value", data->value, socket.name().c_str(), socket.description().c_str());
     set_common_sequencer_update_function(prop);
     make_common_type_prop(srna,
@@ -1061,7 +1061,7 @@ static bke::bNodeSocketType *make_socket_type_bool()
          const bNodeTreeInterfaceSocket &socket,
          nodes::GeneratedTreeSrnaData & /*r_generated*/) {
         const auto *data = static_cast<const bNodeSocketValueBoolean *>(socket.socket_data);
-        PropertyRNA *property = RNA_def_boolean(
+        PropertyRNA *property = BLR_def_boolean(
             &srna, "value", data->value, socket.name().c_str(), socket.description().c_str());
         set_scene_compositor_effect_property_common_properties(property);
       };
@@ -1092,7 +1092,7 @@ static bke::bNodeSocketType *make_socket_type_rotation()
                                                 const bNodeTreeInterfaceSocket &socket,
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
     const auto *data = static_cast<const bNodeSocketValueRotation *>(socket.socket_data);
-    PropertyRNA *prop = RNA_def_float_rotation(&srna,
+    PropertyRNA *prop = BLR_def_float_rotation(&srna,
                                                "value",
                                                3,
                                                data->value_euler,
@@ -1102,9 +1102,9 @@ static bke::bNodeSocketType *make_socket_type_rotation()
                                                socket.description().c_str(),
                                                -FLT_MAX,
                                                FLT_MAX);
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
     make_common_value_and_attribute_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
@@ -1112,7 +1112,7 @@ static bke::bNodeSocketType *make_socket_type_rotation()
                                                   const bNodeTreeInterfaceSocket &socket,
                                                   nodes::GeneratedTreeSrnaData &r_generated) {
     const auto *data = static_cast<const bNodeSocketValueRotation *>(socket.socket_data);
-    PropertyRNA *prop = RNA_def_float_rotation(&srna,
+    PropertyRNA *prop = BLR_def_float_rotation(&srna,
                                                "value",
                                                3,
                                                data->value_euler,
@@ -1135,7 +1135,7 @@ static bke::bNodeSocketType *make_socket_type_rotation()
          const bNodeTreeInterfaceSocket &socket,
          nodes::GeneratedTreeSrnaData & /*r_generated*/) {
         const auto *data = static_cast<const bNodeSocketValueRotation *>(socket.socket_data);
-        PropertyRNA *property = RNA_def_float_rotation(&srna,
+        PropertyRNA *property = BLR_def_float_rotation(&srna,
                                                        "value",
                                                        3,
                                                        data->value_euler,
@@ -1264,7 +1264,7 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
     PropertyRNA *prop;
     const auto *data = static_cast<const bNodeSocketValueFloat *>(socket.socket_data);
-    prop = RNA_def_float(&srna,
+    prop = BLR_def_float(&srna,
                          "value",
                          data->value,
                          -FLT_MAX,
@@ -1273,10 +1273,10 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
                          socket.description().c_str(),
                          data->min,
                          data->max);
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-    RNA_def_property_subtype(prop, PropertySubType(data->subtype));
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_subtype(prop, PropertySubType(data->subtype));
     make_common_value_and_attribute_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
@@ -1285,7 +1285,7 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
                                                   nodes::GeneratedTreeSrnaData &r_generated) {
     PropertyRNA *prop;
     const auto *data = static_cast<const bNodeSocketValueFloat *>(socket.socket_data);
-    prop = RNA_def_float(&srna,
+    prop = BLR_def_float(&srna,
                          "value",
                          data->value,
                          -FLT_MAX,
@@ -1294,7 +1294,7 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
                          socket.description().c_str(),
                          data->min,
                          data->max);
-    RNA_def_property_subtype(prop, PropertySubType(data->subtype));
+    BLR_def_property_subtype(prop, PropertySubType(data->subtype));
     set_common_sequencer_update_function(prop);
     make_common_type_prop(srna,
                           socket,
@@ -1308,7 +1308,7 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
          const bNodeTreeInterfaceSocket &socket,
          nodes::GeneratedTreeSrnaData & /*r_generated*/) {
         const auto *data = static_cast<const bNodeSocketValueFloat *>(socket.socket_data);
-        PropertyRNA *property = RNA_def_float(&srna,
+        PropertyRNA *property = BLR_def_float(&srna,
                                               "value",
                                               data->value,
                                               -FLT_MAX,
@@ -1317,7 +1317,7 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
                                               socket.description().c_str(),
                                               data->min,
                                               data->max);
-        RNA_def_property_subtype(property, PropertySubType(data->subtype));
+        BLR_def_property_subtype(property, PropertySubType(data->subtype));
         set_scene_compositor_effect_property_common_properties(property);
       };
   return socktype;
@@ -1344,7 +1344,7 @@ static bke::bNodeSocketType *make_socket_type_int(PropertySubType subtype)
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
     PropertyRNA *prop;
     const auto *data = static_cast<const bNodeSocketValueInt *>(socket.socket_data);
-    prop = RNA_def_int(&srna,
+    prop = BLR_def_int(&srna,
                        "value",
                        data->value,
                        INT32_MIN,
@@ -1353,10 +1353,10 @@ static bke::bNodeSocketType *make_socket_type_int(PropertySubType subtype)
                        socket.description().c_str(),
                        data->min,
                        data->max);
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-    RNA_def_property_subtype(prop, PropertySubType(data->subtype));
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_subtype(prop, PropertySubType(data->subtype));
     make_common_value_and_attribute_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
@@ -1364,7 +1364,7 @@ static bke::bNodeSocketType *make_socket_type_int(PropertySubType subtype)
                                                   const bNodeTreeInterfaceSocket &socket,
                                                   nodes::GeneratedTreeSrnaData &r_generated) {
     const auto *data = static_cast<const bNodeSocketValueInt *>(socket.socket_data);
-    PropertyRNA *prop = RNA_def_int(&srna,
+    PropertyRNA *prop = BLR_def_int(&srna,
                                     "value",
                                     data->value,
                                     INT32_MIN,
@@ -1373,7 +1373,7 @@ static bke::bNodeSocketType *make_socket_type_int(PropertySubType subtype)
                                     socket.description().c_str(),
                                     data->min,
                                     data->max);
-    RNA_def_property_subtype(prop, PropertySubType(data->subtype));
+    BLR_def_property_subtype(prop, PropertySubType(data->subtype));
     set_common_sequencer_update_function(prop);
     make_common_type_prop(srna,
                           socket,
@@ -1387,7 +1387,7 @@ static bke::bNodeSocketType *make_socket_type_int(PropertySubType subtype)
          const bNodeTreeInterfaceSocket &socket,
          nodes::GeneratedTreeSrnaData & /*r_generated*/) {
         const auto *data = static_cast<const bNodeSocketValueInt *>(socket.socket_data);
-        PropertyRNA *property = RNA_def_int(&srna,
+        PropertyRNA *property = BLR_def_int(&srna,
                                             "value",
                                             data->value,
                                             INT32_MIN,
@@ -1396,7 +1396,7 @@ static bke::bNodeSocketType *make_socket_type_int(PropertySubType subtype)
                                             socket.description().c_str(),
                                             data->min,
                                             data->max);
-        RNA_def_property_subtype(property, PropertySubType(data->subtype));
+        BLR_def_property_subtype(property, PropertySubType(data->subtype));
         set_scene_compositor_effect_property_common_properties(property);
       };
   return socktype;
@@ -1423,7 +1423,7 @@ static bke::bNodeSocketType *make_socket_type_vector(PropertySubType subtype, co
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
     PropertyRNA *prop;
     const auto *data = static_cast<const bNodeSocketValueVector *>(socket.socket_data);
-    prop = RNA_def_float_vector(&srna,
+    prop = BLR_def_float_vector(&srna,
                                 "value",
                                 data->dimensions,
                                 data->value,
@@ -1433,10 +1433,10 @@ static bke::bNodeSocketType *make_socket_type_vector(PropertySubType subtype, co
                                 socket.description().c_str(),
                                 data->min,
                                 data->max);
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-    RNA_def_property_subtype(prop, PropertySubType(data->subtype));
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_subtype(prop, PropertySubType(data->subtype));
     make_common_value_and_attribute_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
@@ -1445,7 +1445,7 @@ static bke::bNodeSocketType *make_socket_type_vector(PropertySubType subtype, co
                                                   nodes::GeneratedTreeSrnaData &r_generated) {
     PropertyRNA *prop;
     const auto *data = static_cast<const bNodeSocketValueVector *>(socket.socket_data);
-    prop = RNA_def_float_vector(&srna,
+    prop = BLR_def_float_vector(&srna,
                                 "value",
                                 data->dimensions,
                                 data->value,
@@ -1455,7 +1455,7 @@ static bke::bNodeSocketType *make_socket_type_vector(PropertySubType subtype, co
                                 socket.description().c_str(),
                                 data->min,
                                 data->max);
-    RNA_def_property_subtype(prop, PropertySubType(data->subtype));
+    BLR_def_property_subtype(prop, PropertySubType(data->subtype));
     set_common_sequencer_update_function(prop);
     make_common_type_prop(srna,
                           socket,
@@ -1469,7 +1469,7 @@ static bke::bNodeSocketType *make_socket_type_vector(PropertySubType subtype, co
          const bNodeTreeInterfaceSocket &socket,
          nodes::GeneratedTreeSrnaData & /*r_generated*/) {
         const auto *data = static_cast<const bNodeSocketValueVector *>(socket.socket_data);
-        PropertyRNA *property = RNA_def_float_vector(&srna,
+        PropertyRNA *property = BLR_def_float_vector(&srna,
                                                      "value",
                                                      data->dimensions,
                                                      data->value,
@@ -1479,7 +1479,7 @@ static bke::bNodeSocketType *make_socket_type_vector(PropertySubType subtype, co
                                                      socket.description().c_str(),
                                                      data->min,
                                                      data->max);
-        RNA_def_property_subtype(property, PropertySubType(data->subtype));
+        BLR_def_property_subtype(property, PropertySubType(data->subtype));
         set_scene_compositor_effect_property_common_properties(property);
       };
   return socktype;
@@ -1500,7 +1500,7 @@ static bke::bNodeSocketType *make_socket_type_int_vector(PropertySubType subtype
                                                   nodes::GeneratedTreeSrnaData &r_generated) {
     PropertyRNA *prop;
     const auto *data = static_cast<const bNodeSocketValueIntVector *>(socket.socket_data);
-    prop = RNA_def_int_vector(&srna,
+    prop = BLR_def_int_vector(&srna,
                               "value",
                               data->dimensions,
                               data->value,
@@ -1510,7 +1510,7 @@ static bke::bNodeSocketType *make_socket_type_int_vector(PropertySubType subtype
                               socket.description().c_str(),
                               data->min,
                               data->max);
-    RNA_def_property_subtype(prop, PropertySubType(data->subtype));
+    BLR_def_property_subtype(prop, PropertySubType(data->subtype));
     set_common_sequencer_update_function(prop);
     make_common_type_prop(srna,
                           socket,
@@ -1524,7 +1524,7 @@ static bke::bNodeSocketType *make_socket_type_int_vector(PropertySubType subtype
          const bNodeTreeInterfaceSocket &socket,
          nodes::GeneratedTreeSrnaData & /*r_generated*/) {
         const auto *data = static_cast<const bNodeSocketValueIntVector *>(socket.socket_data);
-        PropertyRNA *property = RNA_def_int_vector(&srna,
+        PropertyRNA *property = BLR_def_int_vector(&srna,
                                                    "value",
                                                    data->dimensions,
                                                    data->value,
@@ -1534,7 +1534,7 @@ static bke::bNodeSocketType *make_socket_type_int_vector(PropertySubType subtype
                                                    socket.description().c_str(),
                                                    data->min,
                                                    data->max);
-        RNA_def_property_subtype(property, PropertySubType(data->subtype));
+        BLR_def_property_subtype(property, PropertySubType(data->subtype));
         set_scene_compositor_effect_property_common_properties(property);
       };
   return socktype;
@@ -1560,7 +1560,7 @@ static bke::bNodeSocketType *make_socket_type_rgba()
                                                 const bNodeTreeInterfaceSocket &socket,
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
     const auto *data = static_cast<const bNodeSocketValueRGBA *>(socket.socket_data);
-    PropertyRNA *prop = RNA_def_float_color(&srna,
+    PropertyRNA *prop = BLR_def_float_color(&srna,
                                             "value",
                                             4,
                                             data->value,
@@ -1570,9 +1570,9 @@ static bke::bNodeSocketType *make_socket_type_rgba()
                                             socket.description().c_str(),
                                             0.0f,
                                             1.0f);
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
     make_common_value_and_attribute_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
@@ -1580,7 +1580,7 @@ static bke::bNodeSocketType *make_socket_type_rgba()
                                                   const bNodeTreeInterfaceSocket &socket,
                                                   nodes::GeneratedTreeSrnaData &r_generated) {
     const auto *data = static_cast<const bNodeSocketValueRGBA *>(socket.socket_data);
-    PropertyRNA *prop = RNA_def_float_color(&srna,
+    PropertyRNA *prop = BLR_def_float_color(&srna,
                                             "value",
                                             4,
                                             data->value,
@@ -1603,7 +1603,7 @@ static bke::bNodeSocketType *make_socket_type_rgba()
          const bNodeTreeInterfaceSocket &socket,
          nodes::GeneratedTreeSrnaData & /*r_generated*/) {
         const auto *data = static_cast<const bNodeSocketValueRGBA *>(socket.socket_data);
-        PropertyRNA *property = RNA_def_float_color(&srna,
+        PropertyRNA *property = BLR_def_float_color(&srna,
                                                     "value",
                                                     4,
                                                     data->value,
@@ -1639,19 +1639,19 @@ static bke::bNodeSocketType *make_socket_type_string(PropertySubType subtype)
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
     PropertyRNA *prop;
     const auto *data = static_cast<const bNodeSocketValueString *>(socket.socket_data);
-    prop = RNA_def_string(&srna,
+    prop = BLR_def_string(&srna,
                           "value",
                           data->value[0] ? data->value : nullptr,
                           0,
                           socket.name().c_str(),
                           socket.description().c_str());
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
     PropertySubType subtype = PropertySubType(data->subtype);
-    RNA_def_property_subtype(prop, subtype);
+    BLR_def_property_subtype(prop, subtype);
     if (subtype == PROP_FILEPATH) {
-      RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+      BLR_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
     }
     make_common_value_props(srna, socket, r_generated);
   };
@@ -1661,16 +1661,16 @@ static bke::bNodeSocketType *make_socket_type_string(PropertySubType subtype)
                                                   nodes::GeneratedTreeSrnaData &r_generated) {
     PropertyRNA *prop;
     const auto *data = static_cast<const bNodeSocketValueString *>(socket.socket_data);
-    prop = RNA_def_string(&srna,
+    prop = BLR_def_string(&srna,
                           "value",
                           data->value[0] ? data->value : nullptr,
                           0,
                           socket.name().c_str(),
                           socket.description().c_str());
     PropertySubType subtype = PropertySubType(data->subtype);
-    RNA_def_property_subtype(prop, subtype);
+    BLR_def_property_subtype(prop, subtype);
     if (subtype == PROP_FILEPATH) {
-      RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+      BLR_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
     }
     set_common_sequencer_update_function(prop);
     make_common_type_prop(srna,
@@ -1685,16 +1685,16 @@ static bke::bNodeSocketType *make_socket_type_string(PropertySubType subtype)
          const bNodeTreeInterfaceSocket &socket,
          nodes::GeneratedTreeSrnaData & /*r_generated*/) {
         const auto *data = static_cast<const bNodeSocketValueString *>(socket.socket_data);
-        PropertyRNA *property = RNA_def_string(&srna,
+        PropertyRNA *property = BLR_def_string(&srna,
                                                "value",
                                                data->value[0] ? data->value : nullptr,
                                                0,
                                                socket.name().c_str(),
                                                socket.description().c_str());
         const PropertySubType subtype = PropertySubType(data->subtype);
-        RNA_def_property_subtype(property, subtype);
+        BLR_def_property_subtype(property, subtype);
         if (subtype == PROP_FILEPATH) {
-          RNA_def_property_flag(property, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+          BLR_def_property_flag(property, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
         }
         set_scene_compositor_effect_property_common_properties(property);
       };
@@ -1753,15 +1753,15 @@ static bke::bNodeSocketType *make_socket_type_menu()
     bool default_value_found = false;
     const EnumPropertyItem *items = enum_property_items_from_menu_node_socket(
         data, default_value_found, r_generated);
-    PropertyRNA *prop = RNA_def_enum(&srna,
+    PropertyRNA *prop = BLR_def_enum(&srna,
                                      "value",
                                      items,
                                      default_value_found ? data->value : 0,
                                      socket.name().c_str(),
                                      socket.description().c_str());
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
     make_common_value_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
@@ -1772,7 +1772,7 @@ static bke::bNodeSocketType *make_socket_type_menu()
     bool default_value_found = false;
     const EnumPropertyItem *items = enum_property_items_from_menu_node_socket(
         data, default_value_found, r_generated);
-    PropertyRNA *prop = RNA_def_enum(&srna,
+    PropertyRNA *prop = BLR_def_enum(&srna,
                                      "value",
                                      items,
                                      default_value_found ? data->value : 0,
@@ -1794,7 +1794,7 @@ static bke::bNodeSocketType *make_socket_type_menu()
         bool default_value_found = false;
         const EnumPropertyItem *items = enum_property_items_from_menu_node_socket(
             data, default_value_found, r_generated);
-        PropertyRNA *property = RNA_def_enum(&srna,
+        PropertyRNA *property = BLR_def_enum(&srna,
                                              "value",
                                              items,
                                              default_value_found ? data->value : 0,
@@ -1824,28 +1824,28 @@ static bke::bNodeSocketType *make_socket_type_object()
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
-    PropertyRNA *prop = RNA_def_pointer_runtime(
-        &srna, "value", RNA_Object, socket.name().c_str(), socket.description().c_str());
+    PropertyRNA *prop = BLR_def_pointer_runtime(
+        &srna, "value", BLR_Object, socket.name().c_str(), socket.description().c_str());
     const auto *default_value = reinterpret_cast<const bNodeSocketValueObject *>(
         socket.socket_data);
     if (default_value->value) {
-      RNA_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
+      BLR_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
     }
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-    RNA_def_property_update_runtime(prop, data_block_pointer_update);
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_update_runtime(prop, data_block_pointer_update);
     make_common_value_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                   StructRNA &srna,
                                                   const bNodeTreeInterfaceSocket &socket,
                                                   nodes::GeneratedTreeSrnaData &r_generated) {
-    PropertyRNA *prop = RNA_def_pointer_runtime(
-        &srna, "value", RNA_Object, socket.name().c_str(), socket.description().c_str());
+    PropertyRNA *prop = BLR_def_pointer_runtime(
+        &srna, "value", BLR_Object, socket.name().c_str(), socket.description().c_str());
     const auto *default_value = reinterpret_cast<const bNodeSocketValueObject *>(
         socket.socket_data);
     if (default_value->value) {
-      RNA_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
+      BLR_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
     }
     set_common_sequencer_update_function(prop);
     make_common_type_prop(srna,
@@ -1859,15 +1859,15 @@ static bke::bNodeSocketType *make_socket_type_object()
          StructRNA &srna,
          const bNodeTreeInterfaceSocket &socket,
          nodes::GeneratedTreeSrnaData & /*r_generated*/) {
-        PropertyRNA *property = RNA_def_pointer_runtime(
-            &srna, "value", RNA_Object, socket.name().c_str(), socket.description().c_str());
+        PropertyRNA *property = BLR_def_pointer_runtime(
+            &srna, "value", BLR_Object, socket.name().c_str(), socket.description().c_str());
         const auto *default_value = reinterpret_cast<const bNodeSocketValueObject *>(
             socket.socket_data);
         if (default_value->value) {
-          RNA_def_property_pointer_default_runtime(property, default_value->value->id.session_uid);
+          BLR_def_property_pointer_default_runtime(property, default_value->value->id.session_uid);
         }
         set_scene_compositor_effect_property_common_properties(property);
-        RNA_def_property_update_runtime(property, data_block_pointer_update);
+        BLR_def_property_update_runtime(property, data_block_pointer_update);
       };
   return socktype;
 }
@@ -1922,16 +1922,16 @@ static bke::bNodeSocketType *make_socket_type_collection()
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
-    PropertyRNA *prop = RNA_def_pointer_runtime(
-        &srna, "value", RNA_Collection, socket.name().c_str(), socket.description().c_str());
+    PropertyRNA *prop = BLR_def_pointer_runtime(
+        &srna, "value", BLR_Collection, socket.name().c_str(), socket.description().c_str());
     const auto *default_value = reinterpret_cast<const bNodeSocketValueCollection *>(
         socket.socket_data);
     if (default_value->value) {
-      RNA_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
+      BLR_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
     }
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-    RNA_def_property_update_runtime(prop, data_block_pointer_update);
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_update_runtime(prop, data_block_pointer_update);
     make_common_value_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
@@ -1965,11 +1965,11 @@ static bke::bNodeSocketType *make_socket_type_texture()
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
-    PropertyRNA *prop = RNA_def_pointer_runtime(
-        &srna, "value", RNA_Texture, socket.name().c_str(), socket.description().c_str());
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-    RNA_def_property_update_runtime(prop, data_block_pointer_update);
+    PropertyRNA *prop = BLR_def_pointer_runtime(
+        &srna, "value", BLR_Texture, socket.name().c_str(), socket.description().c_str());
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_update_runtime(prop, data_block_pointer_update);
     make_common_value_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
@@ -2004,16 +2004,16 @@ static bke::bNodeSocketType *make_socket_type_image()
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
-    PropertyRNA *prop = RNA_def_pointer_runtime(
-        &srna, "value", RNA_Image, socket.name().c_str(), socket.description().c_str());
+    PropertyRNA *prop = BLR_def_pointer_runtime(
+        &srna, "value", BLR_Image, socket.name().c_str(), socket.description().c_str());
     const auto *default_value = reinterpret_cast<const bNodeSocketValueImage *>(
         socket.socket_data);
     if (default_value->value) {
-      RNA_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
+      BLR_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
     }
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-    RNA_def_property_update_runtime(prop, data_block_pointer_update);
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_update_runtime(prop, data_block_pointer_update);
     make_common_value_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
@@ -2048,16 +2048,16 @@ static bke::bNodeSocketType *make_socket_type_material()
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
-    PropertyRNA *prop = RNA_def_pointer_runtime(
-        &srna, "value", RNA_Material, socket.name().c_str(), socket.description().c_str());
+    PropertyRNA *prop = BLR_def_pointer_runtime(
+        &srna, "value", BLR_Material, socket.name().c_str(), socket.description().c_str());
     const auto *default_value = reinterpret_cast<const bNodeSocketValueMaterial *>(
         socket.socket_data);
     if (default_value->value) {
-      RNA_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
+      BLR_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
     }
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-    RNA_def_property_update_runtime(prop, data_block_pointer_update);
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_update_runtime(prop, data_block_pointer_update);
     make_common_value_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
@@ -2092,26 +2092,26 @@ static bke::bNodeSocketType *make_socket_type_font()
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
-    PropertyRNA *prop = RNA_def_pointer_runtime(
-        &srna, "value", RNA_VectorFont, socket.name().c_str(), socket.description().c_str());
+    PropertyRNA *prop = BLR_def_pointer_runtime(
+        &srna, "value", BLR_VectorFont, socket.name().c_str(), socket.description().c_str());
     const auto *default_value = reinterpret_cast<const bNodeSocketValueFont *>(socket.socket_data);
     if (default_value->value) {
-      RNA_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
+      BLR_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
     }
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-    RNA_def_property_update_runtime(prop, data_block_pointer_update);
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_update_runtime(prop, data_block_pointer_update);
     make_common_value_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                   StructRNA &srna,
                                                   const bNodeTreeInterfaceSocket &socket,
                                                   nodes::GeneratedTreeSrnaData &r_generated) {
-    PropertyRNA *prop = RNA_def_pointer_runtime(
-        &srna, "value", RNA_VectorFont, socket.name().c_str(), socket.description().c_str());
+    PropertyRNA *prop = BLR_def_pointer_runtime(
+        &srna, "value", BLR_VectorFont, socket.name().c_str(), socket.description().c_str());
     const auto *default_value = reinterpret_cast<const bNodeSocketValueFont *>(socket.socket_data);
     if (default_value->value) {
-      RNA_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
+      BLR_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
     }
     set_common_sequencer_update_function(prop);
     make_common_type_prop(srna,
@@ -2125,15 +2125,15 @@ static bke::bNodeSocketType *make_socket_type_font()
          StructRNA &srna,
          const bNodeTreeInterfaceSocket &socket,
          nodes::GeneratedTreeSrnaData & /*r_generated*/) {
-        PropertyRNA *property = RNA_def_pointer_runtime(
-            &srna, "value", RNA_VectorFont, socket.name().c_str(), socket.description().c_str());
+        PropertyRNA *property = BLR_def_pointer_runtime(
+            &srna, "value", BLR_VectorFont, socket.name().c_str(), socket.description().c_str());
         const auto *default_value = reinterpret_cast<const bNodeSocketValueFont *>(
             socket.socket_data);
         if (default_value->value) {
-          RNA_def_property_pointer_default_runtime(property, default_value->value->id.session_uid);
+          BLR_def_property_pointer_default_runtime(property, default_value->value->id.session_uid);
         }
         set_scene_compositor_effect_property_common_properties(property);
-        RNA_def_property_update_runtime(property, data_block_pointer_update);
+        BLR_def_property_update_runtime(property, data_block_pointer_update);
       };
   return socktype;
 }
@@ -2209,16 +2209,16 @@ static bke::bNodeSocketType *make_socket_type_sound()
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
-    PropertyRNA *prop = RNA_def_pointer_runtime(
-        &srna, "value", RNA_Sound, socket.name().c_str(), socket.description().c_str());
+    PropertyRNA *prop = BLR_def_pointer_runtime(
+        &srna, "value", BLR_Sound, socket.name().c_str(), socket.description().c_str());
     const auto *default_value = reinterpret_cast<const bNodeSocketValueObject *>(
         socket.socket_data);
     if (default_value->value) {
-      RNA_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
+      BLR_def_property_pointer_default_runtime(prop, default_value->value->id.session_uid);
     }
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-    RNA_def_property_update_runtime(prop, data_block_pointer_update);
+    BLR_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    BLR_def_property_update_runtime(prop, data_block_pointer_update);
     make_common_value_props(srna, socket, r_generated);
   };
   return socktype;

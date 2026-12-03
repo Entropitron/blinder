@@ -9,10 +9,10 @@
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
 
-#include "DNA_brush_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_brush_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_image.hh"

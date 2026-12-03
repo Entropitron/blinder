@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "RNA_path.hh"
+#include "BLR_path.hh"
 
 #include "BLI_vector.hh"
 

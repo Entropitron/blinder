@@ -6,11 +6,11 @@
  * \ingroup nodes
  */
 
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_world_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_world_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"

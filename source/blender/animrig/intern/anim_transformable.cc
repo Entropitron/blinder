@@ -14,8 +14,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
 
-#include "DNA_action_types.h"
-#include "DNA_object_types.h"
+#include "BLD_action_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -24,8 +24,8 @@
 
 #include "ANIM_rna.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_query.hh"
 

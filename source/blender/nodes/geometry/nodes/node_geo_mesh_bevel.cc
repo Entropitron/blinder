@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "DNA_curves_types.h"
-#include "DNA_mesh_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_mesh_types.h"
 
 #include "BLK_curves.hh"
 #include "BLK_geometry_set.hh"

@@ -9,7 +9,7 @@
 #include "intern/eval/deg_eval_runtime_backup_sequence.h"
 #include "BLI_utildefines.hh"
 
-#include "DNA_sequence_types.h"
+#include "BLD_sequence_types.h"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_modifier.hh"

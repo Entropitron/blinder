@@ -11,13 +11,13 @@
  */
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include <cstring>
 
-#include "DNA_ID_enums.h"
-#include "DNA_layer_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_ID_enums.h"
+#include "BLD_layer_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "MEM_guardedalloc.h"
 

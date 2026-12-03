@@ -13,9 +13,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_object_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"

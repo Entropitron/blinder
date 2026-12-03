@@ -11,8 +11,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_object_force_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_kdtree.hh"
 #include "BLI_listbase.hh"
@@ -35,7 +35,7 @@
 
 #include "BLK_modifier.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 namespace blinder {
 static auto len_squared_v3v3_with_normal_bias_fn(const float3 &normal)

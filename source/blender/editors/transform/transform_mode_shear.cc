@@ -18,7 +18,7 @@
 #include "UI_interface.hh"
 
 #include "BLT_translation.hh"
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "transform.hh"
 #include "transform_convert.hh"
@@ -361,7 +361,7 @@ static void initShear(TransInfo *t, wmOperator *op)
 
   custom_data->update_status_bar = true;
 
-  const float angle = RNA_float_get(op->ptr, "angle");
+  const float angle = BLR_float_get(op->ptr, "angle");
   t->values[0] = tanf(angle);
   transform_mode_default_modal_orientation_set(t, V3D_ORIENT_VIEW);
 }

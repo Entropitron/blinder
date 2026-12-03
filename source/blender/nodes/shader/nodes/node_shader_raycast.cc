@@ -10,7 +10,7 @@
 
 #include "BLI_math_vector_c.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "NOD_node_extra_info.hh"
 #include "NOD_shader_raycast.hh"
@@ -272,7 +272,7 @@ void register_node_type_sh_raycast()
 
 namespace nodes {
 
-StructRNA **RaycastSampleAttributeItemsAccessor::item_srna = &RNA_NodeRaycastSampleAttributeItem;
+StructRNA **RaycastSampleAttributeItemsAccessor::item_srna = &BLR_NodeRaycastSampleAttributeItem;
 
 void RaycastSampleAttributeItemsAccessor::blend_write_item(BlendWriter *writer, const ItemT &item)
 {

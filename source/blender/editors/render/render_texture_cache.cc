@@ -17,9 +17,9 @@
 
 #  include "MEM_guardedalloc.h"
 
-#  include "DNA_image_types.h"
-#  include "DNA_userdef_types.h"
-#  include "DNA_windowmanager_enums.h"
+#  include "BLD_image_types.h"
+#  include "BLD_userdef_types.h"
+#  include "BLD_windowmanager_enums.h"
 
 #  include "BLI_fileops.hh"
 #  include "BLI_listbase.hh"
@@ -41,8 +41,8 @@
 
 #  include "BLT_translation.hh"
 
-#  include "RNA_access.hh"
-#  include "RNA_define.hh"
+#  include "BLR_access.hh"
+#  include "BLR_define.hh"
 
 #  include "UI_interface_icons.hh"
 #  include "UI_interface_layout.hh"
@@ -239,7 +239,7 @@ static void generate_texture_cache_startjob(void *customdata, wmJobWorkerStatus 
 static wmOperatorStatus generate_texture_cache_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
-  const bool include_sequences = RNA_boolean_get(op->ptr, "generate_sequences");
+  const bool include_sequences = BLR_boolean_get(op->ptr, "generate_sequences");
 
   /* No dialog, execute immediately without job. */
   if (op->customdata == nullptr) {
@@ -383,7 +383,7 @@ void RENDER_OT_generate_texture_cache(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "generate_sequences",
                   true,
                   "Image Sequences",

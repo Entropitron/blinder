@@ -26,7 +26,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_vec_types.h"
+#include "BLD_vec_types.h"
 
 #include "BLI_math_bits.hh"
 #include "BLI_math_color_blend.hh"

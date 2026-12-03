@@ -27,12 +27,12 @@
 #include "BLK_object.hh"
 #include "BLK_unit.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_view3d_types.h"
 
 #include "GPU_matrix.hh"
 #include "GPU_state.hh"

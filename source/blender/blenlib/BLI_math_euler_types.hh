@@ -34,7 +34,7 @@
 
 namespace blinder::math {
 
-/* WARNING: must match the #eRotationModes in `DNA_action_types.h`
+/* WARNING: must match the #eRotationModes in `BLD_action_types.h`
  * order matters - types are saved to file. */
 enum EulerOrder {
   XYZ = 1,

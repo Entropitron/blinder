@@ -58,7 +58,7 @@ become assets, this schema doesn't need updating.
 
 
 class CustomPropertyTypeV1(StrEnum):
-    """Type of IDProperty, see `eIDPropertyType` in `DNA_ID_enumms.h`.
+    """Type of IDProperty, see `eIDPropertyType` in `BLD_ID_enumms.h`.
 
     For now, type `ID` and `IDPARRAY` are not supported.
     """

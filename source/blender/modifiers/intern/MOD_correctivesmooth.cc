@@ -17,10 +17,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -31,8 +31,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
@@ -766,9 +766,9 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   layout.prop(ptr, "use_pin_boundary", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   layout.prop(ptr, "rest_source", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  if (RNA_enum_get(ptr, "rest_source") == MOD_CORRECTIVESMOOTH_RESTSOURCE_BIND) {
+  if (BLR_enum_get(ptr, "rest_source") == MOD_CORRECTIVESMOOTH_RESTSOURCE_BIND) {
     layout.op("OBJECT_OT_correctivesmooth_bind",
-              (RNA_boolean_get(ptr, "is_bind") ? IFACE_("Unbind") : IFACE_("Bind")),
+              (BLR_boolean_get(ptr, "is_bind") ? IFACE_("Unbind") : IFACE_("Bind")),
               ICON_NONE);
   }
 
@@ -835,7 +835,7 @@ ModifierTypeInfo modifierType_CorrectiveSmooth = {
     /*name*/ N_("CorrectiveSmooth"),
     /*struct_name*/ "CorrectiveSmoothModifierData",
     /*struct_size*/ sizeof(CorrectiveSmoothModifierData),
-    /*srna*/ &RNA_CorrectiveSmoothModifier,
+    /*srna*/ &BLR_CorrectiveSmoothModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_SMOOTH,

@@ -7,10 +7,10 @@
 #include "BLK_colorband.hh"
 #include "BLK_colortools.hh"
 #include "BLK_main.hh"
-#include "DNA_fluid_types.h"
-#include "DNA_text_types.h"
+#include "BLD_fluid_types.h"
+#include "BLD_text_types.h"
 #include "RE_engine.h"
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "scene/mesh.h"
 #include "scene/scene.h"
@@ -24,10 +24,10 @@
 
 #include "BLI_listbase.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_view3d_types.h"
 
 #include "BLK_global.hh"
 #include "BLK_image.hh"
@@ -369,67 +369,67 @@ static inline Transform get_transform(const blinder::float4x4 &matrix)
 static inline float2 get_float2(blinder::PointerRNA &ptr, const char *name)
 {
   float2 f;
-  RNA_float_get_array(&ptr, name, &f.x);
+  BLR_float_get_array(&ptr, name, &f.x);
   return f;
 }
 
 static inline void set_float2(blinder::PointerRNA &ptr, const char *name, const float2 value)
 {
-  RNA_float_set_array(&ptr, name, &value.x);
+  BLR_float_set_array(&ptr, name, &value.x);
 }
 
 static inline float3 get_float3(blinder::PointerRNA &ptr, const char *name)
 {
   float3 f;
-  RNA_float_get_array(&ptr, name, &f.x);
+  BLR_float_get_array(&ptr, name, &f.x);
   return f;
 }
 
 static inline void set_float3(blinder::PointerRNA &ptr, const char *name, const float3 value)
 {
-  RNA_float_set_array(&ptr, name, &value.x);
+  BLR_float_set_array(&ptr, name, &value.x);
 }
 
 static inline float4 get_float4(blinder::PointerRNA &ptr, const char *name)
 {
   float4 f;
-  RNA_float_get_array(&ptr, name, &f.x);
+  BLR_float_get_array(&ptr, name, &f.x);
   return f;
 }
 
 static inline void set_float4(blinder::PointerRNA &ptr, const char *name, const float4 value)
 {
-  RNA_float_set_array(&ptr, name, &value.x);
+  BLR_float_set_array(&ptr, name, &value.x);
 }
 
 static inline bool get_boolean(blinder::PointerRNA &ptr, const char *name)
 {
-  return RNA_boolean_get(&ptr, name) ? true : false;
+  return BLR_boolean_get(&ptr, name) ? true : false;
 }
 
 static inline void set_boolean(blinder::PointerRNA &ptr, const char *name, bool value)
 {
-  RNA_boolean_set(&ptr, name, (int)value);
+  BLR_boolean_set(&ptr, name, (int)value);
 }
 
 static inline float get_float(blinder::PointerRNA &ptr, const char *name)
 {
-  return RNA_float_get(&ptr, name);
+  return BLR_float_get(&ptr, name);
 }
 
 static inline void set_float(blinder::PointerRNA &ptr, const char *name, const float value)
 {
-  RNA_float_set(&ptr, name, value);
+  BLR_float_set(&ptr, name, value);
 }
 
 static inline int get_int(blinder::PointerRNA &ptr, const char *name)
 {
-  return RNA_int_get(&ptr, name);
+  return BLR_int_get(&ptr, name);
 }
 
 static inline void set_int(blinder::PointerRNA &ptr, const char *name, const int value)
 {
-  RNA_int_set(&ptr, name, value);
+  BLR_int_set(&ptr, name, value);
 }
 
 /* Get a RNA enum value with sanity check: if the RNA value is above num_values
@@ -444,7 +444,7 @@ static inline int get_enum(blinder::PointerRNA &ptr,
                            int num_values = -1,
                            int default_value = -1)
 {
-  int value = RNA_enum_get(&ptr, name);
+  int value = BLR_enum_get(&ptr, name);
   if (num_values != -1 && value >= num_values) {
     assert(default_value != -1);
     value = default_value;
@@ -454,33 +454,33 @@ static inline int get_enum(blinder::PointerRNA &ptr,
 
 static inline string get_enum_identifier(blinder::PointerRNA &ptr, const char *name)
 {
-  blinder::PropertyRNA *prop = RNA_struct_find_property(&ptr, name);
+  blinder::PropertyRNA *prop = BLR_struct_find_property(&ptr, name);
   const char *identifier = "";
-  const int value = RNA_property_enum_get(&ptr, prop);
+  const int value = BLR_property_enum_get(&ptr, prop);
 
-  RNA_property_enum_identifier(nullptr, &ptr, prop, value, &identifier);
+  BLR_property_enum_identifier(nullptr, &ptr, prop, value, &identifier);
 
   return string(identifier);
 }
 
 static inline void set_enum(blinder::PointerRNA &ptr, const char *name, const int value)
 {
-  RNA_enum_set(&ptr, name, value);
+  BLR_enum_set(&ptr, name, value);
 }
 
 static inline void set_enum(blinder::PointerRNA &ptr, const char *name, const string &identifier)
 {
-  RNA_enum_set_identifier(nullptr, &ptr, name, identifier.c_str());
+  BLR_enum_set_identifier(nullptr, &ptr, name, identifier.c_str());
 }
 
 static inline string get_string(blinder::PointerRNA &ptr, const char *name)
 {
-  return RNA_string_get(&ptr, name);
+  return BLR_string_get(&ptr, name);
 }
 
 static inline void set_string(blinder::PointerRNA &ptr, const char *name, const string &value)
 {
-  RNA_string_set(&ptr, name, value.c_str());
+  BLR_string_set(&ptr, name, value.c_str());
 }
 
 /* Relative Paths */
@@ -554,8 +554,8 @@ static inline uint object_motion_steps(blinder::Object &b_parent,
                                        const int max_steps = INT_MAX)
 {
   /* Get motion enabled and steps from object itself. */
-  blinder::PointerRNA object_rna_ptr = RNA_id_pointer_create(&b_ob.id);
-  blinder::PointerRNA cobject = RNA_pointer_get(&object_rna_ptr, "cycles");
+  blinder::PointerRNA object_rna_ptr = BLR_id_pointer_create(&b_ob.id);
+  blinder::PointerRNA cobject = BLR_pointer_get(&object_rna_ptr, "cycles");
   bool use_motion = get_boolean(cobject, "use_motion_blur");
   if (!use_motion) {
     return 0;
@@ -566,8 +566,8 @@ static inline uint object_motion_steps(blinder::Object &b_parent,
   /* Also check parent object, so motion blur and steps can be
    * controlled by dupli-group duplicator for linked groups. */
   if (&b_parent != &b_ob) {
-    blinder::PointerRNA parent_rna_ptr = RNA_id_pointer_create(&b_parent.id);
-    blinder::PointerRNA parent_cobject = RNA_pointer_get(&parent_rna_ptr, "cycles");
+    blinder::PointerRNA parent_rna_ptr = BLR_id_pointer_create(&b_parent.id);
+    blinder::PointerRNA parent_cobject = BLR_pointer_get(&parent_rna_ptr, "cycles");
     use_motion &= get_boolean(parent_cobject, "use_motion_blur");
 
     if (!use_motion) {
@@ -586,8 +586,8 @@ static inline uint object_motion_steps(blinder::Object &b_parent,
 /* object uses deformation motion blur */
 static inline bool object_use_deform_motion(blinder::Object &b_parent, blinder::Object &b_ob)
 {
-  blinder::PointerRNA b_ob_rna_ptr = RNA_id_pointer_create(&b_ob.id);
-  blinder::PointerRNA cobject = RNA_pointer_get(&b_ob_rna_ptr, "cycles");
+  blinder::PointerRNA b_ob_rna_ptr = BLR_id_pointer_create(&b_ob.id);
+  blinder::PointerRNA cobject = BLR_pointer_get(&b_ob_rna_ptr, "cycles");
   bool use_deform_motion = get_boolean(cobject, "use_deform_motion");
   /* If motion blur is enabled for the object we also check
    * whether it's enabled for the parent object as well.
@@ -595,8 +595,8 @@ static inline bool object_use_deform_motion(blinder::Object &b_parent, blinder::
    * This way we can control motion blur from the dupli-group
    * duplicator much easier. */
   if (use_deform_motion && &b_parent != &b_ob) {
-    blinder::PointerRNA b_parent_rna_ptr = RNA_id_pointer_create(&b_parent.id);
-    blinder::PointerRNA parent_cobject = RNA_pointer_get(&b_parent_rna_ptr, "cycles");
+    blinder::PointerRNA b_parent_rna_ptr = BLR_id_pointer_create(&b_parent.id);
+    blinder::PointerRNA parent_cobject = BLR_pointer_get(&b_parent_rna_ptr, "cycles");
     use_deform_motion &= get_boolean(parent_cobject, "use_deform_motion");
   }
   return use_deform_motion;
@@ -767,8 +767,8 @@ static inline bool object_need_motion_attribute(BObjectInfo &b_ob_info, Scene *s
      * - Motion attribute expects non-zero time steps.
      *
      * Avoid adding motion attributes if the motion blur will enforce 0 motion steps. */
-    blinder::PointerRNA b_ob_rna_ptr = RNA_id_pointer_create(&b_ob_info.real_object->id);
-    blinder::PointerRNA cobject = RNA_pointer_get(&b_ob_rna_ptr, "cycles");
+    blinder::PointerRNA b_ob_rna_ptr = BLR_id_pointer_create(&b_ob_info.real_object->id);
+    blinder::PointerRNA cobject = BLR_pointer_get(&b_ob_rna_ptr, "cycles");
     const bool use_motion = get_boolean(cobject, "use_motion_blur");
     if (!use_motion) {
       return false;

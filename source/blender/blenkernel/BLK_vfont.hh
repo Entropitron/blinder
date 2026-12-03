@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
 #include "BLI_math_vector_types.hh"
 #include "BLI_sys_types.hh"

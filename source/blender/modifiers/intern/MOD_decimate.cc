@@ -13,10 +13,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -26,8 +26,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -224,9 +224,9 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  int decimate_type = RNA_enum_get(ptr, "decimate_type");
+  int decimate_type = BLR_enum_get(ptr, "decimate_type");
   char face_count_str[BLI_STR_FORMAT_INT32_GROUPED_SIZE];
-  BLI_str_format_int_grouped(face_count_str, RNA_int_get(ptr, "face_count"));
+  BLI_str_format_int_grouped(face_count_str, BLR_int_get(ptr, "face_count"));
   std::string count_info = fmt::format(fmt::runtime(RPT_("Face Count: {}")), face_count_str);
 
   layout.prop(ptr, "decimate_type", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
@@ -241,7 +241,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
     ui::Layout *sub = &row.row(true);
     sub->prop(ptr, "use_symmetry", UI_ITEM_NONE, "", ICON_NONE);
     sub = &sub->row(true);
-    sub->active_set(RNA_boolean_get(ptr, "use_symmetry"));
+    sub->active_set(BLR_boolean_get(ptr, "use_symmetry"));
     sub->prop(ptr, "symmetry_axis", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
     row.decorator(ptr, "symmetry_axis", 0);
 
@@ -249,7 +249,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
     modifier_vgroup_ui(layout, ptr, &ob_ptr, "vertex_group", "invert_vertex_group", std::nullopt);
     sub = &layout.row(true);
-    bool has_vertex_group = RNA_string_length(ptr, "vertex_group") != 0;
+    bool has_vertex_group = BLR_string_length(ptr, "vertex_group") != 0;
     sub->active_set(has_vertex_group);
     sub->prop(ptr, "vertex_group_factor", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
@@ -277,7 +277,7 @@ ModifierTypeInfo modifierType_Decimate = {
     /*name*/ N_("Decimate"),
     /*struct_name*/ "DecimateModifierData",
     /*struct_size*/ sizeof(DecimateModifierData),
-    /*srna*/ &RNA_DecimateModifier,
+    /*srna*/ &BLR_DecimateModifier,
     /*type*/ ModifierTypeType::Nonconstructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs,
     /*icon*/ ICON_MOD_DECIM,

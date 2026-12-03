@@ -19,14 +19,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_ID.h"
-#include "DNA_collection_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_key_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_space_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_ID.h"
+#include "BLD_collection_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_key_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_space_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_linklist.hh"
 #include "BLI_listbase.hh"
@@ -40,8 +40,8 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLK_callbacks.hh"
 #include "BLK_idtype.hh"
@@ -367,7 +367,7 @@ void BLK_blendfile_link_append_context_init_done(BlendfileLinkAppendContext *lap
 {
   BLI_assert(lapp_context->process_stage == BlendfileLinkAppendContext::ProcessStage::Init);
 
-  PointerRNA ctx_ptr = RNA_pointer_create_discrete(nullptr, RNA_BlendImportContext, lapp_context);
+  PointerRNA ctx_ptr = BLR_pointer_create_discrete(nullptr, BLR_BlendImportContext, lapp_context);
   PointerRNA *pointers[1] = {&ctx_ptr};
   BLK_callback_exec(lapp_context->params->bmain, pointers, 1, BLK_CB_EVT_BLENDIMPORT_PRE);
 }
@@ -398,7 +398,7 @@ void BLK_blendfile_link_append_context_finalize(BlendfileLinkAppendContext *lapp
 
   BLK_main_ensure_invariants(*lapp_context->params->bmain);
 
-  PointerRNA ctx_ptr = RNA_pointer_create_discrete(nullptr, RNA_BlendImportContext, lapp_context);
+  PointerRNA ctx_ptr = BLR_pointer_create_discrete(nullptr, BLR_BlendImportContext, lapp_context);
   PointerRNA *pointers[1] = {&ctx_ptr};
   BLK_callback_exec(lapp_context->params->bmain, pointers, 1, BLK_CB_EVT_BLENDIMPORT_POST);
 }

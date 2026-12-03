@@ -9,8 +9,8 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_utildefines.hh"
 
@@ -21,8 +21,8 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -92,19 +92,19 @@ void uiTemplateEditModeSelection(ui::Layout *layout, bContext *C)
                              wm::OpCallContext::InvokeDefault,
                              (em->selectmode & SCE_SELECT_VERTEX) ? ui::ITEM_O_DEPRESS :
                                                                     UI_ITEM_NONE);
-  RNA_enum_set(&op_ptr, "type", SCE_SELECT_VERTEX);
+  BLR_enum_set(&op_ptr, "type", SCE_SELECT_VERTEX);
   op_ptr = row.op(ot,
                   "",
                   ICON_EDGESEL,
                   wm::OpCallContext::InvokeDefault,
                   (em->selectmode & SCE_SELECT_EDGE) ? ui::ITEM_O_DEPRESS : UI_ITEM_NONE);
-  RNA_enum_set(&op_ptr, "type", SCE_SELECT_EDGE);
+  BLR_enum_set(&op_ptr, "type", SCE_SELECT_EDGE);
   op_ptr = row.op(ot,
                   "",
                   ICON_FACESEL,
                   wm::OpCallContext::InvokeDefault,
                   (em->selectmode & SCE_SELECT_FACE) ? ui::ITEM_O_DEPRESS : UI_ITEM_NONE);
-  RNA_enum_set(&op_ptr, "type", SCE_SELECT_FACE);
+  BLR_enum_set(&op_ptr, "type", SCE_SELECT_FACE);
 }
 
 static void uiTemplatePaintModeSelection(ui::Layout *layout, bContext *C)
@@ -118,7 +118,7 @@ static void uiTemplatePaintModeSelection(ui::Layout *layout, bContext *C)
   /* Gizmos aren't used in paint modes */
   if (!ELEM(ob->mode, OB_MODE_SCULPT, OB_MODE_PARTICLE_EDIT)) {
     /* masks aren't used for sculpt and particle painting */
-    PointerRNA meshptr = RNA_pointer_create_discrete(ob->data, RNA_Mesh, ob->data);
+    PointerRNA meshptr = BLR_pointer_create_discrete(ob->data, BLR_Mesh, ob->data);
     if (ob->mode & OB_MODE_TEXTURE_PAINT) {
       layout->prop(&meshptr, "use_paint_mask", ui::ITEM_R_ICON_ONLY, "", ICON_NONE);
     }

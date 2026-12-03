@@ -27,7 +27,7 @@
 #include "BLT_lang.hh"
 #include "BLT_translation.hh"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #ifdef WITH_INTERNATIONAL
 #  include "BLI_map.hh"

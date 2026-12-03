@@ -10,17 +10,17 @@
 #include <cstring>
 #include <numeric>
 
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_light_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_light_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_listbase.hh"
@@ -57,8 +57,8 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "UI_interface_icons.hh"
 
@@ -77,7 +77,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "object_intern.hh"
 
@@ -307,7 +307,7 @@ static wmOperatorStatus object_clear_transform_generic_exec(bContext *C,
   /* May be null. */
   View3D *v3d = CTX_wm_view3d(C);
   KeyingSet *ks;
-  const bool clear_delta = RNA_boolean_get(op->ptr, "clear_delta");
+  const bool clear_delta = BLR_boolean_get(op->ptr, "clear_delta");
 
   BLI_assert(!ELEM(nullptr, clear_func, default_ksName));
 
@@ -403,7 +403,7 @@ void OBJECT_OT_location_clear(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_boolean(
+  ot->prop = BLR_def_boolean(
       ot->srna,
       "clear_delta",
       false,
@@ -437,7 +437,7 @@ void OBJECT_OT_rotation_clear(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_boolean(
+  ot->prop = BLR_def_boolean(
       ot->srna,
       "clear_delta",
       false,
@@ -471,7 +471,7 @@ void OBJECT_OT_scale_clear(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_boolean(
+  ot->prop = BLR_def_boolean(
       ot->srna,
       "clear_delta",
       false,
@@ -1144,12 +1144,12 @@ void OBJECT_OT_visual_transform_apply(wmOperatorType *ot)
 
 static wmOperatorStatus object_transform_apply_exec(bContext *C, wmOperator *op)
 {
-  const bool loc = RNA_boolean_get(op->ptr, "location");
-  const bool rot = RNA_boolean_get(op->ptr, "rotation");
-  const bool sca = RNA_boolean_get(op->ptr, "scale");
-  const bool do_props = RNA_boolean_get(op->ptr, "properties");
-  const bool do_single_user = RNA_boolean_get(op->ptr, "isolate_users");
-  const bool corrective_flip_normals = RNA_boolean_get(op->ptr, "corrective_flip_normals");
+  const bool loc = BLR_boolean_get(op->ptr, "location");
+  const bool rot = BLR_boolean_get(op->ptr, "rotation");
+  const bool sca = BLR_boolean_get(op->ptr, "scale");
+  const bool do_props = BLR_boolean_get(op->ptr, "properties");
+  const bool do_single_user = BLR_boolean_get(op->ptr, "isolate_users");
+  const bool corrective_flip_normals = BLR_boolean_get(op->ptr, "corrective_flip_normals");
 
   if (loc || rot || sca) {
     return apply_objects_internal(
@@ -1169,11 +1169,11 @@ static wmOperatorStatus object_transform_apply_invoke(bContext *C,
   bool need_single_user = can_handle_multiuser && apply_objects_internal_need_single_user(C);
 
   if ((ob != nullptr) && (ob->data != nullptr) && need_single_user) {
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "isolate_users");
-    if (!RNA_property_is_set(op->ptr, prop)) {
-      RNA_property_boolean_set(op->ptr, prop, true);
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "isolate_users");
+    if (!BLR_property_is_set(op->ptr, prop)) {
+      BLR_property_boolean_set(op->ptr, prop, true);
     }
-    if (RNA_property_boolean_get(op->ptr, prop)) {
+    if (BLR_property_boolean_get(op->ptr, prop)) {
       return WM_operator_confirm_ex(C,
                                     op,
                                     IFACE_("Apply Object Transformations"),
@@ -1202,26 +1202,26 @@ void OBJECT_OT_transform_apply(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "location", true, "Location", "");
-  RNA_def_boolean(ot->srna, "rotation", true, "Rotation", "");
-  RNA_def_boolean(ot->srna, "scale", true, "Scale", "");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna, "location", true, "Location", "");
+  BLR_def_boolean(ot->srna, "rotation", true, "Rotation", "");
+  BLR_def_boolean(ot->srna, "scale", true, "Scale", "");
+  BLR_def_boolean(ot->srna,
                   "properties",
                   true,
                   "Apply Properties",
                   "Modify properties such as curve vertex radius, font size and bone envelope");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "corrective_flip_normals",
                   true,
                   "Corrective Flip Normals",
                   "Invert normals for negative scaled objects.");
-  PropertyRNA *prop = RNA_def_boolean(ot->srna,
+  PropertyRNA *prop = BLR_def_boolean(ot->srna,
                                       "isolate_users",
                                       false,
                                       "Isolate Multi User Data",
                                       "Create new object-data users if needed");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -1303,7 +1303,7 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   float3 cent, cent_neg, centn;
   const float *cursor = scene->cursor.location;
-  int centermode = RNA_enum_get(op->ptr, "type");
+  int centermode = BLR_enum_get(op->ptr, "type");
 
   /* keep track of what is changed */
   int tot_change = 0, tot_lib_error = 0, tot_multiuser_arm_error = 0;
@@ -1315,9 +1315,9 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
 
   int around;
   {
-    PropertyRNA *prop_center = RNA_struct_find_property(op->ptr, "center");
-    if (RNA_property_is_set(op->ptr, prop_center)) {
-      around = RNA_property_enum_get(op->ptr, prop_center);
+    PropertyRNA *prop_center = BLR_struct_find_property(op->ptr, "center");
+    if (BLR_property_is_set(op->ptr, prop_center)) {
+      around = BLR_property_enum_get(op->ptr, prop_center);
     }
     else {
       if (scene->toolsettings->transform_pivot_point == V3D_AROUND_CENTER_BOUNDS) {
@@ -1326,7 +1326,7 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
       else {
         around = V3D_AROUND_CENTER_MEDIAN;
       }
-      RNA_property_enum_set(op->ptr, prop_center, around);
+      BLR_property_enum_set(op->ptr, prop_center, around);
     }
   }
 
@@ -1930,8 +1930,8 @@ void OBJECT_OT_origin_set(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_set_center_types, 0, "Type", "");
-  RNA_def_enum(ot->srna, "center", prop_set_bounds_types, V3D_AROUND_CENTER_MEDIAN, "Center", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", prop_set_center_types, 0, "Type", "");
+  BLR_def_enum(ot->srna, "center", prop_set_bounds_types, V3D_AROUND_CENTER_MEDIAN, "Center", "");
 }
 
 /** \} */
@@ -2429,7 +2429,7 @@ static wmOperatorStatus object_transform_axis_target_modal(bContext *C,
     Scene *scene = CTX_data_scene(C);
     /* Perform auto-keying for rotational changes for all objects. */
     for (XFormAxisItem &item : xfd->object_data) {
-      PointerRNA ptr = RNA_pointer_create_discrete(&item.ob->id, RNA_Object, &item.ob->id);
+      PointerRNA ptr = BLR_pointer_create_discrete(&item.ob->id, BLR_Object, &item.ob->id);
       const char *rotation_property = "rotation_euler";
       switch (item.ob->rotmode) {
         case ROT_MODE_QUAT:
@@ -2441,7 +2441,7 @@ static wmOperatorStatus object_transform_axis_target_modal(bContext *C,
         default:
           break;
       }
-      PropertyRNA *prop = RNA_struct_find_property(&ptr, rotation_property);
+      PropertyRNA *prop = BLR_struct_find_property(&ptr, rotation_property);
       animrig::autokeyframe_property(C, scene, &ptr, prop, -1, scene->r.cfra, true);
     }
     ED_workspace_status_text(C, nullptr);

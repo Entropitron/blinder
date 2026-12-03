@@ -18,10 +18,10 @@
 #include "BLI_span.hh"
 #include "BLI_string_ref.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_customdata.hh"

@@ -9,7 +9,7 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_math_rotation_c.hh"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLT_translation.hh"
 
@@ -19,8 +19,8 @@
 
 #include "WM_api.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "UI_resources.hh"
 
@@ -60,12 +60,12 @@ static wmOperatorStatus view_axis_exec(bContext *C, wmOperator *op)
 
   ED_view3d_smooth_view_force_finish(C, v3d, region);
 
-  viewnum = RNA_enum_get(op->ptr, "type");
+  viewnum = BLR_enum_get(op->ptr, "type");
 
   float align_quat_buf[4];
   float *align_quat = nullptr;
 
-  if (RNA_boolean_get(op->ptr, "align_active")) {
+  if (BLR_boolean_get(op->ptr, "align_active")) {
     /* align to active object */
     Object *obact = CTX_data_active_object(C);
     if (obact != nullptr) {
@@ -83,7 +83,7 @@ static wmOperatorStatus view_axis_exec(bContext *C, wmOperator *op)
     }
   }
 
-  if (RNA_boolean_get(op->ptr, "relative")) {
+  if (BLR_boolean_get(op->ptr, "relative")) {
     float quat_rotate[4];
     float quat_test[4];
 
@@ -185,16 +185,16 @@ void VIEW3D_OT_view_axis(wmOperatorType *ot)
   /* flags */
   ot->flag = 0;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_view_items, 0, "View", "Preset viewpoint to use");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_EDITOR_VIEW3D);
+  ot->prop = BLR_def_enum(ot->srna, "type", prop_view_items, 0, "View", "Preset viewpoint to use");
+  BLR_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_EDITOR_VIEW3D);
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna, "align_active", false, "Align Active", "Align to the active object's axis");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(
       ot->srna, "relative", false, "Relative", "Rotate relative to the current orientation");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */

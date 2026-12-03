@@ -18,11 +18,11 @@
 #include "BLK_movieclip.hh"
 #include "BLK_report.hh"
 
-#include "DNA_windowmanager_enums.h"
-#include "DNA_windowmanager_types.h"
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLD_windowmanager_enums.h"
+#include "BLD_windowmanager_types.h"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "IMB_colormanagement.hh"
 
@@ -61,7 +61,7 @@ static const EnumPropertyItem *working_space_itemf(bContext * /*C*/,
   EnumPropertyItem *item = nullptr;
   int totitem = 0;
   IMB_colormanagement_working_space_items_add(&item, &totitem);
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
   return item;
 }
@@ -91,8 +91,8 @@ static bool wm_set_working_space_check_safe(bContext *C, wmOperator *op)
 static wmOperatorStatus wm_set_working_color_space_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
-  const bool convert_colors = RNA_boolean_get(op->ptr, "convert_colors");
-  const int working_space_index = RNA_enum_get(op->ptr, "working_space");
+  const bool convert_colors = BLR_boolean_get(op->ptr, "convert_colors");
+  const int working_space_index = BLR_enum_get(op->ptr, "working_space");
   const char *working_space = IMB_colormanagement_working_space_get_indexed_name(
       working_space_index);
 
@@ -160,8 +160,8 @@ static wmOperatorStatus wm_set_working_color_space_invoke(bContext *C,
     return OPERATOR_CANCELLED;
   }
 
-  if (RNA_enum_get(op->ptr, "working_space") == -1) {
-    RNA_enum_set(op->ptr,
+  if (BLR_enum_get(op->ptr, "working_space") == -1) {
+    BLR_enum_set(op->ptr,
                  "working_space",
                  IMB_colormanagement_working_space_get_named_index(
                      IMB_colormanagement_working_space_get_default()));
@@ -169,7 +169,7 @@ static wmOperatorStatus wm_set_working_color_space_invoke(bContext *C,
 
   const Main *bmain = CTX_data_main(C);
   const char *working_space = IMB_colormanagement_working_space_get_indexed_name(
-      RNA_enum_get(op->ptr, "working_space"));
+      BLR_enum_get(op->ptr, "working_space"));
   if (STREQ(working_space, bmain->colorspace.scene_linear_name)) {
     return OPERATOR_CANCELLED;
   }
@@ -197,19 +197,19 @@ void WM_OT_set_working_color_space(wmOperatorType *ot)
 
   ot->flag = OPTYPE_UNDO | OPTYPE_REGISTER;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "convert_colors",
                   true,
                   "Convert Colors in All Data-blocks",
                   "Change colors in all data-blocks to the new working space");
-  PropertyRNA *prop = RNA_def_enum(ot->srna,
+  PropertyRNA *prop = BLR_def_enum(ot->srna,
                                    "working_space",
                                    rna_enum_dummy_NULL_items,
                                    -1,
                                    "Working Space",
                                    "Color space to set");
-  RNA_def_enum_funcs(prop, working_space_itemf);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
+  BLR_def_enum_funcs(prop, working_space_itemf);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
 
   ot->prop = prop;
 }

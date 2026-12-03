@@ -12,10 +12,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_brush_types.h"
+#include "BLD_brush_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
@@ -32,17 +32,17 @@ void template_color_picker(Layout *layout,
                            bool lock_luminosity,
                            bool cubic)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
   Block *block = layout->block();
   ColorPicker *cpicker = block_colorpicker_create(block);
 
   if (!prop) {
-    RNA_warning("property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+    BLR_warning("property not found: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return;
   }
 
   float softmin, softmax, step, precision;
-  RNA_property_float_ui_range(ptr, prop, &softmin, &softmax, &step, &precision);
+  BLR_property_float_ui_range(ptr, prop, &softmin, &softmax, &step, &precision);
 
   Layout &col = layout->column(true);
   Layout &row = col.row(true);
@@ -111,7 +111,7 @@ void template_color_picker(Layout *layout,
 
   if (lock_luminosity) {
     float color[4]; /* in case of alpha */
-    RNA_property_float_get_array(ptr, prop, color);
+    BLR_property_float_get_array(ptr, prop, color);
     cpicker->luminosity_lock_value = len_v3(color);
   }
 
@@ -217,32 +217,32 @@ static void template_palette_menu(bContext * /*C*/, Layout *layout, void * /*but
   layout->label(IFACE_("Sort By:"), ICON_NONE);
   Layout *row = &layout->row(false);
   PointerRNA op_ptr = row->op("PALETTE_OT_sort", IFACE_("Hue"), ICON_NONE);
-  RNA_enum_set(&op_ptr, "type", 1);
+  BLR_enum_set(&op_ptr, "type", 1);
   row = &layout->row(false);
   op_ptr = row->op("PALETTE_OT_sort", IFACE_("Saturation"), ICON_NONE);
-  RNA_enum_set(&op_ptr, "type", 2);
+  BLR_enum_set(&op_ptr, "type", 2);
   row = &layout->row(false);
   op_ptr = row->op("PALETTE_OT_sort", CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "Value"), ICON_NONE);
-  RNA_enum_set(&op_ptr, "type", 3);
+  BLR_enum_set(&op_ptr, "type", 3);
   row = &layout->row(false);
   op_ptr = row->op("PALETTE_OT_sort", IFACE_("Luminance"), ICON_NONE);
-  RNA_enum_set(&op_ptr, "type", 4);
+  BLR_enum_set(&op_ptr, "type", 4);
 }
 
 void template_palette(Layout *layout, PointerRNA *ptr, const StringRefNull propname)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
   Button *but = nullptr;
 
   const int cols_per_row = std::max(layout->width() / UI_UNIT_X, 1);
 
   if (!prop) {
-    RNA_warning("property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+    BLR_warning("property not found: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return;
   }
 
-  const PointerRNA cptr = RNA_property_pointer_get(ptr, prop);
-  if (!cptr || !RNA_struct_is_a(cptr.type, RNA_Palette)) {
+  const PointerRNA cptr = BLR_property_pointer_get(ptr, prop);
+  if (!cptr || !BLR_struct_is_a(cptr.type, BLR_Palette)) {
     return;
   }
 
@@ -284,7 +284,7 @@ void template_palette(Layout *layout, PointerRNA *ptr, const StringRefNull propn
                         UI_UNIT_Y,
                         std::nullopt);
     button_operator_ptr_ensure(but);
-    RNA_enum_set(but->opptr, "type", -1);
+    BLR_enum_set(but->opptr, "type", -1);
 
     but = uiDefIconButO(block,
                         ButtonType::But,
@@ -297,7 +297,7 @@ void template_palette(Layout *layout, PointerRNA *ptr, const StringRefNull propn
                         UI_UNIT_Y,
                         std::nullopt);
     button_operator_ptr_ensure(but);
-    RNA_enum_set(but->opptr, "type", 1);
+    BLR_enum_set(but->opptr, "type", 1);
 
     /* Menu. */
     uiDefIconMenuBut(
@@ -314,7 +314,7 @@ void template_palette(Layout *layout, PointerRNA *ptr, const StringRefNull propn
       row_cols = 0;
     }
 
-    PointerRNA color_ptr = RNA_pointer_create_discrete(&palette->id, RNA_PaletteColor, &color);
+    PointerRNA color_ptr = BLR_pointer_create_discrete(&palette->id, BLR_PaletteColor, &color);
     ButtonColor *color_but = static_cast<ButtonColor *>(uiDefButR(block,
                                                                   ButtonType::Color,
                                                                   "",
@@ -340,10 +340,10 @@ void template_crypto_picker(Layout *layout,
                             const StringRefNull propname,
                             int icon)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
   if (!prop) {
-    RNA_warning("property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+    BLR_warning("property not found: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return;
   }
 
@@ -358,7 +358,7 @@ void template_crypto_picker(Layout *layout,
                               0,
                               UI_UNIT_X,
                               UI_UNIT_Y,
-                              RNA_property_ui_description(prop));
+                              BLR_property_ui_description(prop));
   but->rnapoin = *ptr;
   but->rnaprop = prop;
   but->rnaindex = -1;

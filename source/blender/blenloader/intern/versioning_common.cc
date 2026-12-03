@@ -6,17 +6,17 @@
  * \ingroup blenloader
  */
 /* allow readfile to use deprecated functionality */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include <cstring>
 
-#include "DNA_layer_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_node_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_sequence_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_node_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_sequence_types.h"
 
-#include "RNA_path.hh"
+#include "BLR_path.hh"
 
 #include "BLI_function_ref.hh"
 #include "BLI_listbase.hh"
@@ -474,8 +474,8 @@ static void version_node_socket_index_animdata_ex(
          * itself that needs its animation versioned. */
         BLK_animdata_fix_paths(ntree->id,
                                rna_path_prefix,
-                               RNA_path_number_to_infix(input_index),
-                               RNA_path_number_to_infix(new_index),
+                               BLR_path_number_to_infix(input_index),
+                               BLR_path_number_to_infix(new_index),
                                /*verify_paths=*/false,
                                driver_map);
         MEM_delete(rna_path_prefix);

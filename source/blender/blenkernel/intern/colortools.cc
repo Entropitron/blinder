@@ -14,8 +14,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_color_types.h"
-#include "DNA_curve_types.h"
+#include "BLD_color_types.h"
+#include "BLD_curve_types.h"
 
 #include "BLI_math_base.hh"
 #include "BLI_math_color_c.hh"

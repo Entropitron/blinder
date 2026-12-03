@@ -53,10 +53,10 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_attribute_legacy_convert.hh"
 #include "BLK_deform.hh"
@@ -68,8 +68,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_types.hh" /* For skin mark clear operator UI. */
 
@@ -2075,13 +2075,13 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
                    ICON_NONE,
                    wm::OpCallContext::ExecDefault,
                    UI_ITEM_NONE);
-  RNA_enum_set(&op_ptr, "action", 0); /* SKIN_LOOSE_MARK */
+  BLR_enum_set(&op_ptr, "action", 0); /* SKIN_LOOSE_MARK */
   op_ptr = row->op("OBJECT_OT_skin_loose_mark_clear",
                    IFACE_("Clear Loose"),
                    ICON_NONE,
                    wm::OpCallContext::ExecDefault,
                    UI_ITEM_NONE);
-  RNA_enum_set(&op_ptr, "action", 1); /* SKIN_LOOSE_CLEAR */
+  BLR_enum_set(&op_ptr, "action", 1); /* SKIN_LOOSE_CLEAR */
 
   layout.op("OBJECT_OT_skin_root_mark", IFACE_("Mark Root"), ICON_NONE);
   layout.op("OBJECT_OT_skin_radii_equalize", IFACE_("Equalize Radii"), ICON_NONE);
@@ -2099,7 +2099,7 @@ ModifierTypeInfo modifierType_Skin = {
     /*name*/ N_("Skin"),
     /*struct_name*/ "SkinModifierData",
     /*struct_size*/ sizeof(SkinModifierData),
-    /*srna*/ &RNA_SkinModifier,
+    /*srna*/ &BLR_SkinModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_SKIN,

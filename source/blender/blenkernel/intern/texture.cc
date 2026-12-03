@@ -24,16 +24,16 @@
 #include "BLT_translation.hh"
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include "BLK_node_legacy_types.hh"
-#include "DNA_brush_types.h"
-#include "DNA_color_types.h"
-#include "DNA_linestyle_types.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_brush_types.h"
+#include "BLD_color_types.h"
+#include "BLD_linestyle_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLK_brush.hh"
 #include "BLK_colorband.hh"

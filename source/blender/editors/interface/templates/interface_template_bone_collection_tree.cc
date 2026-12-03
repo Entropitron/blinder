@@ -16,8 +16,8 @@
 #include "UI_interface.hh"
 #include "UI_tree_view.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "ED_armature.hh"
 #include "ED_undo.hh"
@@ -284,12 +284,12 @@ class BoneCollectionItem : public AbstractTreeViewItem {
   {
     /* Let RNA handle the property change. This makes sure all the notifiers and DEG
      * update calls are properly called. */
-    PointerRNA bcolls_ptr = RNA_pointer_create_discrete(
-        &armature_.id, RNA_BoneCollections, &armature_);
-    PropertyRNA *prop = RNA_struct_find_property(&bcolls_ptr, "active_index");
+    PointerRNA bcolls_ptr = BLR_pointer_create_discrete(
+        &armature_.id, BLR_BoneCollections, &armature_);
+    PropertyRNA *prop = BLR_struct_find_property(&bcolls_ptr, "active_index");
 
-    RNA_property_int_set(&bcolls_ptr, prop, bcoll_index_);
-    RNA_property_update(&C, &bcolls_ptr, prop);
+    BLR_property_int_set(&bcolls_ptr, prop, bcoll_index_);
+    BLR_property_update(&C, &bcolls_ptr, prop);
 
     ED_undo_push(&C, "Change Armature's Active Bone Collection");
   }
@@ -317,12 +317,12 @@ class BoneCollectionItem : public AbstractTreeViewItem {
 
     /* Let RNA handle the property change. This makes sure all the notifiers and DEG
      * update calls are properly called. */
-    PointerRNA bcoll_ptr = RNA_pointer_create_discrete(
-        &armature_.id, RNA_BoneCollection, &bone_collection_);
-    PropertyRNA *prop = RNA_struct_find_property(&bcoll_ptr, "is_expanded");
+    PointerRNA bcoll_ptr = BLR_pointer_create_discrete(
+        &armature_.id, BLR_BoneCollection, &bone_collection_);
+    PropertyRNA *prop = BLR_struct_find_property(&bcoll_ptr, "is_expanded");
 
-    RNA_property_boolean_set(&bcoll_ptr, prop, is_expanded);
-    RNA_property_update(&C, &bcoll_ptr, prop);
+    BLR_property_boolean_set(&bcoll_ptr, prop, is_expanded);
+    BLR_property_update(&C, &bcoll_ptr, prop);
   }
 
   bool supports_renaming() const override
@@ -335,10 +335,10 @@ class BoneCollectionItem : public AbstractTreeViewItem {
     /* Let RNA handle the renaming. This makes sure all the notifiers and DEG
      * update calls are properly called. */
     PointerRNA bcoll_ptr = rna_pointer();
-    PropertyRNA *prop = RNA_struct_find_property(&bcoll_ptr, "name");
+    PropertyRNA *prop = BLR_struct_find_property(&bcoll_ptr, "name");
 
-    RNA_property_string_set(&bcoll_ptr, prop, new_name.c_str());
-    RNA_property_update(&const_cast<bContext &>(C), &bcoll_ptr, prop);
+    BLR_property_string_set(&bcoll_ptr, prop, new_name.c_str());
+    BLR_property_update(&const_cast<bContext &>(C), &bcoll_ptr, prop);
 
     ED_undo_push(&const_cast<bContext &>(C), "Rename Armature Bone Collection");
     return true;
@@ -378,7 +378,7 @@ class BoneCollectionItem : public AbstractTreeViewItem {
   /** RNA pointer to the BoneCollection. */
   PointerRNA rna_pointer()
   {
-    return RNA_pointer_create_discrete(&armature_.id, RNA_BoneCollection, &bone_collection_);
+    return BLR_pointer_create_discrete(&armature_.id, BLR_BoneCollection, &bone_collection_);
   }
 };
 

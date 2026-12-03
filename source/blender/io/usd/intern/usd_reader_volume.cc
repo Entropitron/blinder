@@ -11,8 +11,8 @@
 #include "BLK_object.hh"
 #include "BLK_volume.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_volume_types.h"
+#include "BLD_object_types.h"
+#include "BLD_volume_types.h"
 
 #include <pxr/usd/usdVol/openVDBAsset.h>
 #include <pxr/usd/usdVol/volume.h>

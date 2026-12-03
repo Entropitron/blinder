@@ -19,8 +19,8 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 #include "ED_geometry.hh"
 #include "ED_mesh.hh"
@@ -29,7 +29,7 @@
 #include "ED_transform.hh"
 #include "ED_view3d.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -238,7 +238,7 @@ static wmOperatorStatus mesh_set_attribute_invoke(bContext *C,
   const GPointer active_value(type, POINTER_OFFSET(active_elem->head.data, attr.offset));
 
   PropertyRNA *prop = geometry::rna_property_for_type(*op->ptr, data_type);
-  if (!RNA_property_is_set(op->ptr, prop)) {
+  if (!BLR_property_is_set(op->ptr, prop)) {
     geometry::rna_property_for_attribute_type_set_value(*op->ptr, *prop, active_value);
   }
 

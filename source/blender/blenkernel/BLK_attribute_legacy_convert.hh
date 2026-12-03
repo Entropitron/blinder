@@ -10,7 +10,7 @@
 
 #include "BLI_vector.hh"
 
-#include "DNA_attribute_types.h"
+#include "BLD_attribute_types.h"
 
 #include "BLK_attribute.h"
 #include "BLK_attribute.hh"

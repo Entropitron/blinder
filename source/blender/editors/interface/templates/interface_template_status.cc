@@ -26,8 +26,8 @@
 #include "BLF_api.hh"
 #include "BLT_translation.hh"
 
-#include "DNA_space_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_space_types.h"
+#include "BLD_workspace_types.h"
 
 #include "ED_info.hh"
 #include "ED_screen_types.hh"

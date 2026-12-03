@@ -14,8 +14,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_node_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_node_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
@@ -32,8 +32,8 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_node_tree_update.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "NOD_node_declaration.hh"
 #include "NOD_socket.hh"
@@ -678,7 +678,7 @@ void uiTemplateNodeLink(
   arg->sock = input;
   node_link_item_init(arg->item);
 
-  PointerRNA node_ptr = RNA_pointer_create_discrete(&ntree->id, RNA_Node, node);
+  PointerRNA node_ptr = BLR_pointer_create_discrete(&ntree->id, BLR_Node, node);
   node_socket_color_get(*C, *ntree, node_ptr, *input, socket_col);
 
   ui::block_layout_set_current(block, layout);
@@ -742,8 +742,8 @@ static void ui_node_draw_recursive(ui::Layout &layout,
   if (panel_toggle_decl) {
     panel_layout.header->use_property_split_set(false);
     panel_layout.header->use_property_decorate_set(false);
-    PointerRNA toggle_ptr = RNA_pointer_create_discrete(
-        &ntree.id, RNA_NodeSocket, &node.socket_by_decl(*panel_toggle_decl));
+    PointerRNA toggle_ptr = BLR_pointer_create_discrete(
+        &ntree.id, BLR_NodeSocket, &node.socket_by_decl(*panel_toggle_decl));
     panel_layout.header->prop(&toggle_ptr,
                               "default_value",
                               UI_ITEM_NONE,
@@ -771,8 +771,8 @@ static void ui_node_draw_recursive(ui::Layout &layout,
             ntree,
             node,
             socket,
-            RNA_pointer_create_discrete(&ntree.id, RNA_Node, &node),
-            RNA_pointer_create_discrete(&ntree.id, RNA_NodeSocket, &socket)};
+            BLR_pointer_create_discrete(&ntree.id, BLR_Node, &node),
+            BLR_pointer_create_discrete(&ntree.id, BLR_NodeSocket, &socket)};
         (*socket_decl->custom_draw_fn)(params);
       }
       else if (socket_decl->in_out == SOCK_IN) {
@@ -785,7 +785,7 @@ static void ui_node_draw_recursive(ui::Layout &layout,
       ui_node_draw_recursive(*panel_layout.body, C, ntree, node, *sub_panel_decl, depth + 1);
     }
     else if (const auto *layout_decl = dynamic_cast<const nodes::LayoutDeclaration *>(item_decl)) {
-      PointerRNA nodeptr = RNA_pointer_create_discrete(&ntree.id, RNA_Node, &node);
+      PointerRNA nodeptr = BLR_pointer_create_discrete(&ntree.id, BLR_Node, &node);
       ui::Layout &layout = panel_layout.body->column(false);
       layout_decl->draw(layout, &C, &nodeptr);
     }
@@ -795,7 +795,7 @@ static void ui_node_draw_recursive(ui::Layout &layout,
 static void ui_node_draw_node(
     ui::Layout &layout, bContext &C, bNodeTree &ntree, bNode &node, int depth)
 {
-  PointerRNA nodeptr = RNA_pointer_create_discrete(&ntree.id, RNA_Node, &node);
+  PointerRNA nodeptr = BLR_pointer_create_discrete(&ntree.id, BLR_Node, &node);
 
   /* Draw top-level node buttons. */
   if (node.typeinfo->draw_buttons) {
@@ -821,8 +821,8 @@ static void ui_node_draw_node(
               ntree,
               node,
               socket,
-              RNA_pointer_create_discrete(&ntree.id, RNA_Node, &node),
-              RNA_pointer_create_discrete(&ntree.id, RNA_NodeSocket, &socket)};
+              BLR_pointer_create_discrete(&ntree.id, BLR_Node, &node),
+              BLR_pointer_create_discrete(&ntree.id, BLR_NodeSocket, &socket)};
           (*socket_decl->custom_draw_fn)(params);
         }
         else if (socket_decl->in_out == SOCK_IN) {
@@ -832,7 +832,7 @@ static void ui_node_draw_node(
       else if (const auto *layout_decl = dynamic_cast<const nodes::LayoutDeclaration *>(item_decl))
       {
         if (!layout_decl->is_default) {
-          PointerRNA nodeptr = RNA_pointer_create_discrete(&ntree.id, RNA_Node, &node);
+          PointerRNA nodeptr = BLR_pointer_create_discrete(&ntree.id, BLR_Node, &node);
           ui::Layout &column = layout.column(false);
           layout_decl->draw(column, &C, &nodeptr);
         }
@@ -873,8 +873,8 @@ static void ui_node_draw_input(ui::Layout &layout,
   }
 
   /* socket RNA pointer */
-  PointerRNA inputptr = RNA_pointer_create_discrete(&ntree.id, RNA_NodeSocket, &input);
-  PointerRNA nodeptr = RNA_pointer_create_discrete(&ntree.id, RNA_Node, &node);
+  PointerRNA inputptr = BLR_pointer_create_discrete(&ntree.id, BLR_NodeSocket, &input);
+  PointerRNA nodeptr = BLR_pointer_create_discrete(&ntree.id, BLR_Node, &node);
 
   row = &layout.row(true);
 
@@ -967,7 +967,7 @@ static void ui_node_draw_input(ui::Layout &layout,
         case SOCK_MENU:
           sub->prop(&inputptr, "default_value", UI_ITEM_NONE, "", ICON_NONE);
           if (split_wrapper.decorate_column) {
-            split_wrapper.decorate_column->decorator(&inputptr, "default_value", RNA_NO_INDEX);
+            split_wrapper.decorate_column->decorator(&inputptr, "default_value", BLR_NO_INDEX);
           }
           break;
         case SOCK_STRING: {
@@ -982,7 +982,7 @@ static void ui_node_draw_input(ui::Layout &layout,
             sub->prop(&inputptr, "default_value", UI_ITEM_NONE, "", ICON_NONE);
           }
           if (split_wrapper.decorate_column) {
-            split_wrapper.decorate_column->decorator(&inputptr, "default_value", RNA_NO_INDEX);
+            split_wrapper.decorate_column->decorator(&inputptr, "default_value", BLR_NO_INDEX);
           }
           break;
         }

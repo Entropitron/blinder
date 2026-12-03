@@ -8,15 +8,15 @@
 
 #include <cstdlib>
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "rna_internal.hh"
 
 #include "WM_types.hh"
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include "BLK_idprop.hh"
 #  include "BLK_main.hh"
@@ -66,35 +66,35 @@ static void rna_def_timeline_marker(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "TimelineMarker", nullptr);
-  RNA_def_struct_sdna(srna, "TimeMarker");
-  RNA_def_struct_ui_text(srna, "Marker", "Marker for noting points in the timeline");
-  RNA_def_struct_system_idprops_func(srna, "rna_TimelineMarker_idprops");
+  srna = BLR_def_struct(brna, "TimelineMarker", nullptr);
+  BLR_def_struct_sdna(srna, "TimeMarker");
+  BLR_def_struct_ui_text(srna, "Marker", "Marker for noting points in the timeline");
+  BLR_def_struct_system_idprops_func(srna, "rna_TimelineMarker_idprops");
 
   /* String values */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, 0, "rna_TimelineMarker_update");
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Name", "");
+  BLR_def_struct_name_property(srna, prop);
+  BLR_def_property_update(prop, 0, "rna_TimelineMarker_update");
 
-  prop = RNA_def_property(srna, "frame", PROP_INT, PROP_TIME);
-  RNA_def_property_ui_text(prop, "Frame", "The frame on which the timeline marker appears");
-  RNA_def_property_update(prop, 0, "rna_TimelineMarker_update");
+  prop = BLR_def_property(srna, "frame", PROP_INT, PROP_TIME);
+  BLR_def_property_ui_text(prop, "Frame", "The frame on which the timeline marker appears");
+  BLR_def_property_update(prop, 0, "rna_TimelineMarker_update");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", 1 /*SELECT*/);
-  RNA_def_property_ui_text(prop, "Select", "Marker selection state");
-  RNA_def_property_update(prop, 0, "rna_TimelineMarker_update");
+  prop = BLR_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", 1 /*SELECT*/);
+  BLR_def_property_ui_text(prop, "Select", "Marker selection state");
+  BLR_def_property_update(prop, 0, "rna_TimelineMarker_update");
 
-  prop = RNA_def_property(srna, "camera", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Object");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Camera", "Camera that becomes active on this frame");
-  RNA_def_property_update(prop, 0, "rna_TimelineMarker_camera_update");
+  prop = BLR_def_property(srna, "camera", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Object");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Camera", "Camera that becomes active on this frame");
+  BLR_def_property_update(prop, 0, "rna_TimelineMarker_camera_update");
 }
 
-void RNA_def_timeline_marker(BlenderRNA *brna)
+void BLR_def_timeline_marker(BlenderRNA *brna)
 {
   rna_def_timeline_marker(brna);
 }

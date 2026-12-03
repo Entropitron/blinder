@@ -15,9 +15,9 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_string.hh"
 
-#include "DNA_cachefile_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_object_types.h"
+#include "BLD_cachefile_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_object_types.h"
 
 #include <pxr/base/gf/matrix4f.h>
 #include <pxr/usd/usdGeom/xformable.h>

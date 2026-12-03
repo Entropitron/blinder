@@ -14,8 +14,8 @@
 
 #include <iostream>
 
-#include "DNA_ID.h"
-#include "DNA_rigidbody_types.h"
+#include "BLD_ID.h"
+#include "BLD_rigidbody_types.h"
 
 namespace blinder::deg {
 

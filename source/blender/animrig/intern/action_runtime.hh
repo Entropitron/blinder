@@ -21,7 +21,7 @@ namespace animrig {
 
 /**
  * Not placed in the 'internal' namespace, as this type is forward-declared in
- * DNA_action_types.h, and that shouldn't reference the internal namespace.
+ * BLD_action_types.h, and that shouldn't reference the internal namespace.
  */
 class SlotRuntime {
  public:

@@ -32,9 +32,9 @@
 
 #include <type_traits>
 
-#include "DNA_ID.h"
-#include "DNA_listBase.h"
-#include "DNA_sdna_type_ids.hh"
+#include "BLD_ID.h"
+#include "BLD_listBase.h"
+#include "BLD_sdna_type_ids.hh"
 
 #include "BLI_dynamic_stack_buffer.hh"
 #include "BLI_function_ref.hh"

@@ -31,16 +31,16 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector_list.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_curves_types.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_layer_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_volume_types.h"
-#include "DNA_world_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_volume_types.h"
+#include "BLD_world_types.h"
 
 #include "BLK_collection.hh"
 #include "BLK_duplilist.hh"
@@ -63,9 +63,9 @@
 
 #include "NOD_eval_log.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_nodes.hh"
 
@@ -1989,7 +1989,7 @@ static bool find_property_rgba(PointerRNA *id_ptr, const char *name, float r_dat
   }
 
   /* First, check custom properties. */
-  IDProperty *group = RNA_struct_idprops(id_ptr, false);
+  IDProperty *group = BLR_struct_idprops(id_ptr, false);
   PropertyRNA *prop = nullptr;
 
   if (group && group->type == IDP_GROUP) {
@@ -2002,7 +2002,7 @@ static bool find_property_rgba(PointerRNA *id_ptr, const char *name, float r_dat
   if (prop != nullptr) {
     ptr = *id_ptr;
   }
-  else if (!RNA_path_resolve(id_ptr, name, &ptr, &prop)) {
+  else if (!BLR_path_resolve(id_ptr, name, &ptr, &prop)) {
     return false;
   }
 
@@ -2011,20 +2011,20 @@ static bool find_property_rgba(PointerRNA *id_ptr, const char *name, float r_dat
   }
 
   /* Convert the value to RGBA if possible. */
-  PropertyType type = RNA_property_type(prop);
-  int array_len = RNA_property_array_length(&ptr, prop);
+  PropertyType type = BLR_property_type(prop);
+  int array_len = BLR_property_array_length(&ptr, prop);
 
   if (array_len == 0) {
     float value;
 
     if (type == PROP_FLOAT) {
-      value = RNA_property_float_get(&ptr, prop);
+      value = BLR_property_float_get(&ptr, prop);
     }
     else if (type == PROP_INT) {
-      value = float(RNA_property_int_get(&ptr, prop));
+      value = float(BLR_property_int_get(&ptr, prop));
     }
     else if (type == PROP_BOOLEAN) {
-      value = RNA_property_boolean_get(&ptr, prop) ? 1.0f : 0.0f;
+      value = BLR_property_boolean_get(&ptr, prop) ? 1.0f : 0.0f;
     }
     else {
       return false;
@@ -2036,13 +2036,13 @@ static bool find_property_rgba(PointerRNA *id_ptr, const char *name, float r_dat
 
   if (type == PROP_FLOAT && array_len <= 4) {
     copy_v4_fl4(r_data, 0, 0, 0, 1);
-    RNA_property_float_get_array(&ptr, prop, r_data);
+    BLR_property_float_get_array(&ptr, prop, r_data);
     return true;
   }
 
   if (type == PROP_INT && array_len <= 4) {
     int tmp[4] = {0, 0, 0, 1};
-    RNA_property_int_get_array(&ptr, prop, tmp);
+    BLR_property_int_get_array(&ptr, prop, tmp);
     for (int i = 0; i < 4; i++) {
       r_data[i] = float(tmp[i]);
     }
@@ -2054,7 +2054,7 @@ static bool find_property_rgba(PointerRNA *id_ptr, const char *name, float r_dat
 
 static bool find_property_rgba(const ID *id, const char *name, float r_data[4])
 {
-  PointerRNA ptr = RNA_id_pointer_create(const_cast<ID *>(id));
+  PointerRNA ptr = BLR_id_pointer_create(const_cast<ID *>(id));
   return find_property_rgba(&ptr, name, r_data);
 }
 
@@ -2105,8 +2105,8 @@ bool BLK_view_layer_find_rgba_attribute(const Scene *scene,
                                         float r_value[4])
 {
   if (layer) {
-    PointerRNA layer_ptr = RNA_pointer_create_discrete(
-        &const_cast<ID &>(scene->id), RNA_ViewLayer, const_cast<ViewLayer *>(layer));
+    PointerRNA layer_ptr = BLR_pointer_create_discrete(
+        &const_cast<ID &>(scene->id), BLR_ViewLayer, const_cast<ViewLayer *>(layer));
 
     if (find_property_rgba(&layer_ptr, name, r_value)) {
       return true;

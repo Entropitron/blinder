@@ -8,7 +8,7 @@
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_rna_define.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -150,7 +150,7 @@ static NodeOperation *get_compositor_operation(Context &context, const bNode &no
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "socket_type",
                     "Socket Type",
                     "",
@@ -166,7 +166,7 @@ static void node_rna(StructRNA *srna)
                                                      eNodeSocketDatatype(item.value), ntree.type);
                                                });
                     });
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "structure_type",
                     "Structure Type",
                     "What kind of higher order types are expected to flow through this socket",

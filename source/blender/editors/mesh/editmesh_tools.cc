@@ -11,13 +11,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_key_types.h"
-#include "DNA_material_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_key_types.h"
+#include "BLD_material_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_bitmap.hh"
@@ -54,10 +54,10 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -89,17 +89,17 @@ namespace blinder {
 
 static wmOperatorStatus edbm_subdivide_exec(bContext *C, wmOperator *op)
 {
-  const int cuts = RNA_int_get(op->ptr, "number_cuts");
-  const float smooth = RNA_float_get(op->ptr, "smoothness");
-  const float fractal = RNA_float_get(op->ptr, "fractal") / 2.5f;
-  const float along_normal = RNA_float_get(op->ptr, "fractal_along_normal");
-  const bool use_quad_tri = !RNA_boolean_get(op->ptr, "ngon");
+  const int cuts = BLR_int_get(op->ptr, "number_cuts");
+  const float smooth = BLR_float_get(op->ptr, "smoothness");
+  const float fractal = BLR_float_get(op->ptr, "fractal") / 2.5f;
+  const float along_normal = BLR_float_get(op->ptr, "fractal_along_normal");
+  const bool use_quad_tri = !BLR_boolean_get(op->ptr, "ngon");
 
-  if (use_quad_tri && RNA_enum_get(op->ptr, "quadcorner") == SUBD_CORNER_STRAIGHT_CUT) {
-    RNA_enum_set(op->ptr, "quadcorner", SUBD_CORNER_INNERVERT);
+  if (use_quad_tri && BLR_enum_get(op->ptr, "quadcorner") == SUBD_CORNER_STRAIGHT_CUT) {
+    BLR_enum_set(op->ptr, "quadcorner", SUBD_CORNER_INNERVERT);
   }
-  const int quad_corner_type = RNA_enum_get(op->ptr, "quadcorner");
-  const int seed = RNA_int_get(op->ptr, "seed");
+  const int quad_corner_type = BLR_enum_get(op->ptr, "quadcorner");
+  const int seed = BLR_int_get(op->ptr, "seed");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -164,22 +164,22 @@ void MESH_OT_subdivide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_int(ot->srna, "number_cuts", 1, 1, 100, "Number of Cuts", "", 1, 10);
+  prop = BLR_def_int(ot->srna, "number_cuts", 1, 1, 100, "Number of Cuts", "", 1, 10);
   /* avoid re-using last var because it can cause
    * _very_ high poly meshes and annoy users (or worse crash) */
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  RNA_def_float(
+  BLR_def_float(
       ot->srna, "smoothness", 0.0f, 0.0f, 1e3f, "Smoothness", "Smoothness factor", 0.0f, 1.0f);
 
   WM_operatortype_props_advanced_begin(ot);
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "ngon",
                   true,
                   "Create N-Gons",
                   "When disabled, newly created faces are limited to 3 and 4 sided faces");
-  RNA_def_enum(
+  BLR_def_enum(
       ot->srna,
       "quadcorner",
       prop_mesh_cornervert_types,
@@ -187,7 +187,7 @@ void MESH_OT_subdivide(wmOperatorType *ot)
       "Quad Corner Type",
       "How to subdivide quad corners (anything other than Straight Cut will prevent n-gons)");
 
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "fractal",
                 0.0f,
                 0.0f,
@@ -196,7 +196,7 @@ void MESH_OT_subdivide(wmOperatorType *ot)
                 "Fractal randomness factor",
                 0.0f,
                 1000.0f);
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "fractal_along_normal",
                 0.0f,
                 0.0f,
@@ -205,7 +205,7 @@ void MESH_OT_subdivide(wmOperatorType *ot)
                 "Apply fractal displacement along normal only",
                 0.0f,
                 1.0f);
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "seed",
               0,
               0,
@@ -248,22 +248,22 @@ static void mesh_operator_edgering_props(wmOperatorType *ot,
 
   PropertyRNA *prop;
 
-  prop = RNA_def_int(
+  prop = BLR_def_int(
       ot->srna, "number_cuts", cuts_default, 0, 1000, "Number of Cuts", "", cuts_min, 64);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "interpolation",
                prop_subd_edgering_types,
                SUBD_RING_INTERP_PATH,
                "Interpolation",
                "Interpolation method");
 
-  RNA_def_float(
+  BLR_def_float(
       ot->srna, "smoothness", 1.0f, 0.0f, 1e3f, "Smoothness", "Smoothness factor", 0.0f, 2.0f);
 
   /* profile-shape */
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "profile_shape_factor",
                 0.0f,
                 -1e3f,
@@ -273,22 +273,22 @@ static void mesh_operator_edgering_props(wmOperatorType *ot,
                 -2.0f,
                 2.0f);
 
-  prop = RNA_def_property(ot->srna, "profile_shape", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_proportional_falloff_curve_only_items);
-  RNA_def_property_enum_default(prop, PROP_SMOOTH);
-  RNA_def_property_ui_text(prop, "Profile Shape", "Shape of the profile");
-  RNA_def_property_translation_context(prop,
+  prop = BLR_def_property(ot->srna, "profile_shape", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_proportional_falloff_curve_only_items);
+  BLR_def_property_enum_default(prop, PROP_SMOOTH);
+  BLR_def_property_ui_text(prop, "Profile Shape", "Shape of the profile");
+  BLR_def_property_translation_context(prop,
                                        BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
 }
 
 static void mesh_operator_edgering_props_get(wmOperator *op, EdgeRingOpSubdProps *op_props)
 {
-  op_props->interp_mode = RNA_enum_get(op->ptr, "interpolation");
-  op_props->cuts = RNA_int_get(op->ptr, "number_cuts");
-  op_props->smooth = RNA_float_get(op->ptr, "smoothness");
+  op_props->interp_mode = BLR_enum_get(op->ptr, "interpolation");
+  op_props->cuts = BLR_int_get(op->ptr, "number_cuts");
+  op_props->smooth = BLR_float_get(op->ptr, "smoothness");
 
-  op_props->profile_shape = RNA_enum_get(op->ptr, "profile_shape");
-  op_props->profile_shape_factor = RNA_float_get(op->ptr, "profile_shape_factor");
+  op_props->profile_shape = BLR_enum_get(op->ptr, "profile_shape");
+  op_props->profile_shape_factor = BLR_float_get(op->ptr, "profile_shape_factor");
 }
 
 static wmOperatorStatus edbm_subdivide_edge_ring_exec(bContext *C, wmOperator *op)
@@ -359,7 +359,7 @@ void MESH_OT_subdivide_edgering(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_unsubdivide_exec(bContext *C, wmOperator *op)
 {
-  const int iterations = RNA_int_get(op->ptr, "iterations");
+  const int iterations = BLR_int_get(op->ptr, "iterations");
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -412,7 +412,7 @@ void MESH_OT_unsubdivide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(
+  BLR_def_int(
       ot->srna, "iterations", 2, 1, 1000, "Iterations", "Number of times to un-subdivide", 1, 100);
 }
 
@@ -455,7 +455,7 @@ static wmOperatorStatus edbm_delete_exec(bContext *C, wmOperator *op)
 
   for (Object *obedit : objects) {
     BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
-    const int type = RNA_enum_get(op->ptr, "type");
+    const int type = BLR_enum_get(op->ptr, "type");
 
     switch (type) {
       case MESH_DELETE_VERT: /* Erase Vertices */
@@ -554,13 +554,13 @@ void MESH_OT_delete(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "type",
                           prop_mesh_delete_types,
                           MESH_DELETE_VERT,
                           "Type",
                           "Method used for deleting mesh data");
-  RNA_def_property_flag(ot->prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(ot->prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -596,9 +596,9 @@ static wmOperatorStatus edbm_delete_loose_exec(bContext *C, wmOperator *op)
 
   EDBM_mesh_stats_multi(objects, totelem_old, totelem_old_sel);
 
-  const bool use_verts = (RNA_boolean_get(op->ptr, "use_verts") && totelem_old_sel[0]);
-  const bool use_edges = (RNA_boolean_get(op->ptr, "use_edges") && totelem_old_sel[1]);
-  const bool use_faces = (RNA_boolean_get(op->ptr, "use_faces") && totelem_old_sel[2]);
+  const bool use_verts = (BLR_boolean_get(op->ptr, "use_verts") && totelem_old_sel[0]);
+  const bool use_edges = (BLR_boolean_get(op->ptr, "use_edges") && totelem_old_sel[1]);
+  const bool use_faces = (BLR_boolean_get(op->ptr, "use_faces") && totelem_old_sel[2]);
 
   for (Object *obedit : objects) {
     BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
@@ -675,9 +675,9 @@ void MESH_OT_delete_loose(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna, "use_verts", true, "Vertices", "Remove loose vertices");
-  RNA_def_boolean(ot->srna, "use_edges", true, "Edges", "Remove loose edges");
-  RNA_def_boolean(ot->srna, "use_faces", false, "Faces", "Remove loose faces");
+  BLR_def_boolean(ot->srna, "use_verts", true, "Vertices", "Remove loose vertices");
+  BLR_def_boolean(ot->srna, "use_edges", true, "Edges", "Remove loose edges");
+  BLR_def_boolean(ot->srna, "use_faces", false, "Faces", "Remove loose faces");
 }
 
 /** \} */
@@ -1039,7 +1039,7 @@ static wmOperatorStatus edbm_mark_seam_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   BMEdge *eed;
   BMIter iter;
-  const bool clear = RNA_boolean_get(op->ptr, "clear");
+  const bool clear = BLR_boolean_get(op->ptr, "clear");
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -1098,8 +1098,8 @@ void MESH_OT_mark_seam(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_boolean(ot->srna, "clear", false, "Clear", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "clear", false, "Clear", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
   WM_operatortype_props_advanced_begin(ot);
 }
@@ -1114,8 +1114,8 @@ static wmOperatorStatus edbm_mark_sharp_exec(bContext *C, wmOperator *op)
 {
   BMEdge *eed;
   BMIter iter;
-  const bool clear = RNA_boolean_get(op->ptr, "clear");
-  const bool use_verts = RNA_boolean_get(op->ptr, "use_verts");
+  const bool clear = BLR_boolean_get(op->ptr, "clear");
+  const bool use_verts = BLR_boolean_get(op->ptr, "use_verts");
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -1170,15 +1170,15 @@ void MESH_OT_mark_sharp(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_boolean(ot->srna, "clear", false, "Clear", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(ot->srna, "clear", false, "Clear", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(
       ot->srna,
       "use_verts",
       false,
       "Vertices",
       "Consider vertices instead of edges to select which edges to (un)tag as sharp");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -1754,7 +1754,7 @@ static wmOperatorStatus edbm_vert_connect_nonplaner_exec(bContext *C, wmOperator
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const float angle_limit = RNA_float_get(op->ptr, "angle_limit");
+  const float angle_limit = BLR_float_get(op->ptr, "angle_limit");
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
@@ -1803,7 +1803,7 @@ void MESH_OT_vert_connect_nonplanar(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  prop = RNA_def_float_rotation(ot->srna,
+  prop = BLR_def_float_rotation(ot->srna,
                                 "angle_limit",
                                 0,
                                 nullptr,
@@ -1813,7 +1813,7 @@ void MESH_OT_vert_connect_nonplanar(wmOperatorType *ot)
                                 "Angle limit",
                                 0.0f,
                                 DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(5.0f));
+  BLR_def_property_float_default(prop, DEG2RADF(5.0f));
 }
 
 /** \} */
@@ -1830,8 +1830,8 @@ static wmOperatorStatus edbm_face_make_planar_exec(bContext *C, wmOperator *op)
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
-  const int repeat = RNA_int_get(op->ptr, "repeat");
-  const float fac = RNA_float_get(op->ptr, "factor");
+  const int repeat = BLR_int_get(op->ptr, "repeat");
+  const float fac = BLR_float_get(op->ptr, "factor");
 
   int totobjects = 0;
 
@@ -1879,8 +1879,8 @@ void MESH_OT_face_make_planar(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_float(ot->srna, "factor", 1.0f, -10.0f, 10.0f, "Factor", "", 0.0f, 1.0f);
-  RNA_def_int(ot->srna, "repeat", 1, 1, 10000, "Iterations", "", 1, 200);
+  BLR_def_float(ot->srna, "factor", 1.0f, -10.0f, 10.0f, "Factor", "", 0.0f, 1.0f);
+  BLR_def_int(ot->srna, "repeat", 1, 1, 10000, "Iterations", "", 1, 200);
 }
 
 /** \} */
@@ -1993,7 +1993,7 @@ static bool edbm_edge_split_selected_verts(wmOperator *op, Object *obedit, BMEdi
 
 static wmOperatorStatus edbm_edge_split_exec(bContext *C, wmOperator *op)
 {
-  const int type = RNA_enum_get(op->ptr, "type");
+  const int type = BLR_enum_get(op->ptr, "type");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -2047,7 +2047,7 @@ void MESH_OT_edge_split(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "type", split_type_items, BM_EDGE, "Type", "Method to use for splitting");
 }
 
@@ -2134,9 +2134,9 @@ void MESH_OT_duplicate(wmOperatorType *ot)
   ot->poll = ED_operator_editmesh;
 
   /* to give to transform */
-  PropertyRNA *prop = RNA_def_int(
+  PropertyRNA *prop = BLR_def_int(
       ot->srna, "mode", ed::transform::TFM_TRANSLATION, 0, INT_MAX, "Mode", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 static BMLoopNorEditDataArray *flip_custom_normals_init_data(BMesh *bm)
@@ -2323,7 +2323,7 @@ static wmOperatorStatus edbm_flip_quad_tessellation_exec(bContext *C, wmOperator
 
 static wmOperatorStatus edbm_flip_normals_exec(bContext *C, wmOperator *op)
 {
-  const bool only_clnors = RNA_boolean_get(op->ptr, "only_clnors");
+  const bool only_clnors = BLR_boolean_get(op->ptr, "only_clnors");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -2365,7 +2365,7 @@ void MESH_OT_flip_normals(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "only_clnors",
                   false,
                   "Custom Normals Only",
@@ -2385,7 +2385,7 @@ static wmOperatorStatus edbm_edge_rotate_selected_exec(bContext *C, wmOperator *
 {
   BMEdge *eed;
   BMIter iter;
-  const bool use_ccw = RNA_boolean_get(op->ptr, "use_ccw");
+  const bool use_ccw = BLR_boolean_get(op->ptr, "use_ccw");
 
   int tot_failed_all = 0;
   bool no_selected_edges = true, invalid_selected_edges = true;
@@ -2501,7 +2501,7 @@ void MESH_OT_edge_rotate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna, "use_ccw", false, "Counter Clockwise", "");
+  BLR_def_boolean(ot->srna, "use_ccw", false, "Counter Clockwise", "");
 }
 
 /** \} */
@@ -2512,7 +2512,7 @@ void MESH_OT_edge_rotate(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_hide_exec(bContext *C, wmOperator *op)
 {
-  const bool unselected = RNA_boolean_get(op->ptr, "unselected");
+  const bool unselected = BLR_boolean_get(op->ptr, "unselected");
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -2587,7 +2587,7 @@ void MESH_OT_hide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "unselected", false, "Unselected", "Hide unselected rather than selected");
 }
 
@@ -2599,7 +2599,7 @@ void MESH_OT_hide(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_reveal_exec(bContext *C, wmOperator *op)
 {
-  const bool select = RNA_boolean_get(op->ptr, "select");
+  const bool select = BLR_boolean_get(op->ptr, "select");
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -2635,7 +2635,7 @@ void MESH_OT_reveal(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "select", true, "Select", "");
+  BLR_def_boolean(ot->srna, "select", true, "Select", "");
 }
 
 /** \} */
@@ -2649,7 +2649,7 @@ static wmOperatorStatus edbm_normals_make_consistent_exec(bContext *C, wmOperato
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const bool inside = RNA_boolean_get(op->ptr, "inside");
+  const bool inside = BLR_boolean_get(op->ptr, "inside");
 
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
@@ -2703,7 +2703,7 @@ void MESH_OT_normals_make_consistent(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "inside", false, "Inside", "");
+  BLR_def_boolean(ot->srna, "inside", false, "Inside", "");
 }
 
 /** \} */
@@ -2714,12 +2714,12 @@ void MESH_OT_normals_make_consistent(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_do_smooth_vertex_exec(bContext *C, wmOperator *op)
 {
-  const float fac = RNA_float_get(op->ptr, "factor");
+  const float fac = BLR_float_get(op->ptr, "factor");
 
-  const bool xaxis = RNA_boolean_get(op->ptr, "xaxis");
-  const bool yaxis = RNA_boolean_get(op->ptr, "yaxis");
-  const bool zaxis = RNA_boolean_get(op->ptr, "zaxis");
-  int repeat = RNA_int_get(op->ptr, "repeat");
+  const bool xaxis = BLR_boolean_get(op->ptr, "xaxis");
+  const bool yaxis = BLR_boolean_get(op->ptr, "yaxis");
+  const bool zaxis = BLR_boolean_get(op->ptr, "zaxis");
+  int repeat = BLR_int_get(op->ptr, "repeat");
 
   if (!repeat) {
     repeat = 1;
@@ -2836,16 +2836,16 @@ void MESH_OT_vertices_smooth(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_float_factor(
+  ot->prop = BLR_def_float_factor(
       ot->srna, "factor", 0.0f, -10.0f, 10.0f, "Smoothing", "Smoothing factor", 0.0f, 1.0f);
-  RNA_def_int(
+  BLR_def_int(
       ot->srna, "repeat", 1, 1, 1000, "Repeat", "Number of times to smooth the mesh", 1, 100);
 
   WM_operatortype_props_advanced_begin(ot);
 
-  RNA_def_boolean(ot->srna, "xaxis", true, "X-Axis", "Smooth along the X axis");
-  RNA_def_boolean(ot->srna, "yaxis", true, "Y-Axis", "Smooth along the Y axis");
-  RNA_def_boolean(ot->srna, "zaxis", true, "Z-Axis", "Smooth along the Z axis");
+  BLR_def_boolean(ot->srna, "xaxis", true, "X-Axis", "Smooth along the X axis");
+  BLR_def_boolean(ot->srna, "yaxis", true, "Y-Axis", "Smooth along the Y axis");
+  BLR_def_boolean(ot->srna, "zaxis", true, "Z-Axis", "Smooth along the Z axis");
 
   /* Set generic modal callbacks. */
   WM_operator_type_modal_from_exec_for_object_edit_coords(ot);
@@ -2864,13 +2864,13 @@ static wmOperatorStatus edbm_do_smooth_laplacian_vertex_exec(bContext *C, wmOper
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  const float lambda_factor = RNA_float_get(op->ptr, "lambda_factor");
-  const float lambda_border = RNA_float_get(op->ptr, "lambda_border");
-  const bool usex = RNA_boolean_get(op->ptr, "use_x");
-  const bool usey = RNA_boolean_get(op->ptr, "use_y");
-  const bool usez = RNA_boolean_get(op->ptr, "use_z");
-  const bool preserve_volume = RNA_boolean_get(op->ptr, "preserve_volume");
-  int repeat = RNA_int_get(op->ptr, "repeat");
+  const float lambda_factor = BLR_float_get(op->ptr, "lambda_factor");
+  const float lambda_border = BLR_float_get(op->ptr, "lambda_border");
+  const bool usex = BLR_boolean_get(op->ptr, "use_x");
+  const bool usey = BLR_boolean_get(op->ptr, "use_y");
+  const bool usez = BLR_boolean_get(op->ptr, "use_z");
+  const bool preserve_volume = BLR_boolean_get(op->ptr, "preserve_volume");
+  int repeat = BLR_int_get(op->ptr, "repeat");
 
   if (!repeat) {
     repeat = 1;
@@ -2960,11 +2960,11 @@ void MESH_OT_vertices_smooth_laplacian(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(
+  BLR_def_int(
       ot->srna, "repeat", 1, 1, 1000, "Number of iterations to smooth the mesh", "", 1, 200);
-  RNA_def_float(
+  BLR_def_float(
       ot->srna, "lambda_factor", 1.0f, 1e-7f, 1000.0f, "Lambda factor", "", 1e-7f, 1000.0f);
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "lambda_border",
                 5e-5f,
                 1e-7f,
@@ -2976,10 +2976,10 @@ void MESH_OT_vertices_smooth_laplacian(wmOperatorType *ot)
 
   WM_operatortype_props_advanced_begin(ot);
 
-  RNA_def_boolean(ot->srna, "use_x", true, "Smooth X Axis", "Smooth object along X axis");
-  RNA_def_boolean(ot->srna, "use_y", true, "Smooth Y Axis", "Smooth object along Y axis");
-  RNA_def_boolean(ot->srna, "use_z", true, "Smooth Z Axis", "Smooth object along Z axis");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna, "use_x", true, "Smooth X Axis", "Smooth object along X axis");
+  BLR_def_boolean(ot->srna, "use_y", true, "Smooth Y Axis", "Smooth object along Y axis");
+  BLR_def_boolean(ot->srna, "use_z", true, "Smooth Z Axis", "Smooth object along Z axis");
+  BLR_def_boolean(ot->srna,
                   "preserve_volume",
                   true,
                   "Preserve Volume",
@@ -3097,7 +3097,7 @@ void MESH_OT_faces_shade_flat(wmOperatorType *ot)
 static wmOperatorStatus edbm_rotate_uvs_exec(bContext *C, wmOperator *op)
 {
   /* get the direction from RNA */
-  const bool use_ccw = RNA_boolean_get(op->ptr, "use_ccw");
+  const bool use_ccw = BLR_boolean_get(op->ptr, "use_ccw");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -3166,7 +3166,7 @@ static wmOperatorStatus edbm_reverse_uvs_exec(bContext *C, wmOperator *op)
 static wmOperatorStatus edbm_rotate_colors_exec(bContext *C, wmOperator *op)
 {
   /* get the direction from RNA */
-  const bool use_ccw = RNA_boolean_get(op->ptr, "use_ccw");
+  const bool use_ccw = BLR_boolean_get(op->ptr, "use_ccw");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -3275,7 +3275,7 @@ void MESH_OT_uvs_rotate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna, "use_ccw", false, "Counter Clockwise", "");
+  BLR_def_boolean(ot->srna, "use_ccw", false, "Counter Clockwise", "");
 }
 
 void MESH_OT_uvs_reverse(wmOperatorType *ot)
@@ -3293,7 +3293,7 @@ void MESH_OT_uvs_reverse(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  // RNA_def_enum(ot->srna, "axis", axis_items, DIRECTION_CW, "Axis", "Axis to mirror UVs around");
+  // BLR_def_enum(ot->srna, "axis", axis_items, DIRECTION_CW, "Axis", "Axis to mirror UVs around");
 }
 
 void MESH_OT_colors_rotate(wmOperatorType *ot)
@@ -3311,7 +3311,7 @@ void MESH_OT_colors_rotate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna, "use_ccw", false, "Counter Clockwise", "");
+  BLR_def_boolean(ot->srna, "use_ccw", false, "Counter Clockwise", "");
 }
 
 void MESH_OT_colors_reverse(wmOperatorType *ot)
@@ -3330,7 +3330,7 @@ void MESH_OT_colors_reverse(wmOperatorType *ot)
 
   /* props */
 #if 0
-  RNA_def_enum(ot->srna, "axis", axis_items, DIRECTION_CW, "Axis", "Axis to mirror colors around");
+  BLR_def_enum(ot->srna, "axis", axis_items, DIRECTION_CW, "Axis", "Axis to mirror colors around");
 #endif
 }
 
@@ -3467,8 +3467,8 @@ static wmOperatorStatus edbm_merge_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
-  const int type = RNA_enum_get(op->ptr, "type");
-  const bool uvs = RNA_boolean_get(op->ptr, "uvs");
+  const int type = BLR_enum_get(op->ptr, "type");
+  const bool uvs = BLR_boolean_get(op->ptr, "uvs");
 
   for (Object *obedit : objects) {
     BMEditMesh *em = BLK_editmesh_from_object(obedit);
@@ -3553,9 +3553,9 @@ static const EnumPropertyItem *merge_type_itemf(bContext *C,
     BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     /* Keep these first so that their automatic shortcuts don't change. */
-    RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_CENTER);
-    RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_CURSOR);
-    RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_COLLAPSE);
+    BLR_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_CENTER);
+    BLR_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_CURSOR);
+    BLR_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_COLLAPSE);
 
     /* Only active object supported:
      * In practice it doesn't make sense to run this operation on non-active meshes
@@ -3565,18 +3565,18 @@ static const EnumPropertyItem *merge_type_itemf(bContext *C,
       if (bm->selected.first() && bm->selected.last() &&
           (bm->selected.first())->htype == BM_VERT && (bm->selected.last())->htype == BM_VERT)
       {
-        RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_FIRST);
-        RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_LAST);
+        BLR_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_FIRST);
+        BLR_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_LAST);
       }
       else if (bm->selected.first() && (bm->selected.first())->htype == BM_VERT) {
-        RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_FIRST);
+        BLR_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_FIRST);
       }
       else if (bm->selected.last() && (bm->selected.last())->htype == BM_VERT) {
-        RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_LAST);
+        BLR_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_LAST);
       }
     }
 
-    RNA_enum_item_end(&item, &totitem);
+    BLR_enum_item_end(&item, &totitem);
 
     *r_free = true;
 
@@ -3603,14 +3603,14 @@ void MESH_OT_merge(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "type", merge_type_items, MESH_MERGE_CENTER, "Type", "Merge method to use");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_MESH);
-  RNA_def_enum_funcs(ot->prop, merge_type_itemf);
+  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_enum_funcs(ot->prop, merge_type_itemf);
 
   WM_operatortype_props_advanced_begin(ot);
 
-  RNA_def_boolean(ot->srna, "uvs", false, "UVs", "Move UVs according to merge");
+  BLR_def_boolean(ot->srna, "uvs", false, "UVs", "Move UVs according to merge");
 }
 
 /** \} */
@@ -3621,9 +3621,9 @@ void MESH_OT_merge(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_remove_doubles_exec(bContext *C, wmOperator *op)
 {
-  const float threshold = RNA_float_get(op->ptr, "threshold");
-  const bool use_unselected = RNA_boolean_get(op->ptr, "use_unselected");
-  const bool use_sharp_edge_from_normals = RNA_boolean_get(op->ptr, "use_sharp_edge_from_normals");
+  const float threshold = BLR_float_get(op->ptr, "threshold");
+  const bool use_unselected = BLR_boolean_get(op->ptr, "use_unselected");
+  const bool use_sharp_edge_from_normals = BLR_boolean_get(op->ptr, "use_sharp_edge_from_normals");
 
   int count_multi = 0;
 
@@ -3662,7 +3662,7 @@ static wmOperatorStatus edbm_remove_doubles_exec(bContext *C, wmOperator *op)
     /* store selection as tags */
     BM_mesh_elem_hflag_enable_test(bm, htype_select, BM_ELEM_TAG, true, true, BM_ELEM_SELECT);
 
-    const bool use_centroid = RNA_boolean_get(op->ptr, "use_centroid");
+    const bool use_centroid = BLR_boolean_get(op->ptr, "use_centroid");
 
     if (use_unselected) {
       EDBM_automerge(obedit, false, BM_ELEM_SELECT, threshold, use_centroid);
@@ -3728,7 +3728,7 @@ void MESH_OT_remove_doubles(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float_distance(ot->srna,
+  BLR_def_float_distance(ot->srna,
                          "threshold",
                          1e-4f,
                          1e-6f,
@@ -3737,20 +3737,20 @@ void MESH_OT_remove_doubles(wmOperatorType *ot)
                          "Maximum distance between elements to merge",
                          1e-5f,
                          10.0f);
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_centroid",
                   true,
                   "Centroid Merge",
                   "Move vertices to the centroid of the duplicate cluster, "
                   "otherwise the vertex closest to the centroid is used.");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_unselected",
                   false,
                   "Unselected",
                   "Merge selected to other unselected vertices");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_sharp_edge_from_normals",
                   false,
                   "Sharp Edges",
@@ -3896,9 +3896,9 @@ static wmOperatorStatus edbm_blend_from_shape_exec(bContext *C, wmOperator *op)
   float co[3], *sco;
   int totshape_ref = 0;
 
-  const float blend = RNA_float_get(op->ptr, "blend");
-  int shape_ref = RNA_enum_get(op->ptr, "shape");
-  const bool use_add = RNA_boolean_get(op->ptr, "add");
+  const float blend = BLR_float_get(op->ptr, "blend");
+  int shape_ref = BLR_enum_get(op->ptr, "shape");
+  const bool use_add = BLR_boolean_get(op->ptr, "add");
 
   /* Sanity check. */
   totshape_ref = CustomData_number_of_layers(&BLK_editmesh_bmesh_get(obedit_ref)->vdata,
@@ -4024,12 +4024,12 @@ static const EnumPropertyItem *shape_itemf(bContext *C,
       tmp.value = totitem;
       tmp.identifier = bm->vdata.layers[a].name;
       tmp.name = bm->vdata.layers[a].name;
-      /* RNA_enum_item_add sets totitem itself! */
-      RNA_enum_item_add(&item, &totitem, &tmp);
+      /* BLR_enum_item_add sets totitem itself! */
+      BLR_enum_item_add(&item, &totitem, &tmp);
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -4041,7 +4041,7 @@ static void edbm_blend_from_shape_ui(bContext *C, wmOperator *op)
   Object *obedit = CTX_data_edit_object(C);
   Mesh *mesh = id_cast<Mesh *>(obedit->data);
 
-  PointerRNA ptr_key = RNA_id_pointer_create(id_cast<ID *>(mesh->key));
+  PointerRNA ptr_key = BLR_id_pointer_create(id_cast<ID *>(mesh->key));
 
   layout.use_property_split_set(true);
   layout.use_property_decorate_set(false);
@@ -4071,12 +4071,12 @@ void MESH_OT_blend_from_shape(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(
+  prop = BLR_def_enum(
       ot->srna, "shape", rna_enum_dummy_NULL_items, 0, "Shape", "Shape key to use for blending");
-  RNA_def_enum_funcs(prop, shape_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE | PROP_NEVER_UNLINK);
-  RNA_def_float(ot->srna, "blend", 1.0f, -1e3f, 1e3f, "Blend", "Blending factor", -2.0f, 2.0f);
-  RNA_def_boolean(ot->srna, "add", true, "Add", "Add rather than blend between shapes");
+  BLR_def_enum_funcs(prop, shape_itemf);
+  BLR_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE | PROP_NEVER_UNLINK);
+  BLR_def_float(ot->srna, "blend", 1.0f, -1e3f, 1e3f, "Blend", "Blending factor", -2.0f, 2.0f);
+  BLR_def_boolean(ot->srna, "add", true, "Add", "Add rather than blend between shapes");
 }
 
 /** \} */
@@ -4087,7 +4087,7 @@ void MESH_OT_blend_from_shape(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_solidify_exec(bContext *C, wmOperator *op)
 {
-  const float thickness = RNA_float_get(op->ptr, "thickness");
+  const float thickness = BLR_float_get(op->ptr, "thickness");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -4151,9 +4151,9 @@ void MESH_OT_solidify(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_float_distance(
+  prop = BLR_def_float_distance(
       ot->srna, "thickness", 0.01f, -1e4f, 1e4f, "Thickness", "", -10.0f, 10.0f);
-  RNA_def_property_ui_range(prop, -10.0, 10.0, 0.1, 4);
+  BLR_def_property_ui_range(prop, -10.0, 10.0, 0.1, 4);
 }
 
 /** \} */
@@ -4499,7 +4499,7 @@ static wmOperatorStatus edbm_separate_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const int type = RNA_enum_get(op->ptr, "type");
+  const int type = BLR_enum_get(op->ptr, "type");
   bool changed_multi = false;
 
   if (ED_operator_editmesh(C)) {
@@ -4636,7 +4636,7 @@ void MESH_OT_separate(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "type", prop_separate_types, MESH_SEPARATE_SELECTED, "Type", "");
 }
 
@@ -4648,7 +4648,7 @@ void MESH_OT_separate(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_fill_exec(bContext *C, wmOperator *op)
 {
-  const bool use_beauty = RNA_boolean_get(op->ptr, "use_beauty");
+  const bool use_beauty = BLR_boolean_get(op->ptr, "use_beauty");
 
   bool has_selected_edges = false, has_faces_filled = false;
 
@@ -4726,7 +4726,7 @@ void MESH_OT_fill(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "use_beauty", true, "Beauty", "Use best triangulation division");
+  BLR_def_boolean(ot->srna, "use_beauty", true, "Beauty", "Use best triangulation division");
 }
 
 /** \} */
@@ -5095,7 +5095,7 @@ static void edbm_fill_grid_split_join_finish(BMesh *bm,
 
 static wmOperatorStatus edbm_fill_grid_exec(bContext *C, wmOperator *op)
 {
-  const bool use_interp_simple = RNA_boolean_get(op->ptr, "use_interp_simple");
+  const bool use_interp_simple = BLR_boolean_get(op->ptr, "use_interp_simple");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -5129,8 +5129,8 @@ static wmOperatorStatus edbm_fill_grid_exec(bContext *C, wmOperator *op)
 
     if (use_prepare) {
       /* use when we have a single loop selected */
-      PropertyRNA *prop_span = RNA_struct_find_property(op->ptr, "span");
-      PropertyRNA *prop_offset = RNA_struct_find_property(op->ptr, "offset");
+      PropertyRNA *prop_span = BLR_struct_find_property(op->ptr, "span");
+      PropertyRNA *prop_offset = BLR_struct_find_property(op->ptr, "offset");
       bool calc_span;
 
       int span;
@@ -5138,8 +5138,8 @@ static wmOperatorStatus edbm_fill_grid_exec(bContext *C, wmOperator *op)
 
       /* Only reuse on redo because these settings need to match the current selection.
        * We never want to use them on other geometry, repeat last for eg, see: #60777. */
-      if (((op->flag & OP_IS_REPEAT_LAST) == 0) && RNA_property_is_set(op->ptr, prop_span)) {
-        span = RNA_property_int_get(op->ptr, prop_span);
+      if (((op->flag & OP_IS_REPEAT_LAST) == 0) && BLR_property_is_set(op->ptr, prop_span)) {
+        span = BLR_property_int_get(op->ptr, prop_span);
         calc_span = false;
       }
       else {
@@ -5148,12 +5148,12 @@ static wmOperatorStatus edbm_fill_grid_exec(bContext *C, wmOperator *op)
         calc_span = true;
       }
 
-      offset = RNA_property_int_get(op->ptr, prop_offset);
+      offset = BLR_property_int_get(op->ptr, prop_offset);
 
       /* in simple cases, move selection for tags, but also support more advanced cases */
       use_prepare = edbm_fill_grid_prepare(bm, offset, &span, calc_span);
 
-      RNA_property_int_set(op->ptr, prop_span, span);
+      BLR_property_int_set(op->ptr, prop_span, span);
     }
     /* end tricky prepare code */
 
@@ -5208,9 +5208,9 @@ void MESH_OT_fill_grid(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_int(ot->srna, "span", 1, 1, 1000, "Span", "Number of grid columns", 1, 100);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna,
+  prop = BLR_def_int(ot->srna, "span", 1, 1, 1000, "Span", "Number of grid columns", 1, 100);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_int(ot->srna,
                      "offset",
                      0,
                      -1000,
@@ -5219,8 +5219,8 @@ void MESH_OT_fill_grid(wmOperatorType *ot)
                      "Vertex that is the corner of the grid",
                      -100,
                      100);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  RNA_def_boolean(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_boolean(ot->srna,
                   "use_interp_simple",
                   false,
                   "Simple Blending",
@@ -5235,7 +5235,7 @@ void MESH_OT_fill_grid(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_fill_holes_exec(bContext *C, wmOperator *op)
 {
-  const int sides = RNA_int_get(op->ptr, "sides");
+  const int sides = BLR_int_get(op->ptr, "sides");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -5280,7 +5280,7 @@ void MESH_OT_fill_holes(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "sides",
               4,
               0,
@@ -5306,7 +5306,7 @@ static wmOperatorStatus edbm_beautify_fill_exec(bContext *C, wmOperator *op)
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   const float angle_max = M_PI;
-  const float angle_limit = RNA_float_get(op->ptr, "angle_limit");
+  const float angle_limit = BLR_float_get(op->ptr, "angle_limit");
   char hflag;
 
   for (Object *obedit : objects) {
@@ -5365,7 +5365,7 @@ void MESH_OT_beautify_fill(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  prop = RNA_def_float_rotation(ot->srna,
+  prop = BLR_def_float_rotation(ot->srna,
                                 "angle_limit",
                                 0,
                                 nullptr,
@@ -5375,7 +5375,7 @@ void MESH_OT_beautify_fill(wmOperatorType *ot)
                                 "Angle limit",
                                 0.0f,
                                 DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(180.0f));
+  BLR_def_property_float_default(prop, DEG2RADF(180.0f));
 }
 
 /** \} */
@@ -5386,9 +5386,9 @@ void MESH_OT_beautify_fill(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_poke_face_exec(bContext *C, wmOperator *op)
 {
-  const float offset = RNA_float_get(op->ptr, "offset");
-  const bool use_relative_offset = RNA_boolean_get(op->ptr, "use_relative_offset");
-  const int center_mode = RNA_enum_get(op->ptr, "center_mode");
+  const float offset = BLR_float_get(op->ptr, "offset");
+  const bool use_relative_offset = BLR_boolean_get(op->ptr, "use_relative_offset");
+  const int center_mode = BLR_enum_get(op->ptr, "center_mode");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -5457,14 +5457,14 @@ void MESH_OT_poke(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float_distance(
+  BLR_def_float_distance(
       ot->srna, "offset", 0.0f, -1e3f, 1e3f, "Poke Offset", "Poke Offset", -10.0f, 10.0f);
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_relative_offset",
                   false,
                   "Offset Relative",
                   "Scale the offset by surrounding geometry");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "center_mode",
                poke_center_modes,
                BMOP_POKE_MEDIAN_WEIGHTED,
@@ -5480,8 +5480,8 @@ void MESH_OT_poke(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_quads_convert_to_tris_exec(bContext *C, wmOperator *op)
 {
-  const int quad_method = RNA_enum_get(op->ptr, "quad_method");
-  const int ngon_method = RNA_enum_get(op->ptr, "ngon_method");
+  const int quad_method = BLR_enum_get(op->ptr, "quad_method");
+  const int ngon_method = BLR_enum_get(op->ptr, "ngon_method");
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -5551,13 +5551,13 @@ void MESH_OT_quads_convert_to_tris(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "quad_method",
                rna_enum_modifier_triangulate_quad_method_items,
                MOD_TRIANGULATE_QUAD_BEAUTY,
                "Quad Method",
                "Method for splitting the quads into triangles");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "ngon_method",
                rna_enum_modifier_triangulate_ngon_method_items,
                MOD_TRIANGULATE_NGON_BEAUTY,
@@ -5584,19 +5584,19 @@ static wmOperatorStatus edbm_tris_convert_to_quads_exec(bContext *C, wmOperator 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
-  const bool do_seam = RNA_boolean_get(op->ptr, "seam");
-  const bool do_sharp = RNA_boolean_get(op->ptr, "sharp");
-  const bool do_uvs = RNA_boolean_get(op->ptr, "uvs");
-  const bool do_vcols = RNA_boolean_get(op->ptr, "vcols");
-  const bool do_materials = RNA_boolean_get(op->ptr, "materials");
+  const bool do_seam = BLR_boolean_get(op->ptr, "seam");
+  const bool do_sharp = BLR_boolean_get(op->ptr, "sharp");
+  const bool do_uvs = BLR_boolean_get(op->ptr, "uvs");
+  const bool do_vcols = BLR_boolean_get(op->ptr, "vcols");
+  const bool do_materials = BLR_boolean_get(op->ptr, "materials");
 
 #ifdef USE_JOIN_TRIANGLE_TESTING_API
-  int merge_limit = RNA_int_get(op->ptr, "merge_limit");
-  int neighbor_debug = RNA_int_get(op->ptr, "neighbor_debug");
+  int merge_limit = BLR_int_get(op->ptr, "merge_limit");
+  int neighbor_debug = BLR_int_get(op->ptr, "neighbor_debug");
 #endif
 
-  const float topology_influence = RNA_float_get(op->ptr, "topology_influence");
-  const bool deselect_joined = RNA_boolean_get(op->ptr, "deselect_joined");
+  const float topology_influence = BLR_float_get(op->ptr, "topology_influence");
+  const bool deselect_joined = BLR_boolean_get(op->ptr, "deselect_joined");
 
   float angle_face_threshold, angle_shape_threshold;
   bool is_face_pair;
@@ -5610,20 +5610,20 @@ static wmOperatorStatus edbm_tris_convert_to_quads_exec(bContext *C, wmOperator 
    * this is useful for one off joins while editing. */
   {
     PropertyRNA *prop;
-    prop = RNA_struct_find_property(op->ptr, "face_threshold");
-    if (is_face_pair && (RNA_property_is_set(op->ptr, prop) == false)) {
+    prop = BLR_struct_find_property(op->ptr, "face_threshold");
+    if (is_face_pair && (BLR_property_is_set(op->ptr, prop) == false)) {
       angle_face_threshold = DEG2RADF(180.0f);
     }
     else {
-      angle_face_threshold = RNA_property_float_get(op->ptr, prop);
+      angle_face_threshold = BLR_property_float_get(op->ptr, prop);
     }
 
-    prop = RNA_struct_find_property(op->ptr, "shape_threshold");
-    if (is_face_pair && (RNA_property_is_set(op->ptr, prop) == false)) {
+    prop = BLR_struct_find_property(op->ptr, "shape_threshold");
+    if (is_face_pair && (BLR_property_is_set(op->ptr, prop) == false)) {
       angle_shape_threshold = DEG2RADF(180.0f);
     }
     else {
-      angle_shape_threshold = RNA_property_float_get(op->ptr, prop);
+      angle_shape_threshold = BLR_property_float_get(op->ptr, prop);
     }
   }
 
@@ -5699,7 +5699,7 @@ static void join_triangle_props(wmOperatorType *ot)
   PropertyRNA *prop;
 
 #ifdef USE_JOIN_TRIANGLE_TESTING_API
-  prop = RNA_def_int(ot->srna,
+  prop = BLR_def_int(ot->srna,
                      "merge_limit",
                      0,
                      -1,
@@ -5708,9 +5708,9 @@ static void join_triangle_props(wmOperatorType *ot)
                      "Maximum number of merges",
                      -1,
                      INT_MAX);
-  RNA_def_property_int_default(prop, -1);
+  BLR_def_property_int_default(prop, -1);
 
-  prop = RNA_def_int(ot->srna,
+  prop = BLR_def_int(ot->srna,
                      "neighbor_debug",
                      0,
                      0,
@@ -5719,10 +5719,10 @@ static void join_triangle_props(wmOperatorType *ot)
                      "Neighbor to highlight",
                      0,
                      INT_MAX);
-  RNA_def_property_int_default(prop, 0);
+  BLR_def_property_int_default(prop, 0);
 #endif
 
-  prop = RNA_def_float_rotation(ot->srna,
+  prop = BLR_def_float_rotation(ot->srna,
                                 "face_threshold",
                                 0,
                                 nullptr,
@@ -5732,9 +5732,9 @@ static void join_triangle_props(wmOperatorType *ot)
                                 "Face angle limit",
                                 0.0f,
                                 DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(40.0f));
+  BLR_def_property_float_default(prop, DEG2RADF(40.0f));
 
-  prop = RNA_def_float_rotation(ot->srna,
+  prop = BLR_def_float_rotation(ot->srna,
                                 "shape_threshold",
                                 0,
                                 nullptr,
@@ -5744,9 +5744,9 @@ static void join_triangle_props(wmOperatorType *ot)
                                 "Shape angle limit",
                                 0.0f,
                                 DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(40.0f));
+  BLR_def_property_float_default(prop, DEG2RADF(40.0f));
 
-  prop = RNA_def_float_factor(ot->srna,
+  prop = BLR_def_float_factor(ot->srna,
                               "topology_influence",
                               0.0f,
                               0.0f,
@@ -5757,13 +5757,13 @@ static void join_triangle_props(wmOperatorType *ot)
                               0.0f,
                               2.0f);
 
-  RNA_def_boolean(ot->srna, "uvs", false, "Compare UVs", "");
-  RNA_def_boolean(ot->srna, "vcols", false, "Compare Color Attributes", "");
-  RNA_def_boolean(ot->srna, "seam", false, "Compare Seam", "");
-  RNA_def_boolean(ot->srna, "sharp", false, "Compare Sharp", "");
-  RNA_def_boolean(ot->srna, "materials", false, "Compare Materials", "");
+  BLR_def_boolean(ot->srna, "uvs", false, "Compare UVs", "");
+  BLR_def_boolean(ot->srna, "vcols", false, "Compare Color Attributes", "");
+  BLR_def_boolean(ot->srna, "seam", false, "Compare Seam", "");
+  BLR_def_boolean(ot->srna, "sharp", false, "Compare Sharp", "");
+  BLR_def_boolean(ot->srna, "materials", false, "Compare Materials", "");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "deselect_joined",
                   false,
                   "Deselect Joined",
@@ -5800,13 +5800,13 @@ void MESH_OT_tris_convert_to_quads(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_decimate_exec(bContext *C, wmOperator *op)
 {
-  const float ratio = RNA_float_get(op->ptr, "ratio");
-  bool use_vertex_group = RNA_boolean_get(op->ptr, "use_vertex_group");
-  const float vertex_group_factor = RNA_float_get(op->ptr, "vertex_group_factor");
-  const bool invert_vertex_group = RNA_boolean_get(op->ptr, "invert_vertex_group");
-  const bool use_symmetry = RNA_boolean_get(op->ptr, "use_symmetry");
+  const float ratio = BLR_float_get(op->ptr, "ratio");
+  bool use_vertex_group = BLR_boolean_get(op->ptr, "use_vertex_group");
+  const float vertex_group_factor = BLR_float_get(op->ptr, "vertex_group_factor");
+  const bool invert_vertex_group = BLR_boolean_get(op->ptr, "invert_vertex_group");
+  const bool use_symmetry = BLR_boolean_get(op->ptr, "use_symmetry");
   const float symmetry_eps = 0.00002f;
-  const int symmetry_axis = use_symmetry ? RNA_enum_get(op->ptr, "symmetry_axis") : -1;
+  const int symmetry_axis = use_symmetry ? BLR_enum_get(op->ptr, "symmetry_axis") : -1;
 
   /* nop */
   if (ratio == 1.0f) {
@@ -5939,14 +5939,14 @@ static void edbm_decimate_ui(bContext * /*C*/, wmOperator *op)
 
   layout.prop(op->ptr, "use_vertex_group", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   ui::Layout &col = layout.column(false);
-  col.active_set(RNA_boolean_get(op->ptr, "use_vertex_group"));
+  col.active_set(BLR_boolean_get(op->ptr, "use_vertex_group"));
   col.prop(op->ptr, "vertex_group_factor", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   col.prop(op->ptr, "invert_vertex_group", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   ui::Layout &row = layout.row(true, IFACE_("Symmetry"));
   row.prop(op->ptr, "use_symmetry", UI_ITEM_NONE, "", ICON_NONE);
   ui::Layout &sub = row.row(true);
-  sub.active_set(RNA_boolean_get(op->ptr, "use_symmetry"));
+  sub.active_set(BLR_boolean_get(op->ptr, "use_symmetry"));
   sub.prop(op->ptr, "symmetry_axis", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
 }
 
@@ -5967,14 +5967,14 @@ void MESH_OT_decimate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* NOTE: keep in sync with 'rna_def_modifier_decimate'. */
-  RNA_def_float(ot->srna, "ratio", 1.0f, 0.0f, 1.0f, "Ratio", "", 0.0f, 1.0f);
+  BLR_def_float(ot->srna, "ratio", 1.0f, 0.0f, 1.0f, "Ratio", "", 0.0f, 1.0f);
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_vertex_group",
                   false,
                   "Vertex Group",
                   "Use active vertex group as an influence");
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "vertex_group_factor",
                 1.0f,
                 0.0f,
@@ -5983,12 +5983,12 @@ void MESH_OT_decimate(wmOperatorType *ot)
                 "Vertex group strength",
                 0.0f,
                 10.0f);
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "invert_vertex_group", false, "Invert", "Invert vertex group influence");
 
-  RNA_def_boolean(ot->srna, "use_symmetry", false, "Symmetry", "Maintain symmetry on an axis");
+  BLR_def_boolean(ot->srna, "use_symmetry", false, "Symmetry", "Maintain symmetry on an axis");
 
-  RNA_def_enum(ot->srna, "symmetry_axis", rna_enum_axis_xyz_items, 1, "Axis", "Axis of symmetry");
+  BLR_def_enum(ot->srna, "symmetry_axis", rna_enum_axis_xyz_items, 1, "Axis", "Axis of symmetry");
 }
 
 /** \} */
@@ -6001,19 +6001,19 @@ static void edbm_dissolve_prop__use_verts(wmOperatorType *ot, bool value, int fl
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "use_verts",
                          value,
                          "Dissolve Vertices",
                          "Dissolve remaining vertices which connect to only two edges");
 
   if (flag) {
-    RNA_def_property_flag(prop, PropertyFlag(flag));
+    BLR_def_property_flag(prop, PropertyFlag(flag));
   }
 }
 static void edbm_dissolve_prop__use_face_split(wmOperatorType *ot)
 {
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_face_split",
                   false,
                   "Face Split",
@@ -6021,7 +6021,7 @@ static void edbm_dissolve_prop__use_face_split(wmOperatorType *ot)
 }
 static void edbm_dissolve_prop__use_boundary_tear(wmOperatorType *ot)
 {
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_boundary_tear",
                   false,
                   "Tear Boundary",
@@ -6029,7 +6029,7 @@ static void edbm_dissolve_prop__use_boundary_tear(wmOperatorType *ot)
 }
 static void edbm_dissolve_prop__use_angle_threshold(wmOperatorType *ot, int flag)
 {
-  PropertyRNA *prop = RNA_def_float_rotation(
+  PropertyRNA *prop = BLR_def_float_rotation(
       ot->srna,
       "angle_threshold",
       0,
@@ -6041,28 +6041,28 @@ static void edbm_dissolve_prop__use_angle_threshold(wmOperatorType *ot, int flag
       "this threshold.",
       0.0f,
       DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(180.0f));
+  BLR_def_property_float_default(prop, DEG2RADF(180.0f));
   if (flag) {
-    RNA_def_property_flag(prop, PropertyFlag(flag));
+    BLR_def_property_flag(prop, PropertyFlag(flag));
   }
 }
 static void edbm_dissolve_prop__use_preserve_quads(wmOperatorType *ot, bool value, int flag)
 {
-  PropertyRNA *prop = RNA_def_boolean(
+  PropertyRNA *prop = BLR_def_boolean(
       ot->srna,
       "use_preserve_quads",
       value,
       "Preserve Quads",
       "When dissolving the edge between two triangles, don't dissolve vertices");
   if (flag) {
-    RNA_def_property_flag(prop, PropertyFlag(flag));
+    BLR_def_property_flag(prop, PropertyFlag(flag));
   }
 }
 
 static wmOperatorStatus edbm_dissolve_verts_exec(bContext *C, wmOperator *op)
 {
-  const bool use_face_split = RNA_boolean_get(op->ptr, "use_face_split");
-  const bool use_boundary_tear = RNA_boolean_get(op->ptr, "use_boundary_tear");
+  const bool use_face_split = BLR_boolean_get(op->ptr, "use_face_split");
+  const bool use_boundary_tear = BLR_boolean_get(op->ptr, "use_boundary_tear");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -6126,10 +6126,10 @@ void MESH_OT_dissolve_verts(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_dissolve_edges_exec(bContext *C, wmOperator *op)
 {
-  const bool use_verts = RNA_boolean_get(op->ptr, "use_verts");
-  const bool use_face_split = RNA_boolean_get(op->ptr, "use_face_split");
-  const float angle_threshold = RNA_float_get(op->ptr, "angle_threshold");
-  const bool use_preserve_quads = RNA_boolean_get(op->ptr, "use_preserve_quads");
+  const bool use_verts = BLR_boolean_get(op->ptr, "use_verts");
+  const bool use_face_split = BLR_boolean_get(op->ptr, "use_face_split");
+  const float angle_threshold = BLR_float_get(op->ptr, "angle_threshold");
+  const bool use_preserve_quads = BLR_boolean_get(op->ptr, "use_preserve_quads");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -6214,7 +6214,7 @@ void MESH_OT_dissolve_edges(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_dissolve_faces_exec(bContext *C, wmOperator *op)
 {
-  const bool use_verts = RNA_boolean_get(op->ptr, "use_verts");
+  const bool use_verts = BLR_boolean_get(op->ptr, "use_verts");
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -6280,11 +6280,11 @@ static wmOperatorStatus edbm_dissolve_mode_exec(bContext *C, wmOperator *op)
   BMEditMesh *em = BLK_editmesh_from_object(obedit);
   PropertyRNA *prop;
 
-  prop = RNA_struct_find_property(op->ptr, "use_verts");
-  if (!RNA_property_is_set(op->ptr, prop)) {
+  prop = BLR_struct_find_property(op->ptr, "use_verts");
+  if (!BLR_property_is_set(op->ptr, prop)) {
     /* always enable in edge-mode */
     if ((em->selectmode & SCE_SELECT_FACE) == 0) {
-      RNA_property_boolean_set(op->ptr, prop, true);
+      BLR_property_boolean_set(op->ptr, prop, true);
     }
   }
 
@@ -6301,7 +6301,7 @@ static bool dissolve_mode_poll_property(const bContext *C, wmOperator *op, const
 {
   UNUSED_VARS(op);
 
-  const char *prop_id = RNA_property_identifier(prop);
+  const char *prop_id = BLR_property_identifier(prop);
 
   Object *obedit = CTX_data_edit_object(C);
   const BMEditMesh *em = BLK_editmesh_from_object(obedit);
@@ -6357,9 +6357,9 @@ void MESH_OT_dissolve_mode(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_dissolve_limited_exec(bContext *C, wmOperator *op)
 {
-  const float angle_limit = RNA_float_get(op->ptr, "angle_limit");
-  const bool use_dissolve_boundaries = RNA_boolean_get(op->ptr, "use_dissolve_boundaries");
-  const int delimit = RNA_enum_get(op->ptr, "delimit");
+  const float angle_limit = BLR_float_get(op->ptr, "angle_limit");
+  const bool use_dissolve_boundaries = BLR_boolean_get(op->ptr, "use_dissolve_boundaries");
+  const int delimit = BLR_enum_get(op->ptr, "delimit");
   char dissolve_flag;
 
   const Main *bmain = CTX_data_main(C);
@@ -6449,7 +6449,7 @@ void MESH_OT_dissolve_limited(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_float_rotation(ot->srna,
+  prop = BLR_def_float_rotation(ot->srna,
                                 "angle_limit",
                                 0,
                                 nullptr,
@@ -6459,13 +6459,13 @@ void MESH_OT_dissolve_limited(wmOperatorType *ot)
                                 "Angle limit",
                                 0.0f,
                                 DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(5.0f));
-  RNA_def_boolean(ot->srna,
+  BLR_def_property_float_default(prop, DEG2RADF(5.0f));
+  BLR_def_boolean(ot->srna,
                   "use_dissolve_boundaries",
                   false,
                   "All Boundaries",
                   "Dissolve all vertices in between face boundaries");
-  RNA_def_enum_flag(ot->srna,
+  BLR_def_enum_flag(ot->srna,
                     "delimit",
                     rna_enum_mesh_delimit_mode_items,
                     BMO_DELIM_NORMAL,
@@ -6491,7 +6491,7 @@ static wmOperatorStatus edbm_dissolve_degenerate_exec(bContext *C, wmOperator *o
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
-  const float thresh = RNA_float_get(op->ptr, "threshold");
+  const float thresh = BLR_float_get(op->ptr, "threshold");
 
   for (Object *obedit : objects) {
     BMEditMesh *em = BLK_editmesh_from_object(obedit);
@@ -6550,7 +6550,7 @@ void MESH_OT_dissolve_degenerate(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float_distance(ot->srna,
+  BLR_def_float_distance(ot->srna,
                          "threshold",
                          1e-4f,
                          1e-6f,
@@ -6570,7 +6570,7 @@ void MESH_OT_dissolve_degenerate(wmOperatorType *ot)
 /* internally uses dissolve */
 static wmOperatorStatus edbm_delete_edgeloop_exec(bContext *C, wmOperator *op)
 {
-  const bool use_face_split = RNA_boolean_get(op->ptr, "use_face_split");
+  const bool use_face_split = BLR_boolean_get(op->ptr, "use_face_split");
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -6641,7 +6641,7 @@ void MESH_OT_delete_edgeloop(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_face_split",
                   true,
                   "Face Split",
@@ -7216,10 +7216,10 @@ static wmOperatorStatus edbm_sort_elements_exec(bContext *C, wmOperator *op)
   /* may be nullptr */
   RegionView3D *rv3d = ED_view3d_context_rv3d(C);
 
-  const int action = RNA_enum_get(op->ptr, "type");
-  PropertyRNA *prop_elem_types = RNA_struct_find_property(op->ptr, "elements");
-  const bool use_reverse = RNA_boolean_get(op->ptr, "reverse");
-  uint seed = RNA_int_get(op->ptr, "seed");
+  const int action = BLR_enum_get(op->ptr, "type");
+  PropertyRNA *prop_elem_types = BLR_struct_find_property(op->ptr, "elements");
+  const bool use_reverse = BLR_boolean_get(op->ptr, "reverse");
+  uint seed = BLR_int_get(op->ptr, "seed");
   int elem_types = 0;
 
   if (ELEM(action, SRT_VIEW_ZAXIS, SRT_VIEW_XAXIS)) {
@@ -7230,8 +7230,8 @@ static wmOperatorStatus edbm_sort_elements_exec(bContext *C, wmOperator *op)
   }
 
   /* If no elem_types set, use current selection mode to set it! */
-  if (RNA_property_is_set(op->ptr, prop_elem_types)) {
-    elem_types = RNA_property_enum_get(op->ptr, prop_elem_types);
+  if (BLR_property_is_set(op->ptr, prop_elem_types)) {
+    elem_types = BLR_property_enum_get(op->ptr, prop_elem_types);
   }
   else {
     BMEditMesh *em = BLK_editmesh_from_object(ob_active);
@@ -7244,7 +7244,7 @@ static wmOperatorStatus edbm_sort_elements_exec(bContext *C, wmOperator *op)
     if (em->selectmode & SCE_SELECT_FACE) {
       elem_types |= BM_FACE;
     }
-    RNA_enum_set(op->ptr, "elements", elem_types);
+    BLR_enum_set(op->ptr, "elements", elem_types);
   }
 
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
@@ -7278,8 +7278,8 @@ static bool edbm_sort_elements_poll_property(const bContext * /*C*/,
                                              wmOperator *op,
                                              const PropertyRNA *prop)
 {
-  const char *prop_id = RNA_property_identifier(prop);
-  const int action = RNA_enum_get(op->ptr, "type");
+  const char *prop_id = BLR_property_identifier(prop);
+  const int action = BLR_enum_get(op->ptr, "type");
 
   /* Only show seed for randomize action! */
   if (STREQ(prop_id, "seed")) {
@@ -7357,20 +7357,20 @@ void MESH_OT_sort_elements(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "type",
                           type_items,
                           SRT_VIEW_ZAXIS,
                           "Type",
                           "Type of reordering operation to apply");
-  RNA_def_enum_flag(ot->srna,
+  BLR_def_enum_flag(ot->srna,
                     "elements",
                     elem_items,
                     BM_VERT,
                     "Elements",
                     "Which elements to affect (vertices, edges and/or faces)");
-  RNA_def_boolean(ot->srna, "reverse", false, "Reverse", "Reverse the sorting effect");
-  RNA_def_int(ot->srna, "seed", 0, 0, INT_MAX, "Seed", "Seed for random-based operations", 0, 255);
+  BLR_def_boolean(ot->srna, "reverse", false, "Reverse", "Reverse the sorting effect");
+  BLR_def_int(ot->srna, "seed", 0, 0, INT_MAX, "Seed", "Seed for random-based operations", 0, 255);
 }
 
 /** \} */
@@ -7559,12 +7559,12 @@ static int edbm_bridge_edge_loops_for_single_editmesh(wmOperator *op,
 
 static wmOperatorStatus edbm_bridge_edge_loops_exec(bContext *C, wmOperator *op)
 {
-  const int type = RNA_enum_get(op->ptr, "type");
+  const int type = BLR_enum_get(op->ptr, "type");
   const bool use_pairs = (type == MESH_BRIDGELOOP_PAIRS);
   const bool use_cyclic = (type == MESH_BRIDGELOOP_CLOSED);
-  const bool use_merge = RNA_boolean_get(op->ptr, "use_merge");
-  const float merge_factor = RNA_float_get(op->ptr, "merge_factor");
-  const int twist_offset = RNA_int_get(op->ptr, "twist_offset");
+  const bool use_merge = BLR_boolean_get(op->ptr, "use_merge");
+  const float merge_factor = BLR_float_get(op->ptr, "merge_factor");
+  const int twist_offset = BLR_int_get(op->ptr, "twist_offset");
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -7609,16 +7609,16 @@ void MESH_OT_bridge_edge_loops(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "type",
                           type_items,
                           MESH_BRIDGELOOP_SINGLE,
                           "Connect Loops",
                           "Method of bridging multiple loops");
 
-  RNA_def_boolean(ot->srna, "use_merge", false, "Merge", "Merge rather than creating faces");
-  RNA_def_float(ot->srna, "merge_factor", 0.5f, 0.0f, 1.0f, "Merge Factor", "", 0.0f, 1.0f);
-  RNA_def_int(ot->srna,
+  BLR_def_boolean(ot->srna, "use_merge", false, "Merge", "Merge rather than creating faces");
+  BLR_def_float(ot->srna, "merge_factor", 0.5f, 0.0f, 1.0f, "Merge Factor", "", 0.0f, 1.0f);
+  BLR_def_int(ot->srna,
               "twist_offset",
               0,
               -1000,
@@ -7639,14 +7639,14 @@ void MESH_OT_bridge_edge_loops(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_wireframe_exec(bContext *C, wmOperator *op)
 {
-  const bool use_boundary = RNA_boolean_get(op->ptr, "use_boundary");
-  const bool use_even_offset = RNA_boolean_get(op->ptr, "use_even_offset");
-  const bool use_replace = RNA_boolean_get(op->ptr, "use_replace");
-  const bool use_relative_offset = RNA_boolean_get(op->ptr, "use_relative_offset");
-  const bool use_crease = RNA_boolean_get(op->ptr, "use_crease");
-  const float crease_weight = RNA_float_get(op->ptr, "crease_weight");
-  const float thickness = RNA_float_get(op->ptr, "thickness");
-  const float offset = RNA_float_get(op->ptr, "offset");
+  const bool use_boundary = BLR_boolean_get(op->ptr, "use_boundary");
+  const bool use_even_offset = BLR_boolean_get(op->ptr, "use_even_offset");
+  const bool use_replace = BLR_boolean_get(op->ptr, "use_replace");
+  const bool use_relative_offset = BLR_boolean_get(op->ptr, "use_relative_offset");
+  const bool use_crease = BLR_boolean_get(op->ptr, "use_crease");
+  const float crease_weight = BLR_float_get(op->ptr, "crease_weight");
+  const float thickness = BLR_float_get(op->ptr, "thickness");
+  const float offset = BLR_float_get(op->ptr, "offset");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -7714,31 +7714,31 @@ void MESH_OT_wireframe(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "use_boundary", true, "Boundary", "Inset face boundaries");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna, "use_boundary", true, "Boundary", "Inset face boundaries");
+  BLR_def_boolean(ot->srna,
                   "use_even_offset",
                   true,
                   "Offset Even",
                   "Scale the offset to give more even thickness");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_relative_offset",
                   false,
                   "Offset Relative",
                   "Scale the offset by surrounding geometry");
-  RNA_def_boolean(ot->srna, "use_replace", true, "Replace", "Remove original faces");
-  prop = RNA_def_float_distance(
+  BLR_def_boolean(ot->srna, "use_replace", true, "Replace", "Remove original faces");
+  prop = BLR_def_float_distance(
       ot->srna, "thickness", 0.01f, 0.0f, 1e4f, "Thickness", "", 0.0f, 10.0f);
   /* use 1 rather than 10 for max else dragging the button moves too far */
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.01, 4);
-  RNA_def_float_distance(ot->srna, "offset", 0.01f, 0.0f, 1e4f, "Offset", "", 0.0f, 10.0f);
-  RNA_def_boolean(ot->srna,
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 0.01, 4);
+  BLR_def_float_distance(ot->srna, "offset", 0.01f, 0.0f, 1e4f, "Offset", "", 0.0f, 10.0f);
+  BLR_def_boolean(ot->srna,
                   "use_crease",
                   false,
                   "Crease",
                   "Crease hub edges for an improved subdivision surface");
-  prop = RNA_def_float(
+  prop = BLR_def_float(
       ot->srna, "crease_weight", 0.01f, 0.0f, 1e3f, "Crease Weight", "", 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.1, 2);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 0.1, 2);
 }
 
 /** \} */
@@ -7749,7 +7749,7 @@ void MESH_OT_wireframe(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_offset_edgeloop_exec(bContext *C, wmOperator *op)
 {
-  const bool use_cap_endpoint = RNA_boolean_get(op->ptr, "use_cap_endpoint");
+  const bool use_cap_endpoint = BLR_boolean_get(op->ptr, "use_cap_endpoint");
   bool changed_multi = false;
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
@@ -7818,7 +7818,7 @@ void MESH_OT_offset_edge_loops(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "use_cap_endpoint", false, "Cap Endpoint", "Extend loop around end-points");
 }
 
@@ -7831,13 +7831,13 @@ void MESH_OT_offset_edge_loops(wmOperatorType *ot)
 #ifdef WITH_BULLET
 static wmOperatorStatus edbm_convex_hull_exec(bContext *C, wmOperator *op)
 {
-  const bool use_existing_faces = RNA_boolean_get(op->ptr, "use_existing_faces");
-  const bool delete_unused = RNA_boolean_get(op->ptr, "delete_unused");
-  const bool make_holes = RNA_boolean_get(op->ptr, "make_holes");
-  const bool join_triangles = RNA_boolean_get(op->ptr, "join_triangles");
+  const bool use_existing_faces = BLR_boolean_get(op->ptr, "use_existing_faces");
+  const bool delete_unused = BLR_boolean_get(op->ptr, "delete_unused");
+  const bool make_holes = BLR_boolean_get(op->ptr, "make_holes");
+  const bool join_triangles = BLR_boolean_get(op->ptr, "join_triangles");
 
-  float angle_face_threshold = RNA_float_get(op->ptr, "face_threshold");
-  float angle_shape_threshold = RNA_float_get(op->ptr, "shape_threshold");
+  float angle_face_threshold = BLR_float_get(op->ptr, "face_threshold");
+  float angle_shape_threshold = BLR_float_get(op->ptr, "shape_threshold");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -7941,25 +7941,25 @@ void MESH_OT_convex_hull(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "delete_unused",
                   true,
                   "Delete Unused",
                   "Delete selected elements that are not used by the hull");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_existing_faces",
                   true,
                   "Use Existing Faces",
                   "Skip hull triangles that are covered by a pre-existing face");
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "make_holes",
                   false,
                   "Make Holes",
                   "Delete selected faces that are used by the hull");
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "join_triangles", true, "Join Triangles", "Merge adjacent triangles into quads");
 
   join_triangle_props(ot);
@@ -7974,7 +7974,7 @@ void MESH_OT_convex_hull(wmOperatorType *ot)
 
 static wmOperatorStatus mesh_symmetrize_exec(bContext *C, wmOperator *op)
 {
-  const float thresh = RNA_float_get(op->ptr, "threshold");
+  const float thresh = BLR_float_get(op->ptr, "threshold");
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -7995,7 +7995,7 @@ static wmOperatorStatus mesh_symmetrize_exec(bContext *C, wmOperator *op)
                  op,
                  "symmetrize input=%hvef direction=%i dist=%f",
                  BM_ELEM_SELECT,
-                 RNA_enum_get(op->ptr, "direction"),
+                 BLR_enum_get(op->ptr, "direction"),
                  thresh);
     BMO_op_exec(bm, &bmop);
 
@@ -8041,13 +8041,13 @@ void MESH_OT_symmetrize(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "direction",
                           rna_enum_symmetrize_direction_items,
                           BMO_SYMMETRIZE_NEGATIVE_X,
                           "Direction",
                           "Which sides to copy from and to");
-  RNA_def_float_distance(ot->srna,
+  BLR_def_float_distance(ot->srna,
                          "threshold",
                          1e-4f,
                          0.0f,
@@ -8068,11 +8068,11 @@ static wmOperatorStatus mesh_symmetry_snap_exec(bContext *C, wmOperator *op)
 {
   const float eps = 0.00001f;
   const float eps_sq = eps * eps;
-  const float thresh = RNA_float_get(op->ptr, "threshold");
-  const float fac = RNA_float_get(op->ptr, "factor");
-  const bool use_center = RNA_boolean_get(op->ptr, "use_center");
-  const bool use_topology = RNA_boolean_get(op->ptr, "use_topology");
-  const int axis_dir = RNA_enum_get(op->ptr, "direction");
+  const float thresh = BLR_float_get(op->ptr, "threshold");
+  const float fac = BLR_float_get(op->ptr, "factor");
+  const bool use_center = BLR_boolean_get(op->ptr, "use_center");
+  const bool use_topology = BLR_boolean_get(op->ptr, "use_topology");
+  const int axis_dir = BLR_enum_get(op->ptr, "direction");
 
   /* Vertices stats (total over all selected objects). */
   int totvertfound = 0, totvertmirr = 0, totvertfail = 0, totobjects = 0;
@@ -8210,13 +8210,13 @@ void MESH_OT_symmetry_snap(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "direction",
                           rna_enum_symmetrize_direction_items,
                           BMO_SYMMETRIZE_NEGATIVE_X,
                           "Direction",
                           "Which sides to copy from and to");
-  RNA_def_float_distance(ot->srna,
+  BLR_def_float_distance(ot->srna,
                          "threshold",
                          0.05f,
                          0.0f,
@@ -8225,7 +8225,7 @@ void MESH_OT_symmetry_snap(wmOperatorType *ot)
                          "Distance within which matching vertices are searched",
                          1e-4f,
                          1.0f);
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "factor",
                 0.5f,
                 0.0f,
@@ -8234,9 +8234,9 @@ void MESH_OT_symmetry_snap(wmOperatorType *ot)
                 "Mix factor of the locations of the vertices",
                 0.0f,
                 1.0f);
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "use_center", true, "Center", "Snap middle vertices to the axis center");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_topology",
                   false,
                   "Topology Mirror",
@@ -8255,7 +8255,7 @@ static wmOperatorStatus edbm_mark_freestyle_edge_exec(bContext *C, wmOperator *o
 {
   BMEdge *eed;
   BMIter iter;
-  const bool clear = RNA_boolean_get(op->ptr, "clear");
+  const bool clear = BLR_boolean_get(op->ptr, "clear");
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -8313,8 +8313,8 @@ void MESH_OT_mark_freestyle_edge(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_boolean(ot->srna, "clear", false, "Clear", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "clear", false, "Clear", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -8327,7 +8327,7 @@ static wmOperatorStatus edbm_mark_freestyle_face_exec(bContext *C, wmOperator *o
 {
   BMFace *efa;
   BMIter iter;
-  const bool clear = RNA_boolean_get(op->ptr, "clear");
+  const bool clear = BLR_boolean_get(op->ptr, "clear");
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -8384,8 +8384,8 @@ void MESH_OT_mark_freestyle_face(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_boolean(ot->srna, "clear", false, "Clear", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "clear", false, "Clear", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -8550,20 +8550,20 @@ static void point_normals_update_statusbar(bContext *C, wmOperator *op)
   status.opmodal(IFACE_("Invert"),
                  op->type,
                  EDBM_CLNOR_MODAL_POINTTO_INVERT,
-                 RNA_boolean_get(op->ptr, "invert"));
+                 BLR_boolean_get(op->ptr, "invert"));
   status.opmodal(IFACE_("Spherize"),
                  op->type,
                  EDBM_CLNOR_MODAL_POINTTO_SPHERIZE,
-                 RNA_boolean_get(op->ptr, "spherize"));
+                 BLR_boolean_get(op->ptr, "spherize"));
   status.opmodal(IFACE_("Align"),
                  op->type,
                  EDBM_CLNOR_MODAL_POINTTO_ALIGN,
-                 RNA_boolean_get(op->ptr, "align"));
+                 BLR_boolean_get(op->ptr, "align"));
 
   status.opmodal(IFACE_("Use mouse"),
                  op->type,
                  EDBM_CLNOR_MODAL_POINTTO_USE_MOUSE,
-                 RNA_enum_get(op->ptr, "mode") == EDBM_CLNOR_POINTTO_MODE_MOUSE);
+                 BLR_enum_get(op->ptr, "mode") == EDBM_CLNOR_POINTTO_MODE_MOUSE);
 
   status.opmodal(IFACE_("Use Pivot"), op->type, EDBM_CLNOR_MODAL_POINTTO_USE_PIVOT);
   status.opmodal(IFACE_("Use Object"), op->type, EDBM_CLNOR_MODAL_POINTTO_USE_OBJECT);
@@ -8596,9 +8596,9 @@ static void point_normals_apply(bContext *C, wmOperator *op, float target[3], co
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   BMLoopNorEditDataArray *lnors_ed_arr = static_cast<BMLoopNorEditDataArray *>(op->customdata);
 
-  const bool do_invert = RNA_boolean_get(op->ptr, "invert");
-  const bool do_spherize = RNA_boolean_get(op->ptr, "spherize");
-  const bool do_align = RNA_boolean_get(op->ptr, "align");
+  const bool do_invert = BLR_boolean_get(op->ptr, "invert");
+  const bool do_spherize = BLR_boolean_get(op->ptr, "spherize");
+  const bool do_align = BLR_boolean_get(op->ptr, "align");
   float center[3];
 
   if (do_align && !do_reset) {
@@ -8615,7 +8615,7 @@ static void point_normals_apply(bContext *C, wmOperator *op, float target[3], co
     else if (do_spherize) {
       /* Note that this is *not* real spherical interpolation.
        * Probably good enough in this case though? */
-      const float strength = RNA_float_get(op->ptr, "spherize_strength");
+      const float strength = BLR_float_get(op->ptr, "spherize_strength");
       float spherized_normal[3];
 
       sub_v3_v3v3(spherized_normal, target, lnor_ed->loc);
@@ -8661,17 +8661,17 @@ static wmOperatorStatus edbm_point_normals_modal(bContext *C, wmOperator *op, co
   float target[3];
 
   wmOperatorStatus ret = OPERATOR_PASS_THROUGH;
-  int mode = RNA_enum_get(op->ptr, "mode");
+  int mode = BLR_enum_get(op->ptr, "mode");
   int new_mode = mode;
   bool force_mousemove = false;
   bool do_reset = false;
 
-  PropertyRNA *prop_target = RNA_struct_find_property(op->ptr, "target_location");
+  PropertyRNA *prop_target = BLR_struct_find_property(op->ptr, "target_location");
 
   if (event->type == EVT_MODAL_MAP) {
     switch (event->val) {
       case EDBM_CLNOR_MODAL_CONFIRM:
-        RNA_property_float_get_array(op->ptr, prop_target, target);
+        BLR_property_float_get_array(op->ptr, prop_target, target);
         ret = OPERATOR_FINISHED;
         break;
 
@@ -8686,28 +8686,28 @@ static wmOperatorStatus edbm_point_normals_modal(bContext *C, wmOperator *op, co
         break;
 
       case EDBM_CLNOR_MODAL_POINTTO_INVERT: {
-        PropertyRNA *prop_invert = RNA_struct_find_property(op->ptr, "invert");
-        RNA_property_boolean_set(
-            op->ptr, prop_invert, !RNA_property_boolean_get(op->ptr, prop_invert));
-        RNA_property_float_get_array(op->ptr, prop_target, target);
+        PropertyRNA *prop_invert = BLR_struct_find_property(op->ptr, "invert");
+        BLR_property_boolean_set(
+            op->ptr, prop_invert, !BLR_property_boolean_get(op->ptr, prop_invert));
+        BLR_property_float_get_array(op->ptr, prop_target, target);
         ret = OPERATOR_RUNNING_MODAL;
         break;
       }
 
       case EDBM_CLNOR_MODAL_POINTTO_SPHERIZE: {
-        PropertyRNA *prop_spherize = RNA_struct_find_property(op->ptr, "spherize");
-        RNA_property_boolean_set(
-            op->ptr, prop_spherize, !RNA_property_boolean_get(op->ptr, prop_spherize));
-        RNA_property_float_get_array(op->ptr, prop_target, target);
+        PropertyRNA *prop_spherize = BLR_struct_find_property(op->ptr, "spherize");
+        BLR_property_boolean_set(
+            op->ptr, prop_spherize, !BLR_property_boolean_get(op->ptr, prop_spherize));
+        BLR_property_float_get_array(op->ptr, prop_target, target);
         ret = OPERATOR_RUNNING_MODAL;
         break;
       }
 
       case EDBM_CLNOR_MODAL_POINTTO_ALIGN: {
-        PropertyRNA *prop_align = RNA_struct_find_property(op->ptr, "align");
-        RNA_property_boolean_set(
-            op->ptr, prop_align, !RNA_property_boolean_get(op->ptr, prop_align));
-        RNA_property_float_get_array(op->ptr, prop_target, target);
+        PropertyRNA *prop_align = BLR_struct_find_property(op->ptr, "align");
+        BLR_property_boolean_set(
+            op->ptr, prop_align, !BLR_property_boolean_get(op->ptr, prop_align));
+        BLR_property_float_get_array(op->ptr, prop_target, target);
         ret = OPERATOR_RUNNING_MODAL;
         break;
       }
@@ -8804,7 +8804,7 @@ static wmOperatorStatus edbm_point_normals_modal(bContext *C, wmOperator *op, co
 
   if (new_mode != mode) {
     mode = new_mode;
-    RNA_enum_set(op->ptr, "mode", mode);
+    BLR_enum_set(op->ptr, "mode", mode);
   }
 
   /* Only handle mouse-move event in case we are in mouse mode. */
@@ -8823,7 +8823,7 @@ static wmOperatorStatus edbm_point_normals_modal(bContext *C, wmOperator *op, co
 
   if (ret != OPERATOR_PASS_THROUGH) {
     if (!ELEM(ret, OPERATOR_CANCELLED, OPERATOR_FINISHED)) {
-      RNA_property_float_set_array(op->ptr, prop_target, target);
+      BLR_property_float_set_array(op->ptr, prop_target, target);
     }
 
     if (point_normals_ensure(C, op)) {
@@ -8885,7 +8885,7 @@ static wmOperatorStatus edbm_point_normals_exec(bContext *C, wmOperator *op)
    * we directly use vector stored in target_location, whatever that is. */
 
   float target[3];
-  RNA_float_get_array(op->ptr, "target_location", target);
+  BLR_float_get_array(op->ptr, "target_location", target);
 
   point_normals_apply(C, op, target, false);
 
@@ -8901,11 +8901,11 @@ static wmOperatorStatus edbm_point_normals_exec(bContext *C, wmOperator *op)
 
 static bool point_normals_draw_check_prop(PointerRNA *ptr, PropertyRNA *prop, void * /*user_data*/)
 {
-  const char *prop_id = RNA_property_identifier(prop);
+  const char *prop_id = BLR_property_identifier(prop);
 
   /* Only show strength option if spherize is enabled. */
   if (STREQ(prop_id, "spherize_strength")) {
-    return RNA_boolean_get(ptr, "spherize");
+    return BLR_boolean_get(ptr, "spherize");
   }
 
   /* Else, show it! */
@@ -8917,7 +8917,7 @@ static void edbm_point_normals_ui(bContext *C, wmOperator *op)
   ui::Layout &layout = *op->layout;
   wmWindowManager *wm = CTX_wm_manager(C);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(&wm->id, op->type->srna, op->properties);
+  PointerRNA ptr = BLR_pointer_create_discrete(&wm->id, op->type->srna, op->properties);
 
   layout.use_property_split_set(true);
 
@@ -8949,19 +8949,19 @@ void MESH_OT_point_normals(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_BLOCKING | OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "mode",
                           clnors_pointto_mode_items,
                           EDBM_CLNOR_POINTTO_MODE_COORDINATES,
                           "Mode",
                           "How to define coordinates to point custom normals to");
-  RNA_def_property_flag(ot->prop, PROP_HIDDEN);
+  BLR_def_property_flag(ot->prop, PROP_HIDDEN);
 
-  RNA_def_boolean(ot->srna, "invert", false, "Invert", "Invert affected normals");
+  BLR_def_boolean(ot->srna, "invert", false, "Invert", "Invert affected normals");
 
-  RNA_def_boolean(ot->srna, "align", false, "Align", "Make all affected normals parallel");
+  BLR_def_boolean(ot->srna, "align", false, "Align", "Make all affected normals parallel");
 
-  RNA_def_float_vector_xyz(ot->srna,
+  BLR_def_float_vector_xyz(ot->srna,
                            "target_location",
                            3,
                            nullptr,
@@ -8972,10 +8972,10 @@ void MESH_OT_point_normals(wmOperatorType *ot)
                            -1000.0f,
                            1000.0f);
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "spherize", false, "Spherize", "Interpolate between original and new normals");
 
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "spherize_strength",
                 0.1,
                 0.0f,
@@ -9245,9 +9245,9 @@ static wmOperatorStatus edbm_average_normals_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
-  const int average_type = RNA_enum_get(op->ptr, "average_type");
-  const float absweight = float(RNA_int_get(op->ptr, "weight"));
-  const float threshold = RNA_float_get(op->ptr, "threshold");
+  const int average_type = BLR_enum_get(op->ptr, "average_type");
+  const float absweight = float(BLR_int_get(op->ptr, "weight"));
+  const float threshold = BLR_float_get(op->ptr, "threshold");
 
   HeapSimple *loop_weight = BLI_heapsimple_new();
   BLI_SMALLSTACK_DECLARE(loop_stack, BMLoop *);
@@ -9390,8 +9390,8 @@ static bool average_normals_draw_check_prop(PointerRNA *ptr,
                                             PropertyRNA *prop,
                                             void * /*user_data*/)
 {
-  const char *prop_id = RNA_property_identifier(prop);
-  const int average_type = RNA_enum_get(ptr, "average_type");
+  const char *prop_id = BLR_property_identifier(prop);
+  const int average_type = BLR_enum_get(ptr, "average_type");
 
   /* Only show weight/threshold options when not in loop average type. */
   const bool is_clor_average_loop = average_type == EDBM_CLNOR_AVERAGE_LOOP;
@@ -9411,7 +9411,7 @@ static void edbm_average_normals_ui(bContext *C, wmOperator *op)
   ui::Layout &layout = *op->layout;
   wmWindowManager *wm = CTX_wm_manager(C);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(&wm->id, op->type->srna, op->properties);
+  PointerRNA ptr = BLR_pointer_create_discrete(&wm->id, op->type->srna, op->properties);
 
   layout.use_property_split_set(true);
 
@@ -9440,16 +9440,16 @@ void MESH_OT_average_normals(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "average_type",
                           average_method_items,
                           EDBM_CLNOR_AVERAGE_LOOP,
                           "Type",
                           "Averaging method");
 
-  RNA_def_int(ot->srna, "weight", 50, 1, 100, "Weight", "Weight applied per face", 1, 100);
+  BLR_def_int(ot->srna, "weight", 50, 1, 100, "Weight", "Weight applied per face", 1, 100);
 
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "threshold",
                 0.01f,
                 0,
@@ -9502,8 +9502,8 @@ static wmOperatorStatus edbm_normals_tools_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
-  const int mode = RNA_enum_get(op->ptr, "mode");
-  const bool absolute = RNA_boolean_get(op->ptr, "absolute");
+  const int mode = BLR_enum_get(op->ptr, "mode");
+  const bool absolute = BLR_boolean_get(op->ptr, "absolute");
   float *normal_vector = scene->toolsettings->normal_vector;
   bool done_copy = false;
 
@@ -9649,8 +9649,8 @@ static wmOperatorStatus edbm_normals_tools_exec(bContext *C, wmOperator *op)
 
 static bool normals_tools_draw_check_prop(PointerRNA *ptr, PropertyRNA *prop, void * /*user_data*/)
 {
-  const char *prop_id = RNA_property_identifier(prop);
-  const int mode = RNA_enum_get(ptr, "mode");
+  const char *prop_id = BLR_property_identifier(prop);
+  const int mode = BLR_enum_get(ptr, "mode");
 
   /* Only show absolute option in paste mode. */
   if (STREQ(prop_id, "absolute")) {
@@ -9666,7 +9666,7 @@ static void edbm_normals_tools_ui(bContext *C, wmOperator *op)
   ui::Layout &layout = *op->layout;
   wmWindowManager *wm = CTX_wm_manager(C);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(&wm->id, op->type->srna, op->properties);
+  PointerRNA ptr = BLR_pointer_create_discrete(&wm->id, op->type->srna, op->properties);
 
   /* Main auto-draw call */
   uiDefAutoButsRNA(&layout,
@@ -9680,7 +9680,7 @@ static void edbm_normals_tools_ui(bContext *C, wmOperator *op)
 
 static bool edbm_normals_tools_ui_poll(wmOperatorType * /*ot*/, PointerRNA *ptr)
 {
-  const int mode = RNA_enum_get(ptr, "mode");
+  const int mode = BLR_enum_get(ptr, "mode");
   return mode == EDBM_CLNOR_TOOLS_PASTE;
 }
 
@@ -9700,15 +9700,15 @@ void MESH_OT_normals_tools(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "mode",
                           normal_vector_tool_items,
                           EDBM_CLNOR_TOOLS_COPY,
                           "Mode",
                           "Mode of tools taking input from interface");
-  RNA_def_property_flag(ot->prop, PROP_HIDDEN);
+  BLR_def_property_flag(ot->prop, PROP_HIDDEN);
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "absolute",
                   false,
                   "Absolute Coordinates",
@@ -9741,7 +9741,7 @@ static wmOperatorStatus edbm_set_normals_from_faces_exec(bContext *C, wmOperator
     BMLoop *l;
     BMIter fiter, viter, eiter, liter;
 
-    const bool keep_sharp = RNA_boolean_get(op->ptr, "keep_sharp");
+    const bool keep_sharp = BLR_boolean_get(op->ptr, "keep_sharp");
 
     BLK_editmesh_lnorspace_update(bm);
 
@@ -9829,7 +9829,7 @@ void MESH_OT_set_normals_from_faces(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "keep_sharp", false, "Keep Sharp Edges", "Do not set sharp edges to face");
 }
 
@@ -9883,7 +9883,7 @@ static wmOperatorStatus edbm_smooth_normals_exec(bContext *C, wmOperator *op)
       }
     }
 
-    const float factor = RNA_float_get(op->ptr, "factor");
+    const float factor = BLR_float_get(op->ptr, "factor");
 
     lnor_ed = lnors_ed_arr->lnor_editdata;
     for (int i = 0; i < lnors_ed_arr->totloop; i++, lnor_ed++) {
@@ -9939,7 +9939,7 @@ void MESH_OT_smooth_normals(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float(ot->srna,
+  BLR_def_float(ot->srna,
                 "factor",
                 0.5f,
                 0.0f,
@@ -9968,8 +9968,8 @@ static wmOperatorStatus edbm_mod_weighted_strength_exec(bContext *C, wmOperator 
     BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BMFace *f;
     BMIter fiter;
-    const int face_strength = RNA_enum_get(op->ptr, "face_strength");
-    const bool set = RNA_boolean_get(op->ptr, "set");
+    const int face_strength = BLR_enum_get(op->ptr, "face_strength");
+    const bool set = BLR_boolean_get(op->ptr, "set");
 
     BM_select_history_clear(bm);
 
@@ -10034,9 +10034,9 @@ void MESH_OT_mod_weighted_strength(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_boolean(ot->srna, "set", false, "Set Value", "Set value of faces");
+  ot->prop = BLR_def_boolean(ot->srna, "set", false, "Set Value", "Set value of faces");
 
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna,
       "face_strength",
       prop_mesh_face_strength_types,

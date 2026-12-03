@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLK_curves.hh"
 #include "BLK_geometry_set.hh"
@@ -24,7 +24,7 @@
 
 #include "WM_types.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
@@ -197,7 +197,7 @@ ModifierTypeInfo modifierType_GreasePencilLattice = {
     /*name*/ N_("Lattice"),
     /*struct_name*/ "GreasePencilLatticeModifierData",
     /*struct_size*/ sizeof(GreasePencilLatticeModifierData),
-    /*srna*/ &RNA_GreasePencilLatticeModifier,
+    /*srna*/ &BLR_GreasePencilLatticeModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,

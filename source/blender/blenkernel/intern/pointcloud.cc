@@ -11,9 +11,9 @@
 #include "BLI_function_ref.hh"
 #include "MEM_guardedalloc.h"
 
-#include "DNA_material_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_material_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLI_bounds.hh"
 #include "BLI_index_range.hh"

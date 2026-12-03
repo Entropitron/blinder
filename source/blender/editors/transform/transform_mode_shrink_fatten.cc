@@ -25,7 +25,7 @@
 
 #include "BLT_translation.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "transform.hh"
 #include "transform_convert.hh"
@@ -217,8 +217,8 @@ static void initShrinkFatten(TransInfo *t, wmOperator *op)
   }
 
   if (op) {
-    if (PropertyRNA *prop = RNA_struct_find_property(op->ptr, "use_even_offset")) {
-      if (RNA_property_is_set(op->ptr, prop) && RNA_property_boolean_get(op->ptr, prop)) {
+    if (PropertyRNA *prop = BLR_struct_find_property(op->ptr, "use_even_offset")) {
+      if (BLR_property_is_set(op->ptr, prop) && BLR_property_boolean_get(op->ptr, prop)) {
         /* TODO: Check if the Alt button is already pressed. */
         custom_data->mode = EVEN_THICKNESS_ON;
         custom_data->use_alt_press_to_disable = true;

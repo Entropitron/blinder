@@ -10,11 +10,11 @@
 
 #include <cstring>
 
-#include "DNA_ID.h"
-#include "DNA_armature_types.h"
-#include "DNA_layer_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
+#include "BLD_ID.h"
+#include "BLD_armature_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_string.hh"
 
@@ -22,7 +22,7 @@
 #include "BLK_collection.hh"
 #include "BLK_lib_id.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "intern/builder/deg_builder_cache.h"
 #include "intern/builder/deg_builder_remove_noop.h"
@@ -84,10 +84,10 @@ bool DepsgraphBuilder::is_object_visibility_animated(const Object *object)
 {
   AnimatedPropertyID property_id;
   if (graph_->mode == DAG_EVAL_VIEWPORT) {
-    property_id = AnimatedPropertyID(&object->id, RNA_Object, "hide_viewport");
+    property_id = AnimatedPropertyID(&object->id, BLR_Object, "hide_viewport");
   }
   else if (graph_->mode == DAG_EVAL_RENDER) {
-    property_id = AnimatedPropertyID(&object->id, RNA_Object, "hide_render");
+    property_id = AnimatedPropertyID(&object->id, BLR_Object, "hide_render");
   }
   else {
     BLI_assert_msg(0, "Unknown evaluation mode.");
@@ -101,10 +101,10 @@ bool DepsgraphBuilder::is_modifier_visibility_animated(const Object *object,
 {
   AnimatedPropertyID property_id;
   if (graph_->mode == DAG_EVAL_VIEWPORT) {
-    property_id = AnimatedPropertyID(&object->id, RNA_Modifier, (void *)modifier, "show_viewport");
+    property_id = AnimatedPropertyID(&object->id, BLR_Modifier, (void *)modifier, "show_viewport");
   }
   else if (graph_->mode == DAG_EVAL_RENDER) {
-    property_id = AnimatedPropertyID(&object->id, RNA_Modifier, (void *)modifier, "show_render");
+    property_id = AnimatedPropertyID(&object->id, BLR_Modifier, (void *)modifier, "show_render");
   }
   else {
     BLI_assert_msg(0, "Unknown evaluation mode.");
@@ -131,7 +131,7 @@ bool DepsgraphBuilder::check_pchan_has_bbone(const Object *object, const bPoseCh
     return true;
   }
   AnimatedPropertyID property_id(
-      &armature->id, RNA_Bone, const_cast<Bone *>(bone), "bbone_segments");
+      &armature->id, BLR_Bone, const_cast<Bone *>(bone), "bbone_segments");
   /* Check both Object and Armature animation data, because drivers modifying Armature
    * state could easily be created in the Object AnimData. */
   return cache_->isPropertyAnimated(&object->id, property_id) ||
@@ -154,7 +154,7 @@ const char *DepsgraphBuilder::get_rna_path_relative_to_scene_camera(const Scene 
                                                                     const PointerRNA &target_prop,
                                                                     const char *rna_path)
 {
-  if (rna_path == nullptr || target_prop.data != scene || target_prop.type != RNA_Scene ||
+  if (rna_path == nullptr || target_prop.data != scene || target_prop.type != BLR_Scene ||
       !BLI_str_startswith(rna_path, "camera"))
   {
     return nullptr;

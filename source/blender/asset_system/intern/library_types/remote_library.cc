@@ -32,14 +32,14 @@
 
 #include "CLG_log.h"
 
-#include "DNA_asset_types.h"
-#include "DNA_space_enums.h"
-#include "DNA_userdef_types.h"
+#include "BLD_asset_types.h"
+#include "BLD_space_enums.h"
+#include "BLD_userdef_types.h"
 
 #include "ED_fileselect.hh"
 #include "ED_render.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_message.hh"

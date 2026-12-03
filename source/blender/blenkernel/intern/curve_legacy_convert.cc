@@ -10,8 +10,8 @@
 #include "BLI_task.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_curve_types.h"
-#include "DNA_curves_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_curves_types.h"
 
 #include "BLK_curve.hh"
 #include "BLK_curve_legacy_convert.hh"

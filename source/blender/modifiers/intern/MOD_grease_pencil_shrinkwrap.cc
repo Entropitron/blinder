@@ -9,9 +9,9 @@
 #include "BLK_attribute.hh"
 #include "BLK_material.hh"
 
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_curves.hh"
 #include "BLK_deform.hh"
@@ -37,8 +37,8 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
@@ -244,7 +244,7 @@ static void panel_draw(const bContext *C, Panel *panel)
 
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
-  int wrap_method = RNA_enum_get(ptr, "wrap_method");
+  int wrap_method = BLR_enum_get(ptr, "wrap_method");
 
   layout.use_property_split_set(true);
 
@@ -273,8 +273,8 @@ static void panel_draw(const bContext *C, Panel *panel)
 
     layout.prop(ptr, "cull_face", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
     col = &layout.column(false);
-    col->active_set(RNA_boolean_get(ptr, "use_negative_direction") &&
-                    RNA_enum_get(ptr, "cull_face") != 0);
+    col->active_set(BLR_boolean_get(ptr, "use_negative_direction") &&
+                    BLR_enum_get(ptr, "cull_face") != 0);
     col->prop(ptr, "use_invert_cull", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
 
@@ -325,7 +325,7 @@ ModifierTypeInfo modifierType_GreasePencilShrinkwrap = {
     /*name*/ N_("Shrinkwrap"),
     /*struct_name*/ "GreasePencilShrinkwrapModifierData",
     /*struct_size*/ sizeof(GreasePencilShrinkwrapModifierData),
-    /*srna*/ &RNA_GreasePencilShrinkwrapModifier,
+    /*srna*/ &BLR_GreasePencilShrinkwrapModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,

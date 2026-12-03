@@ -35,12 +35,12 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_curve_types.h"
-#include "DNA_material_types.h"
-#include "DNA_object_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_material_types.h"
+#include "BLD_object_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
 
 namespace blinder::io::usd {
 
@@ -600,11 +600,11 @@ void USDCurvesWriter::do_write(HierarchyContext &context)
   }
   else if (first_frame_curve_type != curve_type) {
     const char *first_frame_curve_type_name = nullptr;
-    RNA_enum_name_from_value(
+    BLR_enum_name_from_value(
         rna_enum_curves_type_items, int(first_frame_curve_type), &first_frame_curve_type_name);
 
     const char *current_curve_type_name = nullptr;
-    RNA_enum_name_from_value(
+    BLR_enum_name_from_value(
         rna_enum_curves_type_items, int(curve_type), &current_curve_type_name);
 
     BLK_reportf(reports(),

@@ -11,7 +11,7 @@
  *
  * 1. Enable #PROP_PATH_SUPPORTS_TEMPLATES in its RNA property flags.
  * 2. Optionally set its RNA path template type (#PropertyPathTemplateType) via
- *    #RNA_def_property_path_template_type(), if you want it to have access to
+ *    #BLR_def_property_path_template_type(), if you want it to have access to
  *    any purpose-specific variables (see further below).
  * 3. Wherever the evaluated path is needed, generate an appropriate
  *    #VariableMap for it via the #BLK_add_template_variables_*() functions,
@@ -76,8 +76,8 @@
 #include "BLK_blender_project.hh"
 #include "BLK_report.hh"
 
-#include "DNA_node_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_node_types.h"
+#include "BLD_scene_types.h"
 
 /* Collapsed abbreviation to use when shortening path template strings for viewing purposes. */
 #define BLK_TEMPLATE_EXPRESSION_ABBREVIATION "{" BLI_STR_UTF8_HORIZONTAL_ELLIPSIS "}"

@@ -27,7 +27,7 @@
 
 #include "BLI_math_matrix.hh"
 
-#include "DNA_space_types.h"
+#include "BLD_space_types.h"
 
 namespace blinder::image_engine {
 

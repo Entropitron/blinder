@@ -16,9 +16,9 @@
 #include "BLK_screen.hh"
 #include "BLK_shader_fx.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_shader_fx_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_shader_fx_types.h"
 
 #include "ED_object.hh"
 
@@ -28,8 +28,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -52,8 +52,8 @@ static void shaderfx_reorder(bContext *C, Panel *panel, int new_index)
 
   wmOperatorType *ot = WM_operatortype_find("OBJECT_OT_shaderfx_move_to_index", false);
   PointerRNA props_ptr = WM_operator_properties_create_ptr(ot);
-  RNA_string_set(&props_ptr, "shaderfx", fx->name);
-  RNA_int_set(&props_ptr, "index", new_index);
+  BLR_string_set(&props_ptr, "shaderfx", fx->name);
+  BLR_int_set(&props_ptr, "index", new_index);
   WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &props_ptr, nullptr);
   WM_operator_properties_free(&props_ptr);
 }
@@ -96,10 +96,10 @@ void shaderfx_panel_end(ui::Layout &layout, PointerRNA *ptr)
 PointerRNA *shaderfx_panel_get_property_pointers(Panel *panel, PointerRNA *r_ob_ptr)
 {
   PointerRNA *ptr = ui::panel_custom_data_get(panel);
-  BLI_assert(RNA_struct_is_a(ptr->type, RNA_ShaderFx));
+  BLI_assert(BLR_struct_is_a(ptr->type, BLR_ShaderFx));
 
   if (r_ob_ptr != nullptr) {
-    *r_ob_ptr = RNA_pointer_create_discrete(ptr->owner_id, RNA_Object, ptr->owner_id);
+    *r_ob_ptr = BLR_pointer_create_discrete(ptr->owner_id, BLR_Object, ptr->owner_id);
   }
 
   ui::panel_context_pointer_set(panel, "shaderfx", ptr);
@@ -114,7 +114,7 @@ static void gpencil_shaderfx_ops_extra_draw(bContext *C, ui::Layout *layout, voi
   ShaderFxData *fx = static_cast<ShaderFxData *>(fx_v);
 
   Object *ob = ed::object::context_active_object(C);
-  PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_ShaderFx, fx);
+  PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_ShaderFx, fx);
   layout->context_ptr_set("shaderfx", &ptr);
   layout->operator_context_set(wm::OpCallContext::InvokeDefault);
 
@@ -134,7 +134,7 @@ static void gpencil_shaderfx_ops_extra_draw(bContext *C, ui::Layout *layout, voi
                               ICON_TRIA_UP,
                               wm::OpCallContext::InvokeDefault,
                               UI_ITEM_NONE);
-  RNA_int_set(&op_ptr, "index", 0);
+  BLR_int_set(&op_ptr, "index", 0);
   if (!fx->prev) {
     col->enabled_set(false);
   }
@@ -146,7 +146,7 @@ static void gpencil_shaderfx_ops_extra_draw(bContext *C, ui::Layout *layout, voi
                    ICON_TRIA_DOWN,
                    wm::OpCallContext::InvokeDefault,
                    UI_ITEM_NONE);
-  RNA_int_set(&op_ptr, "index", ob->shader_fx.count() - 1);
+  BLR_int_set(&op_ptr, "index", ob->shader_fx.count() - 1);
   if (!fx->next) {
     col->enabled_set(false);
   }
@@ -170,7 +170,7 @@ static void shaderfx_panel_header(const bContext * /*C*/, Panel *panel)
   if (fxti->is_disabled && fxti->is_disabled(fx, false)) {
     row->red_alert_set(true);
   }
-  row->label("", RNA_struct_ui_icon(ptr->type));
+  row->label("", BLR_struct_ui_icon(ptr->type));
 
   /* Effect name. */
   row = &layout.row(true);

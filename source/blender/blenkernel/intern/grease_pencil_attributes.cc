@@ -9,7 +9,7 @@
 #include "BLK_attribute_storage.hh"
 #include "BLK_grease_pencil.hh"
 
-#include "DNA_grease_pencil_types.h"
+#include "BLD_grease_pencil_types.h"
 
 #include "attribute_storage_access.hh"
 

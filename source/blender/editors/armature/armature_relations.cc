@@ -9,11 +9,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
@@ -41,9 +41,9 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -716,7 +716,7 @@ static void separate_armature_bones(Main *bmain, Object *ob, const bool is_selec
 
   if (ob->adt) {
     /* Also delete any drivers that point to bones which no longer exist. */
-    PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_Object, ob);
+    PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_Object, ob);
     PathResolvedRNA resolved_rna;
     for (FCurve &fcurve : ob->adt->drivers.items_mutable()) {
       const ParsedRNAPathRef rna_path = fcurve.rna_path_parsed();
@@ -941,7 +941,7 @@ static wmOperatorStatus armature_parent_set_exec(bContext *C, wmOperator *op)
   bArmature *arm = id_cast<bArmature *>(ob->data);
   EditBone *actbone = CTX_data_active_bone(C);
   EditBone *actmirb = nullptr;
-  short val = RNA_enum_get(op->ptr, "type");
+  short val = BLR_enum_get(op->ptr, "type");
 
   /* there must be an active bone */
   if (actbone == nullptr) {
@@ -1062,12 +1062,12 @@ static wmOperatorStatus armature_parent_set_invoke(bContext *C,
   ui::Layout &row_offset = layout.row(false);
   row_offset.enabled_set(enable_offset);
   PointerRNA op_ptr = row_offset.op("ARMATURE_OT_parent_set", IFACE_("Keep Offset"), ICON_NONE);
-  RNA_enum_set(&op_ptr, "type", ARM_PAR_OFFSET);
+  BLR_enum_set(&op_ptr, "type", ARM_PAR_OFFSET);
 
   ui::Layout &row_connect = layout.row(false);
   row_connect.enabled_set(enable_connect);
   op_ptr = row_connect.op("ARMATURE_OT_parent_set", IFACE_("Connected"), ICON_NONE);
-  RNA_enum_set(&op_ptr, "type", ARM_PAR_CONNECT);
+  BLR_enum_set(&op_ptr, "type", ARM_PAR_CONNECT);
 
   popup_menu_end(C, pup);
 
@@ -1089,7 +1089,7 @@ void ARMATURE_OT_parent_set(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(
+  BLR_def_enum(
       ot->srna, "type", prop_editarm_make_parent_types, 0, "Parent Type", "Type of parenting");
 }
 
@@ -1117,7 +1117,7 @@ static wmOperatorStatus armature_parent_clear_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const int val = RNA_enum_get(op->ptr, "type");
+  const int val = BLR_enum_get(op->ptr, "type");
 
   CTX_DATA_BEGIN (C, EditBone *, ebone, selected_editable_bones) {
     editbone_clear_parent(ebone, val);
@@ -1183,12 +1183,12 @@ static wmOperatorStatus armature_parent_clear_invoke(bContext *C,
   ui::Layout &row_clear = layout.row(false);
   row_clear.enabled_set(enable_clear);
   PointerRNA op_ptr = row_clear.op("ARMATURE_OT_parent_clear", IFACE_("Clear Parent"), ICON_NONE);
-  RNA_enum_set(&op_ptr, "type", ARM_PAR_CLEAR);
+  BLR_enum_set(&op_ptr, "type", ARM_PAR_CLEAR);
 
   ui::Layout &row_disconnect = layout.row(false);
   row_disconnect.enabled_set(enable_disconnect);
   op_ptr = row_disconnect.op("ARMATURE_OT_parent_clear", IFACE_("Disconnect Bone"), ICON_NONE);
-  RNA_enum_set(&op_ptr, "type", ARM_PAR_CLEAR_DISCONNECT);
+  BLR_enum_set(&op_ptr, "type", ARM_PAR_CLEAR_DISCONNECT);
 
   popup_menu_end(C, pup);
 
@@ -1211,7 +1211,7 @@ void ARMATURE_OT_parent_clear(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "type",
                           prop_editarm_clear_parent_types,
                           0,

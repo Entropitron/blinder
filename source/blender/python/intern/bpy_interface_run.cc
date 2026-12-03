@@ -27,7 +27,7 @@
 #include "BLK_report.hh"
 #include "BLK_text.h"
 
-#include "DNA_text_types.h"
+#include "BLD_text_types.h"
 
 #include "BPY_extern.hh"
 #include "BPY_extern_run.hh"

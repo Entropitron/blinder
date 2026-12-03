@@ -16,7 +16,7 @@ set(INC
   ../../compositor/utilities
   ../../sequencer
 
-  # RNA_prototypes.hh
+  # BLR_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
 
@@ -159,5 +159,5 @@ target_link_libraries(bf_nodes_compositor_generated bf_nodes_composite)
 
 blender_set_target_unity_build(bf_nodes_composite 10)
 
-# RNA_prototypes.hh
+# BLR_prototypes.hh
 add_dependencies(bf_nodes_composite bf_rna)

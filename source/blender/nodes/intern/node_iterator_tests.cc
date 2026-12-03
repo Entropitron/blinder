@@ -4,9 +4,9 @@
 #include "testing/testing.h"
 
 /* Allow using `Scene->nodetree` because it's still relevant for backward compatibility. */
-#define DNA_DEPRECATED_ALLOW
-#include "DNA_material_types.h"
-#include "DNA_scene_types.h"
+#define BLD_DEPRECATED_ALLOW
+#include "BLD_material_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -19,7 +19,7 @@
 
 #include "ED_node_c.hh"
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "NOD_defaults.hh"
 

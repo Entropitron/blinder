@@ -8,7 +8,7 @@
  * \brief Snap cursor.
  */
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_geom_c.hh"
@@ -36,7 +36,7 @@
 
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -983,7 +983,7 @@ static void v3d_cursor_snap_activate()
       wmKeyConfig *keyconf = (G.main->wm.first())->runtime->defaultconf;
 
       data_intern->keymap = WM_modalkeymap_find(keyconf, "Generic Gizmo Tweak Modal Map");
-      RNA_enum_value_from_id(
+      BLR_enum_value_from_id(
           static_cast<const EnumPropertyItem *>(data_intern->keymap->modal_items),
           "SNAP_ON",
           &data_intern->snap_on);

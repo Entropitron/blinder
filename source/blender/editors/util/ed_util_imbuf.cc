@@ -29,7 +29,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_render.hh"
@@ -239,8 +239,8 @@ static void image_sample_apply(bContext *C, wmOperator *op, const wmEvent *event
 
     if (curve_mapping && ibuf->channels == 4) {
       /* we reuse this callback for set curves point operators */
-      if (RNA_struct_find_property(op->ptr, "point")) {
-        int point = RNA_enum_get(op->ptr, "point");
+      if (BLR_struct_find_property(op->ptr, "point")) {
+        int point = BLR_enum_get(op->ptr, "point");
 
         if (point == 1) {
           BLK_curvemapping_set_black_white(curve_mapping, nullptr, info->linearcol);
@@ -483,7 +483,7 @@ wmOperatorStatus ED_imbuf_sample_invoke(bContext *C, wmOperator *op, const wmEve
   info->art = region->runtime->type;
   info->draw_handle = ED_region_draw_cb_activate(
       region->runtime->type, ED_imbuf_sample_draw, info, REGION_DRAW_POST_PIXEL);
-  info->sample_size = RNA_int_get(op->ptr, "size");
+  info->sample_size = BLR_int_get(op->ptr, "size");
   op->customdata = info;
 
   ed_imbuf_sample_apply(C, op, event);

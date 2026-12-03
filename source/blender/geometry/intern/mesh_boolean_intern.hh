@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 #include "BLK_attribute.hh"
 #include "BLK_geometry_set.hh"

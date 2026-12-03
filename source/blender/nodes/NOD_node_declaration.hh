@@ -22,9 +22,9 @@
 
 #include "BLT_translation.hh" /* IWYU pragma: export */
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #include "NOD_socket_usage_inference_fwd.hh"
 

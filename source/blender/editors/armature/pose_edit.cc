@@ -13,9 +13,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_armature_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_anim_visualization.h"
 #include "BLK_armature.hh"
@@ -28,10 +28,10 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -191,10 +191,10 @@ static wmOperatorStatus pose_calculate_paths_invoke(bContext *C,
   {
     bAnimVizSettings *avs = &ob->pose->avs;
 
-    PointerRNA avs_ptr = RNA_pointer_create_discrete(nullptr, RNA_AnimVizMotionPaths, avs);
-    RNA_enum_set(op->ptr, "display_type", RNA_enum_get(&avs_ptr, "type"));
-    RNA_enum_set(op->ptr, "range", RNA_enum_get(&avs_ptr, "range"));
-    RNA_enum_set(op->ptr, "bake_location", RNA_enum_get(&avs_ptr, "bake_location"));
+    PointerRNA avs_ptr = BLR_pointer_create_discrete(nullptr, BLR_AnimVizMotionPaths, avs);
+    BLR_enum_set(op->ptr, "display_type", BLR_enum_get(&avs_ptr, "type"));
+    BLR_enum_set(op->ptr, "range", BLR_enum_get(&avs_ptr, "range"));
+    BLR_enum_set(op->ptr, "bake_location", BLR_enum_get(&avs_ptr, "bake_location"));
   }
 
   /* show popup dialog to allow editing of range... */
@@ -220,12 +220,12 @@ static wmOperatorStatus pose_calculate_paths_exec(bContext *C, wmOperator *op)
   {
     bAnimVizSettings *avs = &ob->pose->avs;
 
-    avs->path_type = eMotionPaths_Types(RNA_enum_get(op->ptr, "display_type"));
-    avs->path_range = eMotionPath_Ranges(RNA_enum_get(op->ptr, "range"));
+    avs->path_type = eMotionPaths_Types(BLR_enum_get(op->ptr, "display_type"));
+    avs->path_range = eMotionPath_Ranges(BLR_enum_get(op->ptr, "range"));
     animviz_motionpath_compute_range(ob, scene);
 
-    PointerRNA avs_ptr = RNA_pointer_create_discrete(nullptr, RNA_AnimVizMotionPaths, avs);
-    RNA_enum_set(&avs_ptr, "bake_location", RNA_enum_get(op->ptr, "bake_location"));
+    PointerRNA avs_ptr = BLR_pointer_create_discrete(nullptr, BLR_AnimVizMotionPaths, avs);
+    BLR_enum_set(&avs_ptr, "bake_location", BLR_enum_get(op->ptr, "bake_location"));
   }
 
   /* set up path data for bones being calculated */
@@ -272,20 +272,20 @@ void POSE_OT_paths_calculate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "display_type",
                rna_enum_motionpath_display_type_items,
                MOTIONPATH_TYPE_RANGE,
                "Display Type",
                "");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "range",
                rna_enum_motionpath_range_items,
                MOTIONPATH_RANGE_SCENE,
                "Computation Range",
                "");
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "bake_location",
                rna_enum_motionpath_bake_location_items,
                MOTIONPATH_BAKE_HEADS,
@@ -387,7 +387,7 @@ static void pose_clear_paths(Object *ob, bool only_selected)
 static wmOperatorStatus pose_clear_paths_exec(bContext *C, wmOperator *op)
 {
   Object *ob = BLK_object_pose_armature_get(CTX_data_active_object(C));
-  bool only_selected = RNA_boolean_get(op->ptr, "only_selected");
+  bool only_selected = BLR_boolean_get(op->ptr, "only_selected");
 
   /* only continue if there's an object */
   if (ELEM(nullptr, ob, ob->pose)) {
@@ -407,7 +407,7 @@ static std::string pose_clear_paths_get_description(bContext * /*C*/,
                                                     wmOperatorType * /*ot*/,
                                                     PointerRNA *ptr)
 {
-  const bool only_selected = RNA_boolean_get(ptr, "only_selected");
+  const bool only_selected = BLR_boolean_get(ptr, "only_selected");
   if (only_selected) {
     return TIP_("Clear motion paths of selected bones");
   }
@@ -429,12 +429,12 @@ void POSE_OT_paths_clear(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_boolean(ot->srna,
+  ot->prop = BLR_def_boolean(ot->srna,
                              "only_selected",
                              false,
                              "Only Selected",
                              "Only clear motion paths of selected bones");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(ot->prop, PROP_SKIP_SAVE);
 }
 
 /* --------- */
@@ -486,7 +486,7 @@ static wmOperatorStatus pose_flip_names_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   View3D *v3d = CTX_wm_view3d(C);
-  const bool do_strip_numbers = RNA_boolean_get(op->ptr, "do_strip_numbers");
+  const bool do_strip_numbers = BLR_boolean_get(op->ptr, "do_strip_numbers");
 
   FOREACH_OBJECT_IN_MODE_BEGIN (bmain, scene, view_layer, v3d, OB_ARMATURE, OB_MODE_POSE, ob) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -527,7 +527,7 @@ void POSE_OT_flip_names(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "do_strip_numbers",
                   false,
                   "Strip Numbers",
@@ -541,7 +541,7 @@ static wmOperatorStatus pose_autoside_names_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   char newname[MAXBONENAME];
-  short axis = RNA_enum_get(op->ptr, "axis");
+  short axis = BLR_enum_get(op->ptr, "axis");
   Object *ob_prev = nullptr;
 
   /* loop through selected bones, auto-naming them */
@@ -593,7 +593,7 @@ void POSE_OT_autoside_names(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* settings */
-  ot->prop = RNA_def_enum(ot->srna, "axis", axis_items, 0, "Axis", "Axis to tag names with");
+  ot->prop = BLR_def_enum(ot->srna, "axis", axis_items, 0, "Axis", "Axis to tag names with");
 }
 
 /** \} */
@@ -607,7 +607,7 @@ static wmOperatorStatus pose_bone_rotmode_exec(bContext *C, wmOperator *op)
   BLK_report(op->reports,
              RPT_WARNING,
              "pose.rotation_mode_set is deprecated. Use anim.rotation_mode_convert instead");
-  const eRotationModes mode = eRotationModes(RNA_enum_get(op->ptr, "type"));
+  const eRotationModes mode = eRotationModes(BLR_enum_get(op->ptr, "type"));
   Object *prev_ob = nullptr;
 
   /* Set rotation mode of selected bones. */
@@ -648,7 +648,7 @@ void POSE_OT_rotation_mode_set(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "type", rna_enum_object_rotation_mode_items, 0, "Rotation Mode", "");
 }
 
@@ -668,7 +668,7 @@ static wmOperatorStatus pose_hide_exec(bContext *C, wmOperator *op)
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   bool changed_multi = false;
 
-  const int hide_select = !RNA_boolean_get(op->ptr, "unselected");
+  const int hide_select = !BLR_boolean_get(op->ptr, "unselected");
 
   for (Object *ob_iter : objects) {
     bool changed = false;
@@ -710,7 +710,7 @@ void POSE_OT_hide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna, "unselected", false, "Unselected", "");
+  BLR_def_boolean(ot->srna, "unselected", false, "Unselected", "");
 }
 
 /* active object is armature in posemode, poll checked */
@@ -722,7 +722,7 @@ static wmOperatorStatus pose_reveal_exec(bContext *C, wmOperator *op)
   Vector<Object *> objects = BLK_object_pose_array_get_unique(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   bool changed_multi = false;
-  const bool select = RNA_boolean_get(op->ptr, "select");
+  const bool select = BLR_boolean_get(op->ptr, "select");
 
   for (Object *ob_iter : objects) {
     bArmature *arm = id_cast<bArmature *>(ob_iter->data);
@@ -767,7 +767,7 @@ void POSE_OT_reveal(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "select", true, "Select", "");
+  BLR_def_boolean(ot->srna, "select", true, "Select", "");
 }
 
 /** \} */

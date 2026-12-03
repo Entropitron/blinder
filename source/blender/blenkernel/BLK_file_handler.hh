@@ -10,9 +10,9 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_windowmanager_types.h"
+#include "BLD_windowmanager_types.h"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 namespace blinder {
 

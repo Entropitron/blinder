@@ -7,10 +7,10 @@
 
 #include "scene/pass.h"
 
-#include "DNA_screen_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_view3d_types.h"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 CCL_NAMESPACE_BEGIN
 
@@ -35,9 +35,9 @@ BlenderViewportParameters::BlenderViewportParameters(blinder::bScreen *b_screen,
   }
 
   blinder::View3DShading shading = b_v3d->shading;
-  blinder::PointerRNA v3d_rna_ptr = RNA_pointer_create_discrete(
-      &b_screen->id, blinder::RNA_SpaceView3D, b_v3d);
-  blinder::PointerRNA shading_rna_ptr = RNA_pointer_get(&v3d_rna_ptr, "shading");
+  blinder::PointerRNA v3d_rna_ptr = BLR_pointer_create_discrete(
+      &b_screen->id, blinder::BLR_SpaceView3D, b_v3d);
+  blinder::PointerRNA shading_rna_ptr = BLR_pointer_get(&v3d_rna_ptr, "shading");
 
   /* We only copy the shading parameters if we are in look-dev mode.
    * Otherwise defaults are being used. These defaults mimic normal render settings. */
@@ -49,9 +49,9 @@ BlenderViewportParameters::BlenderViewportParameters(blinder::bScreen *b_screen,
       studiolight_rotate_z = shading.studiolight_rot_z;
       studiolight_intensity = shading.studiolight_intensity;
       studiolight_background_alpha = shading.studiolight_background;
-      blinder::PointerRNA selected_studiolight_rna_ptr = RNA_pointer_get(&shading_rna_ptr,
+      blinder::PointerRNA selected_studiolight_rna_ptr = BLR_pointer_get(&shading_rna_ptr,
                                                                          "selected_studio_light");
-      studiolight_path = RNA_string_get(&selected_studiolight_rna_ptr, "path");
+      studiolight_path = BLR_string_get(&selected_studiolight_rna_ptr, "path");
     }
   }
 
@@ -63,7 +63,7 @@ BlenderViewportParameters::BlenderViewportParameters(blinder::bScreen *b_screen,
 
   display_pass = PASS_COMBINED;
 
-  blinder::PointerRNA cycles_shading_ptr = RNA_pointer_get(&shading_rna_ptr, "cycles");
+  blinder::PointerRNA cycles_shading_ptr = BLR_pointer_get(&shading_rna_ptr, "cycles");
   const string display_pass_identifier = get_enum_identifier(cycles_shading_ptr, "render_pass");
   if (!display_pass_identifier.empty()) {
     const ustring pass_type_identifier(string_to_lower(display_pass_identifier));

@@ -8,14 +8,14 @@
 
 #include <cstdlib>
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "WM_api.hh"
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include "BLT_translation.hh"
 
@@ -72,21 +72,21 @@ static void rna_gizmo_target_set_prop(wmGizmo *gz,
     return;
   }
 
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname);
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname);
   if (prop == nullptr) {
     BLK_reportf(reports,
                 RPT_ERROR,
                 "Property '%s.%s' not found",
-                RNA_struct_identifier(ptr->type),
+                BLR_struct_identifier(ptr->type),
                 propname);
     return;
   }
 
-  if (gz_prop_type->data_type != RNA_property_type(prop)) {
-    const int gizmo_type_index = RNA_enum_from_value(rna_enum_property_type_items,
+  if (gz_prop_type->data_type != BLR_property_type(prop)) {
+    const int gizmo_type_index = BLR_enum_from_value(rna_enum_property_type_items,
                                                      gz_prop_type->data_type);
-    const int prop_type_index = RNA_enum_from_value(rna_enum_property_type_items,
-                                                    RNA_property_type(prop));
+    const int prop_type_index = BLR_enum_from_value(rna_enum_property_type_items,
+                                                    BLR_property_type(prop));
     BLI_assert((gizmo_type_index != -1) && (prop_type_index == -1));
 
     BLK_reportf(reports,
@@ -95,15 +95,15 @@ static void rna_gizmo_target_set_prop(wmGizmo *gz,
                 gz->type->idname,
                 target_propname,
                 rna_enum_property_type_items[gizmo_type_index].identifier,
-                RNA_struct_identifier(ptr->type),
+                BLR_struct_identifier(ptr->type),
                 propname,
                 rna_enum_property_type_items[prop_type_index].identifier);
     return;
   }
 
-  if (RNA_property_array_check(prop)) {
+  if (BLR_property_array_check(prop)) {
     if (index == -1) {
-      const int prop_array_length = RNA_property_array_length(ptr, prop);
+      const int prop_array_length = BLR_property_array_length(ptr, prop);
       if (gz_prop_type->array_length != prop_array_length) {
         BLK_reportf(reports,
                     RPT_ERROR,
@@ -195,7 +195,7 @@ static bool rna_gizmo_target_is_valid(wmGizmo *gz,
 
 namespace blinder {
 
-void RNA_api_gizmo(StructRNA *srna)
+void BLR_api_gizmo(StructRNA *srna)
 {
   /* Utility draw functions, since we don't expose new OpenGL drawing wrappers via Python yet.
    * exactly how these should be exposed isn't totally clear.
@@ -210,13 +210,13 @@ void RNA_api_gizmo(StructRNA *srna)
   /* Primitive Shapes */
 
   /* draw_preset_box */
-  func = RNA_def_function(srna, "draw_preset_box", "rna_gizmo_draw_preset_box");
-  RNA_def_function_ui_description(func, "Draw a box");
-  parm = RNA_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The matrix to transform");
-  RNA_def_int(func,
+  func = BLR_def_function(srna, "draw_preset_box", "rna_gizmo_draw_preset_box");
+  BLR_def_function_ui_description(func, "Draw a box");
+  parm = BLR_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
+  BLR_def_property_ui_text(parm, "", "The matrix to transform");
+  BLR_def_int(func,
               "select_id",
               -1,
               -1,
@@ -227,14 +227,14 @@ void RNA_api_gizmo(StructRNA *srna)
               INT_MAX);
 
   /* draw_preset_box */
-  func = RNA_def_function(srna, "draw_preset_arrow", "rna_gizmo_draw_preset_arrow");
-  RNA_def_function_ui_description(func, "Draw a box");
-  parm = RNA_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The matrix to transform");
-  RNA_def_enum(func, "axis", rna_enum_object_axis_items, 2, "", "Arrow Orientation");
-  RNA_def_int(func,
+  func = BLR_def_function(srna, "draw_preset_arrow", "rna_gizmo_draw_preset_arrow");
+  BLR_def_function_ui_description(func, "Draw a box");
+  parm = BLR_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
+  BLR_def_property_ui_text(parm, "", "The matrix to transform");
+  BLR_def_enum(func, "axis", rna_enum_object_axis_items, 2, "", "Arrow Orientation");
+  BLR_def_int(func,
               "select_id",
               -1,
               -1,
@@ -244,14 +244,14 @@ void RNA_api_gizmo(StructRNA *srna)
               -1,
               INT_MAX);
 
-  func = RNA_def_function(srna, "draw_preset_circle", "rna_gizmo_draw_preset_circle");
-  RNA_def_function_ui_description(func, "Draw a box");
-  parm = RNA_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The matrix to transform");
-  RNA_def_enum(func, "axis", rna_enum_object_axis_items, 2, "", "Arrow Orientation");
-  RNA_def_int(func,
+  func = BLR_def_function(srna, "draw_preset_circle", "rna_gizmo_draw_preset_circle");
+  BLR_def_function_ui_description(func, "Draw a box");
+  parm = BLR_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
+  BLR_def_property_ui_text(parm, "", "The matrix to transform");
+  BLR_def_enum(func, "axis", rna_enum_object_axis_items, 2, "", "Arrow Orientation");
+  BLR_def_int(func,
               "select_id",
               -1,
               -1,
@@ -269,45 +269,45 @@ void RNA_api_gizmo(StructRNA *srna)
 
   /* Define Properties */
   /* NOTE: 'target_set_handler' is defined in `bpy_rna_gizmo.cc`. */
-  func = RNA_def_function(srna, "target_set_prop", "rna_gizmo_target_set_prop");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "");
-  parm = RNA_def_string(func, "target", nullptr, 0, "", "Target property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = BLR_def_function(srna, "target_set_prop", "rna_gizmo_target_set_prop");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(func, "");
+  parm = BLR_def_string(func, "target", nullptr, 0, "", "Target property");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* similar to UILayout.prop */
-  parm = RNA_def_pointer(func, "data", "AnyType", "", "Data from which to take property");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(func, "property", nullptr, 0, "", "Identifier of property in data");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_int(func, "index", -1, -1, INT_MAX, "", "", -1, INT_MAX); /* RNA_NO_INDEX == -1 */
+  parm = BLR_def_pointer(func, "data", "AnyType", "", "Data from which to take property");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  parm = BLR_def_string(func, "property", nullptr, 0, "", "Identifier of property in data");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_int(func, "index", -1, -1, INT_MAX, "", "", -1, INT_MAX); /* BLR_NO_INDEX == -1 */
 
-  func = RNA_def_function(srna, "target_set_operator", "rna_gizmo_target_set_operator");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func,
+  func = BLR_def_function(srna, "target_set_operator", "rna_gizmo_target_set_operator");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(func,
                                   "Operator to run when activating the gizmo "
                                   "(overrides property targets)");
-  parm = RNA_def_string(func, "operator", nullptr, 0, "", "Target operator");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_int(func, "index", 0, 0, 255, "Part index", "", 0, 255);
+  parm = BLR_def_string(func, "operator", nullptr, 0, "", "Target operator");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_int(func, "index", 0, 0, 255, "Part index", "", 0, 255);
 
   /* similar to UILayout.operator */
-  parm = RNA_def_pointer(
+  parm = BLR_def_pointer(
       func, "properties", "OperatorProperties", "", "Operator properties to fill in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_function_return(func, parm);
 
   /* Access Properties */
   /* NOTE: 'target_get', 'target_set' is defined in `bpy_rna_gizmo.cc`. */
-  func = RNA_def_function(srna, "target_is_valid", "rna_gizmo_target_is_valid");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "property", nullptr, 0, "", "Property identifier");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_ui_description(func, "");
-  parm = RNA_def_boolean(func, "result", false, "", "");
-  RNA_def_function_return(func, parm);
+  func = BLR_def_function(srna, "target_is_valid", "rna_gizmo_target_is_valid");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_string(func, "property", nullptr, 0, "", "Property identifier");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_function_ui_description(func, "");
+  parm = BLR_def_boolean(func, "result", false, "", "");
+  BLR_def_function_return(func, parm);
 }
 
-void RNA_api_gizmogroup(StructRNA * /*srna*/)
+void BLR_api_gizmogroup(StructRNA * /*srna*/)
 {
   /* nothing yet */
 }

@@ -10,7 +10,7 @@
 
 #include "BLK_object.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_math_matrix.hh"
 #include "BLI_math_matrix_types.hh"

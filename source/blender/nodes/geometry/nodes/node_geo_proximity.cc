@@ -10,7 +10,7 @@
 #include "BLK_mesh.hh"
 #include "BLK_pointcloud.hh"
 
-#include "DNA_pointcloud_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "NOD_rna_define.hh"
 
@@ -379,7 +379,7 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "target_element",
                     "Target Geometry",
                     "Element of the target geometry to calculate the distance from",

@@ -11,8 +11,8 @@
 #include "BLK_scene_runtime.hh"
 #include "BLK_sound.hh"
 
-#include "DNA_rigidbody_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_rigidbody_types.h"
+#include "BLD_scene_types.h"
 
 namespace blinder::deg {
 

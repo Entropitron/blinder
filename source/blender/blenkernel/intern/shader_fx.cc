@@ -16,9 +16,9 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_shader_fx_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_shader_fx_types.h"
 
 #include "BLK_lib_id.hh"
 #include "BLK_lib_query.hh"

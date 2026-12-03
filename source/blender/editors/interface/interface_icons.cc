@@ -6,7 +6,7 @@
  * \ingroup edinterface
  */
 
-#include "DNA_ID_enums.h"
+#include "BLD_ID_enums.h"
 #include "MEM_guardedalloc.h"
 
 #include "GPU_immediate.hh"
@@ -20,16 +20,16 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_dynamicpaint_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_object_force_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_sequence_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_dynamicpaint_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_sequence_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -2031,19 +2031,19 @@ int icon_from_rnaptr(const bContext *C, PointerRNA *ptr, int rnaicon, const bool
   }
 
   /* Try ID, material, texture or dynamic-paint slot. */
-  if (RNA_struct_is_ID(ptr->type)) {
+  if (BLR_struct_is_ID(ptr->type)) {
     id = ptr->owner_id;
   }
-  else if (RNA_struct_is_a(ptr->type, RNA_MaterialSlot)) {
-    id = static_cast<ID *>(RNA_pointer_get(ptr, "material").data);
+  else if (BLR_struct_is_a(ptr->type, BLR_MaterialSlot)) {
+    id = static_cast<ID *>(BLR_pointer_get(ptr, "material").data);
   }
-  else if (RNA_struct_is_a(ptr->type, RNA_TextureSlot)) {
-    id = static_cast<ID *>(RNA_pointer_get(ptr, "texture").data);
+  else if (BLR_struct_is_a(ptr->type, BLR_TextureSlot)) {
+    id = static_cast<ID *>(BLR_pointer_get(ptr, "texture").data);
   }
-  else if (RNA_struct_is_a(ptr->type, RNA_FileBrowserFSMenuEntry)) {
-    return RNA_int_get(ptr, "icon");
+  else if (BLR_struct_is_a(ptr->type, BLR_FileBrowserFSMenuEntry)) {
+    return BLR_int_get(ptr, "icon");
   }
-  else if (RNA_struct_is_a(ptr->type, RNA_DynamicPaintSurface)) {
+  else if (BLR_struct_is_a(ptr->type, BLR_DynamicPaintSurface)) {
     const DynamicPaintSurface *surface = static_cast<const DynamicPaintSurface *>(ptr->data);
 
     if (surface->format == MOD_DPAINT_SURFACE_F_PTEX) {
@@ -2056,7 +2056,7 @@ int icon_from_rnaptr(const bContext *C, PointerRNA *ptr, int rnaicon, const bool
       return ICON_FILE_IMAGE;
     }
   }
-  else if (RNA_struct_is_a(ptr->type, RNA_StudioLight)) {
+  else if (BLR_struct_is_a(ptr->type, BLR_StudioLight)) {
     StudioLight *sl = static_cast<StudioLight *>(ptr->data);
     switch (sl->flag & STUDIOLIGHT_FLAG_ORIENTATIONS) {
       case STUDIOLIGHT_TYPE_STUDIO:

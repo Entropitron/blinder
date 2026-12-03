@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "DNA_windowmanager_enums.h" /* For `wmOperatorStatus`. */
+#include "BLD_windowmanager_enums.h" /* For `wmOperatorStatus`. */
 
 namespace blinder {
 

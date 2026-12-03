@@ -29,7 +29,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_fileops.hh"
 #include "BLI_listbase.hh"
@@ -52,7 +52,7 @@
 
 #include "BIF_glutil.hh"
 
-#include "DNA_vfont_types.h"
+#include "BLD_vfont_types.h"
 
 #include "GPU_immediate.hh"
 #include "GPU_immediate_util.hh"
@@ -68,10 +68,10 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLF_api.hh"
 #include "BLT_translation.hh"
@@ -483,7 +483,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
   }
 
   char tool_id[MAX_NAME];
-  RNA_string_get(but->opptr, "name", tool_id);
+  BLR_string_get(but->opptr, "name", tool_id);
   BLI_assert(tool_id[0] != '\0');
 
   /* When false, we're in a different space type to the tool being set.
@@ -498,9 +498,9 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
       has_valid_context = false;
     }
     else {
-      PropertyRNA *prop = RNA_struct_find_property(but->opptr, "space_type");
-      if (RNA_property_is_set(but->opptr, prop)) {
-        const int space_type_prop = RNA_property_enum_get(but->opptr, prop);
+      PropertyRNA *prop = BLR_struct_find_property(but->opptr, "space_type");
+      if (BLR_property_is_set(but->opptr, prop)) {
+        const int space_type_prop = BLR_property_enum_get(but->opptr, prop);
         if (space_type_prop != area->spacetype) {
           has_valid_context = false;
         }
@@ -643,7 +643,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
             for (wmKeyMapItem &kmi : keymap->items) {
               if (STREQ(kmi.idname, but->optype->idname)) {
                 char tool_id_test[MAX_NAME];
-                RNA_string_get(kmi.ptr, "name", tool_id_test);
+                BLR_string_get(kmi.ptr, "name", tool_id_test);
                 if (STREQ(tool_id, tool_id_test)) {
                   std::string kmi_str = WM_keymap_item_to_string(&kmi, false).value_or("");
                   shortcut = fmt::format("{}, {}", *shortcut_toolbar, kmi_str);
@@ -704,7 +704,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
 
     if (expr_result != nullptr) {
       PointerRNA op_props = WM_operator_properties_create_ptr(but->optype);
-      RNA_boolean_set(&op_props, "cycle", true);
+      BLR_boolean_set(&op_props, "cycle", true);
 
       std::optional<std::string> shortcut;
 
@@ -712,7 +712,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
       const char *item_step = expr_result;
 
       while (item_step < item_end) {
-        RNA_string_set(&op_props, "name", item_step);
+        BLR_string_set(&op_props, "name", item_step);
         shortcut = WM_key_event_operator_string(C,
                                                 but->optype->idname,
                                                 wm::OpCallContext::InvokeRegionWin,
@@ -748,7 +748,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
     std::optional<std::string> shortcut;
     if (wmOperatorType *ot_hold = WM_operatortype_find("WM_OT_tool_set_by_id_hold", false)) {
       PointerRNA op_props = WM_operator_properties_create_ptr(ot_hold);
-      RNA_string_set(&op_props, "name", tool_id);
+      BLR_string_set(&op_props, "name", tool_id);
       shortcut = WM_key_event_operator_string(C,
                                               ot_hold->idname,
                                               wm::OpCallContext::InvokeRegionWin,
@@ -980,9 +980,9 @@ void tooltip_uibut_python_add(TooltipData &data,
     }
 
     if (but.rnapoin.owner_id) {
-      std::optional<std::string> str = rnaprop ? RNA_path_full_property_py_ex(
+      std::optional<std::string> str = rnaprop ? BLR_path_full_property_py_ex(
                                                      &but.rnapoin, rnaprop, but.rnaindex, true) :
-                                                 RNA_path_full_struct_py(&but.rnapoin);
+                                                 BLR_path_full_struct_py(&but.rnapoin);
       tooltip_text_field_add(data, str.value_or(""), {}, TIP_STYLE_MONO, TIP_LC_DIMMED);
     }
   }
@@ -991,7 +991,7 @@ void tooltip_uibut_python_add(TooltipData &data,
 static const char *icon_id_to_name(BIFIconID icon_value)
 {
   const char *identifier = nullptr;
-  RNA_enum_identifier(rna_enum_icon_items, icon_value, &identifier);
+  BLR_enum_identifier(rna_enum_icon_items, icon_value, &identifier);
   return identifier;
 }
 
@@ -1117,7 +1117,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
     }
 
     /* special case enum rna buttons */
-    if ((but->type == ButtonType::Row) && rnaprop && RNA_property_flag(rnaprop) & PROP_ENUM_FLAG) {
+    if ((but->type == ButtonType::Row) && rnaprop && BLR_property_flag(rnaprop) & PROP_ENUM_FLAG) {
       tooltip_text_field_add(*data,
                              TIP_("(Shift-Click/Drag to select multiple)"),
                              {},
@@ -1168,7 +1168,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
 
   if (ELEM(but->type, ButtonType::TextBox, ButtonType::Text, ButtonType::SearchMenu)) {
     /* Better not show the value of a password. */
-    if ((rnaprop && (RNA_property_subtype(rnaprop) == PROP_PASSWORD)) == 0) {
+    if ((rnaprop && (BLR_property_subtype(rnaprop) == PROP_PASSWORD)) == 0) {
       /* Full string. */
       button_string_get(but, buf, sizeof(buf));
       if (buf[0]) {
@@ -1184,11 +1184,11 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
 
   /* Show template-evaluated path for filepaths with path templates. */
   if (but->type == ButtonType::Text && rnaprop &&
-      (RNA_property_flag(rnaprop) & PROP_PATH_SUPPORTS_TEMPLATES) != 0)
+      (BLR_property_flag(rnaprop) & PROP_PATH_SUPPORTS_TEMPLATES) != 0)
   {
     char filepath[FILE_MAX];
 
-    RNA_property_string_get(&but->rnapoin, rnaprop, filepath);
+    BLR_property_string_get(&but->rnapoin, rnaprop, filepath);
 
     if (BLK_path_contains_template_syntax(filepath)) {
       const std::optional<blinder::bke::path_templates::VariableMap> variables =
@@ -1209,10 +1209,10 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
     const int unit_type = button_unit_type_get(but);
 
     if (unit_type == PROP_UNIT_ROTATION) {
-      if (RNA_property_type(rnaprop) == PROP_FLOAT) {
-        float value = RNA_property_array_check(rnaprop) ?
-                          RNA_property_float_get_index(&but->rnapoin, rnaprop, but->rnaindex) :
-                          RNA_property_float_get(&but->rnapoin, rnaprop);
+      if (BLR_property_type(rnaprop) == PROP_FLOAT) {
+        float value = BLR_property_array_check(rnaprop) ?
+                          BLR_property_float_get_index(&but->rnapoin, rnaprop, but->rnaindex) :
+                          BLR_property_float_get(&but->rnapoin, rnaprop);
         tooltip_text_field_add(*data,
                                fmt::format(fmt::runtime(TIP_("Radians: {}")), value),
                                {},
@@ -1254,11 +1254,11 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
       (but->flag & BUT_REDALERT))
   {
     if (rnaprop) {
-      PropertySubType subtype = RNA_property_subtype(rnaprop);
+      PropertySubType subtype = BLR_property_subtype(rnaprop);
 
       /* If relative paths are used when unsupported (will already display red-alert). */
       if (ELEM(subtype, PROP_FILEPATH, PROP_DIRPATH)) {
-        if ((RNA_property_flag(rnaprop) & PROP_PATH_SUPPORTS_BLEND_RELATIVE) == 0) {
+        if ((BLR_property_flag(rnaprop) & PROP_PATH_SUPPORTS_BLEND_RELATIVE) == 0) {
           if (BLI_path_is_rel(but->drawstr.c_str())) {
             tooltip_text_field_add(*data,
                                    TIP_("Warning: the blend-file relative path prefix \"//\" "
@@ -1276,8 +1276,8 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
        * Output node. */
       if (ELEM(subtype, PROP_FILEPATH, PROP_DIRPATH, PROP_FILENAME, PROP_NONE)) {
         /* Template parse errors, for paths that support it. */
-        if ((RNA_property_flag(rnaprop) & PROP_PATH_SUPPORTS_TEMPLATES) != 0) {
-          const std::string path = RNA_property_string_get(&but->rnapoin, rnaprop);
+        if ((BLR_property_flag(rnaprop) & PROP_PATH_SUPPORTS_TEMPLATES) != 0) {
+          const std::string path = BLR_property_string_get(&but->rnapoin, rnaprop);
           if (BLK_path_contains_template_syntax(path)) {
             const std::optional<bke::path_templates::VariableMap> variables =
                 BLK_build_template_variables_for_prop(C, &but->rnapoin, rnaprop);
@@ -1342,9 +1342,9 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
 
     if (but->rnaprop) {
       BLI_assert(but->rnaindex == -1);
-      has_alpha = RNA_property_array_length(&but->rnapoin, but->rnaprop) >= 4;
+      has_alpha = BLR_property_array_length(&but->rnapoin, but->rnaprop) >= 4;
       if (has_alpha) {
-        color[3] = RNA_property_float_get_index(&but->rnapoin, but->rnaprop, 3);
+        color[3] = BLR_property_float_get_index(&but->rnapoin, but->rnaprop, 3);
       }
     }
 
@@ -1431,7 +1431,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_gizmo(bContext *C, wmGizmo
   /* Property Actions */
   for (const wmGizmoProperty &gz_prop : gz->target_properties) {
     if (gz_prop.prop != nullptr) {
-      const char *info = RNA_property_ui_description(gz_prop.prop);
+      const char *info = BLR_property_ui_description(gz_prop.prop);
       if (info && info[0]) {
         tooltip_text_field_add(*data, info, {}, TIP_STYLE_NORMAL, TIP_LC_VALUE, true);
       }

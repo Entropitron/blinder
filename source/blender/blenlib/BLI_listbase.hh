@@ -14,7 +14,7 @@
 #include "BLI_compiler_compat.hh"
 #include "BLI_listbase_iterator.hh"
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
 #include <type_traits>
 

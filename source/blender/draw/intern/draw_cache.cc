@@ -6,17 +6,17 @@
  * \ingroup draw
  */
 
-#include "DNA_curve_types.h"
-#include "DNA_curves_types.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_lattice_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_volume_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_lattice_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_volume_types.h"
 
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"

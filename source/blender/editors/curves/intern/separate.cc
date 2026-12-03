@@ -19,7 +19,7 @@
 #include "ED_curves.hh"
 #include "ED_object.hh"
 
-#include "DNA_layer_types.h"
+#include "BLD_layer_types.h"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"

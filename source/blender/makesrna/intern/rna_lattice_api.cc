@@ -8,11 +8,11 @@
 
 #include <cstdlib>
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include "BLK_geometry_compare.hh"
 #  include "BLK_lattice.hh"
@@ -51,22 +51,22 @@ static void rna_Lattice_update_gpu_tag(Lattice *lt)
 
 namespace blinder {
 
-void RNA_api_lattice(StructRNA *srna)
+void BLR_api_lattice(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "transform", "rna_Lattice_transform");
-  RNA_def_function_ui_description(func, "Transform lattice by a matrix");
-  parm = RNA_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func, "shape_keys", false, "", "Transform Shape Keys");
+  func = BLR_def_function(srna, "transform", "rna_Lattice_transform");
+  BLR_def_function_ui_description(func, "Transform lattice by a matrix");
+  parm = BLR_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_boolean(func, "shape_keys", false, "", "Transform Shape Keys");
 
-  RNA_def_function(srna, "update_gpu_tag", "rna_Lattice_update_gpu_tag");
+  BLR_def_function(srna, "update_gpu_tag", "rna_Lattice_update_gpu_tag");
 
-  func = RNA_def_function(srna, "unit_test_compare", "rna_Lattice_unit_test_compare");
-  RNA_def_pointer(func, "lattice", "Lattice", "", "Lattice to compare to");
-  RNA_def_float_factor(func,
+  func = BLR_def_function(srna, "unit_test_compare", "rna_Lattice_unit_test_compare");
+  BLR_def_pointer(func, "lattice", "Lattice", "", "Lattice to compare to");
+  BLR_def_float_factor(func,
                        "threshold",
                        FLT_EPSILON * 60,
                        0.0f,
@@ -76,9 +76,9 @@ void RNA_api_lattice(StructRNA *srna)
                        0.0f,
                        FLT_MAX);
   /* return value */
-  parm = RNA_def_string(
+  parm = BLR_def_string(
       func, "result", "nothing", 64, "Return value", "String description of result of comparison");
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 }
 
 }  // namespace blinder

@@ -9,20 +9,20 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_scene_types.h"
-#include "DNA_sequence_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_sequence_types.h"
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 #include "SEQ_edit.hh"
 #include "SEQ_sequencer.hh"
 
 #include "rna_internal.hh"
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
-#  include "DNA_mask_types.h"
+#  include "BLD_mask_types.h"
 
 #  include "BLI_listbase.hh"
 #  include "BLI_path_utils.hh"
@@ -738,7 +738,7 @@ static void rna_Strip_retiming_keys_reset(ID *id, Strip *strip)
 
 namespace blinder {
 
-void RNA_api_strip(StructRNA *srna)
+void BLR_api_strip(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
@@ -755,10 +755,10 @@ void RNA_api_strip(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  func = RNA_def_function(srna, "strip_elem_from_frame", "rna_Strip_elem_from_frame");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Return the strip element from a given frame or None");
-  parm = RNA_def_int(func,
+  func = BLR_def_function(srna, "strip_elem_from_frame", "rna_Strip_elem_from_frame");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID);
+  BLR_def_function_ui_description(func, "Return the strip element from a given frame or None");
+  parm = BLR_def_int(func,
                      "frame",
                      0,
                      -MAXFRAME,
@@ -767,98 +767,98 @@ void RNA_api_strip(StructRNA *srna)
                      "The frame to get the strip element from",
                      -MAXFRAME,
                      MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_return(
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_function_return(
       func,
-      RNA_def_pointer(func, "elem", "StripElement", "", "strip element of the current frame"));
+      BLR_def_pointer(func, "elem", "StripElement", "", "strip element of the current frame"));
 
-  func = RNA_def_function(srna, "swap", "rna_Strip_swap_internal");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Swap the position of this strip with another");
-  parm = RNA_def_pointer(func, "other", "Strip", "Other", "Other strip to swap with");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = BLR_def_function(srna, "swap", "rna_Strip_swap_internal");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(func, "Swap the position of this strip with another");
+  parm = BLR_def_pointer(func, "other", "Strip", "Other", "Other strip to swap with");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "move_to_meta", "rna_Strips_move_strip_to_meta");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  RNA_def_function_ui_description(func, "Move this strip into a meta Strip");
-  parm = RNA_def_pointer(
+  func = BLR_def_function(srna, "move_to_meta", "rna_Strips_move_strip_to_meta");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  BLR_def_function_ui_description(func, "Move this strip into a meta Strip");
+  parm = BLR_def_pointer(
       func, "meta_sequence", "Strip", "Destination Meta Strip", "Meta to move the strip into");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "parent_meta", "rna_Strip_parent_meta");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Returns parent meta Strip");
+  func = BLR_def_function(srna, "parent_meta", "rna_Strip_parent_meta");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID);
+  BLR_def_function_ui_description(func, "Returns parent meta Strip");
   /* return type */
-  parm = RNA_def_pointer(func, "sequence", "Strip", "", "Parent meta strip");
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "sequence", "Strip", "", "Parent meta strip");
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "invalidate_cache", "rna_Strip_invalidate_cache_rnafunc");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func,
+  func = BLR_def_function(srna, "invalidate_cache", "rna_Strip_invalidate_cache_rnafunc");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID);
+  BLR_def_function_ui_description(func,
                                   "Invalidate cached images for strip and all dependent strips");
-  parm = RNA_def_enum(func, "type", strip_cache_type_items, 0, "Type", "Cache Type");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_enum(func, "type", strip_cache_type_items, 0, "Type", "Cache Type");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "split", "rna_Strip_split");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  RNA_def_function_ui_description(func, "Split Strip");
-  parm = RNA_def_int(
+  func = BLR_def_function(srna, "split", "rna_Strip_split");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  BLR_def_function_ui_description(func, "Split Strip");
+  parm = BLR_def_int(
       func, "frame", 0, INT_MIN, INT_MAX, "", "Frame where to split the strip", INT_MIN, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_enum(func,
                       "split_method",
                       strip_split_method_items,
                       0,
                       "Split Method",
                       "The type of split operation to perform on strips");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_boolean(
       func, "ignore_connections", false, "", "Don't propagate split to connected strips");
 
   /* Return type. */
-  parm = RNA_def_pointer(func, "sequence", "Strip", "", "Right side Strip");
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "sequence", "Strip", "", "Right side Strip");
+  BLR_def_function_return(func, parm);
 }
 
-void RNA_api_strip_elements(BlenderRNA *brna, PropertyRNA *cprop)
+void BLR_api_strip_elements(BlenderRNA *brna, PropertyRNA *cprop)
 {
   StructRNA *srna;
   PropertyRNA *parm;
   FunctionRNA *func;
 
-  RNA_def_property_srna(cprop, "StripElements");
-  srna = RNA_def_struct(brna, "StripElements", nullptr);
-  RNA_def_struct_sdna(srna, "Strip");
-  RNA_def_struct_ui_text(srna, "StripElements", "Collection of StripElement");
+  BLR_def_property_srna(cprop, "StripElements");
+  srna = BLR_def_struct(brna, "StripElements", nullptr);
+  BLR_def_struct_sdna(srna, "Strip");
+  BLR_def_struct_ui_text(srna, "StripElements", "Collection of StripElement");
 
-  func = RNA_def_function(srna, "append", "rna_StripElements_append");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Push an image from ImageStrip.directory");
-  parm = RNA_def_string(func, "filename", "File", 0, "", "Filepath to image");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = BLR_def_function(srna, "append", "rna_StripElements_append");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID);
+  BLR_def_function_ui_description(func, "Push an image from ImageStrip.directory");
+  parm = BLR_def_string(func, "filename", "File", 0, "", "Filepath to image");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* return type */
-  parm = RNA_def_pointer(func, "elem", "StripElement", "", "New StripElement");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "elem", "StripElement", "", "New StripElement");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "pop", "rna_StripElements_pop");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Pop an image off the collection");
-  parm = RNA_def_int(
+  func = BLR_def_function(srna, "pop", "rna_StripElements_pop");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
+  BLR_def_function_ui_description(func, "Pop an image off the collection");
+  parm = BLR_def_int(
       func, "index", -1, INT_MIN, INT_MAX, "", "Index of image to remove", INT_MIN, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 }
 
-void RNA_api_strip_retiming_keys(BlenderRNA *brna)
+void BLR_api_strip_retiming_keys(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "RetimingKeys", nullptr);
-  RNA_def_struct_sdna(srna, "Strip");
-  RNA_def_struct_ui_text(srna, "RetimingKeys", "Collection of RetimingKey");
+  StructRNA *srna = BLR_def_struct(brna, "RetimingKeys", nullptr);
+  BLR_def_struct_sdna(srna, "Strip");
+  BLR_def_struct_ui_text(srna, "RetimingKeys", "Collection of RetimingKey");
 
-  FunctionRNA *func = RNA_def_function(srna, "add", "rna_Strip_retiming_keys_add");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
-  RNA_def_int(func,
+  FunctionRNA *func = BLR_def_function(srna, "add", "rna_Strip_retiming_keys_add");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
+  BLR_def_int(func,
               "timeline_frame",
               0,
               -MAXFRAME,
@@ -867,17 +867,17 @@ void RNA_api_strip_retiming_keys(BlenderRNA *brna)
               "Where to add the retiming key in the timeline",
               -MAXFRAME,
               MAXFRAME);
-  RNA_def_function_ui_description(func, "Add retiming key");
+  BLR_def_function_ui_description(func, "Add retiming key");
   /* return type */
-  PropertyRNA *parm = RNA_def_pointer(func, "retiming_key", "RetimingKey", "", "New RetimingKey");
-  RNA_def_function_return(func, parm);
+  PropertyRNA *parm = BLR_def_pointer(func, "retiming_key", "RetimingKey", "", "New RetimingKey");
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "reset", "rna_Strip_retiming_keys_reset");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Remove all retiming keys");
+  func = BLR_def_function(srna, "reset", "rna_Strip_retiming_keys_reset");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID);
+  BLR_def_function_ui_description(func, "Remove all retiming keys");
 }
 
-void RNA_api_strips(StructRNA *srna, const bool metastrip)
+void BLR_api_strips(StructRNA *srna, const bool metastrip)
 {
   PropertyRNA *parm;
   FunctionRNA *func;
@@ -929,14 +929,14 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
     remove_func_name = "rna_Strips_meta_remove";
   }
 
-  func = RNA_def_function(srna, "new_clip", new_clip_func_name);
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  RNA_def_function_ui_description(func, "Add a new movie clip strip");
-  parm = RNA_def_string(func, "name", "Name", 0, "", "Name for the new strip");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "clip", "MovieClip", "", "Movie clip to add");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  func = BLR_def_function(srna, "new_clip", new_clip_func_name);
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  BLR_def_function_ui_description(func, "Add a new movie clip strip");
+  parm = BLR_def_string(func, "name", "Name", 0, "", "Name for the new strip");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "clip", "MovieClip", "", "Movie clip to add");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "channel",
                      0,
                      1,
@@ -945,8 +945,8 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The channel for the new strip",
                      1,
                      seq::MAX_CHANNELS);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "frame_start",
                      0,
                      -MAXFRAME,
@@ -955,20 +955,20 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The start frame for the new strip",
                      -MAXFRAME,
                      MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* return type */
-  parm = RNA_def_pointer(func, "sequence", "Strip", "", "New Strip");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "sequence", "Strip", "", "New Strip");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "new_mask", new_mask_func_name);
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  RNA_def_function_ui_description(func, "Add a new mask strip");
-  parm = RNA_def_string(func, "name", "Name", 0, "", "Name for the new strip");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "mask", "Mask", "", "Mask to add");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  func = BLR_def_function(srna, "new_mask", new_mask_func_name);
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  BLR_def_function_ui_description(func, "Add a new mask strip");
+  parm = BLR_def_string(func, "name", "Name", 0, "", "Name for the new strip");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "mask", "Mask", "", "Mask to add");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "channel",
                      0,
                      1,
@@ -977,8 +977,8 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The channel for the new strip",
                      1,
                      seq::MAX_CHANNELS);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "frame_start",
                      0,
                      -MAXFRAME,
@@ -987,20 +987,20 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The start frame for the new strip",
                      -MAXFRAME,
                      MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* return type */
-  parm = RNA_def_pointer(func, "sequence", "Strip", "", "New Strip");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "sequence", "Strip", "", "New Strip");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "new_scene", new_scene_func_name);
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  RNA_def_function_ui_description(func, "Add a new scene strip");
-  parm = RNA_def_string(func, "name", "Name", 0, "", "Name for the new strip");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "scene", "Scene", "", "Scene to add");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  func = BLR_def_function(srna, "new_scene", new_scene_func_name);
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  BLR_def_function_ui_description(func, "Add a new scene strip");
+  parm = BLR_def_string(func, "name", "Name", 0, "", "Name for the new strip");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "scene", "Scene", "", "Scene to add");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "channel",
                      0,
                      1,
@@ -1009,8 +1009,8 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The channel for the new strip",
                      1,
                      seq::MAX_CHANNELS);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "frame_start",
                      0,
                      -MAXFRAME,
@@ -1019,20 +1019,20 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The start frame for the new strip",
                      -MAXFRAME,
                      MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* return type */
-  parm = RNA_def_pointer(func, "sequence", "Strip", "", "New Strip");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "sequence", "Strip", "", "New Strip");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "new_image", new_image_func_name);
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  RNA_def_function_ui_description(func, "Add a new image strip");
-  parm = RNA_def_string(func, "name", "Name", 0, "", "Name for the new strip");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "filepath", "File", 0, "", "Filepath to image");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  func = BLR_def_function(srna, "new_image", new_image_func_name);
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  BLR_def_function_ui_description(func, "Add a new image strip");
+  parm = BLR_def_string(func, "name", "Name", 0, "", "Name for the new strip");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_string(func, "filepath", "File", 0, "", "Filepath to image");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "channel",
                      0,
                      1,
@@ -1041,8 +1041,8 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The channel for the new strip",
                      1,
                      seq::MAX_CHANNELS);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "frame_start",
                      0,
                      -MAXFRAME,
@@ -1051,26 +1051,26 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The start frame for the new strip",
                      -MAXFRAME,
                      MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_enum(func,
                       "fit_method",
                       rna_enum_strip_scale_method_items,
                       SEQ_USE_ORIGINAL_SIZE,
                       "Image Fit Method",
                       "Mode for fitting the image to the canvas");
   /* return type */
-  parm = RNA_def_pointer(func, "sequence", "Strip", "", "New Strip");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "sequence", "Strip", "", "New Strip");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "new_movie", new_movie_func_name);
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  RNA_def_function_ui_description(func, "Add a new movie strip");
-  parm = RNA_def_string(func, "name", "Name", 0, "", "Name for the new strip");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "filepath", "File", 0, "", "Filepath to movie");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  func = BLR_def_function(srna, "new_movie", new_movie_func_name);
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  BLR_def_function_ui_description(func, "Add a new movie strip");
+  parm = BLR_def_string(func, "name", "Name", 0, "", "Name for the new strip");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_string(func, "filepath", "File", 0, "", "Filepath to movie");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "channel",
                      0,
                      1,
@@ -1079,8 +1079,8 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The channel for the new strip",
                      1,
                      seq::MAX_CHANNELS);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "frame_start",
                      0,
                      -MAXFRAME,
@@ -1089,28 +1089,28 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The start frame for the new strip",
                      -MAXFRAME,
                      MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_enum(func,
                       "fit_method",
                       rna_enum_strip_scale_method_items,
                       SEQ_USE_ORIGINAL_SIZE,
                       "Image Fit Method",
                       "Mode for fitting the image to the canvas");
-  RNA_def_int(
+  BLR_def_int(
       func, "stream", 0, 0, SHRT_MAX, "Stream", "Stream index for multi-stream files", 0, 20);
   /* return type */
-  parm = RNA_def_pointer(func, "sequence", "Strip", "", "New Strip");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "sequence", "Strip", "", "New Strip");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "new_sound", new_sound_func_name);
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  RNA_def_function_ui_description(func, "Add a new sound strip");
-  parm = RNA_def_string(func, "name", "Name", 0, "", "Name for the new strip");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "filepath", "File", 0, "", "Filepath to movie");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  func = BLR_def_function(srna, "new_sound", new_sound_func_name);
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  BLR_def_function_ui_description(func, "Add a new sound strip");
+  parm = BLR_def_string(func, "name", "Name", 0, "", "Name for the new strip");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_string(func, "filepath", "File", 0, "", "Filepath to movie");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "channel",
                      0,
                      1,
@@ -1119,8 +1119,8 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The channel for the new strip",
                      1,
                      seq::MAX_CHANNELS);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "frame_start",
                      0,
                      -MAXFRAME,
@@ -1129,20 +1129,20 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The start frame for the new strip",
                      -MAXFRAME,
                      MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_int(
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_int(
       func, "stream", 0, 0, SHRT_MAX, "Stream", "Stream index for multi-stream files", 0, 20);
   /* return type */
-  parm = RNA_def_pointer(func, "sequence", "Strip", "", "New Strip");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "sequence", "Strip", "", "New Strip");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "new_meta", new_meta_func_name);
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Add a new meta strip");
-  parm = RNA_def_string(func, "name", "Name", 0, "", "Name for the new strip");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  func = BLR_def_function(srna, "new_meta", new_meta_func_name);
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID);
+  BLR_def_function_ui_description(func, "Add a new meta strip");
+  parm = BLR_def_string(func, "name", "Name", 0, "", "Name for the new strip");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "channel",
                      0,
                      1,
@@ -1151,8 +1151,8 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The channel for the new strip",
                      1,
                      seq::MAX_CHANNELS);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "frame_start",
                      0,
                      -MAXFRAME,
@@ -1161,20 +1161,20 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The start frame for the new strip",
                      -MAXFRAME,
                      MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* return type */
-  parm = RNA_def_pointer(func, "sequence", "Strip", "", "New Strip");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "sequence", "Strip", "", "New Strip");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "new_effect", new_effect_func_name);
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Add a new effect strip");
-  parm = RNA_def_string(func, "name", "Name", 0, "", "Name for the new strip");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(func, "type", strip_effect_items, 0, "Type", "type for the new strip");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  func = BLR_def_function(srna, "new_effect", new_effect_func_name);
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
+  BLR_def_function_ui_description(func, "Add a new effect strip");
+  parm = BLR_def_string(func, "name", "Name", 0, "", "Name for the new strip");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_enum(func, "type", strip_effect_items, 0, "Type", "type for the new strip");
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "channel",
                      0,
                      1,
@@ -1184,8 +1184,8 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      1,
                      seq::MAX_CHANNELS);
   /* don't use MAXFRAME since it makes importer scripts fail */
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = BLR_def_int(func,
                      "frame_start",
                      0,
                      INT_MIN,
@@ -1194,8 +1194,8 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
                      "The start frame for the new strip",
                      INT_MIN,
                      INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_int(func,
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_int(func,
               "length",
               0,
               INT_MIN,
@@ -1204,19 +1204,19 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
               "Length of the strip in frames, or the length of each strip if multiple are added",
               INT_MIN,
               INT_MAX);
-  RNA_def_pointer(func, "input1", "Strip", "", "First input strip for effect");
-  RNA_def_pointer(func, "input2", "Strip", "", "Second input strip for effect");
+  BLR_def_pointer(func, "input1", "Strip", "", "First input strip for effect");
+  BLR_def_pointer(func, "input2", "Strip", "", "Second input strip for effect");
   /* return type */
-  parm = RNA_def_pointer(func, "sequence", "Strip", "", "New Strip");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_pointer(func, "sequence", "Strip", "", "New Strip");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "remove", remove_func_name);
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_REPORTS | FUNC_USE_MAIN);
-  RNA_def_function_ui_description(func, "Remove a Strip");
-  parm = RNA_def_pointer(func, "sequence", "Strip", "", "Strip to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = BLR_def_function(srna, "remove", remove_func_name);
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_REPORTS | FUNC_USE_MAIN);
+  BLR_def_function_ui_description(func, "Remove a Strip");
+  parm = BLR_def_pointer(func, "sequence", "Strip", "", "Strip to remove");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 }
 
 }  // namespace blinder

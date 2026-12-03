@@ -12,7 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_movieclip_types.h"
+#include "BLD_movieclip_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
@@ -25,7 +25,7 @@
 #include "BLK_movieclip.hh"
 #include "BLK_tracking.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "libmv-capi.h"
 #include "tracking_private.hh"
@@ -76,7 +76,7 @@ static libmv_Tracks *libmv_tracks_new(MovieClip *clip,
   track = tracksbase->first();
   while (track) {
     const FCurve *weight_fcurve = id_data_find_fcurve(
-        &clip->id, track, RNA_MovieTrackingTrack, "weight", 0, nullptr);
+        &clip->id, track, BLR_MovieTrackingTrack, "weight", 0, nullptr);
 
     for (int a = 0; a < track->markersnr; a++) {
       MovieTrackingMarker *marker = &track->markers[a];

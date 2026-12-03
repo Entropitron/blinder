@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLI_vector.hh"
 

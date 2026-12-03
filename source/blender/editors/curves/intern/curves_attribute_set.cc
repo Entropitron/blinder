@@ -24,12 +24,12 @@
 #include "ED_transform.hh"
 #include "ED_view3d.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "DEG_depsgraph.hh"
 
@@ -172,7 +172,7 @@ static wmOperatorStatus set_attribute_invoke(bContext *C, wmOperator *op, const 
 
   PropertyRNA *prop = geometry::rna_property_for_type(*op->ptr,
                                                       bke::cpp_type_to_attribute_type(type));
-  if (RNA_property_is_set(op->ptr, prop)) {
+  if (BLR_property_is_set(op->ptr, prop)) {
     return WM_operator_props_popup(C, op, event);
   }
 

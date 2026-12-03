@@ -6,9 +6,9 @@
  * \ingroup edmesh
  */
 
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
@@ -21,8 +21,8 @@
 #include "BLK_object_types.hh"
 #include "BLK_report.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -265,12 +265,12 @@ static bool edbm_extrude_ex(Object *obedit,
 static wmOperatorStatus edbm_extrude_repeat_exec(bContext *C, wmOperator *op)
 {
 
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "offset");
-  const int steps = RNA_int_get(op->ptr, "steps");
-  const float scale_offset = RNA_float_get(op->ptr, "scale_offset");
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "offset");
+  const int steps = BLR_int_get(op->ptr, "steps");
+  const float scale_offset = BLR_float_get(op->ptr, "scale_offset");
   float offset[3];
 
-  if (!RNA_property_is_set(op->ptr, prop)) {
+  if (!BLR_property_is_set(op->ptr, prop)) {
     RegionView3D *rv3d = CTX_wm_region_view3d(C);
     if (rv3d != nullptr) {
       normalize_v3_v3(offset, rv3d->persinv[2]);
@@ -279,10 +279,10 @@ static wmOperatorStatus edbm_extrude_repeat_exec(bContext *C, wmOperator *op)
       const float up[3] = {0, 0, 1};
       copy_v3_v3(offset, up);
     }
-    RNA_property_float_set_array(op->ptr, prop, offset);
+    BLR_property_float_set_array(op->ptr, prop, offset);
   }
   else {
-    RNA_property_float_get_array(op->ptr, prop, offset);
+    BLR_property_float_get_array(op->ptr, prop, offset);
   }
 
   mul_v3_fl(offset, scale_offset);
@@ -333,8 +333,8 @@ void MESH_OT_extrude_repeat(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "steps", 10, 0, 1000000, "Steps", "", 0, 180);
-  PropertyRNA *prop = RNA_def_float_vector_xyz(ot->srna,
+  BLR_def_int(ot->srna, "steps", 10, 0, 1000000, "Steps", "", 0, 180);
+  PropertyRNA *prop = BLR_def_float_vector_xyz(ot->srna,
                                                "offset",
                                                3,
                                                nullptr,
@@ -344,8 +344,8 @@ void MESH_OT_extrude_repeat(wmOperatorType *ot)
                                                "Offset vector",
                                                -1000.0f,
                                                1000.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  RNA_def_float(ot->srna, "scale_offset", 1.0f, 0.0f, 1e12f, "Scale Offset", "", 0.0f, 100.0f);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_float(ot->srna, "scale_offset", 1.0f, 0.0f, 1e12f, "Scale Offset", "", 0.0f, 100.0f);
 }
 
 /** \} */
@@ -359,8 +359,8 @@ static bool edbm_extrude_mesh(Object *obedit, BMEditMesh *em, wmOperator *op)
 {
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
-  const bool use_normal_flip = RNA_boolean_get(op->ptr, "use_normal_flip");
-  const bool use_dissolve_ortho_edges = RNA_boolean_get(op->ptr, "use_dissolve_ortho_edges");
+  const bool use_normal_flip = BLR_boolean_get(op->ptr, "use_normal_flip");
+  const bool use_dissolve_ortho_edges = BLR_boolean_get(op->ptr, "use_dissolve_ortho_edges");
   const char htype = edbm_extrude_htype_from_em_select(bm, em->selectmode);
   enum { NONE = 0, ELEM_FLAG, VERT_ONLY, EDGE_ONLY } nr;
   bool changed = false;
@@ -467,8 +467,8 @@ void MESH_OT_extrude_region(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "use_normal_flip", false, "Flip Normals", "");
-  RNA_def_boolean(ot->srna, "use_dissolve_ortho_edges", false, "Dissolve Orthogonal Edges", "");
+  BLR_def_boolean(ot->srna, "use_normal_flip", false, "Flip Normals", "");
+  BLR_def_boolean(ot->srna, "use_dissolve_ortho_edges", false, "Dissolve Orthogonal Edges", "");
   ed::transform::properties_register(ot, P_NO_DEFAULTS | P_MIRROR_DUMMY);
 }
 
@@ -523,8 +523,8 @@ void MESH_OT_extrude_context(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "use_normal_flip", false, "Flip Normals", "");
-  RNA_def_boolean(ot->srna, "use_dissolve_ortho_edges", false, "Dissolve Orthogonal Edges", "");
+  BLR_def_boolean(ot->srna, "use_normal_flip", false, "Flip Normals", "");
+  BLR_def_boolean(ot->srna, "use_dissolve_ortho_edges", false, "Dissolve Orthogonal Edges", "");
   ed::transform::properties_register(ot, P_NO_DEFAULTS | P_MIRROR_DUMMY);
 }
 
@@ -586,7 +586,7 @@ void MESH_OT_extrude_verts_indiv(wmOperatorType *ot)
 
 static wmOperatorStatus edbm_extrude_edges_exec(bContext *C, wmOperator *op)
 {
-  const bool use_normal_flip = RNA_boolean_get(op->ptr, "use_normal_flip");
+  const bool use_normal_flip = BLR_boolean_get(op->ptr, "use_normal_flip");
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -626,7 +626,7 @@ void MESH_OT_extrude_edges_indiv(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* to give to transform */
-  RNA_def_boolean(ot->srna, "use_normal_flip", false, "Flip Normals", "");
+  BLR_def_boolean(ot->srna, "use_normal_flip", false, "Flip Normals", "");
   ed::transform::properties_register(ot, P_NO_DEFAULTS | P_MIRROR_DUMMY);
 }
 
@@ -700,7 +700,7 @@ static wmOperatorStatus edbm_dupli_extrude_cursor_invoke(bContext *C,
   ViewContext vc = em_setup_viewcontext(C);
   const Object *object_active = vc.obact;
 
-  const bool rot_src = RNA_boolean_get(op->ptr, "rotate_source");
+  const bool rot_src = BLR_boolean_get(op->ptr, "rotate_source");
   const bool use_proj = ((vc.scene->toolsettings->snap_flag & SCE_SNAP) &&
                          (vc.scene->toolsettings->snap_mode &
                           (SCE_SNAP_TO_FACE | SCE_SNAP_INDIVIDUAL_PROJECT)));
@@ -922,7 +922,7 @@ void MESH_OT_dupli_extrude_cursor(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "rotate_source",
                   true,
                   "Rotate Source",

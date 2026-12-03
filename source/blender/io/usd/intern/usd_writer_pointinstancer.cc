@@ -17,9 +17,9 @@
 #include "BLI_math_euler.hh"
 #include "BLI_math_matrix.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_layer_types.h"
-#include "DNA_object_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_object_types.h"
 
 #include <pxr/base/gf/quatf.h>
 #include <pxr/base/gf/vec3d.h>

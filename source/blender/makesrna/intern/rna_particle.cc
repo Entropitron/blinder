@@ -9,13 +9,13 @@
 #include <climits>
 #include <cstdlib>
 
-#include "DNA_material_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_material_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_texture_types.h"
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "BLT_translation.hh"
 
@@ -26,7 +26,7 @@
 
 namespace blinder {
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 static const EnumPropertyItem part_from_items[] = {
     {PART_FROM_VERT, "VERT", 0, "Vertices", ""},
     {PART_FROM_FACE, "FACE", 0, "Faces", ""},
@@ -35,7 +35,7 @@ static const EnumPropertyItem part_from_items[] = {
 };
 #endif
 
-#ifndef RNA_RUNTIME
+#ifndef BLR_RUNTIME
 static const EnumPropertyItem part_reactor_from_items[] = {
     {PART_FROM_VERT, "VERT", 0, "Vertices", ""},
     {PART_FROM_FACE, "FACE", 0, "Faces", ""},
@@ -51,7 +51,7 @@ static const EnumPropertyItem part_dist_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 static const EnumPropertyItem part_hair_dist_items[] = {
     {PART_DISTR_JIT, "JIT", 0, "Jittered", ""},
     {PART_DISTR_RAND, "RAND", 0, "Random", ""},
@@ -69,7 +69,7 @@ static const EnumPropertyItem part_draw_as_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 static const EnumPropertyItem part_hair_draw_as_items[] = {
     {PART_DRAW_NOT, "NONE", 0, "None", ""},
     {PART_DRAW_REND, "RENDER", 0, "Rendered", ""},
@@ -88,7 +88,7 @@ static const EnumPropertyItem part_ren_as_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 static const EnumPropertyItem part_hair_ren_as_items[] = {
     {PART_DRAW_NOT, "NONE", 0, "None", ""},
     {PART_DRAW_PATH, "PATH", 0, "Path", ""},
@@ -105,7 +105,7 @@ static const EnumPropertyItem part_type_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 static const EnumPropertyItem part_fluid_type_items[] = {
     {PART_FLUID, "FLUID", 0, "Fluid", ""},
     {PART_FLUID_FLIP, "FLIP", 0, "Liquid", ""},
@@ -123,13 +123,13 @@ static const EnumPropertyItem part_fluid_type_items[] = {
 
 }  // namespace blinder
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include <fmt/format.h>
 
-#  include "DNA_cloth_types.h"
-#  include "DNA_mesh_types.h"
-#  include "DNA_meshdata_types.h"
+#  include "BLD_cloth_types.h"
+#  include "BLD_mesh_types.h"
+#  include "BLD_meshdata_types.h"
 
 #  include "BLI_listbase.hh"
 #  include "BLI_math_matrix_c.hh"
@@ -481,7 +481,7 @@ static const EnumPropertyItem *rna_Particle_Material_itemf(bContext *C,
         tmp.name = "Default Material";
         tmp.identifier = tmp.name;
       }
-      RNA_enum_item_add(&item, &totitem, &tmp);
+      BLR_enum_item_add(&item, &totitem, &tmp);
     }
   }
   else {
@@ -489,10 +489,10 @@ static const EnumPropertyItem *rna_Particle_Material_itemf(bContext *C,
     tmp.icon = ICON_MATERIAL_DATA;
     tmp.name = "Default Material";
     tmp.identifier = tmp.name;
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    BLR_enum_item_add(&item, &totitem, &tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
 
   return item;
@@ -500,7 +500,7 @@ static const EnumPropertyItem *rna_Particle_Material_itemf(bContext *C,
 
 static void particle_recalc(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr, short flag)
 {
-  if (ptr->type == RNA_ParticleSystem) {
+  if (ptr->type == BLR_ParticleSystem) {
     Object *ob = id_cast<Object *>(ptr->owner_id);
     ParticleSystem *psys = static_cast<ParticleSystem *>(ptr->data);
 
@@ -623,7 +623,7 @@ static ParticleSystem *rna_particle_system_for_target(Object *ob, ParticleTarget
 
 static void rna_Particle_target_reset(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
-  if (ptr->type == RNA_ParticleTarget) {
+  if (ptr->type == BLR_ParticleTarget) {
     Object *ob = id_cast<Object *>(ptr->owner_id);
     ParticleTarget *pt = static_cast<ParticleTarget *>(ptr->data);
     ParticleSystem *kpsys = nullptr, *psys = rna_particle_system_for_target(ob, pt);
@@ -662,7 +662,7 @@ static void rna_Particle_target_reset(Main *bmain, Scene * /*scene*/, PointerRNA
 
 static void rna_Particle_target_redo(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
-  if (ptr->type == RNA_ParticleTarget) {
+  if (ptr->type == BLR_ParticleTarget) {
     Object *ob = id_cast<Object *>(ptr->owner_id);
     ParticleTarget *pt = static_cast<ParticleTarget *>(ptr->data);
     ParticleSystem *psys = rna_particle_system_for_target(ob, pt);
@@ -699,7 +699,7 @@ static PointerRNA rna_particle_settings_get(PointerRNA *ptr)
   ParticleSystem *psys = static_cast<ParticleSystem *>(ptr->data);
   ParticleSettings *part = psys->part;
 
-  return RNA_id_pointer_create(reinterpret_cast<ID *>(part));
+  return BLR_id_pointer_create(reinterpret_cast<ID *>(part));
 }
 
 static void rna_particle_settings_set(PointerRNA *ptr, PointerRNA value, ReportList * /*reports*/)
@@ -914,7 +914,7 @@ static PointerRNA rna_ParticleSystem_active_particle_target_get(PointerRNA *ptr)
 
   for (; pt; pt = pt->next) {
     if (pt->flag & PTARGET_CURRENT) {
-      return RNA_pointer_create_with_parent(*ptr, RNA_ParticleTarget, pt);
+      return BLR_pointer_create_with_parent(*ptr, BLR_ParticleTarget, pt);
     }
   }
   return {};
@@ -1055,7 +1055,7 @@ static PointerRNA rna_ParticleDupliWeight_active_get(PointerRNA *ptr)
 
   for (; dw; dw = dw->next) {
     if (dw->flag & PART_DUPLIW_CURRENT) {
-      return RNA_pointer_create_with_parent(*ptr, RNA_ParticleDupliWeight, dw);
+      return BLR_pointer_create_with_parent(*ptr, BLR_ParticleDupliWeight, dw);
     }
   }
   return {};
@@ -1205,13 +1205,13 @@ static const EnumPropertyItem *rna_Particle_ren_as_itemf(bContext * /*C*/,
 static PointerRNA rna_Particle_field1_get(PointerRNA *ptr)
 {
   ParticleSettings *part = id_cast<ParticleSettings *>(ptr->owner_id);
-  return RNA_pointer_create_with_parent(*ptr, RNA_FieldSettings, part->pd);
+  return BLR_pointer_create_with_parent(*ptr, BLR_FieldSettings, part->pd);
 }
 
 static PointerRNA rna_Particle_field2_get(PointerRNA *ptr)
 {
   ParticleSettings *part = id_cast<ParticleSettings *>(ptr->owner_id);
-  return RNA_pointer_create_with_parent(*ptr, RNA_FieldSettings, part->pd2);
+  return BLR_pointer_create_with_parent(*ptr, BLR_FieldSettings, part->pd2);
 }
 
 static void psys_vg_name_get__internal(PointerRNA *ptr, char *value, int index)
@@ -1289,7 +1289,7 @@ static PointerRNA rna_ParticleSettings_active_texture_get(PointerRNA *ptr)
   Tex *tex;
 
   tex = give_current_particle_texture(part);
-  return RNA_id_pointer_create(reinterpret_cast<ID *>(tex));
+  return BLR_id_pointer_create(reinterpret_cast<ID *>(tex));
 }
 
 static void rna_ParticleSettings_active_texture_set(PointerRNA *ptr,
@@ -1475,59 +1475,59 @@ static void rna_def_particle_hair_key(BlenderRNA *brna)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  srna = RNA_def_struct(brna, "ParticleHairKey", nullptr);
-  RNA_def_struct_sdna(srna, "HairKey");
-  RNA_def_struct_ui_text(srna, "Particle Hair Key", "Particle key for hair particle system");
+  srna = BLR_def_struct(brna, "ParticleHairKey", nullptr);
+  BLR_def_struct_sdna(srna, "HairKey");
+  BLR_def_struct_ui_text(srna, "Particle Hair Key", "Particle key for hair particle system");
 
-  prop = RNA_def_property(srna, "time", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(prop, "Time", "Relative time of key over hair length");
+  prop = BLR_def_property(srna, "time", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_ui_text(prop, "Time", "Relative time of key over hair length");
 
-  prop = RNA_def_property(srna, "weight", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Weight", "Weight for cloth simulation");
+  prop = BLR_def_property(srna, "weight", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_range(prop, 0.0, 1.0);
+  BLR_def_property_ui_text(prop, "Weight", "Weight for cloth simulation");
 
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_ui_text(
       prop, "Location (Object Space)", "Location of the hair key in object space");
-  RNA_def_property_float_funcs(prop,
+  BLR_def_property_float_funcs(prop,
                                "rna_ParticleHairKey_location_object_get",
                                "rna_ParticleHairKey_location_object_set",
                                nullptr);
 
-  prop = RNA_def_property(srna, "co_local", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "co");
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "co_local", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "co");
+  BLR_def_property_ui_text(prop,
                            "Location",
                            "Location of the hair key in its local coordinate system, "
                            "relative to the emitting face");
 
   /* Aided co func */
-  func = RNA_def_function(srna, "co_object", "rna_ParticleHairKey_co_object");
-  RNA_def_function_ui_description(func, "Obtain hairkey location with particle and modifier data");
-  parm = RNA_def_pointer(func, "object", "Object", "", "Object");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "modifier", "ParticleSystemModifier", "", "Particle modifier");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "particle", "Particle", "", "hair particle");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_float_vector(
+  func = BLR_def_function(srna, "co_object", "rna_ParticleHairKey_co_object");
+  BLR_def_function_ui_description(func, "Obtain hairkey location with particle and modifier data");
+  parm = BLR_def_pointer(func, "object", "Object", "", "Object");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "modifier", "ParticleSystemModifier", "", "Particle modifier");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "particle", "Particle", "", "hair particle");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_float_vector(
       func, "co", 3, nullptr, -FLT_MAX, FLT_MAX, "Co", "Exported hairkey location", -1e4, 1e4);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
+  BLR_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  BLR_def_function_output(func, parm);
 
-  func = RNA_def_function(srna, "co_object_set", "rna_ParticleHairKey_co_object_set");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Set hairkey location with particle and modifier data");
-  parm = RNA_def_pointer(func, "object", "Object", "", "Object");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "modifier", "ParticleSystemModifier", "", "Particle modifier");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "particle", "Particle", "", "hair particle");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_float_vector(
+  func = BLR_def_function(srna, "co_object_set", "rna_ParticleHairKey_co_object_set");
+  BLR_def_function_flag(func, FUNC_USE_SELF_ID);
+  BLR_def_function_ui_description(func, "Set hairkey location with particle and modifier data");
+  parm = BLR_def_pointer(func, "object", "Object", "", "Object");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "modifier", "ParticleSystemModifier", "", "Particle modifier");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "particle", "Particle", "", "hair particle");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_float_vector(
       func, "co", 3, nullptr, -FLT_MAX, FLT_MAX, "Co", "Specified hairkey location", -1e4, 1e4);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PROP_THICK_WRAP, PARM_REQUIRED);
 }
 
 static void rna_def_particle_key(BlenderRNA *brna)
@@ -1535,27 +1535,27 @@ static void rna_def_particle_key(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ParticleKey", nullptr);
-  RNA_def_struct_ui_text(srna, "Particle Key", "Key location for a particle over time");
+  srna = BLR_def_struct(brna, "ParticleKey", nullptr);
+  BLR_def_struct_ui_text(srna, "Particle Key", "Key location for a particle over time");
 
-  prop = RNA_def_property(srna, "location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "co");
-  RNA_def_property_ui_text(prop, "Location", "Key location");
+  prop = BLR_def_property(srna, "location", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "co");
+  BLR_def_property_ui_text(prop, "Location", "Key location");
 
-  prop = RNA_def_property(srna, "velocity", PROP_FLOAT, PROP_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "vel");
-  RNA_def_property_ui_text(prop, "Velocity", "Key velocity");
+  prop = BLR_def_property(srna, "velocity", PROP_FLOAT, PROP_VELOCITY);
+  BLR_def_property_float_sdna(prop, nullptr, "vel");
+  BLR_def_property_ui_text(prop, "Velocity", "Key velocity");
 
-  prop = RNA_def_property(srna, "rotation", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_float_sdna(prop, nullptr, "rot");
-  RNA_def_property_ui_text(prop, "Rotation", "Key rotation quaternion");
+  prop = BLR_def_property(srna, "rotation", PROP_FLOAT, PROP_QUATERNION);
+  BLR_def_property_float_sdna(prop, nullptr, "rot");
+  BLR_def_property_ui_text(prop, "Rotation", "Key rotation quaternion");
 
-  prop = RNA_def_property(srna, "angular_velocity", PROP_FLOAT, PROP_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "ave");
-  RNA_def_property_ui_text(prop, "Angular Velocity", "Key angular velocity");
+  prop = BLR_def_property(srna, "angular_velocity", PROP_FLOAT, PROP_VELOCITY);
+  BLR_def_property_float_sdna(prop, nullptr, "ave");
+  BLR_def_property_ui_text(prop, "Angular Velocity", "Key angular velocity");
 
-  prop = RNA_def_property(srna, "time", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(prop, "Time", "Time of key over the simulation");
+  prop = BLR_def_property(srna, "time", PROP_FLOAT, PROP_UNSIGNED);
+  BLR_def_property_ui_text(prop, "Time", "Time of key over the simulation");
 }
 
 static void rna_def_child_particle(BlenderRNA *brna)
@@ -1563,8 +1563,8 @@ static void rna_def_child_particle(BlenderRNA *brna)
   StructRNA *srna;
   // PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ChildParticle", nullptr);
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "ChildParticle", nullptr);
+  BLR_def_struct_ui_text(
       srna, "Child Particle", "Child particle interpolated from simulated or edited particles");
 
   // int num, parent;    /* num is face index on the final derived mesh */
@@ -1592,75 +1592,75 @@ static void rna_def_particle(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "Particle", nullptr);
-  RNA_def_struct_sdna(srna, "ParticleData");
-  RNA_def_struct_ui_text(srna, "Particle", "Particle in a particle system");
+  srna = BLR_def_struct(brna, "Particle", nullptr);
+  BLR_def_struct_sdna(srna, "ParticleData");
+  BLR_def_struct_ui_text(srna, "Particle", "Particle in a particle system");
 
   /* Particle State & Previous State */
-  prop = RNA_def_property(srna, "location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "state.co");
-  RNA_def_property_ui_text(prop, "Particle Location", "");
+  prop = BLR_def_property(srna, "location", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "state.co");
+  BLR_def_property_ui_text(prop, "Particle Location", "");
 
-  prop = RNA_def_property(srna, "velocity", PROP_FLOAT, PROP_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "state.vel");
-  RNA_def_property_ui_text(prop, "Particle Velocity", "");
+  prop = BLR_def_property(srna, "velocity", PROP_FLOAT, PROP_VELOCITY);
+  BLR_def_property_float_sdna(prop, nullptr, "state.vel");
+  BLR_def_property_ui_text(prop, "Particle Velocity", "");
 
-  prop = RNA_def_property(srna, "angular_velocity", PROP_FLOAT, PROP_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "state.ave");
-  RNA_def_property_ui_text(prop, "Angular Velocity", "");
+  prop = BLR_def_property(srna, "angular_velocity", PROP_FLOAT, PROP_VELOCITY);
+  BLR_def_property_float_sdna(prop, nullptr, "state.ave");
+  BLR_def_property_ui_text(prop, "Angular Velocity", "");
 
-  prop = RNA_def_property(srna, "rotation", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_float_sdna(prop, nullptr, "state.rot");
-  RNA_def_property_ui_text(prop, "Rotation", "");
+  prop = BLR_def_property(srna, "rotation", PROP_FLOAT, PROP_QUATERNION);
+  BLR_def_property_float_sdna(prop, nullptr, "state.rot");
+  BLR_def_property_ui_text(prop, "Rotation", "");
 
-  prop = RNA_def_property(srna, "prev_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "prev_state.co");
-  RNA_def_property_ui_text(prop, "Previous Particle Location", "");
+  prop = BLR_def_property(srna, "prev_location", PROP_FLOAT, PROP_TRANSLATION);
+  BLR_def_property_float_sdna(prop, nullptr, "prev_state.co");
+  BLR_def_property_ui_text(prop, "Previous Particle Location", "");
 
-  prop = RNA_def_property(srna, "prev_velocity", PROP_FLOAT, PROP_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "prev_state.vel");
-  RNA_def_property_ui_text(prop, "Previous Particle Velocity", "");
+  prop = BLR_def_property(srna, "prev_velocity", PROP_FLOAT, PROP_VELOCITY);
+  BLR_def_property_float_sdna(prop, nullptr, "prev_state.vel");
+  BLR_def_property_ui_text(prop, "Previous Particle Velocity", "");
 
-  prop = RNA_def_property(srna, "prev_angular_velocity", PROP_FLOAT, PROP_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "prev_state.ave");
-  RNA_def_property_ui_text(prop, "Previous Angular Velocity", "");
+  prop = BLR_def_property(srna, "prev_angular_velocity", PROP_FLOAT, PROP_VELOCITY);
+  BLR_def_property_float_sdna(prop, nullptr, "prev_state.ave");
+  BLR_def_property_ui_text(prop, "Previous Angular Velocity", "");
 
-  prop = RNA_def_property(srna, "prev_rotation", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_float_sdna(prop, nullptr, "prev_state.rot");
-  RNA_def_property_ui_text(prop, "Previous Rotation", "");
+  prop = BLR_def_property(srna, "prev_rotation", PROP_FLOAT, PROP_QUATERNION);
+  BLR_def_property_float_sdna(prop, nullptr, "prev_state.rot");
+  BLR_def_property_ui_text(prop, "Previous Rotation", "");
 
   /* Hair & Keyed Keys */
 
-  prop = RNA_def_property(srna, "hair_keys", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "hair", "totkey");
-  RNA_def_property_struct_type(prop, "ParticleHairKey");
-  RNA_def_property_ui_text(prop, "Hair", "");
+  prop = BLR_def_property(srna, "hair_keys", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "hair", "totkey");
+  BLR_def_property_struct_type(prop, "ParticleHairKey");
+  BLR_def_property_ui_text(prop, "Hair", "");
 
-  prop = RNA_def_property(srna, "particle_keys", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "keys", "totkey");
-  RNA_def_property_struct_type(prop, "ParticleKey");
-  RNA_def_property_ui_text(prop, "Keyed States", "");
+  prop = BLR_def_property(srna, "particle_keys", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "keys", "totkey");
+  BLR_def_property_struct_type(prop, "ParticleKey");
+  BLR_def_property_ui_text(prop, "Keyed States", "");
 
   // float fuv[4], foffset; /* Coordinates on face/edge number "num" and depth along. */
   //                        /* Face normal for volume emission. */
 
-  prop = RNA_def_property(srna, "birth_time", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "time");
-  // RNA_def_property_range(prop, lowerLimitf, upperLimitf);
-  RNA_def_property_ui_text(prop, "Birth Time", "");
+  prop = BLR_def_property(srna, "birth_time", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_float_sdna(prop, nullptr, "time");
+  // BLR_def_property_range(prop, lowerLimitf, upperLimitf);
+  BLR_def_property_ui_text(prop, "Birth Time", "");
 
-  prop = RNA_def_property(srna, "lifetime", PROP_FLOAT, PROP_TIME);
-  // RNA_def_property_range(prop, lowerLimitf, upperLimitf);
-  RNA_def_property_ui_text(prop, "Lifetime", "");
+  prop = BLR_def_property(srna, "lifetime", PROP_FLOAT, PROP_TIME);
+  // BLR_def_property_range(prop, lowerLimitf, upperLimitf);
+  BLR_def_property_ui_text(prop, "Lifetime", "");
 
-  prop = RNA_def_property(srna, "die_time", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "dietime");
-  // RNA_def_property_range(prop, lowerLimitf, upperLimitf);
-  RNA_def_property_ui_text(prop, "Die Time", "");
+  prop = BLR_def_property(srna, "die_time", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_float_sdna(prop, nullptr, "dietime");
+  // BLR_def_property_range(prop, lowerLimitf, upperLimitf);
+  BLR_def_property_ui_text(prop, "Die Time", "");
 
-  prop = RNA_def_property(srna, "size", PROP_FLOAT, PROP_NONE);
-  // RNA_def_property_range(prop, lowerLimitf, upperLimitf);
-  RNA_def_property_ui_text(prop, "Size", "");
+  prop = BLR_def_property(srna, "size", PROP_FLOAT, PROP_NONE);
+  // BLR_def_property_range(prop, lowerLimitf, upperLimitf);
+  BLR_def_property_ui_text(prop, "Size", "");
 
   // int num; /* index to vert/edge/face */
   // int num_dmcache; /* index to derived mesh data (face) to avoid slow lookups */
@@ -1668,38 +1668,38 @@ static void rna_def_particle(BlenderRNA *brna)
   // int totkey;
 
   /* flag */
-  prop = RNA_def_property(srna, "is_exist", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", PARS_UNEXIST);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Exists", "");
+  prop = BLR_def_property(srna, "is_exist", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", PARS_UNEXIST);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Exists", "");
 
-  prop = RNA_def_property(srna, "is_visible", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", PARS_NO_DISP);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Visible", "");
+  prop = BLR_def_property(srna, "is_visible", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", PARS_NO_DISP);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Visible", "");
 
-  prop = RNA_def_property(srna, "alive_state", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "alive");
-  RNA_def_property_enum_items(prop, alive_items);
-  RNA_def_property_ui_text(prop, "Alive State", "");
+  prop = BLR_def_property(srna, "alive_state", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "alive");
+  BLR_def_property_enum_items(prop, alive_items);
+  BLR_def_property_ui_text(prop, "Alive State", "");
 
   // short rt2;
 
   /* UVs */
-  func = RNA_def_function(srna, "uv_on_emitter", "rna_Particle_uv_on_emitter");
-  RNA_def_function_ui_description(func,
+  func = BLR_def_function(srna, "uv_on_emitter", "rna_Particle_uv_on_emitter");
+  BLR_def_function_ui_description(func,
                                   "Obtain UV coordinates for a particle on an evaluated mesh.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func,
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_pointer(func,
                          "modifier",
                          "ParticleSystemModifier",
                          "",
                          "Particle modifier from an evaluated object");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_property(func, "uv", PROP_FLOAT, PROP_COORDS);
-  RNA_def_property_array(parm, 2);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_property(func, "uv", PROP_FLOAT, PROP_COORDS);
+  BLR_def_property_array(parm, 2);
+  BLR_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  BLR_def_function_output(func, parm);
 }
 
 static void rna_def_particle_dupliweight(BlenderRNA *brna)
@@ -1707,24 +1707,24 @@ static void rna_def_particle_dupliweight(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ParticleDupliWeight", nullptr);
-  RNA_def_struct_ui_text(srna,
+  srna = BLR_def_struct(brna, "ParticleDupliWeight", nullptr);
+  BLR_def_struct_ui_text(srna,
                          "Particle Instance Object Weight",
                          "Weight of a particle instance object in a collection");
-  RNA_def_struct_sdna(srna, "ParticleDupliWeight");
+  BLR_def_struct_sdna(srna, "ParticleDupliWeight");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(
       prop, "rna_ParticleDupliWeight_name_get", "rna_ParticleDupliWeight_name_length", nullptr);
-  RNA_def_property_ui_text(prop, "Name", "Particle instance object name");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_struct_name_property(srna, prop);
+  BLR_def_property_ui_text(prop, "Name", "Particle instance object name");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_struct_name_property(srna, prop);
 
-  prop = RNA_def_property(srna, "count", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_range(prop, 0, SHRT_MAX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "count", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_range(prop, 0, SHRT_MAX);
+  BLR_def_property_ui_text(
       prop, "Count", "The number of times this object is repeated with respect to other objects");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 }
 
 static void rna_def_fluid_settings(BlenderRNA *brna)
@@ -1742,162 +1742,162 @@ static void rna_def_fluid_settings(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SPHFluidSettings", nullptr);
-  RNA_def_struct_path_func(srna, "rna_SPHFluidSettings_path");
-  RNA_def_struct_ui_text(srna, "SPH Fluid Settings", "Settings for particle fluids physics");
+  srna = BLR_def_struct(brna, "SPHFluidSettings", nullptr);
+  BLR_def_struct_path_func(srna, "rna_SPHFluidSettings_path");
+  BLR_def_struct_ui_text(srna, "SPH Fluid Settings", "Settings for particle fluids physics");
 
   /* Fluid settings */
-  prop = RNA_def_property(srna, "solver", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "solver");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, sph_solver_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "solver", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "solver");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, sph_solver_items);
+  BLR_def_property_ui_text(
       prop, "SPH Solver", "The code used to calculate internal forces on particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "spring_force", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spring_k");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 1, 3);
-  RNA_def_property_ui_text(prop, "Spring Force", "Spring force");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "spring_force", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "spring_k");
+  BLR_def_property_range(prop, 0.0f, 100.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 10.0f, 1, 3);
+  BLR_def_property_ui_text(prop, "Spring Force", "Spring force");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "fluid_radius", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "radius");
-  RNA_def_property_range(prop, 0.0f, 20.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 2.0f, 1, 3);
-  RNA_def_property_ui_text(prop, "Interaction Radius", "Fluid interaction radius");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "fluid_radius", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "radius");
+  BLR_def_property_range(prop, 0.0f, 20.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 2.0f, 1, 3);
+  BLR_def_property_ui_text(prop, "Interaction Radius", "Fluid interaction radius");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "rest_length", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0f, 2.0f);
-  RNA_def_property_ui_text(prop, "Rest Length", "Spring rest length (factor of particle radius)");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "rest_length", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0f, 2.0f);
+  BLR_def_property_ui_text(prop, "Rest Length", "Spring rest length (factor of particle radius)");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_viscoelastic_springs", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SPH_VISCOELASTIC_SPRINGS);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_viscoelastic_springs", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", SPH_VISCOELASTIC_SPRINGS);
+  BLR_def_property_ui_text(
       prop, "Viscoelastic Springs", "Use viscoelastic springs instead of Hooke's springs");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_initial_rest_length", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SPH_CURRENT_REST_LENGTH);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_initial_rest_length", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", SPH_CURRENT_REST_LENGTH);
+  BLR_def_property_ui_text(
       prop,
       "Initial Rest Length",
       "Use the initial length as spring rest length instead of 2 * particle size");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "plasticity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "plasticity_constant");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "plasticity", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "plasticity_constant");
+  BLR_def_property_range(prop, 0.0f, 100.0f);
+  BLR_def_property_ui_text(
       prop,
       "Plasticity",
       "How much the spring rest length can change after the elastic limit is crossed");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "yield_ratio", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "yield_ratio");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "yield_ratio", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "yield_ratio");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(
       prop,
       "Elastic Limit",
       "How much the spring has to be stretched/compressed in order to change its rest length");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "spring_frames", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "spring_frames", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0f, 100.0f);
+  BLR_def_property_ui_text(
       prop,
       "Spring Frames",
       "Create springs for this number of frames since particles birth (0 is always)");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
   /* Viscosity */
-  prop = RNA_def_property(srna, "linear_viscosity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "viscosity_omega");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 1, 3);
-  RNA_def_property_ui_text(prop, "Viscosity", "Linear viscosity");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "linear_viscosity", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "viscosity_omega");
+  BLR_def_property_range(prop, 0.0f, 100.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 10.0f, 1, 3);
+  BLR_def_property_ui_text(prop, "Viscosity", "Linear viscosity");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "stiff_viscosity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "viscosity_beta");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 2.0f, 1, 3);
-  RNA_def_property_ui_text(prop, "Stiff Viscosity", "Creates viscosity for expanding fluid");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "stiff_viscosity", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "viscosity_beta");
+  BLR_def_property_range(prop, 0.0f, 100.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 2.0f, 1, 3);
+  BLR_def_property_ui_text(prop, "Stiff Viscosity", "Creates viscosity for expanding fluid");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
   /* Double density relaxation */
-  prop = RNA_def_property(srna, "stiffness", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "stiffness_k");
-  RNA_def_property_range(prop, 0.0f, 1000.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 1, 3);
-  RNA_def_property_ui_text(prop, "Stiffness", "How incompressible the fluid is (speed of sound)");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "stiffness", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "stiffness_k");
+  BLR_def_property_range(prop, 0.0f, 1000.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 10.0f, 1, 3);
+  BLR_def_property_ui_text(prop, "Stiffness", "How incompressible the fluid is (speed of sound)");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "repulsion", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "stiffness_knear");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 2.0f, 1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "repulsion", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "stiffness_knear");
+  BLR_def_property_range(prop, 0.0f, 100.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 2.0f, 1, 3);
+  BLR_def_property_ui_text(
       prop,
       "Repulsion Factor",
       "How strongly the fluid tries to keep from clustering (factor of stiffness)");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "rest_density", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rest_density");
-  RNA_def_property_range(prop, 0.0f, 10000.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 2.0f, 1, 3);
-  RNA_def_property_ui_text(prop, "Rest Density", "Fluid rest density");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "rest_density", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rest_density");
+  BLR_def_property_range(prop, 0.0f, 10000.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 2.0f, 1, 3);
+  BLR_def_property_ui_text(prop, "Rest Density", "Fluid rest density");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
   /* Buoyancy */
-  prop = RNA_def_property(srna, "buoyancy", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "buoyancy");
-  RNA_def_property_range(prop, 0.0f, 10.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "buoyancy", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "buoyancy");
+  BLR_def_property_range(prop, 0.0f, 10.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 1.0f, 1, 3);
+  BLR_def_property_ui_text(
       prop,
       "Buoyancy",
       "Artificial buoyancy force in negative gravity direction based on pressure "
       "differences inside the fluid");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
   /* Factor flags */
 
-  prop = RNA_def_property(srna, "use_factor_repulsion", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SPH_FAC_REPULSION);
-  RNA_def_property_ui_text(prop, "Factor Repulsion", "Repulsion is a factor of stiffness");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_factor_repulsion", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", SPH_FAC_REPULSION);
+  BLR_def_property_ui_text(prop, "Factor Repulsion", "Repulsion is a factor of stiffness");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_factor_density", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SPH_FAC_DENSITY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_factor_density", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", SPH_FAC_DENSITY);
+  BLR_def_property_ui_text(
       prop,
       "Factor Density",
       "Density is calculated as a factor of default density (depends on particle size)");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_factor_radius", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SPH_FAC_RADIUS);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_factor_radius", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", SPH_FAC_RADIUS);
+  BLR_def_property_ui_text(
       prop, "Factor Radius", "Interaction radius is a factor of 4 * particle size");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_factor_stiff_viscosity", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SPH_FAC_VISCOSITY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_factor_stiff_viscosity", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", SPH_FAC_VISCOSITY);
+  BLR_def_property_ui_text(
       prop, "Factor Stiff Viscosity", "Stiff viscosity is a factor of normal viscosity");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_factor_rest_length", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SPH_FAC_REST_LENGTH);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_factor_rest_length", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", SPH_FAC_REST_LENGTH);
+  BLR_def_property_ui_text(
       prop, "Factor Rest Length", "Spring rest length is a factor of 2 * particle size");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 }
 
 static void rna_def_particle_settings_mtex(BlenderRNA *brna)
@@ -1958,219 +1958,219 @@ static void rna_def_particle_settings_mtex(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "ParticleSettingsTextureSlot", "TextureSlot");
-  RNA_def_struct_sdna(srna, "MTex");
-  RNA_def_struct_ui_text(srna,
+  srna = BLR_def_struct(brna, "ParticleSettingsTextureSlot", "TextureSlot");
+  BLR_def_struct_sdna(srna, "MTex");
+  BLR_def_struct_ui_text(srna,
                          "Particle Settings Texture Slot",
                          "Texture slot for textures in a Particle Settings data-block");
 
-  prop = RNA_def_property(srna, "texture_coords", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "texco");
-  RNA_def_property_enum_items(prop, texco_items);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "texture_coords", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "texco");
+  BLR_def_property_enum_items(prop, texco_items);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
+  BLR_def_property_ui_text(prop,
                            "Texture Coordinates",
                            "Texture coordinates used to map the texture onto the background");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset_dependency");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset_dependency");
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "object");
-  RNA_def_property_struct_type(prop, "Object");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "object");
+  BLR_def_property_struct_type(prop, "Object");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Object", "Object to use for mapping with Object texture coordinates");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset_dependency");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset_dependency");
 
-  prop = RNA_def_property(srna, "uv_layer", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "uvname");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "uv_layer", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_sdna(prop, nullptr, "uvname");
+  BLR_def_property_ui_text(
       prop, "UV Map", "UV map to use for mapping with UV texture coordinates");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "mapping_x", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "projx");
-  RNA_def_property_enum_items(prop, prop_x_mapping_items);
-  RNA_def_property_ui_text(prop, "X Mapping", "");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "mapping_x", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "projx");
+  BLR_def_property_enum_items(prop, prop_x_mapping_items);
+  BLR_def_property_ui_text(prop, "X Mapping", "");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "mapping_y", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "projy");
-  RNA_def_property_enum_items(prop, prop_y_mapping_items);
-  RNA_def_property_ui_text(prop, "Y Mapping", "");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "mapping_y", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "projy");
+  BLR_def_property_enum_items(prop, prop_y_mapping_items);
+  BLR_def_property_ui_text(prop, "Y Mapping", "");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "mapping_z", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "projz");
-  RNA_def_property_enum_items(prop, prop_z_mapping_items);
-  RNA_def_property_ui_text(prop, "Z Mapping", "");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "mapping_z", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "projz");
+  BLR_def_property_enum_items(prop, prop_z_mapping_items);
+  BLR_def_property_ui_text(prop, "Z Mapping", "");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "mapping", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_mapping_items);
-  RNA_def_property_ui_text(prop, "Mapping", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "mapping", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, prop_mapping_items);
+  BLR_def_property_ui_text(prop, "Mapping", "");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
   /* map to */
-  prop = RNA_def_property(srna, "use_map_time", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_TIME);
-  RNA_def_property_ui_text(prop, "Emission Time", "Affect the emission time of the particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_map_time", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_TIME);
+  BLR_def_property_ui_text(prop, "Emission Time", "Affect the emission time of the particles");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_map_life", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_LIFE);
-  RNA_def_property_ui_text(prop, "Life Time", "Affect the life time of the particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_map_life", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_LIFE);
+  BLR_def_property_ui_text(prop, "Life Time", "Affect the life time of the particles");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_map_density", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_DENS);
-  RNA_def_property_ui_text(prop, "Density", "Affect the density of the particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_map_density", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_DENS);
+  BLR_def_property_ui_text(prop, "Density", "Affect the density of the particles");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_map_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_SIZE);
-  RNA_def_property_ui_text(prop, "Size", "Affect the particle size");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_map_size", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_SIZE);
+  BLR_def_property_ui_text(prop, "Size", "Affect the particle size");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_map_velocity", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_IVEL);
-  RNA_def_property_ui_text(prop, "Initial Velocity", "Affect the particle initial velocity");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_map_velocity", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_IVEL);
+  BLR_def_property_ui_text(prop, "Initial Velocity", "Affect the particle initial velocity");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_map_field", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_FIELD);
-  RNA_def_property_ui_text(prop, "Force Field", "Affect the particle force fields");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_map_field", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_FIELD);
+  BLR_def_property_ui_text(prop, "Force Field", "Affect the particle force fields");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_map_gravity", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_GRAVITY);
-  RNA_def_property_ui_text(prop, "Gravity", "Affect the particle gravity");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_map_gravity", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_GRAVITY);
+  BLR_def_property_ui_text(prop, "Gravity", "Affect the particle gravity");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_map_damp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_DAMP);
-  RNA_def_property_ui_text(prop, "Damp", "Affect the particle velocity damping");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "use_map_damp", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_DAMP);
+  BLR_def_property_ui_text(prop, "Damp", "Affect the particle velocity damping");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "use_map_clump", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_CLUMP);
-  RNA_def_property_ui_text(prop, "Clump", "Affect the child clumping");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_map_clump", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_CLUMP);
+  BLR_def_property_ui_text(prop, "Clump", "Affect the child clumping");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_map_kink_amp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_KINK_AMP);
-  RNA_def_property_ui_text(prop, "Kink Amplitude", "Affect the child kink amplitude");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "use_map_kink_amp", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_KINK_AMP);
+  BLR_def_property_ui_text(prop, "Kink Amplitude", "Affect the child kink amplitude");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "use_map_kink_freq", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_KINK_FREQ);
-  RNA_def_property_ui_text(prop, "Kink Frequency", "Affect the child kink frequency");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "use_map_kink_freq", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_KINK_FREQ);
+  BLR_def_property_ui_text(prop, "Kink Frequency", "Affect the child kink frequency");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "use_map_rough", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_ROUGH);
-  RNA_def_property_ui_text(prop, "Rough", "Affect the child rough");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "use_map_rough", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_ROUGH);
+  BLR_def_property_ui_text(prop, "Rough", "Affect the child rough");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "use_map_length", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_LENGTH);
-  RNA_def_property_ui_text(prop, "Length", "Affect the child hair length");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "use_map_length", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_LENGTH);
+  BLR_def_property_ui_text(prop, "Length", "Affect the child hair length");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "use_map_twist", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_TWIST);
-  RNA_def_property_ui_text(prop, "Twist", "Affect the child twist");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "use_map_twist", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "mapto", PAMAP_TWIST);
+  BLR_def_property_ui_text(prop, "Twist", "Affect the child twist");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
   /* influence factors */
-  prop = RNA_def_property(srna, "time_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "timefac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "time_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "timefac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(
       prop, "Emission Time Factor", "Amount texture affects particle emission time");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "life_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "lifefac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(prop, "Life Time Factor", "Amount texture affects particle life time");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "life_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "lifefac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(prop, "Life Time Factor", "Amount texture affects particle life time");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "density_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "padensfac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(prop, "Density Factor", "Amount texture affects particle density");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "density_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "padensfac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(prop, "Density Factor", "Amount texture affects particle density");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "size_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sizefac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(prop, "Size Factor", "Amount texture affects physical particle size");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "size_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "sizefac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(prop, "Size Factor", "Amount texture affects physical particle size");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "velocity_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "ivelfac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "velocity_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "ivelfac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(
       prop, "Velocity Factor", "Amount texture affects particle initial velocity");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "field_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "fieldfac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(prop, "Field Factor", "Amount texture affects particle force fields");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "field_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "fieldfac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(prop, "Field Factor", "Amount texture affects particle force fields");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "gravity_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "gravityfac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(prop, "Gravity Factor", "Amount texture affects particle gravity");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "gravity_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "gravityfac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(prop, "Gravity Factor", "Amount texture affects particle gravity");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "damp_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "dampfac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(prop, "Damp Factor", "Amount texture affects particle damping");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "damp_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "dampfac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(prop, "Damp Factor", "Amount texture affects particle damping");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "length_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "lengthfac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(prop, "Length Factor", "Amount texture affects child hair length");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "length_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "lengthfac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(prop, "Length Factor", "Amount texture affects child hair length");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "clump_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "clumpfac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(prop, "Clump Factor", "Amount texture affects child clump");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "clump_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "clumpfac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(prop, "Clump Factor", "Amount texture affects child clump");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "kink_amp_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "kinkampfac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "kink_amp_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "kinkampfac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(
       prop, "Kink Amplitude Factor", "Amount texture affects child kink amplitude");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "kink_freq_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "kinkfac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "kink_freq_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "kinkfac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(
       prop, "Kink Frequency Factor", "Amount texture affects child kink frequency");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "rough_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "roughfac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(prop, "Rough Factor", "Amount texture affects child roughness");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "rough_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "roughfac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(prop, "Rough Factor", "Amount texture affects child roughness");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "twist_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "twistfac");
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(prop, "Twist Factor", "Amount texture affects child twist");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "twist_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "twistfac");
+  BLR_def_property_ui_range(prop, 0, 1, 10, 3);
+  BLR_def_property_ui_text(prop, "Twist Factor", "Amount texture affects child twist");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 }
 
 static void rna_def_particle_settings(BlenderRNA *brna)
@@ -2254,10 +2254,10 @@ static void rna_def_particle_settings(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "ParticleSettings", "ID");
-  RNA_def_struct_ui_text(
+  srna = BLR_def_struct(brna, "ParticleSettings", "ID");
+  BLR_def_struct_ui_text(
       srna, "Particle Settings", "Particle settings, reusable by multiple particle systems");
-  RNA_def_struct_ui_icon(srna, ICON_PARTICLE_DATA);
+  BLR_def_struct_ui_icon(srna, ICON_PARTICLE_DATA);
 
   rna_def_mtex_common(brna,
                       srna,
@@ -2272,1104 +2272,1104 @@ static void rna_def_particle_settings(BlenderRNA *brna)
 
   /* Fluid particle type can't be checked from the type value in RNA
    * as it's not shown in the menu. */
-  prop = RNA_def_property(srna, "is_fluid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_PartSettings_is_fluid_get", nullptr);
-  RNA_def_property_ui_text(prop, "Fluid", "Particles were created by a fluid simulation");
+  prop = BLR_def_property(srna, "is_fluid", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_boolean_funcs(prop, "rna_PartSettings_is_fluid_get", nullptr);
+  BLR_def_property_ui_text(prop, "Fluid", "Particles were created by a fluid simulation");
 
   /* flag */
-  prop = RNA_def_property(srna, "use_react_start_end", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_REACT_STA_END);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Start/End", "Give birth to unreacted particles eventually");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_react_start_end", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_REACT_STA_END);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Start/End", "Give birth to unreacted particles eventually");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_react_multiple", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_REACT_MULTIPLE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Multi React", "React multiple times");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_react_multiple", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_REACT_MULTIPLE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Multi React", "React multiple times");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_regrow_hair", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_HAIR_REGROW);
-  RNA_def_property_ui_text(prop, "Regrow", "Regrow hair for each frame");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "use_regrow_hair", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_HAIR_REGROW);
+  BLR_def_property_ui_text(prop, "Regrow", "Regrow hair for each frame");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "show_unborn", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_UNBORN);
-  RNA_def_property_ui_text(prop, "Unborn", "Show particles before they are emitted");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "show_unborn", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_UNBORN);
+  BLR_def_property_ui_text(prop, "Unborn", "Show particles before they are emitted");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "use_dead", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_DIED);
-  RNA_def_property_ui_text(prop, "Died", "Show particles after they have died");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "use_dead", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_DIED);
+  BLR_def_property_ui_text(prop, "Died", "Show particles after they have died");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "use_emit_random", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_TRAND);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Random", "Emit in random order of elements");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_emit_random", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_TRAND);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Random", "Emit in random order of elements");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_even_distribution", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_EDISTR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_even_distribution", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_EDISTR);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop,
                            "Even Distribution",
                            "Use even distribution from faces based on face areas or edge lengths");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_die_on_collision", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_DIE_ON_COL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_die_on_collision", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_DIE_ON_COL);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop, "Die on Hit", "Particles die when they collide with a deflector object");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_size_deflect", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_SIZE_DEFL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Size Deflect", "Use particle's size in deflection");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_size_deflect", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_SIZE_DEFL);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Size Deflect", "Use particle's size in deflection");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_rotations", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_ROTATIONS);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Rotations", "Calculate particle rotations");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_rotations", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_ROTATIONS);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Rotations", "Calculate particle rotations");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_dynamic_rotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_ROT_DYN);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_dynamic_rotation", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_ROT_DYN);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(
       prop, "Dynamic", "Particle rotations are affected by collisions and effectors");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_multiply_size_mass", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_SIZEMASS);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Mass from Size", "Multiply mass by particle size");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_multiply_size_mass", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_SIZEMASS);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Mass from Size", "Multiply mass by particle size");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_advanced_hair", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", PART_HIDE_ADVANCED_HAIR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Advanced", "Use full physics calculations for growing hair");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_advanced_hair", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", PART_HIDE_ADVANCED_HAIR);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Advanced", "Use full physics calculations for growing hair");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "lock_boids_to_surface", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_BOIDS_2D);
-  RNA_def_property_ui_text(prop, "Boids 2D", "Constrain boids to a surface");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "lock_boids_to_surface", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_BOIDS_2D);
+  BLR_def_property_ui_text(prop, "Boids 2D", "Constrain boids to a surface");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_hair_bspline", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_HAIR_BSPLINE);
-  RNA_def_property_ui_text(prop, "B-Spline", "Interpolate hair using B-Splines");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "use_hair_bspline", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_HAIR_BSPLINE);
+  BLR_def_property_ui_text(prop, "B-Spline", "Interpolate hair using B-Splines");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "invert_grid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_GRID_INVERT);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "invert_grid", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_GRID_INVERT);
+  BLR_def_property_ui_text(
       prop, "Invert Grid", "Invert what is considered object and what is not");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "hexagonal_grid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_GRID_HEXAGONAL);
-  RNA_def_property_ui_text(prop, "Hexagonal Grid", "Create the grid in a hexagonal pattern");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "hexagonal_grid", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_GRID_HEXAGONAL);
+  BLR_def_property_ui_text(prop, "Hexagonal Grid", "Create the grid in a hexagonal pattern");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "apply_effector_to_children", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_CHILD_EFFECT);
-  RNA_def_property_ui_text(prop, "Affect Children", "Apply effectors to children");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "apply_effector_to_children", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_CHILD_EFFECT);
+  BLR_def_property_ui_text(prop, "Affect Children", "Apply effectors to children");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "create_long_hair_children", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_CHILD_LONG_HAIR);
-  RNA_def_property_ui_text(prop, "Long Hair", "Calculate children that suit long hair well");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "create_long_hair_children", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_CHILD_LONG_HAIR);
+  BLR_def_property_ui_text(prop, "Long Hair", "Calculate children that suit long hair well");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "apply_guide_to_children", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_CHILD_GUIDE);
-  RNA_def_property_ui_text(prop, "apply_guide_to_children", "");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "apply_guide_to_children", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_CHILD_GUIDE);
+  BLR_def_property_ui_text(prop, "apply_guide_to_children", "");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "use_self_effect", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PART_SELF_EFFECT);
-  RNA_def_property_ui_text(prop, "Self Effect", "Particle effectors affect themselves");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "use_self_effect", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PART_SELF_EFFECT);
+  BLR_def_property_ui_text(prop, "Self Effect", "Particle effectors affect themselves");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, part_type_items);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Particle_type_itemf");
-  RNA_def_property_ui_text(prop, "Type", "Particle type");
-  RNA_def_property_update(prop, 0, "rna_Particle_change_type");
+  prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, part_type_items);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Particle_type_itemf");
+  BLR_def_property_ui_text(prop, "Type", "Particle type");
+  BLR_def_property_update(prop, 0, "rna_Particle_change_type");
 
-  prop = RNA_def_property(srna, "emit_from", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "from");
-  RNA_def_property_enum_items(prop, part_reactor_from_items);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Particle_from_itemf");
-  RNA_def_property_ui_text(prop, "Emit From", "Where to emit particles from");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "emit_from", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "from");
+  BLR_def_property_enum_items(prop, part_reactor_from_items);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Particle_from_itemf");
+  BLR_def_property_ui_text(prop, "Emit From", "Where to emit particles from");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "distribution", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "distr");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, part_dist_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Particle_dist_itemf");
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "distribution", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "distr");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, part_dist_items);
+  BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Particle_dist_itemf");
+  BLR_def_property_ui_text(
       prop, "Distribution", "How to distribute particles on selected element");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
   /* physics modes */
-  prop = RNA_def_property(srna, "physics_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "phystype");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, phys_type_items);
-  RNA_def_property_ui_text(prop, "Physics Type", "Particle physics type");
-  RNA_def_property_update(prop, 0, "rna_Particle_change_physics_type");
+  prop = BLR_def_property(srna, "physics_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "phystype");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, phys_type_items);
+  BLR_def_property_ui_text(prop, "Physics Type", "Particle physics type");
+  BLR_def_property_update(prop, 0, "rna_Particle_change_physics_type");
 
-  prop = RNA_def_property(srna, "rotation_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "rotmode");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, rot_mode_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "rotation_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "rotmode");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, rot_mode_items);
+  BLR_def_property_ui_text(
       prop,
       "Orientation Axis",
       "Particle orientation axis (does not affect Explode modifier's results)");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "angular_velocity_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "avemode");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, ave_mode_items);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "angular_velocity_mode", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "avemode");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, ave_mode_items);
+  BLR_def_property_ui_text(
       prop, "Angular Velocity Axis", "What axis is used to change particle rotation with time");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "react_event", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "reactevent");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, react_event_items);
-  RNA_def_property_ui_text(prop, "React On", "The event of target particles to react on");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "react_event", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "reactevent");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_enum_items(prop, react_event_items);
+  BLR_def_property_ui_text(prop, "React On", "The event of target particles to react on");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
   /* Draw flag. */
-  prop = RNA_def_property(srna, "show_guide_hairs", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_GUIDE_HAIRS);
-  RNA_def_property_ui_text(prop, "Guide Hairs", "Show guide hairs");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "show_guide_hairs", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_GUIDE_HAIRS);
+  BLR_def_property_ui_text(prop, "Guide Hairs", "Show guide hairs");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "show_hair_grid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_HAIR_GRID);
-  RNA_def_property_ui_text(prop, "Guide Hairs", "Show hair simulation grid");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "show_hair_grid", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_HAIR_GRID);
+  BLR_def_property_ui_text(prop, "Guide Hairs", "Show hair simulation grid");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "show_velocity", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_VEL);
-  RNA_def_property_ui_text(prop, "Velocity", "Show particle velocity");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "show_velocity", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_VEL);
+  BLR_def_property_ui_text(prop, "Velocity", "Show particle velocity");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "show_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_SIZE);
-  RNA_def_property_ui_text(prop, "Size", "Show particle size");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "show_size", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_SIZE);
+  BLR_def_property_ui_text(prop, "Size", "Show particle size");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "show_health", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_HEALTH);
-  RNA_def_property_ui_text(prop, "Health", "Display boid health");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "show_health", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_HEALTH);
+  BLR_def_property_ui_text(prop, "Health", "Display boid health");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "use_absolute_path_time", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_ABS_PATH_TIME);
-  RNA_def_property_ui_text(prop, "Absolute Path Time", "Path timing is in absolute frames");
-  RNA_def_property_update(prop, 0, "rna_Particle_abspathtime_update");
+  prop = BLR_def_property(srna, "use_absolute_path_time", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_ABS_PATH_TIME);
+  BLR_def_property_ui_text(prop, "Absolute Path Time", "Path timing is in absolute frames");
+  BLR_def_property_update(prop, 0, "rna_Particle_abspathtime_update");
 
-  prop = RNA_def_property(srna, "use_parent_particles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_PARENT);
-  RNA_def_property_ui_text(prop, "Parents", "Render parent particles");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_PARTICLESETTINGS);
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "use_parent_particles", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_PARENT);
+  BLR_def_property_ui_text(prop, "Parents", "Render parent particles");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_PARTICLESETTINGS);
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "show_number", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_NUM);
-  RNA_def_property_ui_text(prop, "Number", "Show particle number");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "show_number", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_NUM);
+  BLR_def_property_ui_text(prop, "Number", "Show particle number");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "use_collection_pick_random", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_RAND_GR);
-  RNA_def_property_ui_text(prop, "Pick Random", "Pick objects from collection randomly");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "use_collection_pick_random", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_RAND_GR);
+  BLR_def_property_ui_text(prop, "Pick Random", "Pick objects from collection randomly");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "use_collection_count", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_COUNT_GR);
-  RNA_def_property_ui_text(prop, "Use Count", "Use object multiple times in the same collection");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_count");
+  prop = BLR_def_property(srna, "use_collection_count", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_COUNT_GR);
+  BLR_def_property_ui_text(prop, "Use Count", "Use object multiple times in the same collection");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_count");
 
-  prop = RNA_def_property(srna, "use_global_instance", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_GLOBAL_OB);
-  RNA_def_property_ui_text(prop, "Global", "Use object's global coordinates for duplication");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "use_global_instance", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_GLOBAL_OB);
+  BLR_def_property_ui_text(prop, "Global", "Use object's global coordinates for duplication");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "use_rotation_instance", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_ROTATE_OB);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "use_rotation_instance", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_ROTATE_OB);
+  BLR_def_property_ui_text(prop,
                            "Rotation",
                            "Use object's rotation for duplication (global x-axis is aligned "
                            "particle rotation axis)");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "use_scale_instance", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "draw", PART_DRAW_NO_SCALE_OB);
-  RNA_def_property_ui_text(prop, "Scale", "Use object's scale for duplication");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "use_scale_instance", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_negative_sdna(prop, nullptr, "draw", PART_DRAW_NO_SCALE_OB);
+  BLR_def_property_ui_text(prop, "Scale", "Use object's scale for duplication");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "use_render_adaptive", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_REN_ADAPT);
-  RNA_def_property_ui_text(prop, "Adaptive Render", "Display steps of the particle path");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "use_render_adaptive", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_REN_ADAPT);
+  BLR_def_property_ui_text(prop, "Adaptive Render", "Display steps of the particle path");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "use_velocity_length", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_VEL_LENGTH);
-  RNA_def_property_ui_text(prop, "Speed", "Multiply line length by particle speed");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "use_velocity_length", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_VEL_LENGTH);
+  BLR_def_property_ui_text(prop, "Speed", "Multiply line length by particle speed");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "use_whole_collection", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_WHOLE_GR);
-  RNA_def_property_ui_text(prop, "Whole Collection", "Use whole collection at once");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "use_whole_collection", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_WHOLE_GR);
+  BLR_def_property_ui_text(prop, "Whole Collection", "Use whole collection at once");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "use_strand_primitive", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_REN_STRAND);
-  RNA_def_property_ui_text(prop, "Strand Render", "Use the strand primitive for rendering");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "use_strand_primitive", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_REN_STRAND);
+  BLR_def_property_ui_text(prop, "Strand Render", "Use the strand primitive for rendering");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "display_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "draw_as");
-  RNA_def_property_enum_items(prop, part_draw_as_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Particle_draw_as_itemf");
-  RNA_def_property_ui_text(prop, "Particle Display", "How particles are displayed in viewport");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_PARTICLESETTINGS);
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "display_method", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "draw_as");
+  BLR_def_property_enum_items(prop, part_draw_as_items);
+  BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Particle_draw_as_itemf");
+  BLR_def_property_ui_text(prop, "Particle Display", "How particles are displayed in viewport");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_PARTICLESETTINGS);
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "render_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "ren_as");
-  RNA_def_property_enum_items(prop, part_ren_as_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Particle_ren_as_itemf");
-  RNA_def_property_ui_text(prop, "Particle Rendering", "How particles are rendered");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "render_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "ren_as");
+  BLR_def_property_enum_items(prop, part_ren_as_items);
+  BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Particle_ren_as_itemf");
+  BLR_def_property_ui_text(prop, "Particle Rendering", "How particles are rendered");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "display_color", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "draw_col");
-  RNA_def_property_enum_items(prop, draw_col_items);
-  RNA_def_property_ui_text(prop, "Display Color", "Display additional particle data as a color");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "display_color", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "draw_col");
+  BLR_def_property_enum_items(prop, draw_col_items);
+  BLR_def_property_ui_text(prop, "Display Color", "Display additional particle data as a color");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "display_size", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "draw_size");
-  RNA_def_property_range(prop, 0, 1000);
-  RNA_def_property_ui_range(prop, 0, 100, 1, -1);
-  RNA_def_property_ui_text(prop, "Display Size", "Size of particles on viewport");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "display_size", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "draw_size");
+  BLR_def_property_range(prop, 0, 1000);
+  BLR_def_property_ui_range(prop, 0, 100, 1, -1);
+  BLR_def_property_ui_text(prop, "Display Size", "Size of particles on viewport");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "child_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "childtype");
-  RNA_def_property_enum_items(prop, child_type_items);
-  RNA_def_property_ui_text(prop, "Children From", "Create child particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "child_type", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "childtype");
+  BLR_def_property_enum_items(prop, child_type_items);
+  BLR_def_property_ui_text(prop, "Children From", "Create child particles");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "display_step", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "draw_step");
-  RNA_def_property_range(prop, 0, 10);
-  RNA_def_property_ui_range(prop, 0, 7, 1, -1);
-  RNA_def_property_ui_text(prop, "Steps", "How many steps paths are displayed with (power of 2)");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "display_step", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "draw_step");
+  BLR_def_property_range(prop, 0, 10);
+  BLR_def_property_ui_range(prop, 0, 7, 1, -1);
+  BLR_def_property_ui_text(prop, "Steps", "How many steps paths are displayed with (power of 2)");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "render_step", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "ren_step");
-  RNA_def_property_range(prop, 0, 20);
-  RNA_def_property_ui_range(prop, 0, 9, 1, -1);
-  RNA_def_property_ui_text(prop, "Render", "How many steps paths are rendered with (power of 2)");
+  prop = BLR_def_property(srna, "render_step", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "ren_step");
+  BLR_def_property_range(prop, 0, 20);
+  BLR_def_property_ui_range(prop, 0, 9, 1, -1);
+  BLR_def_property_ui_text(prop, "Render", "How many steps paths are rendered with (power of 2)");
 
-  prop = RNA_def_property(srna, "hair_step", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 2, SHRT_MAX);
-  RNA_def_property_ui_range(prop, 2, 50, 1, 1);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Segments", "Number of hair segments");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "hair_step", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 2, SHRT_MAX);
+  BLR_def_property_ui_range(prop, 2, 50, 1, 1);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Segments", "Number of hair segments");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "bending_random", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "bending_random");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Random Bending Stiffness", "Random stiffness of hairs");
-  RNA_def_property_update(prop, 0, "rna_Particle_cloth_update");
+  prop = BLR_def_property(srna, "bending_random", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "bending_random");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Random Bending Stiffness", "Random stiffness of hairs");
+  BLR_def_property_update(prop, 0, "rna_Particle_cloth_update");
 
   /* TODO: not found in UI, read-only? */
-  prop = RNA_def_property(srna, "keys_step", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0, SHRT_MAX); /* TODO: min,max. */
-  RNA_def_property_ui_text(prop, "Keys Step", "");
+  prop = BLR_def_property(srna, "keys_step", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 0, SHRT_MAX); /* TODO: min,max. */
+  BLR_def_property_ui_text(prop, "Keys Step", "");
 
   /* adaptive path rendering */
-  prop = RNA_def_property(srna, "adaptive_angle", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "adapt_angle");
-  RNA_def_property_range(prop, 0, 45);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "adaptive_angle", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "adapt_angle");
+  BLR_def_property_range(prop, 0, 45);
+  BLR_def_property_ui_text(
       prop, "Degrees", "How many degrees path has to curve to make another render segment");
 
-  prop = RNA_def_property(srna, "adaptive_pixel", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "adapt_pix");
-  RNA_def_property_range(prop, 0, 50);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "adaptive_pixel", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "adapt_pix");
+  BLR_def_property_range(prop, 0, 50);
+  BLR_def_property_ui_text(
       prop, "Pixel", "How many pixels path has to cover to make another render segment");
 
-  prop = RNA_def_property(srna, "display_percentage", PROP_INT, PROP_PERCENTAGE);
-  RNA_def_property_int_sdna(prop, nullptr, "disp");
-  RNA_def_property_range(prop, 0, 100);
-  RNA_def_property_ui_text(prop, "Display", "Percentage of particles to display in 3D view");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "display_percentage", PROP_INT, PROP_PERCENTAGE);
+  BLR_def_property_int_sdna(prop, nullptr, "disp");
+  BLR_def_property_range(prop, 0, 100);
+  BLR_def_property_ui_text(prop, "Display", "Percentage of particles to display in 3D view");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "material", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "omat");
-  RNA_def_property_range(prop, 1, 32767);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "material", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "omat");
+  BLR_def_property_range(prop, 1, 32767);
+  BLR_def_property_ui_text(
       prop, "Material Index", "Index of material slot used for rendering particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "material_slot", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "omat");
-  RNA_def_property_enum_items(prop, rna_enum_dummy_DEFAULT_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Particle_Material_itemf");
-  RNA_def_property_ui_text(prop, "Material Slot", "Material slot used for rendering particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "material_slot", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "omat");
+  BLR_def_property_enum_items(prop, rna_enum_dummy_DEFAULT_items);
+  BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Particle_Material_itemf");
+  BLR_def_property_ui_text(prop, "Material Slot", "Material slot used for rendering particles");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "integrator", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, integrator_type_items);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "integrator", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, integrator_type_items);
+  BLR_def_property_ui_text(prop,
                            "Integration",
                            "Algorithm used to calculate physics, from the fastest to the "
                            "most stable and accurate: Midpoint, Euler, Verlet, RK4");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "kink", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, kink_type_items);
-  RNA_def_property_ui_text(prop, "Kink", "Type of periodic offset on the path");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_PARTICLESETTINGS);
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "kink", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, kink_type_items);
+  BLR_def_property_ui_text(prop, "Kink", "Type of periodic offset on the path");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_PARTICLESETTINGS);
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "kink_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_axis_xyz_items);
-  RNA_def_property_ui_text(prop, "Axis", "Which axis to use for offset");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "kink_axis", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_items(prop, rna_enum_axis_xyz_items);
+  BLR_def_property_ui_text(prop, "Axis", "Which axis to use for offset");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "color_maximum", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "color_vec_max");
-  RNA_def_property_range(prop, 0.01f, 100.0f);
-  RNA_def_property_ui_text(prop, "Color Maximum", "Maximum length of the particle color vector");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "color_maximum", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "color_vec_max");
+  BLR_def_property_range(prop, 0.01f, 100.0f);
+  BLR_def_property_ui_text(prop, "Color Maximum", "Maximum length of the particle color vector");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
   /* general values */
-  prop = RNA_def_property(srna, "frame_start", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "sta"); /* Optional if prop names are the same. */
-  RNA_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_PartSettings_start_set", nullptr);
-  RNA_def_property_ui_text(prop, "Start", "Frame number to start emitting particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "frame_start", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_float_sdna(prop, nullptr, "sta"); /* Optional if prop names are the same. */
+  BLR_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_float_funcs(prop, nullptr, "rna_PartSettings_start_set", nullptr);
+  BLR_def_property_ui_text(prop, "Start", "Frame number to start emitting particles");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "frame_end", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "end");
-  RNA_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
+  prop = BLR_def_property(srna, "frame_end", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_float_sdna(prop, nullptr, "end");
+  BLR_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
 
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_PartSettings_end_set", nullptr);
-  RNA_def_property_ui_text(prop, "End", "Frame number to stop emitting particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_float_funcs(prop, nullptr, "rna_PartSettings_end_set", nullptr);
+  BLR_def_property_ui_text(prop, "End", "Frame number to stop emitting particles");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "lifetime", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_range(prop, 1.0f, MAXFRAMEF);
-  RNA_def_property_ui_text(prop, "Lifetime", "Life span of the particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "lifetime", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_range(prop, 1.0f, MAXFRAMEF);
+  BLR_def_property_ui_text(prop, "Lifetime", "Life span of the particles");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "lifetime_random", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "randlife");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Random", "Give the particle life a random variation");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "lifetime_random", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "randlife");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Random", "Give the particle life a random variation");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "time_tweak", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "timetweak");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_range(prop, 0, 10, 1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "time_tweak", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "timetweak");
+  BLR_def_property_range(prop, 0.0f, 100.0f);
+  BLR_def_property_ui_range(prop, 0, 10, 1, 3);
+  BLR_def_property_ui_text(
       prop, "Tweak", "A multiplier for physics timestep (1.0 means one frame = 1/25 seconds)");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "timestep", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "timestep", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_funcs(
       prop, "rna_PartSettings_timestep_get", "rna_PartSetings_timestep_set", nullptr);
-  RNA_def_property_range(prop, 0.0001, 100.0);
-  RNA_def_property_ui_range(prop, 0.01, 10, 1, 3);
-  RNA_def_property_ui_text(
+  BLR_def_property_range(prop, 0.0001, 100.0);
+  BLR_def_property_ui_range(prop, 0.01, 10, 1, 3);
+  BLR_def_property_ui_text(
       prop, "Timestep", "The simulation timestep per frame (seconds per frame)");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "use_adaptive_subframes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "time_flag", PART_TIME_AUTOSF);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_adaptive_subframes", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "time_flag", PART_TIME_AUTOSF);
+  BLR_def_property_ui_text(
       prop, "Automatic Subframes", "Automatically set the number of subframes");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "subframes", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 1000);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "subframes", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 0, 1000);
+  BLR_def_property_ui_text(
       prop,
       "Subframes",
       "Subframes to simulate for improved stability and finer granularity simulations "
       "(dt = timestep / (subframes + 1))");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "courant_target", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0001, 10);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "courant_target", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 0.0001, 10);
+  BLR_def_property_ui_text(
       prop,
       "Adaptive Subframe Threshold",
       "The relative distance a particle can move before requiring more subframes "
       "(target Courant number); 0.01 to 0.3 is the recommended range");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "jitter_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_sdna(prop, nullptr, "jitfac");
-  RNA_def_property_range(prop, 0.0f, 2.0f);
-  RNA_def_property_ui_text(prop, "Amount", "Amount of jitter applied to the sampling");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "jitter_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_float_sdna(prop, nullptr, "jitfac");
+  BLR_def_property_range(prop, 0.0f, 2.0f);
+  BLR_def_property_ui_text(prop, "Amount", "Amount of jitter applied to the sampling");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "effect_hair", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "eff_hair");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Stiffness", "Hair stiffness for effectors");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "effect_hair", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "eff_hair");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Stiffness", "Hair stiffness for effectors");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "count", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "totpart");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, 0, 1000000, 1, -1);
-  RNA_def_property_ui_text(prop, "Number", "Total number of particles");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "count", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "totpart");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_range(prop, 0, 1000000, 1, -1);
+  BLR_def_property_ui_text(prop, "Number", "Total number of particles");
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(
+  prop = BLR_def_property(
       srna, "userjit", PROP_INT, PROP_UNSIGNED); /* TODO: can we get a better name for userjit? */
-  RNA_def_property_int_sdna(prop, nullptr, "userjit");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0, 1000);
-  RNA_def_property_ui_text(prop, "Particles/Face", "Emission locations per face (0 = automatic)");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_int_sdna(prop, nullptr, "userjit");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(prop, 0, 1000);
+  BLR_def_property_ui_text(prop, "Particles/Face", "Emission locations per face (0 = automatic)");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "grid_resolution", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "grid_res");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(
+  prop = BLR_def_property(srna, "grid_resolution", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "grid_res");
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_range(
       prop, 1, 250); /* ~15M particles in a cube (ouch!), but could be very usable in a plane */
-  RNA_def_property_ui_range(prop, 1, 50, 1, -1); /* ~100k particles in a cube */
-  RNA_def_property_ui_text(prop, "Resolution", "The resolution of the particle grid");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_ui_range(prop, 1, 50, 1, -1); /* ~100k particles in a cube */
+  BLR_def_property_ui_text(prop, "Resolution", "The resolution of the particle grid");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "grid_random", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "grid_rand");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Grid Randomness", "Add random offset to the grid locations");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "grid_random", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "grid_rand");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Grid Randomness", "Add random offset to the grid locations");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "effector_amount", PROP_INT, PROP_UNSIGNED);
+  prop = BLR_def_property(srna, "effector_amount", PROP_INT, PROP_UNSIGNED);
   /* In theory PROP_ANIMATABLE perhaps should be cleared,
    * but animating this can give some interesting results! */
-  RNA_def_property_range(prop, 0, 10000); /* 10000 effectors will be SLOW, but who knows */
-  RNA_def_property_ui_range(prop, 0, 100, 1, -1);
-  RNA_def_property_ui_text(
+  BLR_def_property_range(prop, 0, 10000); /* 10000 effectors will be SLOW, but who knows */
+  BLR_def_property_ui_range(prop, 0, 100, 1, -1);
+  BLR_def_property_ui_text(
       prop, "Effector Number", "How many particles are effectors (0 is all particles)");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
   /* initial velocity factors */
-  prop = RNA_def_property(srna, "normal_factor", PROP_FLOAT, PROP_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "normfac"); /* Optional if prop names are the same. */
-  RNA_def_property_range(prop, -1000.0f, 1000.0f);
-  RNA_def_property_ui_range(prop, 0, 100, 1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "normal_factor", PROP_FLOAT, PROP_VELOCITY);
+  BLR_def_property_float_sdna(prop, nullptr, "normfac"); /* Optional if prop names are the same. */
+  BLR_def_property_range(prop, -1000.0f, 1000.0f);
+  BLR_def_property_ui_range(prop, 0, 100, 1, 3);
+  BLR_def_property_ui_text(
       prop, "Normal", "Let the surface normal give the particle a starting velocity");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "object_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "obfac");
-  RNA_def_property_range(prop, -200.0f, 200.0f);
-  RNA_def_property_ui_range(prop, -1.0f, 1.0f, 0.1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "object_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "obfac");
+  BLR_def_property_range(prop, -200.0f, 200.0f);
+  BLR_def_property_ui_range(prop, -1.0f, 1.0f, 0.1, 3);
+  BLR_def_property_ui_text(
       prop, "Object Velocity", "Let the object give the particle a starting velocity");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "factor_random", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "randfac"); /* Optional if prop names are the same. */
-  RNA_def_property_range(prop, 0.0f, 200.0f);
-  RNA_def_property_ui_range(prop, 0, 100, 1, 3);
-  RNA_def_property_ui_text(prop, "Random", "Give the starting velocity a random variation");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "factor_random", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "randfac"); /* Optional if prop names are the same. */
+  BLR_def_property_range(prop, 0.0f, 200.0f);
+  BLR_def_property_ui_range(prop, 0, 100, 1, 3);
+  BLR_def_property_ui_text(prop, "Random", "Give the starting velocity a random variation");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "particle_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "partfac");
-  RNA_def_property_range(prop, -200.0f, 200.0f);
-  RNA_def_property_ui_range(prop, -1.0f, 1.0f, 0.1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "particle_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "partfac");
+  BLR_def_property_range(prop, -200.0f, 200.0f);
+  BLR_def_property_ui_range(prop, -1.0f, 1.0f, 0.1, 3);
+  BLR_def_property_ui_text(
       prop, "Particle", "Let the target particle give the particle a starting velocity");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "tangent_factor", PROP_FLOAT, PROP_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "tanfac");
-  RNA_def_property_range(prop, -1000.0f, 1000.0f);
-  RNA_def_property_ui_range(prop, -100, 100, 1, 2);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "tangent_factor", PROP_FLOAT, PROP_VELOCITY);
+  BLR_def_property_float_sdna(prop, nullptr, "tanfac");
+  BLR_def_property_range(prop, -1000.0f, 1000.0f);
+  BLR_def_property_ui_range(prop, -100, 100, 1, 2);
+  BLR_def_property_ui_text(
       prop, "Tangent", "Let the surface tangent give the particle a starting velocity");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "tangent_phase", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "tanphase");
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Rotation", "Rotate the surface tangent");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "tangent_phase", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "tanphase");
+  BLR_def_property_range(prop, -1.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Rotation", "Rotate the surface tangent");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "reactor_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "reactfac");
-  RNA_def_property_range(prop, -10.0f, 10.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "reactor_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "reactfac");
+  BLR_def_property_range(prop, -10.0f, 10.0f);
+  BLR_def_property_ui_text(
       prop,
       "Reactor",
       "Let the vector away from the target particle's location give the particle "
       "a starting velocity");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "object_align_factor", PROP_FLOAT, PROP_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "ob_vel");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, -200.0f, 200.0f);
-  RNA_def_property_ui_range(prop, -100, 100, 1, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "object_align_factor", PROP_FLOAT, PROP_VELOCITY);
+  BLR_def_property_float_sdna(prop, nullptr, "ob_vel");
+  BLR_def_property_array(prop, 3);
+  BLR_def_property_range(prop, -200.0f, 200.0f);
+  BLR_def_property_ui_range(prop, -100, 100, 1, 3);
+  BLR_def_property_ui_text(
       prop,
       "Object Aligned",
       "Let the emitter object orientation give the particle a starting velocity");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "angular_velocity_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "avefac");
-  RNA_def_property_range(prop, -200.0f, 200.0f);
-  RNA_def_property_ui_range(prop, -100, 100, 10, 3);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "angular_velocity_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "avefac");
+  BLR_def_property_range(prop, -200.0f, 200.0f);
+  BLR_def_property_ui_range(prop, -100, 100, 10, 3);
+  BLR_def_property_ui_text(
       prop, "Angular Velocity", "Angular velocity amount (in radians per second)");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "phase_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "phasefac");
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Phase", "Rotation around the chosen orientation axis");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "phase_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "phasefac");
+  BLR_def_property_range(prop, -1.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Phase", "Rotation around the chosen orientation axis");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "rotation_factor_random", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "randrotfac");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Random Orientation", "Randomize particle orientation");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "rotation_factor_random", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "randrotfac");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Random Orientation", "Randomize particle orientation");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "phase_factor_random", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "randphasefac");
-  RNA_def_property_range(prop, 0.0f, 2.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "phase_factor_random", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "randphasefac");
+  BLR_def_property_range(prop, 0.0f, 2.0f);
+  BLR_def_property_ui_text(
       prop, "Random Phase", "Randomize rotation around the chosen orientation axis");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "hair_length", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "hair_length", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_funcs(
       prop, "rna_PartSetting_hairlength_get", "rna_PartSetting_hairlength_set", nullptr);
-  RNA_def_property_range(prop, 0.0f, 1000.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 1, 3);
-  RNA_def_property_ui_text(prop, "Hair Length", "Length of the hair");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_range(prop, 0.0f, 1000.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 10.0f, 1, 3);
+  BLR_def_property_ui_text(prop, "Hair Length", "Length of the hair");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
   /* physical properties */
-  prop = RNA_def_property(srna, "mass", PROP_FLOAT, PROP_MASS);
-  RNA_def_property_range(prop, 0.00000001f, 100000.0f);
-  RNA_def_property_ui_range(prop, 0.01, 100, 1, 4);
-  RNA_def_property_ui_text(prop, "Mass", "Mass of the particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "mass", PROP_FLOAT, PROP_MASS);
+  BLR_def_property_range(prop, 0.00000001f, 100000.0f);
+  BLR_def_property_ui_range(prop, 0.01, 100, 1, 4);
+  BLR_def_property_ui_text(prop, "Mass", "Mass of the particles");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "particle_size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "size");
-  RNA_def_property_range(prop, 0.001f, 100000.0f);
-  RNA_def_property_ui_range(prop, 0.01, 100, 1, 3);
-  RNA_def_property_ui_text(prop, "Size", "The size of the particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "particle_size", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "size");
+  BLR_def_property_range(prop, 0.001f, 100000.0f);
+  BLR_def_property_ui_range(prop, 0.01, 100, 1, 3);
+  BLR_def_property_ui_text(prop, "Size", "The size of the particles");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "size_random", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "randsize");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Random Size", "Give the particle size a random variation");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "size_random", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "randsize");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Random Size", "Give the particle size a random variation");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "collision_collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_pointer_sdna(prop, nullptr, "collision_group");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Collision Collection", "Limit colliders to this collection");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset_dependency");
+  prop = BLR_def_property(srna, "collision_collection", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Collection");
+  BLR_def_property_pointer_sdna(prop, nullptr, "collision_group");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Collision Collection", "Limit colliders to this collection");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset_dependency");
 
   /* global physical properties */
-  prop = RNA_def_property(srna, "drag_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "dragfac");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Drag", "Amount of air drag");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "drag_factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "dragfac");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Drag", "Amount of air drag");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "brownian_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "brownfac");
-  RNA_def_property_range(prop, 0.0f, 200.0f);
-  RNA_def_property_ui_range(prop, 0, 20, 1, 3);
-  RNA_def_property_ui_text(prop, "Brownian", "Amount of random, erratic particle movement");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "brownian_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "brownfac");
+  BLR_def_property_range(prop, 0.0f, 200.0f);
+  BLR_def_property_ui_range(prop, 0, 20, 1, 3);
+  BLR_def_property_ui_text(prop, "Brownian", "Amount of random, erratic particle movement");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "damping", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "dampfac");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Damp", "Amount of damping");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "damping", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "dampfac");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Damp", "Amount of damping");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
   /* random length */
-  prop = RNA_def_property(srna, "length_random", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "randlength");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Random Length", "Give path length a random variation");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "length_random", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "randlength");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Random Length", "Give path length a random variation");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
   /* children */
 
-  prop = RNA_def_property(srna, "child_percent", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(
+  prop = BLR_def_property(srna, "child_percent", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(
       prop, nullptr, "child_percent"); /* Optional if prop names are the same. */
-  RNA_def_property_range(prop, 0, 100000);
-  RNA_def_property_ui_range(prop, 0, 1000, 1, -1);
-  RNA_def_property_ui_text(prop, "Children Per Parent", "Number of children per parent");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_range(prop, 0, 100000);
+  BLR_def_property_ui_range(prop, 0, 1000, 1, -1);
+  BLR_def_property_ui_text(prop, "Children Per Parent", "Number of children per parent");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "rendered_child_count", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "child_render_percent");
-  RNA_def_property_range(prop, 0, 100000);
-  RNA_def_property_ui_range(prop, 0, 10000, 1, -1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "rendered_child_count", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "child_render_percent");
+  BLR_def_property_range(prop, 0, 100000);
+  BLR_def_property_ui_range(prop, 0, 10000, 1, -1);
+  BLR_def_property_ui_text(
       prop, "Rendered Children", "Number of children per parent for rendering");
 
-  prop = RNA_def_property(srna, "virtual_parents", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "parents");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Virtual Parents", "Relative amount of virtual parents");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "virtual_parents", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "parents");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Virtual Parents", "Relative amount of virtual parents");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "child_size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "childsize");
-  RNA_def_property_range(prop, 0.001f, 100000.0f);
-  RNA_def_property_ui_range(prop, 0.01f, 100.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Child Size", "A multiplier for the child particle size");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "child_size", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "childsize");
+  BLR_def_property_range(prop, 0.001f, 100000.0f);
+  BLR_def_property_ui_range(prop, 0.01f, 100.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Child Size", "A multiplier for the child particle size");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "child_size_random", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "childrandsize");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "child_size_random", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "childrandsize");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(
       prop, "Random Child Size", "Random variation to the size of the child particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "child_radius", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "childrad");
-  RNA_def_property_range(prop, 0.0f, 100000.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Child Radius", "Radius of children around parent");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "child_radius", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "childrad");
+  BLR_def_property_range(prop, 0.0f, 100000.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Child Radius", "Radius of children around parent");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "child_roundness", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "childflat");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Child Roundness", "Roundness of children around parent");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "child_roundness", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "childflat");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Child Roundness", "Roundness of children around parent");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
   /* clumping */
-  prop = RNA_def_property(srna, "clump_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "clumpfac");
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Clump", "Amount of clumping");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "clump_factor", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "clumpfac");
+  BLR_def_property_range(prop, -1.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Clump", "Amount of clumping");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "clump_shape", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "clumppow");
-  RNA_def_property_range(prop, -0.999f, 0.999f);
-  RNA_def_property_ui_text(prop, "Shape", "Shape of clumping");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "clump_shape", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "clumppow");
+  BLR_def_property_range(prop, -0.999f, 0.999f);
+  BLR_def_property_ui_text(prop, "Shape", "Shape of clumping");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "use_clump_curve", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "child_flag", PART_CHILD_USE_CLUMP_CURVE);
-  RNA_def_property_ui_text(prop, "Use Clump Curve", "Use a curve to define clump tapering");
-  RNA_def_property_update(prop, 0, "rna_ParticleSettings_use_clump_curve_update");
+  prop = BLR_def_property(srna, "use_clump_curve", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "child_flag", PART_CHILD_USE_CLUMP_CURVE);
+  BLR_def_property_ui_text(prop, "Use Clump Curve", "Use a curve to define clump tapering");
+  BLR_def_property_update(prop, 0, "rna_ParticleSettings_use_clump_curve_update");
 
-  prop = RNA_def_property(srna, "clump_curve", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "clumpcurve");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Clump Curve", "Curve defining clump tapering");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "clump_curve", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "clumpcurve");
+  BLR_def_property_struct_type(prop, "CurveMapping");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Clump Curve", "Curve defining clump tapering");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "use_clump_noise", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "child_flag", PART_CHILD_USE_CLUMP_NOISE);
-  RNA_def_property_ui_text(prop, "Use Clump Noise", "Create random clumps around the parent");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "use_clump_noise", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "child_flag", PART_CHILD_USE_CLUMP_NOISE);
+  BLR_def_property_ui_text(prop, "Use Clump Noise", "Create random clumps around the parent");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "clump_noise_size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "clump_noise_size");
-  RNA_def_property_range(prop, 0.00001f, 100000.0f);
-  RNA_def_property_ui_range(prop, 0.01f, 10.0f, 0.1f, 3);
-  RNA_def_property_ui_text(prop, "Clump Noise Size", "Size of clump noise");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "clump_noise_size", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "clump_noise_size");
+  BLR_def_property_range(prop, 0.00001f, 100000.0f);
+  BLR_def_property_ui_range(prop, 0.01f, 10.0f, 0.1f, 3);
+  BLR_def_property_ui_text(prop, "Clump Noise Size", "Size of clump noise");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
   /* kink */
-  prop = RNA_def_property(srna, "kink_amplitude", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "kink_amp");
-  RNA_def_property_range(prop, -100000.0f, 100000.0f);
-  RNA_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Amplitude", "The amplitude of the offset");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "kink_amplitude", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "kink_amp");
+  BLR_def_property_range(prop, -100000.0f, 100000.0f);
+  BLR_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Amplitude", "The amplitude of the offset");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "kink_amplitude_clump", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "kink_amp_clump");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Amplitude Clump", "How much clump affects kink amplitude");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "kink_amplitude_clump", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "kink_amp_clump");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Amplitude Clump", "How much clump affects kink amplitude");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "kink_amplitude_random", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "kink_amp_random");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Amplitude Random", "Random variation of the amplitude");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "kink_amplitude_random", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "kink_amp_random");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Amplitude Random", "Random variation of the amplitude");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "kink_frequency", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "kink_freq");
-  RNA_def_property_range(prop, -100000.0f, 100000.0f);
-  RNA_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Frequency", "The frequency of the offset (1/total length)");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "kink_frequency", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "kink_freq");
+  BLR_def_property_range(prop, -100000.0f, 100000.0f);
+  BLR_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Frequency", "The frequency of the offset (1/total length)");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "kink_shape", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, -0.999f, 0.999f);
-  RNA_def_property_ui_text(prop, "Shape", "Adjust the offset to the beginning/end");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "kink_shape", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, -0.999f, 0.999f);
+  BLR_def_property_ui_text(prop, "Shape", "Adjust the offset to the beginning/end");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "kink_flat", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Flatness", "How flat the hairs are");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "kink_flat", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Flatness", "How flat the hairs are");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "kink_extra_steps", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 1, INT_MAX);
-  RNA_def_property_ui_range(prop, 1, 100, 1, -1);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "kink_extra_steps", PROP_INT, PROP_NONE);
+  BLR_def_property_range(prop, 1, INT_MAX);
+  BLR_def_property_ui_range(prop, 1, 100, 1, -1);
+  BLR_def_property_ui_text(
       prop, "Extra Steps", "Extra steps for resolution of special kink features");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "kink_axis_random", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Axis Random", "Random variation of the orientation");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "kink_axis_random", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Axis Random", "Random variation of the orientation");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
   /* rough */
-  prop = RNA_def_property(srna, "roughness_1", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rough1");
-  RNA_def_property_range(prop, 0.0f, 100000.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Roughness 1", "Amount of location dependent roughness");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "roughness_1", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rough1");
+  BLR_def_property_range(prop, 0.0f, 100000.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Roughness 1", "Amount of location dependent roughness");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "roughness_1_size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rough1_size");
-  RNA_def_property_range(prop, 0.01f, 100000.0f);
-  RNA_def_property_ui_range(prop, 0.01f, 10.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Size 1", "Size of location dependent roughness");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "roughness_1_size", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rough1_size");
+  BLR_def_property_range(prop, 0.01f, 100000.0f);
+  BLR_def_property_ui_range(prop, 0.01f, 10.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Size 1", "Size of location dependent roughness");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "roughness_2", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rough2");
-  RNA_def_property_range(prop, 0.0f, 100000.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Roughness 2", "Amount of random roughness");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "roughness_2", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rough2");
+  BLR_def_property_range(prop, 0.0f, 100000.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Roughness 2", "Amount of random roughness");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "roughness_2_size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rough2_size");
-  RNA_def_property_range(prop, 0.01f, 100000.0f);
-  RNA_def_property_ui_range(prop, 0.01f, 10.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Size 2", "Size of random roughness");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "roughness_2_size", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rough2_size");
+  BLR_def_property_range(prop, 0.01f, 100000.0f);
+  BLR_def_property_ui_range(prop, 0.01f, 10.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Size 2", "Size of random roughness");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "roughness_2_threshold", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "rough2_thres");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "roughness_2_threshold", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "rough2_thres");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(
       prop, "Threshold", "Amount of particles left untouched by random roughness");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "roughness_endpoint", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rough_end");
-  RNA_def_property_range(prop, 0.0f, 100000.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Roughness Endpoint", "Amount of endpoint roughness");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "roughness_endpoint", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rough_end");
+  BLR_def_property_range(prop, 0.0f, 100000.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Roughness Endpoint", "Amount of endpoint roughness");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "roughness_end_shape", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rough_end_shape");
-  RNA_def_property_range(prop, 0.0f, 10.0f);
-  RNA_def_property_ui_text(prop, "Shape", "Shape of endpoint roughness");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "roughness_end_shape", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rough_end_shape");
+  BLR_def_property_range(prop, 0.0f, 10.0f);
+  BLR_def_property_ui_text(prop, "Shape", "Shape of endpoint roughness");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "use_roughness_curve", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "child_flag", PART_CHILD_USE_ROUGH_CURVE);
-  RNA_def_property_ui_text(prop, "Use Roughness Curve", "Use a curve to define roughness");
-  RNA_def_property_update(prop, 0, "rna_ParticleSettings_use_roughness_curve_update");
+  prop = BLR_def_property(srna, "use_roughness_curve", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "child_flag", PART_CHILD_USE_ROUGH_CURVE);
+  BLR_def_property_ui_text(prop, "Use Roughness Curve", "Use a curve to define roughness");
+  BLR_def_property_update(prop, 0, "rna_ParticleSettings_use_roughness_curve_update");
 
-  prop = RNA_def_property(srna, "roughness_curve", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "roughcurve");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Roughness Curve", "Curve defining roughness");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "roughness_curve", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "roughcurve");
+  BLR_def_property_struct_type(prop, "CurveMapping");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Roughness Curve", "Curve defining roughness");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "child_length", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "clength");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Length", "Length of child paths");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "child_length", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "clength");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Length", "Length of child paths");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "child_length_threshold", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "clength_thres");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "child_length_threshold", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "clength_thres");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(
       prop, "Threshold", "Amount of particles left untouched by child path length");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
   /* parting */
-  prop = RNA_def_property(srna, "child_parting_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "parting_fac");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "child_parting_factor", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "parting_fac");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(
       prop, "Parting Factor", "Create parting in the children based on parent strands");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "child_parting_min", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "parting_min");
-  RNA_def_property_range(prop, 0.0f, 180.0f);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "child_parting_min", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "parting_min");
+  BLR_def_property_range(prop, 0.0f, 180.0f);
+  BLR_def_property_ui_text(prop,
                            "Parting Minimum",
                            "Minimum root to tip angle (tip distance/root distance for long hair)");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "child_parting_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "parting_max");
-  RNA_def_property_range(prop, 0.0f, 180.0f);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "child_parting_max", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "parting_max");
+  BLR_def_property_range(prop, 0.0f, 180.0f);
+  BLR_def_property_ui_text(prop,
                            "Parting Maximum",
                            "Maximum root to tip angle (tip distance/root distance for long hair)");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
   /* branching */
-  prop = RNA_def_property(srna, "branch_threshold", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "branch_thres");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Threshold", "Threshold of branching");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "branch_threshold", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_float_sdna(prop, nullptr, "branch_thres");
+  BLR_def_property_range(prop, 0.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Threshold", "Threshold of branching");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
   /* drawing stuff */
-  prop = RNA_def_property(srna, "line_length_tail", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "line_length_tail", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_funcs(
       prop, "rna_PartSetting_linelentail_get", "rna_PartSetting_linelentail_set", nullptr);
-  RNA_def_property_range(prop, 0.0f, 100000.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Tail", "Length of the line's tail");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  BLR_def_property_range(prop, 0.0f, 100000.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Tail", "Length of the line's tail");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "line_length_head", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_funcs(
+  prop = BLR_def_property(srna, "line_length_head", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_funcs(
       prop, "rna_PartSetting_linelenhead_get", "rna_PartSetting_linelenhead_set", nullptr);
-  RNA_def_property_range(prop, 0.0f, 100000.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Head", "Length of the line's head");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  BLR_def_property_range(prop, 0.0f, 100000.0f);
+  BLR_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Head", "Length of the line's head");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "path_start", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "path_start");
-  RNA_def_property_float_funcs(prop, nullptr, nullptr, "rna_PartSetting_pathstartend_range");
-  RNA_def_property_ui_text(prop, "Path Start", "Starting time of path");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "path_start", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "path_start");
+  BLR_def_property_float_funcs(prop, nullptr, nullptr, "rna_PartSetting_pathstartend_range");
+  BLR_def_property_ui_text(prop, "Path Start", "Starting time of path");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "path_end", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "path_end");
-  RNA_def_property_float_funcs(prop, nullptr, nullptr, "rna_PartSetting_pathstartend_range");
-  RNA_def_property_ui_text(prop, "Path End", "End time of path");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "path_end", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "path_end");
+  BLR_def_property_float_funcs(prop, nullptr, nullptr, "rna_PartSetting_pathstartend_range");
+  BLR_def_property_ui_text(prop, "Path End", "End time of path");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "trail_count", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "trail_count");
-  RNA_def_property_range(prop, 1, 100000);
-  RNA_def_property_ui_range(prop, 1, 100, 1, -1);
-  RNA_def_property_ui_text(prop, "Trail Count", "Number of trail particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "trail_count", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "trail_count");
+  BLR_def_property_range(prop, 1, 100000);
+  BLR_def_property_ui_range(prop, 1, 100, 1, -1);
+  BLR_def_property_ui_text(prop, "Trail Count", "Number of trail particles");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
   /* keyed particles */
-  prop = RNA_def_property(srna, "keyed_loops", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "keyed_loops");
-  RNA_def_property_range(prop, 1.0f, 10000.0f);
-  RNA_def_property_ui_range(prop, 1.0f, 100.0f, 1, 3);
-  RNA_def_property_ui_text(prop, "Loop Count", "Number of times the keys are looped");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "keyed_loops", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "keyed_loops");
+  BLR_def_property_range(prop, 1.0f, 10000.0f);
+  BLR_def_property_ui_range(prop, 1.0f, 100.0f, 1, 3);
+  BLR_def_property_ui_text(prop, "Loop Count", "Number of times the keys are looped");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
   /* Evaluated mesh support. */
-  prop = RNA_def_property(srna, "use_modifier_stack", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "use_modifier_stack", 0);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "use_modifier_stack", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "use_modifier_stack", 0);
+  BLR_def_property_ui_text(
       prop,
       "Use Modifier Stack",
       "Emit particles from mesh with modifiers applied "
       "(must use same subdivision surface level for viewport and render for correct results)");
-  RNA_def_property_update(prop, 0, "rna_Particle_change_type");
+  BLR_def_property_update(prop, 0, "rna_Particle_change_type");
 
   /* draw objects & collections */
-  prop = RNA_def_property(srna, "instance_collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "instance_collection");
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "instance_collection", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "instance_collection");
+  BLR_def_property_struct_type(prop, "Collection");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Instance Collection", "Show objects in this collection in place of particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_count");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_count");
 
-  prop = RNA_def_property(srna, "instance_weights", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "instance_weights", nullptr);
-  RNA_def_property_struct_type(prop, "ParticleDupliWeight");
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "instance_weights", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "instance_weights", nullptr);
+  BLR_def_property_struct_type(prop, "ParticleDupliWeight");
+  BLR_def_property_ui_text(prop,
                            "Instance Collection Weights",
                            "Weights for all of the objects in the instance collection");
 
-  prop = RNA_def_property(srna, "active_instanceweight", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ParticleDupliWeight");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "active_instanceweight", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ParticleDupliWeight");
+  BLR_def_property_pointer_funcs(
       prop, "rna_ParticleDupliWeight_active_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Active Instance Object", "");
+  BLR_def_property_ui_text(prop, "Active Instance Object", "");
 
-  prop = RNA_def_property(srna, "active_instanceweight_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "active_instanceweight_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(prop,
                              "rna_ParticleDupliWeight_active_index_get",
                              "rna_ParticleDupliWeight_active_index_set",
                              "rna_ParticleDupliWeight_active_index_range");
-  RNA_def_property_ui_text(prop, "Active Instance Object Index", "");
+  BLR_def_property_ui_text(prop, "Active Instance Object Index", "");
 
-  prop = RNA_def_property(srna, "instance_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Object");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Instance Object", "Show this object in place of particles");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_dependency");
+  prop = BLR_def_property(srna, "instance_object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "Object");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Instance Object", "Show this object in place of particles");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_dependency");
 
   /* boids */
-  prop = RNA_def_property(srna, "boids", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoidSettings");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Boid Settings", "");
+  prop = BLR_def_property(srna, "boids", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "BoidSettings");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Boid Settings", "");
 
   /* Fluid particles */
-  prop = RNA_def_property(srna, "fluid", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "SPHFluidSettings");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "SPH Fluid Settings", "");
+  prop = BLR_def_property(srna, "fluid", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "SPHFluidSettings");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "SPH Fluid Settings", "");
 
   /* Effector weights */
-  prop = RNA_def_property(srna, "effector_weights", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "EffectorWeights");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Effector Weights", "");
+  prop = BLR_def_property(srna, "effector_weights", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "EffectorWeights");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Effector Weights", "");
 
   /* animation here? */
   rna_def_animdata_common(srna);
 
-  prop = RNA_def_property(srna, "force_field_1", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "pd");
-  RNA_def_property_struct_type(prop, "FieldSettings");
-  RNA_def_property_pointer_funcs(prop, "rna_Particle_field1_get", nullptr, nullptr, nullptr);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Force Field 1", "");
+  prop = BLR_def_property(srna, "force_field_1", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "pd");
+  BLR_def_property_struct_type(prop, "FieldSettings");
+  BLR_def_property_pointer_funcs(prop, "rna_Particle_field1_get", nullptr, nullptr, nullptr);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Force Field 1", "");
 
-  prop = RNA_def_property(srna, "force_field_2", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "pd2");
-  RNA_def_property_struct_type(prop, "FieldSettings");
-  RNA_def_property_pointer_funcs(prop, "rna_Particle_field2_get", nullptr, nullptr, nullptr);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Force Field 2", "");
+  prop = BLR_def_property(srna, "force_field_2", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "pd2");
+  BLR_def_property_struct_type(prop, "FieldSettings");
+  BLR_def_property_pointer_funcs(prop, "rna_Particle_field2_get", nullptr, nullptr, nullptr);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(prop, "Force Field 2", "");
 
   /* twist */
-  prop = RNA_def_property(srna, "twist", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, -100000.0f, 100000.0f);
-  RNA_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Twist", "Number of turns around parent along the strand");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "twist", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, -100000.0f, 100000.0f);
+  BLR_def_property_ui_range(prop, -10.0f, 10.0f, 0.1, 3);
+  BLR_def_property_ui_text(prop, "Twist", "Number of turns around parent along the strand");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "use_twist_curve", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "child_flag", PART_CHILD_USE_TWIST_CURVE);
-  RNA_def_property_ui_text(prop, "Use Twist Curve", "Use a curve to define twist");
-  RNA_def_property_update(prop, 0, "rna_ParticleSettings_use_twist_curve_update");
+  prop = BLR_def_property(srna, "use_twist_curve", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "child_flag", PART_CHILD_USE_TWIST_CURVE);
+  BLR_def_property_ui_text(prop, "Use Twist Curve", "Use a curve to define twist");
+  BLR_def_property_update(prop, 0, "rna_ParticleSettings_use_twist_curve_update");
 
-  prop = RNA_def_property(srna, "twist_curve", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "twistcurve");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Twist Curve", "Curve defining twist");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  prop = BLR_def_property(srna, "twist_curve", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "twistcurve");
+  BLR_def_property_struct_type(prop, "CurveMapping");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Twist Curve", "Curve defining twist");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
   /* hair shape */
-  prop = RNA_def_property(srna, "use_close_tip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "shape_flag", PART_SHAPE_CLOSE_TIP);
-  RNA_def_property_ui_text(prop, "Close Tip", "Set tip radius to zero");
-  RNA_def_property_update(
+  prop = BLR_def_property(srna, "use_close_tip", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "shape_flag", PART_SHAPE_CLOSE_TIP);
+  BLR_def_property_ui_text(prop, "Close Tip", "Set tip radius to zero");
+  BLR_def_property_update(
       prop, 0, "rna_Particle_redo"); /* TODO: Only need to tell the render engine to update. */
 
-  prop = RNA_def_property(srna, "shape", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Shape", "Strand shape parameter");
-  RNA_def_property_update(
+  prop = BLR_def_property(srna, "shape", PROP_FLOAT, PROP_FACTOR);
+  BLR_def_property_range(prop, -1.0f, 1.0f);
+  BLR_def_property_ui_text(prop, "Shape", "Strand shape parameter");
+  BLR_def_property_update(
       prop, 0, "rna_Particle_redo"); /* TODO: Only need to tell the render engine to update. */
 
-  prop = RNA_def_property(srna, "root_radius", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "rad_root");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 2);
-  RNA_def_property_ui_text(prop, "Root Diameter", "Strand diameter width at the root");
-  RNA_def_property_update(
+  prop = BLR_def_property(srna, "root_radius", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "rad_root");
+  BLR_def_property_range(prop, 0.0f, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 2);
+  BLR_def_property_ui_text(prop, "Root Diameter", "Strand diameter width at the root");
+  BLR_def_property_update(
       prop, 0, "rna_Particle_redo"); /* TODO: Only need to tell the render engine to update. */
 
-  prop = RNA_def_property(srna, "tip_radius", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "rad_tip");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 2);
-  RNA_def_property_ui_text(prop, "Tip Diameter", "Strand diameter width at the tip");
-  RNA_def_property_update(
+  prop = BLR_def_property(srna, "tip_radius", PROP_FLOAT, PROP_DISTANCE);
+  BLR_def_property_float_sdna(prop, nullptr, "rad_tip");
+  BLR_def_property_range(prop, 0.0f, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 2);
+  BLR_def_property_ui_text(prop, "Tip Diameter", "Strand diameter width at the tip");
+  BLR_def_property_update(
       prop, 0, "rna_Particle_redo"); /* TODO: Only need to tell the render engine to update. */
 
-  prop = RNA_def_property(srna, "radius_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rad_scale");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 2);
-  RNA_def_property_ui_text(prop, "Diameter Scale", "Multiplier of diameter properties");
-  RNA_def_property_update(
+  prop = BLR_def_property(srna, "radius_scale", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "rad_scale");
+  BLR_def_property_range(prop, 0.0f, FLT_MAX);
+  BLR_def_property_ui_range(prop, 0.0f, 10.0f, 0.1, 2);
+  BLR_def_property_ui_text(prop, "Diameter Scale", "Multiplier of diameter properties");
+  BLR_def_property_update(
       prop, 0, "rna_Particle_redo"); /* TODO: Only need to tell the render engine to update. */
 }
 
@@ -3385,56 +3385,56 @@ static void rna_def_particle_target(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "ParticleTarget", nullptr);
-  RNA_def_struct_ui_text(srna, "Particle Target", "Target particle system");
+  srna = BLR_def_struct(brna, "ParticleTarget", nullptr);
+  BLR_def_struct_ui_text(srna, "Particle Target", "Target particle system");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(
       prop, "rna_ParticleTarget_name_get", "rna_ParticleTarget_name_length", nullptr);
-  RNA_def_property_ui_text(prop, "Name", "Particle target name");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_struct_name_property(srna, prop);
+  BLR_def_property_ui_text(prop, "Name", "Particle target name");
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_struct_name_property(srna, prop);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "ob");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "ob");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop,
       "Target Object",
       "The object that has the target particle system (empty if same object)");
-  RNA_def_property_update(prop, 0, "rna_Particle_target_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_target_reset");
 
-  prop = RNA_def_property(srna, "system", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "psys");
-  RNA_def_property_range(prop, 1, INT_MAX);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "system", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "psys");
+  BLR_def_property_range(prop, 1, INT_MAX);
+  BLR_def_property_ui_text(
       prop, "Target Particle System", "The index of particle system on the target object");
-  RNA_def_property_update(prop, 0, "rna_Particle_target_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_target_reset");
 
-  prop = RNA_def_property(srna, "time", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "time");
-  RNA_def_property_range(prop, 0.0, MAXFRAMEF);
-  RNA_def_property_ui_text(prop, "Time", "");
-  RNA_def_property_update(prop, 0, "rna_Particle_target_redo");
+  prop = BLR_def_property(srna, "time", PROP_FLOAT, PROP_TIME);
+  BLR_def_property_float_sdna(prop, nullptr, "time");
+  BLR_def_property_range(prop, 0.0, MAXFRAMEF);
+  BLR_def_property_ui_text(prop, "Time", "");
+  BLR_def_property_update(prop, 0, "rna_Particle_target_redo");
 
-  prop = RNA_def_property(srna, "duration", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "duration");
-  RNA_def_property_range(prop, 0.0, MAXFRAMEF);
-  RNA_def_property_ui_text(prop, "Duration", "");
-  RNA_def_property_update(prop, 0, "rna_Particle_target_redo");
+  prop = BLR_def_property(srna, "duration", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_float_sdna(prop, nullptr, "duration");
+  BLR_def_property_range(prop, 0.0, MAXFRAMEF);
+  BLR_def_property_ui_text(prop, "Duration", "");
+  BLR_def_property_update(prop, 0, "rna_Particle_target_redo");
 
-  prop = RNA_def_property(srna, "is_valid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PTARGET_VALID);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Valid", "Keyed particles target is valid");
+  prop = BLR_def_property(srna, "is_valid", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PTARGET_VALID);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Valid", "Keyed particles target is valid");
 
-  prop = RNA_def_property(srna, "alliance", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, mode_items);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Particle_target_reset");
+  prop = BLR_def_property(srna, "alliance", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "mode");
+  BLR_def_property_enum_items(prop, mode_items);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Mode", "");
+  BLR_def_property_update(prop, 0, "rna_Particle_target_reset");
 }
 static void rna_def_particle_system(BlenderRNA *brna)
 {
@@ -3444,402 +3444,402 @@ static void rna_def_particle_system(BlenderRNA *brna)
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  srna = RNA_def_struct(brna, "ParticleSystem", nullptr);
-  RNA_def_struct_ui_text(srna, "Particle System", "Particle system in an object");
-  RNA_def_struct_ui_icon(srna, ICON_PARTICLE_DATA);
+  srna = BLR_def_struct(brna, "ParticleSystem", nullptr);
+  BLR_def_struct_ui_text(srna, "Particle System", "Particle system in an object");
+  BLR_def_struct_ui_icon(srna, ICON_PARTICLE_DATA);
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Particle system name");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER | NA_RENAME, nullptr);
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_ParticleSystem_name_set");
-  RNA_def_struct_name_property(srna, prop);
+  prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  BLR_def_property_ui_text(prop, "Name", "Particle system name");
+  BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER | NA_RENAME, nullptr);
+  BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_ParticleSystem_name_set");
+  BLR_def_struct_name_property(srna, prop);
 
-  RNA_define_lib_overridable(true);
+  BLR_define_lib_overridable(true);
 
   /* access to particle settings is redirected through functions */
   /* to allow proper id-buttons functionality */
-  prop = RNA_def_property(srna, "settings", PROP_POINTER, PROP_NONE);
-  // RNA_def_property_pointer_sdna(prop, nullptr, "part");
-  RNA_def_property_struct_type(prop, "ParticleSettings");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_NULL);
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "settings", PROP_POINTER, PROP_NONE);
+  // BLR_def_property_pointer_sdna(prop, nullptr, "part");
+  BLR_def_property_struct_type(prop, "ParticleSettings");
+  BLR_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_NULL);
+  BLR_def_property_pointer_funcs(
       prop, "rna_particle_settings_get", "rna_particle_settings_set", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Settings", "Particle system settings");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset_dependency");
+  BLR_def_property_ui_text(prop, "Settings", "Particle system settings");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset_dependency");
 
-  prop = RNA_def_property(srna, "particles", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "particles", "totpart");
-  RNA_def_property_struct_type(prop, "Particle");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(prop, "Particles", "Particles generated by the particle system");
+  prop = BLR_def_property(srna, "particles", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "particles", "totpart");
+  BLR_def_property_struct_type(prop, "Particle");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
+  BLR_def_property_ui_text(prop, "Particles", "Particles generated by the particle system");
 
-  prop = RNA_def_property(srna, "child_particles", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "child", "totchild");
-  RNA_def_property_struct_type(prop, "ChildParticle");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "child_particles", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_collection_sdna(prop, nullptr, "child", "totchild");
+  BLR_def_property_struct_type(prop, "ChildParticle");
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
+  BLR_def_property_ui_text(
       prop, "Child Particles", "Child particles generated by the particle system");
 
-  prop = RNA_def_property(srna, "seed", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "seed", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_ui_text(
       prop, "Seed", "Offset in the random number table, to get a different randomized result");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "child_seed", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "child_seed", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_ui_text(
       prop,
       "Child Seed",
       "Offset in the random number table for child particles, to get a different "
       "randomized result");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
   /* hair */
-  prop = RNA_def_property(srna, "is_global_hair", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PSYS_GLOBAL_HAIR);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Global Hair", "Hair keys are in global coordinate space");
+  prop = BLR_def_property(srna, "is_global_hair", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PSYS_GLOBAL_HAIR);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Global Hair", "Hair keys are in global coordinate space");
 
-  prop = RNA_def_property(srna, "use_hair_dynamics", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PSYS_HAIR_DYNAMICS);
-  RNA_def_property_ui_text(prop, "Hair Dynamics", "Enable hair dynamics using cloth simulation");
-  RNA_def_property_update(prop, 0, "rna_Particle_hair_dynamics_update");
+  prop = BLR_def_property(srna, "use_hair_dynamics", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PSYS_HAIR_DYNAMICS);
+  BLR_def_property_ui_text(prop, "Hair Dynamics", "Enable hair dynamics using cloth simulation");
+  BLR_def_property_update(prop, 0, "rna_Particle_hair_dynamics_update");
 
-  prop = RNA_def_property(srna, "cloth", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "clmd");
-  RNA_def_property_struct_type(prop, "ClothModifier");
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Cloth", "Cloth dynamics for hair");
+  prop = BLR_def_property(srna, "cloth", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "clmd");
+  BLR_def_property_struct_type(prop, "ClothModifier");
+  BLR_def_property_flag(prop, PROP_NEVER_NULL);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Cloth", "Cloth dynamics for hair");
 
   /* reactor */
-  prop = RNA_def_property(srna, "reactor_target_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "target_ob");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "reactor_target_object", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "target_ob");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop,
                            "Reactor Target Object",
                            "For reactor systems, the object that has the target particle system "
                            "(empty if same object)");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "reactor_target_particle_system", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "target_psys");
-  RNA_def_property_range(prop, 1, SHRT_MAX);
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "reactor_target_particle_system", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_sdna(prop, nullptr, "target_psys");
+  BLR_def_property_range(prop, 1, SHRT_MAX);
+  BLR_def_property_ui_text(prop,
                            "Reactor Target Particle System",
                            "For reactor systems, index of particle system on the target object");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
   /* keyed */
-  prop = RNA_def_property(srna, "use_keyed_timing", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PSYS_KEYED_TIMING);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Keyed Timing", "Use key times");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  prop = BLR_def_property(srna, "use_keyed_timing", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "flag", PSYS_KEYED_TIMING);
+  BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  BLR_def_property_ui_text(prop, "Keyed Timing", "Use key times");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "targets", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ParticleTarget");
-  RNA_def_property_ui_text(prop, "Targets", "Target particle systems");
+  prop = BLR_def_property(srna, "targets", PROP_COLLECTION, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ParticleTarget");
+  BLR_def_property_ui_text(prop, "Targets", "Target particle systems");
 
-  prop = RNA_def_property(srna, "active_particle_target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ParticleTarget");
-  RNA_def_property_pointer_funcs(
+  prop = BLR_def_property(srna, "active_particle_target", PROP_POINTER, PROP_NONE);
+  BLR_def_property_struct_type(prop, "ParticleTarget");
+  BLR_def_property_pointer_funcs(
       prop, "rna_ParticleSystem_active_particle_target_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Active Particle Target", "");
+  BLR_def_property_ui_text(prop, "Active Particle Target", "");
 
-  prop = RNA_def_property(srna, "active_particle_target_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
+  prop = BLR_def_property(srna, "active_particle_target_index", PROP_INT, PROP_UNSIGNED);
+  BLR_def_property_int_funcs(prop,
                              "rna_ParticleSystem_active_particle_target_index_get",
                              "rna_ParticleSystem_active_particle_target_index_set",
                              "rna_ParticleSystem_active_particle_target_index_range");
-  RNA_def_property_ui_text(prop, "Active Particle Target Index", "");
+  BLR_def_property_ui_text(prop, "Active Particle Target Index", "");
 
   /* vertex groups */
 
   /* NOTE: internally store as ints, access as strings. */
 #  if 0 /* int access. works ok but isn't useful for the UI */
-  prop = RNA_def_property(srna, "vertex_group_density", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "vgroup[0]");
-  RNA_def_property_ui_text(prop, "Vertex Group Density", "Vertex group to control density");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  prop = BLR_def_property(srna, "vertex_group_density", PROP_INT, PROP_NONE);
+  BLR_def_property_int_sdna(prop, nullptr, "vgroup[0]");
+  BLR_def_property_ui_text(prop, "Vertex Group Density", "Vertex group to control density");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 #  endif
 
-  prop = RNA_def_property(srna, "vertex_group_density", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group_density", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ParticleVGroup_name_get_0",
                                 "rna_ParticleVGroup_name_len_0",
                                 "rna_ParticleVGroup_name_set_0");
-  RNA_def_property_ui_text(prop, "Vertex Group Density", "Vertex group to control density");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_ui_text(prop, "Vertex Group Density", "Vertex group to control density");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_density", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_DENSITY));
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "invert_vertex_group_density", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_DENSITY));
+  BLR_def_property_ui_text(
       prop, "Vertex Group Density Negate", "Negate the effect of the density vertex group");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "vertex_group_velocity", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group_velocity", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ParticleVGroup_name_get_1",
                                 "rna_ParticleVGroup_name_len_1",
                                 "rna_ParticleVGroup_name_set_1");
-  RNA_def_property_ui_text(prop, "Vertex Group Velocity", "Vertex group to control velocity");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_ui_text(prop, "Vertex Group Velocity", "Vertex group to control velocity");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_velocity", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_VEL));
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "invert_vertex_group_velocity", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_VEL));
+  BLR_def_property_ui_text(
       prop, "Vertex Group Velocity Negate", "Negate the effect of the velocity vertex group");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "vertex_group_length", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group_length", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ParticleVGroup_name_get_2",
                                 "rna_ParticleVGroup_name_len_2",
                                 "rna_ParticleVGroup_name_set_2");
-  RNA_def_property_ui_text(prop, "Vertex Group Length", "Vertex group to control length");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  BLR_def_property_ui_text(prop, "Vertex Group Length", "Vertex group to control length");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_length", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_LENGTH));
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "invert_vertex_group_length", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_LENGTH));
+  BLR_def_property_ui_text(
       prop, "Vertex Group Length Negate", "Negate the effect of the length vertex group");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
-  prop = RNA_def_property(srna, "vertex_group_clump", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group_clump", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ParticleVGroup_name_get_3",
                                 "rna_ParticleVGroup_name_len_3",
                                 "rna_ParticleVGroup_name_set_3");
-  RNA_def_property_ui_text(prop, "Vertex Group Clump", "Vertex group to control clump");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_ui_text(prop, "Vertex Group Clump", "Vertex group to control clump");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_clump", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_CLUMP));
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "invert_vertex_group_clump", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_CLUMP));
+  BLR_def_property_ui_text(
       prop, "Vertex Group Clump Negate", "Negate the effect of the clump vertex group");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "vertex_group_kink", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group_kink", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ParticleVGroup_name_get_4",
                                 "rna_ParticleVGroup_name_len_4",
                                 "rna_ParticleVGroup_name_set_4");
-  RNA_def_property_ui_text(prop, "Vertex Group Kink", "Vertex group to control kink");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_ui_text(prop, "Vertex Group Kink", "Vertex group to control kink");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_kink", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_KINK));
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "invert_vertex_group_kink", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_KINK));
+  BLR_def_property_ui_text(
       prop, "Vertex Group Kink Negate", "Negate the effect of the kink vertex group");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "vertex_group_roughness_1", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group_roughness_1", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ParticleVGroup_name_get_5",
                                 "rna_ParticleVGroup_name_len_5",
                                 "rna_ParticleVGroup_name_set_5");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Vertex Group Roughness 1", "Vertex group to control roughness 1");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_roughness_1", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_ROUGH1));
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "invert_vertex_group_roughness_1", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_ROUGH1));
+  BLR_def_property_ui_text(prop,
                            "Vertex Group Roughness 1 Negate",
                            "Negate the effect of the roughness 1 vertex group");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "vertex_group_roughness_2", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group_roughness_2", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ParticleVGroup_name_get_6",
                                 "rna_ParticleVGroup_name_len_6",
                                 "rna_ParticleVGroup_name_set_6");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Vertex Group Roughness 2", "Vertex group to control roughness 2");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_roughness_2", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_ROUGH2));
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "invert_vertex_group_roughness_2", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_ROUGH2));
+  BLR_def_property_ui_text(prop,
                            "Vertex Group Roughness 2 Negate",
                            "Negate the effect of the roughness 2 vertex group");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "vertex_group_roughness_end", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group_roughness_end", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ParticleVGroup_name_get_7",
                                 "rna_ParticleVGroup_name_len_7",
                                 "rna_ParticleVGroup_name_set_7");
-  RNA_def_property_ui_text(
+  BLR_def_property_ui_text(
       prop, "Vertex Group Roughness End", "Vertex group to control roughness end");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_roughness_end", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_ROUGHE));
-  RNA_def_property_ui_text(prop,
+  prop = BLR_def_property(srna, "invert_vertex_group_roughness_end", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_ROUGHE));
+  BLR_def_property_ui_text(prop,
                            "Vertex Group Roughness End Negate",
                            "Negate the effect of the roughness end vertex group");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "vertex_group_size", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group_size", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ParticleVGroup_name_get_8",
                                 "rna_ParticleVGroup_name_len_8",
                                 "rna_ParticleVGroup_name_set_8");
-  RNA_def_property_ui_text(prop, "Vertex Group Size", "Vertex group to control size");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_ui_text(prop, "Vertex Group Size", "Vertex group to control size");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_SIZE));
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "invert_vertex_group_size", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_SIZE));
+  BLR_def_property_ui_text(
       prop, "Vertex Group Size Negate", "Negate the effect of the size vertex group");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "vertex_group_tangent", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group_tangent", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ParticleVGroup_name_get_9",
                                 "rna_ParticleVGroup_name_len_9",
                                 "rna_ParticleVGroup_name_set_9");
-  RNA_def_property_ui_text(prop, "Vertex Group Tangent", "Vertex group to control tangent");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_ui_text(prop, "Vertex Group Tangent", "Vertex group to control tangent");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_tangent", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_TAN));
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "invert_vertex_group_tangent", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_TAN));
+  BLR_def_property_ui_text(
       prop, "Vertex Group Tangent Negate", "Negate the effect of the tangent vertex group");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "vertex_group_rotation", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group_rotation", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ParticleVGroup_name_get_10",
                                 "rna_ParticleVGroup_name_len_10",
                                 "rna_ParticleVGroup_name_set_10");
-  RNA_def_property_ui_text(prop, "Vertex Group Rotation", "Vertex group to control rotation");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_ui_text(prop, "Vertex Group Rotation", "Vertex group to control rotation");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_rotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_ROT));
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "invert_vertex_group_rotation", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_ROT));
+  BLR_def_property_ui_text(
       prop, "Vertex Group Rotation Negate", "Negate the effect of the rotation vertex group");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "vertex_group_field", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group_field", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ParticleVGroup_name_get_11",
                                 "rna_ParticleVGroup_name_len_11",
                                 "rna_ParticleVGroup_name_set_11");
-  RNA_def_property_ui_text(prop, "Vertex Group Field", "Vertex group to control field");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_ui_text(prop, "Vertex Group Field", "Vertex group to control field");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_field", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_EFFECTOR));
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "invert_vertex_group_field", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_EFFECTOR));
+  BLR_def_property_ui_text(
       prop, "Vertex Group Field Negate", "Negate the effect of the field vertex group");
-  RNA_def_property_update(prop, 0, "rna_Particle_reset");
+  BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
-  prop = RNA_def_property(srna, "vertex_group_twist", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
+  prop = BLR_def_property(srna, "vertex_group_twist", PROP_STRING, PROP_NONE);
+  BLR_def_property_string_funcs(prop,
                                 "rna_ParticleVGroup_name_get_12",
                                 "rna_ParticleVGroup_name_len_12",
                                 "rna_ParticleVGroup_name_set_12");
-  RNA_def_property_ui_text(prop, "Vertex Group Twist", "Vertex group to control twist");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_ui_text(prop, "Vertex Group Twist", "Vertex group to control twist");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
-  prop = RNA_def_property(srna, "invert_vertex_group_twist", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_TWIST));
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "invert_vertex_group_twist", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_sdna(prop, nullptr, "vg_neg", (1 << PSYS_VG_TWIST));
+  BLR_def_property_ui_text(
       prop, "Vertex Group Twist Negate", "Negate the effect of the twist vertex group");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo_child");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
   /* pointcache */
-  prop = RNA_def_property(srna, "point_cache", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "pointcache");
-  RNA_def_property_struct_type(prop, "PointCache");
-  RNA_def_property_ui_text(prop, "Point Cache", "");
+  prop = BLR_def_property(srna, "point_cache", PROP_POINTER, PROP_NONE);
+  BLR_def_property_flag(prop, PROP_NEVER_NULL);
+  BLR_def_property_pointer_sdna(prop, nullptr, "pointcache");
+  BLR_def_property_struct_type(prop, "PointCache");
+  BLR_def_property_ui_text(prop, "Point Cache", "");
 
-  prop = RNA_def_property(srna, "has_multiple_caches", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_ParticleSystem_multiple_caches_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Multiple Caches", "Particle system has multiple point caches");
+  prop = BLR_def_property(srna, "has_multiple_caches", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_ParticleSystem_multiple_caches_get", nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Multiple Caches", "Particle system has multiple point caches");
 
   /* offset ob */
-  prop = RNA_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "parent");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
+  BLR_def_property_pointer_sdna(prop, nullptr, "parent");
+  BLR_def_property_flag(prop, PROP_EDITABLE);
+  BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  BLR_def_property_ui_text(
       prop, "Parent", "Use this object's coordinate system instead of global coordinate system");
-  RNA_def_property_update(prop, 0, "rna_Particle_redo");
+  BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
   /* hair or cache editing */
-  prop = RNA_def_property(srna, "is_editable", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_ParticleSystem_editable_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Editable", "Particle system can be edited in particle mode");
+  prop = BLR_def_property(srna, "is_editable", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_ParticleSystem_editable_get", nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Editable", "Particle system can be edited in particle mode");
 
-  prop = RNA_def_property(srna, "is_edited", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_ParticleSystem_edited_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Edited", "Particle system has been edited in particle mode");
+  prop = BLR_def_property(srna, "is_edited", PROP_BOOLEAN, PROP_NONE);
+  BLR_def_property_boolean_funcs(prop, "rna_ParticleSystem_edited_get", nullptr);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_ui_text(prop, "Edited", "Particle system has been edited in particle mode");
 
   /* Read-only: this is calculated internally. Changing it would only affect
    * the next time-step. The user should change ParticlSettings.subframes or
    * ParticleSettings.courant_target instead. */
-  prop = RNA_def_property(srna, "dt_frac", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 1.0f / 101.0f, 1.0f);
-  RNA_def_property_ui_text(
+  prop = BLR_def_property(srna, "dt_frac", PROP_FLOAT, PROP_NONE);
+  BLR_def_property_range(prop, 1.0f / 101.0f, 1.0f);
+  BLR_def_property_ui_text(
       prop, "Timestep", "The current simulation time step size, as a fraction of a frame");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  RNA_define_lib_overridable(false);
+  BLR_define_lib_overridable(false);
 
-  RNA_def_struct_path_func(srna, "rna_ParticleSystem_path");
+  BLR_def_struct_path_func(srna, "rna_ParticleSystem_path");
 
   /* extract cached hair location data */
-  func = RNA_def_function(srna, "co_hair", "BLK_particle_co_hair");
-  RNA_def_function_ui_description(func, "Obtain cache hair data");
-  parm = RNA_def_pointer(func, "object", "Object", "", "Object");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  RNA_def_int(func, "particle_no", 0, INT_MIN, INT_MAX, "Particle no", "", INT_MIN, INT_MAX);
-  RNA_def_int(func, "step", 0, INT_MIN, INT_MAX, "step no", "", INT_MIN, INT_MAX);
-  parm = RNA_def_float_vector(
+  func = BLR_def_function(srna, "co_hair", "BLK_particle_co_hair");
+  BLR_def_function_ui_description(func, "Obtain cache hair data");
+  parm = BLR_def_pointer(func, "object", "Object", "", "Object");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  BLR_def_int(func, "particle_no", 0, INT_MIN, INT_MAX, "Particle no", "", INT_MIN, INT_MAX);
+  BLR_def_int(func, "step", 0, INT_MIN, INT_MAX, "step no", "", INT_MIN, INT_MAX);
+  parm = BLR_def_float_vector(
       func, "co", 3, nullptr, -FLT_MAX, FLT_MAX, "Co", "Exported hairkey location", -1e4, 1e4);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
+  BLR_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  BLR_def_function_output(func, parm);
 
   /* extract hair UVs */
-  func = RNA_def_function(srna, "uv_on_emitter", "BLK_particle_uv_on_emitter");
-  RNA_def_function_ui_description(func, "Obtain uv for all particles");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "modifier", "ParticleSystemModifier", "", "Particle modifier");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "particle", "Particle", "", "Particle");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  RNA_def_int(func, "particle_no", 0, INT_MIN, INT_MAX, "Particle no", "", INT_MIN, INT_MAX);
-  RNA_def_int(func, "uv_no", 0, INT_MIN, INT_MAX, "UV no", "", INT_MIN, INT_MAX);
-  parm = RNA_def_property(func, "uv", PROP_FLOAT, PROP_COORDS);
-  RNA_def_property_array(parm, 2);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
+  func = BLR_def_function(srna, "uv_on_emitter", "BLK_particle_uv_on_emitter");
+  BLR_def_function_ui_description(func, "Obtain uv for all particles");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = BLR_def_pointer(func, "modifier", "ParticleSystemModifier", "", "Particle modifier");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "particle", "Particle", "", "Particle");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  BLR_def_int(func, "particle_no", 0, INT_MIN, INT_MAX, "Particle no", "", INT_MIN, INT_MAX);
+  BLR_def_int(func, "uv_no", 0, INT_MIN, INT_MAX, "UV no", "", INT_MIN, INT_MAX);
+  parm = BLR_def_property(func, "uv", PROP_FLOAT, PROP_COORDS);
+  BLR_def_property_array(parm, 2);
+  BLR_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  BLR_def_function_output(func, parm);
 
   /* Extract hair vertex-colors. */
-  func = RNA_def_function(srna, "mcol_on_emitter", "BLK_particle_mcol_on_emitter");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Obtain mcol for all particles");
-  parm = RNA_def_pointer(func, "modifier", "ParticleSystemModifier", "", "Particle modifier");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "particle", "Particle", "", "Particle");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  RNA_def_int(func, "particle_no", 0, INT_MIN, INT_MAX, "Particle no", "", INT_MIN, INT_MAX);
-  RNA_def_int(func, "vcol_no", 0, INT_MIN, INT_MAX, "vcol no", "", INT_MIN, INT_MAX);
-  parm = RNA_def_property(func, "mcol", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_array(parm, 3);
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
+  func = BLR_def_function(srna, "mcol_on_emitter", "BLK_particle_mcol_on_emitter");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS);
+  BLR_def_function_ui_description(func, "Obtain mcol for all particles");
+  parm = BLR_def_pointer(func, "modifier", "ParticleSystemModifier", "", "Particle modifier");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  parm = BLR_def_pointer(func, "particle", "Particle", "", "Particle");
+  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  BLR_def_int(func, "particle_no", 0, INT_MIN, INT_MAX, "Particle no", "", INT_MIN, INT_MAX);
+  BLR_def_int(func, "vcol_no", 0, INT_MIN, INT_MAX, "vcol no", "", INT_MIN, INT_MAX);
+  parm = BLR_def_property(func, "mcol", PROP_FLOAT, PROP_COLOR);
+  BLR_def_property_array(parm, 3);
+  BLR_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  BLR_def_function_output(func, parm);
 }
 
-void RNA_def_particle(BlenderRNA *brna)
+void BLR_def_particle(BlenderRNA *brna)
 {
   rna_def_particle_target(brna);
   rna_def_fluid_settings(brna);

@@ -8,12 +8,12 @@
 
 #include <cstdlib>
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
-#  include "DNA_curve_types.h"
+#ifdef BLR_RUNTIME
+#  include "BLD_curve_types.h"
 
 #  include "BLI_string.hh"
 
@@ -76,36 +76,36 @@ static void rna_Nurb_valid_message(Nurb *nu, int direction, const char **r_resul
 
 namespace blinder {
 
-void RNA_api_curve(StructRNA *srna)
+void BLR_api_curve(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "transform", "rna_Curve_transform");
-  RNA_def_function_ui_description(func, "Transform curve by a matrix");
-  parm = RNA_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func, "shape_keys", false, "", "Transform Shape Keys");
+  func = BLR_def_function(srna, "transform", "rna_Curve_transform");
+  BLR_def_function_ui_description(func, "Transform curve by a matrix");
+  parm = BLR_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_boolean(func, "shape_keys", false, "", "Transform Shape Keys");
 
-  func = RNA_def_function(srna, "validate_material_indices", "BLK_curve_material_index_validate");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "validate_material_indices", "BLK_curve_material_index_validate");
+  BLR_def_function_ui_description(
       func,
       "Validate material indices of splines or letters, return True when the curve "
       "has had invalid indices corrected (to default 0)");
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  parm = BLR_def_boolean(func, "result", false, "Result", "");
+  BLR_def_function_return(func, parm);
 
-  RNA_def_function(srna, "update_gpu_tag", "rna_Curve_update_gpu_tag");
+  BLR_def_function(srna, "update_gpu_tag", "rna_Curve_update_gpu_tag");
 }
 
-void RNA_api_curve_nurb(StructRNA *srna)
+void BLR_api_curve_nurb(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
-  func = RNA_def_function(srna, "calc_length", "rna_Nurb_calc_length");
-  RNA_def_function_ui_description(func, "Calculate spline length");
-  RNA_def_int(func,
+  func = BLR_def_function(srna, "calc_length", "rna_Nurb_calc_length");
+  BLR_def_function_ui_description(func, "Calculate spline length");
+  BLR_def_int(func,
               "resolution",
               0,
               0,
@@ -114,7 +114,7 @@ void RNA_api_curve_nurb(StructRNA *srna)
               "Spline resolution to be used, 0 defaults to the resolution_u",
               0,
               64);
-  parm = RNA_def_float_distance(func,
+  parm = BLR_def_float_distance(func,
                                 "length",
                                 0.0f,
                                 0.0f,
@@ -123,23 +123,23 @@ void RNA_api_curve_nurb(StructRNA *srna)
                                 "Length of the polygonally approximated spline",
                                 0.0f,
                                 FLT_MAX);
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "valid_message", "rna_Nurb_valid_message");
-  RNA_def_function_ui_description(func, "Return the message");
-  parm = RNA_def_int(
+  func = BLR_def_function(srna, "valid_message", "rna_Nurb_valid_message");
+  BLR_def_function_ui_description(func, "Return the message");
+  parm = BLR_def_int(
       func, "direction", 0, 0, 1, "Direction", "The direction where 0-1 maps to U-V", 0, 1);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* return value */
-  parm = RNA_def_string(func,
+  parm = BLR_def_string(func,
                         "result",
                         "nothing",
                         64,
                         "Return value",
                         "The message or an empty string when there is no error");
 
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_OUTPUT);
-  RNA_def_property_clear_flag(parm, PROP_NEVER_NULL);
+  BLR_def_parameter_flags(parm, PROP_DYNAMIC, PARM_OUTPUT);
+  BLR_def_property_clear_flag(parm, PROP_NEVER_NULL);
 }
 
 }  // namespace blinder

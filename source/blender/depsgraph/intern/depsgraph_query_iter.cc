@@ -9,7 +9,7 @@
  */
 
 /* Silence warnings from copying deprecated fields. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include "BLK_duplilist.hh"
 #include "BLK_idprop.hh"
@@ -24,8 +24,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"

@@ -11,7 +11,7 @@
 #include "NOD_socket_items_ui.hh"
 #include "NOD_socket_search_link.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 #include "list_function_eval.hh"
 
@@ -246,7 +246,7 @@ NOD_REGISTER_NODE(node_register)
 
 namespace blinder::nodes {
 
-StructRNA **FieldToListItemsAccessor::item_srna = &RNA_GeometryNodeFieldToListItem;
+StructRNA **FieldToListItemsAccessor::item_srna = &BLR_GeometryNodeFieldToListItem;
 
 void FieldToListItemsAccessor::blend_write_item(BlendWriter *writer, const ItemT &item)
 {

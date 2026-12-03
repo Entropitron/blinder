@@ -18,9 +18,9 @@
 
 #include "CLG_log.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder::bke::tests {
 
@@ -83,8 +83,8 @@ static void test_render_pass_conflict(Scene *scene,
                                       const char *render_pass_name,
                                       const char *rna_prop_name)
 {
-  PointerRNA ptr = RNA_pointer_create_discrete(&scene->id, RNA_ViewLayer, view_layer);
-  RNA_boolean_set(&ptr, rna_prop_name, false);
+  PointerRNA ptr = BLR_pointer_create_discrete(&scene->id, BLR_ViewLayer, view_layer);
+  BLR_boolean_set(&ptr, rna_prop_name, false);
 
   /* Rename to Conflicting name */
   STRNCPY(aov->name, render_pass_name);
@@ -94,14 +94,14 @@ static void test_render_pass_conflict(Scene *scene,
   EXPECT_TRUE(STREQ(aov->name, render_pass_name));
 
   /* Activate render pass */
-  RNA_boolean_set(&ptr, rna_prop_name, true);
+  BLR_boolean_set(&ptr, rna_prop_name, true);
   BLK_view_layer_verify_aov(engine, scene, view_layer);
   EXPECT_FALSE(BLK_view_layer_has_valid_aov(view_layer));
   EXPECT_TRUE((aov->flag & AOV_CONFLICT) != 0);
   EXPECT_TRUE(STREQ(aov->name, render_pass_name));
 
   /* Deactivate render pass */
-  RNA_boolean_set(&ptr, rna_prop_name, false);
+  BLR_boolean_set(&ptr, rna_prop_name, false);
   BLK_view_layer_verify_aov(engine, scene, view_layer);
   EXPECT_TRUE(BLK_view_layer_has_valid_aov(view_layer));
   EXPECT_FALSE((aov->flag & AOV_CONFLICT) != 0);

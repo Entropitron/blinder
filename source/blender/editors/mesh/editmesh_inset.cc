@@ -8,8 +8,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -25,8 +25,8 @@
 #include "BLK_screen.hh"
 #include "BLK_unit.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -88,7 +88,7 @@ static void edbm_inset_update_header(wmOperator *op, bContext *C)
       const int precision = opdata->shift ? 6 : 4;
       BLK_unit_value_as_string(flts_str,
                                NUM_STR_REP_LEN,
-                               RNA_float_get(op->ptr, "thickness"),
+                               BLR_float_get(op->ptr, "thickness"),
                                precision * -1,
                                B_UNIT_LENGTH,
                                sce->unit,
@@ -96,7 +96,7 @@ static void edbm_inset_update_header(wmOperator *op, bContext *C)
                                true);
       BLK_unit_value_as_string(flts_str + NUM_STR_REP_LEN,
                                NUM_STR_REP_LEN,
-                               RNA_float_get(op->ptr, "depth"),
+                               BLR_float_get(op->ptr, "depth"),
                                precision * -1,
                                B_UNIT_LENGTH,
                                sce->unit,
@@ -114,9 +114,9 @@ static void edbm_inset_update_header(wmOperator *op, bContext *C)
   status.item(IFACE_("Confirm"), ICON_EVENT_RETURN, ICON_MOUSE_LMB);
   status.item(IFACE_("Cancel"), ICON_EVENT_ESC, ICON_MOUSE_RMB);
   status.item_bool(IFACE_("Depth"), opdata->modify_depth, ICON_EVENT_CTRL);
-  status.item_bool(IFACE_("Outset"), RNA_boolean_get(op->ptr, "use_outset"), ICON_EVENT_O);
-  status.item_bool(IFACE_("Boundary"), RNA_boolean_get(op->ptr, "use_boundary"), ICON_EVENT_B);
-  status.item_bool(IFACE_("Individual"), RNA_boolean_get(op->ptr, "use_individual"), ICON_EVENT_I);
+  status.item_bool(IFACE_("Outset"), BLR_boolean_get(op->ptr, "use_outset"), ICON_EVENT_O);
+  status.item_bool(IFACE_("Boundary"), BLR_boolean_get(op->ptr, "use_boundary"), ICON_EVENT_B);
+  status.item_bool(IFACE_("Individual"), BLR_boolean_get(op->ptr, "use_individual"), ICON_EVENT_I);
 }
 
 static bool edbm_inset_init(bContext *C, wmOperator *op, const bool is_modal)
@@ -127,8 +127,8 @@ static bool edbm_inset_init(bContext *C, wmOperator *op, const bool is_modal)
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
   if (is_modal) {
-    RNA_float_set(op->ptr, "thickness", 0.0f);
-    RNA_float_set(op->ptr, "depth", 0.0f);
+    BLR_float_set(op->ptr, "thickness", 0.0f);
+    BLR_float_set(op->ptr, "depth", 0.0f);
   }
 
   op->customdata = opdata = MEM_new_uninitialized<InsetData>("inset_operator_data");
@@ -241,17 +241,17 @@ static bool edbm_inset_calc(wmOperator *op)
   BMOperator bmop;
   bool changed = false;
 
-  const bool use_boundary = RNA_boolean_get(op->ptr, "use_boundary");
-  const bool use_even_offset = RNA_boolean_get(op->ptr, "use_even_offset");
-  const bool use_relative_offset = RNA_boolean_get(op->ptr, "use_relative_offset");
-  const bool use_edge_rail = RNA_boolean_get(op->ptr, "use_edge_rail");
-  const float thickness = RNA_float_get(op->ptr, "thickness");
-  const float depth = RNA_float_get(op->ptr, "depth");
-  const bool use_outset = RNA_boolean_get(op->ptr, "use_outset");
+  const bool use_boundary = BLR_boolean_get(op->ptr, "use_boundary");
+  const bool use_even_offset = BLR_boolean_get(op->ptr, "use_even_offset");
+  const bool use_relative_offset = BLR_boolean_get(op->ptr, "use_relative_offset");
+  const bool use_edge_rail = BLR_boolean_get(op->ptr, "use_edge_rail");
+  const float thickness = BLR_float_get(op->ptr, "thickness");
+  const float depth = BLR_float_get(op->ptr, "depth");
+  const bool use_outset = BLR_boolean_get(op->ptr, "use_outset");
   /* not passed onto the BMO */
-  const bool use_select_inset = RNA_boolean_get(op->ptr, "use_select_inset");
-  const bool use_individual = RNA_boolean_get(op->ptr, "use_individual");
-  const bool use_interpolate = RNA_boolean_get(op->ptr, "use_interpolate");
+  const bool use_select_inset = BLR_boolean_get(op->ptr, "use_select_inset");
+  const bool use_individual = BLR_boolean_get(op->ptr, "use_individual");
+  const bool use_interpolate = BLR_boolean_get(op->ptr, "use_interpolate");
 
   opdata = static_cast<InsetData *>(op->customdata);
 
@@ -383,11 +383,11 @@ static wmOperatorStatus edbm_inset_modal(bContext *C, wmOperator *op, const wmEv
 
   /* Modal numinput active, try to handle numeric inputs first... */
   if (event->val == KM_PRESS && has_numinput && handleNumInput(C, &opdata->num_input, event)) {
-    float amounts[2] = {RNA_float_get(op->ptr, "thickness"), RNA_float_get(op->ptr, "depth")};
+    float amounts[2] = {BLR_float_get(op->ptr, "thickness"), BLR_float_get(op->ptr, "depth")};
     applyNumInput(&opdata->num_input, amounts);
     amounts[0] = max_ff(amounts[0], 0.0f);
-    RNA_float_set(op->ptr, "thickness", amounts[0]);
-    RNA_float_set(op->ptr, "depth", amounts[1]);
+    BLR_float_set(op->ptr, "thickness", amounts[0]);
+    BLR_float_set(op->ptr, "depth", amounts[1]);
 
     if (edbm_inset_calc(op)) {
       edbm_inset_update_header(op, C);
@@ -397,7 +397,7 @@ static wmOperatorStatus edbm_inset_modal(bContext *C, wmOperator *op, const wmEv
     return OPERATOR_CANCELLED;
   }
   if ((event->type == opdata->launch_event) && (event->val == KM_RELEASE) &&
-      RNA_boolean_get(op->ptr, "release_confirm"))
+      BLR_boolean_get(op->ptr, "release_confirm"))
   {
     edbm_inset_calc(op);
     edbm_inset_exit(C, op);
@@ -436,11 +436,11 @@ static wmOperatorStatus edbm_inset_modal(bContext *C, wmOperator *op, const wmEv
         }
 
         if (opdata->modify_depth) {
-          RNA_float_set(op->ptr, "depth", amount);
+          BLR_float_set(op->ptr, "depth", amount);
         }
         else {
           amount = max_ff(amount, 0.0f);
-          RNA_float_set(op->ptr, "thickness", amount);
+          BLR_float_set(op->ptr, "thickness", amount);
         }
 
         if (edbm_inset_calc(op)) {
@@ -458,7 +458,7 @@ static wmOperatorStatus edbm_inset_modal(bContext *C, wmOperator *op, const wmEv
     case EVT_PADENTER:
     case EVT_RETKEY:
       if ((event->val == KM_PRESS) ||
-          ((event->val == KM_RELEASE) && RNA_boolean_get(op->ptr, "release_confirm")))
+          ((event->val == KM_RELEASE) && BLR_boolean_get(op->ptr, "release_confirm")))
       {
         edbm_inset_calc(op);
         edbm_inset_exit(C, op);
@@ -469,10 +469,10 @@ static wmOperatorStatus edbm_inset_modal(bContext *C, wmOperator *op, const wmEv
     case EVT_RIGHTSHIFTKEY:
       if (event->val == KM_PRESS) {
         if (opdata->modify_depth) {
-          opdata->shift_amount = RNA_float_get(op->ptr, "depth");
+          opdata->shift_amount = BLR_float_get(op->ptr, "depth");
         }
         else {
-          opdata->shift_amount = RNA_float_get(op->ptr, "thickness");
+          opdata->shift_amount = BLR_float_get(op->ptr, "thickness");
         }
         opdata->shift = true;
         handled = true;
@@ -492,14 +492,14 @@ static wmOperatorStatus edbm_inset_modal(bContext *C, wmOperator *op, const wmEv
       mlen[1] = opdata->mcenter[1] - event->mval[1];
 
       if (event->val == KM_PRESS) {
-        opdata->old_thickness = RNA_float_get(op->ptr, "thickness");
+        opdata->old_thickness = BLR_float_get(op->ptr, "thickness");
         if (opdata->shift) {
           opdata->shift_amount = opdata->old_thickness;
         }
         opdata->modify_depth = true;
       }
       else {
-        opdata->old_depth = RNA_float_get(op->ptr, "depth");
+        opdata->old_depth = BLR_float_get(op->ptr, "depth");
         if (opdata->shift) {
           opdata->shift_amount = opdata->old_depth;
         }
@@ -514,8 +514,8 @@ static wmOperatorStatus edbm_inset_modal(bContext *C, wmOperator *op, const wmEv
 
     case EVT_OKEY:
       if (event->val == KM_PRESS) {
-        const bool use_outset = RNA_boolean_get(op->ptr, "use_outset");
-        RNA_boolean_set(op->ptr, "use_outset", !use_outset);
+        const bool use_outset = BLR_boolean_get(op->ptr, "use_outset");
+        BLR_boolean_set(op->ptr, "use_outset", !use_outset);
         if (edbm_inset_calc(op)) {
           edbm_inset_update_header(op, C);
         }
@@ -528,8 +528,8 @@ static wmOperatorStatus edbm_inset_modal(bContext *C, wmOperator *op, const wmEv
       break;
     case EVT_BKEY:
       if (event->val == KM_PRESS) {
-        const bool use_boundary = RNA_boolean_get(op->ptr, "use_boundary");
-        RNA_boolean_set(op->ptr, "use_boundary", !use_boundary);
+        const bool use_boundary = BLR_boolean_get(op->ptr, "use_boundary");
+        BLR_boolean_set(op->ptr, "use_boundary", !use_boundary);
         if (edbm_inset_calc(op)) {
           edbm_inset_update_header(op, C);
         }
@@ -542,8 +542,8 @@ static wmOperatorStatus edbm_inset_modal(bContext *C, wmOperator *op, const wmEv
       break;
     case EVT_IKEY:
       if (event->val == KM_PRESS) {
-        const bool use_individual = RNA_boolean_get(op->ptr, "use_individual");
-        RNA_boolean_set(op->ptr, "use_individual", !use_individual);
+        const bool use_individual = BLR_boolean_get(op->ptr, "use_individual");
+        BLR_boolean_set(op->ptr, "use_individual", !use_individual);
         if (edbm_inset_calc(op)) {
           edbm_inset_update_header(op, C);
         }
@@ -561,11 +561,11 @@ static wmOperatorStatus edbm_inset_modal(bContext *C, wmOperator *op, const wmEv
 
   /* Modal numinput inactive, try to handle numeric inputs last... */
   if (!handled && event->val == KM_PRESS && handleNumInput(C, &opdata->num_input, event)) {
-    float amounts[2] = {RNA_float_get(op->ptr, "thickness"), RNA_float_get(op->ptr, "depth")};
+    float amounts[2] = {BLR_float_get(op->ptr, "thickness"), BLR_float_get(op->ptr, "depth")};
     applyNumInput(&opdata->num_input, amounts);
     amounts[0] = max_ff(amounts[0], 0.0f);
-    RNA_float_set(op->ptr, "thickness", amounts[0]);
-    RNA_float_set(op->ptr, "depth", amounts[1]);
+    BLR_float_set(op->ptr, "thickness", amounts[0]);
+    BLR_float_set(op->ptr, "depth", amounts[1]);
 
     if (edbm_inset_calc(op)) {
       edbm_inset_update_header(op, C);
@@ -598,38 +598,38 @@ void MESH_OT_inset(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_GRAB_CURSOR_XY | OPTYPE_BLOCKING;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "use_boundary", true, "Boundary", "Inset face boundaries");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna, "use_boundary", true, "Boundary", "Inset face boundaries");
+  BLR_def_boolean(ot->srna,
                   "use_even_offset",
                   true,
                   "Offset Even",
                   "Scale the offset to give more even thickness");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_relative_offset",
                   false,
                   "Offset Relative",
                   "Scale the offset by surrounding geometry");
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "use_edge_rail", false, "Edge Rail", "Inset the region along existing edges");
 
-  prop = RNA_def_float_distance(
+  prop = BLR_def_float_distance(
       ot->srna, "thickness", 0.0f, 0.0f, 1e12f, "Thickness", "", 0.0f, 10.0f);
   /* use 1 rather than 10 for max else dragging the button moves too far */
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.01, 4);
+  BLR_def_property_ui_range(prop, 0.0, 1.0, 0.01, 4);
 
-  prop = RNA_def_float_distance(
+  prop = BLR_def_float_distance(
       ot->srna, "depth", 0.0f, -1e12f, 1e12f, "Depth", "", -10.0f, 10.0f);
-  RNA_def_property_ui_range(prop, -10.0f, 10.0f, 0.01, 4);
+  BLR_def_property_ui_range(prop, -10.0f, 10.0f, 0.01, 4);
 
-  RNA_def_boolean(ot->srna, "use_outset", false, "Outset", "Outset rather than inset");
-  RNA_def_boolean(
+  BLR_def_boolean(ot->srna, "use_outset", false, "Outset", "Outset rather than inset");
+  BLR_def_boolean(
       ot->srna, "use_select_inset", false, "Select Outer", "Select the new inset faces");
-  RNA_def_boolean(ot->srna, "use_individual", false, "Individual", "Individual face inset");
-  RNA_def_boolean(
+  BLR_def_boolean(ot->srna, "use_individual", false, "Individual", "Individual face inset");
+  BLR_def_boolean(
       ot->srna, "use_interpolate", true, "Interpolate", "Blend face data across the inset");
 
-  prop = RNA_def_boolean(ot->srna, "release_confirm", false, "Confirm on Release", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "release_confirm", false, "Confirm on Release", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 }  // namespace blinder

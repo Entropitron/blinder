@@ -10,15 +10,15 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_listBase.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLK_idprop.hh"
 #include "BLK_keyconfig.h" /* own include */

@@ -12,11 +12,11 @@
 #include "MEM_guardedalloc.h"
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_light_types.h"
-#include "DNA_node_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_light_types.h"
+#include "BLD_node_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_math_base.hh"
 #include "BLI_math_matrix.hh"

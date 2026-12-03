@@ -12,12 +12,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_collection_types.h"
-#include "DNA_light_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_light_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"
@@ -61,9 +61,9 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "object_intern.hh"
 
@@ -390,8 +390,8 @@ static wmOperatorStatus object_select_by_type_exec(bContext *C, wmOperator *op)
   View3D *v3d = CTX_wm_view3d(C);
   short obtype, extend;
 
-  obtype = RNA_enum_get(op->ptr, "type");
-  extend = RNA_boolean_get(op->ptr, "extend");
+  obtype = BLR_enum_get(op->ptr, "type");
+  extend = BLR_boolean_get(op->ptr, "extend");
 
   if (extend == 0) {
     base_deselect_all(*bmain, scene, view_layer, v3d, SEL_DESELECT);
@@ -428,13 +428,13 @@ void OBJECT_OT_select_by_type(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "extend",
                   false,
                   "Extend",
                   "Extend selection instead of deselecting everything first");
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_object_type_items, 1, "Type", "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_ID);
+  ot->prop = BLR_def_enum(ot->srna, "type", rna_enum_object_type_items, 1, "Type", "");
+  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_ID);
 }
 
 /** \} */
@@ -618,10 +618,10 @@ static wmOperatorStatus object_select_linked_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   View3D *v3d = CTX_wm_view3d(C);
   Object *ob;
-  int nr = RNA_enum_get(op->ptr, "type");
+  int nr = BLR_enum_get(op->ptr, "type");
   bool changed = false, extend;
 
-  extend = RNA_boolean_get(op->ptr, "extend");
+  extend = BLR_boolean_get(op->ptr, "extend");
 
   if (extend == 0) {
     base_deselect_all(*bmain, scene, view_layer, v3d, SEL_DESELECT);
@@ -713,12 +713,12 @@ void OBJECT_OT_select_linked(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "extend",
                   false,
                   "Extend",
                   "Extend selection instead of deselecting everything first");
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_select_linked_types, 0, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", prop_select_linked_types, 0, "Type", "");
 }
 
 /** \} */
@@ -857,7 +857,7 @@ static bool select_grouped_collection(bContext *C, Object *ob, ReportList *repor
     collection = ob_collections[i];
     PointerRNA op_ptr = layout.op(
         "OBJECT_OT_select_same_collection", collection->id.name + 2, ICON_NONE);
-    RNA_string_set(&op_ptr, "collection", collection->id.name + 2);
+    BLR_string_set(&op_ptr, "collection", collection->id.name + 2);
   }
 
   popup_menu_end(C, pup);
@@ -1023,10 +1023,10 @@ static wmOperatorStatus object_select_grouped_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   View3D *v3d = CTX_wm_view3d(C);
   Object *ob;
-  const int type = RNA_enum_get(op->ptr, "type");
+  const int type = BLR_enum_get(op->ptr, "type");
   bool changed = false, extend;
 
-  extend = RNA_boolean_get(op->ptr, "extend");
+  extend = BLR_boolean_get(op->ptr, "extend");
 
   if (extend == 0) {
     changed = base_deselect_all(*bmain, scene, view_layer, v3d, SEL_DESELECT);
@@ -1107,12 +1107,12 @@ void OBJECT_OT_select_grouped(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "extend",
                   false,
                   "Extend",
                   "Extend selection instead of deselecting everything first");
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_select_grouped_types, 0, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", prop_select_grouped_types, 0, "Type", "");
 }
 
 /** \} */
@@ -1127,7 +1127,7 @@ static wmOperatorStatus object_select_all_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   View3D *v3d = CTX_wm_view3d(C);
-  int action = RNA_enum_get(op->ptr, "action");
+  int action = BLR_enum_get(op->ptr, "action");
   bool any_visible = false;
 
   bool changed = base_deselect_all_ex(*bmain, scene, view_layer, v3d, action, &any_visible);
@@ -1183,7 +1183,7 @@ static wmOperatorStatus object_select_same_collection_exec(bContext *C, wmOperat
     return OPERATOR_PASS_THROUGH;
   }
 
-  RNA_string_get(op->ptr, "collection", collection_name);
+  BLR_string_get(op->ptr, "collection", collection_name);
 
   collection = id_cast<Collection *>(BLK_libblock_find_name(bmain, ID_GR, collection_name));
 
@@ -1224,7 +1224,7 @@ void OBJECT_OT_select_same_collection(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_string(ot->srna,
+  BLR_def_string(ot->srna,
                  "collection",
                  nullptr,
                  MAX_ID_NAME - 2,
@@ -1245,7 +1245,7 @@ static wmOperatorStatus object_select_mirror_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   bool extend;
 
-  extend = RNA_boolean_get(op->ptr, "extend");
+  extend = BLR_boolean_get(op->ptr, "extend");
 
   CTX_DATA_BEGIN (C, Base *, primbase, selected_bases) {
     char name_flip[MAXBONENAME];
@@ -1295,7 +1295,7 @@ void OBJECT_OT_select_mirror(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "extend",
                   false,
                   "Extend",
@@ -1430,8 +1430,8 @@ void OBJECT_OT_select_less(wmOperatorType *ot)
 
 static wmOperatorStatus object_select_random_exec(bContext *C, wmOperator *op)
 {
-  const bool select = (RNA_enum_get(op->ptr, "action") == SEL_SELECT);
-  const float randfac = RNA_float_get(op->ptr, "ratio");
+  const bool select = (BLR_enum_get(op->ptr, "action") == SEL_SELECT);
+  const float randfac = BLR_float_get(op->ptr, "ratio");
   const int seed = WM_operator_properties_select_random_seed_increment_get(op);
 
   Vector<PointerRNA> ctx_data_list;

@@ -13,7 +13,7 @@
 
 #include "node_geometry_util.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 namespace blinder::nodes::node_geo_mesh_primitive_cylinder_cc {
 
@@ -132,7 +132,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "fill_type",
                     "Fill Type",
                     "",

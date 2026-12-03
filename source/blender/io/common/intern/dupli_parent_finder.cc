@@ -6,7 +6,7 @@
 
 #include "BLI_assert.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 namespace blinder::io {
 

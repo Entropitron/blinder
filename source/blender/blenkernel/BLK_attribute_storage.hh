@@ -20,7 +20,7 @@
 
 #include "BLK_attribute_enums.hh"
 
-#include "DNA_attribute_types.h"
+#include "BLD_attribute_types.h"
 
 namespace blinder {
 

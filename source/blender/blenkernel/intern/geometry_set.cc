@@ -27,8 +27,8 @@
 
 #include "NOD_geometry_nodes_bundle.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
 
 namespace blinder::bke {
 

@@ -14,10 +14,10 @@
 
 #include "BLK_idtype.hh"
 
-#include "DNA_ID.h"
-#include "DNA_action_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_modifier_types.h"
+#include "BLD_ID.h"
+#include "BLD_action_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_modifier_types.h"
 
 namespace blinder::deg {
 

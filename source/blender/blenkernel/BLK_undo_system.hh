@@ -11,9 +11,9 @@
 #include "BLI_function_ref.hh"
 #include "BLI_path_utils.hh"
 
-#include "DNA_ID.h"
-#include "DNA_listBase.h"
-#include "DNA_userdef_types.h"
+#include "BLD_ID.h"
+#include "BLD_listBase.h"
+#include "BLD_userdef_types.h"
 
 namespace blinder {
 

@@ -9,12 +9,12 @@
 #include "BLK_main.hh"
 #include "BLK_scene.hh"
 
-#include "DNA_defs.h"
+#include "BLD_defs.h"
 
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_userdef_types.h"
 
 #include "testing/testing.h"
 

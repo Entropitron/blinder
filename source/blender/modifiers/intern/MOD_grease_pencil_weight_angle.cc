@@ -12,11 +12,11 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "BLK_curves.hh"
 #include "BLK_deform.hh"
@@ -32,7 +32,7 @@
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -232,7 +232,7 @@ static void panel_draw(const bContext *C, Panel *panel)
   row.prop_search(ptr, "target_vertex_group", &ob_ptr, "vertex_groups", std::nullopt, ICON_NONE);
 
   ui::Layout &sub = row.row(true);
-  bool has_output = RNA_string_length(ptr, "target_vertex_group") != 0;
+  bool has_output = BLR_string_length(ptr, "target_vertex_group") != 0;
   sub.use_property_decorate_set(false);
   sub.active_set(has_output);
   sub.prop(ptr, "use_invert_output", UI_ITEM_NONE, "", ICON_ARROW_LEFTRIGHT);
@@ -265,7 +265,7 @@ ModifierTypeInfo modifierType_GreasePencilWeightAngle = {
     /*name*/ N_("Weight Angle"),
     /*struct_name*/ "GreasePencilWeightAngleModifierData",
     /*struct_size*/ sizeof(GreasePencilWeightAngleModifierData),
-    /*srna*/ &RNA_GreasePencilWeightAngleModifier,
+    /*srna*/ &BLR_GreasePencilWeightAngleModifier,
     /*type*/ ModifierTypeType::NonGeometrical,
     /*flags*/
     eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |

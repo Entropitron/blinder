@@ -4,15 +4,15 @@
 
 #include "BLK_material.hh"
 
-#include "DNA_curves_types.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "NOD_geometry_nodes_list.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "UI_interface_icons.hh"
 

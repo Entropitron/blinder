@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 #include "GEO_uv_pack.hh"
 #include "GEO_uv_parametrizer.hh"

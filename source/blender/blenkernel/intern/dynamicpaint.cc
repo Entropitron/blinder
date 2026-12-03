@@ -31,14 +31,14 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_dynamicpaint_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_force_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_dynamicpaint_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLK_armature.hh"
 #include "BLK_bvhutils.hh" /* bvh tree */

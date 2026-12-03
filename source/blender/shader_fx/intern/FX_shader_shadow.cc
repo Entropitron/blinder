@@ -6,7 +6,7 @@
  * \ingroup shader_fx
  */
 
-#include "DNA_screen_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLI_utildefines.hh"
 
@@ -22,7 +22,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "FX_shader_types.hh"
 #include "FX_ui_common.hh"
@@ -127,7 +127,7 @@ static void wave_panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.use_property_split_set(true);
 
-  layout.active_set(RNA_boolean_get(ptr, "use_wave"));
+  layout.active_set(BLR_boolean_get(ptr, "use_wave"));
 
   layout.prop(ptr, "orientation", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
   layout.prop(ptr, "amplitude", UI_ITEM_NONE, std::nullopt, ICON_NONE);

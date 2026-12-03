@@ -10,14 +10,14 @@
 #include "BLK_editmesh.hh"
 #include "BLK_layer.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "ED_mesh.hh"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -44,9 +44,9 @@ static wmOperatorStatus edbm_relax_edge_loops_exec(bContext *C, wmOperator *op)
   const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
-  const int interpolation = RNA_enum_get(op->ptr, "interpolation");
-  const int iterations = RNA_int_get(op->ptr, "iterations");
-  const bool even_spacing = RNA_boolean_get(op->ptr, "even_spacing");
+  const int interpolation = BLR_enum_get(op->ptr, "interpolation");
+  const int iterations = BLR_int_get(op->ptr, "iterations");
+  const bool even_spacing = BLR_boolean_get(op->ptr, "even_spacing");
   bool changed_multi = false;
   bool has_edges_selected = false;
   bool has_faces_selected = false;
@@ -110,7 +110,7 @@ void MESH_OT_relax_edge_loops(wmOperatorType *ot)
   ot->poll = ED_operator_editmesh;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "iterations",
               1,
               1,
@@ -119,12 +119,12 @@ void MESH_OT_relax_edge_loops(wmOperatorType *ot)
               "Number of times the loop is relaxed",
               1,
               25);
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "even_spacing",
                   true,
                   "Space Evenly",
                   "Distribute vertices at constant distances along the loop");
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "interpolation",
                prop_interpolation_items,
                0,

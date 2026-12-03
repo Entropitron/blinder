@@ -8,14 +8,14 @@
 
 #include <cstdlib>
 
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #  include "BLK_animsys.hh"
 #  include "BLK_context.hh"
@@ -66,8 +66,8 @@ void rna_id_animdata_fix_paths_rename_all(ID *id,
 {
   BLK_animdata_fix_paths(*id,
                          prefix,
-                         RNA_path_name_to_infix(oldName),
-                         RNA_path_name_to_infix(newName),
+                         BLR_path_name_to_infix(oldName),
+                         BLR_path_name_to_infix(newName),
                          /*verify_paths=*/true,
                          *bmain);
 }
@@ -78,49 +78,49 @@ void rna_id_animdata_fix_paths_rename_all(ID *id,
 
 namespace blinder {
 
-void RNA_api_keyingset(StructRNA *srna)
+void BLR_api_keyingset(StructRNA *srna)
 {
   FunctionRNA *func;
   // PropertyRNA *parm;
 
   /* validate relative Keying Set (used to ensure paths are ok for context) */
-  func = RNA_def_function(srna, "refresh", "rna_KeyingSet_context_refresh");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "refresh", "rna_KeyingSet_context_refresh");
+  BLR_def_function_ui_description(
       func,
       "Refresh Keying Set to ensure that it is valid for the current context "
       "(call before each use of one)");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
+  BLR_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
 }
 
-void RNA_api_animdata(StructRNA *srna)
+void BLR_api_animdata(StructRNA *srna)
 {
   FunctionRNA *func;
   PropertyRNA *parm;
 
   /* Convert between action time and scene time when tweaking a NLA strip. */
-  func = RNA_def_function(
+  func = BLR_def_function(
       srna, "nla_tweak_strip_time_to_scene", "rna_AnimData_nla_tweak_strip_time_to_scene");
-  RNA_def_function_ui_description(func,
+  BLR_def_function_ui_description(func,
                                   "Convert a time value from the local time of the tweaked strip "
                                   "to scene time, exactly as done by built-in key editing tools. "
                                   "Returns the input time unchanged if not tweaking.");
-  parm = RNA_def_float(
+  parm = BLR_def_float(
       func, "frame", 0.0, MINAFRAME, MAXFRAME, "", "Input time", MINAFRAME, MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func, "invert", false, "Invert", "Convert scene time to action time");
-  parm = RNA_def_float(
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  BLR_def_boolean(func, "invert", false, "Invert", "Convert scene time to action time");
+  parm = BLR_def_float(
       func, "result", 0.0, MINAFRAME, MAXFRAME, "", "Converted time", MINAFRAME, MAXFRAME);
-  RNA_def_function_return(func, parm);
+  BLR_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "fix_paths_rename_all", "rna_id_animdata_fix_paths_rename_all");
-  RNA_def_string(func, "prefix", nullptr, MAX_IDPROP_NAME, "Prefix", "Name prefix");
-  RNA_def_string(func, "old_name", nullptr, MAX_IDPROP_NAME, "Old Name", "Old name");
-  RNA_def_string(func, "new_name", nullptr, MAX_IDPROP_NAME, "New Name", "New name");
-  RNA_def_function_ui_description(
+  func = BLR_def_function(srna, "fix_paths_rename_all", "rna_id_animdata_fix_paths_rename_all");
+  BLR_def_string(func, "prefix", nullptr, MAX_IDPROP_NAME, "Prefix", "Name prefix");
+  BLR_def_string(func, "old_name", nullptr, MAX_IDPROP_NAME, "Old Name", "Old name");
+  BLR_def_string(func, "new_name", nullptr, MAX_IDPROP_NAME, "New Name", "New name");
+  BLR_def_function_ui_description(
       func,
       "Rename the property paths in the animation system, since properties are animated via "
       "string paths, it's needed to keep them valid after properties has been renamed");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_SELF_ID);
+  BLR_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_SELF_ID);
 }
 
 }  // namespace blinder

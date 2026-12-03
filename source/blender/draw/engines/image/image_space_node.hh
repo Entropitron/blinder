@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
 
 #include "image_private.hh"
 

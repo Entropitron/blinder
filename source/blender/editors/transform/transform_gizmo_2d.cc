@@ -17,17 +17,17 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_space_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_space_types.h"
+#include "BLD_view3d_types.h"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
 #include "BLK_layer.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_resources.hh"
 #include "UI_view2d.hh"
@@ -126,7 +126,7 @@ static void gizmo2d_pivot_point_message_subscribe(wmGizmoGroup *gzgroup,
   switch (area->spacetype) {
     case SPACE_IMAGE: {
       SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
-      PointerRNA ptr = RNA_pointer_create_discrete(&screen->id, RNA_SpaceImageEditor, sima);
+      PointerRNA ptr = BLR_pointer_create_discrete(&screen->id, BLR_SpaceImageEditor, sima);
       {
         const PropertyRNA *props[] = {
             &rna_SpaceImageEditor_pivot_point,
@@ -216,11 +216,11 @@ static GizmoGroup2D *gizmogroup2d_init(wmGizmoGroup *gzgroup)
   ggd->translate_xy[2] = WM_gizmo_new_ptr(gzt_button, gzgroup, nullptr);
   ggd->cage = WM_gizmo_new_ptr(gzt_cage, gzgroup, nullptr);
 
-  RNA_enum_set(ggd->cage->ptr,
+  BLR_enum_set(ggd->cage->ptr,
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE | ED_GIZMO_CAGE_XFORM_FLAG_SCALE |
                    ED_GIZMO_CAGE_XFORM_FLAG_ROTATE);
-  RNA_enum_set(ggd->cage->ptr,
+  BLR_enum_set(ggd->cage->ptr,
                "draw_options",
                ED_GIZMO_CAGE_DRAW_FLAG_XFORM_CENTER_HANDLE |
                    ED_GIZMO_CAGE_DRAW_FLAG_CORNER_HANDLES);
@@ -510,7 +510,7 @@ static void gizmo2d_xform_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
       gizmo2d_get_axis_color(i, color, color_hi);
 
       /* Set up widget data. */
-      RNA_float_set(gz->ptr, "length", 0.8f);
+      BLR_float_set(gz->ptr, "length", 0.8f);
       float axis[3] = {0.0f};
       axis[i] = 1.0f;
       WM_gizmo_set_matrix_rotation_from_z_axis(gz, axis);
@@ -532,13 +532,13 @@ static void gizmo2d_xform_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
       copy_v4_v4(color_hi, color);
       color[3] *= 0.6f;
 
-      PropertyRNA *prop = RNA_struct_find_property(gz->ptr, "icon");
-      RNA_property_enum_set(gz->ptr, prop, ICON_NONE);
+      PropertyRNA *prop = BLR_struct_find_property(gz->ptr, "icon");
+      BLR_property_enum_set(gz->ptr, prop, ICON_NONE);
 
-      RNA_enum_set(gz->ptr, "draw_options", ED_GIZMO_BUTTON_SHOW_BACKDROP);
+      BLR_enum_set(gz->ptr, "draw_options", ED_GIZMO_BUTTON_SHOW_BACKDROP);
       /* Make the center low alpha. */
       WM_gizmo_set_line_width(gz, 2.0f);
-      RNA_float_set(gz->ptr, "backdrop_fill_alpha", 0.0);
+      BLR_float_set(gz->ptr, "backdrop_fill_alpha", 0.0);
       WM_gizmo_set_color(gz, color);
       WM_gizmo_set_color_highlight(gz, color_hi);
 
@@ -550,12 +550,12 @@ static void gizmo2d_xform_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
     if (i < 2) {
       bool constraint[3] = {false};
       constraint[i] = true;
-      if (RNA_struct_find_property(ptr, "constraint_axis")) {
-        RNA_boolean_set_array(ptr, "constraint_axis", constraint);
+      if (BLR_struct_find_property(ptr, "constraint_axis")) {
+        BLR_boolean_set_array(ptr, "constraint_axis", constraint);
       }
     }
 
-    RNA_boolean_set(ptr, "release_confirm", true);
+    BLR_boolean_set(ptr, "release_confirm", true);
   }
 
   {
@@ -565,40 +565,40 @@ static void gizmo2d_xform_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
 
     /* Assign operator. */
     ptr = WM_gizmo_operator_set(ggd->cage, 0, ot_translate, nullptr);
-    RNA_boolean_set(ptr, "release_confirm", true);
+    BLR_boolean_set(ptr, "release_confirm", true);
 
     const bool constraint_x[3] = {true, false, false};
     const bool constraint_y[3] = {false, true, false};
 
     ptr = WM_gizmo_operator_set(ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MIN_X, ot_resize, nullptr);
-    PropertyRNA *prop_release_confirm = RNA_struct_find_property(ptr, "release_confirm");
-    PropertyRNA *prop_constraint_axis = RNA_struct_find_property(ptr, "constraint_axis");
-    RNA_property_boolean_set(ptr, prop_release_confirm, true);
-    RNA_property_boolean_set_array(ptr, prop_constraint_axis, constraint_x);
+    PropertyRNA *prop_release_confirm = BLR_struct_find_property(ptr, "release_confirm");
+    PropertyRNA *prop_constraint_axis = BLR_struct_find_property(ptr, "constraint_axis");
+    BLR_property_boolean_set(ptr, prop_release_confirm, true);
+    BLR_property_boolean_set_array(ptr, prop_constraint_axis, constraint_x);
     ptr = WM_gizmo_operator_set(ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MAX_X, ot_resize, nullptr);
-    RNA_property_boolean_set(ptr, prop_release_confirm, true);
-    RNA_property_boolean_set_array(ptr, prop_constraint_axis, constraint_x);
+    BLR_property_boolean_set(ptr, prop_release_confirm, true);
+    BLR_property_boolean_set_array(ptr, prop_constraint_axis, constraint_x);
     ptr = WM_gizmo_operator_set(ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MIN_Y, ot_resize, nullptr);
-    RNA_property_boolean_set(ptr, prop_release_confirm, true);
-    RNA_property_boolean_set_array(ptr, prop_constraint_axis, constraint_y);
+    BLR_property_boolean_set(ptr, prop_release_confirm, true);
+    BLR_property_boolean_set_array(ptr, prop_constraint_axis, constraint_y);
     ptr = WM_gizmo_operator_set(ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MAX_Y, ot_resize, nullptr);
-    RNA_property_boolean_set(ptr, prop_release_confirm, true);
-    RNA_property_boolean_set_array(ptr, prop_constraint_axis, constraint_y);
+    BLR_property_boolean_set(ptr, prop_release_confirm, true);
+    BLR_property_boolean_set_array(ptr, prop_constraint_axis, constraint_y);
 
     ptr = WM_gizmo_operator_set(
         ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MIN_X_MIN_Y, ot_resize, nullptr);
-    RNA_property_boolean_set(ptr, prop_release_confirm, true);
+    BLR_property_boolean_set(ptr, prop_release_confirm, true);
     ptr = WM_gizmo_operator_set(
         ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MIN_X_MAX_Y, ot_resize, nullptr);
-    RNA_property_boolean_set(ptr, prop_release_confirm, true);
+    BLR_property_boolean_set(ptr, prop_release_confirm, true);
     ptr = WM_gizmo_operator_set(
         ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MAX_X_MIN_Y, ot_resize, nullptr);
-    RNA_property_boolean_set(ptr, prop_release_confirm, true);
+    BLR_property_boolean_set(ptr, prop_release_confirm, true);
     ptr = WM_gizmo_operator_set(
         ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MAX_X_MAX_Y, ot_resize, nullptr);
-    RNA_property_boolean_set(ptr, prop_release_confirm, true);
+    BLR_property_boolean_set(ptr, prop_release_confirm, true);
     ptr = WM_gizmo_operator_set(ggd->cage, ED_GIZMO_CAGE2D_PART_ROTATE, ot_rotate, nullptr);
-    RNA_property_boolean_set(ptr, prop_release_confirm, true);
+    BLR_property_boolean_set(ptr, prop_release_confirm, true);
   }
 }
 
@@ -763,35 +763,35 @@ static void gizmo2d_xform_invoke_prepare(const bContext *C,
   int orient_type = gizmo2d_calc_transform_orientation(C);
 
   gzop = WM_gizmo_operator_get(ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MIN_X);
-  PropertyRNA *prop_center_override = RNA_struct_find_property(&gzop->ptr, "center_override");
-  PropertyRNA *prop_mouse_dir = RNA_struct_find_property(&gzop->ptr, "mouse_dir_constraint");
-  RNA_property_float_set_array(&gzop->ptr, prop_center_override, e);
-  RNA_property_float_set_array(&gzop->ptr, prop_mouse_dir, orient_matrix[0]);
-  RNA_enum_set(&gzop->ptr, "orient_type", orient_type);
+  PropertyRNA *prop_center_override = BLR_struct_find_property(&gzop->ptr, "center_override");
+  PropertyRNA *prop_mouse_dir = BLR_struct_find_property(&gzop->ptr, "mouse_dir_constraint");
+  BLR_property_float_set_array(&gzop->ptr, prop_center_override, e);
+  BLR_property_float_set_array(&gzop->ptr, prop_mouse_dir, orient_matrix[0]);
+  BLR_enum_set(&gzop->ptr, "orient_type", orient_type);
   gzop = WM_gizmo_operator_get(ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MAX_X);
-  RNA_property_float_set_array(&gzop->ptr, prop_center_override, w);
-  RNA_property_float_set_array(&gzop->ptr, prop_mouse_dir, orient_matrix[0]);
-  RNA_enum_set(&gzop->ptr, "orient_type", orient_type);
+  BLR_property_float_set_array(&gzop->ptr, prop_center_override, w);
+  BLR_property_float_set_array(&gzop->ptr, prop_mouse_dir, orient_matrix[0]);
+  BLR_enum_set(&gzop->ptr, "orient_type", orient_type);
   gzop = WM_gizmo_operator_get(ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MIN_Y);
-  RNA_property_float_set_array(&gzop->ptr, prop_center_override, n);
-  RNA_property_float_set_array(&gzop->ptr, prop_mouse_dir, orient_matrix[1]);
-  RNA_enum_set(&gzop->ptr, "orient_type", orient_type);
+  BLR_property_float_set_array(&gzop->ptr, prop_center_override, n);
+  BLR_property_float_set_array(&gzop->ptr, prop_mouse_dir, orient_matrix[1]);
+  BLR_enum_set(&gzop->ptr, "orient_type", orient_type);
   gzop = WM_gizmo_operator_get(ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MAX_Y);
-  RNA_property_float_set_array(&gzop->ptr, prop_center_override, s);
-  RNA_property_float_set_array(&gzop->ptr, prop_mouse_dir, orient_matrix[1]);
-  RNA_enum_set(&gzop->ptr, "orient_type", orient_type);
+  BLR_property_float_set_array(&gzop->ptr, prop_center_override, s);
+  BLR_property_float_set_array(&gzop->ptr, prop_mouse_dir, orient_matrix[1]);
+  BLR_enum_set(&gzop->ptr, "orient_type", orient_type);
 
   gzop = WM_gizmo_operator_get(ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MIN_X_MIN_Y);
-  RNA_property_float_set_array(&gzop->ptr, prop_center_override, ne);
+  BLR_property_float_set_array(&gzop->ptr, prop_center_override, ne);
   gzop = WM_gizmo_operator_get(ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MIN_X_MAX_Y);
-  RNA_property_float_set_array(&gzop->ptr, prop_center_override, se);
+  BLR_property_float_set_array(&gzop->ptr, prop_center_override, se);
   gzop = WM_gizmo_operator_get(ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MAX_X_MIN_Y);
-  RNA_property_float_set_array(&gzop->ptr, prop_center_override, nw);
+  BLR_property_float_set_array(&gzop->ptr, prop_center_override, nw);
   gzop = WM_gizmo_operator_get(ggd->cage, ED_GIZMO_CAGE2D_PART_SCALE_MAX_X_MAX_Y);
-  RNA_property_float_set_array(&gzop->ptr, prop_center_override, sw);
+  BLR_property_float_set_array(&gzop->ptr, prop_center_override, sw);
 
   gzop = WM_gizmo_operator_get(ggd->cage, ED_GIZMO_CAGE2D_PART_ROTATE);
-  RNA_property_float_set_array(&gzop->ptr, prop_center_override, c);
+  BLR_property_float_set_array(&gzop->ptr, prop_center_override, c);
 }
 
 void ED_widgetgroup_gizmo2d_xform_callbacks_set(wmGizmoGroupType *gzgt)
@@ -918,8 +918,8 @@ static void gizmo2d_resize_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
       gizmo2d_get_axis_color(i, color, color_hi);
 
       /* Set up widget data. */
-      RNA_float_set(gz->ptr, "length", 1.0f);
-      RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_BOX);
+      BLR_float_set(gz->ptr, "length", 1.0f);
+      BLR_enum_set(gz->ptr, "draw_style", ED_GIZMO_ARROW_STYLE_BOX);
 
       WM_gizmo_set_line_width(gz, GIZMO_AXIS_LINE_WIDTH);
       WM_gizmo_set_color(gz, color);
@@ -933,13 +933,13 @@ static void gizmo2d_resize_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
       copy_v4_v4(color_hi, color);
       color[3] *= 0.6f;
 
-      PropertyRNA *prop = RNA_struct_find_property(gz->ptr, "icon");
-      RNA_property_enum_set(gz->ptr, prop, ICON_NONE);
+      PropertyRNA *prop = BLR_struct_find_property(gz->ptr, "icon");
+      BLR_property_enum_set(gz->ptr, prop, ICON_NONE);
 
-      RNA_enum_set(gz->ptr, "draw_options", ED_GIZMO_BUTTON_SHOW_BACKDROP);
+      BLR_enum_set(gz->ptr, "draw_options", ED_GIZMO_BUTTON_SHOW_BACKDROP);
       /* Make the center low alpha. */
       WM_gizmo_set_line_width(gz, 2.0f);
-      RNA_float_set(gz->ptr, "backdrop_fill_alpha", 0.0);
+      BLR_float_set(gz->ptr, "backdrop_fill_alpha", 0.0);
       WM_gizmo_set_color(gz, color);
       WM_gizmo_set_color_highlight(gz, color_hi);
 
@@ -951,11 +951,11 @@ static void gizmo2d_resize_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
     if (i < 2) {
       bool constraint[3] = {false};
       constraint[i] = true;
-      if (RNA_struct_find_property(ptr, "constraint_axis")) {
-        RNA_boolean_set_array(ptr, "constraint_axis", constraint);
+      if (BLR_struct_find_property(ptr, "constraint_axis")) {
+        BLR_boolean_set_array(ptr, "constraint_axis", constraint);
       }
     }
-    RNA_boolean_set(ptr, "release_confirm", true);
+    BLR_boolean_set(ptr, "release_confirm", true);
   }
 }
 
@@ -968,7 +968,7 @@ static void gizmo2d_resize_invoke_prepare(const bContext *C,
   int orient_type = gizmo2d_calc_transform_orientation(C);
 
   gzop = WM_gizmo_operator_get(gz, 0);
-  RNA_enum_set(&gzop->ptr, "orient_type", orient_type);
+  BLR_enum_set(&gzop->ptr, "orient_type", orient_type);
 }
 
 static void gizmo2d_resize_message_subscribe(const bContext *C,
@@ -1065,20 +1065,20 @@ static void gizmo2d_rotate_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
       float color[4];
       ui::theme::get_color_4fv(TH_GIZMO_VIEW_ALIGN, color);
 
-      PropertyRNA *prop = RNA_struct_find_property(gz->ptr, "icon");
-      RNA_property_enum_set(gz->ptr, prop, ICON_NONE);
+      PropertyRNA *prop = BLR_struct_find_property(gz->ptr, "icon");
+      BLR_property_enum_set(gz->ptr, prop, ICON_NONE);
 
-      RNA_enum_set(gz->ptr, "draw_options", ED_GIZMO_BUTTON_SHOW_BACKDROP);
+      BLR_enum_set(gz->ptr, "draw_options", ED_GIZMO_BUTTON_SHOW_BACKDROP);
       /* Make the center low alpha. */
       WM_gizmo_set_line_width(gz, 2.0f);
-      RNA_float_set(gz->ptr, "backdrop_fill_alpha", 0.0);
+      BLR_float_set(gz->ptr, "backdrop_fill_alpha", 0.0);
       WM_gizmo_set_color(gz, color);
       WM_gizmo_set_color_highlight(gz, color);
     }
 
     /* Assign operator. */
     PointerRNA *ptr = WM_gizmo_operator_set(gz, 0, ot_resize, nullptr);
-    RNA_boolean_set(ptr, "release_confirm", true);
+    BLR_boolean_set(ptr, "release_confirm", true);
   }
 }
 

@@ -30,9 +30,9 @@
 #include "BLI_string_ref.hh"
 #include "BLI_string_utils.hh"
 
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
-#include "DNA_packedFile_types.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
+#include "BLD_packedFile_types.h"
 
 #include "MEM_guardedalloc.h"
 

@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_set.hh"
 #include "BLI_vector.hh"

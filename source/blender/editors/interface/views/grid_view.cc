@@ -19,7 +19,7 @@
 
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_c.hh"
 #include "UI_interface_layout.hh"

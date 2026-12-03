@@ -10,8 +10,8 @@
 
 #include <optional>
 
-#include "DNA_ID.h"  // IWYU pragma: export
-#include "DNA_node_types.h"
+#include "BLD_ID.h"  // IWYU pragma: export
+#include "BLD_node_types.h"
 
 #include "BLK_node_legacy_types.hh"  // IWYU pragma: export
 

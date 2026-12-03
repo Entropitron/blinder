@@ -8,8 +8,8 @@
 #include "BLK_armature.hh"
 #include "BLK_object.hh"
 
-#include "DNA_armature_types.h"
-#include "DNA_object_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_object_types.h"
 
 namespace blinder::io::usd {
 

@@ -15,7 +15,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_listBase.h"
+#include "BLD_listBase.h"
 
 #include "BLI_assert.hh"
 #include "BLI_mempool.hh"

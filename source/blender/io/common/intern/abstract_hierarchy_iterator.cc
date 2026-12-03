@@ -22,12 +22,12 @@
 #include "BLI_set.hh"
 #include "BLI_string_utils.hh"
 
-#include "DNA_ID.h"
-#include "DNA_layer_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_particle_types.h"
-#include "DNA_rigidbody_types.h"
+#include "BLD_ID.h"
+#include "BLD_layer_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_particle_types.h"
+#include "BLD_rigidbody_types.h"
 
 #include "DEG_depsgraph_query.hh"
 

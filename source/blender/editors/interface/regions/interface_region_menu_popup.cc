@@ -16,7 +16,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_hash.hh"
 #include "BLI_listbase.hh"
@@ -32,7 +32,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_layout.hh"
 
@@ -55,7 +55,7 @@ bool button_menu_step_poll(const Button *but)
 
   /* currently only RNA buttons */
   return ((but->menu_step_func != nullptr) ||
-          (but->rnaprop && RNA_property_type(but->rnaprop) == PROP_ENUM));
+          (but->rnaprop && BLR_property_type(but->rnaprop) == PROP_ENUM));
 }
 
 int button_menu_step(Button *but, int direction)
@@ -66,8 +66,8 @@ int button_menu_step(Button *but, int direction)
           static_cast<bContext *>(but->block->evil_C), direction, but->poin);
     }
 
-    const int curval = RNA_property_enum_get(&but->rnapoin, but->rnaprop);
-    return RNA_property_enum_step(static_cast<bContext *>(but->block->evil_C),
+    const int curval = BLR_property_enum_get(&but->rnapoin, but->rnaprop);
+    return BLR_property_enum_step(static_cast<bContext *>(but->block->evil_C),
                                   &but->rnapoin,
                                   but->rnaprop,
                                   curval,

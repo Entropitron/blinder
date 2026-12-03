@@ -8,7 +8,7 @@
 
 #include <cstdlib>
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "BLK_anim_data.hh"
 #include "BLI_listbase.hh"
@@ -39,8 +39,8 @@
 #include "ED_render.hh"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -278,9 +278,9 @@ static bNodeTreeInterfaceSocket *add_interface_from_socket(const bNodeTree &orig
 
 static std::string node_basepath(const bNodeTree &tree, const bNode &node)
 {
-  const PointerRNA ptr = RNA_pointer_create_discrete(
-      &const_cast<bNodeTree &>(tree).id, RNA_Node, &const_cast<bNode &>(node));
-  return *RNA_path_from_ID_to_struct(&ptr);
+  const PointerRNA ptr = BLR_pointer_create_discrete(
+      &const_cast<bNodeTree &>(tree).id, BLR_Node, &const_cast<bNode &>(node));
+  return *BLR_path_from_ID_to_struct(&ptr);
 }
 
 /* Maps old to new identifiers for simulation input node pairing. */

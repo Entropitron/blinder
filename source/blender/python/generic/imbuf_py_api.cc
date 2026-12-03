@@ -13,7 +13,7 @@
 #include "BLI_rect.hh"
 #include "BLI_utildefines.hh"
 
-#include "DNA_space_enums.h"
+#include "BLD_space_enums.h"
 #include "py_capi_utils.hh"
 
 #include "python_compat.hh" /* IWYU pragma: keep. */

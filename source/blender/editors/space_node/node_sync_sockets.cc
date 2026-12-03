@@ -8,12 +8,12 @@
 
 #include <fmt/format.h>
 
-#include "DNA_node_types.h"
-#include "DNA_space_types.h"
-#include "DNA_windowmanager_enums.h"
+#include "BLD_node_types.h"
+#include "BLD_space_types.h"
+#include "BLD_windowmanager_enums.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 
@@ -41,9 +41,9 @@ static Vector<bNode *> get_nodes_to_sync(bContext &C, PointerRNA *ptr)
   }
 
   std::optional<std::string> node_name;
-  PropertyRNA *node_name_prop = RNA_struct_find_property(ptr, "node_name");
-  if (RNA_property_is_set(ptr, node_name_prop)) {
-    node_name = RNA_property_string_get(ptr, node_name_prop);
+  PropertyRNA *node_name_prop = BLR_struct_find_property(ptr, "node_name");
+  if (BLR_property_is_set(ptr, node_name_prop)) {
+    node_name = BLR_property_string_get(ptr, node_name_prop);
   }
 
   Vector<bNode *> nodes_to_sync;
@@ -109,8 +109,8 @@ void NODE_OT_sockets_sync(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   PropertyRNA *prop;
-  prop = RNA_def_string(ot->srna, "node_name", nullptr, 0, "Node Name", nullptr);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_string(ot->srna, "node_name", nullptr, 0, "Node Name", nullptr);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 Map<int, bool> &node_can_sync_cache_get(SpaceNode &snode)

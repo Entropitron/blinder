@@ -7,7 +7,7 @@
 #include "BLK_volume_grid_file_cache.hh"
 #include "BLK_volume_openvdb.hh"
 
-#include "DNA_volume_types.h"
+#include "BLD_volume_types.h"
 
 #include "node_geometry_util.hh"
 

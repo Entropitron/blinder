@@ -11,8 +11,8 @@
 
 #include "ANIM_action.hh"
 
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
 
 #include "BLI_vector.hh"
 

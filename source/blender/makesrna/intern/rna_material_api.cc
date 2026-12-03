@@ -10,13 +10,13 @@
 
 #include "rna_internal.hh" /* own include */
 
-#ifdef RNA_RUNTIME
+#ifdef BLR_RUNTIME
 
 #else
 
 namespace blinder {
 
-void RNA_api_material(StructRNA * /*srna*/)
+void BLR_api_material(StructRNA * /*srna*/)
 {
   // FunctionRNA *func;
   // PropertyRNA *parm;

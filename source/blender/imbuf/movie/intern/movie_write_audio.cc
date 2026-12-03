@@ -20,7 +20,7 @@
 #  include <cstdio>
 #  include <cstring>
 
-#  include "DNA_scene_types.h"
+#  include "BLD_scene_types.h"
 
 #  include "BLI_string.hh"
 #  include "BLI_utildefines.hh"

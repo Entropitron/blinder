@@ -10,12 +10,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_curve_types.h"
-#include "DNA_key_types.h"
-#include "DNA_material_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_key_types.h"
+#include "BLD_material_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_index_range.hh"
 #include "BLI_listbase.hh"

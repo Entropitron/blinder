@@ -10,7 +10,7 @@ set(INC
   ../makesrna
   ../../../intern/eigen
 
-  # RNA_prototypes.hh
+  # BLR_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
 
@@ -203,5 +203,5 @@ endif()
 
 blender_add_lib(bf_modifiers "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 
-# RNA_prototypes.hh
+# BLR_prototypes.hh
 add_dependencies(bf_modifiers bf_rna)

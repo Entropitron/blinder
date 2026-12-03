@@ -8,7 +8,7 @@
 
 #include "BLI_listbase.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_attribute_storage.hh"
 #include "BLK_curves.hh"

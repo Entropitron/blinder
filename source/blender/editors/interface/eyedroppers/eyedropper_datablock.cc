@@ -13,9 +13,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_layer_types.h"
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_string_utf8.hh"
@@ -27,7 +27,7 @@
 #include "BLK_report.hh"
 #include "BLK_screen.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -84,8 +84,8 @@ static int datadropper_init(bContext *C, wmOperator *op)
   Button *but = context_active_but_prop_get(C, &ddr->ptr, &ddr->prop, &index_dummy);
 
   if (!ddr->ptr || (ddr->prop == nullptr) ||
-      (RNA_property_editable(&ddr->ptr, ddr->prop) == false) ||
-      (RNA_property_type(ddr->prop) != PROP_POINTER))
+      (BLR_property_editable(&ddr->ptr, ddr->prop) == false) ||
+      (BLR_property_type(ddr->prop) != PROP_POINTER))
   {
     MEM_delete(ddr);
     return false;
@@ -99,14 +99,14 @@ static int datadropper_init(bContext *C, wmOperator *op)
   ddr->draw_handle_pixel = ED_region_draw_cb_activate(
       art, datadropper_draw_cb, ddr, REGION_DRAW_POST_PIXEL);
 
-  type = RNA_property_pointer_type(&ddr->ptr, ddr->prop);
-  ddr->idcode = RNA_type_to_ID_code(type);
+  type = BLR_property_pointer_type(&ddr->ptr, ddr->prop);
+  ddr->idcode = BLR_type_to_ID_code(type);
   BLI_assert(ddr->idcode != 0);
   /* Note we can translate here (instead of on draw time),
    * because this struct has very short lifetime. */
   ddr->idcode_name = TIP_(BLK_idtype_idcode_to_name(ddr->idcode));
 
-  const PointerRNA ptr = RNA_property_pointer_get(&ddr->ptr, ddr->prop);
+  const PointerRNA ptr = BLR_property_pointer_get(&ddr->ptr, ddr->prop);
   ddr->init_id = ptr.owner_id;
 
   return true;
@@ -178,9 +178,9 @@ static void datadropper_id_sample_pt(
             }
           }
 
-          PointerRNA idptr = RNA_id_pointer_create(id);
+          PointerRNA idptr = BLR_id_pointer_create(id);
 
-          if (id && RNA_property_pointer_poll(&ddr->ptr, ddr->prop, &idptr)) {
+          if (id && BLR_property_pointer_poll(&ddr->ptr, ddr->prop, &idptr)) {
             SNPRINTF_UTF8(ddr->name, "%s: %s", ddr->idcode_name, id->name + 2);
             *r_id = id;
           }
@@ -199,13 +199,13 @@ static void datadropper_id_sample_pt(
 /* sets the ID, returns success */
 static bool datadropper_id_set(bContext *C, DataDropper *ddr, ID *id)
 {
-  PointerRNA ptr_value = RNA_id_pointer_create(id);
+  PointerRNA ptr_value = BLR_id_pointer_create(id);
 
-  RNA_property_pointer_set(&ddr->ptr, ddr->prop, ptr_value, nullptr);
+  BLR_property_pointer_set(&ddr->ptr, ddr->prop, ptr_value, nullptr);
 
-  RNA_property_update(C, &ddr->ptr, ddr->prop);
+  BLR_property_update(C, &ddr->ptr, ddr->prop);
 
-  ptr_value = RNA_property_pointer_get(&ddr->ptr, ddr->prop);
+  ptr_value = BLR_property_pointer_get(&ddr->ptr, ddr->prop);
 
   return (ptr_value.owner_id == id);
 }
@@ -338,9 +338,9 @@ static bool datadropper_poll(bContext *C)
       (but = context_active_but_prop_get(C, &ptr, &prop, &index_dummy)) &&
       (but->type == ButtonType::SearchMenu) && (but->flag & BUT_VALUE_CLEAR))
   {
-    if (prop && RNA_property_type(prop) == PROP_POINTER) {
-      StructRNA *type = RNA_property_pointer_type(&ptr, prop);
-      const short idcode = RNA_type_to_ID_code(type);
+    if (prop && BLR_property_type(prop) == PROP_POINTER) {
+      StructRNA *type = BLR_property_pointer_type(&ptr, prop);
+      const short idcode = BLR_type_to_ID_code(type);
       if ((idcode == ID_OB) || OB_DATA_SUPPORT_ID(idcode)) {
         return true;
       }

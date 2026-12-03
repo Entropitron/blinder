@@ -31,8 +31,8 @@
 
 #include "BLI_assert.hh"
 
-#include "DNA_layer_types.h"
-#include "DNA_object_types.h"
+#include "BLD_layer_types.h"
+#include "BLD_object_types.h"
 
 #include "WM_types.hh"
 

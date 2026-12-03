@@ -18,7 +18,7 @@
 
 #include "BLK_lib_query.hh" /* For LibraryForeachIDCallbackFlag. */
 
-#include "DNA_particle_types.h"
+#include "BLD_particle_types.h"
 
 namespace blinder {
 

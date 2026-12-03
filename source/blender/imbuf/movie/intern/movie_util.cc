@@ -13,7 +13,7 @@
 #include "BLI_utildefines.hh"
 
 #include "CLG_log.h"
-#include "DNA_scene_types.h"
+#include "BLD_scene_types.h"
 
 #include "MOV_enums.hh"
 #include "MOV_util.hh"

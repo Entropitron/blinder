@@ -8,8 +8,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_cachefile_types.h"
-#include "DNA_space_types.h"
+#include "BLD_cachefile_types.h"
+#include "BLD_space_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"
@@ -21,8 +21,8 @@
 #include "BLK_main.hh"
 #include "BLK_report.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -53,13 +53,13 @@ static wmOperatorStatus cachefile_open_invoke(bContext *C,
                                               wmOperator *op,
                                               const wmEvent * /*event*/)
 {
-  if (!RNA_struct_property_is_set(op->ptr, "filepath")) {
+  if (!BLR_struct_property_is_set(op->ptr, "filepath")) {
     char filepath[FILE_MAX];
     Main *bmain = CTX_data_main(C);
 
     /* Default to the same directory as the blend file. */
     BLI_path_split_dir_part(BLK_main_blendfile_path(bmain), filepath, sizeof(filepath));
-    RNA_string_set(op->ptr, "filepath", filepath);
+    BLR_string_set(op->ptr, "filepath", filepath);
   }
 
   cachefile_init(C, op);
@@ -80,13 +80,13 @@ static void open_cancel(bContext * /*C*/, wmOperator *op)
 
 static wmOperatorStatus cachefile_open_exec(bContext *C, wmOperator *op)
 {
-  if (!RNA_struct_property_is_set(op->ptr, "filepath")) {
+  if (!BLR_struct_property_is_set(op->ptr, "filepath")) {
     BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
 
   char filepath[FILE_MAX];
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
 
   Main *bmain = CTX_data_main(C);
 
@@ -104,9 +104,9 @@ static wmOperatorStatus cachefile_open_exec(bContext *C, wmOperator *op)
        * pointer see also increases user, so this compensates it. */
       id_us_min(&cache_file->id);
 
-      PointerRNA idptr = RNA_id_pointer_create(&cache_file->id);
-      RNA_property_pointer_set(&pprop->ptr, pprop->prop, idptr, nullptr);
-      RNA_property_update(C, &pprop->ptr, pprop->prop);
+      PointerRNA idptr = BLR_id_pointer_create(&cache_file->id);
+      BLR_property_pointer_set(&pprop->ptr, pprop->prop, idptr, nullptr);
+      BLR_property_update(C, &pprop->ptr, pprop->prop);
     }
 
     op->customdata = nullptr;
@@ -169,13 +169,13 @@ static wmOperatorStatus cachefile_layer_open_invoke(bContext *C,
                                                     wmOperator *op,
                                                     const wmEvent * /*event*/)
 {
-  if (!RNA_struct_property_is_set(op->ptr, "filepath")) {
+  if (!BLR_struct_property_is_set(op->ptr, "filepath")) {
     char filepath[FILE_MAX];
     Main *bmain = CTX_data_main(C);
 
     /* Default to the same directory as the blend file. */
     BLI_path_split_dir_part(BLK_main_blendfile_path(bmain), filepath, sizeof(filepath));
-    RNA_string_set(op->ptr, "filepath", filepath);
+    BLR_string_set(op->ptr, "filepath", filepath);
   }
 
   /* There is no more CacheFile set when returning from the file selector, so store it here. */
@@ -188,7 +188,7 @@ static wmOperatorStatus cachefile_layer_open_invoke(bContext *C,
 
 static wmOperatorStatus cachefile_layer_add_exec(bContext *C, wmOperator *op)
 {
-  if (!RNA_struct_property_is_set(op->ptr, "filepath")) {
+  if (!BLR_struct_property_is_set(op->ptr, "filepath")) {
     BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
@@ -200,7 +200,7 @@ static wmOperatorStatus cachefile_layer_add_exec(bContext *C, wmOperator *op)
   }
 
   char filepath[FILE_MAX];
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
 
   CacheFileLayer *layer = BLK_cachefile_add_layer(cache_file, filepath);
 
@@ -280,7 +280,7 @@ static wmOperatorStatus cachefile_layer_move_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  const int dir = RNA_enum_get(op->ptr, "direction");
+  const int dir = BLR_enum_get(op->ptr, "direction");
 
   if (BLI_listbase_link_move(&cache_file->layers, layer, dir)) {
     cache_file->active_layer = BLI_findindex(&cache_file->layers, layer) + 1;
@@ -312,7 +312,7 @@ void CACHEFILE_OT_layer_move(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "direction",
                layer_slot_move,
                0,

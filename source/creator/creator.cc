@@ -29,7 +29,7 @@
 
 #include "CLG_log.h"
 
-#include "DNA_genfile.h"
+#include "BLD_genfile.h"
 
 #include "BLI_endian_defines.hh"
 #include "BLI_fftw.hh"
@@ -83,7 +83,7 @@
 
 #include "WM_api.hh"
 
-#include "RNA_define.hh"
+#include "BLR_define.hh"
 
 #include "FN_init.hh"
 
@@ -609,8 +609,8 @@ int main(int argc,
   /* Keep after #ARG_PASS_SETTINGS since debug flags are checked. */
   MOV_init();
 
-  /* After #ARG_PASS_SETTINGS arguments, this is so #WM_main_playanim skips #RNA_init. */
-  RNA_init();
+  /* After #ARG_PASS_SETTINGS arguments, this is so #WM_main_playanim skips #BLR_init. */
+  BLR_init();
 
   RE_texture_rng_init();
   RE_engines_init();

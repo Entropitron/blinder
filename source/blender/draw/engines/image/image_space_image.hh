@@ -10,7 +10,7 @@
 
 #include "ED_image.hh"
 
-#include "DNA_screen_types.h"
+#include "BLD_screen_types.h"
 
 #include "image_private.hh"
 #include "image_shader_shared.hh"

@@ -21,7 +21,7 @@
 #include "BLK_customdata.hh"
 #include "BLK_geometry_set.hh"
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 #include "bmesh.hh"
 #include "intern/bmesh_private.hh"

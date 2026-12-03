@@ -10,7 +10,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
@@ -40,9 +40,9 @@
 #include "ED_render.hh"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -150,7 +150,7 @@ static wmOperatorStatus node_group_edit_exec(bContext *C, wmOperator *op)
   SpaceNode *snode = CTX_wm_space_node(C);
   ARegion *region = CTX_wm_region(C);
   const UString node_idname = node_group_idname(C);
-  const bool exit = RNA_boolean_get(op->ptr, "exit");
+  const bool exit = BLR_boolean_get(op->ptr, "exit");
 
   ED_preview_kill_jobs(CTX_wm_manager(C), CTX_data_main(C));
 
@@ -187,8 +187,8 @@ void NODE_OT_group_edit(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_boolean(ot->srna, "exit", false, "Exit", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  PropertyRNA *prop = BLR_def_boolean(ot->srna, "exit", false, "Exit", "");
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -408,7 +408,7 @@ static wmOperatorStatus node_group_separate_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   ARegion *region = CTX_wm_region(C);
   SpaceNode *snode = CTX_wm_space_node(C);
-  int type = RNA_enum_get(op->ptr, "type");
+  int type = BLR_enum_get(op->ptr, "type");
 
   ED_preview_kill_jobs(CTX_wm_manager(C), bmain);
 
@@ -455,9 +455,9 @@ static wmOperatorStatus node_group_separate_invoke(bContext *C,
 
   layout->operator_context_set(wm::OpCallContext::ExecDefault);
   PointerRNA op_ptr = layout->op("NODE_OT_group_separate", IFACE_("Copy"), ICON_NONE);
-  RNA_enum_set(&op_ptr, "type", NODE_GS_COPY);
+  BLR_enum_set(&op_ptr, "type", NODE_GS_COPY);
   op_ptr = layout->op("NODE_OT_group_separate", IFACE_("Move"), ICON_NONE);
-  RNA_enum_set(&op_ptr, "type", NODE_GS_MOVE);
+  BLR_enum_set(&op_ptr, "type", NODE_GS_MOVE);
 
   popup_menu_end(C, pup);
 
@@ -479,7 +479,7 @@ void NODE_OT_group_separate(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna, "type", node_group_separate_types, NODE_GS_COPY, "Type", "");
+  BLR_def_enum(ot->srna, "type", node_group_separate_types, NODE_GS_COPY, "Type", "");
 }
 
 /** \} */

@@ -8,7 +8,7 @@
 #include "node_graph.h"
 #include "node_item.h"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "CLG_log.h"
 

@@ -10,7 +10,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #include "BLI_map.hh"
 #include "BLI_set.hh"

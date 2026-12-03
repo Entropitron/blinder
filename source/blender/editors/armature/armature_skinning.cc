@@ -8,9 +8,9 @@
  * - Interfaces with heat weighting in meshlaplacian.
  */
 
-#include "DNA_armature_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "MEM_guardedalloc.h"
 

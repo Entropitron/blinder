@@ -12,10 +12,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_node_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_space_types.h"
+#include "BLD_node_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_space_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_hash_c.hh"
@@ -54,9 +54,9 @@
 #include "ED_select_utils.hh"
 #include "ED_uvedit.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -3638,7 +3638,7 @@ static wmOperatorStatus uv_select_all_exec(bContext *C, wmOperator *op)
   const ToolSettings *ts = scene->toolsettings;
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  int action = RNA_enum_get(op->ptr, "action");
+  int action = BLR_enum_get(op->ptr, "action");
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
@@ -3969,7 +3969,7 @@ static wmOperatorStatus uv_select_exec(bContext *C, wmOperator *op)
 {
   float co[2];
 
-  RNA_float_get_array(op->ptr, "location", co);
+  BLR_float_get_array(op->ptr, "location", co);
 
   const SelectPick_Params params = ED_select_pick_params_from_operator(op->ptr);
 
@@ -3987,7 +3987,7 @@ static wmOperatorStatus uv_select_invoke(bContext *C, wmOperator *op, const wmEv
   float co[2];
 
   ui::view2d_region_to_view(&region->v2d, event->mval[0], event->mval[1], &co[0], &co[1]);
-  RNA_float_set_array(op->ptr, "location", co);
+  BLR_float_set_array(op->ptr, "location", co);
 
   const wmOperatorStatus retval = uv_select_exec(C, op);
 
@@ -4013,7 +4013,7 @@ void UV_OT_select(wmOperatorType *ot)
 
   WM_operator_properties_mouse_select(ot);
 
-  prop = RNA_def_float_vector(
+  prop = BLR_def_float_vector(
       ot->srna,
       "location",
       2,
@@ -4024,7 +4024,7 @@ void UV_OT_select(wmOperatorType *ot)
       "Mouse location in normalized coordinates, 0.0 to 1.0 is within the image bounds",
       -100.0f,
       100.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -4129,8 +4129,8 @@ static wmOperatorStatus uv_select_loop_exec(bContext *C, wmOperator *op)
 {
   float co[2];
 
-  RNA_float_get_array(op->ptr, "location", co);
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
+  BLR_float_get_array(op->ptr, "location", co);
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
 
   return uv_mouse_select_loop_generic(C, co, extend, UV_LOOP_SELECT);
 }
@@ -4141,7 +4141,7 @@ static wmOperatorStatus uv_select_loop_invoke(bContext *C, wmOperator *op, const
   float co[2];
 
   ui::view2d_region_to_view(&region->v2d, event->mval[0], event->mval[1], &co[0], &co[1]);
-  RNA_float_set_array(op->ptr, "location", co);
+  BLR_float_set_array(op->ptr, "location", co);
 
   const wmOperatorStatus retval = uv_select_loop_exec(C, op);
 
@@ -4163,13 +4163,13 @@ void UV_OT_select_loop(wmOperatorType *ot)
 
   /* properties */
   PropertyRNA *prop;
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "extend",
                          false,
                          "Extend",
                          "Extend selection rather than clearing the existing selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_float_vector(
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_float_vector(
       ot->srna,
       "location",
       2,
@@ -4180,7 +4180,7 @@ void UV_OT_select_loop(wmOperatorType *ot)
       "Mouse location in normalized coordinates, 0.0 to 1.0 is within the image bounds",
       -100.0f,
       100.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -4192,8 +4192,8 @@ void UV_OT_select_loop(wmOperatorType *ot)
 static wmOperatorStatus uv_select_edge_ring_exec(bContext *C, wmOperator *op)
 {
   float co[2];
-  RNA_float_get_array(op->ptr, "location", co);
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
+  BLR_float_get_array(op->ptr, "location", co);
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
   return uv_mouse_select_loop_generic(C, co, extend, UV_RING_SELECT);
 }
 
@@ -4205,7 +4205,7 @@ static wmOperatorStatus uv_select_edge_ring_invoke(bContext *C,
   float co[2];
 
   ui::view2d_region_to_view(&region->v2d, event->mval[0], event->mval[1], &co[0], &co[1]);
-  RNA_float_set_array(op->ptr, "location", co);
+  BLR_float_set_array(op->ptr, "location", co);
 
   const wmOperatorStatus retval = uv_select_edge_ring_exec(C, op);
 
@@ -4227,13 +4227,13 @@ void UV_OT_select_edge_ring(wmOperatorType *ot)
 
   /* properties */
   PropertyRNA *prop;
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "extend",
                          false,
                          "Extend",
                          "Extend selection rather than clearing the existing selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_float_vector(
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_float_vector(
       ot->srna,
       "location",
       2,
@@ -4244,7 +4244,7 @@ void UV_OT_select_edge_ring(wmOperatorType *ot)
       "Mouse location in normalized coordinates, 0.0 to 1.0 is within the image bounds",
       -100.0f,
       100.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -4272,10 +4272,10 @@ static wmOperatorStatus uv_select_linked_internal(bContext *C,
                               uv_nearest_hit_init_max_default();
 
   if (pick) {
-    extend = RNA_boolean_get(op->ptr, "extend");
-    deselect = RNA_boolean_get(op->ptr, "deselect");
+    extend = BLR_boolean_get(op->ptr, "extend");
+    deselect = BLR_boolean_get(op->ptr, "deselect");
   }
-  const UVDelimitMode delimit_mode = UVDelimitMode(RNA_enum_get(op->ptr, "delimit"));
+  const UVDelimitMode delimit_mode = UVDelimitMode(BLR_enum_get(op->ptr, "delimit"));
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
@@ -4286,11 +4286,11 @@ static wmOperatorStatus uv_select_linked_internal(bContext *C,
     if (event) {
       /* invoke */
       ui::view2d_region_to_view(&region->v2d, event->mval[0], event->mval[1], &co[0], &co[1]);
-      RNA_float_set_array(op->ptr, "location", co);
+      BLR_float_set_array(op->ptr, "location", co);
     }
     else {
       /* exec */
-      RNA_float_get_array(op->ptr, "location", co);
+      BLR_float_get_array(op->ptr, "location", co);
     }
 
     if (!uv_find_nearest_edge_multi(scene, objects, co, 0.0f, &hit)) {
@@ -4346,7 +4346,7 @@ void UV_OT_select_linked(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum_flag(ot->srna,
+  BLR_def_enum_flag(ot->srna,
                     "delimit",
                     uv_delimit_mode_items,
                     0,
@@ -4389,25 +4389,25 @@ void UV_OT_select_linked_pick(wmOperatorType *ot)
 
   /* properties */
   PropertyRNA *prop;
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "extend",
                          false,
                          "Extend",
                          "Extend selection rather than clearing the existing selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna,
                          "deselect",
                          false,
                          "Deselect",
                          "Deselect linked UV vertices rather than selecting them");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  RNA_def_enum_flag(ot->srna,
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_enum_flag(ot->srna,
                     "delimit",
                     uv_delimit_mode_items,
                     0,
                     "Delimit",
                     "Delimit selection when selecting linked UVs");
-  prop = RNA_def_float_vector(
+  prop = BLR_def_float_vector(
       ot->srna,
       "location",
       2,
@@ -4418,7 +4418,7 @@ void UV_OT_select_linked_pick(wmOperatorType *ot)
       "Mouse location in normalized coordinates, 0.0 to 1.0 is within the image bounds",
       -100.0f,
       100.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -4914,7 +4914,7 @@ static void uv_select_flush_from_loop_edge_flag(const Scene *scene, BMesh *bm)
 static wmOperatorStatus uv_box_select_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
   const Scene *scene = CTX_data_scene(C);
-  const bool pinned = RNA_boolean_get(op->ptr, "pinned");
+  const bool pinned = BLR_boolean_get(op->ptr, "pinned");
   if (pinned) {
     if (!uvedit_select_pin_ok_or_report(scene, op->reports)) {
       return OPERATOR_CANCELLED;
@@ -4928,7 +4928,7 @@ static wmOperatorStatus uv_box_select_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   const ToolSettings *ts = scene->toolsettings;
 
-  const bool pinned = RNA_boolean_get(op->ptr, "pinned");
+  const bool pinned = BLR_boolean_get(op->ptr, "pinned");
 
   /* Note that face selection uses the face-center. */
   const char uv_select_mode = ED_uvedit_select_mode_get(scene);
@@ -4954,7 +4954,7 @@ static wmOperatorStatus uv_box_select_exec(bContext *C, wmOperator *op)
   WM_operator_properties_border_to_rctf(op, &rectf);
   ui::view2d_region_to_view_rctf(&region->v2d, &rectf, &rectf);
 
-  const eSelectOp sel_op = eSelectOp(RNA_enum_get(op->ptr, "mode"));
+  const eSelectOp sel_op = eSelectOp(BLR_enum_get(op->ptr, "mode"));
   const bool select = (sel_op != SEL_OP_SUB);
   const bool use_pre_deselect = SEL_OP_USE_PRE_DESELECT(sel_op);
 
@@ -5162,7 +5162,7 @@ void UV_OT_select_box(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "pinned", false, "Pinned", "Border select pinned UVs only");
+  BLR_def_boolean(ot->srna, "pinned", false, "Pinned", "Border select pinned UVs only");
 
   WM_operator_properties_gesture_box(ot);
   WM_operator_properties_select_operation_simple(ot);
@@ -5226,9 +5226,9 @@ static wmOperatorStatus uv_circle_select_exec(bContext *C, wmOperator *op)
   const bool use_select_linked = ED_uvedit_select_island_check(ts);
 
   /* get operator properties */
-  x = RNA_int_get(op->ptr, "x");
-  y = RNA_int_get(op->ptr, "y");
-  radius = RNA_int_get(op->ptr, "radius");
+  x = BLR_int_get(op->ptr, "x");
+  y = BLR_int_get(op->ptr, "y");
+  radius = BLR_int_get(op->ptr, "radius");
 
   /* compute ellipse size and location, not a circle since we deal
    * with non square image. ellipse is normalized, r = 1.0. */
@@ -5243,7 +5243,7 @@ static wmOperatorStatus uv_circle_select_exec(bContext *C, wmOperator *op)
   bool changed_multi = false;
 
   wmGesture *gesture = static_cast<wmGesture *>(op->customdata);
-  const eSelectOp sel_op = ED_select_op_modal(eSelectOp(RNA_enum_get(op->ptr, "mode")),
+  const eSelectOp sel_op = ED_select_op_modal(eSelectOp(BLR_enum_get(op->ptr, "mode")),
                                               WM_gesture_is_modal_first(gesture));
   const bool select = (sel_op != SEL_OP_SUB);
   const bool use_pre_deselect = SEL_OP_USE_PRE_DESELECT(sel_op);
@@ -5680,7 +5680,7 @@ static wmOperatorStatus uv_lasso_select_exec(bContext *C, wmOperator *op)
     return OPERATOR_PASS_THROUGH;
   }
 
-  const eSelectOp sel_op = eSelectOp(RNA_enum_get(op->ptr, "mode"));
+  const eSelectOp sel_op = eSelectOp(BLR_enum_get(op->ptr, "mode"));
   bool changed = do_lasso_select_mesh_uv(C, mcoords, sel_op);
 
   return changed ? OPERATOR_FINISHED : OPERATOR_CANCELLED;
@@ -6143,7 +6143,7 @@ static wmOperatorStatus uv_select_overlap_exec(bContext *C, wmOperator *op)
   const ToolSettings *ts = CTX_data_tool_settings(C);
   const bool use_select_linked = ED_uvedit_select_island_check(ts);
 
-  bool extend = RNA_boolean_get(op->ptr, "extend");
+  bool extend = BLR_boolean_get(op->ptr, "extend");
   return uv_select_overlap(C, extend, use_select_linked);
 }
 
@@ -6160,7 +6160,7 @@ void UV_OT_select_overlap(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "extend",
                   false,
                   "Extend",
@@ -6179,8 +6179,8 @@ static wmOperatorStatus uv_select_by_winding_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_scene(C);
   const ToolSettings *ts = scene->toolsettings;
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
-  const int winding = RNA_enum_get(op->ptr, "winding");
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
+  const int winding = BLR_enum_get(op->ptr, "winding");
   const float winding_sign = winding == int(UVWinding::Positive) ? -1.0f : 1.0f;
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
@@ -6246,13 +6246,13 @@ void UV_OT_select_by_winding(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* properties */
-  RNA_def_enum(ot->srna,
+  BLR_def_enum(ot->srna,
                "winding",
                prop_winding_types,
                int(UVWinding::Negative),
                "Winding",
                "Select faces with positive or negative winding");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "extend",
                   false,
                   "Extend",
@@ -6447,9 +6447,9 @@ static wmOperatorStatus uv_select_similar_vert_exec(bContext *C, wmOperator *op)
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   ToolSettings *ts = CTX_data_tool_settings(C);
 
-  const eUVSelectSimilar type = eUVSelectSimilar(RNA_enum_get(op->ptr, "type"));
-  const float threshold = RNA_float_get(op->ptr, "threshold");
-  const eSimilarCmp compare = eSimilarCmp(RNA_enum_get(op->ptr, "compare"));
+  const eUVSelectSimilar type = eUVSelectSimilar(BLR_enum_get(op->ptr, "type"));
+  const float threshold = BLR_float_get(op->ptr, "threshold");
+  const eSimilarCmp compare = eSimilarCmp(BLR_enum_get(op->ptr, "compare"));
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
@@ -6559,9 +6559,9 @@ static wmOperatorStatus uv_select_similar_edge_exec(bContext *C, wmOperator *op)
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   ToolSettings *ts = CTX_data_tool_settings(C);
 
-  const eUVSelectSimilar type = eUVSelectSimilar(RNA_enum_get(op->ptr, "type"));
-  const float threshold = RNA_float_get(op->ptr, "threshold");
-  const eSimilarCmp compare = eSimilarCmp(RNA_enum_get(op->ptr, "compare"));
+  const eUVSelectSimilar type = eUVSelectSimilar(BLR_enum_get(op->ptr, "type"));
+  const float threshold = BLR_float_get(op->ptr, "threshold");
+  const eSimilarCmp compare = eSimilarCmp(BLR_enum_get(op->ptr, "compare"));
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
@@ -6672,9 +6672,9 @@ static wmOperatorStatus uv_select_similar_face_exec(bContext *C, wmOperator *op)
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   ToolSettings *ts = CTX_data_tool_settings(C);
 
-  const eUVSelectSimilar type = eUVSelectSimilar(RNA_enum_get(op->ptr, "type"));
-  const float threshold = RNA_float_get(op->ptr, "threshold");
-  const eSimilarCmp compare = eSimilarCmp(RNA_enum_get(op->ptr, "compare"));
+  const eUVSelectSimilar type = eUVSelectSimilar(BLR_enum_get(op->ptr, "type"));
+  const float threshold = BLR_float_get(op->ptr, "threshold");
+  const eSimilarCmp compare = eSimilarCmp(BLR_enum_get(op->ptr, "compare"));
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
@@ -6812,9 +6812,9 @@ static wmOperatorStatus uv_select_similar_island_exec(bContext *C, wmOperator *o
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   ToolSettings *ts = CTX_data_tool_settings(C);
 
-  const eUVSelectSimilar type = eUVSelectSimilar(RNA_enum_get(op->ptr, "type"));
-  const float threshold = RNA_float_get(op->ptr, "threshold");
-  const eSimilarCmp compare = eSimilarCmp(RNA_enum_get(op->ptr, "compare"));
+  const eUVSelectSimilar type = eUVSelectSimilar(BLR_enum_get(op->ptr, "type"));
+  const float threshold = BLR_float_get(op->ptr, "threshold");
+  const eSimilarCmp compare = eSimilarCmp(BLR_enum_get(op->ptr, "compare"));
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
@@ -6926,14 +6926,14 @@ static wmOperatorStatus uv_select_similar_island_exec(bContext *C, wmOperator *o
 static wmOperatorStatus uv_select_similar_exec(bContext *C, wmOperator *op)
 {
   ToolSettings *ts = CTX_data_tool_settings(C);
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "threshold");
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "threshold");
   const bool use_select_linked = ED_uvedit_select_island_check(ts);
 
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_float_set(op->ptr, prop, ts->select_thresh);
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_float_set(op->ptr, prop, ts->select_thresh);
   }
   else {
-    ts->select_thresh = RNA_property_float_get(op->ptr, prop);
+    ts->select_thresh = BLR_property_float_get(op->ptr, prop);
   }
 
   const int selectmode = (ts->uv_flag & UV_FLAG_SELECT_SYNC) ? ts->selectmode :
@@ -6988,33 +6988,33 @@ static const EnumPropertyItem *uv_select_similar_type_itemf(bContext *C,
                                                                  int(ts->uv_selectmode);
     /* TODO: co-exist with selection modes. */
     if (use_select_linked) {
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_AREA_UV);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_AREA_3D);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_FACE);
+      BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_AREA_UV);
+      BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_AREA_3D);
+      BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_FACE);
     }
     else if (selectmode & UV_SELECT_FACE) {
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_AREA_UV);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_AREA_3D);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_MATERIAL);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_OBJECT);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_SIDES);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_WINDING);
+      BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_AREA_UV);
+      BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_AREA_3D);
+      BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_MATERIAL);
+      BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_OBJECT);
+      BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_SIDES);
+      BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_WINDING);
     }
     else if (selectmode & UV_SELECT_EDGE) {
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_LENGTH_UV);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_LENGTH_3D);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_PIN);
+      BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_LENGTH_UV);
+      BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_LENGTH_3D);
+      BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_PIN);
     }
     else {
       /* #UV_SELECT_VERT */
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_PIN);
+      BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_PIN);
     }
   }
   else {
-    RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_PIN);
+    BLR_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_PIN);
   }
 
-  RNA_enum_item_end(&item, &totitem);
+  BLR_enum_item_end(&item, &totitem);
   *r_free = true;
   return item;
 }
@@ -7035,12 +7035,12 @@ void UV_OT_select_similar(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  PropertyRNA *prop = ot->prop = RNA_def_enum(
+  PropertyRNA *prop = ot->prop = BLR_def_enum(
       ot->srna, "type", uv_select_similar_type_items, SIMVERT_NORMAL, "Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
-  RNA_def_enum_funcs(prop, uv_select_similar_type_itemf);
-  RNA_def_enum(ot->srna, "compare", prop_similar_compare_types, SIM_CMP_EQ, "Compare", "");
-  RNA_def_float(ot->srna, "threshold", 0.0f, 0.0f, 1.0f, "Threshold", "", 0.0f, 1.0f);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_enum_funcs(prop, uv_select_similar_type_itemf);
+  BLR_def_enum(ot->srna, "compare", prop_similar_compare_types, SIM_CMP_EQ, "Compare", "");
+  BLR_def_float(ot->srna, "threshold", 0.0f, 0.0f, 1.0f, "Threshold", "", 0.0f, 1.0f);
 }
 
 /** \} */
@@ -7327,7 +7327,7 @@ static wmOperatorStatus uv_select_mode_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_data_scene(C);
   ToolSettings *ts = scene->toolsettings;
-  const eTool_UvSelectMode new_uv_selectmode = eTool_UvSelectMode(RNA_enum_get(op->ptr, "type"));
+  const eTool_UvSelectMode new_uv_selectmode = eTool_UvSelectMode(BLR_enum_get(op->ptr, "type"));
 
   /* Early exit if no change in current selection mode */
   if (new_uv_selectmode == ts->uv_selectmode) {
@@ -7383,9 +7383,9 @@ void UV_OT_select_mode(wmOperatorType *ot)
 
   /* RNA props */
   PropertyRNA *prop;
-  ot->prop = prop = RNA_def_enum(
+  ot->prop = prop = BLR_def_enum(
       ot->srna, "type", rna_enum_mesh_select_mode_uv_items, 0, "Type", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 static wmOperatorStatus uv_select_tile_exec(bContext *C, wmOperator *op)
@@ -7399,14 +7399,14 @@ static wmOperatorStatus uv_select_tile_exec(bContext *C, wmOperator *op)
       *bmain, scene, view_layer, nullptr);
 
   int2 tile;
-  RNA_int_get_array(op->ptr, "tile", tile);
+  BLR_int_get_array(op->ptr, "tile", tile);
   const rctf tile_rect = {
       /*xmin*/ float(tile.x),
       /*xmax*/ float(tile.x + 1),
       /*ymin*/ float(tile.y),
       /*ymax*/ float(tile.y + 1),
   };
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
+  const bool extend = BLR_boolean_get(op->ptr, "extend");
 
   for (Object *ob : objects) {
     BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
@@ -7461,11 +7461,11 @@ static wmOperatorStatus uv_select_tile_invoke(bContext *C,
                                               wmOperator *op,
                                               const wmEvent * /*event*/)
 {
-  PropertyRNA *prop_tile = RNA_struct_find_property(op->ptr, "tile");
-  if (!RNA_property_is_set(op->ptr, prop_tile)) {
+  PropertyRNA *prop_tile = BLR_struct_find_property(op->ptr, "tile");
+  if (!BLR_property_is_set(op->ptr, prop_tile)) {
     if (const SpaceImage *sima = CTX_wm_space_image(C)) {
       const int2 tile = int2(int(sima->cursor[0]), int(sima->cursor[1]));
-      RNA_property_int_set_array(op->ptr, prop_tile, tile);
+      BLR_property_int_set_array(op->ptr, prop_tile, tile);
     }
   }
   return uv_select_tile_exec(C, op);
@@ -7483,8 +7483,8 @@ void UV_OT_select_tile(wmOperatorType *ot)
   ot->exec = uv_select_tile_exec;
   ot->poll = ED_operator_uvedit;
 
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
-  RNA_def_int_array(ot->srna,
+  BLR_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  BLR_def_int_array(ot->srna,
                     "tile",
                     2,
                     nullptr,

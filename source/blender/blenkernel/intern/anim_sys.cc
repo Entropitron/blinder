@@ -29,15 +29,15 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_anim_enums.h"
-#include "DNA_anim_types.h"
-#include "DNA_light_types.h"
-#include "DNA_material_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_texture_types.h"
-#include "DNA_world_types.h"
+#include "BLD_anim_enums.h"
+#include "BLD_anim_types.h"
+#include "BLD_light_types.h"
+#include "BLD_material_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_texture_types.h"
+#include "BLD_world_types.h"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -62,9 +62,9 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLO_read_write.hh"
 
@@ -359,7 +359,7 @@ bool BLK_animsys_rna_path_resolve(
     const int array_index,
     PathResolvedRNA *r_result)
 {
-  if (!RNA_path_resolve_property(ptr, rna_path, &r_result->ptr, &r_result->prop)) {
+  if (!BLR_path_resolve_property(ptr, rna_path, &r_result->ptr, &r_result->prop)) {
     /* failed to get path */
     /* XXX don't tag as failed yet though, as there are some legit situations (Action Constraint)
      * where some channels will not exist, but shouldn't lock up Action */
@@ -373,11 +373,11 @@ bool BLK_animsys_rna_path_resolve(
     return false;
   }
 
-  if (ptr->owner_id != nullptr && !RNA_property_animateable(&r_result->ptr, r_result->prop)) {
+  if (ptr->owner_id != nullptr && !BLR_property_animateable(&r_result->ptr, r_result->prop)) {
     return false;
   }
 
-  int array_len = RNA_property_array_length(&r_result->ptr, r_result->prop);
+  int array_len = BLR_property_array_length(&r_result->ptr, r_result->prop);
   if (array_len && array_index >= array_len) {
     if (G.debug & G_DEBUG) {
       CLOG_WARN(&LOG_ANIM_FCURVE,
@@ -405,44 +405,44 @@ bool BLK_animsys_read_from_rna_path(PathResolvedRNA *anim_rna, float *r_value)
   float orig_value;
 
   /* caller must ensure this is animatable */
-  BLI_assert(RNA_property_animateable(ptr, prop) || ptr->owner_id == nullptr);
+  BLI_assert(BLR_property_animateable(ptr, prop) || ptr->owner_id == nullptr);
 
-  switch (RNA_property_type(prop)) {
+  switch (BLR_property_type(prop)) {
     case PROP_BOOLEAN: {
       if (array_index != -1) {
-        const int orig_value_coerce = RNA_property_boolean_get_index(ptr, prop, array_index);
+        const int orig_value_coerce = BLR_property_boolean_get_index(ptr, prop, array_index);
         orig_value = float(orig_value_coerce);
       }
       else {
-        const int orig_value_coerce = RNA_property_boolean_get(ptr, prop);
+        const int orig_value_coerce = BLR_property_boolean_get(ptr, prop);
         orig_value = float(orig_value_coerce);
       }
       break;
     }
     case PROP_INT: {
       if (array_index != -1) {
-        const int orig_value_coerce = RNA_property_int_get_index(ptr, prop, array_index);
+        const int orig_value_coerce = BLR_property_int_get_index(ptr, prop, array_index);
         orig_value = float(orig_value_coerce);
       }
       else {
-        const int orig_value_coerce = RNA_property_int_get(ptr, prop);
+        const int orig_value_coerce = BLR_property_int_get(ptr, prop);
         orig_value = float(orig_value_coerce);
       }
       break;
     }
     case PROP_FLOAT: {
       if (array_index != -1) {
-        const float orig_value_coerce = RNA_property_float_get_index(ptr, prop, array_index);
+        const float orig_value_coerce = BLR_property_float_get_index(ptr, prop, array_index);
         orig_value = float(orig_value_coerce);
       }
       else {
-        const float orig_value_coerce = RNA_property_float_get(ptr, prop);
+        const float orig_value_coerce = BLR_property_float_get(ptr, prop);
         orig_value = float(orig_value_coerce);
       }
       break;
     }
     case PROP_ENUM: {
-      const int orig_value_coerce = RNA_property_enum_get(ptr, prop);
+      const int orig_value_coerce = BLR_property_enum_get(ptr, prop);
       orig_value = float(orig_value_coerce);
       break;
     }
@@ -467,7 +467,7 @@ bool BLK_animsys_write_to_rna_path(PathResolvedRNA *anim_rna,
   int array_index = anim_rna->prop_index;
 
   /* caller must ensure this is animatable */
-  BLI_assert(RNA_property_animateable(ptr, prop) || ptr->owner_id == nullptr);
+  BLI_assert(BLR_property_animateable(ptr, prop) || ptr->owner_id == nullptr);
 
   if (!force_write) {
     /* Check whether value is new. Otherwise we skip all the updates. */
@@ -480,42 +480,42 @@ bool BLK_animsys_write_to_rna_path(PathResolvedRNA *anim_rna,
     }
   }
 
-  switch (RNA_property_type(prop)) {
+  switch (BLR_property_type(prop)) {
     case PROP_BOOLEAN: {
       const int value_coerce = ANIMSYS_FLOAT_AS_BOOL(value);
       if (array_index != -1) {
-        RNA_property_boolean_set_index(ptr, prop, array_index, value_coerce);
+        BLR_property_boolean_set_index(ptr, prop, array_index, value_coerce);
       }
       else {
-        RNA_property_boolean_set(ptr, prop, value_coerce);
+        BLR_property_boolean_set(ptr, prop, value_coerce);
       }
       break;
     }
     case PROP_INT: {
       int value_coerce = int(value);
-      RNA_property_int_clamp(ptr, prop, &value_coerce);
+      BLR_property_int_clamp(ptr, prop, &value_coerce);
       if (array_index != -1) {
-        RNA_property_int_set_index(ptr, prop, array_index, value_coerce);
+        BLR_property_int_set_index(ptr, prop, array_index, value_coerce);
       }
       else {
-        RNA_property_int_set(ptr, prop, value_coerce);
+        BLR_property_int_set(ptr, prop, value_coerce);
       }
       break;
     }
     case PROP_FLOAT: {
       float value_coerce = value;
-      RNA_property_float_clamp(ptr, prop, &value_coerce);
+      BLR_property_float_clamp(ptr, prop, &value_coerce);
       if (array_index != -1) {
-        RNA_property_float_set_index(ptr, prop, array_index, value_coerce);
+        BLR_property_float_set_index(ptr, prop, array_index, value_coerce);
       }
       else {
-        RNA_property_float_set(ptr, prop, value_coerce);
+        BLR_property_float_set(ptr, prop, value_coerce);
       }
       break;
     }
     case PROP_ENUM: {
       const int value_coerce = int(value);
-      RNA_property_enum_set(ptr, prop, value_coerce);
+      BLR_property_enum_set(ptr, prop, value_coerce);
       break;
     }
     default: /* nothing can be done here... so it is unsuccessful? */
@@ -534,7 +534,7 @@ static bool animsys_construct_orig_pointer_rna(const PointerRNA *ptr, PointerRNA
    * such pointers.
    * We do special trickery here as well, to quickly go from evaluated to original NlaStrip. */
   if (ptr->owner_id == nullptr) {
-    if (ptr->type != RNA_NlaStrip) {
+    if (ptr->type != BLR_NlaStrip) {
       return false;
     }
     NlaStrip *strip = (static_cast<NlaStrip *>(ptr_orig->data));
@@ -738,7 +738,7 @@ static void nlastrip_evaluate_controls(NlaStrip *strip,
   if (strip->fcurves.first()) {
 
     /* create RNA-pointer needed to set values */
-    PointerRNA strip_ptr = RNA_pointer_create_discrete(nullptr, RNA_NlaStrip, strip);
+    PointerRNA strip_ptr = BLR_pointer_create_discrete(nullptr, BLR_NlaStrip, strip);
 
     /* execute these settings as per normal */
     Vector<FCurve *> strip_fcurves = listbase_to_vector<FCurve>(strip->fcurves);
@@ -1192,15 +1192,15 @@ static void nlaevalchan_get_default_values(NlaEvalChannel *nec, float *r_values)
    * set properly for most of them, at least the common ones (which also happen to get used
    * in NLA strips a lot, e.g. scale) are set correctly.
    */
-  if (RNA_property_array_check(prop)) {
-    BLI_assert(length == RNA_property_array_length(ptr, prop));
+  if (BLR_property_array_check(prop)) {
+    BLI_assert(length == BLR_property_array_length(ptr, prop));
     bool *tmp_bool;
     int *tmp_int;
 
-    switch (RNA_property_type(prop)) {
+    switch (BLR_property_type(prop)) {
       case PROP_BOOLEAN:
         tmp_bool = MEM_new_array_uninitialized<bool>(size_t(length), __func__);
-        RNA_property_boolean_get_default_array(ptr, prop, tmp_bool);
+        BLR_property_boolean_get_default_array(ptr, prop, tmp_bool);
         for (int i = 0; i < length; i++) {
           r_values[i] = float(tmp_bool[i]);
         }
@@ -1208,14 +1208,14 @@ static void nlaevalchan_get_default_values(NlaEvalChannel *nec, float *r_values)
         break;
       case PROP_INT:
         tmp_int = MEM_new_array_uninitialized<int>(size_t(length), __func__);
-        RNA_property_int_get_default_array(ptr, prop, tmp_int);
+        BLR_property_int_get_default_array(ptr, prop, tmp_int);
         for (int i = 0; i < length; i++) {
           r_values[i] = float(tmp_int[i]);
         }
         MEM_delete(tmp_int);
         break;
       case PROP_FLOAT:
-        RNA_property_float_get_default_array(ptr, prop, r_values);
+        BLR_property_float_get_default_array(ptr, prop, r_values);
         break;
       default:
         memset(r_values, 0, sizeof(float) * length);
@@ -1224,18 +1224,18 @@ static void nlaevalchan_get_default_values(NlaEvalChannel *nec, float *r_values)
   else {
     BLI_assert(length == 1);
 
-    switch (RNA_property_type(prop)) {
+    switch (BLR_property_type(prop)) {
       case PROP_BOOLEAN:
-        *r_values = float(RNA_property_boolean_get_default(ptr, prop));
+        *r_values = float(BLR_property_boolean_get_default(ptr, prop));
         break;
       case PROP_INT:
-        *r_values = float(RNA_property_int_get_default(ptr, prop));
+        *r_values = float(BLR_property_int_get_default(ptr, prop));
         break;
       case PROP_FLOAT:
-        *r_values = RNA_property_float_get_default(ptr, prop);
+        *r_values = BLR_property_float_get_default(ptr, prop);
         break;
       case PROP_ENUM:
-        *r_values = float(RNA_property_enum_get_default(ptr, prop));
+        *r_values = float(BLR_property_enum_get_default(ptr, prop));
         break;
       default:
         *r_values = 0.0f;
@@ -1254,7 +1254,7 @@ static void nlaevalchan_get_default_values(NlaEvalChannel *nec, float *r_values)
 
 static char nlaevalchan_detect_mix_mode(NlaEvalChannelKey *key, int length)
 {
-  PropertySubType subtype = RNA_property_subtype(key->prop);
+  PropertySubType subtype = BLR_property_subtype(key->prop);
 
   if (subtype == PROP_QUATERNION && length == 4) {
     return NEC_MIX_QUATERNION;
@@ -1262,7 +1262,7 @@ static char nlaevalchan_detect_mix_mode(NlaEvalChannelKey *key, int length)
   if (subtype == PROP_AXISANGLE && length == 4) {
     return NEC_MIX_AXIS_ANGLE;
   }
-  if (RNA_property_flag(key->prop) & PROP_PROPORTIONAL) {
+  if (BLR_property_flag(key->prop) & PROP_PROPORTIONAL) {
     return NEC_MIX_MULTIPLY;
   }
   return NEC_MIX_ADD;
@@ -1275,8 +1275,8 @@ static NlaEvalChannel *nlaevalchan_verify_key(NlaEvalData *nlaeval,
 {
   return nlaeval->key_hash->lookup_or_add_cb(*key, [&]() {
     /* Create the channel. */
-    bool is_array = RNA_property_array_check(key->prop);
-    int length = is_array ? RNA_property_array_length(&key->ptr, key->prop) : 1;
+    bool is_array = BLR_property_array_check(key->prop);
+    int length = is_array ? BLR_property_array_length(&key->ptr, key->prop) : 1;
 
     NlaEvalChannel *nec = static_cast<NlaEvalChannel *>(
         MEM_new_zeroed(sizeof(NlaEvalChannel) + sizeof(float) * length, "NlaEvalChannel"));
@@ -1329,7 +1329,7 @@ static NlaEvalChannel *nlaevalchan_verify(PointerRNA *ptr, NlaEvalData *nlaeval,
   /* Resolve the property and look it up in the key hash. */
   NlaEvalChannelKey key{};
 
-  if (!RNA_path_resolve_property(ptr, path, &key.ptr, &key.prop)) {
+  if (!BLR_path_resolve_property(ptr, path, &key.ptr, &key.prop)) {
     /* Report failure to resolve the path. */
     if (G.debug & G_DEBUG) {
       CLOG_WARN(&LOG_ANIM_NLA,
@@ -1342,7 +1342,7 @@ static NlaEvalChannel *nlaevalchan_verify(PointerRNA *ptr, NlaEvalData *nlaeval,
   }
 
   /* Check that the property can be animated. */
-  if (ptr->owner_id != nullptr && !RNA_property_animateable(&key.ptr, key.prop)) {
+  if (ptr->owner_id != nullptr && !BLR_property_animateable(&key.ptr, key.prop)) {
     return nullptr;
   }
 
@@ -3484,7 +3484,7 @@ NlaKeyframingContext *BLK_animsys_get_nla_keyframing_context(
   /* The PointerRNA needs to point to an ID because animsys_evaluate_nla_for_keyframing uses
    * F-Curve paths to resolve properties. Since F-Curve paths are always relative to the ID this
    * would fail if the PointerRNA was e.g. a bone. */
-  BLI_assert(RNA_struct_is_ID(ptr->type));
+  BLI_assert(BLR_struct_is_ID(ptr->type));
 
   /* No remapping needed if NLA is off or no action. */
   if ((adt == nullptr) || (adt->action == nullptr) || (adt->nla_tracks.first() == nullptr) ||
@@ -3612,7 +3612,7 @@ void BLK_animsys_nla_remap_keyframe_values(NlaKeyframingContext *context,
   }
 
   /* Need to send id_ptr instead of prop_ptr so fcurve RNA paths resolve properly. */
-  PointerRNA id_ptr = RNA_id_pointer_create(prop_ptr->owner_id);
+  PointerRNA id_ptr = BLR_id_pointer_create(prop_ptr->owner_id);
 
   /* Per iteration, remove effect of upper strip which gives output of nla stack below it. */
   for (NlaEvalStrip &nes : context->upper_estrips.items_reversed()) {
@@ -3726,7 +3726,7 @@ void BLK_animsys_evaluate_animdata(ID *id,
   }
 
   /* get pointer to ID-block for RNA to use */
-  PointerRNA id_ptr = RNA_id_pointer_create(id);
+  PointerRNA id_ptr = BLR_id_pointer_create(id);
 
   /* recalculate keyframe data:
    * - NLA before Active Action, as Active Action behaves as 'tweaking track'
@@ -3814,7 +3814,7 @@ void BLK_animsys_eval_driver_unshare(Depsgraph *depsgraph, ID *id_eval)
   BLI_assert(DEG_is_evaluated(id_eval));
 
   AnimData *adt = BLK_animdata_from_id(id_eval);
-  PointerRNA id_ptr = RNA_id_pointer_create(id_eval);
+  PointerRNA id_ptr = BLR_id_pointer_create(id_eval);
   const bool is_active_depsgraph = DEG_is_active(depsgraph);
 
   for (FCurve &fcu : adt->drivers) {
@@ -3869,7 +3869,7 @@ void BLK_animsys_eval_driver(Depsgraph *depsgraph, ID *id, int driver_index, FCu
   DEG_debug_print_eval_subdata_index(
       depsgraph, __func__, id->name, id, "fcu", fcu->rna_path().c_str(), fcu, fcu->array_index);
 
-  PointerRNA id_ptr = RNA_id_pointer_create(id);
+  PointerRNA id_ptr = BLR_id_pointer_create(id);
 
   /* check if this driver's curve should be skipped */
   if ((fcu->flag & (FCURVE_MUTED | FCURVE_DISABLED)) == 0) {

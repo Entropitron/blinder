@@ -8,15 +8,15 @@
 
 #pragma once
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "WM_api.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLI_function_ref.hh"
 #include "BLI_string_utf8.hh"
@@ -43,7 +43,7 @@ static void draw_item_in_list(uiList * /*ui_list*/,
   blinder::ui::Layout &row = layout.row(true);
   if constexpr (Accessor::has_type) {
     float4 color;
-    RNA_float_get_array(itemptr, "color", color);
+    BLR_float_get_array(itemptr, "color", color);
     template_node_socket(&row, const_cast<bContext *>(C), color);
   }
   row.emboss_set(blinder::ui::EmbossType::None);
@@ -61,8 +61,8 @@ static void draw_items_list_with_operators(const bContext *C,
                                            const bNode &node)
 {
   BLI_assert(Accessor::node_idname == node.idname);
-  PointerRNA node_ptr = RNA_pointer_create_discrete(
-      const_cast<ID *>(&tree.id), RNA_Node, const_cast<bNode *>(&node));
+  PointerRNA node_ptr = BLR_pointer_create_discrete(
+      const_cast<ID *>(&tree.id), BLR_Node, const_cast<bNode *>(&node));
 
   static const uiListType *items_list = []() {
     uiListType *list = MEM_new_zeroed<uiListType>(Accessor::ui_idnames::list.c_str());
@@ -96,9 +96,9 @@ static void draw_items_list_with_operators(const bContext *C,
   {
     blinder::ui::Layout *up_down_col = &ops_col->column(true);
     PointerRNA op_ptr = up_down_col->op(Accessor::operator_idnames::move_item, "", ICON_TRIA_UP);
-    RNA_enum_set(&op_ptr, "direction", 0);
+    BLR_enum_set(&op_ptr, "direction", 0);
     op_ptr = up_down_col->op(Accessor::operator_idnames::move_item, "", ICON_TRIA_DOWN);
-    RNA_enum_set(&op_ptr, "direction", 1);
+    BLR_enum_set(&op_ptr, "direction", 1);
   }
 }
 
@@ -120,7 +120,7 @@ static void draw_active_item_props(const bNodeTree &tree,
   }
 
   ItemT &item = (*ref.items)[*ref.active_index];
-  PointerRNA item_ptr = RNA_pointer_create_discrete(
+  PointerRNA item_ptr = BLR_pointer_create_discrete(
       const_cast<ID *>(&tree.id), *Accessor::item_srna, &item);
   draw_item(&item_ptr);
 }
@@ -131,9 +131,9 @@ template<typename Accessor> static auto draw_extend_socket_fn()
     ::blinder::ui::Layout &layout = params.layout;
     layout.emboss_set(::blinder::ui::EmbossType::None);
     PointerRNA op_ptr = layout.op(Accessor::operator_idnames::add_item, "", ICON_ADD);
-    RNA_int_set(&op_ptr, "node_identifier", params.node.identifier);
-    RNA_boolean_set(&op_ptr, "show_dialog", true);
-    RNA_boolean_set(&op_ptr, "init_from_active", false);
+    BLR_int_set(&op_ptr, "node_identifier", params.node.identifier);
+    BLR_boolean_set(&op_ptr, "show_dialog", true);
+    BLR_boolean_set(&op_ptr, "init_from_active", false);
   };
 }
 

@@ -20,8 +20,8 @@
 #include "ED_screen.hh"
 #include "ED_undo.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
@@ -39,7 +39,7 @@ struct CurveRuntimeProperties {
 static Block *curve_profile_presets_fn(bContext *C, ARegion *region, void *cb_v)
 {
   RNAUpdateCb &cb = *static_cast<RNAUpdateCb *>(cb_v);
-  PointerRNA profile_ptr = RNA_property_pointer_get(&cb.ptr, cb.prop);
+  PointerRNA profile_ptr = BLR_property_pointer_get(&cb.ptr, cb.prop);
   CurveProfile *profile = static_cast<CurveProfile *>(profile_ptr.data);
   short yco = 0;
 
@@ -85,7 +85,7 @@ static Block *curve_profile_presets_fn(bContext *C, ARegion *region, void *cb_v)
 static Block *curve_profile_tools_fn(bContext *C, ARegion *region, void *cb_v)
 {
   RNAUpdateCb &cb = *static_cast<RNAUpdateCb *>(cb_v);
-  PointerRNA profile_ptr = RNA_property_pointer_get(&cb.ptr, cb.prop);
+  PointerRNA profile_ptr = BLR_property_pointer_get(&cb.ptr, cb.prop);
   CurveProfile *profile = static_cast<CurveProfile *>(profile_ptr.data);
   short yco = 0;
 
@@ -409,12 +409,12 @@ static void CurveProfile_buttons_layout(Layout &layout, PointerRNA *ptr, const R
     auto curve_runtime = std::make_shared<CurveRuntimeProperties>();
     curve_runtime->last_pt = BLK_curveprofile_active_get(profile);
 
-    PointerRNA point_ptr = RNA_pointer_create_discrete(
-        ptr->owner_id, RNA_CurveProfilePoint, curve_runtime->last_pt);
-    PropertyRNA *prop_handle_type = RNA_struct_find_property(&point_ptr, "handle_type_1");
+    PointerRNA point_ptr = BLR_pointer_create_discrete(
+        ptr->owner_id, BLR_CurveProfilePoint, curve_runtime->last_pt);
+    PropertyRNA *prop_handle_type = BLR_struct_find_property(&point_ptr, "handle_type_1");
     row->prop(&point_ptr,
               prop_handle_type,
-              RNA_NO_INDEX,
+              BLR_NO_INDEX,
               0,
               ITEM_R_EXPAND | ITEM_R_ICON_ONLY,
               "",
@@ -526,26 +526,26 @@ static void CurveProfile_buttons_layout(Layout &layout, PointerRNA *ptr, const R
 
 void template_curve_profile(Layout *layout, PointerRNA *ptr, const StringRefNull propname)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
 
   Block *block = layout->block();
 
   if (!prop) {
-    RNA_warning("Curve Profile property not found: %s.%s",
-                RNA_struct_identifier(ptr->type),
+    BLR_warning("Curve Profile property not found: %s.%s",
+                BLR_struct_identifier(ptr->type),
                 propname.c_str());
     return;
   }
 
-  if (RNA_property_type(prop) != PROP_POINTER) {
-    RNA_warning("Curve Profile is not a pointer: %s.%s",
-                RNA_struct_identifier(ptr->type),
+  if (BLR_property_type(prop) != PROP_POINTER) {
+    BLR_warning("Curve Profile is not a pointer: %s.%s",
+                BLR_struct_identifier(ptr->type),
                 propname.c_str());
     return;
   }
 
-  PointerRNA cptr = RNA_property_pointer_get(ptr, prop);
-  if (!cptr || !RNA_struct_is_a(cptr.type, RNA_CurveProfile)) {
+  PointerRNA cptr = BLR_property_pointer_get(ptr, prop);
+  if (!cptr || !BLR_struct_is_a(cptr.type, BLR_CurveProfile)) {
     return;
   }
 

@@ -14,7 +14,7 @@
 
 #include <cstdlib>
 
-#include "DNA_color_types.h"
+#include "BLD_color_types.h"
 
 #include "BLI_fileops.hh"
 #include "BLI_mmap.hh"

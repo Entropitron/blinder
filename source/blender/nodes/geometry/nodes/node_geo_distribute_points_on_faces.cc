@@ -10,7 +10,7 @@
 #include "BLI_rand.hh"
 #include "BLI_task.hh"
 
-#include "DNA_pointcloud_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLK_attribute_math.hh"
 #include "BLK_mesh.hh"

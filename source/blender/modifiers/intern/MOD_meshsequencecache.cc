@@ -14,13 +14,13 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_cachefile_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_modifier_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_cachefile_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -33,8 +33,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
@@ -328,7 +328,7 @@ static void panel_draw(const bContext *C, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  PointerRNA cache_file_ptr = RNA_pointer_get(ptr, "cache_file");
+  PointerRNA cache_file_ptr = BLR_pointer_get(ptr, "cache_file");
   bool has_cache_file = cache_file_ptr.has_data();
 
   layout.use_property_split_set(true);
@@ -340,11 +340,11 @@ static void panel_draw(const bContext *C, Panel *panel)
         ptr, "object_path", &cache_file_ptr, "object_paths", std::nullopt, ICON_NONE);
   }
 
-  if (RNA_enum_get(&ob_ptr, "type") == OB_MESH) {
+  if (BLR_enum_get(&ob_ptr, "type") == OB_MESH) {
     layout.prop(ptr, "read_data", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
     layout.prop(ptr, "use_vertex_interpolation", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
-  else if (RNA_enum_get(&ob_ptr, "type") == OB_CURVES) {
+  else if (BLR_enum_get(&ob_ptr, "type") == OB_CURVES) {
     layout.prop(ptr, "use_vertex_interpolation", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
 
@@ -427,7 +427,7 @@ ModifierTypeInfo modifierType_MeshSequenceCache = {
     /*name*/ N_("MeshSequenceCache"),
     /*struct_name*/ "MeshSeqCacheModifierData",
     /*struct_size*/ sizeof(MeshSeqCacheModifierData),
-    /*srna*/ &RNA_MeshSequenceCacheModifier,
+    /*srna*/ &BLR_MeshSequenceCacheModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/
     (eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs),

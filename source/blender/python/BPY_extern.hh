@@ -21,15 +21,15 @@ namespace blinder {
 
 struct ARegionType;
 struct AnimationEvalContext;
-struct ChannelDriver; /* DNA_anim_types.h */
-struct ID;            /* DNA_ID.h */
-struct ListBase;      /* DNA_listBase.h */
-struct Object;        /* DNA_object_types.h */
+struct ChannelDriver; /* BLD_anim_types.h */
+struct ID;            /* BLD_ID.h */
+struct ListBase;      /* BLD_listBase.h */
+struct Object;        /* BLD_object_types.h */
 struct PathResolvedRNA;
-struct Text;              /* defined in DNA_text_types.h */
-struct bConstraint;       /* DNA_constraint_types.h */
-struct bConstraintOb;     /* DNA_constraint_types.h */
-struct bConstraintTarget; /* DNA_constraint_types.h */
+struct Text;              /* defined in BLD_text_types.h */
+struct bConstraint;       /* BLD_constraint_types.h */
+struct bConstraintOb;     /* BLD_constraint_types.h */
+struct bConstraintTarget; /* BLD_constraint_types.h */
 struct bContext;
 struct bContextDataResult;
 struct StructRNA;

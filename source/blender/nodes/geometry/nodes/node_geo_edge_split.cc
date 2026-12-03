@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 #include "GEO_foreach_geometry.hh"
 #include "GEO_mesh_split_edges.hh"

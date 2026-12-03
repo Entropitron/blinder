@@ -8,12 +8,12 @@
 
 #include "intern/builder/deg_builder_cache.h"
 
-#include "DNA_anim_types.h"
+#include "BLD_anim_types.h"
 
 #include "BLK_anim_data.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
 
 namespace blinder::deg {
 
@@ -36,7 +36,7 @@ AnimatedPropertyID::AnimatedPropertyID(const PointerRNA &pointer_rna,
 AnimatedPropertyID::AnimatedPropertyID(const ID *id, StructRNA *type, const char *property_name)
     : data(id)
 {
-  property_rna = RNA_struct_type_find_property(type, property_name);
+  property_rna = BLR_struct_type_find_property(type, property_name);
 }
 
 AnimatedPropertyID::AnimatedPropertyID(const ID * /*id*/,
@@ -45,7 +45,7 @@ AnimatedPropertyID::AnimatedPropertyID(const ID * /*id*/,
                                        const char *property_name)
     : data(data)
 {
-  property_rna = RNA_struct_type_find_property(type, property_name);
+  property_rna = BLR_struct_type_find_property(type, property_name);
 }
 
 bool operator==(const AnimatedPropertyID &a, const AnimatedPropertyID &b)
@@ -64,7 +64,7 @@ AnimatedPropertyStorage::AnimatedPropertyStorage() : is_fully_initialized(false)
 
 void AnimatedPropertyStorage::initializeFromID(DepsgraphBuilderCache *builder_cache, const ID *id)
 {
-  PointerRNA own_pointer_rna = RNA_id_pointer_create(const_cast<ID *>(id));
+  PointerRNA own_pointer_rna = BLR_id_pointer_create(const_cast<ID *>(id));
   BLK_fcurves_id_cb(const_cast<ID *>(id), [&](ID * /*id*/, FCurve *fcurve) {
     const StringRefNull rna_path = fcurve->rna_path();
     if (rna_path.is_empty()) {
@@ -73,7 +73,7 @@ void AnimatedPropertyStorage::initializeFromID(DepsgraphBuilderCache *builder_ca
     /* Resolve property. */
     PointerRNA pointer_rna;
     PropertyRNA *property_rna = nullptr;
-    if (!RNA_path_resolve_property(
+    if (!BLR_path_resolve_property(
             &own_pointer_rna, rna_path.c_str(), &pointer_rna, &property_rna))
     {
       return;

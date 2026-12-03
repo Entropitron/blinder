@@ -6,8 +6,8 @@
  * \ingroup modifiers
  */
 
-#include "DNA_material_types.h"
-#include "DNA_modifier_types.h"
+#include "BLD_material_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLI_math_color_c.hh"
 
@@ -30,9 +30,9 @@
 
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_modifiertypes.hh"
@@ -255,7 +255,7 @@ ModifierTypeInfo modifierType_GreasePencilColor = {
     /*name*/ N_("Color"),
     /*struct_name*/ "GreasePencilColorModifierData",
     /*struct_size*/ sizeof(GreasePencilColorModifierData),
-    /*srna*/ &RNA_GreasePencilColorModifier,
+    /*srna*/ &BLR_GreasePencilColorModifier,
     /*type*/ ModifierTypeType::NonGeometrical,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,

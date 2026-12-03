@@ -11,8 +11,8 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
-#include "DNA_key_types.h"
-#include "DNA_listBase.h"
+#include "BLD_key_types.h"
+#include "BLD_listBase.h"
 
 namespace blinder {
 

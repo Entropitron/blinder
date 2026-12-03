@@ -8,7 +8,7 @@
 
 #include "intern/eval/deg_eval_runtime_backup_sound.h"
 
-#include "DNA_sound_types.h"
+#include "BLD_sound_types.h"
 
 namespace blinder::deg {
 

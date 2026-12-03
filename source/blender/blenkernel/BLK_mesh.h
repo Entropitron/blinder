@@ -12,8 +12,8 @@
 #include "BLI_array.hh"
 #include "BLI_string_ref.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_mesh_types.h"
+#include "BLD_listBase.h"
+#include "BLD_mesh_types.h"
 
 namespace blinder {
 

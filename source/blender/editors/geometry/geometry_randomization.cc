@@ -16,8 +16,8 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "geometry_intern.hh"
 
@@ -27,7 +27,7 @@ static wmOperatorStatus geometry_randomization_invoke(bContext *C,
                                                       wmOperator *op,
                                                       const wmEvent *event)
 {
-  RNA_boolean_set(op->ptr, "value", G.randomize_geometry_element_order);
+  BLR_boolean_set(op->ptr, "value", G.randomize_geometry_element_order);
   return WM_operator_props_popup(C, op, event);
 }
 
@@ -35,7 +35,7 @@ static wmOperatorStatus geometry_randomization_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
 
-  G.randomize_geometry_element_order = RNA_boolean_get(op->ptr, "value");
+  G.randomize_geometry_element_order = BLR_boolean_get(op->ptr, "value");
 
   for (Object &object : bmain->objects) {
     DEG_id_tag_update(&object.id, ID_RECALC_GEOMETRY);
@@ -54,7 +54,7 @@ void GEOMETRY_OT_geometry_randomization(wmOperatorType *ot)
   ot->invoke = geometry_randomization_invoke;
   ot->flag |= OPTYPE_UNDO | OPTYPE_REGISTER;
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "value",
                   false,
                   "Value",

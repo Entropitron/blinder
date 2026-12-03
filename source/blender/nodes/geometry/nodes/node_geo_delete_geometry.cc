@@ -10,7 +10,7 @@
 #include "GEO_foreach_geometry.hh"
 #include "GEO_separate_geometry.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "node_geometry_util.hh"
 
@@ -95,7 +95,7 @@ static void node_rna(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "mode",
                     "Mode",
                     "Which parts of the mesh component to delete",
@@ -103,7 +103,7 @@ static void node_rna(StructRNA *srna)
                     NOD_storage_enum_accessors(mode),
                     GEO_NODE_DELETE_GEOMETRY_MODE_ALL);
 
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "domain",
                     "Domain",
                     "Which domain to delete in",

@@ -27,13 +27,13 @@
 #  include "RBI_api.h"
 #endif
 
-#include "DNA_ID.h"
-#include "DNA_collection_types.h"
-#include "DNA_mesh_types.h"
-#include "DNA_object_force_types.h"
-#include "DNA_object_types.h"
-#include "DNA_rigidbody_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_ID.h"
+#include "BLD_collection_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_force_types.h"
+#include "BLD_object_types.h"
+#include "BLD_rigidbody_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLK_collection.hh"
 #include "BLK_effect.h"

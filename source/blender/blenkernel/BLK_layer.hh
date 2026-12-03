@@ -13,9 +13,9 @@
 
 #include "BLK_collection.hh"
 
-#include "DNA_layer_types.h"
-#include "DNA_listBase.h"
-#include "DNA_object_enums.h"
+#include "BLD_layer_types.h"
+#include "BLD_listBase.h"
+#include "BLD_object_enums.h"
 
 namespace blinder {
 

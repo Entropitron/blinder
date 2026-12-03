@@ -10,7 +10,7 @@
  * API to manage light linking.
  */
 
-#include "DNA_collection_types.h" /* eCollectionLightLinkingState */
+#include "BLD_collection_types.h" /* eCollectionLightLinkingState */
 
 namespace blinder {
 

@@ -6,7 +6,7 @@
  * \ingroup shdnodes
  */
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 #include "node_shader_util.hh"
 #include "node_util.hh"
 
@@ -18,7 +18,7 @@
 
 #include "ED_node.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -46,7 +46,7 @@ static void node_shader_buts_normal_map(ui::Layout &layout, bContext *C, Pointer
   layout.prop(ptr, "space", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
   layout.prop(ptr, "convention", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
 
-  if (RNA_enum_get(ptr, "space") == SHD_SPACE_TANGENT) {
+  if (BLR_enum_get(ptr, "space") == SHD_SPACE_TANGENT) {
     layout.prop(ptr, "base", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
 
     Object *object = ed::space_node::get_space_editor_object(C);
@@ -56,7 +56,7 @@ static void node_shader_buts_normal_map(ui::Layout &layout, bContext *C, Pointer
 
       if (depsgraph) {
         Object *object_eval = DEG_get_evaluated(depsgraph, object);
-        PointerRNA dataptr = RNA_id_pointer_create(object_eval->data);
+        PointerRNA dataptr = BLR_id_pointer_create(object_eval->data);
         layout.prop_search(ptr, "uv_map", &dataptr, "uv_layers", "", ICON_GROUP_UVS);
         return;
       }

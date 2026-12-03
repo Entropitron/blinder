@@ -17,9 +17,9 @@
 #include "BLK_volume_enums.hh"
 
 /* for FOREACH_NODETREE_BEGIN */
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
-#include "RNA_types.hh"
+#include "BLR_types.hh"
 
 #include "BLI_map.hh"
 #include "BLI_string_ref.hh"

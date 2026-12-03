@@ -21,8 +21,8 @@
 #include "ED_screen.hh"
 #include "ED_undo.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
@@ -193,7 +193,7 @@ static Block *curvemap_clipping_func(bContext *C, ARegion *region, void *cumap_v
 static Block *curvemap_tools_func(
     bContext *C, ARegion *region, RNAUpdateCb &cb, bool show_extend, CurveMapSlopeType reset_mode)
 {
-  PointerRNA cumap_ptr = RNA_property_pointer_get(&cb.ptr, cb.prop);
+  PointerRNA cumap_ptr = BLR_property_pointer_get(&cb.ptr, cb.prop);
   CurveMapping *cumap = static_cast<CurveMapping *>(cumap_ptr.data);
 
   short yco = 0;
@@ -870,23 +870,23 @@ void template_curve_mapping(Layout *layout,
                             bool tone,
                             bool presets)
 {
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
   Block *block = layout->block();
 
   if (!prop) {
-    RNA_warning(
-        "curve property not found: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+    BLR_warning(
+        "curve property not found: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return;
   }
 
-  if (RNA_property_type(prop) != PROP_POINTER) {
-    RNA_warning(
-        "curve is not a pointer: %s.%s", RNA_struct_identifier(ptr->type), propname.c_str());
+  if (BLR_property_type(prop) != PROP_POINTER) {
+    BLR_warning(
+        "curve is not a pointer: %s.%s", BLR_struct_identifier(ptr->type), propname.c_str());
     return;
   }
 
-  PointerRNA cptr = RNA_property_pointer_get(ptr, prop);
-  if (!cptr || !RNA_struct_is_a(cptr.type, RNA_CurveMapping)) {
+  PointerRNA cptr = BLR_property_pointer_get(ptr, prop);
+  if (!cptr || !BLR_struct_is_a(cptr.type, BLR_CurveMapping)) {
     return;
   }
 

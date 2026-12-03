@@ -9,8 +9,8 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -199,27 +199,27 @@ static bool wm_stereo3d_set_properties(bContext * /*C*/, wmOperator *op)
   PropertyRNA *prop;
   bool is_set = false;
 
-  prop = RNA_struct_find_property(op->ptr, "display_mode");
-  if (RNA_property_is_set(op->ptr, prop)) {
-    s3d->display_mode = eStereoDisplayMode(RNA_property_enum_get(op->ptr, prop));
+  prop = BLR_struct_find_property(op->ptr, "display_mode");
+  if (BLR_property_is_set(op->ptr, prop)) {
+    s3d->display_mode = eStereoDisplayMode(BLR_property_enum_get(op->ptr, prop));
     is_set = true;
   }
 
-  prop = RNA_struct_find_property(op->ptr, "anaglyph_type");
-  if (RNA_property_is_set(op->ptr, prop)) {
-    s3d->anaglyph_type = eStereo3dAnaglyphType(RNA_property_enum_get(op->ptr, prop));
+  prop = BLR_struct_find_property(op->ptr, "anaglyph_type");
+  if (BLR_property_is_set(op->ptr, prop)) {
+    s3d->anaglyph_type = eStereo3dAnaglyphType(BLR_property_enum_get(op->ptr, prop));
     is_set = true;
   }
 
-  prop = RNA_struct_find_property(op->ptr, "interlace_type");
-  if (RNA_property_is_set(op->ptr, prop)) {
-    s3d->interlace_type = eStereo3dInterlaceType(RNA_property_enum_get(op->ptr, prop));
+  prop = BLR_struct_find_property(op->ptr, "interlace_type");
+  if (BLR_property_is_set(op->ptr, prop)) {
+    s3d->interlace_type = eStereo3dInterlaceType(BLR_property_enum_get(op->ptr, prop));
     is_set = true;
   }
 
-  prop = RNA_struct_find_property(op->ptr, "use_interlace_swap");
-  if (RNA_property_is_set(op->ptr, prop)) {
-    if (RNA_property_boolean_get(op->ptr, prop)) {
+  prop = BLR_struct_find_property(op->ptr, "use_interlace_swap");
+  if (BLR_property_is_set(op->ptr, prop)) {
+    if (BLR_property_boolean_get(op->ptr, prop)) {
       s3d->flag |= S3D_INTERLACE_SWAP;
     }
     else {
@@ -228,9 +228,9 @@ static bool wm_stereo3d_set_properties(bContext * /*C*/, wmOperator *op)
     is_set = true;
   }
 
-  prop = RNA_struct_find_property(op->ptr, "use_sidebyside_crosseyed");
-  if (RNA_property_is_set(op->ptr, prop)) {
-    if (RNA_property_boolean_get(op->ptr, prop)) {
+  prop = BLR_struct_find_property(op->ptr, "use_sidebyside_crosseyed");
+  if (BLR_property_is_set(op->ptr, prop)) {
+    if (BLR_property_boolean_get(op->ptr, prop)) {
       s3d->flag |= S3D_SIDEBYSIDE_CROSSEYED;
     }
     else {
@@ -358,8 +358,8 @@ void wm_stereo3d_set_draw(bContext * /*C*/, wmOperator *op)
   Stereo3dData *s3dd = static_cast<Stereo3dData *>(op->customdata);
   ui::Layout &layout = *op->layout;
 
-  PointerRNA stereo3d_format_ptr = RNA_pointer_create_discrete(
-      nullptr, RNA_Stereo3dDisplay, &s3dd->stereo3d_format);
+  PointerRNA stereo3d_format_ptr = BLR_pointer_create_discrete(
+      nullptr, BLR_Stereo3dDisplay, &s3dd->stereo3d_format);
 
   layout.use_property_split_set(true);
   layout.use_property_decorate_set(false);

@@ -13,9 +13,9 @@
 #include "BLK_lib_id.hh"
 #include "MEM_guardedalloc.h"
 
-#include "DNA_material_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_world_types.h"
+#include "BLD_material_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_world_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"

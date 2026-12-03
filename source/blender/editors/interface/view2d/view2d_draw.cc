@@ -11,8 +11,8 @@
 #include <cmath>
 #include <cstring>
 
-#include "DNA_scene_types.h"
-#include "DNA_userdef_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_math_base_c.hh"
 #include "BLI_rect.hh"

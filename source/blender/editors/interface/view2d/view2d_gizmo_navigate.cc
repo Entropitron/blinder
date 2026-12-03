@@ -17,7 +17,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -172,9 +172,9 @@ static void WIDGETGROUP_navigate_setup(const bContext * /*C*/, wmGizmoGroup *gzg
     /* may be overwritten later */
     gz->scale_basis = (GIZMO_SIZE * GIZMO_MINI_FAC) / 2;
     if (info->icon != 0) {
-      PropertyRNA *prop = RNA_struct_find_property(gz->ptr, "icon");
-      RNA_property_enum_set(gz->ptr, prop, info->icon);
-      RNA_enum_set(
+      PropertyRNA *prop = BLR_struct_find_property(gz->ptr, "icon");
+      BLR_property_enum_set(gz->ptr, prop, info->icon);
+      BLR_enum_set(
           gz->ptr, "draw_options", ED_GIZMO_BUTTON_SHOW_OUTLINE | ED_GIZMO_BUTTON_SHOW_BACKDROP);
     }
 
@@ -193,7 +193,7 @@ static void WIDGETGROUP_navigate_setup(const bContext * /*C*/, wmGizmoGroup *gzg
     for (int i = 0; i < ARRAY_SIZE(gz_ids); i++) {
       wmGizmo *gz = navgroup->gz_array[gz_ids[i]];
       wmGizmoOpElem *gzop = WM_gizmo_operator_get(gz, 0);
-      RNA_boolean_set(&gzop->ptr, "use_cursor_init", false);
+      BLR_boolean_set(&gzop->ptr, "use_cursor_init", false);
     }
   }
 

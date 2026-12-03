@@ -12,8 +12,8 @@
 #include "BLI_set.hh"
 #include "BLI_threads.hh"
 
-#include "DNA_lineart_types.h"
-#include "DNA_listBase.h"
+#include "BLD_lineart_types.h"
+#include "BLD_listBase.h"
 
 #include <math.h>
 #include <string.h>

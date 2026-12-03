@@ -14,7 +14,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_string_ref.hh"
 
-#include "DNA_anim_types.h"
+#include "BLD_anim_types.h"
 
 namespace blinder {
 

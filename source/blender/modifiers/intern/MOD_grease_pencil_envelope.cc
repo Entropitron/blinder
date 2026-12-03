@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include "BLI_array_utils.hh"
 #include "BLI_math_geom_c.hh"
@@ -28,8 +28,8 @@
 
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_modifiertypes.hh"
@@ -676,7 +676,7 @@ static void panel_draw(const bContext *C, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
   const GreasePencilEnvelopeModifierMode mode = GreasePencilEnvelopeModifierMode(
-      RNA_enum_get(ptr, "mode"));
+      BLR_enum_get(ptr, "mode"));
 
   layout.use_property_split_set(true);
 
@@ -732,7 +732,7 @@ ModifierTypeInfo modifierType_GreasePencilEnvelope = {
     /*name*/ N_("Envelope"),
     /*struct_name*/ "GreasePencilEnvelopeModifierData",
     /*struct_size*/ sizeof(GreasePencilEnvelopeModifierData),
-    /*srna*/ &RNA_GreasePencilEnvelopeModifier,
+    /*srna*/ &BLR_GreasePencilEnvelopeModifier,
     /*type*/ ModifierTypeType::Nonconstructive,
     /*flags*/ eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |
         eModifierTypeFlag_EnableInEditmode | eModifierTypeFlag_SupportsMapping,

@@ -22,7 +22,7 @@ struct BlendWriter;
 struct bArmature;
 struct BoneParentTransform;
 
-/* The following structures are defined in DNA_action_types.h, and DNA_anim_types.h */
+/* The following structures are defined in BLD_action_types.h, and BLD_anim_types.h */
 struct AnimationEvalContext;
 struct BoneColor;
 struct FCurve;
@@ -46,7 +46,7 @@ namespace animrig {
  *
  * NOTE: keep this type in sync with `ActionSlot::handle` in the action DNA
  * types. We redefine it here rather than making a type alias to avoid bringing
- * in the entirety of DNA_action_types.h for everything that includes this
+ * in the entirety of BLD_action_types.h for everything that includes this
  * header.
  *
  * \see `ActionSlot::handle`

@@ -27,9 +27,9 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_listBase.h"
-#include "DNA_material_types.h"
-#include "DNA_node_types.h"
+#include "BLD_listBase.h"
+#include "BLD_material_types.h"
+#include "BLD_node_types.h"
 
 #include "IMB_colormanagement.hh"
 

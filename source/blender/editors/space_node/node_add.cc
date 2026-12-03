@@ -12,10 +12,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_collection_types.h"
-#include "DNA_node_types.h"
-#include "DNA_sequence_types.h"
-#include "DNA_texture_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_node_types.h"
+#include "BLD_sequence_types.h"
+#include "BLD_texture_types.h"
 
 #include "BLI_easing.hh"
 #include "BLI_listbase.hh"
@@ -48,10 +48,10 @@
 #include "ED_render.hh"
 #include "ED_screen.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_modifier.hh"
@@ -138,7 +138,7 @@ static void node_templateID_assign(bContext *C, bNodeTree *node_tree)
   ui::context_active_but_prop_get_templateID(C, &ptr, &prop);
 
   if (prop) {
-    /* #RNA_property_pointer_set increases the user count, fixed here as the editor is the initial
+    /* #BLR_property_pointer_set increases the user count, fixed here as the editor is the initial
      * user. */
     id_us_min(&node_tree->id);
 
@@ -146,9 +146,9 @@ static void node_templateID_assign(bContext *C, bNodeTree *node_tree)
       BLK_id_move_to_same_lib(*bmain, node_tree->id, *ptr.owner_id);
     }
 
-    PointerRNA idptr = RNA_id_pointer_create(&node_tree->id);
-    RNA_property_pointer_set(&ptr, prop, idptr, nullptr);
-    RNA_property_update(C, &ptr, prop);
+    PointerRNA idptr = BLR_id_pointer_create(&node_tree->id);
+    BLR_property_pointer_set(&ptr, prop, idptr, nullptr);
+    BLR_property_update(C, &ptr, prop);
   }
   else if (snode) {
     snode->nodetree = node_tree;
@@ -194,9 +194,9 @@ static wmOperatorStatus add_reroute_exec(bContext *C, wmOperator *op)
   bNodeTree &ntree = *snode.edittree;
 
   Vector<float2> path;
-  RNA_BEGIN (op->ptr, itemptr, "path") {
+  BLR_BEGIN (op->ptr, itemptr, "path") {
     float2 loc_region;
-    RNA_float_get_array(&itemptr, "loc", loc_region);
+    BLR_float_get_array(&itemptr, "loc", loc_region);
     float2 loc_view;
     ui::view2d_region_to_view(&region.v2d, loc_region.x, loc_region.y, &loc_view.x, &loc_view.y);
     path.append(loc_view);
@@ -204,7 +204,7 @@ static wmOperatorStatus add_reroute_exec(bContext *C, wmOperator *op)
       break;
     }
   }
-  RNA_END;
+  BLR_END;
 
   if (path.is_empty()) {
     return OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH;
@@ -304,10 +304,10 @@ void NODE_OT_add_reroute(wmOperatorType *ot)
 
   /* properties */
   PropertyRNA *prop;
-  prop = RNA_def_collection_runtime(ot->srna, "path", RNA_OperatorMousePath, "Path", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_collection_runtime(ot->srna, "path", BLR_OperatorMousePath, "Path", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
   /* internal */
-  RNA_def_int(ot->srna, "cursor", WM_CURSOR_CROSS, 0, INT_MAX, "Cursor", "", 0, INT_MAX);
+  BLR_def_int(ot->srna, "cursor", WM_CURSOR_CROSS, 0, INT_MAX, "Cursor", "", 0, INT_MAX);
 }
 
 /** \} */
@@ -376,7 +376,7 @@ static wmOperatorStatus node_add_group_exec(bContext *C, wmOperator *op)
     BLK_report(op->reports, RPT_WARNING, "Could not add node group");
     return OPERATOR_CANCELLED;
   }
-  if (!RNA_boolean_get(op->ptr, "show_datablock_in_node")) {
+  if (!BLR_boolean_get(op->ptr, "show_datablock_in_node")) {
     /* By default, don't show the data-block selector since it's not usually necessary for assets.
      */
     group_node->flag &= ~NODE_OPTIONS;
@@ -464,9 +464,9 @@ void NODE_OT_add_group(wmOperatorType *ot)
 
   WM_operator_properties_id_lookup(ot, true);
 
-  PropertyRNA *prop = RNA_def_boolean(
+  PropertyRNA *prop = BLR_def_boolean(
       ot->srna, "show_datablock_in_node", true, "Show the data-block selector in the node", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 }
 
 /** \} */
@@ -792,7 +792,7 @@ static wmOperatorStatus node_add_image_exec(bContext *C, wmOperator *op)
   /* Load all paths as ID Images. */
   const Vector<std::string> paths = ed::io::paths_from_operator_properties(op->ptr);
   for (const std::string &path : paths) {
-    RNA_string_set(op->ptr, "filepath", path.c_str());
+    BLR_string_set(op->ptr, "filepath", path.c_str());
     Image *image = id_cast<Image *>(WM_operator_drop_load_path(C, op, ID_IM));
     if (!image) {
       BLK_report(op->reports, RPT_WARNING, fmt::format("Could not load {}", path).c_str());
@@ -893,7 +893,7 @@ static wmOperatorStatus node_add_image_invoke(bContext *C, wmOperator *op, const
   snode->runtime->cursor[1] /= UI_SCALE_FAC;
 
   if (WM_operator_properties_id_lookup_is_set(op->ptr) ||
-      RNA_struct_property_is_set(op->ptr, "filepath"))
+      BLR_struct_property_is_set(op->ptr, "filepath"))
   {
     return node_add_image_exec(C, op);
   }
@@ -1168,12 +1168,12 @@ void NODE_OT_add_import_node(wmOperatorType *ot)
 
   PropertyRNA *prop;
 
-  prop = RNA_def_string_dir_path(
+  prop = BLR_def_string_dir_path(
       ot->srna, "directory", nullptr, FILE_MAX, "Directory", "Directory of the file");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
-  prop = RNA_def_collection_runtime(ot->srna, "files", RNA_OperatorFileListElement, "Files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_collection_runtime(ot->srna, "files", BLR_OperatorFileListElement, "Files", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -1218,8 +1218,8 @@ static wmOperatorStatus node_add_group_input_node_exec(bContext *C, wmOperator *
   bNodeTree *ntree = snode->edittree;
   bNodeTreeInterface &interface = ntree->tree_interface;
 
-  const bool only_selected = RNA_boolean_get(op->ptr, "only_selected_sockets");
-  const bool all_panel_contents = RNA_boolean_get(op->ptr, "all_panel_contents");
+  const bool only_selected = BLR_boolean_get(op->ptr, "only_selected_sockets");
+  const bool all_panel_contents = BLR_boolean_get(op->ptr, "all_panel_contents");
 
   ED_preview_kill_jobs(CTX_wm_manager(C), CTX_data_main(C));
 
@@ -1312,20 +1312,20 @@ void NODE_OT_add_group_input_node(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  PropertyRNA *prop = RNA_def_boolean(
+  PropertyRNA *prop = BLR_def_boolean(
       ot->srna,
       "only_selected_sockets",
       true,
       "Only Selected Sockets",
       "Include only selected sockets/panels in the added group input node");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(
       ot->srna,
       "all_panel_contents",
       false,
       "All Panel Contents",
       "Include sockets in all selected panels, even if they have a panel toggle");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -1341,9 +1341,9 @@ static wmOperatorStatus node_add_color_exec(bContext *C, wmOperator *op)
   bNodeTree *ntree = snode->edittree;
 
   float color[4];
-  RNA_float_get_array(op->ptr, "color", color);
-  const bool gamma = RNA_boolean_get(op->ptr, "gamma");
-  const bool has_alpha = RNA_boolean_get(op->ptr, "has_alpha");
+  BLR_float_get_array(op->ptr, "color", color);
+  const bool gamma = BLR_boolean_get(op->ptr, "gamma");
+  const bool has_alpha = BLR_boolean_get(op->ptr, "has_alpha");
 
   if (!has_alpha) {
     color[3] = 1.0f;
@@ -1437,11 +1437,11 @@ void NODE_OT_add_color(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  RNA_def_float_color(
+  BLR_def_float_color(
       ot->srna, "color", 4, nullptr, 0.0, FLT_MAX, "Color", "Source color", 0.0, 1.0);
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "gamma", false, "Gamma Corrected", "The source color is gamma corrected");
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "has_alpha", false, "Has Alpha", "The source color contains an Alpha component");
 }
 
@@ -1470,9 +1470,9 @@ static wmOperatorStatus new_node_tree_exec(bContext *C, wmOperator *op)
   char treename_buf[MAX_ID_NAME - 2];
   const char *treename;
 
-  if (RNA_struct_property_is_set(op->ptr, "type")) {
-    prop = RNA_struct_find_property(op->ptr, "type");
-    RNA_property_enum_identifier(C, op->ptr, prop, RNA_property_enum_get(op->ptr, prop), &idname);
+  if (BLR_struct_property_is_set(op->ptr, "type")) {
+    prop = BLR_struct_find_property(op->ptr, "type");
+    BLR_property_enum_identifier(C, op->ptr, prop, BLR_property_enum_get(op->ptr, prop), &idname);
   }
   else if (snode) {
     idname = snode->tree_idname;
@@ -1486,8 +1486,8 @@ static wmOperatorStatus new_node_tree_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  if (RNA_struct_property_is_set(op->ptr, "name")) {
-    RNA_string_get(op->ptr, "name", treename_buf);
+  if (BLR_struct_property_is_set(op->ptr, "name")) {
+    BLR_string_get(op->ptr, "name", treename_buf);
     treename = treename_buf;
   }
   else {
@@ -1524,9 +1524,9 @@ void NODE_OT_new_node_tree(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_enum(ot->srna, "type", rna_enum_dummy_NULL_items, 0, "Tree Type", "");
-  RNA_def_enum_funcs(prop, new_node_tree_type_itemf);
-  RNA_def_string(ot->srna, "name", "NodeTree", MAX_ID_NAME - 2, "Name", "");
+  prop = BLR_def_enum(ot->srna, "type", rna_enum_dummy_NULL_items, 0, "Tree Type", "");
+  BLR_def_enum_funcs(prop, new_node_tree_type_itemf);
+  BLR_def_string(ot->srna, "name", "NodeTree", MAX_ID_NAME - 2, "Name", "");
 }
 
 /** \} */
@@ -1540,7 +1540,7 @@ static wmOperatorStatus new_compositing_node_group_exec(bContext *C, wmOperator 
   Main *bmain = CTX_data_main(C);
 
   char tree_name[MAX_ID_NAME - 2];
-  RNA_string_get(op->ptr, "name", tree_name);
+  BLR_string_get(op->ptr, "name", tree_name);
 
   bNodeTree *ntree = new_node_tree_impl(C, tree_name, "CompositorNodeTree");
   nodes::node_tree_composit_default_init(C, ntree);
@@ -1556,9 +1556,9 @@ static wmOperatorStatus new_compositing_node_group_invoke(bContext *C,
                                                           const wmEvent * /* event */)
 {
   PropertyRNA *prop;
-  prop = RNA_struct_find_property(op->ptr, "name");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_string_set(op->ptr, prop, DATA_("Compositor Nodes"));
+  prop = BLR_struct_find_property(op->ptr, "name");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_string_set(op->ptr, prop, DATA_("Compositor Nodes"));
   }
   return new_compositing_node_group_exec(C, op);
 }
@@ -1583,7 +1583,7 @@ void NODE_OT_new_compositing_node_group(wmOperatorType *ot)
   /* The default name of the new node tree can be translated if new data
    * translation is enabled, but since the user can choose it at invoke time,
    * the translation happens in the invoke callback instead of here. */
-  RNA_def_string(ot->srna, "name", nullptr, MAX_ID_NAME - 2, "Name", "");
+  BLR_def_string(ot->srna, "name", nullptr, MAX_ID_NAME - 2, "Name", "");
 }
 
 /** \} */
@@ -1714,7 +1714,7 @@ static wmOperatorStatus new_compositor_sequencer_node_group_exec(bContext *C, wm
   Scene *scene = CTX_data_sequencer_scene(C);
 
   char tree_name[MAX_ID_NAME - 2];
-  RNA_string_get(op->ptr, "name", tree_name);
+  BLR_string_get(op->ptr, "name", tree_name);
 
   Strip *strip = seq::select_active_get(scene);
   const bool is_effect_active = strip != nullptr && strip->type == STRIP_TYPE_COMPOSITOR;
@@ -1791,7 +1791,7 @@ void NODE_OT_new_compositor_sequencer_node_group(wmOperatorType *operator_type)
 
   operator_type->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_string(operator_type->srna,
+  BLR_def_string(operator_type->srna,
                  "name",
                  DATA_("Sequencer Compositor Nodes"),
                  MAX_ID_NAME - 2,

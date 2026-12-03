@@ -15,7 +15,7 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_userdef_types.h" /* For user settings. */
+#include "BLD_userdef_types.h" /* For user settings. */
 
 #ifdef WITH_PYTHON
 #  include "BPY_extern.hh"

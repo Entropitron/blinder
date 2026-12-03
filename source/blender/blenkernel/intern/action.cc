@@ -13,15 +13,15 @@
 #include <optional>
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
-#include "DNA_ID.h"
-#include "DNA_action_types.h"
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_ID.h"
+#include "BLD_action_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BLI_assert.hh"
 #include "BLI_listbase.hh"
@@ -61,8 +61,8 @@
 
 #include "BIK_api.h"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
+#include "BLR_access.hh"
+#include "BLR_path.hh"
 
 #include "BLO_read_write.hh"
 
@@ -1846,7 +1846,7 @@ void what_does_obaction(Object *ob,
     /* specifically evaluate this group only */
 
     /* get RNA-pointer for the workob's ID */
-    PointerRNA id_ptr = RNA_id_pointer_create(&workob->id);
+    PointerRNA id_ptr = BLR_id_pointer_create(&workob->id);
 
     /* execute action for this group only */
     animsys_evaluate_action_group(&id_ptr, act, agrp, anim_eval_context);

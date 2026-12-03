@@ -21,12 +21,12 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_armature_types.h"
-#include "DNA_constraint_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_constraint_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
 
 #include "BIK_api.h"
 #include "BLK_action.hh"
@@ -52,11 +52,11 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_enum_types.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_path.hh"
+#include "BLR_prototypes.hh"
 
 #include "ED_object.hh"
 #include "ED_screen.hh"
@@ -598,32 +598,32 @@ static bool edit_constraint_poll_generic(bContext *C,
 
 static bool edit_constraint_poll(bContext *C)
 {
-  return edit_constraint_poll_generic(C, RNA_Constraint, false);
+  return edit_constraint_poll_generic(C, BLR_Constraint, false);
 }
 
 /* Used by operators performing actions allowed also on constraints from the overridden linked
  * object (not only from added 'local' ones). */
 static bool edit_constraint_liboverride_allowed_poll(bContext *C)
 {
-  return edit_constraint_poll_generic(C, RNA_Constraint, true);
+  return edit_constraint_poll_generic(C, BLR_Constraint, true);
 }
 
 static void edit_constraint_properties(wmOperatorType *ot)
 {
   PropertyRNA *prop;
-  prop = RNA_def_string(
+  prop = BLR_def_string(
       ot->srna, "constraint", nullptr, MAX_NAME, "Constraint", "Name of the constraint to edit");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_enum(
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_enum(
       ot->srna, "owner", constraint_owner_items, 0, "Owner", "The owner of this constraint");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 static void edit_constraint_report_property(wmOperatorType *ot)
 {
-  PropertyRNA *prop = RNA_def_boolean(
+  PropertyRNA *prop = BLR_def_boolean(
       ot->srna, "report", false, "Report", "Create a notification after the operation");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 static bool edit_constraint_invoke_properties(bContext *C,
@@ -631,28 +631,28 @@ static bool edit_constraint_invoke_properties(bContext *C,
                                               const wmEvent *event,
                                               wmOperatorStatus *r_retval)
 {
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "constraint", RNA_Constraint);
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "constraint", BLR_Constraint);
   Object *ob = (ptr.owner_id) ? id_cast<Object *>(ptr.owner_id) : context_active_object(C);
   bConstraint *con;
   ListBaseT<bConstraint> *list;
 
-  if (RNA_struct_property_is_set(op->ptr, "constraint") &&
-      RNA_struct_property_is_set(op->ptr, "owner"))
+  if (BLR_struct_property_is_set(op->ptr, "constraint") &&
+      BLR_struct_property_is_set(op->ptr, "owner"))
   {
     return true;
   }
 
   if (ptr) {
     con = static_cast<bConstraint *>(ptr.data);
-    RNA_string_set(op->ptr, "constraint", con->name);
+    BLR_string_set(op->ptr, "constraint", con->name);
 
     list = constraint_list_from_constraint(ob, con, nullptr);
 
     if (&ob->constraints == list) {
-      RNA_enum_set(op->ptr, "owner", EDIT_CONSTRAINT_OWNER_OBJECT);
+      BLR_enum_set(op->ptr, "owner", EDIT_CONSTRAINT_OWNER_OBJECT);
     }
     else {
-      RNA_enum_set(op->ptr, "owner", EDIT_CONSTRAINT_OWNER_BONE);
+      BLR_enum_set(op->ptr, "owner", EDIT_CONSTRAINT_OWNER_BONE);
     }
 
     return true;
@@ -676,7 +676,7 @@ static bool edit_constraint_invoke_properties(bContext *C,
     return false;
   }
 
-  if (!RNA_struct_is_a(panel_ptr->type, RNA_Constraint)) {
+  if (!BLR_struct_is_a(panel_ptr->type, BLR_Constraint)) {
     /* Work around multiple operators using the same shortcut. The operators for the other
      * stacks in the property editor use the same key, and will not run after these return
      * OPERATOR_CANCELLED. */
@@ -685,9 +685,9 @@ static bool edit_constraint_invoke_properties(bContext *C,
   }
 
   con = static_cast<bConstraint *>(panel_ptr->data);
-  RNA_string_set(op->ptr, "constraint", con->name);
+  BLR_string_set(op->ptr, "constraint", con->name);
   list = constraint_list_from_constraint(ob, con, nullptr);
-  RNA_enum_set(op->ptr,
+  BLR_enum_set(op->ptr,
                "owner",
                (&ob->constraints == list) ? EDIT_CONSTRAINT_OWNER_OBJECT :
                                             EDIT_CONSTRAINT_OWNER_BONE);
@@ -698,11 +698,11 @@ static bool edit_constraint_invoke_properties(bContext *C,
 static bConstraint *edit_constraint_property_get(bContext *C, wmOperator *op, Object *ob, int type)
 {
   char constraint_name[MAX_NAME];
-  int owner = RNA_enum_get(op->ptr, "owner");
+  int owner = BLR_enum_get(op->ptr, "owner");
   bConstraint *con;
   ListBaseT<bConstraint> *list = nullptr;
 
-  RNA_string_get(op->ptr, "constraint", constraint_name);
+  BLR_string_get(op->ptr, "constraint", constraint_name);
 
   if (owner == EDIT_CONSTRAINT_OWNER_BONE) {
     list = pose_constraint_list(C);
@@ -960,7 +960,7 @@ static bool childof_clear_inverse_poll(bContext *C)
     return false;
   }
 
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "constraint", RNA_Constraint);
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "constraint", BLR_Constraint);
   bConstraint *con = static_cast<bConstraint *>(ptr.data);
 
   /* Allow workflows with unset context's constraint.
@@ -1016,8 +1016,8 @@ static wmOperatorStatus followpath_path_animate_exec(bContext *C, wmOperator *op
 
   bAction *act = nullptr;
   FCurve *fcu = nullptr;
-  int sfra = RNA_int_get(op->ptr, "frame_start");
-  int len = RNA_int_get(op->ptr, "length");
+  int sfra = BLR_int_get(op->ptr, "frame_start");
+  int len = BLR_int_get(op->ptr, "length");
   float standardRange = 1.0;
 
   /* nearly impossible sanity check */
@@ -1035,7 +1035,7 @@ static wmOperatorStatus followpath_path_animate_exec(bContext *C, wmOperator *op
     {
       /* create F-Curve for path animation */
       act = animrig::id_action_ensure(bmain, &cu->id);
-      PointerRNA id_ptr = RNA_id_pointer_create(&cu->id);
+      PointerRNA id_ptr = BLR_id_pointer_create(&cu->id);
       fcu = animrig::action_fcurve_ensure_ex(bmain, act, &id_ptr, {"eval_time", 0});
 
       /* standard vertical range - 1:1 = 100 frames */
@@ -1052,15 +1052,15 @@ static wmOperatorStatus followpath_path_animate_exec(bContext *C, wmOperator *op
     PropertyRNA *prop;
 
     /* get RNA pointer to constraint's "offset_factor" property - to build RNA path */
-    PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_FollowPathConstraint, con);
-    prop = RNA_struct_find_property(&ptr, "offset_factor");
+    PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_FollowPathConstraint, con);
+    prop = BLR_struct_find_property(&ptr, "offset_factor");
 
-    const std::optional<std::string> path = RNA_path_from_ID_to_property(&ptr, prop);
+    const std::optional<std::string> path = BLR_path_from_ID_to_property(&ptr, prop);
     BLI_assert(path.has_value());
 
     /* create F-Curve for constraint */
     act = animrig::id_action_ensure(bmain, &ob->id);
-    PointerRNA id_ptr = RNA_id_pointer_create(&ob->id);
+    PointerRNA id_ptr = BLR_id_pointer_create(&ob->id);
     fcu = animrig::action_fcurve_ensure_ex(bmain, act, &id_ptr, {path->c_str(), 0});
 
     /* standard vertical range - 0.0 to 1.0 */
@@ -1122,7 +1122,7 @@ void CONSTRAINT_OT_followpath_path_animate(wmOperatorType *ot)
 
   /* props */
   edit_constraint_properties(ot);
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "frame_start",
               1,
               MINAFRAME,
@@ -1131,7 +1131,7 @@ void CONSTRAINT_OT_followpath_path_animate(wmOperatorType *ot)
               "First frame of path animation",
               MINAFRAME,
               MAXFRAME);
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "length",
               100,
               0,
@@ -1249,7 +1249,7 @@ static bool objectsolver_clear_inverse_poll(bContext *C)
     return false;
   }
 
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "constraint", RNA_Constraint);
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "constraint", BLR_Constraint);
   bConstraint *con = static_cast<bConstraint *>(ptr.data);
   if (con == nullptr) {
     return true;
@@ -1446,7 +1446,7 @@ static wmOperatorStatus constraint_delete_exec(bContext *C, wmOperator *op)
     /* notifiers */
     WM_event_add_notifier(C, NC_OBJECT | ND_CONSTRAINT | NA_REMOVED, ob);
 
-    if (RNA_boolean_get(op->ptr, "report")) {
+    if (BLR_boolean_get(op->ptr, "report")) {
       BLK_reportf(op->reports, RPT_INFO, "Removed constraint: %s", name);
     }
 
@@ -1539,7 +1539,7 @@ static wmOperatorStatus constraint_apply_exec(bContext *C, wmOperator *op)
     WM_event_add_notifier(C, NC_OBJECT | ND_TRANSFORM, ob);
   }
 
-  if (RNA_boolean_get(op->ptr, "report")) {
+  if (BLR_boolean_get(op->ptr, "report")) {
     if (is_first_constraint) {
       BLK_report(op->reports,
                  RPT_INFO,
@@ -1633,7 +1633,7 @@ static wmOperatorStatus constraint_copy_exec(bContext *C, wmOperator *op)
   DEG_relations_tag_update(bmain);
   WM_event_add_notifier(C, NC_OBJECT | ND_CONSTRAINT | NA_ADDED, ob);
 
-  if (RNA_boolean_get(op->ptr, "report")) {
+  if (BLR_boolean_get(op->ptr, "report")) {
     BLK_reportf(op->reports, RPT_INFO, "Copied constraint: %s", name);
   }
 
@@ -1755,7 +1755,7 @@ static wmOperatorStatus constraint_copy_to_selected_invoke(bContext *C,
 
 static bool constraint_copy_to_selected_poll(bContext *C)
 {
-  PointerRNA ptr = CTX_data_pointer_get_type(C, "constraint", RNA_Constraint);
+  PointerRNA ptr = CTX_data_pointer_get_type(C, "constraint", BLR_Constraint);
   Object *obact = (ptr.owner_id) ? id_cast<Object *>(ptr.owner_id) : context_active_object(C);
   bConstraint *con = static_cast<bConstraint *>(ptr.data);
   bPoseChannel *pchan;
@@ -1946,7 +1946,7 @@ static wmOperatorStatus constraint_move_to_index_exec(bContext *C, wmOperator *o
   Object *ob = context_active_object(C);
   bConstraint *con = edit_constraint_property_get(C, op, ob, 0);
 
-  int new_index = RNA_int_get(op->ptr, "index");
+  int new_index = BLR_int_get(op->ptr, "index");
   new_index = std::max(new_index, 0);
 
   if (con) {
@@ -1988,7 +1988,7 @@ void CONSTRAINT_OT_move_to_index(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
   edit_constraint_properties(ot);
-  RNA_def_int(ot->srna,
+  BLR_def_int(ot->srna,
               "index",
               0,
               0,
@@ -2451,7 +2451,7 @@ static wmOperatorStatus constraint_add_exec(bContext *C,
 static wmOperatorStatus object_constraint_add_exec(bContext *C, wmOperator *op)
 {
   Object *ob = context_active_object(C);
-  eBConstraint_Types type = eBConstraint_Types(RNA_enum_get(op->ptr, "type"));
+  eBConstraint_Types type = eBConstraint_Types(BLR_enum_get(op->ptr, "type"));
   short with_targets = 0;
 
   if (!ob) {
@@ -2473,7 +2473,7 @@ static wmOperatorStatus object_constraint_add_exec(bContext *C, wmOperator *op)
 static wmOperatorStatus pose_constraint_add_exec(bContext *C, wmOperator *op)
 {
   Object *ob = BLK_object_pose_armature_get(context_active_object(C));
-  eBConstraint_Types type = eBConstraint_Types(RNA_enum_get(op->ptr, "type"));
+  eBConstraint_Types type = eBConstraint_Types(BLR_enum_get(op->ptr, "type"));
   short with_targets = 0;
 
   if (!ob) {
@@ -2505,12 +2505,12 @@ static const EnumPropertyItem *object_constraint_add_itemf(bContext * /*C*/,
 
   while (item->identifier) {
     if (!ELEM(item->value, CONSTRAINT_TYPE_KINEMATIC, CONSTRAINT_TYPE_SPLINEIK)) {
-      RNA_enum_item_add(&object_constraint_items, &totitem, item);
+      BLR_enum_item_add(&object_constraint_items, &totitem, item);
     }
     item++;
   }
 
-  RNA_enum_item_end(&object_constraint_items, &totitem);
+  BLR_enum_item_end(&object_constraint_items, &totitem);
   *r_free = true;
 
   return object_constraint_items;
@@ -2534,8 +2534,8 @@ void OBJECT_OT_constraint_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna, "type", rna_enum_dummy_NULL_items, 0, "Type", "");
-  RNA_def_enum_funcs(prop, object_constraint_add_itemf);
+  prop = BLR_def_enum(ot->srna, "type", rna_enum_dummy_NULL_items, 0, "Type", "");
+  BLR_def_enum_funcs(prop, object_constraint_add_itemf);
   ot->prop = prop;
 }
 
@@ -2565,8 +2565,8 @@ void OBJECT_OT_constraint_add_with_targets(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna, "type", rna_enum_dummy_NULL_items, 0, "Type", "");
-  RNA_def_enum_funcs(prop, object_constraint_add_itemf);
+  prop = BLR_def_enum(ot->srna, "type", rna_enum_dummy_NULL_items, 0, "Type", "");
+  BLR_def_enum_funcs(prop, object_constraint_add_itemf);
   ot->prop = prop;
 }
 
@@ -2586,7 +2586,7 @@ void POSE_OT_constraint_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_constraint_type_items, 1, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", rna_enum_constraint_type_items, 1, "Type", "");
 }
 
 void POSE_OT_constraint_add_with_targets(wmOperatorType *ot)
@@ -2607,7 +2607,7 @@ void POSE_OT_constraint_add_with_targets(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_constraint_type_items, 1, "Type", "");
+  ot->prop = BLR_def_enum(ot->srna, "type", rna_enum_constraint_type_items, 1, "Type", "");
 }
 
 /** \} */
@@ -2658,19 +2658,19 @@ static wmOperatorStatus pose_ik_add_invoke(bContext *C, wmOperator *op, const wm
      */
     if (tar_pchan) {
       PointerRNA op_ptr = layout.op("POSE_OT_ik_add", IFACE_("Target Selected Bone"), ICON_NONE);
-      RNA_boolean_set(&op_ptr, "with_targets", true);
+      BLR_boolean_set(&op_ptr, "with_targets", true);
     }
     else {
       PointerRNA op_ptr = layout.op("POSE_OT_ik_add", IFACE_("Target Selected Object"), ICON_NONE);
-      RNA_boolean_set(&op_ptr, "with_targets", true);
+      BLR_boolean_set(&op_ptr, "with_targets", true);
     }
   }
   else {
     /* we have a choice of adding to a new empty, or not setting any target (targetless IK) */
     PointerRNA op_ptr = layout.op("POSE_OT_ik_add", IFACE_("Target New Empty Object"), ICON_NONE);
-    RNA_boolean_set(&op_ptr, "with_targets", true);
+    BLR_boolean_set(&op_ptr, "with_targets", true);
     op_ptr = layout.op("POSE_OT_ik_add", IFACE_("Without Target"), ICON_NONE);
-    RNA_boolean_set(&op_ptr, "with_targets", false);
+    BLR_boolean_set(&op_ptr, "with_targets", false);
   }
 
   /* finish building the menu, and process it (should result in calling self again) */
@@ -2683,7 +2683,7 @@ static wmOperatorStatus pose_ik_add_invoke(bContext *C, wmOperator *op, const wm
 static wmOperatorStatus pose_ik_add_exec(bContext *C, wmOperator *op)
 {
   Object *ob = CTX_data_active_object(C);
-  const bool with_targets = RNA_boolean_get(op->ptr, "with_targets");
+  const bool with_targets = BLR_boolean_get(op->ptr, "with_targets");
 
   /* add the constraint - all necessary checks should have
    * been done by the invoke() callback already... */
@@ -2708,7 +2708,7 @@ void POSE_OT_ik_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "with_targets",
                   true,
                   "With Targets",

@@ -18,7 +18,7 @@
 #include "BLK_context.hh"
 #include "BLK_screen.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -53,7 +53,7 @@ static std::optional<StringRefNull> colorspace_rna_details_from_context(const bC
   /* Use the stored properties in the bContext */
   std::optional<StringRefNull> prop_name = CTX_data_string_get(C, "colorspace_pointer_prop");
   *ptr = CTX_data_pointer_get(C, "colorspace_pointer_rna");
-  *prop = RNA_struct_find_property(ptr, prop_name->c_str());
+  *prop = BLR_struct_find_property(ptr, prop_name->c_str());
   return parent_path;
 }
 
@@ -76,14 +76,14 @@ static void colorspaces_menu_add_button(ui::Layout &layout,
                                  nullptr,
                                  std::nullopt);
 
-  const std::string prop_name = RNA_property_identifier(prop);
+  const std::string prop_name = BLR_property_identifier(prop);
   const int index = IMB_colormanagement_colorspace_get_named_index(identifier);
 
   button_func_set(but, [ptr, prop_name, index](bContext &C) mutable {
-    PropertyRNA *prop = RNA_struct_find_property(&ptr, prop_name.c_str());
+    PropertyRNA *prop = BLR_struct_find_property(&ptr, prop_name.c_str());
     if (prop) {
-      RNA_property_enum_set(&ptr, prop, index);
-      RNA_property_update(&C, &ptr, prop);
+      BLR_property_enum_set(&ptr, prop, index);
+      BLR_property_update(&C, &ptr, prop);
     }
   });
 
@@ -167,7 +167,7 @@ static void colorspaces_menu_draw(const bContext *C, Menu *menu)
   const std::string root = (parent_path) ? std::string(parent_path->c_str()) + "/" : "";
   col.context_string_set("colorspace_parent_path", root);
   col.context_ptr_set("colorspace_pointer_rna", &ptr);
-  col.context_string_set("colorspace_pointer_prop", RNA_property_identifier(prop));
+  col.context_string_set("colorspace_pointer_prop", BLR_property_identifier(prop));
 
   for (const StringRef &dir : subdirs) {
     std::string path = root + std::string(dir);

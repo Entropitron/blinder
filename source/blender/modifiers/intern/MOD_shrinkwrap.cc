@@ -12,8 +12,8 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_lib_query.hh"
 #include "BLK_modifier.hh"
@@ -22,8 +22,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -129,7 +129,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.use_property_split_set(true);
 
-  int wrap_method = RNA_enum_get(ptr, "wrap_method");
+  int wrap_method = BLR_enum_get(ptr, "wrap_method");
 
   layout.prop(ptr, "wrap_method", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
@@ -156,8 +156,8 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
     layout.prop(ptr, "cull_face", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
     col = &layout.column(false);
-    col->active_set(RNA_boolean_get(ptr, "use_negative_direction") &&
-                    RNA_enum_get(ptr, "cull_face") != 0);
+    col->active_set(BLR_boolean_get(ptr, "use_negative_direction") &&
+                    BLR_enum_get(ptr, "cull_face") != 0);
     col->prop(ptr, "use_invert_cull", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
 
@@ -182,7 +182,7 @@ ModifierTypeInfo modifierType_Shrinkwrap = {
     /*name*/ N_("Shrinkwrap"),
     /*struct_name*/ "ShrinkwrapModifierData",
     /*struct_size*/ sizeof(ShrinkwrapModifierData),
-    /*srna*/ &RNA_ShrinkwrapModifier,
+    /*srna*/ &BLR_ShrinkwrapModifier,
     /*type*/ ModifierTypeType::OnlyDeform,
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs |
         eModifierTypeFlag_AcceptsVertexCosOnly | eModifierTypeFlag_SupportsEditmode |

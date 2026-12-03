@@ -19,8 +19,8 @@
 #include "NOD_socket_items_ui.hh"
 #include "NOD_socket_search_link.hh"
 
-#include "RNA_enum_types.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_enum_types.hh"
+#include "BLR_prototypes.hh"
 
 #include "BLO_read_write.hh"
 
@@ -166,7 +166,7 @@ static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
       ui::Layout *row = &col->row(false);
       row->label(node.input_socket(i + 1).name, ICON_NONE);
       PointerRNA op_ptr = row->op("node.index_switch_item_remove", "", ICON_REMOVE);
-      RNA_int_set(&op_ptr, "index", i);
+      BLR_int_set(&op_ptr, "index", i);
     }
   }
 }
@@ -458,7 +458,7 @@ static const EnumPropertyItem *data_type_items_callback(bContext * /*C*/,
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "data_type",
                     "Data Type",
                     "",
@@ -553,7 +553,7 @@ std::unique_ptr<LazyFunction> get_index_switch_node_lazy_function(
   return std::make_unique<LazyFunctionForIndexSwitchNode>(node, lf_graph_info);
 }
 
-StructRNA **IndexSwitchItemsAccessor::item_srna = &RNA_IndexSwitchItem;
+StructRNA **IndexSwitchItemsAccessor::item_srna = &BLR_IndexSwitchItem;
 
 void IndexSwitchItemsAccessor::blend_write_item(BlendWriter * /*writer*/, const ItemT & /*item*/)
 {

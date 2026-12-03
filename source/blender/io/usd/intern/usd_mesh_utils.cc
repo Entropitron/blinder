@@ -8,7 +8,7 @@
 
 #include "BLK_attribute.hh"
 
-#include "DNA_mesh_types.h"
+#include "BLD_mesh_types.h"
 
 #include "CLG_log.h"
 

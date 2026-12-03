@@ -8,7 +8,7 @@
  * Default API, that uses Blender's user preferences for the default size.
  */
 
-#include "DNA_userdef_types.h"
+#include "BLD_userdef_types.h"
 
 #include "BLI_assert.hh"
 

@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "DNA_pointcloud_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLK_geometry_set.hh"
 #include "BLK_lib_id.hh"

@@ -33,9 +33,9 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "DNA_light_types.h"
-#include "DNA_material_types.h"
-#include "DNA_world_types.h"
+#include "BLD_light_types.h"
+#include "BLD_material_types.h"
+#include "BLD_world_types.h"
 
 CCL_NAMESPACE_BEGIN
 
@@ -922,7 +922,7 @@ static ShaderNode *add_node(Scene *scene,
 
     if (b_image) {
       const blinder::eImageSource b_image_source = blinder::eImageSource(b_image->source);
-      blinder::PointerRNA image_rna_ptr = RNA_id_pointer_create(&b_image->id);
+      blinder::PointerRNA image_rna_ptr = BLR_id_pointer_create(&b_image->id);
       image->set_colorspace(ustring(b_image->colorspace_settings.name));
       image->set_animated(is_image_animated(b_image_source, b_image_user));
       image->set_alpha_type(get_image_alpha_type(*b_image));
@@ -995,7 +995,7 @@ static ShaderNode *add_node(Scene *scene,
 
     if (b_image) {
       const blinder::eImageSource b_image_source = blinder::eImageSource(b_image->source);
-      blinder::PointerRNA image_rna_ptr = RNA_id_pointer_create(&b_image->id);
+      blinder::PointerRNA image_rna_ptr = BLR_id_pointer_create(&b_image->id);
       env->set_colorspace(ustring(b_image->colorspace_settings.name));
       env->set_animated(is_image_animated(b_image_source, b_image_user));
       env->set_alpha_type(get_image_alpha_type(*b_image));
@@ -1760,8 +1760,8 @@ void BlenderSync::sync_materials(blinder::Depsgraph &b_depsgraph,
       resolve_view_layer_attributes(shader, graph.get(), b_depsgraph);
 
       /* settings */
-      blinder::PointerRNA mat_rna_ptr = RNA_id_pointer_create(&b_mat.id);
-      blinder::PointerRNA cmat = RNA_pointer_get(&mat_rna_ptr, "cycles");
+      blinder::PointerRNA mat_rna_ptr = BLR_id_pointer_create(&b_mat.id);
+      blinder::PointerRNA cmat = BLR_pointer_get(&mat_rna_ptr, "cycles");
       shader->set_emission_sampling_method(get_emission_sampling(cmat));
       shader->set_use_transparent_shadow(b_mat.blend_flag & blinder::MA_BL_TRANSPARENT_SHADOW);
       shader->set_use_bump_map_correction(get_boolean(cmat, "use_bump_map_correction"));
@@ -1818,8 +1818,8 @@ void BlenderSync::sync_world(blinder::Depsgraph &b_depsgraph,
 {
   Background *background = scene->background;
   Integrator *integrator = scene->integrator;
-  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
-  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::PointerRNA scene_rna_ptr = BLR_id_pointer_create(&b_scene->id);
+  blinder::PointerRNA cscene = BLR_pointer_get(&scene_rna_ptr, "cycles");
 
   blinder::World *b_world = view_layer.world_override ? view_layer.world_override : b_scene->world;
 
@@ -1838,8 +1838,8 @@ void BlenderSync::sync_world(blinder::Depsgraph &b_depsgraph,
       add_nodes(scene, *b_engine, *b_data, *b_scene, b_depsgraph, graph.get(), *b_world->nodetree);
 
       /* volume */
-      blinder::PointerRNA world_rna_ptr = RNA_id_pointer_create(&b_world->id);
-      blinder::PointerRNA cworld = RNA_pointer_get(&world_rna_ptr, "cycles");
+      blinder::PointerRNA world_rna_ptr = BLR_id_pointer_create(&b_world->id);
+      blinder::PointerRNA cworld = BLR_pointer_get(&world_rna_ptr, "cycles");
       shader->set_volume_sampling_method(get_volume_sampling(cworld));
       shader->set_volume_interpolation_method(get_volume_interpolation(cworld));
       shader->set_volume_step_rate(get_float(cworld, "volume_step_size"));
@@ -1904,8 +1904,8 @@ void BlenderSync::sync_world(blinder::Depsgraph &b_depsgraph,
 
     /* Visibility */
     if (b_world) {
-      blinder::PointerRNA world_rna_ptr = RNA_id_pointer_create(&b_world->id);
-      blinder::PointerRNA cvisibility = RNA_pointer_get(&world_rna_ptr, "cycles_visibility");
+      blinder::PointerRNA world_rna_ptr = BLR_id_pointer_create(&b_world->id);
+      blinder::PointerRNA cvisibility = BLR_pointer_get(&world_rna_ptr, "cycles_visibility");
       PathRayVisibility visibility = PATH_RAY_VISIBILITY_NONE;
 
       visibility |= get_boolean(cvisibility, "camera") ? PATH_RAY_VISIBILITY_CAMERA :

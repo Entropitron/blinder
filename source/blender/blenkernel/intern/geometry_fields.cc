@@ -18,8 +18,8 @@
 #include "BLK_instances.hh"
 #include "BLK_mesh.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLT_translation.hh"
 

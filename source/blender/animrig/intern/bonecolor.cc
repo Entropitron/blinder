@@ -10,7 +10,7 @@
 
 #include "BLI_hash.hh"
 
-#include "DNA_action_types.h"
+#include "BLD_action_types.h"
 
 #include "UI_resources.hh"
 

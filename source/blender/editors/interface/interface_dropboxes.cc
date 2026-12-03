@@ -16,13 +16,13 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_material_types.h"
-#include "DNA_space_types.h"
+#include "BLD_material_types.h"
+#include "BLD_space_types.h"
 
 #include "MEM_guardedalloc.h"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 
@@ -84,7 +84,7 @@ static void drop_name_copy(bContext *C, wmDrag *drag, wmDropBox *drop)
 {
   const ID *id = WM_drag_get_local_ID_or_import_from_asset(C, drag, 0);
   if (id) {
-    RNA_string_set(drop->ptr, "string", id->name + 2);
+    BLR_string_set(drop->ptr, "string", id->name + 2);
   }
 }
 
@@ -96,11 +96,11 @@ static void drop_name_copy(bContext *C, wmDrag *drag, wmDropBox *drop)
 
 static bool drop_material_poll(bContext *C, wmDrag *drag, const wmEvent * /*event*/)
 {
-  PointerRNA mat_slot = CTX_data_pointer_get_type(C, "material_slot", RNA_MaterialSlot);
+  PointerRNA mat_slot = CTX_data_pointer_get_type(C, "material_slot", BLR_MaterialSlot);
   if (!mat_slot) {
     return false;
   }
-  PointerRNA ob_ptr = CTX_data_pointer_get_type(C, "object", RNA_Object);
+  PointerRNA ob_ptr = CTX_data_pointer_get_type(C, "object", BLR_Object);
   if (!ob_ptr) {
     return false;
   }
@@ -115,7 +115,7 @@ static void drop_material_copy(bContext *C, wmDrag *drag, wmDropBox *drop)
 {
   const ID *id = WM_drag_get_local_ID_or_import_from_asset(C, drag, ID_MA);
   if (id) {
-    RNA_int_set(drop->ptr, "session_uid", int(id->session_uid));
+    BLR_int_set(drop->ptr, "session_uid", int(id->session_uid));
   }
 }
 
@@ -124,16 +124,16 @@ static std::string drop_material_tooltip(bContext *C,
                                          const int /*xy*/[2],
                                          wmDropBox * /*drop*/)
 {
-  PointerRNA rna_ptr = CTX_data_pointer_get_type(C, "object", RNA_Object);
+  PointerRNA rna_ptr = CTX_data_pointer_get_type(C, "object", BLR_Object);
   Object *ob = static_cast<Object *>(rna_ptr.data);
   BLI_assert(ob);
 
-  PointerRNA mat_slot = CTX_data_pointer_get_type(C, "material_slot", RNA_MaterialSlot);
+  PointerRNA mat_slot = CTX_data_pointer_get_type(C, "material_slot", BLR_MaterialSlot);
   BLI_assert(mat_slot);
 
-  const int target_slot = RNA_int_get(&mat_slot, "slot_index") + 1;
+  const int target_slot = BLR_int_get(&mat_slot, "slot_index") + 1;
 
-  PointerRNA rna_prev_material = RNA_pointer_get(&mat_slot, "material");
+  PointerRNA rna_prev_material = BLR_pointer_get(&mat_slot, "material");
   Material *prev_mat_in_slot = static_cast<Material *>(rna_prev_material.data);
   const std::string dragged_material_name = WM_drag_get_item_name(drag);
 

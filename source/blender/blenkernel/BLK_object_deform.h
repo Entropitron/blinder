@@ -10,7 +10,7 @@
  *        used by painting and tools.
  */
 
-#include "DNA_scene_enums.h"
+#include "BLD_scene_enums.h"
 
 namespace blinder {
 

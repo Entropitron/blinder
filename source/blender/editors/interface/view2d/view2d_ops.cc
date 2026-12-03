@@ -10,8 +10,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
 
 #include "BLI_math_base_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -20,8 +20,8 @@
 
 #include "BLK_context.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -203,7 +203,7 @@ static void view_pan_apply(bContext *C, wmOperator *op)
 {
   v2dViewPanData *vpd = static_cast<v2dViewPanData *>(op->customdata);
 
-  view_pan_apply_ex(C, vpd, RNA_int_get(op->ptr, "deltax"), RNA_int_get(op->ptr, "deltay"));
+  view_pan_apply_ex(C, vpd, BLR_int_get(op->ptr, "deltax"), BLR_int_get(op->ptr, "deltay"));
 }
 
 /* Cleanup temp custom-data. */
@@ -249,16 +249,16 @@ static wmOperatorStatus view_pan_invoke(bContext *C, wmOperator *op, const wmEve
   vpd->do_category_scroll = ED_region_panel_category_gutter_isect_xy(vpd->region, event->xy);
 
   if (event->type == MOUSEPAN) {
-    RNA_int_set(op->ptr, "deltax", event->prev_xy[0] - event->xy[0]);
-    RNA_int_set(op->ptr, "deltay", event->prev_xy[1] - event->xy[1]);
+    BLR_int_set(op->ptr, "deltax", event->prev_xy[0] - event->xy[0]);
+    BLR_int_set(op->ptr, "deltay", event->prev_xy[1] - event->xy[1]);
 
     view_pan_apply(C, op);
     view_pan_exit(op);
     return OPERATOR_FINISHED;
   }
 
-  RNA_int_set(op->ptr, "deltax", 0);
-  RNA_int_set(op->ptr, "deltay", 0);
+  BLR_int_set(op->ptr, "deltax", 0);
+  BLR_int_set(op->ptr, "deltay", 0);
 
   if (WM_cursor_modal_is_set_ok(window)) {
     if (v2d->keepofs & V2D_LOCKOFS_X) {
@@ -306,8 +306,8 @@ static wmOperatorStatus view_pan_modal(bContext *C, wmOperator *op, const wmEven
       }
 
       if (deltax || deltay) {
-        RNA_int_set(op->ptr, "deltax", deltax);
-        RNA_int_set(op->ptr, "deltay", deltay);
+        BLR_int_set(op->ptr, "deltax", deltax);
+        BLR_int_set(op->ptr, "deltay", deltay);
         view_pan_apply(C, op);
       }
       break;
@@ -318,8 +318,8 @@ static wmOperatorStatus view_pan_modal(bContext *C, wmOperator *op, const wmEven
     case LEFTMOUSE:
       if (event->val == KM_PRESS) {
         /* calculate overall delta mouse-movement for redo */
-        RNA_int_set(op->ptr, "deltax", (vpd->startx - vpd->lastx));
-        RNA_int_set(op->ptr, "deltay", (vpd->starty - vpd->lasty));
+        BLR_int_set(op->ptr, "deltax", (vpd->startx - vpd->lastx));
+        BLR_int_set(op->ptr, "deltay", (vpd->starty - vpd->lasty));
 
         const bool own_cursor = vpd->own_cursor;
         view_pan_exit(op);
@@ -335,8 +335,8 @@ static wmOperatorStatus view_pan_modal(bContext *C, wmOperator *op, const wmEven
       if (ELEM(event->type, vpd->invoke_event, EVT_ESCKEY)) {
         if (event->val == KM_RELEASE) {
           /* calculate overall delta mouse-movement for redo */
-          RNA_int_set(op->ptr, "deltax", (vpd->startx - vpd->lastx));
-          RNA_int_set(op->ptr, "deltay", (vpd->starty - vpd->lasty));
+          BLR_int_set(op->ptr, "deltax", (vpd->startx - vpd->lastx));
+          BLR_int_set(op->ptr, "deltay", (vpd->starty - vpd->lasty));
 
           const bool own_cursor = vpd->own_cursor;
           view_pan_exit(op);
@@ -375,8 +375,8 @@ static void VIEW2D_OT_pan(wmOperatorType *ot)
   ot->flag = OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_XY;
 
   /* rna - must keep these in sync with the other operators */
-  RNA_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
-  RNA_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
+  BLR_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
+  BLR_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
 }
 
 /** \} */
@@ -471,8 +471,8 @@ static wmOperatorStatus view_scrollright_exec(bContext *C, wmOperator *op)
   }
 
   /* set RNA-Props - only movement in positive x-direction */
-  RNA_int_set(op->ptr, "deltax", 40 * UI_SCALE_FAC);
-  RNA_int_set(op->ptr, "deltay", 0);
+  BLR_int_set(op->ptr, "deltax", 40 * UI_SCALE_FAC);
+  BLR_int_set(op->ptr, "deltay", 0);
 
   /* apply movement, then we're done */
   view_pan_apply(C, op);
@@ -493,8 +493,8 @@ static void VIEW2D_OT_scroll_right(wmOperatorType *ot)
   ot->poll = view_pan_poll;
 
   /* rna - must keep these in sync with the other operators */
-  RNA_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
-  RNA_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
+  BLR_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
+  BLR_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
 }
 
 /* this operator only needs this single callback, where it calls the view_pan_*() methods */
@@ -511,8 +511,8 @@ static wmOperatorStatus view_scrollleft_exec(bContext *C, wmOperator *op)
   }
 
   /* set RNA-Props - only movement in negative x-direction */
-  RNA_int_set(op->ptr, "deltax", -40 * UI_SCALE_FAC);
-  RNA_int_set(op->ptr, "deltay", 0);
+  BLR_int_set(op->ptr, "deltax", -40 * UI_SCALE_FAC);
+  BLR_int_set(op->ptr, "deltay", 0);
 
   /* apply movement, then we're done */
   view_pan_apply(C, op);
@@ -533,8 +533,8 @@ static void VIEW2D_OT_scroll_left(wmOperatorType *ot)
   ot->poll = view_pan_poll;
 
   /* rna - must keep these in sync with the other operators */
-  RNA_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
-  RNA_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
+  BLR_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
+  BLR_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
 }
 
 /* this operator only needs this single callback, where it calls the view_pan_*() methods */
@@ -555,17 +555,17 @@ static wmOperatorStatus view_scrolldown_exec(bContext *C, wmOperator *op)
                                                                      win->runtime->eventstate->xy);
 
   /* set RNA-Props */
-  RNA_int_set(op->ptr, "deltax", 0);
-  RNA_int_set(op->ptr, "deltay", -40 * UI_SCALE_FAC);
+  BLR_int_set(op->ptr, "deltax", 0);
+  BLR_int_set(op->ptr, "deltay", -40 * UI_SCALE_FAC);
 
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "page");
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "page");
   const bool use_page_size = (vpd->v2d->flag & V2D_SNAP_TO_PAGESIZE_Y) ||
-                             (RNA_property_is_set(op->ptr, prop) &&
-                              RNA_property_boolean_get(op->ptr, prop));
+                             (BLR_property_is_set(op->ptr, prop) &&
+                              BLR_property_boolean_get(op->ptr, prop));
   if (use_page_size) {
     const ARegion *region = CTX_wm_region(C);
     const int page_size = view2d_page_size_y(region->v2d);
-    RNA_int_set(op->ptr, "deltay", -page_size);
+    BLR_int_set(op->ptr, "deltay", -page_size);
   }
 
   /* apply movement, then we're done */
@@ -587,9 +587,9 @@ static void VIEW2D_OT_scroll_down(wmOperatorType *ot)
   ot->poll = view_pan_poll;
 
   /* rna - must keep these in sync with the other operators */
-  RNA_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
-  RNA_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
-  RNA_def_boolean(ot->srna, "page", false, "Page", "Scroll down one page");
+  BLR_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
+  BLR_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
+  BLR_def_boolean(ot->srna, "page", false, "Page", "Scroll down one page");
 }
 
 /* this operator only needs this single callback, where it calls the view_pan_*() methods */
@@ -610,17 +610,17 @@ static wmOperatorStatus view_scrollup_exec(bContext *C, wmOperator *op)
                                                                      win->runtime->eventstate->xy);
 
   /* set RNA-Props */
-  RNA_int_set(op->ptr, "deltax", 0);
-  RNA_int_set(op->ptr, "deltay", 40 * UI_SCALE_FAC);
+  BLR_int_set(op->ptr, "deltax", 0);
+  BLR_int_set(op->ptr, "deltay", 40 * UI_SCALE_FAC);
 
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "page");
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "page");
   const bool use_page_size = (vpd->v2d->flag & V2D_SNAP_TO_PAGESIZE_Y) ||
-                             (RNA_property_is_set(op->ptr, prop) &&
-                              RNA_property_boolean_get(op->ptr, prop));
+                             (BLR_property_is_set(op->ptr, prop) &&
+                              BLR_property_boolean_get(op->ptr, prop));
   if (use_page_size) {
     const ARegion *region = CTX_wm_region(C);
     const int page_size = view2d_page_size_y(region->v2d);
-    RNA_int_set(op->ptr, "deltay", page_size);
+    BLR_int_set(op->ptr, "deltay", page_size);
   }
 
   /* apply movement, then we're done */
@@ -642,9 +642,9 @@ static void VIEW2D_OT_scroll_up(wmOperatorType *ot)
   ot->poll = view_pan_poll;
 
   /* rna - must keep these in sync with the other operators */
-  RNA_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
-  RNA_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
-  RNA_def_boolean(ot->srna, "page", false, "Page", "Scroll up one page");
+  BLR_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
+  BLR_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
+  BLR_def_boolean(ot->srna, "page", false, "Page", "Scroll up one page");
 }
 
 /** \} */
@@ -869,7 +869,7 @@ static void view_zoomstep_apply(bContext *C, wmOperator *op)
 {
   v2dViewZoomData *vzd = static_cast<v2dViewZoomData *>(op->customdata);
   view_zoomstep_apply_ex(
-      C, vzd, RNA_float_get(op->ptr, "zoomfacx"), RNA_float_get(op->ptr, "zoomfacy"));
+      C, vzd, BLR_float_get(op->ptr, "zoomfacx"), BLR_float_get(op->ptr, "zoomfacy"));
 }
 
 /** \} */
@@ -891,13 +891,13 @@ static void view_zoomstep_props_init(bContext *C, wmOperator *op, const float zo
   /* Set RNA-Props - zooming in by uniform factor. */
   const char *props_zoomfac[2] = {"zoomfacx", "zoomfacy"};
   for (int i = 0; i < 2; i++) {
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, props_zoomfac[i]);
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, props_zoomfac[i]);
     /* If we can zoom on this value *and* the value is set (likely by the key-map),
      * then respect the value the user set. */
-    if (do_zoom_xy[i] && RNA_property_is_set(op->ptr, prop)) {
+    if (do_zoom_xy[i] && BLR_property_is_set(op->ptr, prop)) {
       continue;
     }
-    RNA_property_float_set(op->ptr, prop, do_zoom_xy[i] ? zoomfac_default : 0.0f);
+    BLR_property_float_set(op->ptr, prop, do_zoom_xy[i] ? zoomfac_default : 0.0f);
   }
 }
 
@@ -906,7 +906,7 @@ static void view_zoomstep_props_def(StructRNA *srna, const float zoomfac_default
   const char *props_id[2] = {"zoomfacx", "zoomfacy"};
   const char *props_name[2] = {"Zoom Factor X", "Zoom Factor Y"};
   for (int i = 0; i < 2; i++) {
-    PropertyRNA *prop = RNA_def_float(srna,
+    PropertyRNA *prop = BLR_def_float(srna,
                                       props_id[i],
                                       zoomfac_default,
                                       -FLT_MAX,
@@ -915,7 +915,7 @@ static void view_zoomstep_props_def(StructRNA *srna, const float zoomfac_default
                                       "",
                                       -FLT_MAX,
                                       FLT_MAX);
-    RNA_def_property_flag(prop, PROP_HIDDEN);
+    BLR_def_property_flag(prop, PROP_HIDDEN);
   }
 }
 
@@ -1051,12 +1051,12 @@ static void view_zoomdrag_apply(bContext *C, wmOperator *op)
   View2D *v2d = vzd->v2d;
   const int snap_test = ED_region_snap_size_test(vzd->region);
 
-  const bool use_cursor_init = RNA_boolean_get(op->ptr, "use_cursor_init");
+  const bool use_cursor_init = BLR_boolean_get(op->ptr, "use_cursor_init");
   const bool zoom_to_pos = use_cursor_init && vzd->zoom_to_mouse_pos;
 
   /* get amount to move view by */
-  float dx = RNA_float_get(op->ptr, "deltax") / UI_SCALE_FAC;
-  float dy = RNA_float_get(op->ptr, "deltay") / UI_SCALE_FAC;
+  float dx = BLR_float_get(op->ptr, "deltax") / UI_SCALE_FAC;
+  float dy = BLR_float_get(op->ptr, "deltay") / UI_SCALE_FAC;
 
   /* Check if the 'timer' is initialized, as zooming with the trackpad
    * never uses the "Continuous" zoom method, and the 'timer' is not initialized. */
@@ -1227,8 +1227,8 @@ static wmOperatorStatus view_zoomdrag_invoke(bContext *C, wmOperator *op, const 
     const float dx = facx * BLI_rctf_size_x(&v2d->cur);
     const float dy = facy * BLI_rctf_size_y(&v2d->cur);
 
-    RNA_float_set(op->ptr, "deltax", dx);
-    RNA_float_set(op->ptr, "deltay", dy);
+    BLR_float_set(op->ptr, "deltax", dx);
+    BLR_float_set(op->ptr, "deltay", dy);
 
     view_zoomdrag_apply(C, op);
     view_zoomdrag_exit(C, op);
@@ -1238,8 +1238,8 @@ static wmOperatorStatus view_zoomdrag_invoke(bContext *C, wmOperator *op, const 
   /* set initial settings */
   vzd->lastx = event->xy[0];
   vzd->lasty = event->xy[1];
-  RNA_float_set(op->ptr, "deltax", 0);
-  RNA_float_set(op->ptr, "deltay", 0);
+  BLR_float_set(op->ptr, "deltax", 0);
+  BLR_float_set(op->ptr, "deltay", 0);
 
   /* for modal exit test */
   vzd->invoke_event = event->type;
@@ -1357,8 +1357,8 @@ static wmOperatorStatus view_zoomdrag_modal(bContext *C, wmOperator *op, const w
     }
 
     /* set transform amount, and add current deltas to stored total delta (for redo) */
-    RNA_float_set(op->ptr, "deltax", dx);
-    RNA_float_set(op->ptr, "deltay", dy);
+    BLR_float_set(op->ptr, "deltax", dx);
+    BLR_float_set(op->ptr, "deltay", dy);
 
     vzd->dx += dx;
     vzd->dy += dy;
@@ -1380,17 +1380,17 @@ static wmOperatorStatus view_zoomdrag_modal(bContext *C, wmOperator *op, const w
 
       /* for redo, store the overall deltas - need to respect zoom-locks here... */
       if ((v2d->keepzoom & V2D_LOCKZOOM_X) == 0) {
-        RNA_float_set(op->ptr, "deltax", vzd->dx);
+        BLR_float_set(op->ptr, "deltax", vzd->dx);
       }
       else {
-        RNA_float_set(op->ptr, "deltax", 0);
+        BLR_float_set(op->ptr, "deltax", 0);
       }
 
       if ((v2d->keepzoom & V2D_LOCKZOOM_Y) == 0) {
-        RNA_float_set(op->ptr, "deltay", vzd->dy);
+        BLR_float_set(op->ptr, "deltay", vzd->dy);
       }
       else {
-        RNA_float_set(op->ptr, "deltay", 0);
+        BLR_float_set(op->ptr, "deltay", 0);
       }
 
       /* free customdata */
@@ -1427,10 +1427,10 @@ static void VIEW2D_OT_zoom(wmOperatorType *ot)
   ot->flag = OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_XY;
 
   /* rna - must keep these in sync with the other operators */
-  prop = RNA_def_float(ot->srna, "deltax", 0, -FLT_MAX, FLT_MAX, "Delta X", "", -FLT_MAX, FLT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_float(ot->srna, "deltay", 0, -FLT_MAX, FLT_MAX, "Delta Y", "", -FLT_MAX, FLT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_float(ot->srna, "deltax", 0, -FLT_MAX, FLT_MAX, "Delta X", "", -FLT_MAX, FLT_MAX);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
+  prop = BLR_def_float(ot->srna, "deltay", 0, -FLT_MAX, FLT_MAX, "Delta Y", "", -FLT_MAX, FLT_MAX);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 
   WM_operator_properties_use_cursor_init(ot);
 }
@@ -1463,7 +1463,7 @@ static wmOperatorStatus view_borderzoom_exec(bContext *C, wmOperator *op)
   view2d_region_to_view_rctf(v2d, &rect, &rect);
 
   /* check if zooming in/out view */
-  const bool zoom_in = !RNA_boolean_get(op->ptr, "zoom_out");
+  const bool zoom_in = !BLR_boolean_get(op->ptr, "zoom_out");
 
   if (zoom_in) {
     /* zoom in:

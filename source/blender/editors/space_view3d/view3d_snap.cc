@@ -6,10 +6,10 @@
  * \ingroup spview3d
  */
 
-#include "DNA_armature_types.h"
-#include "DNA_meta_types.h"
-#include "DNA_object_types.h"
-#include "DNA_pointcloud_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_meta_types.h"
+#include "BLD_object_types.h"
+#include "BLD_pointcloud_types.h"
 
 #include "BLI_bounds.hh"
 #include "BLI_listbase.hh"
@@ -41,8 +41,8 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "ED_anim_api.hh"
 #include "ED_curves.hh"
@@ -722,8 +722,8 @@ bool ED_view3d_snap_selected_to_location(bContext *C,
 
 static wmOperatorStatus snap_selected_to_cursor_exec(bContext *C, wmOperator *op)
 {
-  const bool use_offset = RNA_boolean_get(op->ptr, "use_offset");
-  const bool use_rotation = RNA_boolean_get(op->ptr, "use_rotation");
+  const bool use_offset = BLR_boolean_get(op->ptr, "use_offset");
+  const bool use_rotation = BLR_boolean_get(op->ptr, "use_rotation");
 
   Scene *scene = CTX_data_scene(C);
 
@@ -762,12 +762,12 @@ void VIEW3D_OT_snap_selected_to_cursor(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* rna */
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_offset",
                   true,
                   "Offset",
                   "If the selection should be snapped as a whole or by each object center");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_rotation",
                   false,
                   "Rotation",

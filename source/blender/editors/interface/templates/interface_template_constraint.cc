@@ -18,12 +18,12 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_constraint_types.h"
+#include "BLD_constraint_types.h"
 
 #include "ED_object.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "WM_api.hh"
 
@@ -46,7 +46,7 @@ static void constraint_ops_extra_draw(bContext *C, Layout *layout, void *con_v)
 
   Object *ob = ed::object::context_active_object(C);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_Constraint, con);
+  PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_Constraint, con);
   layout->context_ptr_set("constraint", &ptr);
   layout->operator_context_set(wm::OpCallContext::InvokeDefault);
 
@@ -75,7 +75,7 @@ static void constraint_ops_extra_draw(bContext *C, Layout *layout, void *con_v)
                    ICON_TRIA_UP,
                    wm::OpCallContext::InvokeDefault,
                    UI_ITEM_NONE);
-  RNA_int_set(&op_ptr, "index", 0);
+  BLR_int_set(&op_ptr, "index", 0);
   if (!con->prev) {
     row->enabled_set(false);
   }
@@ -89,7 +89,7 @@ static void constraint_ops_extra_draw(bContext *C, Layout *layout, void *con_v)
                    UI_ITEM_NONE);
   ListBaseT<bConstraint> *constraint_list = ed::object::constraint_list_from_constraint(
       ob, con, nullptr);
-  RNA_int_set(&op_ptr, "index", constraint_list->count() - 1);
+  BLR_int_set(&op_ptr, "index", constraint_list->count() - 1);
   if (!con->next) {
     row->enabled_set(false);
   }
@@ -105,7 +105,7 @@ static void draw_constraint_header(Layout &layout, Object *ob, bConstraint *con)
   Block *block = layout.block();
   block_func_set(block, constraint_active_func, ob, con);
 
-  PointerRNA ptr = RNA_pointer_create_discrete(&ob->id, RNA_Constraint, con);
+  PointerRNA ptr = BLR_pointer_create_discrete(&ob->id, BLR_Constraint, con);
 
   if (block->panel) {
     panel_context_pointer_set(block->panel, "constraint", &ptr);
@@ -118,7 +118,7 @@ static void draw_constraint_header(Layout &layout, Object *ob, bConstraint *con)
   Layout *row = &layout.row(false);
   row->emboss_set(EmbossType::Emboss);
   row->red_alert_set(con->flag & CONSTRAINT_DISABLE);
-  row->label("", RNA_struct_ui_icon(ptr.type));
+  row->label("", BLR_struct_ui_icon(ptr.type));
 
   block_emboss_set(block, EmbossType::Emboss);
 
@@ -148,8 +148,8 @@ static void draw_constraint_header(Layout &layout, Object *ob, bConstraint *con)
 void template_constraint_header(Layout *layout, PointerRNA *ptr)
 {
   /* verify we have valid data */
-  if (!RNA_struct_is_a(ptr->type, RNA_Constraint)) {
-    RNA_warning("Expected constraint on object");
+  if (!BLR_struct_is_a(ptr->type, BLR_Constraint)) {
+    BLR_warning("Expected constraint on object");
     return;
   }
 
@@ -157,7 +157,7 @@ void template_constraint_header(Layout *layout, PointerRNA *ptr)
   bConstraint *con = static_cast<bConstraint *>(ptr->data);
 
   if (!ob || !(GS(ob->id.name) == ID_OB)) {
-    RNA_warning("Expected constraint on object");
+    BLR_warning("Expected constraint on object");
     return;
   }
 
@@ -199,10 +199,10 @@ static void constraint_reorder(bContext *C, Panel *panel, int new_index)
 
   wmOperatorType *ot = WM_operatortype_find("CONSTRAINT_OT_move_to_index", false);
   PointerRNA props_ptr = WM_operator_properties_create_ptr(ot);
-  RNA_string_set(&props_ptr, "constraint", con->name);
-  RNA_int_set(&props_ptr, "index", new_index);
+  BLR_string_set(&props_ptr, "constraint", con->name);
+  BLR_int_set(&props_ptr, "index", new_index);
   /* Set owner to #EDIT_CONSTRAINT_OWNER_OBJECT or #EDIT_CONSTRAINT_OWNER_BONE. */
-  RNA_enum_set(&props_ptr, "owner", constraint_from_bone ? 1 : 0);
+  BLR_enum_set(&props_ptr, "owner", constraint_from_bone ? 1 : 0);
   WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &props_ptr, nullptr);
   WM_operator_properties_free(&props_ptr);
 }
@@ -299,7 +299,7 @@ void template_constraints(Layout * /*layout*/, bContext *C, bool use_bone_constr
 
       /* Create custom data RNA pointer. */
       PointerRNA *con_ptr = MEM_new<PointerRNA>(__func__);
-      *con_ptr = RNA_pointer_create_discrete(&ob->id, RNA_Constraint, con);
+      *con_ptr = BLR_pointer_create_discrete(&ob->id, BLR_Constraint, con);
 
       Panel *new_panel = panel_add_instanced(C, region, &region->panels, panel_idname, con_ptr);
 
@@ -334,7 +334,7 @@ void template_constraints(Layout * /*layout*/, bContext *C, bool use_bone_constr
       }
 
       PointerRNA *con_ptr = MEM_new<PointerRNA>(__func__);
-      *con_ptr = RNA_pointer_create_discrete(&ob->id, RNA_Constraint, &con);
+      *con_ptr = BLR_pointer_create_discrete(&ob->id, BLR_Constraint, &con);
       panel_custom_data_set(panel, con_ptr);
 
       panel = panel->next;

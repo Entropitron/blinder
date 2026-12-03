@@ -8,7 +8,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "DNA_asset_types.h"
+#include "BLD_asset_types.h"
 
 #include "BLK_paint_types.hh"
 

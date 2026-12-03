@@ -9,7 +9,7 @@
  */
 
 #include "BLI_math_vector_types.hh"
-#include "DNA_curveprofile_types.h"
+#include "BLD_curveprofile_types.h"
 
 namespace blinder {
 

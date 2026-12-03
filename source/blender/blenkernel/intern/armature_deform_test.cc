@@ -22,11 +22,11 @@
 #include "BLK_object_deform.h"
 #include "BLK_pose.hh"
 
-#include "DNA_armature_types.h"
-#include "DNA_curves_types.h"
-#include "DNA_grease_pencil_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
+#include "BLD_armature_types.h"
+#include "BLD_curves_types.h"
+#include "BLD_grease_pencil_types.h"
+#include "BLD_meshdata_types.h"
+#include "BLD_object_types.h"
 
 #include "testing/testing.h"
 

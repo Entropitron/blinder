@@ -6,7 +6,7 @@
  * \ingroup geo
  */
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include "BLI_enumerable_thread_specific.hh"
 #include "BLI_index_mask.hh"

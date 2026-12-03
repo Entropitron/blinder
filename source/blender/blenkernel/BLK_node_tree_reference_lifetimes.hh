@@ -32,7 +32,7 @@
 #include "BLI_bit_group_vector.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_node_types.h"
+#include "BLD_node_types.h"
 
 #include "NOD_node_declaration.hh"
 

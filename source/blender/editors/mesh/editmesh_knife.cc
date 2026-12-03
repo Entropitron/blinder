@@ -57,14 +57,14 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "DNA_mesh_types.h"
-#include "DNA_object_types.h"
+#include "BLD_mesh_types.h"
+#include "BLD_object_types.h"
 
 #include "UI_interface.hh"
 #include "UI_resources.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -4353,7 +4353,7 @@ static wmOperatorStatus knifetool_modal(bContext *C, wmOperator *op, const wmEve
         }
         kcd->angle_snapping = (kcd->angle_snapping_mode != KNF_CONSTRAIN_ANGLE_MODE_NONE);
         kcd->angle_snapping_increment = RAD2DEGF(
-            RNA_float_get(op->ptr, "angle_snapping_increment"));
+            BLR_float_get(op->ptr, "angle_snapping_increment"));
         knifetool_disable_orientation_locking(kcd);
         knife_reset_snap_angle_input(kcd);
         knife_update_active(kcd, mval);
@@ -4591,14 +4591,14 @@ static wmOperatorStatus knifetool_modal(bContext *C, wmOperator *op, const wmEve
 
 static wmOperatorStatus knifetool_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  const bool only_select = RNA_boolean_get(op->ptr, "only_selected");
-  const bool cut_through = !RNA_boolean_get(op->ptr, "use_occlude_geometry");
-  const bool xray = !RNA_boolean_get(op->ptr, "xray");
-  const int visible_measurements = RNA_enum_get(op->ptr, "visible_measurements");
-  const int angle_snapping = RNA_enum_get(op->ptr, "angle_snapping");
-  const bool wait_for_input = RNA_boolean_get(op->ptr, "wait_for_input");
+  const bool only_select = BLR_boolean_get(op->ptr, "only_selected");
+  const bool cut_through = !BLR_boolean_get(op->ptr, "use_occlude_geometry");
+  const bool xray = !BLR_boolean_get(op->ptr, "xray");
+  const int visible_measurements = BLR_enum_get(op->ptr, "visible_measurements");
+  const int angle_snapping = BLR_enum_get(op->ptr, "angle_snapping");
+  const bool wait_for_input = BLR_boolean_get(op->ptr, "wait_for_input");
   const float angle_snapping_increment = RAD2DEGF(
-      RNA_float_get(op->ptr, "angle_snapping_increment"));
+      BLR_float_get(op->ptr, "angle_snapping_increment"));
 
   ViewContext vc = em_setup_viewcontext(C);
 
@@ -4696,31 +4696,31 @@ void MESH_OT_knife_tool(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_occlude_geometry",
                   true,
                   "Occlude Geometry",
                   "Only cut the front most geometry");
-  RNA_def_boolean(ot->srna, "only_selected", false, "Only Selected", "Only cut selected geometry");
-  RNA_def_boolean(ot->srna, "xray", true, "X-Ray", "Show cuts hidden by geometry");
+  BLR_def_boolean(ot->srna, "only_selected", false, "Only Selected", "Only cut selected geometry");
+  BLR_def_boolean(ot->srna, "xray", true, "X-Ray", "Show cuts hidden by geometry");
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "visible_measurements",
                       visible_measurements_items,
                       KNF_MEASUREMENT_NONE,
                       "Measurements",
                       "Visible distance and angle measurements");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
 
-  prop = RNA_def_enum(ot->srna,
+  prop = BLR_def_enum(ot->srna,
                       "angle_snapping",
                       angle_snapping_items,
                       KNF_CONSTRAIN_ANGLE_MODE_NONE,
                       "Angle Snapping",
                       "Angle snapping mode");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
 
-  prop = RNA_def_float(ot->srna,
+  prop = BLR_def_float(ot->srna,
                        "angle_snapping_increment",
                        DEG2RADF(KNIFE_DEFAULT_ANGLE_SNAPPING_INCREMENT),
                        DEG2RADF(KNIFE_MIN_ANGLE_SNAPPING_INCREMENT),
@@ -4729,10 +4729,10 @@ void MESH_OT_knife_tool(wmOperatorType *ot)
                        "The angle snap increment used when in constrained angle mode",
                        DEG2RADF(KNIFE_MIN_ANGLE_SNAPPING_INCREMENT),
                        DEG2RADF(KNIFE_MAX_ANGLE_SNAPPING_INCREMENT));
-  RNA_def_property_subtype(prop, PROP_ANGLE);
+  BLR_def_property_subtype(prop, PROP_ANGLE);
 
-  prop = RNA_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */

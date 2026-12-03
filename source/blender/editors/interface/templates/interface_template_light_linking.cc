@@ -16,16 +16,16 @@
 
 #include "BLT_translation.hh"
 
-#include "DNA_collection_types.h"
-#include "DNA_object_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_object_types.h"
 
 #include "BLK_collection.hh"
 #include "BLK_context.hh"
 #include "BLK_light_linking.h"
 #include "BLK_scene.hh"
 
-#include "RNA_access.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_prototypes.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -294,8 +294,8 @@ class CollectionViewItem : public BasicTreeViewItem {
   void build_row(Layout &row) override
   {
     if (is_active()) {
-      PointerRNA id_ptr = RNA_id_pointer_create(&id_);
-      PointerRNA collection_ptr = RNA_id_pointer_create(&collection_.id);
+      PointerRNA id_ptr = BLR_id_pointer_create(&id_);
+      PointerRNA collection_ptr = BLR_id_pointer_create(&collection_.id);
 
       context_layout_.context_ptr_set("id", &id_ptr);
       context_layout_.context_ptr_set("collection", &collection_ptr);
@@ -351,8 +351,8 @@ class CollectionViewItem : public BasicTreeViewItem {
     Block *block = row.block();
     const int icon = get_state_icon();
 
-    PointerRNA collection_light_linking_ptr = RNA_pointer_create_discrete(
-        &collection_.id, RNA_CollectionLightLinking, &collection_light_linking_);
+    PointerRNA collection_light_linking_ptr = BLR_pointer_create_discrete(
+        &collection_.id, BLR_CollectionLightLinking, &collection_light_linking_);
 
     Button *button = uiDefIconButR(block,
                                    ButtonType::But,
@@ -425,31 +425,31 @@ void template_light_linking_collection(Layout *layout,
     return;
   }
 
-  PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
+  PropertyRNA *prop = BLR_struct_find_property(ptr, propname.c_str());
   if (!prop) {
     printf("%s: property not found: %s.%s\n",
            __func__,
-           RNA_struct_identifier(ptr->type),
+           BLR_struct_identifier(ptr->type),
            propname.c_str());
     return;
   }
 
-  if (RNA_property_type(prop) != PROP_POINTER) {
+  if (BLR_property_type(prop) != PROP_POINTER) {
     printf("%s: expected pointer property for %s.%s\n",
            __func__,
-           RNA_struct_identifier(ptr->type),
+           BLR_struct_identifier(ptr->type),
            propname.c_str());
     return;
   }
 
-  const PointerRNA collection_ptr = RNA_property_pointer_get(ptr, prop);
+  const PointerRNA collection_ptr = BLR_property_pointer_get(ptr, prop);
   if (!collection_ptr) {
     return;
   }
-  if (collection_ptr.type != RNA_Collection) {
+  if (collection_ptr.type != BLR_Collection) {
     printf("%s: expected collection pointer property for %s.%s\n",
            __func__,
-           RNA_struct_identifier(ptr->type),
+           BLR_struct_identifier(ptr->type),
            propname.c_str());
     return;
   }

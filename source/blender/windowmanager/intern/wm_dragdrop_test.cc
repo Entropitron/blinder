@@ -5,7 +5,7 @@
 #include "testing/testing.h"
 
 /* #eFileSel_File_Types. */
-#include "DNA_space_types.h"
+#include "BLD_space_types.h"
 
 #include "WM_api.hh"
 #include "WM_types.hh"

@@ -6,9 +6,9 @@
  * \ingroup spview3d
  */
 
-#include "DNA_object_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
+#include "BLD_object_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"
@@ -22,8 +22,8 @@
 
 #include "BLO_readfile.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -154,10 +154,10 @@ static wmOperatorStatus view3d_pastebuffer_exec(bContext *C, wmOperator *op)
   char filepath[FILE_MAX];
   int flag = 0;
 
-  if (RNA_boolean_get(op->ptr, "autoselect")) {
+  if (BLR_boolean_get(op->ptr, "autoselect")) {
     flag |= FILE_AUTOSELECT | int(BLO_LIBLINK_APPEND_SET_OB_ACTIVE_CLIPBOARD);
   }
-  if (RNA_boolean_get(op->ptr, "active_collection")) {
+  if (BLR_boolean_get(op->ptr, "active_collection")) {
     flag |= FILE_ACTIVE_COLLECTION;
   }
 
@@ -193,8 +193,8 @@ static void VIEW3D_OT_pastebuffer(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "autoselect", true, "Select", "Select pasted objects");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna, "autoselect", true, "Select", "Select pasted objects");
+  BLR_def_boolean(ot->srna,
                   "active_collection",
                   true,
                   "Active Collection",

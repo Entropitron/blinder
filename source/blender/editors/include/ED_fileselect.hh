@@ -12,7 +12,7 @@
 
 #include "BLI_vector.hh"
 
-#include "DNA_uuid_types.h"
+#include "BLD_uuid_types.h"
 
 namespace blinder {
 

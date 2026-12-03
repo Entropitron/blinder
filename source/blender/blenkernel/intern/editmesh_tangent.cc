@@ -10,7 +10,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_task.hh"
 
-#include "DNA_customdata_types.h"
+#include "BLD_customdata_types.h"
 
 #include "BLK_customdata.hh"
 #include "BLK_editmesh.hh"

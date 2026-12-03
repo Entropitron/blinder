@@ -4,7 +4,7 @@
 
 #include "BLK_vfont.hh"
 
-#include "DNA_vfont_types.h"
+#include "BLD_vfont_types.h"
 
 #include "UI_interface_c.hh"
 #include "UI_interface_layout.hh"

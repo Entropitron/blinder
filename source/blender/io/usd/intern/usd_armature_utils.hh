@@ -7,7 +7,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "DNA_modifier_types.h"
+#include "BLD_modifier_types.h"
 
 #include <pxr/base/tf/token.h>
 #include <pxr/usd/usdSkel/animation.h>

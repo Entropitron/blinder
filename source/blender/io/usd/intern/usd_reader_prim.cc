@@ -10,7 +10,7 @@
 
 #include "usd.hh"
 
-#include "DNA_object_types.h"
+#include "BLD_object_types.h"
 
 #include <pxr/usd/usd/prim.h>
 

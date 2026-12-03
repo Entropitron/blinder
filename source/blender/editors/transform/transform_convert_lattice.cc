@@ -6,8 +6,8 @@
  * \ingroup edtransform
  */
 
-#include "DNA_curve_types.h"
-#include "DNA_lattice_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_lattice_types.h"
 
 #include "MEM_guardedalloc.h"
 

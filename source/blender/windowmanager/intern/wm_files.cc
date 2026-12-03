@@ -60,12 +60,12 @@
 
 #include "BLF_api.hh"
 
-#include "DNA_scene_types.h"
-#include "DNA_screen_types.h"
-#include "DNA_space_types.h"
-#include "DNA_userdef_types.h"
-#include "DNA_windowmanager_types.h"
-#include "DNA_workspace_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_screen_types.h"
+#include "BLD_space_types.h"
+#include "BLD_userdef_types.h"
+#include "BLD_windowmanager_types.h"
+#include "BLD_workspace_types.h"
 
 #include "AS_asset_library.hh"
 
@@ -100,8 +100,8 @@
 
 #include "BLO_writefile.hh"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf.hh"
@@ -2548,12 +2548,12 @@ static void read_factory_reset_props(wmOperatorType *ot)
   PropertyRNA *prop;
 
   /* So it's possible to reset app-template settings without resetting other defaults. */
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "use_factory_startup_app_template_only",
                          false,
                          "Factory Startup App-Template Only",
                          "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -2568,11 +2568,11 @@ static void read_factory_reset_props(wmOperatorType *ot)
 
 void wm_open_init_load_ui(wmOperator *op, bool use_prefs)
 {
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "load_ui");
-  if (!RNA_property_is_set(op->ptr, prop)) {
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "load_ui");
+  if (!BLR_property_is_set(op->ptr, prop)) {
     bool value = use_prefs ? ((U.flag & USER_FILENOUI) == 0) : ((G.fileflags & G_FILE_NO_UI) == 0);
 
-    RNA_property_boolean_set(op->ptr, prop, value);
+    BLR_property_boolean_set(op->ptr, prop, value);
   }
 }
 
@@ -2591,8 +2591,8 @@ enum class OpenTrust {
  */
 [[nodiscard]] static bool wm_open_init_use_scripts(wmOperator *op, const OpenTrust source_of_trust)
 {
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "use_scripts");
-  if (RNA_property_is_set(op->ptr, prop)) {
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "use_scripts");
+  if (BLR_property_is_set(op->ptr, prop)) {
     return false;
   }
 
@@ -2600,8 +2600,8 @@ enum class OpenTrust {
   switch (source_of_trust) {
     case OpenTrust::FilePath: {
       char filepath[FILE_MAX] = "";
-      if (PropertyRNA *prop_filepath = RNA_struct_find_property(op->ptr, "filepath")) {
-        RNA_property_string_get(op->ptr, prop_filepath, filepath);
+      if (PropertyRNA *prop_filepath = BLR_struct_find_property(op->ptr, "filepath")) {
+        BLR_property_string_get(op->ptr, prop_filepath, filepath);
       }
 
       if (filepath[0] == '\0') {
@@ -2631,7 +2631,7 @@ enum class OpenTrust {
     }
   }
 
-  RNA_property_boolean_set(op->ptr, prop, value);
+  BLR_property_boolean_set(op->ptr, prop, value);
   return true;
 }
 
@@ -2800,18 +2800,18 @@ static void rna_struct_update_when_changed(bContext *C,
                                            PointerRNA *ptr_b)
 {
   CollectionPropertyIterator iter;
-  PropertyRNA *iterprop = RNA_struct_iterator_property(ptr_a->type);
+  PropertyRNA *iterprop = BLR_struct_iterator_property(ptr_a->type);
   BLI_assert(ptr_a->type == ptr_b->type);
-  RNA_property_collection_begin(ptr_a, iterprop, &iter);
-  for (; iter.valid; RNA_property_collection_next(&iter)) {
+  BLR_property_collection_begin(ptr_a, iterprop, &iter);
+  for (; iter.valid; BLR_property_collection_next(&iter)) {
     PropertyRNA *prop = static_cast<PropertyRNA *>(iter.ptr.data);
-    if (STREQ(RNA_property_identifier(prop), "rna_type")) {
+    if (STREQ(BLR_property_identifier(prop), "rna_type")) {
       continue;
     }
-    switch (RNA_property_type(prop)) {
+    switch (BLR_property_type(prop)) {
       case PROP_POINTER: {
-        PointerRNA ptr_sub_a = RNA_property_pointer_get(ptr_a, prop);
-        PointerRNA ptr_sub_b = RNA_property_pointer_get(ptr_b, prop);
+        PointerRNA ptr_sub_a = BLR_property_pointer_get(ptr_a, prop);
+        PointerRNA ptr_sub_b = BLR_property_pointer_get(ptr_b, prop);
         rna_struct_update_when_changed(C, bmain, &ptr_sub_a, &ptr_sub_b);
         break;
       }
@@ -2819,13 +2819,13 @@ static void rna_struct_update_when_changed(bContext *C,
         /* Don't handle collections. */
         break;
       default: {
-        if (!RNA_property_equals(bmain, ptr_a, ptr_b, prop, RNA_EQ_STRICT)) {
-          RNA_property_update(C, ptr_b, prop);
+        if (!BLR_property_equals(bmain, ptr_a, ptr_b, prop, BLR_EQ_STRICT)) {
+          BLR_property_update(C, ptr_b, prop);
         }
       }
     }
   }
-  RNA_property_collection_end(&iter);
+  BLR_property_collection_end(&iter);
 }
 
 static void wm_userpref_update_when_changed(bContext *C,
@@ -2833,8 +2833,8 @@ static void wm_userpref_update_when_changed(bContext *C,
                                             UserDef *userdef_prev,
                                             UserDef *userdef_curr)
 {
-  PointerRNA ptr_a = RNA_pointer_create_discrete(nullptr, RNA_Preferences, userdef_prev);
-  PointerRNA ptr_b = RNA_pointer_create_discrete(nullptr, RNA_Preferences, userdef_curr);
+  PointerRNA ptr_a = BLR_pointer_create_discrete(nullptr, BLR_Preferences, userdef_prev);
+  PointerRNA ptr_b = BLR_pointer_create_discrete(nullptr, BLR_Preferences, userdef_curr);
   const bool is_dirty = userdef_curr->runtime.is_dirty;
 
   rna_struct_update_when_changed(C, bmain, &ptr_a, &ptr_b);
@@ -2852,7 +2852,7 @@ static wmOperatorStatus wm_userpref_read_exec(bContext *C, wmOperator *op)
   const bool use_userdef = true;
   const bool use_factory_settings = STREQ(op->type->idname, "WM_OT_read_factory_userpref");
   const bool use_factory_settings_app_template_only =
-      (use_factory_settings && RNA_boolean_get(op->ptr, "use_factory_startup_app_template_only"));
+      (use_factory_settings && BLR_boolean_get(op->ptr, "use_factory_startup_app_template_only"));
 
   BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
 
@@ -2927,7 +2927,7 @@ static wmOperatorStatus wm_userpref_read_invoke(bContext *C,
   std::string title;
 
   const bool template_only = U.app_template[0] &&
-                             RNA_boolean_get(op->ptr, "use_factory_startup_app_template_only");
+                             BLR_boolean_get(op->ptr, "use_factory_startup_app_template_only");
 
   if (template_only) {
     char display_name[FILE_MAX];
@@ -3002,10 +3002,10 @@ static wmOperatorStatus wm_homefile_read_exec(bContext *C, wmOperator *op)
   const bool use_factory_startup_and_userdef = STREQ(op->type->idname,
                                                      "WM_OT_read_factory_settings");
   const bool use_factory_settings = use_factory_startup_and_userdef ||
-                                    RNA_boolean_get(op->ptr, "use_factory_startup");
+                                    BLR_boolean_get(op->ptr, "use_factory_startup");
   const bool use_factory_settings_app_template_only =
       (use_factory_startup_and_userdef &&
-       RNA_boolean_get(op->ptr, "use_factory_startup_app_template_only"));
+       BLR_boolean_get(op->ptr, "use_factory_startup_app_template_only"));
 
   bool use_userdef = false;
   char filepath_buf[FILE_MAX];
@@ -3013,15 +3013,15 @@ static wmOperatorStatus wm_homefile_read_exec(bContext *C, wmOperator *op)
   UserDef U_backup = dna::shallow_copy(U);
 
   if (!use_factory_settings) {
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "filepath");
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "filepath");
 
     /* This can be used when loading of a start-up file should only change
      * the scene content but keep the blender UI as it is. */
     wm_open_init_load_ui(op, true);
-    SET_FLAG_FROM_TEST(G.fileflags, !RNA_boolean_get(op->ptr, "load_ui"), G_FILE_NO_UI);
+    SET_FLAG_FROM_TEST(G.fileflags, !BLR_boolean_get(op->ptr, "load_ui"), G_FILE_NO_UI);
 
-    if (RNA_property_is_set(op->ptr, prop)) {
-      RNA_property_string_get(op->ptr, prop, filepath_buf);
+    if (BLR_property_is_set(op->ptr, prop)) {
+      BLR_property_string_get(op->ptr, prop, filepath_buf);
       filepath = filepath_buf;
       if (BLI_access(filepath, R_OK)) {
         BLK_reportf(
@@ -3044,12 +3044,12 @@ static wmOperatorStatus wm_homefile_read_exec(bContext *C, wmOperator *op)
 
   char app_template_buf[sizeof(U.app_template)];
   const char *app_template;
-  PropertyRNA *prop_app_template = RNA_struct_find_property(op->ptr, "app_template");
-  const bool use_splash = !use_factory_settings && RNA_boolean_get(op->ptr, "use_splash");
-  const bool use_empty_data = RNA_boolean_get(op->ptr, "use_empty");
+  PropertyRNA *prop_app_template = BLR_struct_find_property(op->ptr, "app_template");
+  const bool use_splash = !use_factory_settings && BLR_boolean_get(op->ptr, "use_splash");
+  const bool use_empty_data = BLR_boolean_get(op->ptr, "use_empty");
 
-  if (prop_app_template && RNA_property_is_set(op->ptr, prop_app_template)) {
-    RNA_property_string_get(op->ptr, prop_app_template, app_template_buf);
+  if (prop_app_template && BLR_property_is_set(op->ptr, prop_app_template)) {
+    BLR_property_string_get(op->ptr, prop_app_template, app_template_buf);
     app_template = app_template_buf;
 
     if (!use_factory_settings) {
@@ -3136,10 +3136,10 @@ static void read_homefile_props(wmOperatorType *ot)
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_string(ot->srna, "app_template", "Template", sizeof(U.app_template), "", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_string(ot->srna, "app_template", "Template", sizeof(U.app_template), "", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna,
       "use_empty",
       false,
@@ -3147,7 +3147,7 @@ static void read_homefile_props(wmOperatorType *ot)
       "After loading, remove everything except scenes, windows, and workspaces. This makes it "
       "possible to load the startup file with its scene configuration and window layout intact, "
       "but no objects, materials, animations, ...");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 void WM_OT_read_homefile(wmOperatorType *ot)
@@ -3160,33 +3160,33 @@ void WM_OT_read_homefile(wmOperatorType *ot)
   ot->invoke = wm_homefile_read_invoke;
   ot->exec = wm_homefile_read_exec;
 
-  prop = RNA_def_string_file_path(ot->srna,
+  prop = BLR_def_string_file_path(ot->srna,
                                   "filepath",
                                   nullptr,
                                   FILE_MAX,
                                   "File Path",
                                   "Path to an alternative start-up file");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 
   /* So scripts can use an alternative start-up file without the UI. */
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna, "load_ui", true, "Load UI", "Load user interface setup from the .blend file");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
   /* So the splash can be kept open after loading a file (for templates). */
-  prop = RNA_def_boolean(ot->srna, "use_splash", false, "Splash", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "use_splash", false, "Splash", "");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
   /* So scripts can load factory-startup without resetting preferences
    * (which has other implications such as reloading all add-ons).
    * Match naming for `--factory-startup` command line argument. */
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "use_factory_startup",
                          false,
                          "Factory Startup",
                          "Load the default ('factory startup') blend file. "
                          "This is independent of the normal start-up file that the user can save");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
   read_factory_reset_props(ot);
 
   read_homefile_props(ot);
@@ -3202,7 +3202,7 @@ static wmOperatorStatus wm_read_factory_settings_invoke(bContext *C,
                                                                    CTX_wm_manager(C));
   std::string title;
   const bool template_only = U.app_template[0] &&
-                             RNA_boolean_get(op->ptr, "use_factory_startup_app_template_only");
+                             BLR_boolean_get(op->ptr, "use_factory_startup_app_template_only");
 
   if (template_only) {
     char display_name[FILE_MAX];
@@ -3270,20 +3270,20 @@ static bool wm_file_read_opwrap(bContext *C,
 
 static void create_operator_state(wmOperatorType *ot, int first_state)
 {
-  PropertyRNA *prop = RNA_def_int(
+  PropertyRNA *prop = BLR_def_int(
       ot->srna, "state", first_state, INT32_MIN, INT32_MAX, "State", "", INT32_MIN, INT32_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN);
 }
 
 static int get_operator_state(wmOperator *op)
 {
-  return RNA_int_get(op->ptr, "state");
+  return BLR_int_get(op->ptr, "state");
 }
 
 static void set_next_operator_state(wmOperator *op, int state)
 {
-  RNA_int_set(op->ptr, "state", state);
+  BLR_int_set(op->ptr, "state", state);
 }
 
 struct OperatorDispatchTarget {
@@ -3331,7 +3331,7 @@ static void wm_open_mainfile_after_dialog_callback(bContext *C, void *user_data)
 
 static wmOperatorStatus wm_open_mainfile__discard_changes_exec(bContext *C, wmOperator *op)
 {
-  if (RNA_boolean_get(op->ptr, "display_file_selector")) {
+  if (BLR_boolean_get(op->ptr, "display_file_selector")) {
     set_next_operator_state(op, OPEN_MAINFILE_STATE_SELECT_FILE_PATH);
   }
   else {
@@ -3365,7 +3365,7 @@ static wmOperatorStatus wm_open_mainfile__select_file_path_exec(bContext *C, wmO
     blendfile_path = recent_filepath.c_str();
   }
 
-  RNA_string_set(op->ptr, "filepath", blendfile_path);
+  BLR_string_set(op->ptr, "filepath", blendfile_path);
   wm_open_init_load_ui(op, true);
   const bool use_scripts_autoexec_check = wm_open_init_use_scripts(op, OpenTrust::FilePath);
   UNUSED_VARS(use_scripts_autoexec_check); /* The user can set this in the UI. */
@@ -3381,7 +3381,7 @@ static wmOperatorStatus wm_open_mainfile__open(bContext *C, wmOperator *op)
   char filepath[FILE_MAX];
   bool success;
 
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
   BLI_path_canonicalize_native(filepath, sizeof(filepath));
 
   /* For file opening, also print in console for warnings, not only errors. */
@@ -3391,8 +3391,8 @@ static wmOperatorStatus wm_open_mainfile__open(bContext *C, wmOperator *op)
   wm_open_init_load_ui(op, false);
   const bool use_scripts_autoexec_check = wm_open_init_use_scripts(op, OpenTrust::CurrentSession);
 
-  SET_FLAG_FROM_TEST(G.fileflags, !RNA_boolean_get(op->ptr, "load_ui"), G_FILE_NO_UI);
-  SET_FLAG_FROM_TEST(G.f, RNA_boolean_get(op->ptr, "use_scripts"), G_FLAG_SCRIPT_AUTOEXEC);
+  SET_FLAG_FROM_TEST(G.fileflags, !BLR_boolean_get(op->ptr, "load_ui"), G_FILE_NO_UI);
+  SET_FLAG_FROM_TEST(G.f, BLR_boolean_get(op->ptr, "use_scripts"), G_FLAG_SCRIPT_AUTOEXEC);
   success = wm_file_read_opwrap(C, filepath, use_scripts_autoexec_check, op->reports);
 
   if (success) {
@@ -3436,12 +3436,12 @@ static std::string wm_open_mainfile_get_description(bContext * /*C*/,
                                                     wmOperatorType * /*ot*/,
                                                     PointerRNA *ptr)
 {
-  if (!RNA_struct_property_is_set(ptr, "filepath")) {
+  if (!BLR_struct_property_is_set(ptr, "filepath")) {
     return "";
   }
 
   char filepath[FILE_MAX];
-  RNA_string_get(ptr, "filepath", filepath);
+  BLR_string_get(ptr, "filepath", filepath);
 
   BLI_stat_t stats;
   if (BLI_stat(filepath, &stats) == -1) {
@@ -3478,17 +3478,17 @@ BLI_STATIC_ASSERT(sizeof(FileRuntime) <= sizeof(void *), "Struct must not exceed
 static bool wm_open_mainfile_check(bContext * /*C*/, wmOperator *op)
 {
   FileRuntime *file_info = reinterpret_cast<FileRuntime *>(&op->customdata);
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "use_scripts");
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "use_scripts");
   bool is_untrusted = false;
   char filepath[FILE_MAX];
 
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
 
   /* Excluded paths can't be trusted, unless the command line overrides the preference. */
   if (((U.flag & USER_SCRIPT_AUTOEXEC_DISABLE) == 0) && !G.autoexec_override.has_value()) {
     /* The file selector may start without a path, e.g. an unsaved session. */
     if ((filepath[0] != '\0') && BLK_autoexec_match(filepath, true, true)) {
-      RNA_property_boolean_set(op->ptr, prop, false);
+      BLR_property_boolean_set(op->ptr, prop, false);
       is_untrusted = true;
     }
   }
@@ -3523,7 +3523,7 @@ static void wm_open_mainfile_ui(bContext * /*C*/, wmOperator *op)
 
 static void wm_open_mainfile_def_property_use_scripts(wmOperatorType *ot)
 {
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna,
                   "use_scripts",
                   false,
                   "Trusted Source",
@@ -3552,14 +3552,14 @@ void WM_OT_open_mainfile(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  RNA_def_boolean(
+  BLR_def_boolean(
       ot->srna, "load_ui", true, "Load UI", "Load user interface setup in the .blend file");
 
   wm_open_mainfile_def_property_use_scripts(ot);
 
-  PropertyRNA *prop = RNA_def_boolean(
+  PropertyRNA *prop = BLR_def_boolean(
       ot->srna, "display_file_selector", true, "Display File Selector", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
   create_operator_state(ot, OPEN_MAINFILE_STATE_DISCARD_CHANGES);
 }
@@ -3597,7 +3597,7 @@ static wmOperatorStatus wm_revert_mainfile_exec(bContext *C, wmOperator *op)
 
   const bool use_scripts_autoexec_check = wm_open_init_use_scripts(op, OpenTrust::CurrentSession);
 
-  SET_FLAG_FROM_TEST(G.f, RNA_boolean_get(op->ptr, "use_scripts"), G_FLAG_SCRIPT_AUTOEXEC);
+  SET_FLAG_FROM_TEST(G.f, BLR_boolean_get(op->ptr, "use_scripts"), G_FLAG_SCRIPT_AUTOEXEC);
 
   STRNCPY(filepath, BLK_main_blendfile_path(bmain));
   success = wm_file_read_opwrap(C, filepath, use_scripts_autoexec_check, op->reports);
@@ -3649,12 +3649,12 @@ static wmOperatorStatus wm_recover_last_session_impl(bContext *C,
                                                      wmOperator *op,
                                                      const bool use_scripts_autoexec_check)
 {
-  SET_FLAG_FROM_TEST(G.f, RNA_boolean_get(op->ptr, "use_scripts"), G_FLAG_SCRIPT_AUTOEXEC);
+  SET_FLAG_FROM_TEST(G.f, BLR_boolean_get(op->ptr, "use_scripts"), G_FLAG_SCRIPT_AUTOEXEC);
   if (WM_file_recover_last_session(C, use_scripts_autoexec_check, op->reports)) {
     if (!G.background) {
       wmOperatorType *ot = op->type;
       PointerRNA *props_ptr = MEM_new<PointerRNA>(__func__, WM_operator_properties_create_ptr(ot));
-      RNA_boolean_set(props_ptr, "use_scripts", true);
+      BLR_boolean_set(props_ptr, "use_scripts", true);
       wm_test_autorun_revert_action_set(ot, props_ptr);
     }
     return OPERATOR_FINISHED;
@@ -3714,11 +3714,11 @@ static wmOperatorStatus wm_recover_auto_save_exec(bContext *C, wmOperator *op)
   char filepath[FILE_MAX];
   bool success;
 
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
   BLI_path_canonicalize_native(filepath, sizeof(filepath));
 
   const bool use_scripts_autoexec_check = wm_open_init_use_scripts(op, OpenTrust::Recover);
-  SET_FLAG_FROM_TEST(G.f, RNA_boolean_get(op->ptr, "use_scripts"), G_FLAG_SCRIPT_AUTOEXEC);
+  SET_FLAG_FROM_TEST(G.f, BLR_boolean_get(op->ptr, "use_scripts"), G_FLAG_SCRIPT_AUTOEXEC);
 
   G.fileflags |= G_FILE_RECOVER_READ;
 
@@ -3730,7 +3730,7 @@ static wmOperatorStatus wm_recover_auto_save_exec(bContext *C, wmOperator *op)
     if (!G.background) {
       wmOperatorType *ot = op->type;
       PointerRNA *props_ptr = MEM_new<PointerRNA>(__func__, WM_operator_properties_create_ptr(ot));
-      RNA_boolean_set(props_ptr, "use_scripts", true);
+      BLR_boolean_set(props_ptr, "use_scripts", true);
       wm_test_autorun_revert_action_set(ot, props_ptr);
     }
     return OPERATOR_FINISHED;
@@ -3745,7 +3745,7 @@ static wmOperatorStatus wm_recover_auto_save_invoke(bContext *C,
   char filepath[FILE_MAX];
 
   wm_autosave_location(filepath);
-  RNA_string_set(op->ptr, "filepath", filepath);
+  BLR_string_set(op->ptr, "filepath", filepath);
   const bool use_scripts_autoexec_check = wm_open_init_use_scripts(op, OpenTrust::Recover);
   UNUSED_VARS(use_scripts_autoexec_check); /* The user can set this in the UI. */
   WM_event_add_fileselect(C, op);
@@ -3799,13 +3799,13 @@ static void wm_generic_callback_free_user_data_idproperties(void *user_data)
 
 static bool wm_show_save_modified_images_dialog(const Main *bmain, wmOperator *op)
 {
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "show_save_modified_images_dialog");
-  const bool show_save_image_dialog = prop ? RNA_property_boolean_get(op->ptr, prop) : false;
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "show_save_modified_images_dialog");
+  const bool show_save_image_dialog = prop ? BLR_property_boolean_get(op->ptr, prop) : false;
 
   /* Toggle RNA property "show_save_modified_images_dialog" to false to prevent opening the popup
    * dialog in an infinite loop. */
   if (show_save_image_dialog) {
-    RNA_property_boolean_set(op->ptr, prop, false);
+    BLR_property_boolean_set(op->ptr, prop, false);
   }
 
   return !G.background && U.save_modified_images == USER_SAVE_MODIFIED_IMAGES_ASK &&
@@ -4026,14 +4026,14 @@ static void save_set_compress(wmOperator *op)
 {
   PropertyRNA *prop;
 
-  prop = RNA_struct_find_property(op->ptr, "compress");
-  if (!RNA_property_is_set(op->ptr, prop)) {
+  prop = BLR_struct_find_property(op->ptr, "compress");
+  if (!BLR_property_is_set(op->ptr, prop)) {
     const char *blendfile_path = BLK_main_blendfile_path_from_global();
     if (blendfile_path[0] != '\0') { /* Keep flag for existing file. */
-      RNA_property_boolean_set(op->ptr, prop, (G.fileflags & G_FILE_COMPRESS) != 0);
+      BLR_property_boolean_set(op->ptr, prop, (G.fileflags & G_FILE_COMPRESS) != 0);
     }
     else { /* Use userdef for new file. */
-      RNA_property_boolean_set(op->ptr, prop, (U.flag & USER_FILECOMPRESS) != 0);
+      BLR_property_boolean_set(op->ptr, prop, (U.flag & USER_FILECOMPRESS) != 0);
     }
   }
 }
@@ -4044,8 +4044,8 @@ static void save_set_filepath(bContext *C, wmOperator *op)
   PropertyRNA *prop;
   char filepath[FILE_MAX];
 
-  prop = RNA_struct_find_property(op->ptr, "filepath");
-  if (!RNA_property_is_set(op->ptr, prop)) {
+  prop = BLR_struct_find_property(op->ptr, "filepath");
+  if (!BLR_property_is_set(op->ptr, prop)) {
     const char *blendfile_path = BLK_main_blendfile_path(bmain);
     /* If not saved before, get the name of the most recently used `.blend` file. */
     if (blendfile_path[0] == '\0') {
@@ -4065,7 +4065,7 @@ static void save_set_filepath(bContext *C, wmOperator *op)
     }
 
     wm_filepath_default(bmain, filepath);
-    RNA_property_string_set(op->ptr, prop, filepath);
+    BLR_property_string_set(op->ptr, prop, filepath);
   }
 }
 
@@ -4087,9 +4087,9 @@ static wmOperatorStatus wm_save_as_mainfile_invoke(bContext *C,
   save_set_compress(op);
   save_set_filepath(C, op);
 
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "relative_remap");
-  if (!RNA_property_is_set(op->ptr, prop)) {
-    RNA_property_boolean_set(op->ptr, prop, (U.flag & USER_RELPATHS));
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "relative_remap");
+  if (!BLR_property_is_set(op->ptr, prop)) {
+    BLR_property_boolean_set(op->ptr, prop, (U.flag & USER_RELPATHS));
   }
 
   WM_event_add_fileselect(C, op);
@@ -4103,10 +4103,10 @@ static wmOperatorStatus wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   char filepath[FILE_MAX];
   const bool is_save_as = (op->type->invoke == wm_save_as_mainfile_invoke);
-  const bool use_save_as_copy = is_save_as && RNA_boolean_get(op->ptr, "copy");
+  const bool use_save_as_copy = is_save_as && BLR_boolean_get(op->ptr, "copy");
 
-  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "incremental");
-  const bool is_incremental = prop ? RNA_property_boolean_get(op->ptr, prop) : false;
+  PropertyRNA *prop = BLR_struct_find_property(op->ptr, "incremental");
+  const bool is_incremental = prop ? BLR_property_boolean_get(op->ptr, prop) : false;
 
   if (U.save_modified_images == USER_SAVE_MODIFIED_IMAGES_ALWAYS &&
       ED_image_save_all_modified_info(bmain, nullptr) > 0)
@@ -4131,14 +4131,14 @@ static wmOperatorStatus wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
   /* We could expose all options to the users however in most cases remapping
    * existing relative paths is a good default.
    * Users can manually make their paths relative & absolute if they wish. */
-  const eBLO_WritePathRemap remap_mode = RNA_boolean_get(op->ptr, "relative_remap") ?
+  const eBLO_WritePathRemap remap_mode = BLR_boolean_get(op->ptr, "relative_remap") ?
                                              BLO_WRITE_PATH_REMAP_RELATIVE :
                                              BLO_WRITE_PATH_REMAP_NONE;
   save_set_compress(op);
 
-  const bool is_filepath_set = RNA_struct_property_is_set(op->ptr, "filepath");
+  const bool is_filepath_set = BLR_struct_property_is_set(op->ptr, "filepath");
   if (is_filepath_set) {
-    RNA_string_get(op->ptr, "filepath", filepath);
+    BLR_string_get(op->ptr, "filepath", filepath);
     BLI_path_canonicalize_native(filepath, sizeof(filepath));
   }
   else {
@@ -4181,7 +4181,7 @@ static wmOperatorStatus wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
   int fileflags = G.fileflags;
 
   /* Set compression flag. */
-  SET_FLAG_FROM_TEST(fileflags, RNA_boolean_get(op->ptr, "compress"), G_FILE_COMPRESS);
+  SET_FLAG_FROM_TEST(fileflags, BLR_boolean_get(op->ptr, "compress"), G_FILE_COMPRESS);
 
   const bool success = wm_file_write(
       C, filepath, fileflags, remap_mode, use_save_as_copy, op->reports);
@@ -4235,7 +4235,7 @@ static wmOperatorStatus wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
 
   ED_file_read_bookmarks();
 
-  if (!is_save_as && RNA_boolean_get(op->ptr, "exit")) {
+  if (!is_save_as && BLR_boolean_get(op->ptr, "exit")) {
     wm_exit_schedule_delayed(C);
   }
 
@@ -4245,13 +4245,13 @@ static wmOperatorStatus wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
 static bool wm_save_mainfile_check(bContext * /*C*/, wmOperator *op)
 {
   char filepath[FILE_MAX];
-  RNA_string_get(op->ptr, "filepath", filepath);
+  BLR_string_get(op->ptr, "filepath", filepath);
   if (!BLK_blendfile_extension_check(filepath)) {
     /* NOTE(@ideasman42): some users would prefer #BLI_path_extension_replace(),
      * we have had some nitpicking bug reports about this.
      * Always adding the extension as users may use '.' as part of the file-name. */
     BLI_path_extension_ensure(filepath, FILE_MAX, ".blend");
-    RNA_string_set(op->ptr, "filepath", filepath);
+    BLR_string_set(op->ptr, "filepath", filepath);
     return true;
   }
   return false;
@@ -4259,7 +4259,7 @@ static bool wm_save_mainfile_check(bContext * /*C*/, wmOperator *op)
 
 static std::string wm_save_as_mainfile_get_name(wmOperatorType *ot, PointerRNA *ptr)
 {
-  if (RNA_boolean_get(ptr, "copy")) {
+  if (BLR_boolean_get(ptr, "copy")) {
     return CTX_IFACE_(ot->translation_context, "Save Copy");
   }
   return "";
@@ -4269,7 +4269,7 @@ static std::string wm_save_as_mainfile_get_description(bContext * /*C*/,
                                                        wmOperatorType * /*ot*/,
                                                        PointerRNA *ptr)
 {
-  if (RNA_boolean_get(ptr, "copy")) {
+  if (BLR_boolean_get(ptr, "copy")) {
     return BLI_strdup(TIP_(
         "Save the current file in the desired location but do not make the saved file active"));
   }
@@ -4298,27 +4298,27 @@ void WM_OT_save_as_mainfile(wmOperatorType *ot)
                                  WM_FILESEL_FILEPATH,
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
-  RNA_def_boolean(ot->srna, "compress", false, "Compress", "Write compressed .blend file");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna, "compress", false, "Compress", "Write compressed .blend file");
+  BLR_def_boolean(ot->srna,
                   "relative_remap",
                   true,
                   "Remap Relative",
                   "Remap relative paths when saving to a different directory");
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna,
       "copy",
       false,
       "Save Copy",
       "Save a copy of the actual working state but does not make saved file active");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna,
       "show_save_modified_images_dialog",
       false,
       "Show Save Modified Images Dialog",
       "Show a popup dialog to save modified images before saving the blend file");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 static wmOperatorStatus wm_save_mainfile_invoke(bContext *C,
@@ -4352,9 +4352,9 @@ static wmOperatorStatus wm_save_mainfile_invoke(bContext *C,
    * enable the option to remap paths to avoid confusion, see: #37240. */
   const char *blendfile_path = BLK_main_blendfile_path_from_global();
   if ((blendfile_path[0] == '\0') && (U.flag & USER_RELPATHS)) {
-    PropertyRNA *prop = RNA_struct_find_property(op->ptr, "relative_remap");
-    if (!RNA_property_is_set(op->ptr, prop)) {
-      RNA_property_boolean_set(op->ptr, prop, true);
+    PropertyRNA *prop = BLR_struct_find_property(op->ptr, "relative_remap");
+    if (!BLR_property_is_set(op->ptr, prop)) {
+      BLR_property_boolean_set(op->ptr, prop, true);
     }
   }
 
@@ -4379,7 +4379,7 @@ static std::string wm_save_mainfile_get_description(bContext * /*C*/,
                                                     wmOperatorType * /*ot*/,
                                                     PointerRNA *ptr)
 {
-  if (RNA_boolean_get(ptr, "incremental")) {
+  if (BLR_boolean_get(ptr, "incremental")) {
     return TIP_(
         "Save the current Blender file with a numerically incremented name that does not "
         "overwrite any existing files");
@@ -4407,31 +4407,31 @@ void WM_OT_save_mainfile(wmOperatorType *ot)
                                  WM_FILESEL_FILEPATH,
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
-  RNA_def_boolean(ot->srna, "compress", false, "Compress", "Write compressed .blend file");
-  RNA_def_boolean(ot->srna,
+  BLR_def_boolean(ot->srna, "compress", false, "Compress", "Write compressed .blend file");
+  BLR_def_boolean(ot->srna,
                   "relative_remap",
                   false,
                   "Remap Relative",
                   "Remap relative paths when saving to a different directory");
 
-  prop = RNA_def_boolean(ot->srna, "exit", false, "Exit", "Exit Blender after saving");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  prop = BLR_def_boolean(ot->srna, "exit", false, "Exit", "Exit Blender after saving");
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(ot->srna,
+  prop = BLR_def_boolean(ot->srna,
                          "incremental",
                          false,
                          "Incremental",
                          "Save the current Blender file with a numerically incremented name that "
                          "does not overwrite any existing files");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
-  prop = RNA_def_boolean(
+  prop = BLR_def_boolean(
       ot->srna,
       "show_save_modified_images_dialog",
       false,
       "Show Save Modified Images Dialog",
       "Show a popup dialog to save modified images before saving the blend file");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  BLR_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -4458,7 +4458,7 @@ static wmOperatorStatus wm_clear_recent_files_invoke(bContext *C,
 
 static wmOperatorStatus wm_clear_recent_files_exec(bContext * /*C*/, wmOperator *op)
 {
-  ClearRecentInclude include = static_cast<ClearRecentInclude>(RNA_enum_get(op->ptr, "remove"));
+  ClearRecentInclude include = static_cast<ClearRecentInclude>(BLR_enum_get(op->ptr, "remove"));
 
   if (include == CLEAR_RECENT_ALL) {
     wm_history_files_free();
@@ -4501,7 +4501,7 @@ void WM_OT_clear_recent_files(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER;
 
   /* props */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "remove", prop_clear_recent_types, CLEAR_RECENT_ALL, "Remove", "");
 }
 
@@ -4515,7 +4515,7 @@ static wmOperatorStatus wm_clear_recent_projects_invoke(bContext *C,
 
 static wmOperatorStatus wm_clear_recent_projects_exec(bContext * /*C*/, wmOperator *op)
 {
-  const ClearRecentInclude include = ClearRecentInclude(RNA_enum_get(op->ptr, "remove"));
+  const ClearRecentInclude include = ClearRecentInclude(BLR_enum_get(op->ptr, "remove"));
   BLK_blender_project_recent_clear(include == CLEAR_RECENT_MISSING);
   return OPERATOR_FINISHED;
 }
@@ -4534,7 +4534,7 @@ void WM_OT_clear_recent_projects(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER;
 
   /* props */
-  ot->prop = RNA_def_enum(
+  ot->prop = BLR_def_enum(
       ot->srna, "remove", prop_clear_recent_types, CLEAR_RECENT_ALL, "Remove", "");
 }
 
@@ -4711,7 +4711,7 @@ void wm_test_autorun_revert_action_exec(bContext *C)
   if (ot == nullptr) {
     ot = WM_operatortype_find("WM_OT_revert_mainfile", false);
     ptr = MEM_new<PointerRNA>(__func__, WM_operator_properties_create_ptr(ot));
-    RNA_boolean_set(ptr, "use_scripts", true);
+    BLR_boolean_set(ptr, "use_scripts", true);
 
     /* Set state, so it's freed correctly. */
     wm_test_autorun_revert_action_set(ot, ptr);

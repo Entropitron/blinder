@@ -7,18 +7,18 @@
  */
 
 /* Allow using deprecated functionality for .blend file I/O. */
-#define DNA_DEPRECATED_ALLOW
+#define BLD_DEPRECATED_ALLOW
 
 #include <array>
 #include <cstring>
 
-#include "DNA_collection_types.h"
-#include "DNA_curve_types.h"
-#include "DNA_gpencil_legacy_types.h"
-#include "DNA_lightprobe_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
-#include "DNA_view3d_types.h"
+#include "BLD_collection_types.h"
+#include "BLD_curve_types.h"
+#include "BLD_gpencil_legacy_types.h"
+#include "BLD_lightprobe_types.h"
+#include "BLD_object_types.h"
+#include "BLD_scene_types.h"
+#include "BLD_view3d_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -66,7 +66,7 @@
 #include "WM_toolsystem.hh"
 #include "WM_types.hh"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "UI_interface.hh"
 
@@ -948,23 +948,23 @@ static void view3d_main_region_message_subscribe(const wmRegionMessageSubscribeP
 
   /* Only subscribe to types. */
   StructRNA *type_array[] = {
-      RNA_Window,
+      BLR_Window,
 
       /* These object have properties that impact drawing. */
-      RNA_AreaLight,
-      RNA_Camera,
-      RNA_Light,
-      RNA_Speaker,
-      RNA_SunLight,
+      BLR_AreaLight,
+      BLR_Camera,
+      BLR_Light,
+      BLR_Speaker,
+      BLR_SunLight,
 
       /* General types the 3D view depends on. */
-      RNA_Object,
-      RNA_UnitSettings, /* grid-floor */
+      BLR_Object,
+      BLR_UnitSettings, /* grid-floor */
 
-      RNA_View3DCursor,
-      RNA_View3DOverlay,
-      RNA_View3DShading,
-      RNA_World,
+      BLR_View3DCursor,
+      BLR_View3DOverlay,
+      BLR_View3DShading,
+      BLR_World,
   };
 
   wmMsgSubscribeValue msg_sub_value_region_tag_redraw{};
@@ -1174,7 +1174,7 @@ static void view3d_header_region_message_subscribe(const wmRegionMessageSubscrib
 
   /* Only subscribe to types. */
   StructRNA *type_array[] = {
-      RNA_View3DShading,
+      BLR_View3DShading,
   };
 
   wmMsgSubscribeValue msg_sub_value_region_tag_redraw{};

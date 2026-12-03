@@ -20,10 +20,10 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_scene_types.h"
+#include "BLD_anim_types.h"
+#include "BLD_scene_types.h"
 
-#include "RNA_access.hh"
+#include "BLR_access.hh"
 
 #include "WM_api.hh"
 
@@ -178,7 +178,7 @@ void relative_keyingset_add_source(Vector<PointerRNA> &sources,
   if (ELEM(nullptr, srna, data, id)) {
     return;
   }
-  sources.append(RNA_pointer_create_discrete(id, srna, data));
+  sources.append(BLR_pointer_create_discrete(id, srna, data));
 }
 
 void relative_keyingset_add_source(Vector<PointerRNA> &sources, ID *id)
@@ -186,7 +186,7 @@ void relative_keyingset_add_source(Vector<PointerRNA> &sources, ID *id)
   if (id == nullptr) {
     return;
   }
-  sources.append(RNA_id_pointer_create(id));
+  sources.append(BLR_id_pointer_create(id));
 }
 
 /* Special 'Overrides' Iterator for Relative KeyingSets ------ */
@@ -330,9 +330,9 @@ static int insert_key_to_keying_set_path(bContext *C,
     PointerRNA ptr;
     PropertyRNA *prop;
 
-    PointerRNA id_ptr = RNA_id_pointer_create(keyingset_path->id);
-    if (RNA_path_resolve_property(&id_ptr, keyingset_path->rna_path, &ptr, &prop)) {
-      array_length = RNA_property_array_length(&ptr, prop);
+    PointerRNA id_ptr = BLR_id_pointer_create(keyingset_path->id);
+    if (BLR_path_resolve_property(&id_ptr, keyingset_path->rna_path, &ptr, &prop)) {
+      array_length = BLR_property_array_length(&ptr, prop);
       /* Start from start of array, instead of the previously specified index - #48020 */
       array_index = 0;
     }
@@ -362,7 +362,7 @@ static int insert_key_to_keying_set_path(bContext *C,
                                                              std::nullopt;
       const std::optional<int> index = array_index >= 0 ? std::optional(array_index) :
                                                           std::nullopt;
-      PointerRNA id_rna_pointer = RNA_id_pointer_create(keyingset_path->id);
+      PointerRNA id_rna_pointer = BLR_id_pointer_create(keyingset_path->id);
       CombinedKeyingResult result = insert_keyframes(bmain,
                                                      &id_rna_pointer,
                                                      group,

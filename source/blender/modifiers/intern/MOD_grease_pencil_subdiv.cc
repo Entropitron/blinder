@@ -12,8 +12,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "DNA_modifier_types.h"
-#include "DNA_screen_types.h"
+#include "BLD_modifier_types.h"
+#include "BLD_screen_types.h"
 
 #include "BLK_geometry_set.hh"
 #include "BLK_grease_pencil.hh"
@@ -27,7 +27,7 @@
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
 
-#include "RNA_prototypes.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder {
 
@@ -189,7 +189,7 @@ ModifierTypeInfo modifierType_GreasePencilSubdiv = {
     /*name*/ N_("Subdivide"),
     /*struct_name*/ "GreasePencilSubdivModifierData",
     /*struct_size*/ sizeof(GreasePencilSubdivModifierData),
-    /*srna*/ &RNA_GreasePencilSubdivModifier,
+    /*srna*/ &BLR_GreasePencilSubdivModifier,
     /*type*/ ModifierTypeType::Constructive,
     /*flags*/
     eModifierTypeFlag_AcceptsGreasePencil | eModifierTypeFlag_SupportsEditmode |

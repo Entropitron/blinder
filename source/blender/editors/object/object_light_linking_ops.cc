@@ -20,11 +20,11 @@
 
 #include "UI_resources.hh"
 
-#include "DNA_collection_types.h"
+#include "BLD_collection_types.h"
 
-#include "RNA_access.hh"
-#include "RNA_define.hh"
-#include "RNA_prototypes.hh"
+#include "BLR_access.hh"
+#include "BLR_define.hh"
+#include "BLR_prototypes.hh"
 
 namespace blinder::ed::object {
 
@@ -138,7 +138,7 @@ static wmOperatorStatus light_linking_link_exec(bContext *C, wmOperator *op)
   Object *emitter = context_active_object(C);
 
   const eCollectionLightLinkingState link_state = eCollectionLightLinkingState(
-      RNA_enum_get(op->ptr, "link_state"));
+      BLR_enum_get(op->ptr, "link_state"));
 
   Collection *collection = BLK_light_linking_collection_get(emitter, link_type);
   if (Scene *collection_scene = BLK_scene_find_from_collection(bmain, collection);
@@ -197,7 +197,7 @@ void OBJECT_OT_light_linking_receivers_link(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "link_state",
                           link_state_items,
                           COLLECTION_LIGHT_LINKING_STATE_INCLUDE,
@@ -233,7 +233,7 @@ void OBJECT_OT_light_linking_blockers_link(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
+  ot->prop = BLR_def_enum(ot->srna,
                           "link_state",
                           link_state_items,
                           COLLECTION_LIGHT_LINKING_STATE_INCLUDE,
@@ -251,9 +251,9 @@ static wmOperatorStatus light_linking_unlink_from_collection_exec(bContext *C, w
 {
   Main *bmain = CTX_data_main(C);
 
-  ID *id = static_cast<ID *>(CTX_data_pointer_get_type(C, "id", RNA_ID).data);
+  ID *id = static_cast<ID *>(CTX_data_pointer_get_type(C, "id", BLR_ID).data);
   Collection *collection = static_cast<Collection *>(
-      CTX_data_pointer_get_type(C, "collection", RNA_Collection).data);
+      CTX_data_pointer_get_type(C, "collection", BLR_Collection).data);
 
   if (!id || !collection) {
     return OPERATOR_PASS_THROUGH;

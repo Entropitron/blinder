@@ -38,7 +38,7 @@
 
 namespace blinder {
 
-/* IDPropertyTemplate is a union in DNA_ID.h */
+/* IDPropertyTemplate is a union in BLD_ID.h */
 
 /**
  * if the new is 'IDP_ARRAY_REALLOC_LIMIT' items less,

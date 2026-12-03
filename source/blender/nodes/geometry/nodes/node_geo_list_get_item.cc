@@ -8,7 +8,7 @@
 #include "NOD_socket.hh"
 #include "NOD_socket_search_link.hh"
 
-#include "RNA_enum_types.hh"
+#include "BLR_enum_types.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -88,7 +88,7 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(
+  BLR_def_node_enum(
       srna,
       "socket_type",
       "Socket Type",
@@ -106,7 +106,7 @@ static void node_rna(StructRNA *srna)
               return ntree_type->valid_socket_type(ntree_type, socket_type);
             });
       });
-  RNA_def_node_enum(srna,
+  BLR_def_node_enum(srna,
                     "structure_type",
                     "Structure Type",
                     "What kind of higher order types are expected to flow through this socket",
