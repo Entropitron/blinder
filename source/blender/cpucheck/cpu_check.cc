@@ -97,7 +97,7 @@ static __attribute__((constructor)) void cpu_check()
 {
 #  ifdef __x86_64
   if (!cpu_supports_sse42()) {
-    printf("Unsupported CPU - %s\nBlender requires a CPU with SSE42 support.", cpu_brand_string());
+    printf("Unsupported CPU - %s\nBlinder requires a CPU with SSE42 support.", cpu_brand_string());
     exit(-1);
   }
   return;

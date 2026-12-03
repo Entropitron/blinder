@@ -2526,9 +2526,9 @@ static wmOperatorStatus wm_exit_blender_invoke(bContext *C,
 
 static void WM_OT_quit_blender(wmOperatorType *ot)
 {
-  ot->name = "Quit Blender";
+  ot->name = "Quit Blinder";
   ot->idname = "WM_OT_quit_blender";
-  ot->description = "Quit Blender";
+  ot->description = "Quit Blinder";
 
   ot->invoke = wm_exit_blender_invoke;
   ot->exec = wm_exit_blender_exec;

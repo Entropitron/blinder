@@ -639,7 +639,7 @@ int main(int argc,
 #ifndef WITH_PYTHON
   fprintf(stderr,
           "\n"
-          "WARNING: Blender compiled without Python!\n"
+          "WARNING: Blinder compiled without Python!\n"
           "This is not intended for typical usage.\n"
           "\n");
 #endif

@@ -896,7 +896,7 @@ void remote_library_request_asset_download(const bContext &C,
 #else
   UNUSED_VARS(C, asset);
   BKE_report(
-      reports, RPT_ERROR, "Downloading assets requires Python, and this Blender is built without");
+      reports, RPT_ERROR, "Downloading assets requires Python, and this Blinder is built without");
 #endif
 }
 
