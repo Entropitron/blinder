@@ -96,6 +96,20 @@ def main() -> int:
     else:
         raise AssertionError("missing macOS libopenvdb must fail packaging")
 
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        lib = root / "lib"
+        config = lib / "python3.13" / "config-3.13-x86_64-linux-gnu"
+        config.mkdir(parents=True)
+        top = lib / "libpython3.13.a"
+        copy = config / "libpython3.13.a"
+        top.write_bytes(b"a" * 32)
+        copy.write_bytes(b"a" * 32)
+        assert pkg._drop_duplicate_static_libpython(root) == 32
+        assert top.is_file()
+        assert not copy.exists()
+        assert pkg._drop_duplicate_static_libpython(root) == 0
+
     pxr_so = Path("/bundle/resources/python/lib/python3.13/site-packages/pxr/Usd.so")
     assert pkg._rel_origin_rpath(pxr_so, Path("/bundle/lib")) == "$ORIGIN/../../../../../../lib"
     assert pkg._rel_origin_rpath(Path("/bundle/lib/libusd_ms.so"), Path("/bundle/lib")) == "$ORIGIN"
