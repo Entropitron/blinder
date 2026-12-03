@@ -359,7 +359,8 @@ static SpaceLink *buttons_create(const ScrArea * /*area*/, const Scene * /*scene
   sbuts->mainb = sbuts->mainbuser = BCONTEXT_OBJECT;
   sbuts->visible_tabs = uint(-1);
 
-  const int header_align = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
+  const eRegion_Alignment header_align = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM :
+                                                                        RGN_ALIGN_TOP;
   add_region(&sbuts->regionbase, RGN_TYPE_HEADER, header_align);
   add_region(&sbuts->regionbase, RGN_TYPE_NAV_BAR, RGN_ALIGN_LEFT);
   add_region(&sbuts->regionbase, RGN_TYPE_WINDOW, RGN_ALIGN_NONE);
@@ -483,7 +484,8 @@ static SpaceLink *clip_create(const ScrArea * /*area*/, const Scene * /*scene*/)
 {
   SpaceClip *sc = MEM_new<SpaceClip>(__func__);
   sc->spacetype = SPACE_CLIP;
-  const int header_align = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
+  const eRegion_Alignment header_align = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM :
+                                                                        RGN_ALIGN_TOP;
   add_region(&sc->regionbase, RGN_TYPE_HEADER, header_align);
   add_region(&sc->regionbase, RGN_TYPE_TOOLS, RGN_ALIGN_LEFT);
   add_region(&sc->regionbase, RGN_TYPE_UI, RGN_ALIGN_RIGHT);
