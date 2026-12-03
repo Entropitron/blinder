@@ -229,6 +229,7 @@ const IDFilterEnumPropertyItem rna_enum_id_type_filter_items[] = {
 #  include "BKE_global.hh" /* XXX, remove me */
 #  include "BKE_icons.hh"
 #  include "BKE_idprop.hh"
+#  include "BKE_asset.hh"
 #  include "BKE_idtype.hh"
 #  include "BKE_lib_override.hh"
 #  include "BKE_lib_query.hh"
@@ -243,7 +244,6 @@ const IDFilterEnumPropertyItem rna_enum_id_type_filter_items[] = {
 #  include "DEG_depsgraph_build.hh"
 #  include "DEG_depsgraph_query.hh"
 
-#  include "ED_asset.hh"
 
 #  include "WM_api.hh"
 
@@ -771,58 +771,74 @@ static ID *rna_ID_copy(ID *id, Main *bmain)
 
 static void rna_ID_asset_mark(ID *id)
 {
-  if (ed::asset::mark_id(id)) {
-    WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);
-    WM_main_add_notifier(NC_ASSET | NA_ADDED, nullptr);
+
+  if (id->asset_data || !BKE_id_can_be_asset(id)) {
+    return;
   }
+  id_fake_user_set(id);
+  const IDTypeInfo *id_type_info = BKE_idtype_get_info_from_id(id);
+  id->asset_data = BKE_asset_metadata_create();
+  if (AssetTypeInfo *type_info = id_type_info->asset_type_info) {
+    id->asset_data->local_type_info = type_info;
+    type_info->on_mark_asset_fn(id, id->asset_data);
+  }
+  WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);
+  WM_main_add_notifier(NC_ASSET | NA_ADDED, nullptr);
+
 }
 
 static void rna_ID_asset_generate_preview(ID *id, bContext *C)
 {
-  ed::asset::generate_preview(C, id);
 
-  WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);
-  WM_main_add_notifier(NC_ASSET | NA_EDITED, nullptr);
+  (void)id;
+  (void)C;
+
 }
 
 static void rna_ID_asset_clear(ID *id)
 {
-  if (ed::asset::clear_id(id)) {
-    WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);
-    WM_main_add_notifier(NC_ASSET | NA_REMOVED, nullptr);
+
+  if (!id->asset_data) {
+    return;
   }
+  const IDTypeInfo *id_type_info = BKE_idtype_get_info_from_id(id);
+  if (AssetTypeInfo *type_info = id_type_info->asset_type_info) {
+    if (type_info->on_clear_asset_fn) {
+      type_info->on_clear_asset_fn(id, id->asset_data);
+    }
+  }
+  BKE_asset_metadata_free(&id->asset_data);
+  id_fake_user_clear(id);
+  WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);
+  WM_main_add_notifier(NC_ASSET | NA_REMOVED, nullptr);
+
 }
 
 static void rna_ID_asset_data_set(PointerRNA *ptr, PointerRNA value, ReportList *reports)
 {
-  ID *destination = static_cast<ID *>(ptr->data);
 
-  /* Avoid marking as asset by assigning. This should be done with `.asset_mark()`.
-   * This is just for clarity of the API, and to accommodate future changes. */
+  ID *destination = static_cast<ID *>(ptr->data);
   if (destination->asset_data == nullptr) {
     BKE_report(reports,
                RPT_ERROR,
                "Asset data can only be assigned to assets. Use asset_mark() to mark as an asset.");
     return;
   }
-
   const AssetMetaData *asset_data = static_cast<const AssetMetaData *>(value.data);
   if (asset_data == nullptr) {
-    /* Avoid clearing the asset data on assets. Un-marking as asset should be done with
-     * `.asset_clear()`. This is just for clarity of the API, and to accommodate future changes. */
     BKE_report(reports, RPT_ERROR, "Asset data cannot be None");
     return;
   }
-
-  const bool assigned_ok = ed::asset::copy_to_id(asset_data, destination);
-  if (!assigned_ok) {
+  if (!BKE_id_can_be_asset(destination)) {
     BKE_reportf(
         reports, RPT_ERROR, "'%s' is of a type that cannot be an asset", destination->name + 2);
     return;
   }
-
+  BKE_asset_metadata_free(&destination->asset_data);
+  destination->asset_data = BKE_asset_metadata_copy(asset_data);
   WM_main_add_notifier(NC_ASSET | NA_EDITED, nullptr);
   WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);
+
 }
 
 static ID *rna_ID_override_create(ID *id, Main *bmain, bool remap_local_usages)

@@ -13,6 +13,7 @@
 #include "BLT_translation.hh"
 
 #include "BKE_file_handler.hh"
+#include "BKE_preferences.h"
 #include "BKE_screen.hh"
 
 #include "RNA_define.hh"
@@ -76,8 +77,6 @@ const EnumPropertyItem rna_enum_uilist_layout_type_items[] = {
 #  include "BKE_report.hh"
 #  include "BKE_screen.hh"
 
-#  include "ED_asset_library.hh"
-#  include "ED_asset_shelf.hh"
 
 #  include "WM_api.hh"
 
@@ -1121,100 +1120,6 @@ static StructRNA *rna_Menu_refine(PointerRNA *mtr)
 
 /* Asset Shelf */
 
-static bool asset_shelf_asset_poll(const AssetShelfType *shelf_type,
-                                   const asset_system::AssetRepresentation *asset)
-{
-  extern FunctionRNA *rna_AssetShelf_asset_poll_func;
-
-  PointerRNA ptr = RNA_pointer_create_discrete(
-      nullptr, shelf_type->rna_ext.srna, nullptr); /* dummy */
-  FunctionRNA *func = rna_AssetShelf_asset_poll_func;
-
-  ParameterList list;
-  RNA_parameter_list_create(&list, &ptr, func);
-  RNA_parameter_set_lookup(&list, "asset", &asset);
-  shelf_type->rna_ext.call(nullptr, &ptr, func, &list);
-
-  void *ret;
-  RNA_parameter_get_lookup(&list, "visible", &ret);
-  /* Get the value before freeing. */
-  const bool is_visible = *static_cast<bool *>(ret);
-
-  RNA_parameter_list_free(&list);
-
-  return is_visible;
-}
-
-static bool asset_shelf_poll(const bContext *C, const AssetShelfType *shelf_type)
-{
-  extern FunctionRNA *rna_AssetShelf_poll_func;
-
-  PointerRNA ptr = RNA_pointer_create_discrete(
-      nullptr, shelf_type->rna_ext.srna, nullptr); /* dummy */
-  FunctionRNA *func = rna_AssetShelf_poll_func;    /* RNA_struct_find_function(&ptr, "poll"); */
-
-  ParameterList list;
-  RNA_parameter_list_create(&list, &ptr, func);
-  RNA_parameter_set_lookup(&list, "context", &C);
-  shelf_type->rna_ext.call(const_cast<bContext *>(C), &ptr, func, &list);
-
-  void *ret;
-  RNA_parameter_get_lookup(&list, "visible", &ret);
-  /* Get the value before freeing. */
-  const bool is_visible = *static_cast<bool *>(ret);
-
-  RNA_parameter_list_free(&list);
-
-  return is_visible;
-}
-
-static const AssetWeakReference *asset_shelf_get_active_asset(const AssetShelfType *shelf_type)
-{
-  extern FunctionRNA *rna_AssetShelf_get_active_asset_func;
-
-  PointerRNA ptr = RNA_pointer_create_discrete(
-      nullptr, shelf_type->rna_ext.srna, nullptr); /* dummy */
-
-  FunctionRNA *func = rna_AssetShelf_get_active_asset_func;
-
-  ParameterList list;
-  RNA_parameter_list_create(&list, &ptr, func);
-  shelf_type->rna_ext.call(nullptr, &ptr, func, &list);
-
-  void *ret;
-  RNA_parameter_get_lookup(&list, "asset_reference", &ret);
-  /* Get the value before freeing. */
-  AssetWeakReference *active_asset = *static_cast<AssetWeakReference **>(ret);
-
-  RNA_parameter_list_free(&list);
-
-  return active_asset;
-}
-
-static void asset_shelf_draw_context_menu(const bContext *C,
-                                          const AssetShelfType *shelf_type,
-                                          const asset_system::AssetRepresentation *asset,
-                                          Layout &layout)
-{
-  extern FunctionRNA *rna_AssetShelf_draw_context_menu_func;
-
-  PointerRNA ptr = RNA_pointer_create_discrete(
-      nullptr, shelf_type->rna_ext.srna, nullptr); /* dummy */
-
-  FunctionRNA *func = rna_AssetShelf_draw_context_menu_func;
-  // RNA_struct_find_function(&ptr, "draw_context_menu");
-
-  ParameterList list;
-  RNA_parameter_list_create(&list, &ptr, func);
-  RNA_parameter_set_lookup(&list, "context", &C);
-  RNA_parameter_set_lookup(&list, "asset", &asset);
-  Layout *layout_ptr = &layout;
-  RNA_parameter_set_lookup(&list, "layout", &layout_ptr);
-  shelf_type->rna_ext.call(const_cast<bContext *>(C), &ptr, func, &list);
-
-  RNA_parameter_list_free(&list);
-}
-
 static bool rna_AssetShelf_unregister(Main *bmain, StructRNA *type)
 {
   AssetShelfType *shelf_type = static_cast<AssetShelfType *>(RNA_struct_blender_type_get(type));
@@ -1223,13 +1128,12 @@ static bool rna_AssetShelf_unregister(Main *bmain, StructRNA *type)
     return false;
   }
 
-  ed::asset::shelf::type_unlink(*bmain, *shelf_type);
 
   ui::refresh_for_srna_unregister(bmain, type);
   RNA_struct_free_extension(type, &shelf_type->rna_ext);
   RNA_struct_free(&RNA_blender_rna_get(), type);
 
-  ed::asset::shelf::type_unregister(*shelf_type);
+  MEM_delete(shelf_type);
 
   /* update while blender is running */
   WM_main_add_notifier(NC_WINDOW, nullptr);
@@ -1245,72 +1149,14 @@ static StructRNA *rna_AssetShelf_register(Main *bmain,
                                           StructCallbackFunc call,
                                           StructFreeFunc free)
 {
-  std::unique_ptr<AssetShelfType> shelf_type = std::make_unique<AssetShelfType>();
-
-  /* setup dummy shelf & shelf type to store static properties in */
-  AssetShelf dummy_shelf = {};
-  dummy_shelf.type = shelf_type.get();
-  PointerRNA dummy_shelf_ptr = RNA_pointer_create_discrete(nullptr, RNA_AssetShelf, &dummy_shelf);
-
-  bool have_function[4];
-
-  /* validate the python class */
-  if (validate(&dummy_shelf_ptr, data, have_function) != 0) {
-    return nullptr;
-  }
-
-  if (strlen(identifier) >= sizeof(shelf_type->idname)) {
-    BKE_reportf(reports,
-                RPT_ERROR,
-                "Registering asset shelf class: '%s' is too long, maximum length is %d",
-                identifier,
-                int(sizeof(shelf_type->idname)));
-    return nullptr;
-  }
-
-  /* Check if we have registered this asset shelf type before, and remove it. */
-  {
-    AssetShelfType *existing_shelf_type = ed::asset::shelf::type_find_from_idname(
-        shelf_type->idname);
-    if (existing_shelf_type && existing_shelf_type->rna_ext.srna) {
-      BKE_reportf(reports,
-                  RPT_INFO,
-                  "Registering asset shelf class: '%s' has been registered before, "
-                  "unregistering previous",
-                  shelf_type->idname);
-
-      rna_AssetShelf_unregister(bmain, existing_shelf_type->rna_ext.srna);
-    }
-  }
-
-  if (!RNA_struct_available_or_report(reports, shelf_type->idname)) {
-    return nullptr;
-  }
-  if (!RNA_struct_bl_idname_ok_or_report(reports, shelf_type->idname, "_AST_")) {
-    return nullptr;
-  }
-
-  /* Create the new shelf type. */
-  shelf_type->rna_ext.srna = RNA_def_struct_ptr(
-      &RNA_blender_rna_get(), shelf_type->idname, RNA_AssetShelf);
-  shelf_type->rna_ext.data = data;
-  shelf_type->rna_ext.call = call;
-  shelf_type->rna_ext.free = free;
-  RNA_struct_blender_type_set(shelf_type->rna_ext.srna, shelf_type.get());
-
-  shelf_type->poll = have_function[0] ? asset_shelf_poll : nullptr;
-  shelf_type->asset_poll = have_function[1] ? asset_shelf_asset_poll : nullptr;
-  shelf_type->get_active_asset = have_function[2] ? asset_shelf_get_active_asset : nullptr;
-  shelf_type->draw_context_menu = have_function[3] ? asset_shelf_draw_context_menu : nullptr;
-
-  StructRNA *srna = shelf_type->rna_ext.srna;
-
-  ed::asset::shelf::type_register(std::move(shelf_type));
-
-  /* update while blender is running */
-  WM_main_add_notifier(NC_WINDOW, nullptr);
-
-  return srna;
+  (void)bmain;
+  (void)reports;
+  (void)data;
+  (void)identifier;
+  (void)validate;
+  (void)call;
+  (void)free;
+  return nullptr;
 }
 
 static void rna_AssetShelf_activate_operator_get(PointerRNA *ptr, char *value)
@@ -1358,13 +1204,13 @@ static StructRNA *rna_AssetShelf_refine(PointerRNA *shelf_ptr)
 static int rna_AssetShelf_asset_library_get(PointerRNA *ptr)
 {
   AssetShelf *shelf = static_cast<AssetShelf *>(ptr->data);
-  return ed::asset::library_reference_to_enum_value(&shelf->settings.asset_library_reference);
+  return BKE_asset_library_reference_to_enum_value(&shelf->settings.asset_library_reference);
 }
 
 static void rna_AssetShelf_asset_library_set(PointerRNA *ptr, int value)
 {
   AssetShelf *shelf = static_cast<AssetShelf *>(ptr->data);
-  shelf->settings.asset_library_reference = ed::asset::library_reference_from_enum_value(value);
+  BKE_asset_library_reference_from_enum_value(value, &shelf->settings.asset_library_reference);
 }
 
 static int rna_AssetShelf_preview_size_default(PointerRNA *ptr, PropertyRNA * /*prop*/)

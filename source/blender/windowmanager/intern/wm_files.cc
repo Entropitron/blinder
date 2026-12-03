@@ -109,7 +109,6 @@
 #include "IMB_metadata.hh"
 #include "IMB_thumbs.hh"
 
-#include "ED_asset.hh"
 #include "ED_datafiles.h"
 #include "ED_fileselect.hh"
 #include "ED_image.hh"
@@ -275,7 +274,6 @@ static BlendFileReadWMSetupData *wm_file_read_setup_wm_init(bContext *C,
 
   /* Asset loading is done by the UI/editors and they keep pointers into it. So make sure to clear
    * it after UI/editors. */
-  ed::asset::list::storage_exit();
   AS_asset_libraries_exit();
 
   /* NOTE: `wm_setup_data->old_wm` cannot be set here, as this pointer may be swapped with the
@@ -2239,7 +2237,6 @@ static bool wm_file_write(bContext *C,
     }
   }
 
-  ed::asset::pre_save_assets(bmain);
 
   /* Enforce full override check/generation on file save. */
   BKE_lib_override_library_main_operations_create(bmain, true, nullptr);
@@ -2667,7 +2664,6 @@ static wmOperatorStatus wm_homefile_write_exec(bContext *C, wmOperator *op)
   /* NOTE: either #BKE_CB_EVT_SAVE_POST or #BKE_CB_EVT_SAVE_POST_FAIL must run.
    * Runs at the end of this function, don't return beforehand. */
   BKE_callback_exec_string(bmain, "", BKE_CB_EVT_SAVE_PRE);
-  ed::asset::pre_save_assets(bmain);
 
   /* Check current window and close it if temp. */
   if (win && WM_window_is_temp_screen(win)) {
@@ -5167,11 +5163,8 @@ static void wm_block_file_close_save_button(ui::Block *block,
 
 static const char *close_file_dialog_name = "file_close_popup";
 
-static void save_catalogs_when_file_is_closed_set_fn(bContext * /*C*/, void *arg1, void * /*arg2*/)
+static void save_catalogs_when_file_is_closed_set_fn(bContext * /*C*/, void * /*arg1*/, void * /*arg2*/)
 {
-  char *save_catalogs_when_file_is_closed = static_cast<char *>(arg1);
-  ed::asset::catalogs_set_save_catalogs_when_file_is_saved(*save_catalogs_when_file_is_closed !=
-                                                           0);
 }
 
 static ui::Block *block_create__close_file_dialog(bContext *C, ARegion *region, void *arg1)
@@ -5243,7 +5236,7 @@ static ui::Block *block_create__close_file_dialog(bContext *C, ARegion *region, 
   if (AS_asset_library_has_any_unsaved_catalogs()) {
     static char save_catalogs_when_file_is_closed;
 
-    save_catalogs_when_file_is_closed = ed::asset::catalogs_get_save_catalogs_when_file_is_saved();
+    save_catalogs_when_file_is_closed = 0;
 
     /* Only the first checkbox should get extra separation. */
     if (!has_extra_checkboxes) {

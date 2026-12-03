@@ -23,9 +23,6 @@
 
 #include "BLT_translation.hh"
 
-#include "ED_asset.hh"
-#include "ED_asset_catalog.hh"
-#include "ED_asset_list.hh"
 #include "ED_fileselect.hh"
 #include "ED_undo.hh"
 
@@ -349,7 +346,7 @@ bool AssetCatalogTreeViewItem::supports_renaming() const
 {
   const AssetCatalogTreeView &tree_view = static_cast<const AssetCatalogTreeView &>(
       this->get_tree_view());
-  return !asset::catalogs_read_only(*tree_view.asset_library_);
+  return !tree_view.asset_library_->catalog_service().is_read_only();
 }
 
 bool AssetCatalogTreeViewItem::rename(const bContext &C, StringRefNull new_name)
@@ -359,7 +356,16 @@ bool AssetCatalogTreeViewItem::rename(const bContext &C, StringRefNull new_name)
 
   const AssetCatalogTreeView &tree_view = static_cast<const AssetCatalogTreeView &>(
       this->get_tree_view());
-  asset::catalog_rename(tree_view.asset_library_, catalog_item_.get_catalog_id(), new_name);
+  asset_system::AssetCatalogService &catalog_service =
+      tree_view.asset_library_->catalog_service();
+  if (!catalog_service.is_read_only()) {
+    if (asset_system::AssetCatalog *catalog = catalog_service.find_catalog(
+            catalog_item_.get_catalog_id()))
+    {
+      const asset_system::AssetCatalogPath new_path = catalog->path.parent() / StringRef(new_name);
+      catalog_service.update_catalog_path(catalog_item_.get_catalog_id(), new_path.cleanup());
+    }
+  }
   return true;
 }
 
@@ -367,7 +373,8 @@ void AssetCatalogTreeViewItem::delete_item(bContext * /*C*/)
 {
   const AssetCatalogTreeView &tree_view = static_cast<const AssetCatalogTreeView &>(
       this->get_tree_view());
-  ed::asset::catalog_remove(tree_view.asset_library_, catalog_item_.get_catalog_id());
+  tree_view.asset_library_->catalog_service().prune_catalogs_by_id(
+      catalog_item_.get_catalog_id());
 }
 
 std::unique_ptr<ui::TreeViewItemDropTarget> AssetCatalogTreeViewItem::create_drop_target()
@@ -481,11 +488,10 @@ bool AssetCatalogDropTarget::drop_asset_catalog_into_catalog(
 {
   BLI_assert(drag.type == WM_DRAG_ASSET_CATALOG);
   wmDragAssetCatalog *catalog_drag = WM_drag_get_asset_catalog_data(&drag);
-  asset::catalog_move(tree_view.asset_library_, catalog_drag->drag_catalog_id, drop_catalog_id);
-  tree_view.activate_catalog_by_id(catalog_drag->drag_catalog_id);
-
-  WM_main_add_notifier(NC_ASSET | ND_ASSET_CATALOGS, nullptr);
-  return true;
+  (void)catalog_drag;
+  (void)drop_catalog_id;
+  (void)tree_view;
+  return false;
 }
 
 bool AssetCatalogDropTarget::drop_assets_into_catalog(bContext *C,
@@ -605,7 +611,7 @@ bool AssetCatalogDropTarget::has_droppable_asset(const wmDrag &drag, const char 
 bool AssetCatalogDropTarget::can_modify_catalogs(const asset_system::AssetLibrary &library,
                                                  const char **r_disabled_hint)
 {
-  if (asset::catalogs_read_only(library)) {
+  if (library.catalog_service().is_read_only()) {
     *r_disabled_hint = RPT_("Catalogs cannot be edited in this asset library");
     return false;
   }

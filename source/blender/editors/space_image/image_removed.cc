@@ -41,7 +41,6 @@
 
 #include "BLO_read_write.hh"
 
-#include "ED_asset_shelf.hh"
 #include "ED_image.hh"
 #include "ED_mesh.hh"
 #include "ED_screen.hh"
@@ -176,8 +175,6 @@ void ED_spacetype_image()
   art = MEM_new_zeroed<ARegionType>("spacetype image asset shelf region");
   art->regionid = RGN_TYPE_ASSET_SHELF;
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_ASSET_SHELF;
-  art->duplicate = ed::asset::shelf::region_duplicate;
-  art->free = ed::asset::shelf::region_free;
   art->draw = image_region_draw;
   BLI_addhead(&st->regiontypes, art);
 

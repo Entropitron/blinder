@@ -47,7 +47,6 @@
 #include "DNA_space_types.h"
 #include "DNA_userdef_types.h"
 
-#include "ED_asset_indexer.hh"
 #include "ED_fileselect.hh"
 
 #include "IMB_imbuf.hh"

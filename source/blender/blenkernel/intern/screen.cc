@@ -49,7 +49,6 @@
 
 /* TODO(@JulianEisel): For asset shelf region reading/writing. Region read/write should be done via
  * a #ARegionType callback. */
-#include "../editors/asset/ED_asset_shelf.hh"
 
 #ifdef WITH_PYTHON
 #  include "BPY_extern.hh"
@@ -1404,6 +1403,9 @@ static void write_region(BlendWriter *writer, ARegion *region, int spacetype)
     {
       shallow_region.v2d.tot = shallow_region.v2d.cur;
     }
+    if (shallow_region.regiontype == RGN_TYPE_ASSET_SHELF) {
+      shallow_region.regiondata = nullptr;
+    }
   });
 
   if (region->regiondata) {
@@ -1412,7 +1414,6 @@ static void write_region(BlendWriter *writer, ARegion *region, int spacetype)
     }
 
     if (region->regiontype == RGN_TYPE_ASSET_SHELF) {
-      ed::asset::shelf::region_blend_write(writer, region);
       return;
     }
 
@@ -1641,7 +1642,7 @@ static void direct_link_region(BlendDataReader *reader, ARegion *region, int spa
       }
     }
     if (region->regiontype == RGN_TYPE_ASSET_SHELF) {
-      ed::asset::shelf::region_blend_read_data(reader, region);
+      region->regiondata = nullptr;
     }
   }
 

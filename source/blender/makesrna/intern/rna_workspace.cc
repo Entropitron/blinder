@@ -24,6 +24,7 @@
 
 #  include "BKE_global.hh"
 #  include "BKE_paint.hh"
+#  include "BKE_preferences.h"
 #  include "BKE_paint_types.hh"
 #  include "BKE_report.hh"
 #  include "BKE_workspace.hh"
@@ -31,7 +32,6 @@
 #  include "DNA_screen_types.h"
 #  include "DNA_space_types.h"
 
-#  include "ED_asset.hh"
 #  ifdef WITH_SCULPT_PAINT
 #    include "ED_paint.hh"
 #  endif
@@ -104,13 +104,13 @@ static void rna_WorkSpace_owner_ids_clear(WorkSpace *workspace)
 static int rna_WorkSpace_asset_library_get(PointerRNA *ptr)
 {
   const WorkSpace *workspace = static_cast<WorkSpace *>(ptr->data);
-  return ed::asset::library_reference_to_enum_value(&workspace->asset_library_ref);
+  return BKE_asset_library_reference_to_enum_value(&workspace->asset_library_ref);
 }
 
 static void rna_WorkSpace_asset_library_set(PointerRNA *ptr, int value)
 {
   WorkSpace *workspace = static_cast<WorkSpace *>(ptr->data);
-  workspace->asset_library_ref = ed::asset::library_reference_from_enum_value(value);
+  BKE_asset_library_reference_from_enum_value(value, &workspace->asset_library_ref);
 }
 
 static bToolRef *rna_WorkSpace_tools_from_tkey(WorkSpace *workspace,

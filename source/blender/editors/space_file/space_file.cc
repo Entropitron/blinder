@@ -35,8 +35,6 @@
 #include "WM_message.hh"
 #include "WM_types.hh"
 
-#include "ED_asset.hh"
-#include "ED_asset_indexer.hh"
 #include "ED_fileselect.hh"
 #include "ED_screen.hh"
 #include "ED_space_api.hh"
@@ -235,9 +233,7 @@ static void file_refresh(const bContext *C, ScrArea *area)
   }
 
   if (ED_fileselect_is_asset_browser(sfile)) {
-    /* Ask the asset code for appropriate ID filter flags for the supported assets, and mask others
-     * out. */
-    params->filter_id &= asset::types_supported_as_filter_flags();
+    /* Asset-type filtering lived in the asset editor. */
   }
 
   filelist_settype(sfile->files, params->type);
@@ -283,9 +279,7 @@ static void file_refresh(const bContext *C, ScrArea *area)
   }
 
   if (ED_fileselect_is_asset_browser(sfile)) {
-    const bool use_asset_indexer = !USER_DEVELOPER_TOOL_TEST(&U, no_asset_indexing);
-    filelist_setindexer(
-        sfile->files, use_asset_indexer ? &asset::index::file_indexer_asset : &file_indexer_noop);
+    filelist_setindexer(sfile->files, &file_indexer_noop);
   }
 
   /* Update the active indices of bookmarks & co. */
@@ -576,8 +570,7 @@ static void file_main_region_message_subscribe(const wmRegionMessageSubscribePar
         if (blender::asset_system::is_or_contains_remote_libraries(
                 asset_params->asset_library_ref))
         {
-          /* Calls #ED_fileselect_clear() for all open asset browsers. */
-          ed::asset::list::clear(&asset_params->asset_library_ref, C);
+          (void)C;
         }
       }
     };

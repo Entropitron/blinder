@@ -24,7 +24,10 @@
 #include "BKE_appdir.hh"
 #include "BKE_asset.hh"
 #include "BKE_blender_version.h"
+#include "BKE_global.hh"
 #include "BKE_preferences.h"
+
+#include "DNA_asset_types.h"
 
 #include "BLI_utildefines.hh"
 
@@ -878,6 +881,39 @@ const EnumPropertyItem *BKE_preferences_active_section_itemf(const UserDef *user
 
   *r_free = true;
   return items;
+}
+
+#undef U
+
+int BKE_asset_library_reference_to_enum_value(const AssetLibraryReference *library)
+{
+  if (library->type < ASSET_LIBRARY_CUSTOM) {
+    return library->type;
+  }
+  const bUserAssetLibrary *user_library = BKE_preferences_asset_library_find_index(
+      &U, library->custom_library_index);
+  if (user_library) {
+    return ASSET_LIBRARY_CUSTOM + library->custom_library_index;
+  }
+  return ASSET_LIBRARY_LOCAL;
+}
+
+void BKE_asset_library_reference_from_enum_value(int value, AssetLibraryReference *r_library)
+{
+  if (value < ASSET_LIBRARY_CUSTOM) {
+    r_library->type = eAssetLibraryType(value);
+    r_library->custom_library_index = -1;
+    return;
+  }
+  const bUserAssetLibrary *user_library = BKE_preferences_asset_library_find_index(
+      &U, value - ASSET_LIBRARY_CUSTOM);
+  if (!user_library || (user_library->flag & ASSET_LIBRARY_DISABLED) || !user_library->name[0]) {
+    r_library->type = ASSET_LIBRARY_ALL;
+    r_library->custom_library_index = -1;
+    return;
+  }
+  r_library->custom_library_index = value - ASSET_LIBRARY_CUSTOM;
+  r_library->type = ASSET_LIBRARY_CUSTOM;
 }
 
 }  // namespace blender

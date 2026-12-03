@@ -274,7 +274,6 @@ set(INC
   ../../nodes/geometry/include
   ../../simulation
   ../../windowmanager
-  ../../editors/asset
   ../../editors/include
   ../../render
   ../../../../intern/clog
@@ -466,7 +465,6 @@ set(LIB
 
   bf_editor_animation
   bf_editor_armature
-  bf_editor_asset
   bf_editor_curve
   bf_editor_curves
   bf_editor_gizmo_library

@@ -7,6 +7,7 @@
 
 #include "AS_asset_representation.hh"
 
+#include "BKE_asset.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_main.hh"
 
@@ -16,8 +17,6 @@
 
 #include "DNA_asset_types.h"
 #include "DNA_object_types.h"
-
-#include "ED_asset_mark_clear.hh"
 
 #include "../intern/utils.hh"
 
@@ -51,8 +50,10 @@ class AssetRepresentationTest : public AssetLibraryTestBase {
 
   AssetRepresentation &add_dummy_id_asset(AssetLibrary &library, ID &id)
   {
-    /* Ensure ID is marked as asset (no-op if already marked). */
-    ed::asset::mark_id(&id);
+    if (!id.asset_data) {
+      id_fake_user_set(&id);
+      id.asset_data = BKE_asset_metadata_create();
+    }
 
     return *library.add_local_id_asset(id).lock();
   }

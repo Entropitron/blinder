@@ -35,7 +35,6 @@
 #include "DEG_depsgraph.hh"
 
 #include "ED_armature.hh"
-#include "ED_asset.hh"
 #include "ED_gpencil_legacy.hh"
 #ifdef WITH_SCULPT_PAINT
 #  include "ED_image.hh"
@@ -242,7 +241,6 @@ void ED_editors_init(bContext *C)
     }
   }
 
-  asset::list::storage_tag_main_data_dirty();
 
   std::swap(reports->flag, reports_flag_prev);
   wm->op_undo_depth--;

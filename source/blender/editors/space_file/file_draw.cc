@@ -15,7 +15,6 @@
 
 #include "BLI_rect.hh"
 #include "DNA_space_enums.h"
-#include "ED_asset_menu_utils.hh"
 #include "MEM_guardedalloc.h"
 
 #include "AS_asset_library.hh"
@@ -64,7 +63,6 @@
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
-#include "ED_asset.hh"
 #include "ED_fileselect.hh"
 #include "ED_screen.hh"
 
@@ -394,8 +392,8 @@ static void file_draw_asset_tooltip_custom_func(bContext & /*C*/,
                                                 ui::Button * /*but*/,
                                                 void *argN)
 {
-  const auto *asset = static_cast<asset_system::AssetRepresentation *>(argN);
-  ed::asset::asset_tooltip(*asset, tip);
+  (void)argN;
+  (void)tip;
 }
 
 static void draw_tile_background(const rcti *draw_rect, bool is_selected, bool is_highlighted)
@@ -788,8 +786,8 @@ static void file_add_asset_download_but(ui::Block *block,
                                   icon_width,
                                   icon_height,
                                   std::nullopt);
-  PointerRNA *opptr = ui::button_operator_ptr_ensure(but);
-  ed::asset::operator_asset_reference_props_set(*file->asset, *opptr);
+  (void)file;
+  (void)but;
   ui::button_icon_scale_set(but, 1.5f);
   ui::button_pushbutton_draw_as_overlay_set(but, true);
 }
@@ -1606,7 +1604,7 @@ void file_draw_list(const bContext *C, ARegion *region)
           if (filelist_loading) {
             return BIFIconID(ICON_PREVIEW_LOADING);
           }
-          return ed::asset::asset_preview_or_icon(*file->asset);
+          return BIFIconID(ICON_ASSET_MANAGER);
         }
         return filelist_geticon_file_type(files, i, true);
       }();

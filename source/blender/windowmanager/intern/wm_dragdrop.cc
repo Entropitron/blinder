@@ -43,7 +43,6 @@
 
 #include "BLO_readfile.hh"
 
-#include "ED_asset.hh"
 #include "ED_fileselect.hh"
 #include "ED_screen.hh"
 
@@ -851,28 +850,12 @@ AssetMetaData *WM_drag_get_asset_meta_data(const wmDrag *drag, int idcode)
 
 ID *WM_drag_asset_id_import(const bContext *C, wmDragAsset *asset_drag, const int flag_extra)
 {
-  /* Only support passing in limited flags. */
-  BLI_assert(flag_extra == (flag_extra & FILE_AUTOSELECT));
-  /* #eFileSel_Params_Flag + #eBLOLibLinkFlags */
-  int flag = flag_extra | FILE_ACTIVE_COLLECTION;
 
-  if (asset_drag->import_settings.use_instance_collections) {
-    flag |= BLO_LIBLINK_COLLECTION_INSTANCE;
-  }
+  (void)C;
+  (void)asset_drag;
+  (void)flag_extra;
+  return nullptr;
 
-  ed::asset::ImportInstantiateContext instantiate_context;
-  instantiate_context.scene = CTX_data_scene(C);
-  instantiate_context.view_layer = CTX_data_view_layer(C);
-  instantiate_context.view3d = CTX_wm_view3d(C);
-
-  /* FIXME: Link/Append should happens in the operator called at the end of drop process, not from
-   * here. */
-  return ed::asset::asset_local_id_ensure_imported(*CTX_data_main(C),
-                                                   *asset_drag->asset,
-                                                   flag,
-                                                   asset_drag->import_settings.method,
-                                                   instantiate_context,
-                                                   CTX_wm_reports(C));
 }
 
 bool WM_drag_asset_will_import_linked(const wmDrag *drag)
