@@ -209,6 +209,27 @@ def _ignore_junk(_src: str, names: list[str]) -> set[str]:
     return {n for n in names if n == "__pycache__" or n.endswith((".pyc", ".pyo"))}
 
 
+def _drop_duplicate_static_libpython(py_root: Path) -> int:
+    """Remove config-directory copies of libpython3*.a.
+
+    The precompiled prefix ships the same static archive twice: once as
+    ``lib/libpython3.13.a`` and again under ``lib/python3.13/config-*/``.
+    The runtime uses the shared library. Keep the top-level archive and
+    delete the config copy.
+    """
+    lib_dir = py_root / "lib"
+    if not lib_dir.is_dir() or not any(lib_dir.glob("libpython3*.a")):
+        return 0
+    removed = 0
+    for archive in lib_dir.glob("python3*/config-*/libpython3*.a"):
+        removed += archive.stat().st_size
+        archive.unlink()
+        print(f"      Dropped duplicate static library {archive} ({archive.name})")
+    if removed:
+        print(f"      Dropped {removed} bytes of duplicate static libpython")
+    return removed
+
+
 def _bundle_python(
     bundle_dir: Path,
     resource_dir: str,
@@ -223,6 +244,7 @@ def _bundle_python(
     existing_py_libs = list((py_root / "lib").glob("python3.*")) if (py_root / "lib").is_dir() else []
     if existing_py_libs and (existing_py_libs[0] / "os.py").is_file():
         print(f"      Using pre-installed embedded Python at {existing_py_libs[0]}")
+        _drop_duplicate_static_libpython(py_root)
         sitecustomize = existing_py_libs[0] / "sitecustomize.py"
         if not sitecustomize.exists():
             sitecustomize.write_text(

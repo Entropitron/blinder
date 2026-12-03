@@ -486,6 +486,12 @@ jobs:
             exit 1
           fi
           find /tmp/verify-reloc -name 'libOpenImageDenoise_core*' | grep -q .
+          python_archives=$(find /tmp/verify-reloc -name 'libpython3.13.a' | wc -l)
+          if [ "${python_archives}" -ne 1 ]; then
+            echo "expected one libpython3.13.a in the package, found ${python_archives}" >&2
+            find /tmp/verify-reloc -name 'libpython3.13.a' >&2
+            exit 1
+          fi
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/smoke_test.py \
             /tmp/verify-reloc/blinder-5.3.0-ci-linux-x64/blinder
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/usd_stack_test.py --require-full \
