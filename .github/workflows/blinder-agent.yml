@@ -111,11 +111,19 @@ jobs:
         with:
           path: lib/linux_x64
           key: blinder-lib-linux-x64-v5.3-3
+          # A prefix hit is not an exact cache-hit. Keep that tree and prune it
+          # instead of cloning again when the library host refuses the request.
+          restore-keys: |
+            blinder-lib-linux-x64-v5.3-
 
       - name: Fetch precompiled Linux x64 libraries (if not cached)
         if: (steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request') && steps.cache-linux-libs.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
+          if [ -d lib/linux_x64 ] && [ -n "$(ls -A lib/linux_x64)" ]; then
+            echo "Restored an earlier library cache; leaving it for the prune step."
+            exit 0
+          fi
           rm -rf lib/linux_x64
           git clone --depth 1 --branch blender-v5.3-release \
             https://projects.blender.org/blender/lib-linux_x64.git lib/linux_x64 || \
