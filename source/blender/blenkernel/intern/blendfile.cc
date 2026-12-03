@@ -1532,9 +1532,6 @@ UserDef *BKE_blendfile_userdef_from_defaults()
   /* Add-ons. */
   {
     const char *addons[] = {
-        "io_anim_bvh",
-        "io_curve_svg",
-        "io_mesh_uv_layout",
         "io_scene_gltf2",
         "cycles",
 #ifndef WITH_BLINDER_AGENT
