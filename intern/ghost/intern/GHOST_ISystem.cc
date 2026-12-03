@@ -15,7 +15,9 @@
 #include "GHOST_ISystem.hh"
 #include "GHOST_SystemHeadless.hh"
 
-#if defined(WITH_GHOST_X11) && defined(WITH_GHOST_WAYLAND)
+#if defined(WITH_HEADLESS)
+/* Platform window systems are not part of the headless build. */
+#elif defined(WITH_GHOST_X11) && defined(WITH_GHOST_WAYLAND)
 #  include "GHOST_SystemWayland.hh"
 #  include "GHOST_SystemX11.hh"
 #elif defined(WITH_GHOST_X11)
