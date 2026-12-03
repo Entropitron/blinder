@@ -938,10 +938,8 @@ bool editmode_enter_ex(Main *bmain, Scene *scene, Object *ob, int flag)
     WM_main_add_notifier(NC_SCENE | ND_MODE | NS_EDITMODE_ARMATURE, scene);
   }
   else if (ob->type == OB_FONT) {
-    ok = true;
-    ED_curve_editfont_make(ob);
-
-    WM_main_add_notifier(NC_SCENE | ND_MODE | NS_EDITMODE_TEXT, scene);
+    /* Text editing was removed with the curve editor. */
+    ok = false;
   }
   else if (ob->type == OB_MBALL) {
     MetaBall *mb = id_cast<MetaBall *>(ob->data);
@@ -960,10 +958,8 @@ bool editmode_enter_ex(Main *bmain, Scene *scene, Object *ob, int flag)
     WM_main_add_notifier(NC_SCENE | ND_MODE | NS_EDITMODE_LATTICE, scene);
   }
   else if (ELEM(ob->type, OB_SURF, OB_CURVES_LEGACY)) {
-    ok = true;
-    ED_curve_editnurb_make(ob);
-
-    WM_main_add_notifier(NC_SCENE | ND_MODE | NS_EDITMODE_CURVE, scene);
+    /* Curve and surface editing was removed with the curve editor. */
+    ok = false;
   }
   else if (ob->type == OB_CURVES) {
     ok = true;
