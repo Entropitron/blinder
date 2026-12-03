@@ -14,14 +14,7 @@ set(INC_SYS
 )
 
 set(SRC
-  intern/attribute_set.cc
-  intern/duplicate.cc
-  intern/edit.cc
-  intern/join.cc
-  intern/operators.cc
-  intern/selection.cc
-  intern/separate.cc
-  intern/undo.cc
+  pointcloud_removed.cc
 )
 
 set(LIB
