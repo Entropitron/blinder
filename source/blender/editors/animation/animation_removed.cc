@@ -41,6 +41,9 @@
 #include "ED_markers.hh"
 #include "ED_time_scrub_ui.hh"
 
+#include "RNA_types.hh"
+#include "UI_resources.hh"
+
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 
 namespace blender {
@@ -301,5 +304,116 @@ void summary_to_keylist(bAnimContext *ac,
                         const int saction_flag,
                         float2 range) {
 }
+
+namespace ed::motionpath {
+void tag_for_recalc(bMotionPath &motion_path)
+{
+  if (!motion_path.points) {
+    return;
+  }
+  for (int i = 0; i < motion_path.length; i++) {
+    motion_path.points[i].flag &= ~MOTIONPATH_VERT_EVALUATED;
+  }
+}
+}  // namespace ed::motionpath
+
+bool ED_time_scrub_event_in_region_poll(const wmWindow * /*win*/,
+                                        const ScrArea * /*area*/,
+                                        const ARegion * /*region*/,
+                                        const wmEvent * /*event*/)
+{
+  /* The time-scrub strip was removed with the animation editor. */
+  return false;
+}
+
+const EnumPropertyItem rna_enum_keyframe_paste_offset_items[] = {
+    {KEYFRAME_PASTE_OFFSET_CFRA_START,
+     "START",
+     0,
+     "Frame Start",
+     "Paste keys starting at current frame"},
+    {KEYFRAME_PASTE_OFFSET_CFRA_END, "END", 0, "Frame End", "Paste keys ending at current frame"},
+    {KEYFRAME_PASTE_OFFSET_CFRA_RELATIVE,
+     "RELATIVE",
+     0,
+     "Frame Relative",
+     "Paste keys relative to the current frame when copying"},
+    {KEYFRAME_PASTE_OFFSET_NONE, "NONE", 0, "No Offset", "Paste keys from original time"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
+const EnumPropertyItem rna_enum_keyframe_paste_offset_value_items[] = {
+    {KEYFRAME_PASTE_VALUE_OFFSET_LEFT_KEY,
+     "LEFT_KEY",
+     0,
+     "Left Key",
+     "Paste keys with the first key matching the key left of the cursor"},
+    {KEYFRAME_PASTE_VALUE_OFFSET_RIGHT_KEY,
+     "RIGHT_KEY",
+     0,
+     "Right Key",
+     "Paste keys with the last key matching the key right of the cursor"},
+    {KEYFRAME_PASTE_VALUE_OFFSET_CFRA,
+     "CURRENT_FRAME",
+     0,
+     "Current Frame Value",
+     "Paste keys relative to the value of the curve under the cursor"},
+    {KEYFRAME_PASTE_VALUE_OFFSET_CURSOR,
+     "CURSOR_VALUE",
+     0,
+     "Cursor Value",
+     "Paste keys relative to the Y-Position of the cursor"},
+    {KEYFRAME_PASTE_VALUE_OFFSET_NONE,
+     "NONE",
+     0,
+     "No Offset",
+     "Paste keys with the same value as they were copied"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
+const EnumPropertyItem rna_enum_keyframe_paste_merge_items[] = {
+    {KEYFRAME_PASTE_MERGE_MIX, "MIX", 0, "Mix", "Overlay existing with new keys"},
+    {KEYFRAME_PASTE_MERGE_OVER, "OVER_ALL", 0, "Overwrite All", "Replace all keys"},
+    {KEYFRAME_PASTE_MERGE_OVER_RANGE,
+     "OVER_RANGE",
+     0,
+     "Overwrite Range",
+     "Overwrite keys in pasted range"},
+    {KEYFRAME_PASTE_MERGE_OVER_RANGE_ALL,
+     "OVER_RANGE_ALL",
+     0,
+     "Overwrite Entire Range",
+     "Overwrite keys in pasted range, using the range of all copied keys"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
+const EnumPropertyItem prop_driver_create_mapping_types[] = {
+    {CREATEDRIVER_MAPPING_1_N,
+     "SINGLE_MANY",
+     0,
+     "All from Target",
+     "Drive all components of this property using the target picked"},
+    {CREATEDRIVER_MAPPING_1_1,
+     "DIRECT",
+     0,
+     "Single from Target",
+     "Drive this component of this property using the target picked"},
+    {CREATEDRIVER_MAPPING_N_N,
+     "MATCH",
+     ICON_COLOR,
+     "Match Indices",
+     "Create drivers for each pair of corresponding elements"},
+    {CREATEDRIVER_MAPPING_NONE_ALL,
+     "NONE_ALL",
+     ICON_HAND,
+     "Manually Create Later",
+     "Create drivers for all properties without assigning any targets yet"},
+    {CREATEDRIVER_MAPPING_NONE,
+     "NONE_SINGLE",
+     0,
+     "Manually Create Later (Single)",
+     "Create driver for this property only and without assigning any targets yet"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
 
 }  // namespace blender

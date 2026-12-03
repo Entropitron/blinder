@@ -13,6 +13,7 @@ set(INC_SYS
 )
 
 set(SRC
+  anim_convert.cc
   animation_removed.cc
 )
 
