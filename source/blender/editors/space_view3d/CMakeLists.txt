@@ -82,7 +82,6 @@ set(LIB
   PRIVATE bf::dna
   PRIVATE bf::draw
   bf_editor_curves
-  bf_editor_lattice
   bf_editor_mesh
   PRIVATE bf::functions
   PRIVATE bf::gpu

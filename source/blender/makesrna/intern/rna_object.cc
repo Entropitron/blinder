@@ -342,7 +342,6 @@ const EnumPropertyItem rna_enum_object_axis_flip_items[] = {
 #  include "ED_anim_api.hh"
 #  include "ED_anim_transformable.hh"
 #  include "ED_curve.hh"
-#  include "ED_lattice.hh"
 #  include "ED_mesh.hh"
 #  include "ED_object.hh"
 

@@ -36,7 +36,6 @@
 #  include "ED_gpencil_legacy.hh"
 #  include "ED_grease_pencil.hh"
 #endif
-#include "ED_lattice.hh"
 #include "ED_markers.hh"
 #include "ED_mball.hh"
 #include "ED_mesh.hh"
@@ -115,7 +114,6 @@ void ED_spacetypes_init()
   ED_operatortypes_grease_pencil();
 #endif
   object::operatortypes_object();
-  ED_operatortypes_lattice();
   ED_operatortypes_mesh();
   geometry::operatortypes_geometry();
 #ifdef WITH_SCULPT_PAINT
@@ -219,7 +217,6 @@ void ED_spacetypes_keymap(wmKeyConfig *keyconf)
   ED_keymap_grease_pencil(keyconf);
 #endif
   object::keymap_object(keyconf);
-  ED_keymap_lattice(keyconf);
   ED_keymap_mesh(keyconf);
   ED_keymap_uvedit(keyconf);
   ED_keymap_curve(keyconf);

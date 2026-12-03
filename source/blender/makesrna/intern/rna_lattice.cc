@@ -35,8 +35,6 @@
 #  include "WM_api.hh"
 #  include "WM_types.hh"
 
-#  include "ED_lattice.hh"
-
 namespace blender {
 
 static void rna_LatticePoint_co_get(PointerRNA *ptr, float *values)
