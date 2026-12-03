@@ -40,7 +40,6 @@
 #include "DEG_depsgraph_build.hh"
 
 #include "ED_curve.hh"
-#include "ED_lattice.hh"
 #include "ED_mesh.hh"
 #include "ED_object.hh"
 
@@ -71,7 +70,8 @@ bool shape_key_report_if_locked(const Object *obedit, ReportList *reports)
       key_block = ED_curve_get_edit_shape_key(id_cast<Curve *>(obedit->data));
       break;
     case OB_LATTICE:
-      key_block = ED_lattice_get_edit_shape_key(id_cast<Lattice *>(obedit->data));
+      /* Lattice editing was removed. */
+      key_block = nullptr;
       break;
     default:
       return false;

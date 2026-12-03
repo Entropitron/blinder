@@ -14,7 +14,6 @@
 #ifdef WITH_GREASE_PENCIL_EDITOR
 #  include "ED_grease_pencil.hh"
 #endif
-#include "ED_lattice.hh"
 #include "ED_mball.hh"
 #include "ED_mesh.hh"
 #include "ED_paint.hh"
@@ -39,7 +38,6 @@ void ED_undosys_type_init()
   BKE_undosys_type_append(ED_armature_undosys_type);
   BKE_undosys_type_append(ED_curve_undosys_type);
   BKE_undosys_type_append(ED_font_undosys_type);
-  BKE_undosys_type_append(ED_lattice_undosys_type);
   BKE_undosys_type_append(ED_mball_undosys_type);
   BKE_undosys_type_append(ED_mesh_undosys_type);
   BKE_undosys_type_append(curves::undosys_type_register);

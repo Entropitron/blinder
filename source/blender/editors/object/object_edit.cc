@@ -80,7 +80,6 @@
 #endif
 #include "ED_image.hh"
 #include "ED_keyframes_keylist.hh"
-#include "ED_lattice.hh"
 #include "ED_mball.hh"
 #include "ED_mesh.hh"
 #include "ED_object.hh"
