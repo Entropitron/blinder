@@ -49,7 +49,6 @@
 #include "ED_grease_pencil.hh"
 #include "ED_keyframing.hh"
 #include "ED_object.hh"
-#include "ED_pointcloud.hh"
 #include "ED_screen.hh"
 #include "ED_transverts.hh"
 
@@ -1179,20 +1178,7 @@ bool ED_view3d_minmax_verts(const Scene *scene, Object *obedit, float r_min[3], 
     return changed;
   }
   if (obedit->type == OB_POINTCLOUD) {
-    const Object &ob_orig = *DEG_get_original(obedit);
-    const PointCloud &pointcloud = *id_cast<const PointCloud *>(ob_orig.data);
-
-    IndexMaskMemory memory;
-    const IndexMask mask = pointcloud::retrieve_selected_points(pointcloud, memory);
-
-    const std::optional<Bounds<float3>> bounds = bounds_min_max_with_transform(
-        obedit->object_to_world(), pointcloud.positions(), mask);
-
-    if (bounds) {
-      minmax_v3v3_v3(r_min, r_max, bounds->min);
-      minmax_v3v3_v3(r_min, r_max, bounds->max);
-      return true;
-    }
+    /* Point cloud editing was removed. */
     return false;
   }
   if (obedit->type == OB_CURVES) {

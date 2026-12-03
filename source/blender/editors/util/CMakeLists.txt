@@ -61,7 +61,6 @@ set(SRC
   ../include/ED_object_vgroup.hh
   ../include/ED_outliner.hh
   ../include/ED_paint.hh
-  ../include/ED_pointcloud.hh
   ../include/ED_render.hh
   ../include/ED_scene.hh
   ../include/ED_screen.hh

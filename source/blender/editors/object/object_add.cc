@@ -128,7 +128,6 @@
 #include "ED_node.hh"
 #include "ED_object.hh"
 #include "ED_outliner.hh"
-#include "ED_pointcloud.hh"
 #include "ED_render.hh"
 #include "ED_screen.hh"
 #include "ED_select_utils.hh"
@@ -5474,7 +5473,8 @@ static wmOperatorStatus object_join_exec(bContext *C, wmOperator *op)
     ret = ED_armature_join_objects_exec(C, op);
   }
   else if (ob->type == OB_POINTCLOUD) {
-    ret = pointcloud::join_objects_exec(C, op);
+    BKE_report(op->reports, RPT_ERROR, "Point cloud editing was removed");
+    ret = OPERATOR_CANCELLED;
   }
   else if (ob->type == OB_CURVES) {
     ret = curves::join_objects_exec(C, op);

@@ -471,7 +471,6 @@ set(LIB
   bf_editor_io
   bf_editor_mesh
   bf_editor_object
-  bf_editor_pointcloud
   bf_editor_render
   bf_editor_scene
   bf_editor_transform

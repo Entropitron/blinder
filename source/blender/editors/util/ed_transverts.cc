@@ -35,8 +35,6 @@
 
 #include "ED_armature.hh"
 #include "ED_curves.hh"
-#include "ED_pointcloud.hh"
-
 #include "ANIM_armature.hh"
 
 #include "ED_transverts.hh" /* own include */
@@ -534,25 +532,6 @@ void ED_transverts_create_from_obedit(TransVertStore *tvs, const Object *obedit,
     Curves *curves_id = id_cast<Curves *>(obedit->data);
     ed::curves::transverts_from_curves_positions_create(
         curves_id->geometry.wrap(), tvs, ((mode & TM_SKIP_HANDLES) != 0));
-  }
-  else if (obedit->type == OB_POINTCLOUD) {
-    PointCloud *pointcloud = id_cast<PointCloud *>(obedit->data);
-
-    IndexMaskMemory memory;
-    const IndexMask selection = ed::pointcloud::retrieve_selected_points(*pointcloud, memory);
-    MutableSpan<float3> positions = pointcloud->positions_for_write();
-
-    tvs->transverts = MEM_new_array_zeroed<TransVert>(selection.size(), __func__);
-    tvs->transverts_tot = selection.size();
-
-    selection.foreach_index(
-        [&](const int64_t i, const int64_t pos) {
-          TransVert &tv = tvs->transverts[pos];
-          tv.loc = positions[i];
-          tv.flag = SELECT;
-          copy_v3_v3(tv.oldloc, tv.loc);
-        },
-        exec_mode::grain_size(1024));
   }
 
   if (!tvs->transverts_tot && tvs->transverts) {
