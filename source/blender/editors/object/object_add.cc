@@ -118,7 +118,6 @@
 #include "WM_types.hh"
 
 #include "ED_armature.hh"
-#include "ED_curve.hh"
 #include "ED_curves.hh"
 #ifdef WITH_GREASE_PENCIL_EDITOR
 #  include "ED_gpencil_legacy.hh"
@@ -5467,7 +5466,8 @@ static wmOperatorStatus object_join_exec(bContext *C, wmOperator *op)
     ret = mesh::join_objects_exec(C, op);
   }
   else if (ELEM(ob->type, OB_CURVES_LEGACY, OB_SURF)) {
-    ret = ED_curve_join_objects_exec(C, op);
+    BKE_report(op->reports, RPT_ERROR, "Curve editing was removed");
+    ret = OPERATOR_CANCELLED;
   }
   else if (ob->type == OB_ARMATURE) {
     ret = ED_armature_join_objects_exec(C, op);

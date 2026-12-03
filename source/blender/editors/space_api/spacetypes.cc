@@ -24,7 +24,6 @@
 
 #include "ED_anim_api.hh"
 #include "ED_armature.hh"
-#include "ED_curve.hh"
 #include "ED_curves.hh"
 #ifdef WITH_SCULPT_PAINT
 #  include "ED_curves_sculpt.hh"
@@ -122,7 +121,6 @@ void ED_spacetypes_init()
 #ifdef WITH_SCULPT_PAINT
   ED_operatortypes_paint();
 #endif
-  ED_operatortypes_curve();
   curves::operatortypes_curves();
   ED_operatortypes_armature();
   ED_operatortypes_marker();
@@ -176,7 +174,6 @@ void ED_spacemacros_init()
   ED_operatormacros_graph();
   ED_operatormacros_action();
 #endif
-  ED_operatormacros_curve();
   curves::operatormacros_curves();
 #ifdef WITH_SEQUENCER
   vse::ED_operatormacros_sequencer();
@@ -213,7 +210,6 @@ void ED_spacetypes_keymap(wmKeyConfig *keyconf)
   object::keymap_object(keyconf);
   ED_keymap_mesh(keyconf);
   ED_keymap_uvedit(keyconf);
-  ED_keymap_curve(keyconf);
   curves::keymap_curves(keyconf);
   ED_keymap_armature(keyconf);
 #ifdef WITH_SCULPT_PAINT

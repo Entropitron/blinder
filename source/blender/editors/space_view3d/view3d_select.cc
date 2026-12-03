@@ -65,7 +65,6 @@
 #include "RNA_enum_types.hh"
 
 #include "ED_armature.hh"
-#include "ED_curve.hh"
 #include "ED_curves.hh"
 #ifdef WITH_GREASE_PENCIL_EDITOR
 #  include "ED_grease_pencil.hh"
@@ -3502,11 +3501,8 @@ static wmOperatorStatus view3d_select_exec(bContext *C, wmOperator *op)
         changed = ED_armature_edit_select_pick(C, mval, params);
       }
     }
-    else if (ELEM(obedit->type, OB_CURVES_LEGACY, OB_SURF)) {
-      changed = ED_curve_editnurb_select_pick(C, mval, ED_view3d_select_dist_px(), params);
-    }
-    else if (obedit->type == OB_FONT) {
-      changed = ED_curve_editfont_select_pick(C, mval, params);
+    else if (ELEM(obedit->type, OB_CURVES_LEGACY, OB_SURF, OB_FONT)) {
+      /* Curve and text editing was removed. */
     }
     else if (obedit->type == OB_POINTCLOUD) {
       changed = pointcloud_select_pick(*C, mval, params);

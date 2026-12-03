@@ -9,7 +9,6 @@ if(WITH_BLENDER)
 
   add_subdirectory(animation)
   add_subdirectory(armature)
-  add_subdirectory(curve)
   add_subdirectory(curves)
   add_subdirectory(geometry)
   if(WITH_GREASE_PENCIL_EDITOR)

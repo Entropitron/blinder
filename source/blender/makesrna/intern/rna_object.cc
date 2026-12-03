@@ -341,7 +341,6 @@ const EnumPropertyItem rna_enum_object_axis_flip_items[] = {
 
 #  include "ED_anim_api.hh"
 #  include "ED_anim_transformable.hh"
-#  include "ED_curve.hh"
 #  include "ED_mesh.hh"
 #  include "ED_object.hh"
 
@@ -487,8 +486,7 @@ static void rna_Object_active_shape_update(Main *bmain, Scene * /*scene*/, Point
       }
       case OB_CURVES_LEGACY:
       case OB_SURF:
-        ED_curve_editnurb_load(bmain, ob);
-        ED_curve_editnurb_make(ob);
+        /* Curve editing was removed. */
         break;
       case OB_LATTICE:
         BKE_editlattice_load(ob);

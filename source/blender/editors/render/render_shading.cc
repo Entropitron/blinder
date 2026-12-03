@@ -83,7 +83,6 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "ED_curve.hh"
 #include "ED_mesh.hh"
 #include "ED_node.hh"
 #include "ED_object.hh"
@@ -317,7 +316,6 @@ void OBJECT_OT_material_slot_remove(wmOperatorType *ot)
 
 static wmOperatorStatus material_slot_assign_exec(bContext *C, wmOperator * /*op*/)
 {
-  View3D *v3d = CTX_wm_view3d(C);
   bool changed_multi = false;
 
   Object *obact = CTX_data_active_object(C);
@@ -367,16 +365,7 @@ static wmOperatorStatus material_slot_assign_exec(bContext *C, wmOperator * /*op
       }
     }
     else if (ELEM(ob->type, OB_CURVES_LEGACY, OB_SURF)) {
-      ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(id_cast<Curve *>(ob->data));
-
-      if (nurbs) {
-        for (Nurb &nu : *nurbs) {
-          if (ED_curve_nurb_select_check(v3d, &nu)) {
-            changed = true;
-            nu.mat_nr = mat_nr_active;
-          }
-        }
-      }
+      /* Curve editing was removed. Selected nurbs no longer take a material slot. */
     }
     else if (ob->type == OB_FONT) {
       const Curve *cu = id_cast<const Curve *>(ob->data);

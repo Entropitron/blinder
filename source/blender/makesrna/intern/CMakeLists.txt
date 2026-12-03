@@ -465,7 +465,6 @@ set(LIB
 
   bf_editor_animation
   bf_editor_armature
-  bf_editor_curve
   bf_editor_curves
   bf_editor_io
   bf_editor_mesh
