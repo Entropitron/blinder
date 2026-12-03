@@ -36,7 +36,7 @@ jobs:
           set -euo pipefail
           # Hash LFS pointers before any `git lfs pull`. Save reuses this exact
           # key so the post-pull file bytes cannot change the cache key.
-          echo "key=blinder-install-linux-x64-full-v1-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**') }}" >> "$GITHUB_OUTPUT"
+          echo "key=blinder-install-linux-x64-full-v1-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml') }}" >> "$GITHUB_OUTPUT"
 
       - name: Detect packaging script changes
         id: changes
@@ -110,7 +110,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-1
+          key: blinder-lib-linux-x64-v5.3-2
 
       - name: Fetch precompiled Linux x64 libraries (if not cached)
         if: (steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request') && steps.cache-linux-libs.outputs.cache-hit != 'true'
@@ -123,12 +123,46 @@ jobs:
             https://projects.blender.org/blender/lib-linux_x64.git lib/linux_x64
           rm -rf lib/linux_x64/.git/lfs/objects
 
+      - name: Prune precompiled libraries the agent build does not find
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if [ ! -d lib/linux_x64 ]; then
+            echo "lib/linux_x64 is absent; nothing to prune"
+            exit 0
+          fi
+          # Configure never finds these. Drop them before the library cache is saved.
+          prune=(
+            alembic
+            ffmpeg
+            fribidi
+            harfbuzz
+            haru
+            manifold
+            openal
+            openpgl
+            potrace
+            rubberband
+            shaderc
+            sndfile
+            spnav
+            thorvg
+            tracy
+            wayland
+            wayland-protocols
+            wayland_weston
+            xml2
+          )
+          for name in "${prune[@]}"; do
+            rm -rf "lib/linux_x64/${name}"
+          done
+
       - name: Save precompiled Linux x64 libraries cache
         if: (steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request') && steps.cache-linux-libs.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-1
+          key: blinder-lib-linux-x64-v5.3-2
 
       - name: Restore USD built without volumes
         id: cache-usd
