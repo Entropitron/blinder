@@ -470,6 +470,9 @@ if(WITH_OPENIMAGEDENOISE)
   find_package_wrapper(OpenImageDenoise)
   set_and_warn_library_found("OpenImageDenoise" OPENIMAGEDENOISE_FOUND WITH_OPENIMAGEDENOISE)
   add_bundled_libraries(openimagedenoise/lib)
+  # CUDA and HIP denoiser devices are runtime plugins. CPU denoise uses the
+  # core library and does not load them.
+  list(FILTER PLATFORM_BUNDLED_LIBRARIES EXCLUDE REGEX "OpenImageDenoise_device_(cuda|hip)")
   if(NOT WITH_CYCLES_DEVICE_ONEAPI)
     # The SYCL denoiser device is a runtime plugin. The CPU core does not
     # need it, and the agent package does not ship the SYCL runtime.
