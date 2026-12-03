@@ -11,17 +11,7 @@ set(INC_SYS
 )
 
 set(SRC
-  mask_add.cc
-  mask_draw.cc
-  mask_edit.cc
-  mask_editaction.cc
-  mask_ops.cc
-  mask_query.cc
-  mask_relationships.cc
-  mask_select.cc
-  mask_shapekey.cc
-
-  mask_intern.hh
+  mask_removed.cc
 )
 
 set(LIB
