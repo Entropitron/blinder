@@ -501,10 +501,10 @@ jobs:
             exit 1
           fi
           find /tmp/verify-reloc -name 'libOpenImageDenoise_core*' | grep -q .
-          python_archives=$(find /tmp/verify-reloc -name 'libpython3.13.a' | wc -l)
-          if [ "${python_archives}" -ne 1 ]; then
-            echo "expected one libpython3.13.a in the package, found ${python_archives}" >&2
-            find /tmp/verify-reloc -name 'libpython3.13.a' >&2
+          python_archives=$(find /tmp/verify-reloc -name 'libpython3*.a' | wc -l)
+          if [ "${python_archives}" -ne 0 ]; then
+            echo "static libpython was packaged (${python_archives} archives)" >&2
+            find /tmp/verify-reloc -name 'libpython3*.a' >&2
             exit 1
           fi
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/smoke_test.py \
