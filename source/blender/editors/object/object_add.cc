@@ -126,7 +126,6 @@
 #  include "ED_gpencil_legacy.hh"
 #endif
 #include "ED_grease_pencil.hh"
-#include "ED_mball.hh"
 #include "ED_mesh.hh"
 #include "ED_node.hh"
 #include "ED_object.hh"
@@ -1251,7 +1250,8 @@ static wmOperatorStatus object_metaball_add_exec(bContext *C, wmOperator *op)
   BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
   Object *obedit = BKE_view_layer_edit_object_get(view_layer);
   if (obedit == nullptr || obedit->type != OB_MBALL) {
-    obedit = add_type(C, OB_MBALL, nullptr, loc, rot, true, local_view_bits);
+    /* Metaball edit mode was removed, so the new object stays in object mode. */
+    obedit = add_type(C, OB_MBALL, nullptr, loc, rot, false, local_view_bits);
     newob = true;
   }
   else {
@@ -1263,18 +1263,30 @@ static wmOperatorStatus object_metaball_add_exec(bContext *C, wmOperator *op)
   /* Halving here is done to account for constant values from #BKE_mball_element_add.
    * While the default radius of the resulting meta element is 2,
    * we want to pass in 1 so other values such as resolution are scaled by 1.0. */
-  float dia = RNA_float_get(op->ptr, "radius") / 2;
+  const float dia = RNA_float_get(op->ptr, "radius") / 2.0f;
+  const int type = RNA_enum_get(op->ptr, "type");
 
-  ED_mball_add_primitive(C, obedit, newob, mat, dia, RNA_enum_get(op->ptr, "type"));
+  MetaBall *mball = id_cast<MetaBall *>(obedit->data);
+  for (MetaElem &existing : mball->elems) {
+    existing.flag &= ~MB_SELECT;
+  }
+  MetaElem *ml = BKE_mball_element_add(mball, type);
+  ml->rad *= dia;
+  if (newob) {
+    mball->wiresize *= dia;
+    mball->rendersize *= dia;
+  }
+  copy_v3_v3(&ml->x, mat[3]);
+  /* MB_ELLIPSOID works differently (intentional?). Whatever the case,
+   * on testing this needs to be skipped otherwise it doesn't behave like other types. */
+  if (type != MB_ELLIPSOID) {
+    mul_v3_fl(&ml->expx, dia);
+  }
+  ml->flag |= MB_SELECT;
+  mball->lastelem = ml;
 
-  /* userdef */
-  if (newob && !enter_editmode) {
-    editmode_exit_ex(bmain, scene, obedit, EM_FREEDATA);
-  }
-  else {
-    /* Only needed in edit-mode (#add_type normally handles this). */
-    WM_event_add_notifier(C, NC_OBJECT | ND_DRAW, obedit);
-  }
+  WM_event_add_notifier(C, NC_OBJECT | ND_DRAW, obedit);
+  (void)enter_editmode;
 
   return OPERATOR_FINISHED;
 }
