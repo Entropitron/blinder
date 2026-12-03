@@ -77,6 +77,19 @@
 
 namespace blender {
 
+static const char *getenv_blinder_or_blender(const char *envvar)
+{
+  if (envvar != nullptr && strncmp(envvar, "BLENDER_", 8) == 0) {
+    char preferred[96];
+    BLI_snprintf(preferred, sizeof(preferred), "BLINDER_%s", envvar + 8);
+    if (const char *value = BLI_getenv(preferred)) {
+      return value;
+    }
+  }
+  return envvar ? BLI_getenv(envvar) : nullptr;
+}
+
+
 static CLG_LogRef LOG = {"color_management"};
 
 /* -------------------------------------------------------------------- */
@@ -548,7 +561,7 @@ static void colormanage_config_load_candidates(const Span<ColorManagedConfigPath
 void colormanagement_init()
 {
   /* Remember the environment before loading overwrites it. */
-  if (const char *env = BLI_getenv("BLENDER_OCIO")) {
+  if (const char *env = getenv_blinder_or_blender("BLENDER_OCIO")) {
     g_startup_env().blender_ocio = env;
   }
   if (const char *env = BLI_getenv("OCIO")) {

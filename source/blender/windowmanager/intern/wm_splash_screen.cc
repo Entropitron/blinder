@@ -23,6 +23,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_base_c.hh"
 #include "BLI_path_utils.hh"
+#include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
 #include "BKE_appdir.hh"
@@ -52,6 +53,19 @@
 #include "wm.hh"
 
 namespace blender {
+
+static const char *getenv_blinder_or_blender(const char *envvar)
+{
+  if (envvar != nullptr && strncmp(envvar, "BLENDER_", 8) == 0) {
+    char preferred[96];
+    BLI_snprintf(preferred, sizeof(preferred), "BLINDER_%s", envvar + 8);
+    if (const char *value = BLI_getenv(preferred)) {
+      return value;
+    }
+  }
+  return envvar ? BLI_getenv(envvar) : nullptr;
+}
+
 
 /* -------------------------------------------------------------------- */
 /** \name Splash Screen
@@ -256,7 +270,7 @@ static ImBuf *wm_block_splash_image(const Main *bmain, int width, int *r_height)
   }
 
   if (ibuf == nullptr) {
-    const char *custom_splash_path = BLI_getenv("BLENDER_CUSTOM_SPLASH");
+    const char *custom_splash_path = getenv_blinder_or_blender("BLENDER_CUSTOM_SPLASH");
     if (custom_splash_path) {
       ibuf = IMB_load_image_from_filepath(custom_splash_path, ImBufFlags::ByteData);
     }
@@ -297,7 +311,7 @@ static ImBuf *wm_block_splash_banner_image(int *r_width,
   int width = max_width;
 #ifndef WITH_HEADLESS
 
-  const char *custom_splash_path = BLI_getenv("BLENDER_CUSTOM_SPLASH_BANNER");
+  const char *custom_splash_path = getenv_blinder_or_blender("BLENDER_CUSTOM_SPLASH_BANNER");
   if (custom_splash_path) {
     ibuf = IMB_load_image_from_filepath(custom_splash_path, ImBufFlags::ByteData);
   }

@@ -309,6 +309,18 @@ static bool test_path(char *targetpath,
   return false;
 }
 
+static const char *getenv_blinder_or_blender(const char *envvar)
+{
+  if (envvar != nullptr && strncmp(envvar, "BLENDER_", 8) == 0) {
+    char preferred[96];
+    BLI_snprintf(preferred, sizeof(preferred), "BLINDER_%s", envvar + 8);
+    if (const char *value = BLI_getenv(preferred)) {
+      return value;
+    }
+  }
+  return envvar ? BLI_getenv(envvar) : nullptr;
+}
+
 /**
  * Puts the value of the specified environment variable into \a path if it exists.
  *
@@ -321,7 +333,7 @@ static bool test_env_path(char *path, const char *envvar, const bool check_is_di
 {
   ASSERT_IS_INIT();
 
-  const char *env_path = envvar ? BLI_getenv(envvar) : nullptr;
+  const char *env_path = getenv_blinder_or_blender(envvar);
   if (!env_path) {
     return false;
   }
