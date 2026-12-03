@@ -731,7 +731,7 @@ static void init_proportional_edit(TransInfo *t)
              &TransConvertType_MeshVertCData,
              &TransConvertType_Node,
              &TransConvertType_Object,
-             &pointcloud::TransConvertType_PointCloud))
+             &pointcloud::TransConvertType_PointCloud)))
   {
     /* Disable proportional editing. */
     t->options |= CTX_NO_PET;
