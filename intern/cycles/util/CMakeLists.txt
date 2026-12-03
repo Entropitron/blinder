@@ -153,7 +153,6 @@ set(SRC_HEADERS
   vector.h
   version.h
   windows.h
-  xml.h
 )
 
 if(CXX_HAS_AVX2)
