@@ -44,7 +44,6 @@
 #  include "ED_paint.hh"
 #  include "ED_sculpt.hh"
 #endif
-#include "ED_pointcloud.hh"
 #include "ED_render.hh"
 #include "ED_scene.hh"
 #include "ED_screen.hh"
@@ -125,7 +124,6 @@ void ED_spacetypes_init()
 #endif
   ED_operatortypes_curve();
   curves::operatortypes_curves();
-  pointcloud::operatortypes_pointcloud();
   ED_operatortypes_armature();
   ED_operatortypes_marker();
   ED_operatortypes_render();
@@ -180,7 +178,6 @@ void ED_spacemacros_init()
 #endif
   ED_operatormacros_curve();
   curves::operatormacros_curves();
-  pointcloud::operatormacros_pointcloud();
 #ifdef WITH_SEQUENCER
   vse::ED_operatormacros_sequencer();
 #endif
@@ -218,7 +215,6 @@ void ED_spacetypes_keymap(wmKeyConfig *keyconf)
   ED_keymap_uvedit(keyconf);
   ED_keymap_curve(keyconf);
   curves::keymap_curves(keyconf);
-  pointcloud::keymap_pointcloud(keyconf);
   ED_keymap_armature(keyconf);
 #ifdef WITH_SCULPT_PAINT
   ED_keymap_paint(keyconf);

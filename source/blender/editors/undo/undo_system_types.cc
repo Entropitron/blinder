@@ -16,7 +16,6 @@
 #endif
 #include "ED_mesh.hh"
 #include "ED_paint.hh"
-#include "ED_pointcloud.hh"
 #ifdef WITH_SCULPT_PAINT
 #  include "ED_sculpt.hh"
 #endif
@@ -39,7 +38,6 @@ void ED_undosys_type_init()
   BKE_undosys_type_append(ED_font_undosys_type);
   BKE_undosys_type_append(ED_mesh_undosys_type);
   BKE_undosys_type_append(curves::undosys_type_register);
-  BKE_undosys_type_append(pointcloud::undosys_type_register);
 #  ifdef WITH_GREASE_PENCIL_EDITOR
   BKE_undosys_type_append(ED_undosys_type_grease_pencil);
 #  endif

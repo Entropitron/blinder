@@ -73,7 +73,6 @@
 #include "ED_mesh.hh"
 #include "ED_object.hh"
 #include "ED_outliner.hh"
-#include "ED_pointcloud.hh"
 #include "ED_screen.hh"
 #include "ED_select_utils.hh"
 #include "ED_uvedit.hh"
@@ -1486,19 +1485,9 @@ static bool view3d_lasso_select(bContext *C,
           }
           break;
         }
-        case OB_POINTCLOUD: {
-          PointCloud &pointcloud = *id_cast<PointCloud *>(vc->obedit->data);
-          const float4x4 projection = ED_view3d_ob_project_mat_get(vc->rv3d, vc->obedit);
-          changed = ed::pointcloud::select_lasso(
-              pointcloud, *vc->region, projection, mcoords, sel_op);
-          if (changed) {
-            /* Use #ID_RECALC_GEOMETRY instead of #ID_RECALC_SELECT because it is handled as a
-             * generic attribute for now. */
-            DEG_id_tag_update(vc->obedit->data, ID_RECALC_GEOMETRY);
-            WM_event_add_notifier(C, NC_GEOM | ND_DATA, vc->obedit->data);
-          }
+        case OB_POINTCLOUD:
+          /* Point cloud editing was removed. */
           break;
-        }
         case OB_GREASE_PENCIL: {
           changed = do_lasso_select_grease_pencil(vc, mcoords, sel_op);
           break;
@@ -3127,100 +3116,12 @@ static bool ed_wpaint_vertex_select_pick(bContext *C,
   return changed || found;
 }
 
-struct ClosestPointCloud {
-  PointCloud *pointcloud = nullptr;
-  ed::pointcloud::FindClosestData elem;
-};
-
-/**
- * Cursor selection for all point cloud objects in edit mode.
- *
- * \returns true if the selection changed.
- */
-static bool pointcloud_select_pick(bContext &C, const int2 mval, const SelectPick_Params &params)
+static bool pointcloud_select_pick(bContext & /*C*/,
+                                   const int2 /*mval*/,
+                                   const SelectPick_Params & /*params*/)
 {
-  using namespace blender::ed;
-  Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(&C);
-  /* Setup view context for argument to callbacks. */
-  const ViewContext vc = ED_view3d_viewcontext_init(&C, depsgraph);
-
-  const Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode_unique_data(
-      *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
-
-  const ClosestPointCloud closest = threading::parallel_reduce(
-      bases.index_range(),
-      1L,
-      ClosestPointCloud(),
-      [&](const IndexRange range, const ClosestPointCloud &init) {
-        ClosestPointCloud new_closest = init;
-        for (Base *base : bases.as_span().slice(range)) {
-          Object &object = *base->object;
-          PointCloud &pointcloud = *id_cast<PointCloud *>(object.data);
-          const float4x4 projection = ED_view3d_ob_project_mat_get(vc.rv3d, &object);
-
-          std::optional<pointcloud::FindClosestData> new_closest_elem =
-              pointcloud::find_closest_point_to_screen_co(*vc.region,
-                                                          pointcloud.positions(),
-                                                          projection,
-                                                          IndexMask(pointcloud.totpoint),
-                                                          float2(mval),
-                                                          ED_view3d_select_dist_px(),
-                                                          new_closest.elem);
-          if (new_closest_elem) {
-            new_closest.elem = *new_closest_elem;
-            new_closest.pointcloud = &pointcloud;
-          }
-        }
-        return new_closest;
-      },
-      [](const ClosestPointCloud &a, const ClosestPointCloud &b) {
-        return (a.elem.distance_sq < b.elem.distance_sq) ? a : b;
-      });
-
-  Array<bool> changed(bases.size(), false);
-  if (params.deselect_all || params.sel_op == SEL_OP_SET) {
-    threading::parallel_for(bases.index_range(), 1L, [&](const IndexRange range) {
-      for (const int i : range) {
-        PointCloud &pointcloud = *id_cast<PointCloud *>(bases[i]->object->data);
-        if (!pointcloud::has_anything_selected(pointcloud)) {
-          continue;
-        }
-
-        bke::GSpanAttributeWriter selection = pointcloud::ensure_selection_attribute(
-            pointcloud, bke::AttrType::Bool);
-        pointcloud::fill_selection_false(selection.span, IndexMask(pointcloud.totpoint));
-        selection.finish();
-
-        changed[i] = true;
-      }
-    });
-
-    for (const int i : bases.index_range()) {
-      if (changed[i]) {
-        PointCloud &pointcloud = *id_cast<PointCloud *>(bases[i]->object->data);
-        /* Use #ID_RECALC_GEOMETRY instead of #ID_RECALC_SELECT because it is handled as a
-         * generic attribute for now. */
-        DEG_id_tag_update(&pointcloud.id, ID_RECALC_GEOMETRY);
-        WM_event_add_notifier(&C, NC_GEOM | ND_DATA, &pointcloud);
-      }
-    }
-  }
-
-  if (!closest.pointcloud) {
-    return changed.as_span().contains(true);
-  }
-
-  bke::GSpanAttributeWriter selection = pointcloud::ensure_selection_attribute(
-      *closest.pointcloud, bke::AttrType::Bool);
-  curves::apply_selection_operation_at_index(selection.span, closest.elem.index, params.sel_op);
-  selection.finish();
-
-  /* Use #ID_RECALC_GEOMETRY instead of #ID_RECALC_SELECT because it is handled as a
-   * generic attribute for now. */
-  DEG_id_tag_update(&closest.pointcloud->id, ID_RECALC_GEOMETRY);
-  WM_event_add_notifier(&C, NC_GEOM | ND_DATA, closest.pointcloud);
-
-  return true;
+  /* Point cloud editing was removed. */
+  return false;
 }
 
 struct ClosestCurveDataBlock {
@@ -4635,18 +4536,9 @@ static wmOperatorStatus view3d_box_select_exec(bContext *C, wmOperator *op)
           }
           break;
         }
-        case OB_POINTCLOUD: {
-          PointCloud &pointcloud = *id_cast<PointCloud *>(vc.obedit->data);
-          const float4x4 projection = ED_view3d_ob_project_mat_get(vc.rv3d, vc.obedit);
-          changed = ed::pointcloud::select_box(pointcloud, *vc.region, projection, rect, sel_op);
-          if (changed) {
-            /* Use #ID_RECALC_GEOMETRY instead of #ID_RECALC_SELECT because it is handled as a
-             * generic attribute for now. */
-            DEG_id_tag_update(vc.obedit->data, ID_RECALC_GEOMETRY);
-            WM_event_add_notifier(C, NC_GEOM | ND_DATA, vc.obedit->data);
-          }
+        case OB_POINTCLOUD:
+          /* Point cloud editing was removed. */
           break;
-        }
         case OB_GREASE_PENCIL: {
           changed = do_grease_pencil_box_select(&vc, &rect, sel_op);
           break;
@@ -5468,19 +5360,9 @@ static bool obedit_circle_select(bContext *C,
       }
       break;
     }
-    case OB_POINTCLOUD: {
-      PointCloud &pointcloud = *id_cast<PointCloud *>(vc->obedit->data);
-      const float4x4 projection = ED_view3d_ob_project_mat_get(vc->rv3d, vc->obedit);
-      changed = ed::pointcloud::select_circle(
-          pointcloud, *vc->region, projection, mval, rad, sel_op);
-      if (changed) {
-        /* Use #ID_RECALC_GEOMETRY instead of #ID_RECALC_SELECT because it is handled as a
-         * generic attribute for now. */
-        DEG_id_tag_update(vc->obedit->data, ID_RECALC_GEOMETRY);
-        WM_event_add_notifier(C, NC_GEOM | ND_DATA, vc->obedit->data);
-      }
+    case OB_POINTCLOUD:
+      /* Point cloud editing was removed. */
       break;
-    }
     case OB_GREASE_PENCIL:
       changed = grease_pencil_circle_select(vc, sel_op, mval, rad);
       break;
