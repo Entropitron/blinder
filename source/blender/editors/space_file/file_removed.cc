@@ -184,6 +184,18 @@ void ED_spacetype_file()
   art->draw = file_region_draw;
   BLI_addhead(&st->regiontypes, art);
 
+  /* Startup screens store these regions. Register them so file load does not
+   * drop them and print a warning onto the headless protocol stream. */
+  for (const int regionid :
+       {RGN_TYPE_TOOLS, RGN_TYPE_UI, RGN_TYPE_EXECUTE, RGN_TYPE_TOOL_PROPS})
+  {
+    art = MEM_new_zeroed<ARegionType>("spacetype file extra region");
+    art->regionid = regionid;
+    art->keymapflag = ED_KEYMAP_UI;
+    art->draw = file_region_draw;
+    BLI_addhead(&st->regiontypes, art);
+  }
+
   BKE_spacetype_register(std::move(st));
 }
 
