@@ -27,6 +27,8 @@ set(SRC
   intern/bone_collections.cc
   intern/bonecolor.cc
   intern/driver.cc
+  intern/bpy_anim_api.cc
+  intern/anim_transformable.cc
   intern/evaluation.cc
   intern/fcurve.cc
   intern/keyframing.cc
