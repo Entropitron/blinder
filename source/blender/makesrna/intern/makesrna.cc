@@ -2947,7 +2947,7 @@ static void rna_generate_blender(BlenderRNA *brna, FILE *f)
           "\t\tbrna.structs[i] = std::make_unique<StructRNA>();\n"
           "\t}\n");
   for (const int i : brna->structs.index_range()) {
-    fprintf(f, "\tRNA_%s = brna.structs[%d].get();\n", brna->structs[i]->identifier.c_str(), i);
+    fprintf(f, "\tBLR_%s = brna.structs[%d].get();\n", brna->structs[i]->identifier.c_str(), i);
   }
 
   for (std::unique_ptr<StructRNA> &srna : brna->structs) {
