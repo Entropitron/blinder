@@ -490,7 +490,7 @@ jobs:
     # Standard GitHub-hosted Apple Silicon (macos-15): 3-core M1, 7 GB RAM.
     # Larger labels (macos-15-xlarge) are paid runners and are not used here.
     runs-on: macos-15
-    timeout-minutes: 180
+    timeout-minutes: 240
     env:
       # Hosted macOS runners expose a paravirtual Metal GPU. Cycles AUTO would
       # pick it and compile Metal kernels in every test process.
@@ -509,7 +509,7 @@ jobs:
           set -euo pipefail
           # Hash LFS pointers before any `git lfs pull`. Save reuses this exact
           # key so the post-pull file bytes cannot change the cache key.
-          echo "key=blinder-install-macos-arm64-full-v1-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml', 'build_files/blinder/rebuild_embree_without_sycl.sh', 'build_files/blinder/bundle_macos_rpath_dylibs.py') }}" >> "$GITHUB_OUTPUT"
+          echo "key=blinder-install-macos-arm64-full-v1-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml', 'build_files/blinder/rebuild_embree_without_sycl.sh', 'build_files/blinder/rebuild_usd_without_volumes.sh') }}" >> "$GITHUB_OUTPUT"
 
       - name: Restore prebuilt Blinder install
         id: cache-bin
@@ -601,6 +601,28 @@ jobs:
           path: lib/macos_arm64
           key: blinder-lib-macos-arm64-v5.3-1
 
+      - name: Restore USD built without volumes
+        id: cache-usd
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: usd-no-volume
+          key: blinder-usd-no-volume-macos-arm64-26.08-v1
+
+      - name: Rebuild USD without OpenVDB volumes
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          chmod +x build_files/blinder/rebuild_usd_without_volumes.sh
+          bash build_files/blinder/rebuild_usd_without_volumes.sh "$PWD/lib/macos_arm64" "$PWD/usd-no-volume"
+
+      - name: Save USD built without volumes
+        if: steps.cache-bin.outputs.cache-hit != 'true' && steps.cache-usd.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: usd-no-volume
+          key: blinder-usd-no-volume-macos-arm64-26.08-v1
+
       - name: Restore ccache
         id: cache-ccache
         if: steps.cache-bin.outputs.cache-hit != 'true'
@@ -637,14 +659,6 @@ jobs:
         with:
           path: ~/.cache/ccache
           key: blinder-ccache-macos-arm64-full-${{ github.sha }}
-
-      - name: Bundle precompiled dylibs the install step did not copy
-        if: steps.cache-bin.outputs.cache-hit != 'true'
-        run: |
-          set -euo pipefail
-          python3 build_files/blinder/bundle_macos_rpath_dylibs.py \
-            "$PWD/install_agent" "$PWD/lib/macos_arm64"
-          test -e "$PWD/install_agent/lib/libopenvdb.dylib"
 
       - name: Save prebuilt Blinder install
         if: steps.cache-bin.outputs.cache-hit != 'true'
