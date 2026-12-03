@@ -2564,7 +2564,9 @@ include(build_files/cmake/packaging.cmake)
 # -----------------------------------------------------------------------------
 # OpenAPI-based Python code generator for data models
 
-include(build_files/cmake/generate_datamodels.cmake)
+if(EXISTS "${CMAKE_SOURCE_DIR}/tools/utils/make_generate_datamodels.py")
+  include(build_files/cmake/generate_datamodels.cmake)
+endif()
 
 
 # -----------------------------------------------------------------------------

@@ -5,9 +5,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="doc/blinder/assets/logo/blinder-logo-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="doc/blinder/assets/logo/blinder-logo-light.png" />
-    <img alt="Blinder" src="doc/blinder/assets/logo/blinder-logo-light.png" width="460" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/blinder-logo-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo/blinder-logo-light.png" />
+    <img alt="Blinder" src="assets/logo/blinder-logo-light.png" width="460" />
   </picture>
 </p>
 
@@ -145,7 +145,7 @@ These are future work. None of them is part of the current tool.
 
 Blinder is distributed under **GPL-3.0-or-later**. Files that came from
 upstream keep their original licenses and copyright notices (primarily
-GPL-2.0-or-later; see `doc/license/`). New Blinder files are GPL-3.0-or-later.
+GPL-2.0-or-later; see `release/license/texts/`). New Blinder files are GPL-3.0-or-later.
 
 **Blender** is a trademark of the Blender Foundation. Blinder is not
 affiliated with, endorsed by, or associated with the Blender Foundation.

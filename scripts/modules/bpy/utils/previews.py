@@ -9,12 +9,6 @@ It behaves as a high-level 'cached' previews manager.
 
 This allows scripts to generate their own previews, and use them as icons in UI widgets
 ('icon_value' for UILayout functions).
-
-
-Custom Icon Example
--------------------
-
-.. literalinclude:: __/__/__/scripts/templates_py/UI/previews_custom_icon.py
 """
 
 __all__ = (
