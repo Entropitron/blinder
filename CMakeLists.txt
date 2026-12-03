@@ -180,9 +180,13 @@ set(CMAKE_OPTIMIZE_DEPENDENCIES ON CACHE INTERNAL "")
 # -----------------------------------------------------------------------------
 # Declare Options
 
-# Blender internal features
-option(WITH_BLENDER "Build Blender (disable to build only Cycles stand-alone)." ON)
-mark_as_advanced(WITH_BLENDER)
+# Application features.
+# The previous option name still configures this build.
+if(DEFINED WITH_BLENDER AND NOT DEFINED WITH_BLINDER)
+  set(WITH_BLINDER "${WITH_BLENDER}" CACHE BOOL "" FORCE)
+endif()
+option(WITH_BLINDER "Build the application (disable to build only the Cycles stand-alone)." ON)
+mark_as_advanced(WITH_BLINDER)
 
 if(WIN32)
   option(WITH_BLENDER_THUMBNAILER "\
@@ -1363,9 +1367,9 @@ When requirements for a build option are not met, error instead of disabling the
   OFF
 )
 
-if(NOT WITH_BLENDER AND NOT WITH_CYCLES_STANDALONE AND NOT WITH_CYCLES_HYDRA_RENDER_DELEGATE)
+if(NOT WITH_BLINDER AND NOT WITH_CYCLES_STANDALONE AND NOT WITH_CYCLES_HYDRA_RENDER_DELEGATE)
   message(FATAL_ERROR
-    "At least one of WITH_BLENDER or WITH_CYCLES_STANDALONE "
+    "At least one of WITH_BLINDER or WITH_CYCLES_STANDALONE "
     "or WITH_CYCLES_HYDRA_RENDER_DELEGATE "
     "must be enabled, nothing to do!"
   )
@@ -2513,7 +2517,7 @@ include(build_files/cmake/testing.cmake)
 # -----------------------------------------------------------------------------
 # Add Sub-Directories
 
-if(WITH_BLENDER)
+if(WITH_BLINDER)
   add_subdirectory(intern)
   add_subdirectory(extern)
 
@@ -2545,7 +2549,7 @@ add_subdirectory(tests)
 # -----------------------------------------------------------------------------
 # Add Blender Application
 
-if(WITH_BLENDER)
+if(WITH_BLINDER)
   add_subdirectory(source/creator)
 endif()
 

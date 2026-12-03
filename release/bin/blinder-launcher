@@ -32,9 +32,9 @@ if [ -n "$BF_TBB_LIB_PATH" ]; then
 			(tail -n 1 2>/dev/null))
 		# If the system TBB version is newer, preload it.
 		if [ "$BF_TBB_SYSTEM_NAME" = "$BF_TBB_NEWEST_NAME" ]; then
-			BLENDER_RESTORE_LD_PRELOAD=${LD_PRELOAD}
+			BLINDER_RESTORE_LD_PRELOAD=${LD_PRELOAD}
 			LD_PRELOAD=$BF_TBB_LIB_PATH/$BF_TBB_LIB_NAME:${LD_PRELOAD}
-			export BLENDER_RESTORE_LD_PRELOAD
+			export BLINDER_RESTORE_LD_PRELOAD
 			export LD_PRELOAD
 		fi
 	fi

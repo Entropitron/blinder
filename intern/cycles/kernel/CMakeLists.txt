@@ -346,7 +346,7 @@ add_executable(zstd_compress ../cmake/zstd_compress.cpp)
 target_link_libraries(zstd_compress PRIVATE bf::dependencies::zstd)
 target_link_libraries(zstd_compress PRIVATE bf::dependencies::pthreads)
 
-if(NOT WITH_BLENDER)
+if(NOT WITH_BLINDER)
   # For the Cycles standalone put libraries next to the Cycles application.
   set(cycles_kernel_runtime_lib_target_path ${CYCLES_INSTALL_PATH})
 else()
