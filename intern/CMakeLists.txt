@@ -72,8 +72,8 @@ endif()
 
 if(UNIX AND NOT APPLE)
   # Important this comes after "ghost" as it uses includes defined by GHOST's CMake.
-  if(WITH_GHOST_WAYLAND AND WITH_GHOST_WAYLAND_DYNLOAD)
-    add_subdirectory(wayland_dynload)
+  if(WITH_GHOST_WAYLAND)
+    message(FATAL_ERROR "Wayland support was removed. Configure with -DWITH_GHOST_WAYLAND=OFF.")
   endif()
   if(WITH_GHOST_DBUS AND WITH_GHOST_DBUS_DYNLOAD)
     add_subdirectory(dbus_dynload)

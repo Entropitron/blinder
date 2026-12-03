@@ -68,8 +68,8 @@ if(WITH_CYCLES OR WITH_OPENSUBDIV)
   endif()
 endif()
 
-if(WITH_GHOST_X11 AND WITH_GHOST_XDND)
-  add_subdirectory(xdnd)
+if(WITH_GHOST_X11 OR WITH_GHOST_XDND)
+  message(FATAL_ERROR "X11 windowing was removed. Configure with -DWITH_GHOST_X11=OFF -DWITH_GHOST_XDND=OFF.")
 endif()
 
 if(WITH_LIBMV OR WITH_GTESTS)
