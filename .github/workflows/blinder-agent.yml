@@ -36,7 +36,7 @@ jobs:
           set -euo pipefail
           # Hash LFS pointers before any `git lfs pull`. Save reuses this exact
           # key so the post-pull file bytes cannot change the cache key.
-          echo "key=blinder-install-linux-x64-full-v1-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml') }}" >> "$GITHUB_OUTPUT"
+          echo "key=blinder-install-linux-x64-full-v1-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml', 'build_files/blinder/rebuild_embree_without_sycl.sh') }}" >> "$GITHUB_OUTPUT"
 
       - name: Detect packaging script changes
         id: changes
@@ -110,7 +110,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-4
+          key: blinder-lib-linux-x64-v5.3-5
           # A prefix hit is not an exact cache-hit. Keep that tree and prune it
           # instead of cloning again when the library host refuses the request.
           restore-keys: |
@@ -173,6 +173,8 @@ jobs:
             vulkan
             xr_openxr_sdk
             fftw3
+            dpcpp
+            level-zero
           )
           for name in "${prune[@]}"; do
             rm -rf "lib/linux_x64/${name}"
@@ -183,7 +185,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-4
+          key: blinder-lib-linux-x64-v5.3-5
 
       - name: Restore USD built without volumes
         id: cache-usd
@@ -206,6 +208,28 @@ jobs:
         with:
           path: usd-no-volume
           key: blinder-usd-no-volume-26.08-v1
+
+      - name: Restore Embree built without SYCL
+        id: cache-embree
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: embree-cpu
+          key: blinder-embree-cpu-4.4.1-v1
+
+      - name: Rebuild Embree without SYCL
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          chmod +x build_files/blinder/rebuild_embree_without_sycl.sh
+          bash build_files/blinder/rebuild_embree_without_sycl.sh "$PWD/lib/linux_x64" "$PWD/embree-cpu"
+
+      - name: Save Embree built without SYCL
+        if: steps.cache-bin.outputs.cache-hit != 'true' && steps.cache-embree.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: embree-cpu
+          key: blinder-embree-cpu-4.4.1-v1
 
       - name: Restore ccache
         id: cache-ccache
