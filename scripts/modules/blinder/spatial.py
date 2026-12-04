@@ -20,8 +20,8 @@ _AXIS_INDEX = {"X": 0, "Y": 1, "Z": 2}
 
 
 def _build_world_mesh_bvh(
-    obj: bpy.types.Object,
-    depsgraph: bpy.types.Depsgraph,
+    obj: blinder.types.Object,
+    depsgraph: blinder.types.Depsgraph,
     *,
     evaluated: bool = True,
 ) -> dict[str, Any] | None:
@@ -142,7 +142,7 @@ def _bounds_dict(min_v: Vector, max_v: Vector) -> dict[str, list[float]]:
 
 def _resolve_mesh_targets(
     targets: api.ObjectRef | Iterable[api.ObjectRef] | None,
-) -> list[bpy.types.Object]:
+) -> list[blinder.types.Object]:
     if targets is None:
         return [o for o in api.list_objects() if o.type == "MESH" and o.data is not None]
     resolved = api._resolve_objects(targets)
@@ -153,7 +153,7 @@ def _resolve_mesh_targets(
     return meshes
 
 
-def _is_ancestor(a: bpy.types.Object, b: bpy.types.Object) -> bool:
+def _is_ancestor(a: blinder.types.Object, b: blinder.types.Object) -> bool:
     cur = a.parent
     while cur is not None:
         if cur == b:
@@ -162,7 +162,7 @@ def _is_ancestor(a: bpy.types.Object, b: bpy.types.Object) -> bool:
     return False
 
 
-def _translate_world(obj: bpy.types.Object, delta_world: Vector) -> None:
+def _translate_world(obj: blinder.types.Object, delta_world: Vector) -> None:
     """Shift `obj` by a world-space translation delta, accounting for any parent transform."""
     if obj.parent is None:
         obj.location = obj.location + delta_world

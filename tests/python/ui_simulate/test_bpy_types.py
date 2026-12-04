@@ -9,7 +9,7 @@ import modules.ui_test_utils as ui
 
 
 def _test_panel():
-    from bpy.types import Panel
+    from blinder.types import Panel
 
     class TEST_PT_panel(Panel):
         bl_label = "Test Panel"
@@ -25,7 +25,7 @@ def _test_panel():
 
 
 def _test_operator():
-    from bpy.types import Operator
+    from blinder.types import Operator
 
     class TEST_PT_operator(Operator):
         bl_label = "Test Operator"
@@ -39,6 +39,7 @@ def _test_operator():
 
 
 def unregister_referenced_type():
+    import blinder
     e, _t, _window = ui.test_window()
 
     test_panel = _test_panel()
@@ -51,7 +52,7 @@ def unregister_referenced_type():
     yield
 
     # Show the popup with a 'test.operator' reference
-    bpy.ops.wm.call_panel(name=test_panel.bl_idname, keep_open=True)
+    blinder.ops.wm.call_panel(name=test_panel.bl_idname, keep_open=True)
 
     yield
 

@@ -87,6 +87,7 @@ class ImBufTest(AbstractImBufTest):
         return self.call_idiff(ref_exr_path, out_exr_path)
 
     def check(self, file_pattern):
+        import blinder
         image_files = self._get_image_files(file_pattern)
         if len(image_files) == 0:
             self.fail(f"No images found for pattern {file_pattern}")
@@ -95,7 +96,7 @@ class ImBufTest(AbstractImBufTest):
             print_message(image_path.name, 'SUCCESS', 'RUN')
 
             # Load the image under test
-            bpy.ops.image.open(filepath=str(image_path))
+            blinder.ops.image.open(filepath=str(image_path))
             img = bpy.data.images[image_path.name]
 
             # Compare the image with our exr/metadata references
@@ -181,6 +182,7 @@ class ImBufBrokenTest(AbstractImBufTest):
         return [f for f in (self.test_dir / "broken_images").glob(file_pattern)]
 
     def check(self, file_pattern):
+        import blinder
         image_files = self._get_image_files(file_pattern)
         print(image_files)
         if len(image_files) == 0:
@@ -189,7 +191,7 @@ class ImBufBrokenTest(AbstractImBufTest):
         for image_path in image_files:
             print_message(image_path.name, 'SUCCESS', 'RUN')
 
-            bpy.ops.image.open(filepath=str(image_path))
+            blinder.ops.image.open(filepath=str(image_path))
 
 
 class ImBufLoadBrokenTest(ImBufBrokenTest):

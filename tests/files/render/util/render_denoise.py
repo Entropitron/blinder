@@ -9,6 +9,7 @@ import os
 
 
 def denoise(context):
+    import blinder
     scene = context.scene
 
     filepath = bpy.data.filepath
@@ -20,7 +21,7 @@ def denoise(context):
         input_filepath1 = filepath + ".input1.exr"
         input_filepath2 = filepath + ".input2.exr"
 
-        bpy.ops.cycles.merge_images(
+        blinder.ops.cycles.merge_images(
             input_filepath1=input_filepath1,
             input_filepath2=input_filepath2,
             output_filepath=output_filepath)
@@ -31,7 +32,7 @@ def denoise(context):
 
     if os.path.basename(filepath).find("denoise") != -1:
         # Denoise
-        bpy.ops.cycles.denoise_animation(
+        blinder.ops.cycles.denoise_animation(
             input_filepath=input_filepath,
             output_filepath=output_filepath)
 

@@ -31,19 +31,21 @@ class BrushCurvesTest(unittest.TestCase):
     """
 
     def setUp(self):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        bpy.ops.ed.undo_push()
+        import blinder
+        blinder.ops.wm.read_factory_settings(use_empty=True)
+        blinder.ops.ed.undo_push()
 
-        bpy.ops.mesh.primitive_monkey_add()
-        bpy.ops.sculpt.sculptmode_toggle()
+        blinder.ops.mesh.primitive_monkey_add()
+        blinder.ops.sculpt.sculptmode_toggle()
 
     def _check_stroke(self):
         # Ideally, we would use something like pytest and parameterized tests here, but this helper function is an
         # alright solution for now...
+        import blinder
         context_override = bpy.context.copy()
         set_view3d_context_override(context_override)
         with bpy.context.temp_override(**context_override):
-            bpy.ops.sculpt.brush_stroke(stroke=generate_stroke(context_override), override_location=True)
+            blinder.ops.sculpt.brush_stroke(stroke=generate_stroke(context_override), override_location=True)
 
         mesh = bpy.context.object.data
         position_attr = mesh.attributes['position']

@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 from ...io.com import gltf2_io
 from ...io.exp.user_extensions import export_user_extensions
@@ -11,7 +12,7 @@ from .material.search_node_tree import previous_node, previous_socket, get_const
 
 
 @cached
-def gather_sampler(blender_shader_node: bpy.types.Node, group_path_str, export_settings):
+def gather_sampler(blender_shader_node: blinder.types.Node, group_path_str, export_settings):
     # reconstruct group_path from group_path_str
     sep_item = "##~~gltf-sep~~##"
     sep_inside_item = "##~~gltf-inside-sep~~##"

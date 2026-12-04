@@ -170,7 +170,7 @@ def _add_cylinder(
     bmesh.ops.translate(bm, vec=(center[0], center[1], (z0 + z1) * 0.5), verts=geom["verts"])
 
 
-def _ensure_outward(obj: bpy.types.Object) -> None:
+def _ensure_outward(obj: blinder.types.Object) -> None:
     mesh = obj.data
     bm = bmesh.new()
     try:
@@ -184,7 +184,7 @@ def _ensure_outward(obj: bpy.types.Object) -> None:
     mesh.update()
 
 
-def _mesh_from_boxes(name: str, boxes: Sequence[Sequence[float]], collection: api.CollectionRef | None) -> bpy.types.Object:
+def _mesh_from_boxes(name: str, boxes: Sequence[Sequence[float]], collection: api.CollectionRef | None) -> blinder.types.Object:
     bm = bmesh.new()
     try:
         for box in boxes:
@@ -201,7 +201,7 @@ def _mesh_from_boxes(name: str, boxes: Sequence[Sequence[float]], collection: ap
     return obj
 
 
-def _link_mesh(name: str, bm: bmesh.types.BMesh, collection: api.CollectionRef | None) -> bpy.types.Object:
+def _link_mesh(name: str, bm: bmesh.types.BMesh, collection: api.CollectionRef | None) -> blinder.types.Object:
     mesh = bpy.data.meshes.new(f"{name}_Mesh")
     try:
         bm.to_mesh(mesh)
@@ -224,7 +224,7 @@ def _rgba(color: Sequence[float]) -> tuple[float, float, float, float]:
     raise ValueError(f"Expected RGB or RGBA color, got {color!r}")
 
 
-def _material_for(root: str, role: str, materials: Any) -> bpy.types.Material:
+def _material_for(root: str, role: str, materials: Any) -> blinder.types.Material:
     style = _ROLE_STYLE.get(role, _ROLE_STYLE["default"])
     color, metallic, roughness, emission = style
     spec: Any = None
@@ -273,14 +273,14 @@ def _material_for(root: str, role: str, materials: Any) -> bpy.types.Material:
     )
 
 
-def _tag_part(obj: bpy.types.Object, root_name: str, role: str) -> None:
+def _tag_part(obj: blinder.types.Object, root_name: str, role: str) -> None:
     obj[_PART_PROP] = root_name
     obj[_PART_ROLE_PROP] = role
     obj.scale = (1.0, 1.0, 1.0)
     obj.rotation_euler = (0.0, 0.0, 0.0)
 
 
-def _world_bounds(objs: Sequence[bpy.types.Object]) -> dict[str, list[float]]:
+def _world_bounds(objs: Sequence[blinder.types.Object]) -> dict[str, list[float]]:
     min_v = Vector((float("inf"), float("inf"), float("inf")))
     max_v = Vector((float("-inf"), float("-inf"), float("-inf")))
     for obj in objs:
@@ -309,7 +309,7 @@ def _finish_assembly(
     location: tuple[float, float, float],
     collection: api.CollectionRef | None,
     params: dict[str, Any],
-    parts: dict[str, bpy.types.Object],
+    parts: dict[str, blinder.types.Object],
     materials: Any,
 ) -> dict[str, Any]:
     root = api.create_empty(name, location=location, collection=collection, display_size=0.15)
@@ -406,7 +406,7 @@ def _build_leg_mesh(
     name: str,
     boxes_and_kinds: list[tuple[str, tuple]],
     collection: api.CollectionRef | None,
-) -> bpy.types.Object:
+) -> blinder.types.Object:
     bm = bmesh.new()
     try:
         for kind, payload in boxes_and_kinds:
@@ -433,7 +433,7 @@ def _corner_leg_mesh(
     style: str,
     collection: api.CollectionRef | None,
     solids: _Solids,
-) -> bpy.types.Object:
+) -> blinder.types.Object:
     radius = min(radius, hx * 0.45, hy * 0.45)
     gap = 0.002
     min_inner = 0.02
@@ -713,6 +713,7 @@ def create_chair(
     materials: Any = None,
 ) -> dict[str, Any]:
     """Build four legs, a seat pan, a backrest, and optional armrests on flush joints."""
+    import blinder
     seat_width = _finite_positive("seat_width", seat_width)
     seat_depth = _finite_positive("seat_depth", seat_depth)
     seat_height = _finite_positive("seat_height", seat_height)
@@ -742,7 +743,7 @@ def create_chair(
         "armrests": armrests,
     }
     with api.batch():
-        parts: dict[str, bpy.types.Object] = {
+        parts: dict[str, blinder.types.Object] = {
             "seat": _mesh_from_boxes(f"{name}_Seat", [(-hx, hx, -hy, hy, seat_z0, seat_z1)], collection),
             "back": _mesh_from_boxes(
                 f"{name}_Back",
@@ -821,6 +822,7 @@ def create_cabinet(
     materials: Any = None,
 ) -> dict[str, Any]:
     """Build a plinth, carcass, gapped front doors, and optional bar handles."""
+    import blinder
     width = _finite_positive("width", width)
     depth = _finite_positive("depth", depth)
     height = _finite_positive("height", height)
@@ -899,7 +901,7 @@ def create_cabinet(
         "handles": handles,
     }
     with api.batch():
-        parts: dict[str, bpy.types.Object] = {
+        parts: dict[str, blinder.types.Object] = {
             "plinth": _mesh_from_boxes(f"{name}_Plinth", [plinth], collection),
             "carcass": _mesh_from_boxes(f"{name}_Carcass", carcass_boxes, collection),
         }
@@ -940,6 +942,7 @@ def create_staircase(
     materials: Any = None,
 ) -> dict[str, Any]:
     """Build grounded treads, risers, a carriage, optional stringers, and an optional side rail."""
+    import blinder
     width = _finite_positive("width", width)
     total_height = _finite_positive("total_height", total_height)
     total_run = _finite_positive("total_run", total_run)
@@ -1017,7 +1020,7 @@ def create_staircase(
     with api.batch():
         # Treads, risers, and the carriage share one mesh. Separate objects would
         # nest in all three axes, so their flush contact would count as an intersection.
-        parts: dict[str, bpy.types.Object] = {
+        parts: dict[str, blinder.types.Object] = {
             "carriage": _mesh_from_boxes(f"{name}_Carriage", [*carriage_boxes, *tread_boxes], collection),
         }
         if stringer_left:
@@ -1191,7 +1194,7 @@ def create_beveled_enclosure(
         )
 
 
-def _surface_meshes(surface: api.ObjectRef) -> list[bpy.types.Object]:
+def _surface_meshes(surface: api.ObjectRef) -> list[blinder.types.Object]:
     obj = api.get_object(surface)
     if obj.type == "MESH" and obj.data is not None:
         return [obj]
@@ -1202,14 +1205,14 @@ def _surface_meshes(surface: api.ObjectRef) -> list[bpy.types.Object]:
     return meshes
 
 
-def _local_origin_radius(obj: bpy.types.Object) -> float:
+def _local_origin_radius(obj: blinder.types.Object) -> float:
     radius = 0.0
     for vert in obj.data.vertices:
         radius = max(radius, math.hypot(float(vert.co.x), float(vert.co.y)))
     return radius
 
 
-def _world_aabb(obj: bpy.types.Object) -> tuple[float, float, float, float, float, float]:
+def _world_aabb(obj: blinder.types.Object) -> tuple[float, float, float, float, float, float]:
     matrix = obj.matrix_basis.copy() if obj.parent is None else obj.matrix_world.copy()
     min_v = Vector((float("inf"), float("inf"), float("inf")))
     max_v = Vector((float("-inf"), float("-inf"), float("-inf")))
@@ -1254,6 +1257,7 @@ def scatter_on_surface(
     each prototype's bounding radius) are rejected. The same ``seed`` reproduces the
     same placements.
     """
+    import blinder
     count = _positive_int("count", count, minimum=1)
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise TypeError(f"seed must be an integer, got {seed!r}")
@@ -1273,7 +1277,7 @@ def scatter_on_surface(
         max_attempts = count * 40
     if not isinstance(prefix, str) or not prefix.strip():
         raise ValueError("prefix must be a non-empty string")
-    if isinstance(prototypes, (str, bpy.types.Object)):
+    if isinstance(prototypes, (str, blinder.types.Object)):
         proto_list = [prototypes]
     else:
         proto_list = list(prototypes)
@@ -1300,7 +1304,7 @@ def scatter_on_surface(
     max_v = Vector((max(info["max"].x for info in infos), max(info["max"].y for info in infos), max(info["max"].z for info in infos)))
     radii = [_local_origin_radius(obj) for obj in sources]
     rng = random.Random(seed)
-    placed: list[bpy.types.Object] = []
+    placed: list[blinder.types.Object] = []
     placed_aabbs: list[tuple[float, float, float, float, float, float]] = []
     attempts = 0
     up = Vector((0.0, 0.0, 1.0))

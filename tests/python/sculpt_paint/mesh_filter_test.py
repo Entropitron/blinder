@@ -56,20 +56,22 @@ class MeshFilterTests(unittest.TestCase):
     """
 
     def setUp(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "30k_monkey_mask_and_face_set.blend"), load_ui=False)
-        bpy.ops.ed.undo_push()
-        bpy.ops.sculpt.sculptmode_toggle()
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "30k_monkey_mask_and_face_set.blend"), load_ui=False)
+        blinder.ops.ed.undo_push()
+        blinder.ops.sculpt.sculptmode_toggle()
 
     def _check_filter(self, type, opts={}):
         # Ideally, we would use something like pytest and parameterized tests here, but this helper function is an
         # alright solution for now...
 
+        import blinder
         initial_data = get_attribute_data()
 
         context_override = bpy.context.copy()
         set_view3d_context_override(context_override)
         with bpy.context.temp_override(**context_override):
-            bpy.ops.sculpt.mesh_filter(type=type, **opts)
+            blinder.ops.sculpt.mesh_filter(type=type, **opts)
 
         new_data = get_attribute_data()
 

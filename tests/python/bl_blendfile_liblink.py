@@ -24,6 +24,7 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
         super().__init__(args)
 
     def test_link_save_load(self):
+        import blinder
         output_dir = self.args.output_dir
         output_lib_path = self.init_lib_data_basic()
 
@@ -31,7 +32,7 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Mesh")
-        bpy.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=False)
+        blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=False)
 
         self.assertEqual(len(bpy.data.meshes), 1)
         self.assertEqual(len(bpy.data.objects), 0)
@@ -40,8 +41,8 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
         orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
 
         output_work_path = os.path.join(output_dir, self.unique_blendfile_name("blendfile"))
-        bpy.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
-        bpy.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
+        blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
         read_data = self.blender_data_to_tuple(bpy.data, "read_data")
 
@@ -53,7 +54,7 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Mesh")
-        bpy.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=True)
+        blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=True)
 
         self.assertEqual(len(bpy.data.meshes), 1)
         self.assertEqual(len(bpy.data.objects), 1)  # Instance created for the mesh ObData.
@@ -61,8 +62,8 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
 
         orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
 
-        bpy.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
-        bpy.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
+        blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
         read_data = self.blender_data_to_tuple(bpy.data, "read_data")
 
@@ -72,7 +73,7 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Object")
-        bpy.ops.wm.link(directory=link_dir, filename="LibMesh")
+        blinder.ops.wm.link(directory=link_dir, filename="LibMesh")
 
         self.assertEqual(len(bpy.data.meshes), 1)
         self.assertEqual(len(bpy.data.objects), 1)
@@ -80,8 +81,8 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
 
         orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
 
-        bpy.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
-        bpy.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
+        blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
         read_data = self.blender_data_to_tuple(bpy.data, "read_data")
 
@@ -91,7 +92,7 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Collection")
-        bpy.ops.wm.link(directory=link_dir, filename="LibMesh", instance_collections=True)
+        blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_collections=True)
 
         self.assertEqual(len(bpy.data.meshes), 1)
         self.assertEqual(len(bpy.data.objects), 2)  # linked object and local empty instancing the collection
@@ -99,8 +100,8 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
 
         orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
 
-        bpy.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
-        bpy.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
+        blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
         read_data = self.blender_data_to_tuple(bpy.data, "read_data")
 
@@ -110,7 +111,7 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Collection")
-        bpy.ops.wm.link(directory=link_dir, filename="LibMesh", instance_collections=False)
+        blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_collections=False)
 
         self.assertEqual(len(bpy.data.meshes), 1)
         self.assertEqual(len(bpy.data.objects), 1)
@@ -120,8 +121,8 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
 
         orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
 
-        bpy.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
-        bpy.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
+        blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
         read_data = self.blender_data_to_tuple(bpy.data, "read_data")
 
@@ -134,6 +135,7 @@ class TestBlendLibLinkIndirect(TestBlendLibLinkHelper):
         super().__init__(args)
 
     def test_append(self):
+        import blinder
         output_dir = self.args.output_dir
         output_lib_path = self.init_lib_data_indirect_lib()
 
@@ -141,7 +143,7 @@ class TestBlendLibLinkIndirect(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Mesh")
-        bpy.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=False)
+        blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=False)
 
         self.assertEqual(len(bpy.data.images), 1)
         self.assertEqual(len(bpy.data.materials), 1)
@@ -201,14 +203,14 @@ class TestBlendLibLinkIndirect(TestBlendLibLinkHelper):
         self.assertFalse(material.is_library_indirect)
 
         output_work_path = os.path.join(output_dir, self.unique_blendfile_name("blendfile"))
-        bpy.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
 
         self.assertEqual(image.users, 1)
         self.assertTrue(image.is_library_indirect)
         self.assertEqual(material.users, 1)
         self.assertTrue(material.is_library_indirect)
 
-        bpy.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
+        blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
         self.assertEqual(len(bpy.data.images), 1)
         self.assertEqual(len(bpy.data.materials), 1)
@@ -242,6 +244,7 @@ class TestBlendLibLinkAnimation(TestBlendLibLinkHelper):
         super().__init__(args)
 
     def test_link(self):
+        import blinder
         output_dir = self.args.output_dir
         output_lib_path = self.init_lib_data_animated()
 
@@ -249,7 +252,7 @@ class TestBlendLibLinkAnimation(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Collection")
-        bpy.ops.wm.link(directory=link_dir, filename="LibMesh", instance_collections=False, instance_object_data=False)
+        blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_collections=False, instance_object_data=False)
 
         self.assertIsNotNone(bpy.data.meshes[0].library)
         self.assertEqual(bpy.data.meshes[0].users, 1)
@@ -284,6 +287,7 @@ class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
         super().__init__(args)
 
     def test_append(self):
+        import blinder
         output_dir = self.args.output_dir
         output_lib_path = self.init_lib_data_indirect_lib()
 
@@ -291,7 +295,7 @@ class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Mesh")
-        bpy.ops.wm.append(directory=link_dir, filename="LibMesh",
+        blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=False, do_reuse_local_id=False)
 
         self.assertEqual(len(bpy.data.images), 1)
@@ -313,7 +317,7 @@ class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Mesh")
-        bpy.ops.wm.append(directory=link_dir, filename="LibMesh",
+        blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=True, set_fake=False, use_recursive=False, do_reuse_local_id=False)
 
         self.assertEqual(len(bpy.data.images), 1)
@@ -336,7 +340,7 @@ class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Mesh")
-        bpy.ops.wm.append(directory=link_dir, filename="LibMesh",
+        blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=True, use_recursive=False, do_reuse_local_id=False)
 
         self.assertEqual(len(bpy.data.images), 1)
@@ -358,7 +362,7 @@ class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Object")
-        bpy.ops.wm.append(directory=link_dir, filename="LibMesh",
+        blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=False, do_reuse_local_id=False)
 
         self.assertEqual(len(bpy.data.images), 1)
@@ -381,7 +385,7 @@ class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Object")
-        bpy.ops.wm.append(directory=link_dir, filename="LibMesh",
+        blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=False)
 
         self.assertEqual(len(bpy.data.images), 1)
@@ -404,7 +408,7 @@ class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Collection")
-        bpy.ops.wm.append(directory=link_dir, filename="LibMesh",
+        blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=False)
 
         self.assertEqual(len(bpy.data.images), 1)
@@ -431,6 +435,7 @@ class TestBlendLibAppendReuseID(TestBlendLibLinkHelper):
         super().__init__(args)
 
     def test_append(self):
+        import blinder
         output_dir = self.args.output_dir
         output_lib_path = self.init_lib_data_basic()
 
@@ -438,7 +443,7 @@ class TestBlendLibAppendReuseID(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Object")
-        bpy.ops.wm.append(directory=link_dir, filename="LibMesh",
+        blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=False)
 
         self.assertEqual(len(bpy.data.meshes), 1)
@@ -454,7 +459,7 @@ class TestBlendLibAppendReuseID(TestBlendLibLinkHelper):
             self.assertIsNone(ob.library_weak_reference)
         self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
 
-        bpy.ops.wm.append(directory=link_dir, filename="LibMesh",
+        blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=True)
 
         self.assertEqual(len(bpy.data.meshes), 1)
@@ -470,7 +475,7 @@ class TestBlendLibAppendReuseID(TestBlendLibLinkHelper):
             self.assertIsNone(ob.library_weak_reference)
         self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
 
-        bpy.ops.wm.append(directory=link_dir, filename="LibMesh",
+        blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=False)
 
         self.assertEqual(len(bpy.data.meshes), 2)
@@ -502,11 +507,12 @@ class TestBlendLibAppendCollectionInstances(TestBlendLibLinkHelper):
 
     def test_dependency_instatiation(self):
         # Append collection instances (see issue #154707)
+        import blinder
         self.reset_blender()
 
         link_dir = self.testdir / "libraries/collection_assets.blend" / "Object"
 
-        bpy.ops.wm.append(directory=str(link_dir), filename="Coll_154707_Data_Instance",
+        blinder.ops.wm.append(directory=str(link_dir), filename="Coll_154707_Data_Instance",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=False)
 
         self.assertEqual(len(bpy.data.collections), 1)
@@ -526,11 +532,12 @@ class TestBlendLibAppendCollectionInstances(TestBlendLibLinkHelper):
 
     def test_recusive_instantiation(self):
         # Append collection instances (see issue #155006)
+        import blinder
         self.reset_blender()
 
         link_dir = self.testdir / "libraries/collection_assets.blend" / "Object"
 
-        bpy.ops.wm.append(directory=str(link_dir), filename="Coll_155006_A_Instance",
+        blinder.ops.wm.append(directory=str(link_dir), filename="Coll_155006_A_Instance",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=False)
 
         self.assertEqual(len(bpy.data.collections), 2)
@@ -561,6 +568,7 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
         super().__init__(args)
 
     def test_link_pack_basic(self):
+        import blinder
         output_dir = self.args.output_dir
         output_lib_path = self.init_lib_data_basic()
 
@@ -568,7 +576,7 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Object")
-        bpy.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=False)
+        blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=False)
 
         self.assertEqual(len(bpy.data.libraries), 1)
         library = bpy.data.libraries[0]
@@ -613,11 +621,11 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
         check_valid()
 
         output_work_path = os.path.join(output_dir, self.unique_blendfile_name("blendfile"))
-        bpy.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
 
         self.reset_blender()
 
-        bpy.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
+        blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
         self.assertEqual(len(bpy.data.libraries), 2)
         library = bpy.data.libraries[0]
@@ -628,6 +636,7 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
     def test_link_pack_indirect(self):
         # Test handling of indirectly linked packed data (when packed in another library),
         # packing linked data using other packed linked data, etc.
+        import blinder
         output_dir = self.args.output_dir
         output_lib_path = self.init_lib_data_packed_indirect_lib()
 
@@ -635,7 +644,7 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Object")
-        bpy.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=False)
+        blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=False)
 
         # Directly linked library, indirectly linked one (though empty), and its packed archive version.
         self.assertEqual(len(bpy.data.libraries), 3)
@@ -675,11 +684,11 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
         check_valid()
 
         output_work_path = os.path.join(output_dir, self.unique_blendfile_name("blendfile"))
-        bpy.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
 
         self.reset_blender()
 
-        bpy.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
+        blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
         self.assertEqual(len(bpy.data.libraries), 3)
         library = bpy.data.libraries[0]
@@ -736,11 +745,11 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
 
         check_valid()
 
-        bpy.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
 
         self.reset_blender()
 
-        bpy.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
+        blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
         self.assertEqual(len(bpy.data.libraries), 4)
         library = bpy.data.libraries[0]
@@ -776,6 +785,7 @@ class TestBlendLibLibraryReload(TestBlendLibLinkHelper):
         super().__init__(args)
 
     def test_link_reload(self):
+        import blinder
         output_dir = self.args.output_dir
         output_lib_path = self.init_lib_data_basic()
 
@@ -783,7 +793,7 @@ class TestBlendLibLibraryReload(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Object")
-        bpy.ops.wm.link(directory=link_dir, filename="LibMesh")
+        blinder.ops.wm.link(directory=link_dir, filename="LibMesh")
 
         self.assertEqual(len(bpy.data.meshes), 1)
         self.assertEqual(len(bpy.data.objects), 1)
@@ -791,7 +801,7 @@ class TestBlendLibLibraryReload(TestBlendLibLinkHelper):
 
         orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
 
-        bpy.ops.wm.lib_reload(library=bpy.data.objects[0].name)
+        blinder.ops.wm.lib_reload(library=bpy.data.objects[0].name)
 
         reload_data = self.blender_data_to_tuple(bpy.data, "reload_data")
 
@@ -804,6 +814,7 @@ class TestBlendLibLibraryRelocate(TestBlendLibLinkHelper):
         super().__init__(args)
 
     def test_link_relocate(self):
+        import blinder
         output_dir = self.args.output_dir
         output_lib_path = self.init_lib_data_basic()
 
@@ -811,7 +822,7 @@ class TestBlendLibLibraryRelocate(TestBlendLibLinkHelper):
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Object")
-        bpy.ops.wm.link(directory=link_dir, filename="LibMesh")
+        blinder.ops.wm.link(directory=link_dir, filename="LibMesh")
 
         self.assertEqual(len(bpy.data.meshes), 1)
         self.assertEqual(len(bpy.data.objects), 1)
@@ -823,7 +834,7 @@ class TestBlendLibLibraryRelocate(TestBlendLibLinkHelper):
         new_lib_path = lib_path + "_relocate" + lib_ext
         os.replace(output_lib_path, new_lib_path)
 
-        bpy.ops.wm.lib_relocate(library=bpy.data.objects[0].name, directory="", filename=new_lib_path)
+        blinder.ops.wm.lib_relocate(library=bpy.data.objects[0].name, directory="", filename=new_lib_path)
 
         relocate_data = self.blender_data_to_tuple(bpy.data, "relocate_data")
 

@@ -38,11 +38,12 @@ class GreasePencilPaintTests(unittest.TestCase):
     """
 
     def setUp(self):
-        bpy.ops.wm.open_mainfile(
+        import blinder
+        blinder.ops.wm.open_mainfile(
             filepath=str(
                 args.testdir / "grease_pencil_paint_tests.blend"),
             load_ui=False)
-        bpy.ops.ed.undo_push()
+        blinder.ops.ed.undo_push()
 
         data = bpy.data.grease_pencils.new("test")
         obj = bpy.data.objects.new("test", data)
@@ -51,17 +52,19 @@ class GreasePencilPaintTests(unittest.TestCase):
         frame = layer.frames.new(0)
         obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
-        bpy.ops.object.mode_set(mode='PAINT_GREASE_PENCIL')
+        blinder.ops.object.mode_set(mode='PAINT_GREASE_PENCIL')
 
     def tearDown(self):
-        bpy.ops.object.mode_set(mode='OBJECT')
-        bpy.ops.object.delete()
+        import blinder
+        blinder.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.delete()
 
     def test_stroke_generates_correct_drawing(self):
+        import blinder
         context_override = bpy.context.copy()
         set_view3d_context_override(context_override)
         with bpy.context.temp_override(**context_override):
-            bpy.ops.grease_pencil.brush_stroke(stroke=generate_stroke(context_override))
+            blinder.ops.grease_pencil.brush_stroke(stroke=generate_stroke(context_override))
 
         # Remove the 'init_time' and 'delta_time' attributes before comparing, because they will
         # differ by definition.

@@ -18,7 +18,8 @@ import sys
 class ObjectShapekeyTest(unittest.TestCase):
 
     def setUp(self) -> None:
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
         self.cube = bpy.data.objects["Cube"]
 
     def test_evaluation_result(self):
@@ -57,7 +58,8 @@ class ObjectShapekeyTest(unittest.TestCase):
 class CurveShapekeyTest(unittest.TestCase):
 
     def setUp(self) -> None:
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
         self.curve_data = bpy.data.curves.new("curve_data", 'CURVE')
         self.curve_ob = bpy.data.objects.new("curve_ob", self.curve_data)
         self.bezier_spline = self.curve_data.splines.new('BEZIER')
@@ -77,6 +79,7 @@ class CurveShapekeyTest(unittest.TestCase):
         self.nurbs_spline.points[0].co = (2, 2, 2, 1)
 
     def test_evaluation_result(self):
+        import blinder
         self.curve_ob.shape_key_add(name="Base")
         key_1 = self.curve_ob.shape_key_add(name="one")
         key_2 = self.curve_ob.shape_key_add(name="two")
@@ -91,7 +94,7 @@ class CurveShapekeyTest(unittest.TestCase):
         key_2.value = 0.0
 
         depsgraph = bpy.context.evaluated_depsgraph_get()
-        bpy.ops.object.mode_set(mode='EDIT')
+        blinder.ops.object.mode_set(mode='EDIT')
         eval_curve = self.curve_ob.evaluated_get(depsgraph)
         self.assertEqual(eval_curve.data.splines[0].bezier_points[0].co[0], 1)
         self.assertEqual(eval_curve.data.splines[0].bezier_points[0].co[1], 1)
@@ -100,7 +103,7 @@ class CurveShapekeyTest(unittest.TestCase):
         self.assertEqual(eval_curve.data.splines[1].points[0].co[1], 2)
         self.assertEqual(eval_curve.data.splines[1].points[0].co[2], 2)
         self.assertEqual(eval_curve.data.splines[1].points[0].co[3], 1)
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
 
         # This test is incomplete and blocked by a bug in the python API.
         # For curves, it fails to return the evaluated coordinates. See #150973.
@@ -109,7 +112,8 @@ class CurveShapekeyTest(unittest.TestCase):
 class LatticeShapekeyTest(unittest.TestCase):
 
     def setUp(self) -> None:
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
         self.lattice = bpy.data.lattices.new("lattice_data")
         self.lattice_ob = bpy.data.objects.new("lattice_ob", self.lattice)
         bpy.context.collection.objects.link(self.lattice_ob)
@@ -135,7 +139,8 @@ class LatticeShapekeyTest(unittest.TestCase):
 
 class ShapekeySelectionTest(unittest.TestCase):
     def setUp(self):
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
         self.cube = bpy.data.objects["Cube"]
         self.cube.shape_key_add(name="Base")
         self.key_1 = self.cube.shape_key_add(name="one")

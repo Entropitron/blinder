@@ -34,6 +34,7 @@ def clear_startup_blend():
 
 
 def blend_to_md5():
+    import blinder
     import bpy
     scene = bpy.context.scene
     ROUND = 4
@@ -53,9 +54,9 @@ def blend_to_md5():
         md5_update(matrix2str(obj.matrix_world))
         data = obj.data
 
-        if type(data) == bpy.types.Mesh:
+        if type(data) == blinder.types.Mesh:
             md5_update(coords2str(data.vertices, "co"))
-        elif type(data) == bpy.types.Curve:
+        elif type(data) == blinder.types.Curve:
             for spline in data.splines:
                 md5_update(coords2str(spline.bezier_points, "co"))
                 md5_update(coords2str(spline.points, "co"))
@@ -64,6 +65,7 @@ def blend_to_md5():
 
 
 def main():
+    import blinder
     argv = sys.argv
     print("  args:", " ".join(argv))
     argv = argv[argv.index("--") + 1:]
@@ -124,7 +126,7 @@ def main():
 
     if write_blend is not None:
         print("  Writing Blend: %s" % write_blend)
-        bpy.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=write_blend)
+        blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=write_blend)
 
     print("  Result: '%s'" % str(result))
     if not result:

@@ -33,8 +33,9 @@ def _interactive_rendering(engine):
         yield e.g().x().text("0.5").ret()
 
     def action_add_cube():
+        import blinder
         e.cursor_position_set(*ui.get_area_center(view3d_area), move=True)
-        bpy.ops.mesh.primitive_cube_add()
+        blinder.ops.mesh.primitive_cube_add()
         yield
 
     def action_delete():
@@ -131,6 +132,7 @@ def _test_animation_player(t, window):
 
 
 def _animation_rendering_and_player(temp_dir):
+    import blinder
     import bpy
     from pathlib import Path
     e, t, window = ui.test_window()
@@ -167,7 +169,7 @@ def _animation_rendering_and_player(temp_dir):
 
     bpy.app.handlers.render_stats.append(render_stats_handler)
     try:
-        bpy.ops.render.render('INVOKE_DEFAULT', animation=True)
+        blinder.ops.render.render('INVOKE_DEFAULT', animation=True)
         yield
         yield from ui.idle_until(
             lambda: start_path.exists() and scene.frame_current > 2,

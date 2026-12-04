@@ -50,6 +50,7 @@ def restore_animation_on_object(data, anim_name):
 
 
 def make_fcurve(action, slot, co, data_path, index=0, group_name='', interpolation=None):
+    import blinder
     channelbag = get_channelbag_for_slot(action, slot)
     try:
         fcurve = channelbag.fcurves.new(data_path=data_path, index=index)
@@ -72,12 +73,12 @@ def make_fcurve(action, slot, co, data_path, index=0, group_name='', interpolati
         'LINEAR': 'LINEAR',
         'STEP': 'CONSTANT',
     }[interpolation or 'LINEAR']
-    ipo = bpy.types.Keyframe.bl_rna.properties['interpolation'].enum_items[ipo].value
+    ipo = blinder.types.Keyframe.bl_rna.properties['interpolation'].enum_items[ipo].value
     fcurve.keyframe_points.foreach_set('interpolation', [ipo] * len(fcurve.keyframe_points))
 
     # For CUBICSPLINE, also set the handle types to AUTO
     if interpolation == 'CUBICSPLINE':
-        ty = bpy.types.Keyframe.bl_rna.properties['handle_left_type'].enum_items['AUTO'].value
+        ty = blinder.types.Keyframe.bl_rna.properties['handle_left_type'].enum_items['AUTO'].value
         fcurve.keyframe_points.foreach_set('handle_left_type', [ty] * len(fcurve.keyframe_points))
         fcurve.keyframe_points.foreach_set('handle_right_type', [ty] * len(fcurve.keyframe_points))
 

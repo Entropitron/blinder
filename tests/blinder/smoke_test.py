@@ -74,7 +74,7 @@ def test_version(blinder_bin: str) -> None:
 def test_agent_startup_defaults(blinder_bin: str) -> None:
     expr = textwrap.dedent(
         """\
-        import json, sys, bpy, addon_utils
+        import json, sys, bpy, blinder, addon_utils
 
         enabled_addons = sorted(
             mod for mod in addon_utils.modules_refresh.__globals__.get("_addons_hidden_core", ())
@@ -107,11 +107,11 @@ def test_agent_startup_defaults(blinder_bin: str) -> None:
             "has_collection": bpy.context.scene.collection is not None,
             "ui_view3d_loaded": "bl_ui.space_view3d" in sys.modules,
             "bl_pkg_loaded": "bl_pkg" in sys.modules,
-            "ops_gltf": _op_registered(bpy.ops.export_scene, "gltf"),
-            "ops_obj": _op_registered(bpy.ops.wm, "obj_export"),
-            "ops_stl": _op_registered(bpy.ops.wm, "stl_export"),
-            "ops_ply": _op_registered(bpy.ops.wm, "ply_export"),
-            "ops_fbx": _op_registered(bpy.ops.export_scene, "fbx"),
+            "ops_gltf": _op_registered(blinder.ops.export_scene, "gltf"),
+            "ops_obj": _op_registered(blinder.ops.wm, "obj_export"),
+            "ops_stl": _op_registered(blinder.ops.wm, "stl_export"),
+            "ops_ply": _op_registered(blinder.ops.wm, "ply_export"),
+            "ops_fbx": _op_registered(blinder.ops.export_scene, "fbx"),
             "pref_addons": pref_addons,
             "hidden_enabled": enabled_addons,
         }
@@ -183,6 +183,7 @@ def test_bmesh_and_export_roundtrip(blinder_bin: str) -> None:
                     import os
                     import bmesh
                     import bpy
+                    import blinder
 
                     outdir = {tmpdir!r}
 
@@ -213,7 +214,7 @@ def test_bmesh_and_export_roundtrip(blinder_bin: str) -> None:
 
                     glb_path = os.path.join(outdir, "cube.glb")
 
-                    bpy.ops.export_scene.gltf(filepath=glb_path, export_format='GLB')
+                    blinder.ops.export_scene.gltf(filepath=glb_path, export_format='GLB')
 
                     # Re-import glTF into a fresh empty scene to verify geometry integrity.
                     for o in list(bpy.data.objects):
@@ -221,7 +222,7 @@ def test_bmesh_and_export_roundtrip(blinder_bin: str) -> None:
                     for m in list(bpy.data.meshes):
                         bpy.data.meshes.remove(m)
 
-                    bpy.ops.import_scene.gltf(filepath=glb_path)
+                    blinder.ops.import_scene.gltf(filepath=glb_path)
                     imported_meshes = [o.data for o in bpy.data.objects if o.type == 'MESH']
                     assert len(imported_meshes) == 1, f"Expected 1 imported mesh, got {{len(imported_meshes)}}"
                     reimported = imported_meshes[0]
@@ -267,6 +268,7 @@ def test_cycles_headless_render(blinder_bin: str) -> None:
                     import os
                     import bmesh
                     import bpy
+                    import blinder
                     from mathutils import Vector
 
                     if not bpy.app.build_options.cycles:
@@ -305,7 +307,7 @@ def test_cycles_headless_render(blinder_bin: str) -> None:
                     scene.render.image_settings.file_format = 'PNG'
                     scene.render.filepath = {out_png!r}
 
-                    bpy.ops.render.render(write_still=True)
+                    blinder.ops.render.render(write_still=True)
                     print("BLINDER_SMOKE_JSON:" + json.dumps({{"skipped": False, "png_bytes": os.path.getsize({out_png!r})}}))
                     """
                 )

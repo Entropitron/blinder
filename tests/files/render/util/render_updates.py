@@ -9,13 +9,14 @@ import bpy
 
 
 def render_persistent_data_animation(context):
+    import blinder
     scene = context.scene
 
     scene.render.use_persistent_data = True
 
     for frame in range(scene.frame_start, scene.frame_end + 1):
         scene.frame_set(frame)
-        bpy.ops.render.render()
+        blinder.ops.render.render()
 
     # Save the last rendered frame to the path expected by the tests.
     image = bpy.data.images['Render Result']

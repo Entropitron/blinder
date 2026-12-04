@@ -13,7 +13,8 @@ args = None
 
 
 def do_gltf_import(filepath, params):
-    bpy.ops.import_scene.gltf(filepath=filepath, **params)
+    import blinder
+    blinder.ops.import_scene.gltf(filepath=filepath, **params)
 
 
 class GLTFImportTest(unittest.TestCase):
@@ -23,6 +24,7 @@ class GLTFImportTest(unittest.TestCase):
         cls.output_dir = args.outdir
 
     def test_import_gltf(self):
+        import blinder
         input_files = sorted(pathlib.Path(self.testdir).glob("*.gltf"))
         self.passed_tests = []
         self.failed_tests = []
@@ -33,7 +35,7 @@ class GLTFImportTest(unittest.TestCase):
 
         for input_file in input_files:
             with self.subTest(pathlib.Path(input_file).stem):
-                bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "../../empty.blend"))
+                blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "../../empty.blend"))
                 ok = report.generate_and_check(input_file, lambda filepath, params: do_gltf_import(filepath, params))
                 if not ok:
                     self.fail(f"{input_file.stem} import result does not match expectations")

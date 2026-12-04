@@ -12,11 +12,12 @@ from ..search_node_tree import \
 
 
 def export_emission_factor(bmat, export_settings):
+    import blinder
     export_settings['current_texture_transform'] = {}
     emissive_socket = bmat.get_socket("Emissive")
     if emissive_socket.socket is None:
         emissive_socket = bmat.get_socket_from_gltf_material_node("EmissiveFactor")
-    if emissive_socket is not None and isinstance(emissive_socket.socket, bpy.types.NodeSocket):
+    if emissive_socket is not None and isinstance(emissive_socket.socket, blinder.types.NodeSocket):
         if export_settings['gltf_image_format'] != "NONE":
             factor, path = get_factor_from_socket(emissive_socket, kind='RGB')
         else:
@@ -37,7 +38,7 @@ def export_emission_factor(bmat, export_settings):
             strength_socket = emissive_socket.socket.node.inputs['Strength']
         elif 'Emission Strength' in emissive_socket.socket.node.inputs:
             strength_socket = emissive_socket.socket.node.inputs['Emission Strength']
-        if strength_socket is not None and isinstance(strength_socket, bpy.types.NodeSocket):
+        if strength_socket is not None and isinstance(strength_socket, blinder.types.NodeSocket):
             strength, strength_path = get_factor_from_socket(NodeSocket(
                 strength_socket, emissive_socket.group_path), kind='VALUE')
         strength = (

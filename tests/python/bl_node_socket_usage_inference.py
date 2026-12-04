@@ -21,7 +21,8 @@ class StructureTypeInferenceTest(unittest.TestCase):
                         "Test dir {0} should exist".format(self.testdir))
 
     def load_testfile(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "socket_usage_inference.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "socket_usage_inference.blend"))
 
     def assertUsed(self, socket):
         self.assertTrue(socket.is_icon_visible)

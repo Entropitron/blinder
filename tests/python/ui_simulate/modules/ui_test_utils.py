@@ -218,10 +218,11 @@ def split_area(area, direction='VERTICAL', factor=0.5):
         Default 0.5 creates an even split.
     """
 
+    import blinder
     import bpy
     with bpy.context.temp_override(area=area):
 
-        bpy.ops.screen.area_split(
+        blinder.ops.screen.area_split(
             direction=direction,
             factor=factor,
         )
@@ -255,13 +256,14 @@ def poll_sweep(window, area):
     :arg window: window to run the sweep in (used for the temp_override).
     :arg area: a single area, reused across every editor type.
     """
+    import blinder
     import bpy
 
     UNSETTABLE_EDITOR_TYPES = {'EMPTY', 'TOPBAR', 'STATUSBAR'}
 
     area_types = [
         item.identifier
-        for item in bpy.types.Area.bl_rna.properties["type"].enum_items
+        for item in blinder.types.Area.bl_rna.properties["type"].enum_items
         if item.identifier not in UNSETTABLE_EDITOR_TYPES
     ]
 
@@ -274,8 +276,8 @@ def poll_sweep(window, area):
         failures = []
         total = 0
         with bpy.context.temp_override(window=window, area=area, region=region):
-            for mod_name in dir(bpy.ops):
-                mod = getattr(bpy.ops, mod_name)
+            for mod_name in dir(blinder.ops):
+                mod = getattr(blinder.ops, mod_name)
                 for op_name in dir(mod):
                     idname = f"{mod_name}.{op_name}"
                     op = getattr(mod, op_name)

@@ -11,6 +11,7 @@ Usage:
 
 from __future__ import annotations
 
+
 import argparse
 import hashlib
 import json
@@ -446,7 +447,7 @@ def test_export_profiles_catalog_and_all_formats(blinder_bin: str) -> None:
 
     # Round-trip glTF game to confirm the Bevel modifier was applied.
     blinder.clear_scene()
-    bpy.ops.import_scene.gltf(filepath=exported["gltf_game"]["filepath"])
+    blinder.ops.import_scene.gltf(filepath=exported["gltf_game"]["filepath"])
     gltf_meshes = blinder.list_objects(object_type="MESH")
     gltf_verts = len(gltf_meshes[0].data.vertices) if gltf_meshes else 0
 
@@ -579,7 +580,7 @@ def test_qa_gating_and_selection_invariants(blinder_bin: str) -> None:
 
     # Re-import scoped GLB into a clean scene to confirm ONLY TargetOnly was exported.
     blinder.clear_scene()
-    bpy.ops.import_scene.gltf(filepath=scoped_path)
+    blinder.ops.import_scene.gltf(filepath=scoped_path)
     reimported_names = sorted(o.name for o in blinder.list_objects(object_type="MESH"))
 
     print("BLINDER_PHASE5_JSON:" + json.dumps({

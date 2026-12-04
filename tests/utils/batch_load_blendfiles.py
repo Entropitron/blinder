@@ -50,8 +50,9 @@ def print_load_message(filepath: str, index: int) -> None:
 
 
 def load_blend_file(filepath: str) -> None:
+    import blinder
     import bpy  # type: ignore
-    bpy.ops.wm.open_mainfile(filepath=filepath)
+    blinder.ops.wm.open_mainfile(filepath=filepath)
 
 
 def load_files_immediately(blend_files: list[str], blend_file_index_offset: int) -> None:

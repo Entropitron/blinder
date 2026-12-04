@@ -24,6 +24,7 @@ class UnitTesting(ViewLayerTesting):
         See if scene copying 'FULL_COPY' is keeping collections visibility
         and selectability.
         """
+        import blinder
         import bpy
 
         scene = bpy.context.scene
@@ -62,7 +63,7 @@ class UnitTesting(ViewLayerTesting):
                     sub_collection.selectable = selectable_lookup_sub[j]
 
         # copy scene
-        bpy.ops.scene.new(type='FULL_COPY')
+        blinder.ops.scene.new(type='FULL_COPY')
         new_scene = bpy.context.scene
         self.assertNotEqual(scene, new_scene)
 

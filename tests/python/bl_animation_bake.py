@@ -32,10 +32,12 @@ OBJECT_BAKE_OPTIONS = anim_utils.BakeOptions(
 
 class ObjectBakeTest(unittest.TestCase):
     """This tests the animation baking to document the current behavior without any attempt of declaring that behavior correct or good."""
-    obj: bpy.types.Object
+    import blinder
+    obj: blinder.types.Object
 
     def setUp(self) -> None:
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
         self.obj = bpy.data.objects.new("test_object", None)
         bpy.context.scene.collection.objects.link(self.obj)
         self.obj.animation_data_create()

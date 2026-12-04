@@ -239,8 +239,9 @@ class ViewLayerTesting(unittest.TestCase):
 
     def setUp(self):
         """Runs once per test"""
+        import blinder
         import bpy
-        bpy.ops.wm.read_factory_settings()
+        blinder.ops.wm.read_factory_settings()
 
     def path_exists(self, filepath):
         import os
@@ -253,6 +254,7 @@ class ViewLayerTesting(unittest.TestCase):
         Testing for adding objects and see if they
         go to the right collection
         """
+        import blinder
         import bpy
         import os
         import tempfile
@@ -262,7 +264,7 @@ class ViewLayerTesting(unittest.TestCase):
             filepath_layers = os.path.join(ROOT, 'layers.blend')
 
             # open file
-            bpy.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
+            blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
             self.rename_collections()
 
             # create sub-collections
@@ -288,17 +290,17 @@ class ViewLayerTesting(unittest.TestCase):
 
             # add new objects
             if add_mode == 'EMPTY':
-                bpy.ops.object.add(override)  # 'Empty'
+                blinder.ops.object.add(override)  # 'Empty'
 
             elif add_mode == 'CYLINDER':
-                bpy.ops.mesh.primitive_cylinder_add(override)  # 'Cylinder'
+                blinder.ops.mesh.primitive_cylinder_add(override)  # 'Cylinder'
 
             elif add_mode == 'TORUS':
-                bpy.ops.mesh.primitive_torus_add(override)  # 'Torus'
+                blinder.ops.mesh.primitive_torus_add(override)  # 'Torus'
 
             # save file
             filepath_objects = os.path.join(dirpath, 'objects.blend')
-            bpy.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_objects)
+            blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_objects)
 
             # get the generated json
             datas = query_scene(filepath_objects, 'Main', (get_scene_collections, get_layers))
@@ -320,6 +322,7 @@ class ViewLayerTesting(unittest.TestCase):
         Test for adding objects when no collection
         exists in render layer
         """
+        import blinder
         import bpy
 
         # empty layer of collections
@@ -330,13 +333,13 @@ class ViewLayerTesting(unittest.TestCase):
 
         # add new objects
         if add_mode == 'EMPTY':
-            bpy.ops.object.add()  # 'Empty'
+            blinder.ops.object.add()  # 'Empty'
 
         elif add_mode == 'CYLINDER':
-            bpy.ops.mesh.primitive_cylinder_add()  # 'Cylinder'
+            blinder.ops.mesh.primitive_cylinder_add()  # 'Cylinder'
 
         elif add_mode == 'TORUS':
-            bpy.ops.mesh.primitive_torus_add()  # 'Torus'
+            blinder.ops.mesh.primitive_torus_add()  # 'Torus'
 
         self.assertEqual(len(layer.collections), 1, "New collection not created")
         collection = layer.collections[0]
@@ -349,6 +352,7 @@ class ViewLayerTesting(unittest.TestCase):
         master_collection.objects.link(bpy.data.objects.new('object', None))
 
     def do_scene_copy(self, filepath_json_reference, copy_mode, data_callbacks):
+        import blinder
         import bpy
         import os
         import tempfile
@@ -365,10 +369,10 @@ class ViewLayerTesting(unittest.TestCase):
             filepath_saved = os.path.join(dirpath, '{0}.blend'.format(copy_mode))
             filepath_json = os.path.join(dirpath, "{0}.json".format(copy_mode))
 
-            bpy.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
+            blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
             self.rename_collections()
-            bpy.ops.scene.new(type=copy_mode)
-            bpy.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_saved)
+            blinder.ops.scene.new(type=copy_mode)
+            blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_saved)
 
             datas = query_scene(filepath_saved, 'Main.001', data_callbacks)
             self.assertTrue(datas, "Data is not valid")
@@ -384,6 +388,7 @@ class ViewLayerTesting(unittest.TestCase):
                 "Scene copy \"{0}\" test failed".format(copy_mode.title()))
 
     def do_object_delete(self, del_mode):
+        import blinder
         import bpy
         import os
         import tempfile
@@ -394,7 +399,7 @@ class ViewLayerTesting(unittest.TestCase):
             filepath_reference_json = os.path.join(ROOT, 'layers_object_delete.json')
 
             # open file
-            bpy.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
+            blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
             self.rename_collections()
 
             # create sub-collections
@@ -419,14 +424,14 @@ class ViewLayerTesting(unittest.TestCase):
 
             elif del_mode == 'OPERATOR':
                 bpy.context.view_layer.update()  # update depsgraph
-                bpy.ops.object.select_all(action='DESELECT')
+                blinder.ops.object.select_all(action='DESELECT')
                 ob.select_set(True)
                 self.assertTrue(ob.select_get())
-                bpy.ops.object.delete()
+                blinder.ops.object.delete()
 
             # save file
             filepath_generated = os.path.join(dirpath, 'generated.blend')
-            bpy.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_generated)
+            blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_generated)
 
             # get the generated json
             datas = query_scene(filepath_generated, 'Main', (get_scene_collections, get_layers))
@@ -444,6 +449,7 @@ class ViewLayerTesting(unittest.TestCase):
                 "Scene dump files differ")
 
     def do_visibility_object_add(self, add_mode):
+        import blinder
         import bpy
 
         scene = bpy.context.scene
@@ -465,13 +471,13 @@ class ViewLayerTesting(unittest.TestCase):
 
         # add new objects
         if add_mode == 'EMPTY':
-            bpy.ops.object.add()  # 'Empty'
+            blinder.ops.object.add()  # 'Empty'
 
         elif add_mode == 'CYLINDER':
-            bpy.ops.mesh.primitive_cylinder_add()  # 'Cylinder'
+            blinder.ops.mesh.primitive_cylinder_add()  # 'Cylinder'
 
         elif add_mode == 'TORUS':
-            bpy.ops.mesh.primitive_torus_add()  # 'Torus'
+            blinder.ops.mesh.primitive_torus_add()  # 'Torus'
 
         self.assertEqual(len(bpy.data.objects), 1)
 

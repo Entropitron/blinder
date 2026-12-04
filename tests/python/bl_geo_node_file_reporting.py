@@ -18,12 +18,13 @@ class FileReportingTest(unittest.TestCase):
 
     def test_obj_import_node(self):
         """Test that the imported OBJ file is reported via bpy.data.file_path_map()."""
+        import blinder
         blend_path = self.testdir / "io_tests/blend_scene/geonodes_import_obj.blend"
 
-        bpy.ops.wm.open_mainfile(filepath=str(blend_path))
+        blinder.ops.wm.open_mainfile(filepath=str(blend_path))
 
         node_tree = bpy.data.node_groups['Import OBJ']
-        file_path_map: dict[bpy.types.ID, set[str]] = bpy.data.file_path_map()
+        file_path_map: dict[blinder.types.ID, set[str]] = bpy.data.file_path_map()
 
         # Go through Path(...) to ensure platform-native slashes.
         relative_path = f"//{Path('../obj/all_tris.obj')!s}"
@@ -34,12 +35,13 @@ class FileReportingTest(unittest.TestCase):
 
     def test_geonodes_sim_cache(self):
         """Test that the simulation caches are reported via bpy.data.foreach_path()."""
+        import blinder
         blend_path = self.testdir / "modeling/geometry_nodes/155953-sim-cache-foreach-path/geonodes-sim-cache-bugreport.blend"
 
-        bpy.ops.wm.open_mainfile(filepath=str(blend_path))
+        blinder.ops.wm.open_mainfile(filepath=str(blend_path))
 
         # Filter out the entries with an empty value.
-        file_path_map: dict[bpy.types.ID, set[str]] = {
+        file_path_map: dict[blinder.types.ID, set[str]] = {
             k: v for (k, v) in bpy.data.file_path_map().items() if v}
 
         # Expect only the directories to be reported, and not each individual file within them.

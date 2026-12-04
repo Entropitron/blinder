@@ -221,7 +221,8 @@ class AbstractNodeGroupInterfaceTest(unittest.TestCase):
 
 class NodeGroupVersioning36Test(AbstractNodeGroupInterfaceTest):
     def open_file(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "nodegroup36.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "nodegroup36.blend"))
         self.assertEqual(bpy.data.version, (3, 6, 11))
 
     def test_load_compositor_nodes(self):
@@ -310,7 +311,8 @@ class NodeGroupVersioning36Test(AbstractNodeGroupInterfaceTest):
 
 class NodeGroupVersioning25Test(AbstractNodeGroupInterfaceTest):
     def open_file(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "nodegroup25.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "nodegroup25.blend"))
         self.assertEqual(bpy.data.version, (2, 55, 0))
 
     def test_load_compositor_nodes(self):
@@ -365,7 +367,8 @@ class NodeGroupVersioning25Test(AbstractNodeGroupInterfaceTest):
 
 class NodeGroupVersioningSocketInterfaceIdentifiersTest(AbstractNodeGroupInterfaceTest):
     def open_file(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "node_group_socket_interface_compositor.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "node_group_socket_interface_compositor.blend"))
         self.assertEqual(bpy.data.version, (2, 57, 0))
 
     def test_load_compositor_nodes(self):

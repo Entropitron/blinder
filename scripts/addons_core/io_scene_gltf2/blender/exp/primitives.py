@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 from typing import List, Optional, Tuple
 import numpy as np
@@ -28,7 +29,7 @@ def gather_primitive_cache_key(
         export_settings):
 
     # Use id of blender object.data
-    # Do not use bpy.types that can be unhashable
+    # Do not use blinder.types that can be unhashable
     # Do not use data name, that can be not unique (when linked)
 
     # TODO check what is really needed for modifiers
@@ -44,9 +45,9 @@ def gather_primitive_cache_key(
 def gather_primitives(
         blender_data,
         uuid_for_skined_data,
-        vertex_groups: bpy.types.VertexGroups,
-        modifiers: Optional[bpy.types.ObjectModifiers],
-        materials: Tuple[bpy.types.Material],
+        vertex_groups: blinder.types.VertexGroups,
+        modifiers: Optional[blinder.types.ObjectModifiers],
+        materials: Tuple[blinder.types.Material],
         export_settings
 ) -> List[gltf2_io.MeshPrimitive]:
     """
@@ -121,7 +122,7 @@ def get_primitive_cache_key(
         export_settings):
 
     # Use id of blender object.data
-    # Do not use bpy.types that can be unhashable
+    # Do not use blinder.types that can be unhashable
     # Do not use data name, that can be not unique (when linked)
     # Do not use materials here
 
@@ -138,8 +139,8 @@ def __gather_cache_primitives(
         materials,
         blender_data,
         uuid_for_skined_data,
-        vertex_groups: bpy.types.VertexGroups,
-        modifiers: Optional[bpy.types.ObjectModifiers],
+        vertex_groups: blinder.types.VertexGroups,
+        modifiers: Optional[blinder.types.ObjectModifiers],
         export_settings
 ) -> List[dict]:
     """

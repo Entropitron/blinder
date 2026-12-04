@@ -19,16 +19,18 @@ args = None
 
 class DetailFloodFillTest(unittest.TestCase):
     def setUp(self):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        bpy.ops.ed.undo_push()
+        import blinder
+        blinder.ops.wm.read_factory_settings(use_empty=True)
+        blinder.ops.ed.undo_push()
 
-        bpy.ops.mesh.primitive_cube_add()
-        bpy.ops.sculpt.sculptmode_toggle()
-        bpy.ops.sculpt.dynamic_topology_toggle()
+        blinder.ops.mesh.primitive_cube_add()
+        blinder.ops.sculpt.sculptmode_toggle()
+        blinder.ops.sculpt.dynamic_topology_toggle()
 
     def test_operator_subdivides_mesh(self):
         """Test that the operator generates a mesh with appropriately sized edges."""
 
+        import blinder
         max_edge_length = 1.0
         # Based on the detail_size::EDGE_LENGTH_MIN_FACTOR constant
         min_edge_length = max_edge_length * 0.4
@@ -36,11 +38,11 @@ class DetailFloodFillTest(unittest.TestCase):
         bpy.context.scene.tool_settings.sculpt.detail_type_method = 'CONSTANT'
         bpy.context.scene.tool_settings.sculpt.constant_detail_resolution = max_edge_length
 
-        ret_val = bpy.ops.sculpt.detail_flood_fill()
+        ret_val = blinder.ops.sculpt.detail_flood_fill()
         self.assertEqual({'FINISHED'}, ret_val)
 
         # Toggle to ensure the mesh data is refreshed.
-        bpy.ops.sculpt.dynamic_topology_toggle()
+        blinder.ops.sculpt.dynamic_topology_toggle()
 
         mesh = bpy.context.object.data
         for edge in mesh.edges:

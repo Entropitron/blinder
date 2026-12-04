@@ -60,11 +60,12 @@ def inspect_mesh_geometry(
     target: api.ObjectRef,
     *,
     evaluated: bool = True,
-    _depsgraph: bpy.types.Depsgraph | None = None,
+    _depsgraph: blinder.types.Depsgraph | None = None,
 ) -> dict[str, Any]:
     """Return detailed geometric, topological, UV, and transform diagnostics for a mesh object."""
+    import blinder
     obj = api.get_object(target)
-    if obj.type != "MESH" or not isinstance(obj.data, bpy.types.Mesh):
+    if obj.type != "MESH" or not isinstance(obj.data, blinder.types.Mesh):
         raise TypeError(f"Object {obj.name!r} is type {obj.type!r}, expected 'MESH'")
 
     if _depsgraph is None:

@@ -6,6 +6,7 @@ import bpy
 
 
 def bake(context):
+    import blinder
     scene = context.scene
     cscene = scene.cycles
     image = bpy.data.images["bake_result"]
@@ -26,15 +27,15 @@ def bake(context):
         # that can be baked to a vertex group to specific data passes.
         # Look at https://projects.blender.org/blender/blender-test-data/pulls/73
         # for ideas on how to improve this.
-        bpy.ops.object.bake(type=cscene.bake_type)
+        blinder.ops.object.bake(type=cscene.bake_type)
         scene.render.bake.target = 'IMAGE_TEXTURES'
         cscene.bake_type = 'COMBINED'
 
     if scene.render.bake.use_multires:
         # Multires baking calls a different function to bake images.
-        bpy.ops.object.bake_image()
+        blinder.ops.object.bake_image()
     else:
-        bpy.ops.object.bake(type=cscene.bake_type)
+        blinder.ops.object.bake(type=cscene.bake_type)
     # TODO(sergey): This is currently corresponding to how
     # regular rendering pipeline saves images.
     image.save_render(scene.render.filepath + '0001.png', scene=scene)

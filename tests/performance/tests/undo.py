@@ -9,6 +9,7 @@ import api
 #  - Writing and loading memfile undo steps of changes in the heavy geometry itself.
 #  - Writing and loading memfile undo steps of changes to the object using the heavy geometry.
 def _run_heavy_geometry(dummy_):
+    import blinder
     import bpy
     import mathutils
     import time
@@ -16,39 +17,39 @@ def _run_heavy_geometry(dummy_):
     ob = bpy.data.objects["Cube"]
     assert (bpy.context.object == ob)
     ob.modifiers.new(name="Subsurf", type='SUBSURF').levels = 9
-    bpy.ops.object.modifier_apply(modifier="Subsurf")
+    blinder.ops.object.modifier_apply(modifier="Subsurf")
 
     start_time = time.time()
     # NOTE: The first undo push is necessary to be able to undo, since it creates the
     # initial state for memfile undo (it is not initialized by default in background mode).
-    bpy.ops.ed.undo_push()
+    blinder.ops.ed.undo_push()
 
     # Empty undo step.
-    bpy.ops.ed.undo_push()
-    bpy.ops.ed.undo()
-    bpy.ops.ed.redo()
+    blinder.ops.ed.undo_push()
+    blinder.ops.ed.undo()
+    blinder.ops.ed.redo()
 
     # Object-modified undo step.
     ob = bpy.data.objects["Cube"]
     assert (bpy.context.object == ob)
     ob.location.x += 1.0
-    bpy.ops.ed.undo_push()
-    bpy.ops.ed.undo()
-    bpy.ops.ed.undo()
-    bpy.ops.ed.redo()
-    bpy.ops.ed.redo()
+    blinder.ops.ed.undo_push()
+    blinder.ops.ed.undo()
+    blinder.ops.ed.undo()
+    blinder.ops.ed.redo()
+    blinder.ops.ed.redo()
 
     # Mesh-modified undo step.
     ob = bpy.data.objects["Cube"]
     assert (bpy.context.object == ob)
     ob.data.transform(mathutils.Matrix.Translation((1, 0, 0)))
-    bpy.ops.ed.undo_push()
-    bpy.ops.ed.undo()
-    bpy.ops.ed.undo()
-    bpy.ops.ed.undo()
-    bpy.ops.ed.redo()
-    bpy.ops.ed.redo()
-    bpy.ops.ed.redo()
+    blinder.ops.ed.undo_push()
+    blinder.ops.ed.undo()
+    blinder.ops.ed.undo()
+    blinder.ops.ed.undo()
+    blinder.ops.ed.redo()
+    blinder.ops.ed.redo()
+    blinder.ops.ed.redo()
     elapsed_time = time.time() - start_time
 
     result = {'time': elapsed_time, 'undo_stack_memory': getattr(bpy.app, "memory_usage_undo", lambda: 0)()}
@@ -70,6 +71,7 @@ class BlendUndoMemfileHeavyGeometryTest(api.Test):
 # Validate performances when an extremely large amount of small independant blocks of data are present.
 # This is generating many IDProperties in an ID.
 def _run_many_bheads_and_pointers(args):
+    import blinder
     import bpy
     import mathutils
     import time
@@ -96,21 +98,21 @@ def _run_many_bheads_and_pointers(args):
     start_time = time.time()
     # NOTE: The first undo push is necessary to be able to undo, since it creates the
     # initial state for memfile undo (it is not initialized by default in background mode).
-    bpy.ops.ed.undo_push()
+    blinder.ops.ed.undo_push()
 
     # Empty undo step.
-    bpy.ops.ed.undo_push()
-    bpy.ops.ed.undo()
-    bpy.ops.ed.redo()
+    blinder.ops.ed.undo_push()
+    blinder.ops.ed.undo()
+    blinder.ops.ed.redo()
 
     # Object-modified undo step.
     ob = bpy.data.objects["Cube"]
     ob['test_idproperties_empty'] = {}
-    bpy.ops.ed.undo_push()
-    bpy.ops.ed.undo()
-    bpy.ops.ed.undo()
-    bpy.ops.ed.redo()
-    bpy.ops.ed.redo()
+    blinder.ops.ed.undo_push()
+    blinder.ops.ed.undo()
+    blinder.ops.ed.undo()
+    blinder.ops.ed.redo()
+    blinder.ops.ed.redo()
     elapsed_time = time.time() - start_time
 
     result = {'time': elapsed_time, 'undo_stack_memory': getattr(bpy.app, "memory_usage_undo", lambda: 0)()}

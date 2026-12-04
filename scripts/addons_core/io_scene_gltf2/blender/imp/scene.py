@@ -19,6 +19,7 @@ class BlenderScene():
     @staticmethod
     def create(gltf):
         """Scene creation."""
+        import blinder
         scene = bpy.context.scene
         gltf.blender_scene = scene.name
         if bpy.context.collection.name in bpy.data.collections:  # avoid master collection
@@ -53,7 +54,7 @@ class BlenderScene():
         import_user_extensions('gather_import_scene_after_animation_hook', gltf, gltf_scene, scene)
 
         if bpy.context.mode != 'OBJECT':
-            bpy.ops.object.mode_set(mode='OBJECT')
+            blinder.ops.object.mode_set(mode='OBJECT')
         if gltf.import_settings['import_select_created_objects'] and gltf.import_settings['import_scene_as_collection'] is True:
             BlenderScene.select_imported_objects(gltf)
             BlenderScene.set_active_object(gltf)
@@ -95,8 +96,9 @@ class BlenderScene():
     @staticmethod
     def select_imported_objects(gltf):
         """Select all (and only) the imported objects."""
-        if bpy.ops.object.select_all.poll():
-            bpy.ops.object.select_all(action='DESELECT')
+        import blinder
+        if blinder.ops.object.select_all.poll():
+            blinder.ops.object.select_all(action='DESELECT')
 
         for vnode in gltf.vnodes.values():
             if vnode.type == VNode.Object:

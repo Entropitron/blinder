@@ -30,7 +30,7 @@ _MAP_SPECS: dict[str, tuple[str, str, str, str, set[str] | None]] = {
 }
 
 
-def _save_image_png(img: bpy.types.Image, filepath: str, *, bit_depth: str = "8", colorspace: str = "sRGB") -> int:
+def _save_image_png(img: blinder.types.Image, filepath: str, *, bit_depth: str = "8", colorspace: str = "sRGB") -> int:
     """Save an already-baked/populated image as PNG without mutating its colorspace_settings.
 
     NOTE: Setting `img.colorspace_settings.name` on an unsaved generated image triggers
@@ -91,10 +91,11 @@ class _PrincipledBypassGuard:
     and `metallic` baking (which Cycles has no built-in bake pass for) without mutating materials.
     """
 
-    def __init__(self, materials: Sequence[bpy.types.Material], socket_name: str) -> None:
+    def __init__(self, materials: Sequence[blinder.types.Material], socket_name: str) -> None:
+        import blinder
         self.materials = list(materials)
         self.socket_name = socket_name
-        self._restores: list[tuple[bpy.types.NodeTree, list[Any], list[tuple[Any, Any]]]] = []
+        self._restores: list[tuple[blinder.types.NodeTree, list[Any], list[tuple[Any, Any]]]] = []
 
     def __enter__(self) -> _PrincipledBypassGuard:
         for mat in self.materials:
@@ -173,12 +174,13 @@ class _PrincipledBypassGuard:
 
 
 def _attach_target_image_nodes(
-    target_obj: bpy.types.Object,
-    image: bpy.types.Image,
-) -> tuple[list[tuple[bpy.types.NodeTree, Any, Any]], bpy.types.Material | None]:
+    target_obj: blinder.types.Object,
+    image: blinder.types.Image,
+) -> tuple[list[tuple[blinder.types.NodeTree, Any, Any]], blinder.types.Material | None]:
     """Ensure every material on `target_obj` has an active ShaderNodeTexImage pointing at `image`."""
+    import blinder
     mesh = target_obj.data
-    temp_mat: bpy.types.Material | None = None
+    temp_mat: blinder.types.Material | None = None
     if len(mesh.materials) == 0:
         temp_mat = api.create_pbr_material("__blinder_bake_target_mat")
         mesh.materials.append(temp_mat)
@@ -188,7 +190,7 @@ def _attach_target_image_nodes(
             "assign a material to every slot before baking"
         )
 
-    created: list[tuple[bpy.types.NodeTree, Any, Any]] = []
+    created: list[tuple[blinder.types.NodeTree, Any, Any]] = []
     seen_mats: set[int] = set()
     for mat in mesh.materials:
         if mat is None:
@@ -212,9 +214,9 @@ def _attach_target_image_nodes(
 
 
 def _cleanup_target_image_nodes(
-    target_obj: bpy.types.Object,
-    created: list[tuple[bpy.types.NodeTree, Any, Any]],
-    temp_mat: bpy.types.Material | None,
+    target_obj: blinder.types.Object,
+    created: list[tuple[blinder.types.NodeTree, Any, Any]],
+    temp_mat: blinder.types.Material | None,
 ) -> None:
     for nt, tex_node, prev_active in reversed(created):
         try:
@@ -296,6 +298,7 @@ def bake_pbr(
     prefix: str | None = None,
 ) -> dict[str, Any]:
     """Synchronously bake PBR texture maps for `target` via Cycles (self-bake or high-to-low)."""
+    import blinder
     scene = bpy.context.scene
     if scene is None:
         raise RuntimeError("No active scene available")
@@ -326,7 +329,7 @@ def bake_pbr(
     if not requested_maps:
         raise ValueError("maps must contain at least one bake map name")
 
-    sources: list[bpy.types.Object] = []
+    sources: list[blinder.types.Object] = []
     if source_objects is not None:
         sources = api._resolve_objects(source_objects)
         if not sources:
@@ -370,7 +373,7 @@ def bake_pbr(
 
     # Shader source materials for Principled bypass passes (base_color / metallic).
     shader_source_objs = sources if use_selected_to_active else [target_obj]
-    shader_materials: list[bpy.types.Material] = []
+    shader_materials: list[blinder.types.Material] = []
     seen_mat_ptrs: set[int] = set()
     for src_obj in shader_source_objs:
         for mat in getattr(src_obj.data, "materials", ()):
@@ -436,7 +439,7 @@ def bake_pbr(
 
                     if mode == "PRINCIPLED_BYPASS":
                         with _PrincipledBypassGuard(shader_materials, spec_arg):
-                            res = bpy.ops.object.bake(type="EMIT", **bake_kwargs)
+                            res = blinder.ops.object.bake(type="EMIT", **bake_kwargs)
                     else:
                         if pass_filter is not None:
                             bake_kwargs["pass_filter"] = set(pass_filter)
@@ -445,7 +448,7 @@ def bake_pbr(
                             bake_kwargs["normal_r"] = "POS_X"
                             bake_kwargs["normal_g"] = normal_g
                             bake_kwargs["normal_b"] = "POS_Z"
-                        res = bpy.ops.object.bake(type=spec_arg, **bake_kwargs)
+                        res = blinder.ops.object.bake(type=spec_arg, **bake_kwargs)
 
                     if "FINISHED" not in res:
                         raise RuntimeError(f"Bake map {map_name!r} failed: {sorted(res)}")

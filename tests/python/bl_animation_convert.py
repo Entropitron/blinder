@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import blinder
 import math
 import sys
 import unittest
@@ -17,8 +18,8 @@ blender -b --factory-startup --python tests/python/bl_animation_convert.py -- --
 """
 
 
-def _fcurves_with_rna_path(action: bpy.types.Action, slot: bpy.types.ActionSlot,
-                           rna_path: str) -> Generator[bpy.types.FCurve]:
+def _fcurves_with_rna_path(action: blinder.types.Action, slot: blinder.types.ActionSlot,
+                           rna_path: str) -> Generator[blinder.types.FCurve]:
     for layer in action.layers:
         for strip in layer.strips:
             channelbag = strip.channelbag(slot)
@@ -29,7 +30,7 @@ def _fcurves_with_rna_path(action: bpy.types.Action, slot: bpy.types.ActionSlot,
                     yield fcurve
 
 
-def _action_slot_has_rna_path(action: bpy.types.Action, slot: bpy.types.ActionSlot, rna_path: str) -> bool:
+def _action_slot_has_rna_path(action: blinder.types.Action, slot: blinder.types.ActionSlot, rna_path: str) -> bool:
     return any(_fcurves_with_rna_path(action, slot, rna_path))
 
 
@@ -55,15 +56,17 @@ class ConvertRotationModeBase(unittest.TestCase):
 
 
 class ConvertRotationModeObject(ConvertRotationModeBase):
-    action: bpy.types.Action
-    action_slot: bpy.types.ActionSlot
+    import blinder
+    action: blinder.types.Action
+    action_slot: blinder.types.ActionSlot
     keyed_frames = [1, 6, 11, 16, 21]
 
-    obj: bpy.types.Object
-    reference_obj: bpy.types.Object
+    obj: blinder.types.Object
+    reference_obj: blinder.types.Object
 
     def setUp(self) -> None:
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "rotation_mode_conversion.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "rotation_mode_conversion.blend"))
         self.obj = bpy.data.objects["Suzanne"]
         # The NLA object has the exact same animation, so it is possible to compare rotation matrices.
         self.reference_obj = bpy.data.objects["Suzanne_NLA"]
@@ -102,15 +105,17 @@ class ConvertRotationModeObject(ConvertRotationModeBase):
 
 class ConvertRotationModeNLA(ConvertRotationModeBase):
     """Verifying that actions stored in the NLA of an object are also converted."""
-    action: bpy.types.Action
-    action_slot: bpy.types.ActionSlot
+    import blinder
+    action: blinder.types.Action
+    action_slot: blinder.types.ActionSlot
     keyed_frames = [1, 6, 11, 16, 21]
 
-    nla_object: bpy.types.Object
-    reference_object: bpy.types.Object
+    nla_object: blinder.types.Object
+    reference_object: blinder.types.Object
 
     def setUp(self) -> None:
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "rotation_mode_conversion.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "rotation_mode_conversion.blend"))
         self.nla_object = bpy.data.objects["Suzanne_NLA"]
         self.reference_object = bpy.data.objects["Suzanne"]
 
@@ -129,25 +134,27 @@ class ConvertRotationModeNLA(ConvertRotationModeBase):
 
 class ConvertRotationModeBones(ConvertRotationModeBase):
 
-    action: bpy.types.Action
-    action_slot: bpy.types.ActionSlot
+    import blinder
+    action: blinder.types.Action
+    action_slot: blinder.types.ActionSlot
     keyed_frames = [1, 6, 11, 16, 21]
 
-    bone_quat: bpy.types.PoseBone
-    bone_axis_angle: bpy.types.PoseBone
-    bone_xyz: bpy.types.PoseBone
-    bone_zyx: bpy.types.PoseBone
+    bone_quat: blinder.types.PoseBone
+    bone_axis_angle: blinder.types.PoseBone
+    bone_xyz: blinder.types.PoseBone
+    bone_zyx: blinder.types.PoseBone
 
-    bone_euler_360: bpy.types.PoseBone
-    bone_quat_to_xyz_bake: bpy.types.PoseBone
+    bone_euler_360: blinder.types.PoseBone
+    bone_quat_to_xyz_bake: blinder.types.PoseBone
 
-    bone_no_rotation_keys: bpy.types.PoseBone
-    bone_partially_keyed: bpy.types.PoseBone
-    bone_subframes: bpy.types.PoseBone
-    bone_keyed_rotation_mode: bpy.types.PoseBone
+    bone_no_rotation_keys: blinder.types.PoseBone
+    bone_partially_keyed: blinder.types.PoseBone
+    bone_subframes: blinder.types.PoseBone
+    bone_keyed_rotation_mode: blinder.types.PoseBone
 
     def setUp(self) -> None:
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "rotation_mode_conversion.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "rotation_mode_conversion.blend"))
         armature_ob = bpy.data.objects["Armature"]
         self.action = armature_ob.animation_data.action
         self.action_slot = armature_ob.animation_data.action_slot

@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 import typing
 from ....io.com import gltf2_io
@@ -56,8 +57,8 @@ def gather_material_occlusion_texture_info_class(
 
 @cached
 def __gather_texture_info_helper(
-        primary_socket: bpy.types.NodeSocket,
-        blender_shader_sockets: typing.Tuple[bpy.types.NodeSocket],
+        primary_socket: blinder.types.NodeSocket,
+        blender_shader_sockets: typing.Tuple[blinder.types.NodeSocket],
         kind: str,
         filter_type: str,
         export_settings):
@@ -106,8 +107,8 @@ def __gather_texture_info_helper(
 
 
 def gather_udim_texture_info(
-        primary_socket: bpy.types.NodeSocket,
-        blender_shader_sockets: typing.Tuple[bpy.types.NodeSocket],
+        primary_socket: blinder.types.NodeSocket,
+        blender_shader_sockets: typing.Tuple[blinder.types.NodeSocket],
         udim_info,
         tex,
         export_settings,
@@ -183,9 +184,10 @@ def __gather_extras(blender_shader_sockets, export_settings):
 
 # MaterialNormalTextureInfo only
 def __gather_normal_scale(primary_socket, export_settings):
+    import blinder
     result = NodeTreeSearcher.from_socket(
         primary_socket,
-        FilterByType(bpy.types.ShaderNodeNormalMap),
+        FilterByType(blinder.types.ShaderNodeNormalMap),
         export_settings)
     if not result:
         return None
@@ -286,7 +288,7 @@ def __gather_texture_transform_and_tex_coord(primary_socket, export_settings):
 
 
 def check_same_size_images(
-    blender_shader_sockets: typing.Tuple[bpy.types.NodeSocket],
+    blender_shader_sockets: typing.Tuple[blinder.types.NodeSocket],
     export_settings
 ) -> bool:
     """Check that all sockets leads to images of the same size."""

@@ -5,13 +5,14 @@
 """
 ./blender.bin --background --factory-startup --python tests/python/bl_constraints.py -- --testdir /path/to/tests/files/constraints
 """
+import blinder
 
 import pathlib
 import sys
 import unittest
 
 import bpy
-from bpy.types import Constraint
+from blinder.types import Constraint
 from mathutils import Matrix
 
 
@@ -21,7 +22,8 @@ class AbstractConstraintTests(unittest.TestCase):
     layer_collection = ''  # When set, this layer collection will be enabled.
 
     def setUp(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "constraints.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "constraints.blend"))
 
         # This allows developers to disable layer collections and declutter the
         # 3D Viewport while working in constraints.blend, without influencing
@@ -43,7 +45,7 @@ class AbstractConstraintTests(unittest.TestCase):
                     actual, expect, places=places, delta=delta,
                     msg=f'Matrix of object {object_name!r} failed: {actual} != {expect} at element [{row}][{col}]')
 
-    def _get_eval_object(self, object_name: str) -> bpy.types.Object:
+    def _get_eval_object(self, object_name: str) -> blinder.types.Object:
         """Return the evaluated object."""
         depsgraph = bpy.context.view_layer.depsgraph
         depsgraph.update()
@@ -117,6 +119,7 @@ class ChildOfTest(AbstractConstraintTests):
 
     def test_object_simple_parent(self):
         """Child Of: simple evaluation of object parent."""
+        import blinder
         initial_matrix = Matrix((
             (0.5872668623924255, -0.3642929494380951, 0.29567837715148926, 1.0886117219924927),
             (0.31689348816871643, 0.7095895409584045, 0.05480116978287697, 2.178966999053955),
@@ -127,7 +130,7 @@ class ChildOfTest(AbstractConstraintTests):
 
         context_override = self.constraint_context('Child Of', owner_name='Child Of.object.owner')
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.childof_set_inverse(constraint='Child Of')
+            blinder.ops.constraint.childof_set_inverse(constraint='Child Of')
         self.matrix_test('Child Of.object.owner', Matrix((
             (0.9992385506629944, 0.019844001159071922, -0.03359175845980644, 0.10000011324882507),
             (-0.01744179055094719, 0.997369647026062, 0.07035345584154129, 0.1999998837709427),
@@ -136,11 +139,12 @@ class ChildOfTest(AbstractConstraintTests):
         )))
 
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.childof_clear_inverse(constraint='Child Of')
+            blinder.ops.constraint.childof_clear_inverse(constraint='Child Of')
         self.matrix_test('Child Of.object.owner', initial_matrix)
 
     def test_object_rotation_only(self):
         """Child Of: rotation only."""
+        import blinder
         owner = bpy.context.scene.objects['Child Of.object.owner']
         constraint = owner.constraints['Child Of']
         constraint.use_location_x = constraint.use_location_y = constraint.use_location_z = False
@@ -156,7 +160,7 @@ class ChildOfTest(AbstractConstraintTests):
 
         context_override = self.constraint_context('Child Of', owner_name='Child Of.object.owner')
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.childof_set_inverse(constraint='Child Of')
+            blinder.ops.constraint.childof_set_inverse(constraint='Child Of')
         self.matrix_test('Child Of.object.owner', Matrix((
             (0.9992386102676392, 0.019843975082039833, -0.033591702580451965, 0.10000000149011612),
             (-0.017441781237721443, 0.9973695874214172, 0.0703534483909607, 0.20000000298023224),
@@ -165,11 +169,12 @@ class ChildOfTest(AbstractConstraintTests):
         )))
 
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.childof_clear_inverse(constraint='Child Of')
+            blinder.ops.constraint.childof_clear_inverse(constraint='Child Of')
         self.matrix_test('Child Of.object.owner', initial_matrix)
 
     def test_object_no_x_axis(self):
         """Child Of: loc/rot/scale on only Y and Z axes."""
+        import blinder
         owner = bpy.context.scene.objects['Child Of.object.owner']
         constraint = owner.constraints['Child Of']
         constraint.use_location_x = False
@@ -186,7 +191,7 @@ class ChildOfTest(AbstractConstraintTests):
 
         context_override = self.constraint_context('Child Of', owner_name='Child Of.object.owner',)
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.childof_set_inverse(constraint='Child Of')
+            blinder.ops.constraint.childof_set_inverse(constraint='Child Of')
         self.matrix_test('Child Of.object.owner', Matrix((
             (0.9992386102676392, 0.019843991845846176, -0.03359176218509674, 0.10000000149011612),
             (-0.017441775649785995, 0.997369647026062, 0.0703534483909607, 0.2000001221895218),
@@ -195,11 +200,12 @@ class ChildOfTest(AbstractConstraintTests):
         )))
 
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.childof_clear_inverse(constraint='Child Of')
+            blinder.ops.constraint.childof_clear_inverse(constraint='Child Of')
         self.matrix_test('Child Of.object.owner', initial_matrix)
 
     def test_bone_simple_parent(self):
         """Child Of: simple evaluation of bone parent."""
+        import blinder
         initial_matrix = Matrix((
             (0.5133683681488037, -0.06418320536613464, -0.014910104684531689, -0.2277737855911255),
             (-0.03355155512690544, 0.12542974948883057, -1.080492377281189, 2.082599639892578),
@@ -210,7 +216,7 @@ class ChildOfTest(AbstractConstraintTests):
 
         context_override = self.constraint_context('Child Of', owner_name='Child Of.armature.owner')
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.childof_set_inverse(constraint='Child Of')
+            blinder.ops.constraint.childof_set_inverse(constraint='Child Of')
 
         self.matrix_test('Child Of.armature.owner', Matrix((
             (0.9992386102676392, 0.019843988120555878, -0.03359176218509674, 0.8358089923858643),
@@ -220,11 +226,12 @@ class ChildOfTest(AbstractConstraintTests):
         )))
 
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.childof_clear_inverse(constraint='Child Of')
+            blinder.ops.constraint.childof_clear_inverse(constraint='Child Of')
         self.matrix_test('Child Of.armature.owner', initial_matrix)
 
     def test_bone_owner(self):
         """Child Of: bone owns constraint, targeting object."""
+        import blinder
         initial_matrix = Matrix((
             (0.9992387890815735, -0.03359174728393555, -0.019843988120555878, -2.999999523162842),
             (-0.02588011883199215, -0.1900751143693924, -0.9814283847808838, 2.0),
@@ -235,7 +242,7 @@ class ChildOfTest(AbstractConstraintTests):
 
         context_override = self.bone_constraint_context('Child Of', owner_name='Child Of.bone.owner')
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.childof_set_inverse(constraint='Child Of', owner='BONE')
+            blinder.ops.constraint.childof_set_inverse(constraint='Child Of', owner='BONE')
 
         self.bone_matrix_test('Child Of.bone.owner', 'Child Of.bone', Matrix((
             (0.9659260511398315, 0.2588191032409668, 4.656613428188905e-10, -2.999999761581421),
@@ -245,11 +252,12 @@ class ChildOfTest(AbstractConstraintTests):
         )))
 
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.childof_clear_inverse(constraint='Child Of', owner='BONE')
+            blinder.ops.constraint.childof_clear_inverse(constraint='Child Of', owner='BONE')
         self.bone_matrix_test('Child Of.bone.owner', 'Child Of.bone', initial_matrix)
 
     def test_vertexgroup_simple_parent(self):
         """Child Of: simple evaluation of vertex group parent."""
+        import blinder
         initial_matrix = Matrix((
             (-0.8076590895652771, 0.397272527217865, 0.4357309341430664, 1.188504934310913),
             (-0.4534659683704376, -0.8908230066299438, -0.028334975242614746, 1.7851561307907104),
@@ -260,7 +268,7 @@ class ChildOfTest(AbstractConstraintTests):
 
         context_override = self.constraint_context('Child Of', owner_name='Child Of.vertexgroup.owner')
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.childof_set_inverse(constraint='Child Of')
+            blinder.ops.constraint.childof_set_inverse(constraint='Child Of')
 
         self.matrix_test('Child Of.vertexgroup.owner', Matrix((
             (0.9992386102676392, 0.019843988120555878, -0.03359176218509674, 0.10000000149011612),
@@ -270,7 +278,7 @@ class ChildOfTest(AbstractConstraintTests):
         )))
 
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.childof_clear_inverse(constraint='Child Of')
+            blinder.ops.constraint.childof_clear_inverse(constraint='Child Of')
         self.matrix_test('Child Of.vertexgroup.owner', initial_matrix)
 
 
@@ -279,6 +287,7 @@ class ObjectSolverTest(AbstractConstraintTests):
 
     def test_simple_parent(self):
         """Object Solver: simple evaluation of parent."""
+        import blinder
         initial_matrix = Matrix((
             (-0.970368504524231, 0.03756079450249672, -0.23869234323501587, -0.681557297706604),
             (-0.24130365252494812, -0.2019258439540863, 0.9492092132568359, 6.148940086364746),
@@ -289,7 +298,7 @@ class ObjectSolverTest(AbstractConstraintTests):
 
         context_override = self.constraint_context('Object Solver')
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.objectsolver_set_inverse(constraint='Object Solver')
+            blinder.ops.constraint.objectsolver_set_inverse(constraint='Object Solver')
         self.matrix_test('Object Solver.owner', Matrix((
             (0.9992387294769287, 0.019843989983201027, -0.03359176591038704, 0.10000025480985641),
             (-0.017441747710108757, 0.9973697662353516, 0.07035345584154129, 0.1999993920326233),
@@ -298,7 +307,7 @@ class ObjectSolverTest(AbstractConstraintTests):
         )))
 
         with bpy.context.temp_override(**context_override):
-            bpy.ops.constraint.objectsolver_clear_inverse(constraint='Object Solver')
+            blinder.ops.constraint.objectsolver_clear_inverse(constraint='Object Solver')
         self.matrix_test('Object Solver.owner', initial_matrix)
 
 
@@ -545,7 +554,8 @@ class ConstraintAPITests(unittest.TestCase):
     """Basic constraint API tests."""
 
     def test_object_constraints_new(self) -> None:
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
 
         ob_cube = bpy.context.scene.objects["Cube"]
         con_default_1 = ob_cube.constraints.new('COPY_LOCATION')
@@ -559,10 +569,11 @@ class ConstraintAPITests(unittest.TestCase):
         self.assertEqual(con_custom_2.name, 'Custom Name.001')
 
     def test_bone_constraints_new(self) -> None:
-        bpy.ops.wm.read_homefile(use_empty=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_empty=True)
 
         # Easiest way to get a single-bone armature.
-        bpy.ops.object.armature_add()
+        blinder.ops.object.armature_add()
         ob_arm = bpy.context.scene.objects["Armature"]
         bone = ob_arm.pose.bones["Bone"]
 

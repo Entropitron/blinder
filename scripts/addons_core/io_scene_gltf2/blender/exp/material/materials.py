@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 from copy import deepcopy
 import bpy
 
@@ -56,11 +57,12 @@ class BlenderMaterialIdentifier:
         # Currently, there are a few cases where we can not use inline material,
         # so we need to keep the original one for those cases
 
+        import blinder
         if self.__can_use_inline() is False:
             self.use_material = self.material
             self.used = "ORIGINAL"
         else:
-            self.inline_material = bpy.types.InlineShaderNodes.from_material(self.material)
+            self.inline_material = blinder.types.InlineShaderNodes.from_material(self.material)
             self.use_material = self.inline_material
             self.used = "INLINE"
 
@@ -103,26 +105,27 @@ class BlenderMaterialIdentifier:
         :param name: the name of the socket
         :return: a blender NodeSocket
         """
+        import blinder
         if self.get_used_material().node_tree is not None:
             # i = [input for input in blender_material.node_tree.inputs]
             # o = [output for output in blender_material.node_tree.outputs]
             if name == "Emissive":
                 # Check for a dedicated Emission node first, it must supersede the newer built-in one
                 # because the newer one is always present in all Principled BSDF materials.
-                emissive_socket = self.get_node_socket(bpy.types.ShaderNodeEmission, "Color")
+                emissive_socket = self.get_node_socket(blinder.types.ShaderNodeEmission, "Color")
                 if emissive_socket.socket is not None:
                     return emissive_socket
                 # If a dedicated Emission node was not found, fall back to the Principled BSDF Emission Color socket.
                 name = "Emission Color"
-                type = bpy.types.ShaderNodeBsdfPrincipled
+                type = blinder.types.ShaderNodeBsdfPrincipled
             elif name == "Background":
-                type = bpy.types.ShaderNodeBackground
+                type = blinder.types.ShaderNodeBackground
                 name = "Color"
             else:
                 if volume is False:
-                    type = bpy.types.ShaderNodeBsdfPrincipled
+                    type = blinder.types.ShaderNodeBsdfPrincipled
                 else:
-                    type = bpy.types.ShaderNodeVolumeAbsorption
+                    type = blinder.types.ShaderNodeVolumeAbsorption
 
             return self.get_node_socket(type, name)
 
@@ -171,14 +174,14 @@ class BlenderMaterialIdentifier:
         return self.__recursive_check_if_is_linked_to_active_output_node(
             NodeSocket(next_node_forward.node.outputs[0], next_node_forward.group_path))
 
-    def __get_all_nodes(self, node_tree: bpy.types.NodeTree, group_path):
+    def __get_all_nodes(self, node_tree: blinder.types.NodeTree, group_path):
         if self.all_nodes is None:
             self.all_nodes_tmp = []
             self.__get_all_nodes_recursive(node_tree, group_path)
             self.all_nodes = self.all_nodes_tmp
         return self.all_nodes
 
-    def __get_all_nodes_recursive(self, node_tree: bpy.types.NodeTree, group_path):
+    def __get_all_nodes_recursive(self, node_tree: blinder.types.NodeTree, group_path):
         gltf_node_group_names = [get_gltf_node_name().lower(), get_gltf_node_old_name().lower()]
 
         for node in [n for n in node_tree.nodes if not n.mute]:
@@ -217,12 +220,13 @@ class BlenderMaterialIdentifier:
         return nodes
 
     def get_gltf_material_node(self):
+        import blinder
         if self.gltf_material_node != -1:
             return self.gltf_material_node, self.gltf_material_node_group_path
 
         self.gltf_material_node = None
         # Because of call of __get_all_nodes, we now have the glTF material node
-        _ = self.get_all_nodes_of_type(bpy.types.ShaderNodeGroup)
+        _ = self.get_all_nodes_of_type(blinder.types.ShaderNodeGroup)
 
         return self.gltf_material_node, self.gltf_material_node_group_path
 
@@ -285,7 +289,7 @@ class BlenderMaterialIdentifier:
 @cached
 def get_material_cache_key(blender_material, export_settings):
     # Use id of material
-    # Do not use bpy.types that can be unhashable
+    # Do not use blinder.types that can be unhashable
     # Do not use material name, that can be not unique (when linked)
     # We use here the id of original material as for apply modifier, the material has a new id
     # So, when no modifier applied => original is the same id
@@ -306,6 +310,7 @@ def gather_material(mat, export_settings):
     """
     # Also: Make sure to return bmat, so temporary inline material node tree will continue to exist
 
+    import blinder
     bmat = BlenderMaterialIdentifier(mat, export_settings)
 
     if not __filter_material(bmat, export_settings):
@@ -371,7 +376,7 @@ def gather_material(mat, export_settings):
     if export_settings['gltf_unused_textures'] is True:
         if bmat.get_used_material().node_tree:
 
-            nodes = bmat.get_all_nodes_of_type(bpy.types.ShaderNodeTexImage)
+            nodes = bmat.get_all_nodes_of_type(blinder.types.ShaderNodeTexImage)
 
         else:
             nodes = []

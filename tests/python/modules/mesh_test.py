@@ -119,7 +119,7 @@ class OperatorSpecEditMode:
         """
         Constructs an OperatorSpecEditMode. Raises ValueError if selec_mode is invalid.
 
-        :param operator_name: str - name of mesh operator from bpy.ops.mesh, e.g. "bevel" or "fill"
+        :param operator_name: str - name of mesh operator from blinder.ops.mesh, e.g. "bevel" or "fill"
         :param operator_parameters: dict - {name : val} dictionary containing operator parameters.
         :param select_mode: str - mesh selection mode, must be either 'VERT', 'EDGE' or 'FACE'
         :param selection: sequence - vertices/edges/faces indices to select, e.g. [0, 9, 10].
@@ -212,6 +212,7 @@ class MeshTest(ABC):
         :param threshold: exponent: To allow variations and accept difference to a certain degree.
         :param do_compare: bool - True if we want to compare the test and expected objects, False otherwise.
         """
+        import blinder
         self.test_object_name = test_object_name
         self.exp_object_name = exp_object_name
         if test_name:
@@ -235,7 +236,7 @@ class MeshTest(ABC):
             else:
                 self.create_expected_object()
                 self.activate_test_object()
-                bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath)
+                blinder.ops.wm.save_as_mainfile(filepath=bpy.data.filepath)
         else:
             self.expected_object = objects[self.exp_object_name]
 
@@ -257,15 +258,16 @@ class MeshTest(ABC):
         """
         Creates an evaluated object.
         """
+        import blinder
         bpy.context.view_layer.objects.active = self.test_object
 
         # Duplicate test object.
-        bpy.ops.object.mode_set(mode='OBJECT')
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.select_all(action='DESELECT')
         bpy.context.view_layer.objects.active = self.test_object
 
         self.test_object.select_set(True)
-        bpy.ops.object.duplicate()
+        blinder.ops.object.duplicate()
         self.evaluated_object = bpy.context.active_object
         self.evaluated_object.name = "evaluated_object"
 
@@ -273,7 +275,8 @@ class MeshTest(ABC):
     # the expected object. That's because the test object has the modifier/node tree that
     # is being tested.
     def activate_test_object(self):
-        bpy.ops.object.select_all(action='DESELECT')
+        import blinder
+        blinder.ops.object.select_all(action='DESELECT')
         self.test_object.select_set(True)
         bpy.context.view_layer.objects.active = self.test_object
 
@@ -291,6 +294,7 @@ class MeshTest(ABC):
         """
         Runs a single test, runs it again if test file is updated.
         """
+        import blinder
         print("\nSTART {} test.".format(self.test_name))
 
         self.create_evaluated_object()
@@ -324,7 +328,7 @@ class MeshTest(ABC):
             if self.verbose:
                 print("Cleaning up...")
             # Delete evaluated_test_object.
-            bpy.ops.object.delete()
+            blinder.ops.object.delete()
             return True
 
         elif self.update:
@@ -357,27 +361,28 @@ class MeshTest(ABC):
         print("PASSED {} test successfully.".format(self.test_name))
         self._print_result(result)
 
-    def do_selection(self, mesh: bpy.types.Mesh, select_mode: str, selection, select_history: bool):
+    def do_selection(self, mesh: blinder.types.Mesh, select_mode: str, selection, select_history: bool):
         """
         Do selection on a mesh.
 
-        :param mesh: bpy.types.Mesh - input mesh
+        :param mesh: blinder.types.Mesh - input mesh
         :arg: select_mode: str - selection mode. Must be 'VERT', 'EDGE' or 'FACE'
         :arg: selection: sequence - indices of selection.
         :arg: select_history: bool - load selection into bmesh selection history
 
         Example: select_mode='VERT' and selection={1,2,3} selects veritces 1, 2 and 3 of input mesh
         """
+        import blinder
         if select_history and isinstance(selection, set):
             raise Exception("'selection' must be an ordered sequence, not a 'set' type when 'select_history=True'")
 
         # Deselect all objects.
-        bpy.ops.object.mode_set(mode='EDIT')
-        bpy.ops.mesh.select_all(action='DESELECT')
+        blinder.ops.object.mode_set(mode='EDIT')
+        blinder.ops.mesh.select_all(action='DESELECT')
 
         bm = bmesh.from_edit_mesh(mesh)
 
-        # bpy.ops.object.mode_set(mode='OBJECT')
+        # blinder.ops.object.mode_set(mode='OBJECT')
 
         bpy.context.tool_settings.mesh_select_mode = (select_mode == 'VERT',
                                                       select_mode == 'EDGE',
@@ -401,12 +406,13 @@ class MeshTest(ABC):
                 bm.select_history.add(items[index])
             bm.select_history.validate()
 
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
 
     def update_failed_test(self):
         """
         Updates expected object.
         """
+        import blinder
         self.evaluated_object.location = self.expected_object.location
         expected_object_name = self.expected_object.name
 
@@ -416,7 +422,7 @@ class MeshTest(ABC):
         self.activate_test_object()
 
         # Save file.
-        bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath)
+        blinder.ops.wm.save_as_mainfile(filepath=bpy.data.filepath)
         self.test_updated_counter += 1
         self.expected_object = self.evaluated_object
 
@@ -568,6 +574,7 @@ class SpecMeshTest(MeshTest):
         :arg: modifier_parameters : dict or sequence, a simple/nested dictionary of modifier parameters.
         :arg: nested_settings_path : list(stack): helps in tracing path to each node.
         """
+        import blinder
         if not isinstance(modifier_parameters, dict):
             param_setting = None
             for i, setting in enumerate(nested_settings_path):
@@ -586,7 +593,7 @@ class SpecMeshTest(MeshTest):
                         modifier = param_setting
                 else:
                     # Clean up first
-                    bpy.ops.object.delete()
+                    blinder.ops.object.delete()
                     raise Exception("Modifier '{}' has no parameter named '{}'".
                                     format(modifier_name, setting))
 
@@ -614,9 +621,10 @@ class SpecMeshTest(MeshTest):
         """
         Add modifier to object.
 
-        :param test_object: bpy.types.Object - Blender object to apply modifier on.
+        :param test_object: blinder.types.Object - Blender object to apply modifier on.
         :param modifier_spec: ModifierSpec - ModifierSpec object with parameters
         """
+        import blinder
         bakers_list = ['CLOTH', 'SOFT_BODY', 'DYNAMIC_PAINT', 'FLUID']
         scene = bpy.context.scene
         scene.frame_set(1)
@@ -632,7 +640,7 @@ class SpecMeshTest(MeshTest):
 
         # Special case for Dynamic Paint, need to toggle Canvas on.
         if modifier.type == "DYNAMIC_PAINT":
-            bpy.ops.dpaint.type_toggle(type='CANVAS')
+            blinder.ops.dpaint.type_toggle(type='CANVAS')
 
         self.set_parameters(modifier, modifier_spec.modifier_parameters)
 
@@ -642,17 +650,19 @@ class SpecMeshTest(MeshTest):
         scene.frame_set(modifier_spec.frame_end)
 
     def _apply_modifier(self, test_object, modifier_name):
+        import blinder
         if test_object.type == 'CURVE':
             # Cannot apply constructive modifiers on curves, convert to mesh entirely.
-            bpy.ops.object.convert(target='MESH')
+            blinder.ops.object.convert(target='MESH')
         elif test_object.type in ['MESH', 'LATTICE']:
-            bpy.ops.object.modifier_apply(modifier=modifier_name)
+            blinder.ops.object.modifier_apply(modifier=modifier_name)
         else:
             raise Exception("This object type is not yet supported!")
 
     def _apply_all_modifiers(self, test_object):
+        import blinder
         if test_object.type in ['CURVE', 'MESH', 'LATTICE']:
-            bpy.ops.object.convert(target='MESH')
+            blinder.ops.object.convert(target='MESH')
         else:
             raise Exception("This object type is not yet supported!")
 
@@ -662,10 +672,11 @@ class SpecMeshTest(MeshTest):
         SOFT BODY, CLOTH, DYNAMIC PAINT: Overrides the point_cache context and then bakes.
         """
 
+        import blinder
         for scene in bpy.data.scenes:
             for modifier in test_object.modifiers:
                 if modifier.type == 'FLUID':
-                    bpy.ops.fluid.bake_all()
+                    blinder.ops.fluid.bake_all()
                     break
 
                 elif modifier.type == 'CLOTH' or modifier.type == 'SOFT_BODY':
@@ -673,7 +684,7 @@ class SpecMeshTest(MeshTest):
                     override_setting = modifier.point_cache
                     context_override = {'scene': scene, 'active_object': test_object, 'point_cache': override_setting}
                     with bpy.context.temp_override(**context_override):
-                        bpy.ops.ptcache.bake(bake=True)
+                        blinder.ops.ptcache.bake(bake=True)
                     break
 
                 elif modifier.type == 'DYNAMIC_PAINT':
@@ -681,15 +692,16 @@ class SpecMeshTest(MeshTest):
                     override_setting = dynamic_paint_setting.point_cache
                     context_override = {'scene': scene, 'active_object': test_object, 'point_cache': override_setting}
                     with bpy.context.temp_override(**context_override):
-                        bpy.ops.ptcache.bake(bake=True)
+                        blinder.ops.ptcache.bake(bake=True)
                     break
 
     def _apply_particle_system(self, test_object, particle_sys_spec: ParticleSystemSpec):
         """
         Applies Particle System settings to test objects
         """
+        import blinder
         bpy.context.scene.frame_set(1)
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.select_all(action='DESELECT')
 
         test_object.modifiers.new(particle_sys_spec.modifier_name, particle_sys_spec.modifier_type)
 
@@ -712,15 +724,15 @@ class SpecMeshTest(MeshTest):
                           format(param_name, particle_sys_spec.modifier_parameters[param_name]))
             except AttributeError:
                 # Clean up first
-                bpy.ops.object.delete()
+                blinder.ops.object.delete()
                 raise AttributeError("Modifier '{}' has no parameter named '{}'".
                                      format(particle_sys_spec.modifier_type, param_name))
 
         bpy.context.scene.frame_set(particle_sys_spec.frame_end)
         test_object.select_set(True)
-        bpy.ops.object.duplicates_make_real()
+        blinder.ops.object.duplicates_make_real()
         test_object.select_set(True)
-        bpy.ops.object.join()
+        blinder.ops.object.join()
         if self.apply_modifier:
             self._apply_modifier(test_object, particle_sys_spec.modifier_name)
 
@@ -728,9 +740,10 @@ class SpecMeshTest(MeshTest):
         """
         Apply operator on test object.
 
-        :param test_object: bpy.types.Object - Blender object to apply operator on.
+        :param test_object: blinder.types.Object - Blender object to apply operator on.
         :param operator: OperatorSpecEditMode - OperatorSpecEditMode object with parameters.
         """
+        import blinder
         self.do_selection(
             test_object.data,
             operator.select_mode,
@@ -739,14 +752,14 @@ class SpecMeshTest(MeshTest):
         )
 
         # Apply operator in edit mode.
-        bpy.ops.object.mode_set(mode='EDIT')
-        bpy.ops.mesh.select_mode(type=operator.select_mode)
-        mesh_operator = getattr(bpy.ops.mesh, operator.operator_name)
+        blinder.ops.object.mode_set(mode='EDIT')
+        blinder.ops.mesh.select_mode(type=operator.select_mode)
+        mesh_operator = getattr(blinder.ops.mesh, operator.operator_name)
 
         try:
             retval = mesh_operator(**operator.operator_parameters)
         except AttributeError:
-            raise AttributeError("bpy.ops.mesh has no attribute {}".format(operator.operator_name))
+            raise AttributeError("blinder.ops.mesh has no attribute {}".format(operator.operator_name))
         except TypeError as ex:
             raise TypeError("Incorrect operator parameters {!r} raised {!r}".format(operator.operator_parameters, ex))
 
@@ -755,22 +768,23 @@ class SpecMeshTest(MeshTest):
         if self.verbose:
             print("Applied {}".format(operator))
 
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
 
     def _apply_operator(self, operator: OperatorSpec):
         """
         Applies the object operator.
         """
+        import blinder
         from operator import attrgetter
 
-        bpy.ops.object.mode_set(mode=operator.mode)
+        blinder.ops.object.mode_set(mode=operator.mode)
 
-        operator_fn = attrgetter(operator.operator_name)(bpy.ops)
+        operator_fn = attrgetter(operator.operator_name)(blinder.ops)
 
         try:
             retval = operator_fn(**operator.operator_parameters)
         except AttributeError:
-            raise AttributeError("bpy.ops.object has no attribute {}".format(operator.operator_name))
+            raise AttributeError("blinder.ops.object has no attribute {}".format(operator.operator_name))
         except TypeError as ex:
             raise TypeError("Incorrect operator parameters {!r} raised {!r}".format(operator.operator_parameters, ex))
 
@@ -780,7 +794,7 @@ class SpecMeshTest(MeshTest):
             print("Applied operator {}".format(operator))
 
         if operator.mode != 'OBJECT':
-            bpy.ops.object.mode_set(mode='OBJECT')
+            blinder.ops.object.mode_set(mode='OBJECT')
 
     def _select_other_object(self, operator: SelectObjectSpec):
         bpy.data.objects[operator.object_name].select_set(True)
@@ -790,9 +804,10 @@ class SpecMeshTest(MeshTest):
         arg: operation: DeformModifierSpec: the modifier spec
         """
 
+        import blinder
         scene = bpy.context.scene
         scene.frame_set(1)
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
         modifier_operations_list = operation.modifier_list
         modifier_names = []
         object_operations = operation.operator_spec
@@ -830,6 +845,7 @@ class BlendFileTest(MeshTest):
             self.threshold = float(threshold_override)
 
     def apply_operations(self, evaluated_test_object_name):
+        import blinder
         BlendFileTest.apply_operations.__doc__ = MeshTest.apply_operations.__doc__
 
         evaluated_test_object = bpy.data.objects[evaluated_test_object_name]
@@ -846,7 +862,7 @@ class BlendFileTest(MeshTest):
 
         for modifier in modifiers_list:
             print(modifier.name)
-            bpy.ops.object.modifier_apply(modifier=modifier.name)
+            blinder.ops.object.modifier_apply(modifier=modifier.name)
 
 
 class RunTest:

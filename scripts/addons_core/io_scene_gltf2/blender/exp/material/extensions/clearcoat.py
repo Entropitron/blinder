@@ -11,6 +11,7 @@ from ..search_node_tree import has_image_node_from_socket, get_factor_from_socke
 
 
 def export_clearcoat(bmat, export_settings):
+    import blinder
     export_settings['current_texture_transform'] = {}
     has_clearcoat_texture = False
     has_clearcoat_roughness_texture = False
@@ -24,7 +25,7 @@ def export_clearcoat(bmat, export_settings):
 
     if clearcoat_socket.socket is not None and isinstance(
             clearcoat_socket.socket,
-            bpy.types.NodeSocket) and not clearcoat_socket.socket.is_linked:
+            blinder.types.NodeSocket) and not clearcoat_socket.socket.is_linked:
         if clearcoat_socket.socket.default_value != 0.0:
             clearcoat_extension['clearcoatFactor'] = clearcoat_socket.socket.default_value
 
@@ -50,7 +51,7 @@ def export_clearcoat(bmat, export_settings):
 
     if clearcoat_roughness_socket.socket is not None and isinstance(
             clearcoat_roughness_socket.socket,
-            bpy.types.NodeSocket) and not clearcoat_roughness_socket.socket.is_linked:
+            blinder.types.NodeSocket) and not clearcoat_roughness_socket.socket.is_linked:
         if abs(clearcoat_roughness_socket.socket.default_value -
                BLENDER_COAT_ROUGHNESS) > 1e-5 or (abs(clearcoat_roughness_socket.socket.default_value -
                                                       BLENDER_COAT_ROUGHNESS) > 1e-5 and 'clearcoatFactor' in clearcoat_extension):

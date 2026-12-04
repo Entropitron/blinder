@@ -6,11 +6,12 @@ import modules.ui_test_utils as ui
 
 
 def _register():
+    import blinder
     import bpy
-    from bpy.types import Operator
+    from blinder.types import Operator
     from bpy.utils import register_class
 
-    if not hasattr(bpy.types, "WM_OT_ui_test_poll_gated"):
+    if not hasattr(blinder.types, "WM_OT_ui_test_poll_gated"):
         class UiTestPollGated(Operator):
             bl_idname = "wm.ui_test_poll_gated"
 
@@ -38,6 +39,7 @@ def test_operator_search_poll_gating():
     and then enabled, confirming that the operator is only executable
     through search when poll() returns True.
     """
+    import blinder
     import bpy
     _register()
     e, t, window = ui.test_window()
@@ -55,7 +57,7 @@ def test_operator_search_poll_gating():
         m0 = scene.get("ui_simulate_marker", 0)
 
         with bpy.context.temp_override(window=window, area=area, region=region):
-            bpy.ops.wm.search_operator('INVOKE_DEFAULT')
+            blinder.ops.wm.search_operator('INVOKE_DEFAULT')
 
         yield e.text("nqz")
         yield e.ret()
@@ -63,12 +65,12 @@ def test_operator_search_poll_gating():
 
         m1 = scene.get("ui_simulate_marker", 0)
         t.assertEqual(m1, m0, "poll=False operator must not be found")
-        t.assertFalse(bpy.ops.wm.ui_test_poll_gated.poll())
+        t.assertFalse(blinder.ops.wm.ui_test_poll_gated.poll())
 
         # Poll enabled: now findable.
         scene["ui_test_allow_gated"] = True
         with bpy.context.temp_override(window=window, area=area, region=region):
-            bpy.ops.wm.search_operator('INVOKE_DEFAULT')
+            blinder.ops.wm.search_operator('INVOKE_DEFAULT')
 
         yield e.text("nqz")
         yield e.ret()
@@ -76,7 +78,7 @@ def test_operator_search_poll_gating():
 
         m2 = scene.get("ui_simulate_marker", 0)
         t.assertEqual(m2, m1 + 1, "poll=True operator must be found")
-        t.assertTrue(bpy.ops.wm.ui_test_poll_gated.poll())
+        t.assertTrue(blinder.ops.wm.ui_test_poll_gated.poll())
 
     finally:
         # Reset scene state so this test doesn't leak into whatever runs next.

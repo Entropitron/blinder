@@ -5,6 +5,7 @@
 """
 blender -b --factory-startup --python tests/python/bl_pose_assets.py -- --testdir /path/to/tests/files/animation
 """
+import blinder
 
 __all__ = (
     "main",
@@ -37,13 +38,14 @@ _BBONE_VALUES = {
 
 
 def _create_armature():
+    import blinder
     armature = bpy.data.armatures.new("anim_armature")
     armature_obj = bpy.data.objects.new("anim_object", armature)
     bpy.context.scene.collection.objects.link(armature_obj)
     bpy.context.view_layer.objects.active = armature_obj
     armature_obj.select_set(True)
 
-    bpy.ops.object.mode_set(mode='EDIT')
+    blinder.ops.object.mode_set(mode='EDIT')
     edit_bone = armature.edit_bones.new(_BONE_NAME_1)
     edit_bone.head = (1, 0, 0)
     edit_bone = armature.edit_bones.new(_BONE_NAME_2)
@@ -52,9 +54,10 @@ def _create_armature():
     return armature_obj
 
 
-def _first_channelbag(action: bpy.types.Action) -> bpy.types.ActionChannelbag:
+def _first_channelbag(action: blinder.types.Action) -> blinder.types.ActionChannelbag:
     """Return the first Channelbag of the Action."""
-    assert isinstance(action, bpy.types.Action)
+    import blinder
+    assert isinstance(action, blinder.types.Action)
     return action.layers[0].strips[0].channelbags[0]
 
 
@@ -65,26 +68,29 @@ class CreateAssetTest(unittest.TestCase):
     _armature_object = None
 
     def setUp(self):
+        import blinder
         super().setUp()
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
         self._armature_object = _create_armature()
         self._library_folder = tempfile.TemporaryDirectory("pose_asset_test")
 
-        self._library = bpy.types.AssetLibraryCollection.new(name=_LIB_NAME, directory=self._library_folder.name)
+        self._library = blinder.types.AssetLibraryCollection.new(name=_LIB_NAME, directory=self._library_folder.name)
 
         bpy.context.view_layer.objects.active = self._armature_object
-        bpy.ops.object.mode_set(mode='POSE')
+        blinder.ops.object.mode_set(mode='POSE')
         self._armature_object.pose.bones[_BONE_NAME_1]["bool_test"] = True
         self._armature_object.pose.bones[_BONE_NAME_1]["float_test"] = 3.14
         self._armature_object.pose.bones[_BONE_NAME_1]["string_test"] = "foobar"
 
     def tearDown(self):
+        import blinder
         super().tearDown()
-        bpy.types.AssetLibraryCollection.remove(self._library)
+        blinder.types.AssetLibraryCollection.remove(self._library)
         self._library = None
         self._library_folder.cleanup()
 
     def test_create_local_asset(self):
+        import blinder
         self._armature_object.pose.bones[_BONE_NAME_1].location = (1, 1, 2)
         self._armature_object.pose.bones[_BONE_NAME_2].location = (-1, 0, 0)
 
@@ -96,7 +102,7 @@ class CreateAssetTest(unittest.TestCase):
 
         # There is an action for the custom properties.
         self.assertEqual(len(bpy.data.actions), 1)
-        bpy.ops.poselib.create_pose_asset(
+        blinder.ops.poselib.create_pose_asset(
             pose_name="local_asset",
             asset_library_reference='LOCAL',
             catalog_path="unit_test")
@@ -127,6 +133,7 @@ class CreateAssetTest(unittest.TestCase):
                                    expected_pose_values[fcurve.data_path][fcurve.array_index], 4)
 
     def test_create_outside_asset(self):
+        import blinder
         self._armature_object.pose.bones[_BONE_NAME_1].location = (1, 1, 2)
         self._armature_object.pose.bones[_BONE_NAME_2].location = (-1, 0, 0)
 
@@ -138,7 +145,7 @@ class CreateAssetTest(unittest.TestCase):
 
         # There is an action for the custom properties.
         self.assertEqual(len(bpy.data.actions), 1)
-        bpy.ops.poselib.create_pose_asset(
+        blinder.ops.poselib.create_pose_asset(
             pose_name="local_asset",
             asset_library_reference=_LIB_NAME,
             catalog_path="unit_test")
@@ -178,6 +185,7 @@ class CreateAssetTest(unittest.TestCase):
 
     def test_custom_properties_without_keys(self):
         # Custom properties without keys should not be added to the pose asset.
+        import blinder
         self._armature_object.pose.bones[_BONE_NAME_1].location = (1, 1, 2)
         self._armature_object.pose.bones[_BONE_NAME_2].location = (-1, 0, 0)
 
@@ -185,7 +193,7 @@ class CreateAssetTest(unittest.TestCase):
         self._armature_object.pose.bones[_BONE_NAME_2].select = False
 
         self.assertEqual(len(bpy.data.actions), 0)
-        bpy.ops.poselib.create_pose_asset(
+        blinder.ops.poselib.create_pose_asset(
             pose_name="local_asset",
             asset_library_reference='LOCAL',
             catalog_path="unit_test")

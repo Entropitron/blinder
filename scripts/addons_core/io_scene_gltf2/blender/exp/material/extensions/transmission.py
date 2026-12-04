@@ -11,6 +11,7 @@ from ..search_node_tree import \
 
 
 def export_transmission(bmat, export_settings):
+    import blinder
     export_settings['current_texture_transform'] = {}
     has_transmission_texture = False
 
@@ -21,7 +22,7 @@ def export_transmission(bmat, export_settings):
 
     if transmission_socket.socket is not None and isinstance(
             transmission_socket.socket,
-            bpy.types.NodeSocket) and not transmission_socket.socket.is_linked:
+            blinder.types.NodeSocket) and not transmission_socket.socket.is_linked:
         if transmission_socket.socket.default_value != 0.0:
             transmission_extension['transmissionFactor'] = transmission_socket.socket.default_value
 

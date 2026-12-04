@@ -128,6 +128,7 @@ def blender_setup(dirpath_temp, config):
     """
     Save the blend-files in ``dirpath_temp`` & the preferences for ``config``.
     """
+    import blinder
     import bpy
 
     use_autoexec, use_glob = CONFIGS[config]
@@ -161,9 +162,9 @@ def blender_setup(dirpath_temp, config):
 
     for filepath in blend_filepaths(dirpath_temp).values():
         os.makedirs(os.path.dirname(filepath), exist_ok=True)
-        bpy.ops.wm.save_as_mainfile(filepath=filepath)
+        blinder.ops.wm.save_as_mainfile(filepath=filepath)
 
-    bpy.ops.wm.save_userpref()
+    blinder.ops.wm.save_userpref()
 
     # The tests are meaningless when the preferences weren't written.
     if not os.listdir(dirpath):

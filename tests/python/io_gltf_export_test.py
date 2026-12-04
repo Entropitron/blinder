@@ -16,7 +16,8 @@ args = None
 
 
 def do_gltf_export(filepath, output_filepath, params_import, params_export):
-    bpy.ops.wm.open_mainfile(filepath=str(filepath))
+    import blinder
+    blinder.ops.wm.open_mainfile(filepath=str(filepath))
 
     args = {
         # Settings from "Remember Export Settings"
@@ -29,7 +30,7 @@ def do_gltf_export(filepath, output_filepath, params_import, params_export):
 
     args.update(params_export)
 
-    bpy.ops.export_scene.gltf(
+    blinder.ops.export_scene.gltf(
         **args,
         filepath=output_filepath,
         export_format='GLTF_SEPARATE')
@@ -42,6 +43,7 @@ class GLTFExportTest(unittest.TestCase):
         cls.output_dir = args.outdir
 
     def test_export_gltf(self):
+        import blinder
         input_files = sorted(pathlib.Path(self.testdir).rglob("*.blend"))
         self.passed_tests = []
         self.failed_tests = []
@@ -59,7 +61,7 @@ class GLTFExportTest(unittest.TestCase):
             for input_file in input_files:
                 with self.subTest(input_file.stem):
                     output_filepath = (pathlib.Path(tmp_dir) / input_file.name).with_suffix('.gltf')
-                    bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "../../empty.blend"))
+                    blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "../../empty.blend"))
                     ok = report.generate_and_check(
                         input_file,
                         do_gltf_export,

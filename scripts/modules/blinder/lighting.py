@@ -287,6 +287,7 @@ def setup_lighting(
     ``collection_name``. ``replace=True`` removes a previous Blinder rig in that
     collection before building the new one and never deletes untagged assets.
     """
+    import blinder
     if not isinstance(preset, str) or preset not in LIGHTING_PRESETS:
         raise ValueError(
             f"Unknown lighting preset {preset!r}. Available: {sorted(LIGHTING_PRESETS)}"
@@ -315,7 +316,7 @@ def setup_lighting(
     if not isinstance(backdrop, bool) or not isinstance(replace, bool):
         raise TypeError("'backdrop' and 'replace' must be booleans")
 
-    hdri_probe: bpy.types.Image | None = None
+    hdri_probe: blinder.types.Image | None = None
     if kind == "hdri":
         if not isinstance(hdri_path, str) or not hdri_path.strip():
             raise ValueError(
@@ -537,7 +538,7 @@ def current_lighting_spec() -> dict[str, Any] | None:
     return None
 
 
-def scene_has_lighting_rig(scene: bpy.types.Scene | None = None) -> bool:
+def scene_has_lighting_rig(scene: blinder.types.Scene | None = None) -> bool:
     """True when a tagged Blinder lighting world or rig light is already in the scene."""
     scene = scene or bpy.context.scene
     if scene is not None and scene.world is not None and bool(scene.world.get(RIG_PROP)):
@@ -698,7 +699,7 @@ def _shift_color(color: Sequence[float], shift: float) -> tuple[float, float, fl
     )
 
 
-def _ensure_collection(scene: bpy.types.Scene, name: str) -> bpy.types.Collection:
+def _ensure_collection(scene: blinder.types.Scene, name: str) -> blinder.types.Collection:
     col = bpy.data.collections.get(name)
     if col is None:
         col = bpy.data.collections.new(name)
@@ -707,8 +708,8 @@ def _ensure_collection(scene: bpy.types.Scene, name: str) -> bpy.types.Collectio
     return col
 
 
-def _collection_in_scene(scene: bpy.types.Scene, col: bpy.types.Collection) -> bool:
-    def _walk(parent: bpy.types.Collection) -> bool:
+def _collection_in_scene(scene: blinder.types.Scene, col: blinder.types.Collection) -> bool:
+    def _walk(parent: blinder.types.Collection) -> bool:
         for child in parent.children:
             if child == col or _walk(child):
                 return True
@@ -733,7 +734,7 @@ def _create_rig_light(
     rotation_deg: float,
     intensity: float,
     color_temp_shift: float,
-    collection: bpy.types.Collection,
+    collection: blinder.types.Collection,
     collection_name: str,
 ) -> dict[str, Any]:
     offset = _rotate_offset(light_def["offset"], rotation_deg) * radius
@@ -771,7 +772,7 @@ def _create_rig_light(
 
 
 def _build_world(
-    scene: bpy.types.Scene,
+    scene: blinder.types.Scene,
     *,
     preset: str,
     kind: str,
@@ -785,7 +786,7 @@ def _build_world(
     air_density: float,
     dust_density: float,
     params: dict[str, Any],
-) -> bpy.types.World:
+) -> blinder.types.World:
     world = bpy.data.worlds.new("BlinderLightingWorld")
     if hasattr(world, "use_nodes") and not world.use_nodes:
         world.use_nodes = True
@@ -821,8 +822,8 @@ def _build_world(
 
 
 def _build_nishita_sky(
-    tree: bpy.types.NodeTree,
-    background: bpy.types.Node,
+    tree: blinder.types.NodeTree,
+    background: blinder.types.Node,
     *,
     sun_elevation_deg: float,
     sun_rotation_deg: float,
@@ -847,8 +848,8 @@ def _build_nishita_sky(
 
 
 def _build_hdri_world(
-    tree: bpy.types.NodeTree,
-    background: bpy.types.Node,
+    tree: blinder.types.NodeTree,
+    background: blinder.types.Node,
     *,
     hdri_path: str,
     rotation_deg: float,
@@ -892,9 +893,9 @@ def _create_cyclorama(
     ground_z: float,
     color: Sequence[float],
     roughness: float,
-    collection: bpy.types.Collection,
+    collection: blinder.types.Collection,
     collection_name: str,
-) -> bpy.types.Object:
+) -> blinder.types.Object:
     """Seamless floor-to-wall cove sitting just under the subject's ``ground_z``."""
     gap = max(radius * 0.02, 1e-4)
     floor_z = ground_z - gap
@@ -962,7 +963,7 @@ def _create_cyclorama(
     return obj
 
 
-def _orient_cyclorama_normals(mesh: bpy.types.Mesh) -> None:
+def _orient_cyclorama_normals(mesh: blinder.types.Mesh) -> None:
     bm = bmesh.new()
     try:
         bm.from_mesh(mesh)
@@ -976,8 +977,9 @@ def _orient_cyclorama_normals(mesh: bpy.types.Mesh) -> None:
     mesh.update()
 
 
-def _rig_objects(collection_name: str) -> list[bpy.types.Object]:
-    found: list[bpy.types.Object] = []
+def _rig_objects(collection_name: str) -> list[blinder.types.Object]:
+    import blinder
+    found: list[blinder.types.Object] = []
     for obj in list(bpy.data.objects):
         if not bool(obj.get(RIG_PROP)):
             continue
@@ -988,11 +990,11 @@ def _rig_objects(collection_name: str) -> list[bpy.types.Object]:
     return found
 
 
-def _world_matches(world: bpy.types.World, collection_name: str) -> bool:
+def _world_matches(world: blinder.types.World, collection_name: str) -> bool:
     return bool(world.get(RIG_PROP)) and world.get(COLLECTION_PROP) == collection_name
 
 
-def _load_hdri_image(path: str) -> bpy.types.Image:
+def _load_hdri_image(path: str) -> blinder.types.Image:
     """Load an environment image, turning Blender failures into ``ValueError``."""
     try:
         image = bpy.data.images.load(path, check_existing=True)
@@ -1003,7 +1005,7 @@ def _load_hdri_image(path: str) -> bpy.types.Image:
     return image
 
 
-def _drop_orphan_image(image: bpy.types.Image | None) -> None:
+def _drop_orphan_image(image: blinder.types.Image | None) -> None:
     if image is None:
         return
     try:
@@ -1013,7 +1015,7 @@ def _drop_orphan_image(image: bpy.types.Image | None) -> None:
         pass
 
 
-def _release_world_images(world: bpy.types.World) -> None:
+def _release_world_images(world: blinder.types.World) -> None:
     tree = world.node_tree
     if tree is None:
         return
@@ -1023,7 +1025,7 @@ def _release_world_images(world: bpy.types.World) -> None:
             image.use_fake_user = False
 
 
-def _unlink_collection(col: bpy.types.Collection) -> None:
+def _unlink_collection(col: blinder.types.Collection) -> None:
     for parent in list(bpy.data.collections):
         if parent == col:
             continue

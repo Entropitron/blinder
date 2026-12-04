@@ -27,6 +27,7 @@ def export_iridescence(bmat, export_settings):
     # IridescenceTexture Red (Blender, glTF Output Material Node texture on
     # IridescenceFactor) -> Iridescence Texture (glTF)
 
+    import blinder
     export_settings['current_texture_transform'] = {}
     iridescence_extension = {}
     uvmap_infos = {}
@@ -114,7 +115,7 @@ def export_iridescence(bmat, export_settings):
 
     # Iridescence Thickness Maximum
     thickness_non_linked = iridescence_thickness_socket.socket is not None and isinstance(
-        iridescence_thickness_socket.socket, bpy.types.NodeSocket) and not iridescence_thickness_socket.socket.is_linked
+        iridescence_thickness_socket.socket, blinder.types.NodeSocket) and not iridescence_thickness_socket.socket.is_linked
 
     if thickness_non_linked is True:
 

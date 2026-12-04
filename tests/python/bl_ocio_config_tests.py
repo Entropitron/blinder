@@ -19,6 +19,7 @@ class OCIOConfigProjectTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        import blinder
         colorspace = bpy.data.colorspace
         if colorspace.ocio_config_source != 'BLENDER':
             raise unittest.SkipTest("Expected the blender config, is OCIO or BLENDER_OCIO set?")
@@ -29,14 +30,15 @@ class OCIOConfigProjectTest(unittest.TestCase):
 
         # Blend file to copy into projects. Saved as a copy, so no project is loaded for it.
         cls.template_blend = cls.tempdir / "template.blend"
-        bpy.ops.wm.save_as_mainfile(filepath=str(cls.template_blend), copy=True)
+        blinder.ops.wm.save_as_mainfile(filepath=str(cls.template_blend), copy=True)
 
     @classmethod
     def tearDownClass(cls):
         cls._tempdir.cleanup()
 
     def tearDown(self):
-        bpy.ops.wm.read_factory_settings()
+        import blinder
+        blinder.ops.wm.read_factory_settings()
 
     def make_blend(self, filepath):
         filepath.parent.mkdir(parents=True, exist_ok=True)
@@ -61,7 +63,8 @@ class OCIOConfigProjectTest(unittest.TestCase):
         return self.make_blend(root / blend_subdir / "shot.blend")
 
     def open_blend(self, filepath):
-        bpy.ops.wm.open_mainfile(filepath=str(filepath))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(filepath))
         colorspace = bpy.data.colorspace
         return colorspace.ocio_config_source, colorspace.ocio_config_path
 

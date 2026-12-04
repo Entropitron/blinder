@@ -49,6 +49,7 @@ def validate_defaults(test_id, o):
                repr_fn(val_real), repr_fn(val_default)))
         GLOBALS["error_num"] += 1
 
+    import blinder
     properties = type(o).bl_rna.properties.items()
     for prop_id, prop in properties:
         if prop_id == "rna_type":
@@ -60,7 +61,7 @@ def validate_defaults(test_id, o):
         if prop_type == 'POINTER':
             # traverse down pointers if they're set
             val_real = getattr(o, prop_id)
-            if (val_real is not None) and (not isinstance(val_real, bpy.types.ID)):
+            if (val_real is not None) and (not isinstance(val_real, blinder.types.ID)):
                 validate_defaults("%s.%s" % (test_id, prop_id), val_real)
         elif prop_type in {'INT', 'BOOL'}:
             # array_length = prop.array_length

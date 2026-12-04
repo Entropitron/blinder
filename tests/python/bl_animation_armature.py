@@ -13,20 +13,22 @@ from typing import TypeAlias
 
 import bpy
 from mathutils import Vector
-from bpy.types import EditBone, Object, Armature
+from blinder.types import EditBone, Object, Armature
 
 Vectorish: TypeAlias = Vector | tuple[float, float, float]
 
 
 class BoneCollectionTest(unittest.TestCase):
-    arm_ob: bpy.types.Object
-    arm: bpy.types.Armature
+    import blinder
+    arm_ob: blinder.types.Object
+    arm: blinder.types.Armature
 
     def setUp(self):
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
         self.arm_ob, self.arm = self.create_armature()
 
-    def create_armature(self) -> tuple[bpy.types.Object, bpy.types.Armature]:
+    def create_armature(self) -> tuple[blinder.types.Object, blinder.types.Armature]:
         arm = bpy.data.armatures.new('Armature')
         arm_ob = bpy.data.objects.new('ArmObject', arm)
 
@@ -36,12 +38,13 @@ class BoneCollectionTest(unittest.TestCase):
 
         return arm_ob, arm
 
-    def add_bones(self, arm_ob: bpy.types.Object) -> dict[str, bpy.types.Bone]:
+    def add_bones(self, arm_ob: blinder.types.Object) -> dict[str, blinder.types.Bone]:
         """Add some test bones to the armature."""
 
         # Switch to edit mode to add some bones.
+        import blinder
         bpy.context.view_layer.objects.active = arm_ob
-        bpy.ops.object.mode_set(mode='EDIT')
+        blinder.ops.object.mode_set(mode='EDIT')
         self.assertEqual('EDIT', arm_ob.mode, 'Armature should be in edit mode now')
 
         arm = arm_ob.data
@@ -60,7 +63,7 @@ class BoneCollectionTest(unittest.TestCase):
             arm.edit_bones['child_R_R'].parent = arm.edit_bones['child_R']
 
         finally:
-            bpy.ops.object.mode_set(mode='OBJECT')
+            blinder.ops.object.mode_set(mode='OBJECT')
 
         # Return the bones, not the editbones.
         return {bone_name: arm.bones[bone_name]
@@ -187,6 +190,7 @@ class BoneCollectionTest(unittest.TestCase):
         self.assertEqual(bcoll_child2_bone_names, {b.name for b in bcoll_child2.bones_recursive})
 
     def test_bone_collection_armature_join(self):
+        import blinder
         other_arm_ob, other_arm = self.create_armature()
 
         # Build a hierarchy on the main armature.
@@ -211,11 +215,11 @@ class BoneCollectionTest(unittest.TestCase):
         other_child3['dict'] = {'agent': 327}
 
         # Join the two armatures together.
-        self.assertEqual({'FINISHED'}, bpy.ops.object.select_all(action='DESELECT'))
+        self.assertEqual({'FINISHED'}, blinder.ops.object.select_all(action='DESELECT'))
         bpy.context.view_layer.objects.active = self.arm_ob
         self.arm_ob.select_set(True)
         other_arm_ob.select_set(True)
-        self.assertEqual({'FINISHED'}, bpy.ops.object.join())
+        self.assertEqual({'FINISHED'}, blinder.ops.object.join())
 
         # Check the custom properties.
         bcolls_all = self.arm.collections_all
@@ -234,8 +238,9 @@ class ArmatureCreationTest(unittest.TestCase):
     arm: Armature
 
     def setUp(self) -> None:
+        import blinder
         print("\033[92mloading empty homefile\033[0m")
-        bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+        blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
         self.arm_ob, self.arm = self.create_armature()
 
     @staticmethod
@@ -267,8 +272,9 @@ class ArmatureCreationTest(unittest.TestCase):
         # 'bpy.context.active_object' does not exist when Blender is running in
         # GUI mode. That's not the normal way to run this test, but very useful
         # to be able to do for debugging purposes.
+        import blinder
         with bpy.context.temp_override(active_object=self.arm_ob):
-            bpy.ops.object.mode_set(mode='EDIT')
+            blinder.ops.object.mode_set(mode='EDIT')
 
         # Constants defined in `ED_armature_from_edit()`:
         bone_length_threshold = 0.000001
@@ -325,8 +331,8 @@ class ArmatureCreationTest(unittest.TestCase):
 
         # Switch out and back into Armature Edit mode, to see how the bones survived the round-trip.
         with bpy.context.temp_override(active_object=self.arm_ob):
-            bpy.ops.object.mode_set(mode='OBJECT')
-            bpy.ops.object.mode_set(mode='EDIT')
+            blinder.ops.object.mode_set(mode='OBJECT')
+            blinder.ops.object.mode_set(mode='EDIT')
 
         # Check that all bones still exist, and have the expected head/tail. This
         # comparison is done again in Armature Edit mode, so that all the numbers
@@ -407,15 +413,17 @@ class ArmatureCreationTest(unittest.TestCase):
 
 
 class ArmatureJoinWithActionConstraintsTest(unittest.TestCase):
-    arm_ob_1: bpy.types.Object
-    arm_ob_2: bpy.types.Object
-    arm_ob_other: bpy.types.Object
-    act_1: bpy.types.Action
-    act_2: bpy.types.Action
-    act_other: bpy.types.Action
+    import blinder
+    arm_ob_1: blinder.types.Object
+    arm_ob_2: blinder.types.Object
+    arm_ob_other: blinder.types.Object
+    act_1: blinder.types.Action
+    act_2: blinder.types.Action
+    act_other: blinder.types.Action
 
     def setUp(self):
-        bpy.ops.wm.open_mainfile(
+        import blinder
+        blinder.ops.wm.open_mainfile(
             filepath=str(
                 args.testdir /
                 "armature_join_with_action_constraints.blend"),
@@ -435,11 +443,12 @@ class ArmatureJoinWithActionConstraintsTest(unittest.TestCase):
         """
 
         # Join the two main armatures together.
-        bpy.ops.object.select_all(action='DESELECT')
+        import blinder
+        blinder.ops.object.select_all(action='DESELECT')
         bpy.context.view_layer.objects.active = self.arm_ob_1
         self.arm_ob_1.select_set(True)
         self.arm_ob_2.select_set(True)
-        self.assertEqual({'FINISHED'}, bpy.ops.object.join())
+        self.assertEqual({'FINISHED'}, blinder.ops.object.join())
 
         # Check that we ended up with the bones we expect in the joined armature.
         bone_names = sorted([bone.name for bone in self.arm_ob_1.data.bones])

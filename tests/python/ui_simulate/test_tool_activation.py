@@ -10,9 +10,10 @@ import modules.ui_test_utils as ui
 
 
 def _setup_editor_area(area_type):
+    import blinder
     import bpy
 
-    bpy.ops.wm.read_homefile(use_empty=True)
+    blinder.ops.wm.read_homefile(use_empty=True)
     e, t, window = ui.test_window()
     area = ui.largest_area(window.screen)
     area.type = area_type
@@ -27,19 +28,20 @@ def _setup_editor_area(area_type):
 
 
 def _setup_view3d(tool_mode):
+    import blinder
     import bpy
 
     e, t, window, area = yield from _setup_editor_area("VIEW_3D")
-    bpy.ops.mesh.primitive_cube_add()
+    blinder.ops.mesh.primitive_cube_add()
 
     if tool_mode == "OBJECT":
         pass
 
     elif tool_mode == "EDIT_MESH":
-        bpy.ops.object.mode_set(mode="EDIT")
+        blinder.ops.object.mode_set(mode="EDIT")
 
     elif tool_mode == "SCULPT":
-        bpy.ops.object.mode_set(mode="SCULPT")
+        blinder.ops.object.mode_set(mode="SCULPT")
 
     else:
         raise RuntimeError(f"Unsupported mode {tool_mode}")
@@ -48,19 +50,20 @@ def _setup_view3d(tool_mode):
 
 
 def _setup_image_editor(mode):
+    import blinder
     import bpy
 
     e, t, window, area = yield from _setup_editor_area("IMAGE_EDITOR")
     space = area.spaces.active
 
-    bpy.ops.mesh.primitive_cube_add()
+    blinder.ops.mesh.primitive_cube_add()
     space.image = bpy.data.images.new("TestImage", width=256, height=256)
     space.mode = mode
 
     if mode == "PAINT":
-        bpy.ops.object.mode_set(mode="TEXTURE_PAINT")
+        blinder.ops.object.mode_set(mode="TEXTURE_PAINT")
     elif mode == "UV":
-        bpy.ops.object.mode_set(mode="EDIT")
+        blinder.ops.object.mode_set(mode="EDIT")
     elif mode == "MASK":
         space.mask = bpy.data.masks.new("TestMask")
 
@@ -139,6 +142,7 @@ def _get_active_tool_id(workspace, area):
 
 
 def _activate_tools_for_context(space_type, *, mode=None, setup_fn=None):
+    import blinder
     import bpy
 
     if setup_fn is None:
@@ -163,7 +167,7 @@ def _activate_tools_for_context(space_type, *, mode=None, setup_fn=None):
         yield
 
         if region is None:
-            bpy.ops.wm.tool_set_by_id(
+            blinder.ops.wm.tool_set_by_id(
                 name=tool.idname,
                 space_type=space_type,
             )
@@ -175,7 +179,7 @@ def _activate_tools_for_context(space_type, *, mode=None, setup_fn=None):
                 area=area,
                 region=region,
             ):
-                bpy.ops.wm.tool_set_by_id(
+                blinder.ops.wm.tool_set_by_id(
                     name=tool.idname,
                     space_type=space_type,
                 )

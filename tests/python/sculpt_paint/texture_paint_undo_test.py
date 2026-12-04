@@ -60,21 +60,24 @@ class TexturePaintUndoTest(unittest.TestCase):
     """
 
     def setUp(self):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        bpy.ops.ed.undo_push()
+        import blinder
+        blinder.ops.wm.read_factory_settings(use_empty=True)
+        blinder.ops.ed.undo_push()
 
     def _activate_paint_brush(self):
+        import blinder
         with bpy.context.temp_override(**self.context_override):
-            result = bpy.ops.brush.asset_activate(
+            result = blinder.ops.brush.asset_activate(
                 asset_library_type='ESSENTIALS',
                 relative_asset_identifier='brushes/essentials_brushes-mesh_texture.blend/Brush/Paint Hard')
         self.assertEqual({'FINISHED'}, result)
         bpy.context.tool_settings.image_paint.unified_paint_settings.color = (0.0, 0.0, 0.0)
 
     def _view3d_startup(self):
+        import blinder
         generate_monkey(BackendType.MESH)
-        bpy.ops.paint.texture_paint_toggle()
-        bpy.ops.paint.add_texture_paint_slot(
+        blinder.ops.paint.texture_paint_toggle()
+        blinder.ops.paint.add_texture_paint_slot(
             type='BASE_COLOR',
             slot_type='IMAGE',
             name="Base_Color",
@@ -82,7 +85,7 @@ class TexturePaintUndoTest(unittest.TestCase):
             width=512,
             height=512,
             generated_type='BLANK')
-        bpy.ops.ed.undo_push(message="Add Texture Paint Slot")
+        blinder.ops.ed.undo_push(message="Add Texture Paint Slot")
 
         self.context_override = bpy.context.copy()
         set_view3d_context_override(self.context_override)
@@ -95,6 +98,7 @@ class TexturePaintUndoTest(unittest.TestCase):
     def _image_editor_startup(self):
         # Use an image editor from the startup file, as the view of a new one is only
         # initialized when drawing, which does not happen in background mode.
+        import blinder
         self.context_override = bpy.context.copy()
         self.context_override["screen"] = bpy.data.screens["Texture Paint"]
         set_image_editor_context_override(self.context_override)
@@ -105,7 +109,7 @@ class TexturePaintUndoTest(unittest.TestCase):
         image.generated_color = (1.0, 1.0, 1.0, 1.0)
         space.image = image
         space.mode = 'PAINT'
-        bpy.ops.ed.undo_push(message="New Image")
+        blinder.ops.ed.undo_push(message="New Image")
 
         self.to_region = lambda x, y: region.view2d.view_to_region(x, y, clip=False)
 
@@ -113,16 +117,18 @@ class TexturePaintUndoTest(unittest.TestCase):
         return image.name
 
     def _paint_stroke(self, image_name, y_factor):
+        import blinder
         pixels_before = get_image_pixels(image_name)
         with bpy.context.temp_override(**self.context_override):
-            bpy.ops.paint.image_paint(stroke=generate_horizontal_stroke(self.to_region, y_factor))
+            blinder.ops.paint.image_paint(stroke=generate_horizontal_stroke(self.to_region, y_factor))
         pixels = get_image_pixels(image_name)
         self.assertFalse(np.array_equal(pixels, pixels_before), "Stroke should change pixels")
         return pixels
 
     def _regenerate_image(self, image_name):
+        import blinder
         bpy.data.images[image_name].generated_type = 'UV_GRID'
-        bpy.ops.ed.undo_push(message="Generated Type")
+        blinder.ops.ed.undo_push(message="Generated Type")
         return get_image_pixels(image_name)
 
     def _assert_pixels_equal(self, image_name, pixels, msg):
@@ -131,32 +137,34 @@ class TexturePaintUndoTest(unittest.TestCase):
     def test_view3d_undo_after_memfile_step(self):
         # An image step should not share tiles with an older image step when a
         # memfile step in between changed the image.
+        import blinder
         image = self._view3d_startup()
 
         self._paint_stroke(image, 0.55)
         uv_grid = self._regenerate_image(image)
         after_b = self._paint_stroke(image, 0.45)
 
-        bpy.ops.ed.undo()                   # Undo: second stroke.
+        blinder.ops.ed.undo()                   # Undo: second stroke.
         self._assert_pixels_equal(image, uv_grid, "Undo should restore the regenerated image")
-        bpy.ops.ed.undo()                   # Undo: generated type.
+        blinder.ops.ed.undo()                   # Undo: generated type.
         self.assertEqual(bpy.data.images[image].generated_type, 'BLANK')
         self.assertEqual(bpy.context.object.mode, 'TEXTURE_PAINT')
 
-        bpy.ops.ed.redo()                   # Redo: generated type.
+        blinder.ops.ed.redo()                   # Redo: generated type.
         self.assertEqual(bpy.data.images[image].generated_type, 'UV_GRID')
-        bpy.ops.ed.redo()                   # Redo: second stroke.
+        blinder.ops.ed.redo()                   # Redo: second stroke.
         self._assert_pixels_equal(image, after_b, "Redo should restore second stroke")
 
     def test_view3d_undo_redo_after_pack_and_generate(self):
         # Pack and change image source in between painting.
+        import blinder
         image = self._view3d_startup()
         initial = get_image_pixels(image)
 
         self._paint_stroke(image, 0.55)
 
         bpy.data.images[image].pack()
-        bpy.ops.ed.undo_push(message="Pack")
+        blinder.ops.ed.undo_push(message="Pack")
         bpy.data.images[image].source = 'GENERATED'
         uv_grid = self._regenerate_image(image)
 
@@ -164,25 +172,26 @@ class TexturePaintUndoTest(unittest.TestCase):
         after_c = self._paint_stroke(image, 0.65)
 
         for _ in range(3):
-            bpy.ops.ed.undo()               # Undo: third stroke.
+            blinder.ops.ed.undo()               # Undo: third stroke.
             self._assert_pixels_equal(image, after_b, "Undo should restore second stroke")
-            bpy.ops.ed.undo()               # Undo: second stroke.
+            blinder.ops.ed.undo()               # Undo: second stroke.
             self._assert_pixels_equal(image, uv_grid, "Undo should restore the generated image")
-            bpy.ops.ed.redo()               # Redo: second stroke.
+            blinder.ops.ed.redo()               # Redo: second stroke.
             self._assert_pixels_equal(image, after_b, "Redo should restore second stroke")
-            bpy.ops.ed.redo()               # Redo: third stroke.
+            blinder.ops.ed.redo()               # Redo: third stroke.
             self._assert_pixels_equal(image, after_c, "Redo should restore third stroke")
 
         # Undo and redo everything, across the memfile steps.
         for _ in range(5):
-            bpy.ops.ed.undo()
+            blinder.ops.ed.undo()
         self._assert_pixels_equal(image, initial, "Undo should restore initial image")
         for _ in range(5):
-            bpy.ops.ed.redo()
+            blinder.ops.ed.redo()
         self._assert_pixels_equal(image, after_c, "Redo should restore third stroke")
 
     def test_image_editor_undo_after_memfile_step(self):
         # Image editor variant of `test_view3d_undo_after_memfile_step`.
+        import blinder
         image = self._image_editor_startup()
 
         self._paint_stroke(image, 0.75)
@@ -190,14 +199,15 @@ class TexturePaintUndoTest(unittest.TestCase):
         uv_grid = self._regenerate_image(image)
         after_b = self._paint_stroke(image, 0.45)
 
-        bpy.ops.ed.undo()                   # Undo: second stroke.
+        blinder.ops.ed.undo()                   # Undo: second stroke.
         self._assert_pixels_equal(image, uv_grid, "Undo should restore the regenerated image")
-        bpy.ops.ed.redo()                   # Redo: second stroke.
+        blinder.ops.ed.redo()                   # Redo: second stroke.
         self._assert_pixels_equal(image, after_b, "Redo should restore second stroke")
 
     def test_image_editor_undo_redo_each_step_after_pack(self):
         # Undoing pack regenerates the image buffer, test that we properly restore
         # partial image undo steps from painting before packing.
+        import blinder
         image = self._image_editor_startup()
         states = [("New Image", get_image_pixels(image))]
 
@@ -205,10 +215,10 @@ class TexturePaintUndoTest(unittest.TestCase):
             states.append(("Stroke", self._paint_stroke(image, y_factor)))
 
         bpy.data.images[image].pack()
-        bpy.ops.ed.undo_push(message="Pack")
+        blinder.ops.ed.undo_push(message="Pack")
         states.append(("Pack", get_image_pixels(image)))
         bpy.data.images[image].source = 'GENERATED'
-        bpy.ops.ed.undo_push(message="Source")
+        blinder.ops.ed.undo_push(message="Source")
         states.append(("Source", get_image_pixels(image)))
         states.append(("Generated Type", self._regenerate_image(image)))
 
@@ -216,10 +226,10 @@ class TexturePaintUndoTest(unittest.TestCase):
             states.append(("Stroke", self._paint_stroke(image, y_factor)))
 
         for i in reversed(range(len(states) - 1)):
-            bpy.ops.ed.undo()
+            blinder.ops.ed.undo()
             self._assert_pixels_equal(image, states[i][1], f"Undo to {states[i][0]} (step {i})")
         for i in range(1, len(states)):
-            bpy.ops.ed.redo()
+            blinder.ops.ed.redo()
             self._assert_pixels_equal(image, states[i][1], f"Redo to {states[i][0]} (step {i})")
 
 

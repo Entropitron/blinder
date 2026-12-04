@@ -17,7 +17,7 @@ def _test_string_prop_group_class():
         StringProperty,
         CollectionProperty,
     )
-    from bpy.types import (
+    from blinder.types import (
         PropertyGroup,
         OperatorFileListElement,
     )
@@ -36,7 +36,7 @@ def _test_string_prop_group_class():
 
 
 def _test_string_prop_button_panel_class():
-    from bpy.types import Panel
+    from blinder.types import Panel
 
     class UI_PT_string_property_buttons(Panel):
         bl_label = "Test String Property Buttons"
@@ -67,11 +67,12 @@ def _test_string_prop_button_panel_class():
 
 
 def _register():
+    import blinder
     import bpy
     classes = (_test_string_prop_group_class(), _test_string_prop_button_panel_class())
     for cls in classes:
         bpy.utils.register_class(cls)
-    bpy.types.Scene.test_property_group = bpy.props.PointerProperty(type=classes[0])
+    blinder.types.Scene.test_property_group = bpy.props.PointerProperty(type=classes[0])
     bpy.data.scenes['Scene'].test_property_group.prop_search_filter.add().name = "A"
     bpy.data.scenes['Scene'].test_property_group.prop_search_filter.add().name = "B"
 

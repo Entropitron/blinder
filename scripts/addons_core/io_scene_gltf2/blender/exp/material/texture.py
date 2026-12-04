@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import typing
 import bpy
 
@@ -18,7 +19,7 @@ from . import image
 
 @cached
 def gather_texture(
-        blender_shader_sockets: typing.Tuple[bpy.types.NodeSocket],
+        blender_shader_sockets: typing.Tuple[blinder.types.NodeSocket],
         use_tile: bool,
         is_data: bool,
         export_settings):

@@ -28,6 +28,7 @@ class UnitTesting(ViewLayerTesting):
         """
         See if write/read is working for scene collections and layers
         """
+        import blinder
         import bpy
         import os
         import tempfile
@@ -40,9 +41,9 @@ class UnitTesting(ViewLayerTesting):
             filepath_read_json = os.path.join(dirpath, "read.json")
 
             # doversion + write test
-            bpy.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
+            blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
             self.rename_collections()
-            bpy.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_doversion)
+            blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_doversion)
 
             datas = query_scene(filepath_doversion, 'Main', data_callbacks)
             self.assertTrue(datas, "Data is not valid")
@@ -60,9 +61,9 @@ class UnitTesting(ViewLayerTesting):
 
             if do_read:
                 # read test, simply open and save the file
-                bpy.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_doversion)
+                blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_doversion)
                 self.rename_collections()
-                bpy.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_saved)
+                blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_saved)
 
                 datas = query_scene(filepath_saved, 'Main', data_callbacks)
                 self.assertTrue(datas, "Data is not valid")

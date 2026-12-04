@@ -76,6 +76,7 @@ class NodeMapping:
         self.tree_map[test_tree] = expected_tree
 
     def add_node(self, test_node, expected_node, map_group_node_trees):
+        import blinder
         assert self.node_map.get(test_node, expected_node) == expected_node
         self.node_map[test_node] = expected_node
         # Add all sockets of mapped nodes to their own dictionary, assuming the socket order is the same.
@@ -86,8 +87,8 @@ class NodeMapping:
             assert self.socket_map.get(test_socket, expected_socket) == expected_socket
             self.socket_map[test_socket] = expected_socket
 
-        if map_group_node_trees and isinstance(expected_node, bpy.types.GeometryNodeGroup):
-            assert isinstance(test_node, bpy.types.GeometryNodeGroup)
+        if map_group_node_trees and isinstance(expected_node, blinder.types.GeometryNodeGroup):
+            assert isinstance(test_node, blinder.types.GeometryNodeGroup)
             self.add_tree(test_node.node_tree, expected_node.node_tree)
             self.add_nodes_by_name(test_node.node_tree.nodes, expected_node.node_tree.nodes, map_group_node_trees)
 
@@ -103,11 +104,13 @@ class NodeMapping:
 
 
 def open_test_file():
-    bpy.ops.wm.open_mainfile(filepath=str(args.testdir / testfile))
+    import blinder
+    blinder.ops.wm.open_mainfile(filepath=str(args.testdir / testfile))
 
 
 def save_test_file():
-    bpy.ops.wm.save_mainfile(filepath=str(args.testdir / testfile))
+    import blinder
+    blinder.ops.wm.save_mainfile(filepath=str(args.testdir / testfile))
 
 
 def select_nodes(tree, selected_nodes, active_node=None):
@@ -152,8 +155,9 @@ def node_editor_context_override(context, tree, selected_nodes=[], active_node=N
 
 
 def top_level_frames(tree):
+    import blinder
     for node in tree.nodes:
-        if isinstance(node, bpy.types.NodeFrame) and node.parent is None:
+        if isinstance(node, blinder.types.NodeFrame) and node.parent is None:
             yield node
 
 
@@ -186,6 +190,7 @@ def find_test_frame(tree, test_name):
 # Only internal nodes should be included in the grouping operation.
 # External nodes are identified by "external" prefix.
 def find_test_nodes(tree, test_name):
+    import blinder
     internal_nodes = list()
     external_nodes = list()
     for node in tree.nodes:
@@ -195,7 +200,7 @@ def find_test_nodes(tree, test_name):
                 break
             top_parent = top_parent.parent
 
-        if top_parent and isinstance(top_parent, bpy.types.NodeFrame) and top_parent.label == test_name:
+        if top_parent and isinstance(top_parent, blinder.types.NodeFrame) and top_parent.label == test_name:
             if node.label.lower() == "external":
                 external_nodes.append(node)
             else:
@@ -226,6 +231,7 @@ def execute_node_group_noop(test_case, test_tree, expected_tree=None):
 # Run the 'node.make_group' operator on test nodes.
 def execute_make_group(test_case, test_tree, expected_tree=None):
     # Special case: skip if the test starts as a node group.
+    import blinder
     if 'NODE_GROUP' in test_options(test_case):
         return execute_node_group_noop(test_case, test_tree, expected_tree)
     if 'GROUP_INSERT' in test_options(test_case):
@@ -234,7 +240,7 @@ def execute_make_group(test_case, test_tree, expected_tree=None):
     test_nodes_internal, test_nodes_external = find_test_nodes(test_tree, test_case)
 
     with node_editor_context_override(bpy.context, test_tree, selected_nodes=test_nodes_internal):
-        bpy.ops.node.group_make()
+        blinder.ops.node.group_make()
     group_node = test_tree.nodes.active
     # Re-attach to the parent frame to identify the operator result.
     group_node.parent = find_test_frame(test_tree, test_case)
@@ -254,6 +260,7 @@ def execute_make_group(test_case, test_tree, expected_tree=None):
 # Run the 'node.group_insert' operator on test nodes.
 def execute_group_insert(test_case, test_tree, expected_tree=None):
     # Special case: skip if the test starts as a node group.
+    import blinder
     if 'NODE_GROUP' in test_options(test_case):
         return execute_node_group_noop(test_case, test_tree, expected_tree)
 
@@ -269,7 +276,7 @@ def execute_group_insert(test_case, test_tree, expected_tree=None):
         # Ensure single-user node group, so that inserting nodes does not modify a shared tree.
         group_node.node_tree = group_node.node_tree.copy()
         with node_editor_context_override(bpy.context, test_tree, selected_nodes=test_nodes_internal + [group_node], active_node=group_node):
-            bpy.ops.node.group_insert()
+            blinder.ops.node.group_insert()
 
         if not expected_tree:
             return
@@ -289,12 +296,12 @@ def execute_group_insert(test_case, test_tree, expected_tree=None):
     # Note: this is not ideal since it depends on yet another operator,
     # but there is no way to retain the original nodes when inserting to enforce duplicate names.
     with node_editor_context_override(bpy.context, test_tree, selected_nodes=test_nodes_internal):
-        bpy.ops.node.clipboard_copy()
+        blinder.ops.node.clipboard_copy()
     with node_editor_context_override(bpy.context, group_tree):
-        bpy.ops.node.clipboard_paste()
+        blinder.ops.node.clipboard_paste()
     # Make a group node with the new tree.
     with node_editor_context_override(bpy.context, test_tree):
-        bpy.ops.node.add_node(
+        blinder.ops.node.add_node(
             settings=[
                 {"name": "name", "value": f"'{test_case}_GroupNode'"},
                 {"name": "node_tree", "value": f"bpy.data.node_groups['{group_tree.name}']"},
@@ -306,7 +313,7 @@ def execute_group_insert(test_case, test_tree, expected_tree=None):
         group_node.location = centroid
     # Insert nodes into the group.
     with node_editor_context_override(bpy.context, test_tree, selected_nodes=test_nodes_internal + [group_node], active_node=group_node):
-        bpy.ops.node.group_insert()
+        blinder.ops.node.group_insert()
 
     if not expected_tree:
         return
@@ -322,13 +329,14 @@ def execute_group_insert(test_case, test_tree, expected_tree=None):
 
 # Run the 'node.ungroup' operator on test nodes.
 def execute_ungroup(test_case, test_tree, expected_tree=None):
+    import blinder
     if 'GROUP_INSERT' in test_options(test_case):
         return execute_skip(test_case, test_tree, expected_tree)
 
     test_nodes_internal, test_nodes_external = find_test_nodes(test_tree, test_case)
 
     with node_editor_context_override(bpy.context, test_tree, selected_nodes=test_nodes_internal):
-        bpy.ops.node.group_ungroup()
+        blinder.ops.node.group_ungroup()
     ungrouped_nodes = [node for node in test_tree.nodes if node.select]
     # Re-attach to the parent frame to identify the operator result.
     for node in ungrouped_nodes:
@@ -348,6 +356,7 @@ def execute_ungroup(test_case, test_tree, expected_tree=None):
 # Run the 'node.group_separate' operator on test nodes.
 # type can be 'COPY' or 'MOVE'.
 def execute_group_separate(type, test_case, test_tree, expected_tree=None):
+    import blinder
     if 'GROUP_INSERT' in test_options(test_case):
         return execute_skip(test_case, test_tree, expected_tree)
 
@@ -357,7 +366,7 @@ def execute_group_separate(type, test_case, test_tree, expected_tree=None):
     # Ensure single-user node group, so that moving nodes out does not modify a shared tree.
     all_group_trees = dict()
     for group_node in test_nodes_internal:
-        assert isinstance(group_node, bpy.types.GeometryNodeGroup)
+        assert isinstance(group_node, blinder.types.GeometryNodeGroup)
         group_tree = all_group_trees.get(group_node.node_tree)
         if not group_tree:
             group_tree = group_node.node_tree.copy()
@@ -365,12 +374,12 @@ def execute_group_separate(type, test_case, test_tree, expected_tree=None):
         group_node.node_tree = group_tree
 
         with node_editor_context_override(bpy.context, test_tree, selected_nodes=[group_node]):
-            bpy.ops.node.group_edit(exit=False)
+            blinder.ops.node.group_edit(exit=False)
             # Stay in current context so that the tree path has a valid "parent" tree to copy nodes into.
 
             # Select all nodes for separating.
             select_nodes(group_node.node_tree, selected_nodes=group_node.node_tree.nodes)
-            bpy.ops.node.group_separate(type=type)
+            blinder.ops.node.group_separate(type=type)
 
         separated_nodes = [node for node in test_tree.nodes if node.select and node.parent is None]
         centroid = node_centroid(separated_nodes)
@@ -580,13 +589,14 @@ class NodeMakeGroupTest(AbstractNodeCopyOperatorTest):
 # Code for generating ground truth test data, sharing functions with test code.
 
 def copy_tree(src_tree, dst_modifier):
+    import blinder
     ob = dst_modifier.id_data
     ob.modifiers.active = dst_modifier
 
     # Clean up old data
     dst_modifier.node_group = None
     # Note: calling bpy.data.orphans_purge() directly does not work for some reason.
-    bpy.ops.outliner.orphans_purge()
+    blinder.ops.outliner.orphans_purge()
 
     dst_tree = src_tree.copy()
     dst_tree.name = dst_modifier.name

@@ -7,6 +7,7 @@
 # the underlying IDProperty storage, and the property data exposed in Python.
 
 # ./blender.bin --background --python tests/python/bl_pyapi_prop.py -- --verbose
+import blinder
 import bpy
 from bpy.props import (
     BoolProperty,
@@ -22,13 +23,13 @@ import unittest
 import functools
 
 id_inst = bpy.context.scene
-id_type = bpy.types.Scene
+id_type = blinder.types.Scene
 
 
 # -----------------------------------------------------------------------------
 # Utility Types
 
-class TestPropertyGroup(bpy.types.PropertyGroup):
+class TestPropertyGroup(blinder.types.PropertyGroup):
     test_prop: IntProperty()
 
 
@@ -510,11 +511,12 @@ class TestPropEnum(unittest.TestCase):
 class TestPropCollectionAndPointer(unittest.TestCase):
 
     def setUp(self):
+        import blinder
         bpy.utils.register_class(TestPropertyGroup)
 
         id_type.test_pointer = PointerProperty(type=TestPropertyGroup)
-        id_type.test_pointer_ID = PointerProperty(type=bpy.types.ID)
-        id_type.test_pointer_ID_poll = PointerProperty(type=bpy.types.ID, poll=lambda s, v: v.id_type == 'OBJECT')
+        id_type.test_pointer_ID = PointerProperty(type=blinder.types.ID)
+        id_type.test_pointer_ID_poll = PointerProperty(type=blinder.types.ID, poll=lambda s, v: v.id_type == 'OBJECT')
         id_type.test_collection = CollectionProperty(type=TestPropertyGroup)
         id_type.test_collection_move = CollectionProperty(type=TestPropertyGroup)
 

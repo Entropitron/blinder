@@ -11,6 +11,7 @@ from ..search_node_tree import \
 
 
 def export_sheen(bmat, export_settings):
+    import blinder
     export_settings['current_texture_transform'] = {}
     sheen_extension = {}
 
@@ -30,9 +31,9 @@ def export_sheen(bmat, export_settings):
     # TODOExt : What to do if sheen_socket is linked? or is not between 0 and 1?
 
     sheenTint_non_linked = sheenTint_socket.socket is not None and isinstance(
-        sheenTint_socket.socket, bpy.types.NodeSocket) and not sheenTint_socket.socket.is_linked
+        sheenTint_socket.socket, blinder.types.NodeSocket) and not sheenTint_socket.socket.is_linked
     sheenRoughness_non_linked = sheenRoughness_socket.socket is not None and isinstance(
-        sheenRoughness_socket.socket, bpy.types.NodeSocket) and not sheenRoughness_socket.socket.is_linked
+        sheenRoughness_socket.socket, blinder.types.NodeSocket) and not sheenRoughness_socket.socket.is_linked
 
     if sheenTint_non_linked is True:
         color = sheenTint_socket.socket.default_value[:3]

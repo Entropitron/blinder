@@ -19,10 +19,11 @@ def save_to_blend_file_for_testing(bm):
     """
     Useful for inspecting test data.
     """
+    import blinder
     import bpy
     from bpy import context
 
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.wm.read_factory_settings(use_empty=True)
     me = bpy.data.meshes.new("test output")
     bm.to_mesh(me)
     ob = bpy.data.objects.new("", me)
@@ -36,7 +37,7 @@ def save_to_blend_file_for_testing(bm):
     view_layer.objects.active = ob
 
     # Write to the $CWD.
-    bpy.ops.wm.save_as_mainfile(filepath="bl_pyapi_bmesh.blend")
+    blinder.ops.wm.save_as_mainfile(filepath="bl_pyapi_bmesh.blend")
 
 
 # ------------------------------------------------------------------------------

@@ -149,7 +149,7 @@ def get_api_reference(
     }
 
 
-def _describe_rna_property(prop: bpy.types.Property) -> dict[str, Any]:
+def _describe_rna_property(prop: blinder.types.Property) -> dict[str, Any]:
     info: dict[str, Any] = {
         "identifier": prop.identifier,
         "name": prop.name,
@@ -200,11 +200,12 @@ def _describe_rna_property(prop: bpy.types.Property) -> dict[str, Any]:
 
 def describe_operator(operator_id: str) -> dict[str, Any]:
     """Introspect a Blender 5.3 operator (`'<category>.<name>'`) directly from live RNA."""
+    import blinder
     if not isinstance(operator_id, str) or "." not in operator_id:
         raise ValueError("'operator_id' must be in '<category>.<name>' format (e.g. 'mesh.bevel')")
 
     cat_name, op_name = operator_id.split(".", 1)
-    cat = getattr(bpy.ops, cat_name, None)
+    cat = getattr(blinder.ops, cat_name, None)
     op_fn = getattr(cat, op_name, None) if cat is not None else None
     if op_fn is None:
         raise KeyError(f"Operator not found: {operator_id!r}")
@@ -289,13 +290,14 @@ def describe_rna_type(
     search: str | None = None,
     include_sockets: bool = True,
 ) -> dict[str, Any]:
-    """Introspect any `bpy.types.<type_name>` RNA struct (including live sockets for node types)."""
+    """Introspect any `blinder.types.<type_name>` RNA struct (including live sockets for node types)."""
+    import blinder
     if not isinstance(type_name, str) or not type_name.strip():
-        raise ValueError("'type_name' must be a non-empty bpy.types name (e.g. 'BevelModifier', 'GeometryNodeMeshCube')")
+        raise ValueError("'type_name' must be a non-empty blinder.types name (e.g. 'BevelModifier', 'GeometryNodeMeshCube')")
 
-    cls = getattr(bpy.types, type_name, None)
+    cls = getattr(blinder.types, type_name, None)
     if cls is None or not hasattr(cls, "bl_rna"):
-        raise KeyError(f"bpy.types.{type_name} not found")
+        raise KeyError(f"blinder.types.{type_name} not found")
 
     rna = cls.bl_rna
     needle = search.lower().strip() if isinstance(search, str) and search.strip() else None
@@ -317,9 +319,9 @@ def describe_rna_type(
         "properties": props,
     }
 
-    if include_sockets and issubclass(cls, bpy.types.Node):
+    if include_sockets and issubclass(cls, blinder.types.Node):
         if type_name not in _ABSTRACT_NODE_TYPES and not node_type_allowed(type_name):
-            raise KeyError(f"bpy.types.{type_name} is not in the Blinder node allow-list")
+            raise KeyError(f"blinder.types.{type_name} is not in the Blinder node allow-list")
         sockets = _probe_node_sockets(type_name)
         if sockets is not None:
             result["sockets"] = sockets
@@ -334,6 +336,7 @@ def list_node_types(
     limit: int = 100,
 ) -> dict[str, Any]:
     """List node `bl_idname`s the agent compiler accepts."""
+    import blinder
     key = tree_type.upper() if isinstance(tree_type, str) else ""
     if key not in _NODE_TREE_PREFIXES:
         raise ValueError(f"Unknown tree_type {tree_type!r}. Expected one of {sorted(_NODE_TREE_PREFIXES)}")
@@ -344,16 +347,16 @@ def list_node_types(
     needle = search.lower().strip() if isinstance(search, str) and search.strip() else None
 
     matches: list[dict[str, Any]] = []
-    for name in sorted(dir(bpy.types)):
+    for name in sorted(dir(blinder.types)):
         if name in _ABSTRACT_NODE_TYPES or not name.startswith(prefixes):
             continue
         if not node_type_allowed(name):
             continue
-        cls = getattr(bpy.types, name, None)
+        cls = getattr(blinder.types, name, None)
         if cls is None or not hasattr(cls, "bl_rna"):
             continue
         try:
-            if not issubclass(cls, bpy.types.Node):
+            if not issubclass(cls, blinder.types.Node):
                 continue
         except TypeError:
             continue

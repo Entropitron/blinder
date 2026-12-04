@@ -11,6 +11,7 @@ from ..search_node_tree import \
 
 
 def export_specular(bmat, export_settings):
+    import blinder
     export_settings['current_texture_transform'] = {}
     specular_extension = {}
 
@@ -24,9 +25,9 @@ def export_specular(bmat, export_settings):
     udim_infos = {}
 
     specular_non_linked = specular_socket.socket is not None and isinstance(
-        specular_socket.socket, bpy.types.NodeSocket) and not specular_socket.socket.is_linked
+        specular_socket.socket, blinder.types.NodeSocket) and not specular_socket.socket.is_linked
     specularcolor_non_linked = speculartint_socket.socket is not None and isinstance(
-        speculartint_socket.socket, bpy.types.NodeSocket) and not speculartint_socket.socket.is_linked
+        speculartint_socket.socket, blinder.types.NodeSocket) and not speculartint_socket.socket.is_linked
 
     if specular_non_linked is True:
         fac = specular_socket.socket.default_value

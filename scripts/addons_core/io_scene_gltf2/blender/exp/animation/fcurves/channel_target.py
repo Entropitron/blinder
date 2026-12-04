@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 import typing
 from .....io.com import gltf2_io
@@ -15,7 +16,7 @@ from ..anim_extra_utils import gather_animated_node, get_impacted_data, get_gltf
 def gather_fcurve_channel_target(
         id_type: str,
         elem_uuid: str,
-        channels: typing.Tuple[bpy.types.FCurve],
+        channels: typing.Tuple[blinder.types.FCurve],
         bone: typing.Optional[str],
         export_settings
 ) -> gltf2_io.AnimationChannelTarget:
@@ -101,7 +102,7 @@ def __gather_node(id_type: str,
 
 def __gather_path(id_type: str,
                   elem_uuid: str,
-                  channels: typing.Tuple[bpy.types.FCurve],
+                  channels: typing.Tuple[blinder.types.FCurve],
                   export_settings
                   ) -> str:
 

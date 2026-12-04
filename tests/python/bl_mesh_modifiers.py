@@ -29,6 +29,7 @@ def render_gl(context, filepath, shade):
                 # rv3d = space.region_3d
                 space.shading.type = shade
 
+    import blinder
     import bpy
     scene = context.scene
     render = scene.render
@@ -52,19 +53,20 @@ def render_gl(context, filepath, shade):
     # else:
     #     return
 
-    bpy.ops.render.opengl(write_still=True,
+    blinder.ops.render.opengl(write_still=True,
                           view_context=True)
 
 
 def render_gl_all_modes(context, obj, filepath=""):
 
+    import blinder
     assert obj is not None
     assert filepath != ""
 
     scene = context.scene
 
     # avoid drawing outline/center dot
-    bpy.ops.object.select_all(action='DESELECT')
+    blinder.ops.object.select_all(action='DESELECT')
     scene.objects.active = None
 
     # editmode
@@ -83,20 +85,20 @@ def render_gl_all_modes(context, obj, filepath=""):
     # not just draw modes, but object modes!
     scene.objects.active = obj
 
-    bpy.ops.object.mode_set(mode='EDIT', toggle=False)
-    bpy.ops.mesh.select_all(action='DESELECT')
+    blinder.ops.object.mode_set(mode='EDIT', toggle=False)
+    blinder.ops.mesh.select_all(action='DESELECT')
     render_gl(context, filepath + "_edit_wire", shade='WIREFRAME')
     render_gl(context, filepath + "_edit_solid", shade='SOLID')
     render_gl(context, filepath + "_edit_textured", shade='TEXTURED')
-    bpy.ops.object.mode_set(mode='OBJECT', toggle=False)
+    blinder.ops.object.mode_set(mode='OBJECT', toggle=False)
 
-    bpy.ops.object.mode_set(mode='WEIGHT_PAINT', toggle=False)
+    blinder.ops.object.mode_set(mode='WEIGHT_PAINT', toggle=False)
 
     render_gl(context, filepath + "_wp_wire", shade='WIREFRAME')
 
     assert 1
 
-    bpy.ops.object.mode_set(mode='OBJECT', toggle=False)
+    blinder.ops.object.mode_set(mode='OBJECT', toggle=False)
 
     scene.objects.active = None
 
@@ -318,6 +320,7 @@ def modifier_subsurf_add(scene, obj, levels=2):
 
 
 def modifier_armature_add(scene, obj):
+    import blinder
     mod = obj.modifiers.new(name=whoami(), type='ARMATURE')
     defaults_modifier(mod)
 
@@ -329,8 +332,8 @@ def modifier_armature_add(scene, obj):
     obj_arm.select = True
     scene.objects.active = obj_arm
 
-    bpy.ops.object.mode_set(mode='OBJECT', toggle=False)
-    bpy.ops.object.mode_set(mode='EDIT', toggle=False)
+    blinder.ops.object.mode_set(mode='OBJECT', toggle=False)
+    blinder.ops.object.mode_set(mode='EDIT', toggle=False)
 
     # XXX, annoying, remove bone.
     while arm_data.edit_bones:
@@ -346,7 +349,7 @@ def modifier_armature_add(scene, obj):
     bone_b.tail = 1, 0, 0
 
     # Get armature animation data
-    bpy.ops.object.mode_set(mode='OBJECT', toggle=False)
+    blinder.ops.object.mode_set(mode='OBJECT', toggle=False)
 
     # 45d armature
     obj_arm.pose.bones["Bone.B"].rotation_quaternion = 1, -0.5, 0, 0
@@ -384,6 +387,7 @@ def modifier_solidify_add(scene, obj, thickness=0.25):
 
 
 def modifier_hook_add(scene, obj, use_vgroup=True):
+    import blinder
     scene.objects.active = obj
 
     # no nice way to add hooks from py api yet
@@ -400,9 +404,9 @@ def modifier_hook_add(scene, obj, use_vgroup=True):
         for i in mesh.faces[0].vertices:
             mesh.vertices[i].select = True
 
-    bpy.ops.object.mode_set(mode='EDIT', toggle=False)
-    bpy.ops.object.hook_add_newob()
-    bpy.ops.object.mode_set(mode='OBJECT', toggle=False)
+    blinder.ops.object.mode_set(mode='EDIT', toggle=False)
+    blinder.ops.object.hook_add_newob()
+    blinder.ops.object.mode_set(mode='OBJECT', toggle=False)
 
     # mod = obj.modifiers.new(name=whoami(), type='HOOK')
     mod = obj.modifiers[-1]
@@ -567,7 +571,8 @@ cube_shell_face = (
 
 
 def make_cube(scene):
-    bpy.ops.mesh.primitive_cube_add(align='WORLD',
+    import blinder
+    blinder.ops.mesh.primitive_cube_add(align='WORLD',
                                     enter_editmode=False,
                                     location=(0, 0, 0),
                                     rotation=(0, 0, 0),
@@ -637,7 +642,8 @@ def make_cube_shell_extra(scene):
 
 
 def make_monkey(scene):
-    bpy.ops.mesh.primitive_monkey_add(align='WORLD',
+    import blinder
+    blinder.ops.mesh.primitive_monkey_add(align='WORLD',
                                       enter_editmode=False,
                                       location=(0, 0, 0),
                                       rotation=(0, 0, 0),

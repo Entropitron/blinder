@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 import typing
 import mathutils
@@ -24,7 +25,7 @@ from .keyframes import gather_fcurve_keyframes
 def gather_animation_fcurves_sampler(
         id_type: str,
         obj_uuid: str,
-        channel_group: typing.Tuple[bpy.types.FCurve],
+        channel_group: typing.Tuple[blinder.types.FCurve],
         bone: typing.Optional[str],
         custom_range: typing.Optional[set],
         extra_mode: bool,
@@ -68,7 +69,7 @@ def gather_animation_fcurves_sampler(
 def __gather_keyframes(
         id_type: str,
         obj_uuid: str,
-        channel_group: typing.Tuple[bpy.types.FCurve],
+        channel_group: typing.Tuple[blinder.types.FCurve],
         bone: typing.Optional[str],
         custom_range: typing.Optional[set],
         extra_mode: bool,
@@ -81,7 +82,7 @@ def __gather_keyframes(
 def __convert_keyframes(
         id_type: str,
         obj_uuid: str,
-        channel_group: typing.Tuple[bpy.types.FCurve],
+        channel_group: typing.Tuple[blinder.types.FCurve],
         bone_name: typing.Optional[str],
         keyframes,
         extra_mode: bool,
@@ -320,7 +321,7 @@ def __convert_keyframes(
 
 
 def __gather_interpolation(
-        channel_group: typing.Tuple[bpy.types.FCurve],
+        channel_group: typing.Tuple[blinder.types.FCurve],
         export_settings,
 ) -> str:
 

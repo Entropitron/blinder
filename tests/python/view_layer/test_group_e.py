@@ -23,6 +23,7 @@ class UnitTesting(ViewLayerTesting):
         """
         See if we can safely remove instanced objects
         """
+        import blinder
         import bpy
         scene = bpy.context.scene
         view_layer = bpy.context.view_layer
@@ -65,7 +66,7 @@ class UnitTesting(ViewLayerTesting):
         view_layer.update()
 
         # delete the original object
-        bpy.ops.object.delete()
+        blinder.ops.object.delete()
 
 
 # ############################################################

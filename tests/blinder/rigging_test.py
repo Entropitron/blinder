@@ -183,7 +183,7 @@ for obj in bpy.context.view_layer.objects:
 marker.select_set(True)
 other.select_set(True)
 bpy.context.view_layer.objects.active = marker
-bpy.ops.object.mode_set(mode="EDIT")
+blinder.ops.object.mode_set(mode="EDIT")
 assert marker.mode == "EDIT"
 mode_arm = blinder.create_armature(
     "ModeArm",
@@ -194,7 +194,7 @@ assert bpy.context.view_layer.objects.active.name == "Marker"
 assert marker.mode == "EDIT"
 assert marker.select_get() and other.select_get()
 assert bpy.data.objects["ModeArm"].select_get() is False
-bpy.ops.object.mode_set(mode="OBJECT")
+blinder.ops.object.mode_set(mode="OBJECT")
 
 blinder.clear_scene()
 

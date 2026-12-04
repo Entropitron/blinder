@@ -25,6 +25,7 @@ from view_layer_common import (
 
 class UnitTesting(ViewLayerTesting):
     def do_object_copy(self, mode):
+        import blinder
         import bpy
         import os
         import tempfile
@@ -35,7 +36,7 @@ class UnitTesting(ViewLayerTesting):
             filepath_json = os.path.join(ROOT, 'layers_object_copy_duplicate.json')
 
             # open file
-            bpy.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
+            blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
             self.rename_collections()
 
             # create sub-collections
@@ -54,16 +55,16 @@ class UnitTesting(ViewLayerTesting):
 
             if mode == 'DUPLICATE':
                 # assuming the latest layer is the active layer
-                bpy.ops.object.select_all(action='DESELECT')
+                blinder.ops.object.select_all(action='DESELECT')
                 three_c.select_set(True)
-                bpy.ops.object.duplicate()
+                blinder.ops.object.duplicate()
 
             elif mode == 'NAMED':
-                bpy.ops.object.add_named(name=three_c.name)
+                blinder.ops.object.add_named(name=three_c.name)
 
             # save file
             filepath_objects = os.path.join(dirpath, 'objects.blend')
-            bpy.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_objects)
+            blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_objects)
 
             # get the generated json
             datas = query_scene(filepath_objects, 'Main', (get_scene_collections, get_layers))

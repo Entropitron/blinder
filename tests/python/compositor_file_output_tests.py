@@ -235,11 +235,12 @@ class FileOutputTest(unittest.TestCase):
                 elif node.type == 'GROUP' and node.node_tree:
                     set_directory(node.node_tree, base_path)
 
-        bpy.ops.wm.open_mainfile(filepath=blendfile)
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=blendfile)
         # Set output directory for all existing file output nodes.
         set_directory(bpy.data.scenes[0].compositing_node_group, f'{curr_out_dir}/')
         bpy.data.scenes[0].render.compositor_device = f'{self.execution_device}'
-        bpy.ops.render.render(animation=True, frame_start=1, frame_end=1)
+        blinder.ops.render.render(animation=True, frame_start=1, frame_end=1)
 
 
 if __name__ == "__main__":

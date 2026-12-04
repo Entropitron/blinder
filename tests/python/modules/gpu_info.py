@@ -7,6 +7,7 @@ Prints GPU back-end information to the console and exits.
 
 Use this script as `blender --background --python gpu_info.py`.
 """
+import blinder
 import bpy
 import sys
 import json
@@ -17,7 +18,7 @@ scene = bpy.context.scene
 scene.render.resolution_x = 1
 scene.render.resolution_y = 1
 scene.render.engine = "BLENDER_WORKBENCH"
-bpy.ops.render.render(animation=False, write_still=False)
+blinder.ops.render.render(animation=False, write_still=False)
 
 # Import GPU module only after GPU backend has been initialized.
 import gpu

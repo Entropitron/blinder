@@ -142,11 +142,12 @@ class VExportTree:
         self.nodes[uuid_parent].add_child(uuid_child)
 
     def construct(self, blender_scene):
+        import blinder
         bpy.context.window.scene = blender_scene
 
         # Make sure the active object is in object mode
         if bpy.context.active_object and bpy.context.active_object.mode != 'OBJECT':
-            bpy.ops.object.mode_set(mode='OBJECT')
+            blinder.ops.object.mode_set(mode='OBJECT')
 
         depsgraph = bpy.context.evaluated_depsgraph_get()
 
@@ -912,11 +913,12 @@ class VExportTree:
     def add_leaf_bones(self):
 
         # If we are using rest pose, we need to get tail of editbone, going to edit mode for each armature
+        import blinder
         if self.export_settings['gltf_rest_position_armature'] is True:
             for obj_uuid in [n for n in self.nodes if self.nodes[n].blender_type == VExportNode.ARMATURE]:
                 armature = self.nodes[obj_uuid].blender_object
                 bpy.context.view_layer.objects.active = armature
-                bpy.ops.object.mode_set(mode="EDIT")
+                blinder.ops.object.mode_set(mode="EDIT")
 
                 for (bone_name, bone_uuid) in self.nodes[obj_uuid].bones.items():
                     bone = armature.data.edit_bones[bone_name]
@@ -928,7 +930,7 @@ class VExportTree:
                     self.nodes[bone_uuid].matrix_world_tail = armature.matrix_world @ Matrix.Translation(
                         bone.tail) @ self.axis_basis_change
 
-                bpy.ops.object.mode_set(mode="OBJECT")
+                blinder.ops.object.mode_set(mode="OBJECT")
 
         for bone_uuid in [n for n in self.nodes if self.nodes[n].blender_type == VExportNode.BONE
                           and len(self.nodes[n].children) == 0]:

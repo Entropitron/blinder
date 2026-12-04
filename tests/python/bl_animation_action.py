@@ -17,7 +17,8 @@ class ActionSlotCreationTest(unittest.TestCase):
     """Test creating action slots & their resulting identifiers and id roots."""
 
     def setUp(self) -> None:
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
 
         self.action = bpy.data.actions.new('Action')
 
@@ -109,7 +110,8 @@ class ActionSlotAssignmentTest(unittest.TestCase):
     """Test assigning actions & check reference counts."""
 
     def setUp(self) -> None:
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
 
     def test_action_assignment(self):
         # Create new Action.
@@ -307,10 +309,11 @@ class ActionSlotAssignmentTest(unittest.TestCase):
         self.assertEqual("OBLegacy Slot", other_slot.identifier)
 
     @staticmethod
-    def _load_legacy_action(*, link: bool) -> bpy.types.Action:
+    def _load_legacy_action(*, link: bool) -> blinder.types.Action:
         # At the moment of writing, the only way to create an untyped slot is to
         # load a legacy Action that has `id_root=0` and let the versioning code
         # create the untyped slot.
+        import blinder
         blendpath = args.testdir / "legacy-action-without-idroot.blend"
 
         # Append or link the one Action from the legacy file.
@@ -320,7 +323,7 @@ class ActionSlotAssignmentTest(unittest.TestCase):
         # Using plain asserts here, because these are not part of the unit test.
         # They're here to test that the test code itself is doing the right thing.
         assert len(data_out.actions) == 1
-        assert isinstance(data_out.actions[0], bpy.types.Action)
+        assert isinstance(data_out.actions[0], blinder.types.Action)
 
         # Check that the state of things is as expected.
         action = data_out.actions[0]
@@ -573,7 +576,8 @@ class DataPathTest(unittest.TestCase):
 
 class VersioningTest(unittest.TestCase):
     def setUp(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "layered_action_versioning_42.blend"), load_ui=False)
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "layered_action_versioning_42.blend"), load_ui=False)
 
     def test_nla_conversion(self):
         nla_object = bpy.data.objects["nla_object"]
@@ -682,7 +686,8 @@ class SlotHandleLibraryOverridesTest(unittest.TestCase):
         currently-running Blender.
         """
 
-        bpy.ops.wm.read_homefile(use_factory_startup=True, use_empty=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True, use_empty=True)
 
         # Link Suzanne into the file and then into the scene.
         with bpy.data.libraries.load(str(self.libfile), link=True, relative=False) as (data_from, data_to):
@@ -692,7 +697,7 @@ class SlotHandleLibraryOverridesTest(unittest.TestCase):
 
         # Create a library override on Suzanne.
         with bpy.context.temp_override(active_object=orig_lib_suzanne):
-            bpy.ops.object.make_override_library()
+            blinder.ops.object.make_override_library()
 
         # Create a local Action to assign.
         local_action = bpy.data.actions.new("Local Action")
@@ -710,11 +715,12 @@ class SlotHandleLibraryOverridesTest(unittest.TestCase):
         override_suzanne.animation_data.action_slot = local_slot
 
         # Save the file to disk.
-        bpy.ops.wm.save_as_mainfile(filepath=str(self.workfile), check_existing=False)
+        blinder.ops.wm.save_as_mainfile(filepath=str(self.workfile), check_existing=False)
 
     def _load_test_file(self):
-        bpy.ops.wm.read_homefile(use_factory_startup=True)  # Just to be sure.
-        bpy.ops.wm.open_mainfile(filepath=str(self.workfile), load_ui=False)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)  # Just to be sure.
+        blinder.ops.wm.open_mainfile(filepath=str(self.workfile), load_ui=False)
 
     def _check_assumptions(self):
         """Check that the test data is indeed as expected."""
@@ -760,7 +766,8 @@ class SlotHandleLibraryOverridesTest(unittest.TestCase):
 class ConvenienceFunctionsTest(unittest.TestCase):
 
     def setUp(self) -> None:
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
 
         self.action = bpy.data.actions.new('Action')
 
@@ -820,26 +827,28 @@ class ConvenienceFunctionsTest(unittest.TestCase):
 class ReplaceAction(unittest.TestCase):
 
     # Data that exists in the test file.
-    initial_action: bpy.types.Action
-    replacement_action: bpy.types.Action
+    import blinder
+    initial_action: blinder.types.Action
+    replacement_action: blinder.types.Action
 
     # Object animated before and after a replace
-    obj_animated: bpy.types.Object
+    obj_animated: blinder.types.Object
     # Object without a slot in `replacement_action`
-    obj_no_slot_after: bpy.types.Object
+    obj_no_slot_after: blinder.types.Object
     # Object without a slot before in `initial_action` but that has one in `replacement_action`
-    obj_no_slot_before: bpy.types.Object
+    obj_no_slot_before: blinder.types.Object
     # Armature object with slot before and after a replace
-    armature: bpy.types.Armature
-    obj_shapekeys: bpy.types.Object
-    obj_material: bpy.types.Object
+    armature: blinder.types.Armature
+    obj_shapekeys: blinder.types.Object
+    obj_material: blinder.types.Object
     # Object with an action constraint
-    obj_action_constraint: bpy.types.Object
+    obj_action_constraint: blinder.types.Object
     # Object with an NLA strip pointing to `initial_action`
-    obj_nla: bpy.types.Object
+    obj_nla: blinder.types.Object
 
     def setUp(self) -> None:
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "remap_action.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "remap_action.blend"))
 
         self.initial_action = bpy.data.actions["initial_action"]
         self.replacement_action = bpy.data.actions["replace_action"]
@@ -853,9 +862,10 @@ class ReplaceAction(unittest.TestCase):
         self.obj_material = bpy.data.objects["obj_material"]
 
     def test_action_remap(self):
+        import blinder
         self.assertEqual(self.obj_animated.animation_data.action, self.initial_action)
 
-        bpy.ops.anim.replace_action(
+        blinder.ops.anim.replace_action(
             old_session_uid=self.initial_action.session_uid,
             new_session_uid=self.replacement_action.session_uid)
 
@@ -876,9 +886,10 @@ class ReplaceAction(unittest.TestCase):
         self.assertEqual(self.obj_nla.animation_data.nla_tracks[0].strips[0].action, self.initial_action)
 
     def test_action_remap_new(self):
+        import blinder
         self.assertEqual(self.obj_animated.animation_data.action, self.initial_action)
 
-        bpy.ops.anim.replace_action_new(
+        blinder.ops.anim.replace_action_new(
             old_session_uid=self.initial_action.session_uid)
 
         new_action = bpy.data.actions["Action"]
@@ -896,9 +907,10 @@ class ReplaceAction(unittest.TestCase):
         self.assertEqual(self.obj_nla.animation_data.nla_tracks[0].strips[0].action, self.initial_action)
 
     def test_action_remap_duplicate(self):
+        import blinder
         self.assertEqual(self.obj_animated.animation_data.action, self.initial_action)
 
-        bpy.ops.anim.replace_action_duplicate(old_session_uid=self.initial_action.session_uid)
+        blinder.ops.anim.replace_action_duplicate(old_session_uid=self.initial_action.session_uid)
 
         self.assertNotEqual(self.initial_action, self.obj_animated.animation_data.action)
         duplicate_action = self.obj_animated.animation_data.action

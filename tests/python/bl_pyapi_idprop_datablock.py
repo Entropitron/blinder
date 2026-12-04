@@ -4,6 +4,7 @@
 
 # ./blender.bin --background --python tests/python/bl_pyapi_idprop_datablock.py -- --verbose
 
+import blinder
 import contextlib
 import inspect
 import io
@@ -14,7 +15,7 @@ import tempfile
 
 import bpy
 
-from bpy.types import UIList
+from blinder.types import UIList
 arr_len = 100
 ob_cp_count = 100
 
@@ -78,8 +79,9 @@ def expect_output_or_abort(*, fn, match_stderr=None, match_stdout=None, finalize
         finalize()
 
 
-class TestClass(bpy.types.PropertyGroup):
-    test_prop: bpy.props.PointerProperty(type=bpy.types.Object)
+class TestClass(blinder.types.PropertyGroup):
+    import blinder
+    test_prop: bpy.props.PointerProperty(type=blinder.types.Object)
     name: bpy.props.StringProperty()
 
 
@@ -94,21 +96,24 @@ def get_scene(lib_name, sce_name):
 
 
 def init():
+    import blinder
     bpy.utils.register_class(TestClass)
-    bpy.types.Object.prop_array = bpy.props.CollectionProperty(
+    blinder.types.Object.prop_array = bpy.props.CollectionProperty(
         name="prop_array",
         type=TestClass)
-    bpy.types.Object.prop = bpy.props.PointerProperty(type=bpy.types.Object)
+    blinder.types.Object.prop = bpy.props.PointerProperty(type=blinder.types.Object)
 
 
 def finalize():
-    del bpy.types.Object.prop_array
-    del bpy.types.Object.prop
+    import blinder
+    del blinder.types.Object.prop_array
+    del blinder.types.Object.prop
     bpy.utils.unregister_class(TestClass)
 
 
 def make_lib():
-    bpy.ops.wm.read_factory_settings()
+    import blinder
+    blinder.ops.wm.read_factory_settings()
     scene = bpy.data.scenes["Scene"]
     scene.name = "Scene_lib"
 
@@ -139,7 +144,7 @@ def make_lib():
     sys_idprops = rlayers.bl_system_properties_get(do_create=True)
     sys_idprops["prop"] = bpy.data.objects['Camera']
 
-    bpy.ops.wm.save_as_mainfile(filepath=lib_path)
+    blinder.ops.wm.save_as_mainfile(filepath=lib_path)
 
 
 def check_lib():
@@ -155,7 +160,8 @@ def check_lib():
 
 def check_lib_linking():
     # open startup file
-    bpy.ops.wm.read_factory_settings()
+    import blinder
+    blinder.ops.wm.read_factory_settings()
 
     # link scene to the startup file
     with bpy.data.libraries.load(lib_path, link=True) as (data_from, data_to):
@@ -169,19 +175,20 @@ def check_lib_linking():
     expect_false_or_abort(o.prop == bpy.data.scenes["Scene_lib"].objects['Camera'])
     expect_false_or_abort(o.prop.library == o.library)
 
-    bpy.ops.wm.save_as_mainfile(filepath=test_path)
+    blinder.ops.wm.save_as_mainfile(filepath=test_path)
 
 
 def check_linked_scene_copying():
     # full copy of the scene with datablock props
-    bpy.ops.wm.open_mainfile(filepath=test_path)
-    bpy.ops.scene.new(type='FULL_COPY')
+    import blinder
+    blinder.ops.wm.open_mainfile(filepath=test_path)
+    blinder.ops.scene.new(type='FULL_COPY')
 
     bpy.context.window.scene = get_scene("lib.blend", "Scene_lib")
 
     # check save/open
-    bpy.ops.wm.save_as_mainfile(filepath=test_path)
-    bpy.ops.wm.open_mainfile(filepath=test_path)
+    blinder.ops.wm.save_as_mainfile(filepath=test_path)
+    blinder.ops.wm.open_mainfile(filepath=test_path)
 
     intern_sce = get_scene(None, "Scene_lib")
     extern_sce = get_scene("lib.blend", "Scene_lib")
@@ -196,14 +203,15 @@ def check_linked_scene_copying():
 
 def check_scene_copying():
     # full copy of the scene with datablock props
-    bpy.ops.wm.open_mainfile(filepath=lib_path)
+    import blinder
+    blinder.ops.wm.open_mainfile(filepath=lib_path)
     bpy.context.window.scene = bpy.data.scenes["Scene_lib"]
-    bpy.ops.scene.new(type='FULL_COPY')
+    blinder.ops.scene.new(type='FULL_COPY')
 
     path = test_path + "_"
     # check save/open
-    bpy.ops.wm.save_as_mainfile(filepath=path)
-    bpy.ops.wm.open_mainfile(filepath=path)
+    blinder.ops.wm.save_as_mainfile(filepath=path)
+    blinder.ops.wm.open_mainfile(filepath=path)
 
     first_sce = get_scene(None, "Scene_lib")
     second_sce = get_scene(None, "Scene_lib.001")
@@ -217,7 +225,8 @@ def check_scene_copying():
 
 # count users
 def test_users_counting():
-    bpy.ops.wm.read_factory_settings()
+    import blinder
+    blinder.ops.wm.read_factory_settings()
     Light_us = bpy.data.objects["Light"].data.users
     n = 1000
     for i in range(0, n):
@@ -240,7 +249,8 @@ def test_linking():
 
 # check restrictions for datablock pointers for some classes; GUI for manual testing
 def test_restrictions1():
-    class TEST_Op(bpy.types.Operator):
+    class TEST_Op(blinder.types.Operator):
+        import blinder
         bl_idname = 'scene.test_op'
         bl_label = 'Test'
         bl_options = {"INTERNAL"}
@@ -251,13 +261,13 @@ def test_restrictions1():
         # will be checked in the draw method (test manually)
         # also, see console:
         #   ValueError: bpy_struct "SCENE_OT_test_op" doesn't support datablock properties
-        id_prop: bpy.props.PointerProperty(type=bpy.types.Object)
+        id_prop: bpy.props.PointerProperty(type=blinder.types.Object)
 
         def execute(self, context):
             return {'FINISHED'}
 
     # just panel for testing the poll callback with lots of objects
-    class TEST_PT_DatablockProp(bpy.types.Panel):
+    class TEST_PT_DatablockProp(blinder.types.Panel):
         bl_label = "Datablock IDProp"
         bl_space_type = 'PROPERTIES'
         bl_region_type = 'WINDOW'
@@ -279,6 +289,7 @@ def test_restrictions1():
             )
             expect_false_or_abort(not hasattr(op, "id_prop"))
 
+    import blinder
     bpy.utils.register_class(TEST_PT_DatablockProp)
     expect_output_or_abort(
         fn=lambda: bpy.utils.register_class(TEST_Op),
@@ -293,9 +304,9 @@ def test_restrictions1():
     def poll1(self, value):
         return True
 
-    bpy.types.Scene.prop = bpy.props.PointerProperty(type=bpy.types.Object)
-    bpy.types.Scene.prop1 = bpy.props.PointerProperty(type=bpy.types.Object, poll=poll)
-    bpy.types.Scene.prop2 = bpy.props.PointerProperty(type=bpy.types.NodeTree, poll=poll1)
+    blinder.types.Scene.prop = bpy.props.PointerProperty(type=blinder.types.Object)
+    blinder.types.Scene.prop1 = bpy.props.PointerProperty(type=blinder.types.Object, poll=poll)
+    blinder.types.Scene.prop2 = bpy.props.PointerProperty(type=blinder.types.NodeTree, poll=poll1)
 
     # check poll effect on UI (poll returns false => red alert)
     bpy.context.scene.prop = bpy.data.objects["Light.001"]
@@ -323,10 +334,11 @@ def test_restrictions1():
 
 # check some possible regressions
 def test_regressions():
-    bpy.types.Object.prop_str = bpy.props.StringProperty(name="str")
+    import blinder
+    blinder.types.Object.prop_str = bpy.props.StringProperty(name="str")
     bpy.data.objects["Unique_Cube"].prop_str = "test"
 
-    bpy.types.Object.prop_gr = bpy.props.PointerProperty(
+    blinder.types.Object.prop_gr = bpy.props.PointerProperty(
         name="prop_gr",
         type=TestClass,
         description="test")
@@ -336,13 +348,14 @@ def test_regressions():
 
 # test restrictions for datablock pointers
 def test_restrictions2():
-    class TestClassCollection(bpy.types.PropertyGroup):
+    class TestClassCollection(blinder.types.PropertyGroup):
         prop: bpy.props.CollectionProperty(
             name="prop_array",
             type=TestClass)
+    import blinder
     bpy.utils.register_class(TestClassCollection)
 
-    class TestPrefs(bpy.types.AddonPreferences):
+    class TestPrefs(blinder.types.AddonPreferences):
         bl_idname = "testprefs"
         # expecting crash during registering
         my_prop2: bpy.props.PointerProperty(type=TestClass)
@@ -352,10 +365,11 @@ def test_restrictions2():
             type=TestClassCollection,
             description="test")
 
-    bpy.types.Addon.a = bpy.props.PointerProperty(type=bpy.types.Object)
+    blinder.types.Addon.a = bpy.props.PointerProperty(type=blinder.types.Object)
 
     class TEST_UL_list(UIList):
-        test: bpy.props.PointerProperty(type=bpy.types.Object)
+        import blinder
+        test: bpy.props.PointerProperty(type=blinder.types.Object)
 
         def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
             layout.prop(item, "name", text="", emboss=False, icon_value=icon)

@@ -5,6 +5,7 @@
 """
 blender -b --factory-startup --python tests/python/bl_rigging_symmetrize.py -- --testdir /path/to/tests/files/animation
 """
+import blinder
 
 import pathlib
 import sys
@@ -87,6 +88,7 @@ def check_ik(self, bone, exp_bone):
 
 
 def check_constraints(self, input_arm, expected_arm, bone, exp_bone):
+    import blinder
     const_len = len(bone.constraints)
     expo_const_len = len(exp_bone.constraints)
 
@@ -116,7 +118,7 @@ def check_constraints(self, input_arm, expected_arm, bone, exp_bone):
                              "Mismatching constraint value types in pose.bones[%s].constraints[%s].%s" % (
                              bone.name, const_name, var))
 
-            if isinstance(value, bpy.types.bpy_prop_collection):
+            if isinstance(value, blinder.types.bpy_prop_collection):
                 # Don't compare collection properties.
                 continue
 
@@ -145,7 +147,7 @@ def check_constraints(self, input_arm, expected_arm, bone, exp_bone):
                 msg = "Mismatching constraint value in pose.bones[%s].constraints[%s].%s" % (
                     bone.name, const_name, var)
                 self.assertEqual(value, exp_value, msg=msg)
-            elif isinstance(value, bpy.types.ActionSlot):
+            elif isinstance(value, blinder.types.ActionSlot):
                 msg = "Mismatching constraint ActionSlot in pose.bones[%s].constraints[%s].%s" % (
                     bone.name, const_name, var)
                 self.assertEqual(value, exp_value, msg=msg)
@@ -169,7 +171,8 @@ class AbstractAnimationTest:
 class ArmatureSymmetrizeTest(AbstractAnimationTest, unittest.TestCase):
     def test_symmetrize_operator(self):
         """Test that the symmetrize operator is working correctly."""
-        bpy.ops.wm.open_mainfile(filepath=str(
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(
             self.testdir / "symm_test.blend"))
 
         # #81541 (D9214)
@@ -185,11 +188,12 @@ class ArmatureSymmetrizeTest(AbstractAnimationTest, unittest.TestCase):
     def assertEqualSymmetrize(self, input_arm, expected_arm):
 
         # Symmetrize our input armature
+        import blinder
         bpy.context.view_layer.objects.active = input_arm
-        bpy.ops.object.mode_set(mode='EDIT')
-        bpy.ops.armature.select_all(action='SELECT')
-        bpy.ops.armature.symmetrize()
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='EDIT')
+        blinder.ops.armature.select_all(action='SELECT')
+        blinder.ops.armature.symmetrize()
+        blinder.ops.object.mode_set(mode='OBJECT')
 
         # Make sure that the bone count is the same
         bone_len = len(input_arm.pose.bones)
@@ -225,7 +229,7 @@ class ArmatureSymmetrizeTest(AbstractAnimationTest, unittest.TestCase):
                 value, vec2[idx], 3, "%s does not match with expected value on bone %s" % (check_str, bone_name))
 
 
-def create_armature() -> tuple[bpy.types.Object, bpy.types.Armature]:
+def create_armature() -> tuple[blinder.types.Object, blinder.types.Armature]:
     arm = bpy.data.armatures.new('Armature')
     arm_ob = bpy.data.objects.new('ArmObject', arm)
 
@@ -236,7 +240,7 @@ def create_armature() -> tuple[bpy.types.Object, bpy.types.Armature]:
     return arm_ob, arm
 
 
-def set_edit_bone_selected(ebone: bpy.types.EditBone, selected: bool):
+def set_edit_bone_selected(ebone: blinder.types.EditBone, selected: bool):
     # Helper to select all parts of an edit bone.
     ebone.select = selected
     ebone.select_tail = selected
@@ -250,93 +254,100 @@ def create_copy_loc_constraint(pose_bone, target_ob, subtarget):
 
 
 class ArmatureSymmetrizeTargetsTest(unittest.TestCase):
-    arm_ob: bpy.types.Object
-    arm: bpy.types.Armature
+    import blinder
+    arm_ob: blinder.types.Object
+    arm: blinder.types.Armature
 
     def setUp(self):
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
         self.arm_ob, self.arm = create_armature()
         bpy.context.view_layer.objects.active = self.arm_ob
-        bpy.ops.object.mode_set(mode='EDIT')
+        blinder.ops.object.mode_set(mode='EDIT')
         ebone = self.arm.edit_bones.new(name="test.l")
         ebone.tail = (1, 0, 0)
 
     def test_symmetrize_selection(self):
         # Only selected things are symmetrized.
+        import blinder
         set_edit_bone_selected(self.arm.edit_bones["test.l"], False)
-        bpy.ops.armature.symmetrize()
+        blinder.ops.armature.symmetrize()
         self.assertEqual(len(self.arm.edit_bones), 1, "If nothing is selected, no bone is symmetrized")
 
         set_edit_bone_selected(self.arm.edit_bones["test.l"], True)
-        bpy.ops.armature.symmetrize()
+        blinder.ops.armature.symmetrize()
         self.assertEqual(len(self.arm.edit_bones), 2, "Selected EditBone should have been symmetrized")
         self.assertTrue("test.r" in self.arm.edit_bones)
         self.assertTrue("test.l" in self.arm.edit_bones)
 
     def test_symmetrize_constraint_sub_target(self):
         # Explicitly test that constraints targeting another armature are symmetrized.
-        bpy.ops.object.mode_set(mode='OBJECT')
+        import blinder
+        blinder.ops.object.mode_set(mode='OBJECT')
         target_arm_ob, target_arm = create_armature()
         bpy.context.view_layer.objects.active = target_arm_ob
-        bpy.ops.object.mode_set(mode='EDIT')
+        blinder.ops.object.mode_set(mode='EDIT')
         target_arm.edit_bones.new("target.l")
         target_arm.edit_bones.new("target.r")
         target_arm.edit_bones["target.l"].tail = (1, 0, 0)
         target_arm.edit_bones["target.r"].tail = (1, 0, 0)
 
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
         bpy.context.view_layer.objects.active = self.arm_ob
 
-        bpy.ops.object.mode_set(mode='POSE')
+        blinder.ops.object.mode_set(mode='POSE')
         pose_bone_l = self.arm_ob.pose.bones["test.l"]
         create_copy_loc_constraint(pose_bone_l, target_arm_ob, "target.l")
 
-        bpy.ops.object.mode_set(mode='EDIT')
+        blinder.ops.object.mode_set(mode='EDIT')
         set_edit_bone_selected(self.arm.edit_bones["test.l"], True)
-        bpy.ops.armature.symmetrize()
+        blinder.ops.armature.symmetrize()
         self.assertEqual(len(self.arm.edit_bones), 2, "Bone should have been symmetrized")
         self.assertTrue("test.r" in self.arm.edit_bones)
         self.assertTrue("test.l" in self.arm.edit_bones)
 
-        bpy.ops.object.mode_set(mode='POSE')
+        blinder.ops.object.mode_set(mode='POSE')
         self.assertEqual(len(self.arm_ob.pose.bones["test.r"].constraints), 1, "Constraint should have been copied")
         symm_constraint = self.arm_ob.pose.bones["test.r"].constraints[0]
         self.assertEqual(symm_constraint.subtarget, "target.r")
 
     def test_symmetrize_invalid_subtarget(self):
         # Blender shouldn't crash when there is an invalid subtarget specified.
-        bpy.ops.object.mode_set(mode='OBJECT')
+        import blinder
+        blinder.ops.object.mode_set(mode='OBJECT')
         target_ob = bpy.data.objects.new("target", None)
         bpy.context.scene.collection.objects.link(target_ob)
 
         bpy.context.view_layer.objects.active = self.arm_ob
 
-        bpy.ops.object.mode_set(mode='POSE')
+        blinder.ops.object.mode_set(mode='POSE')
         pose_bone_l = self.arm_ob.pose.bones["test.l"]
         create_copy_loc_constraint(pose_bone_l, target_ob, "invalid_subtarget")
 
-        bpy.ops.object.mode_set(mode='EDIT')
+        blinder.ops.object.mode_set(mode='EDIT')
         set_edit_bone_selected(self.arm.edit_bones["test.l"], True)
-        bpy.ops.armature.symmetrize()
+        blinder.ops.armature.symmetrize()
         self.assertEqual(len(self.arm.edit_bones), 2, "Bone should have been symmetrized")
         self.assertTrue("test.r" in self.arm.edit_bones)
         self.assertTrue("test.l" in self.arm.edit_bones)
 
-        bpy.ops.object.mode_set(mode='POSE')
+        blinder.ops.object.mode_set(mode='POSE')
         self.assertEqual(len(self.arm_ob.pose.bones["test.r"].constraints), 1, "Constraint should have been copied")
         symm_constraint = self.arm_ob.pose.bones["test.r"].constraints[0]
         self.assertEqual(symm_constraint.subtarget, "invalid_subtarget")
 
 
 class ArmatureSymmetrizeCollectionAssignments(unittest.TestCase):
-    arm_ob: bpy.types.Object
-    arm: bpy.types.Armature
+    import blinder
+    arm_ob: blinder.types.Object
+    arm: blinder.types.Armature
 
     def setUp(self):
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
         self.arm_ob, self.arm = create_armature()
         bpy.context.view_layer.objects.active = self.arm_ob
-        bpy.ops.object.mode_set(mode='EDIT')
+        blinder.ops.object.mode_set(mode='EDIT')
         ebone = self.arm.edit_bones.new(name="test.l")
         ebone.tail = (1, 0, 0)
 
@@ -346,11 +357,12 @@ class ArmatureSymmetrizeCollectionAssignments(unittest.TestCase):
         self.assertEqual(len(ebone.collections), 1)
 
     def test_symmetrize_to_existing_collection(self):
+        import blinder
         other_parent = self.arm.collections.new("other_parent")
         right_coll = self.arm.collections.new("collection.r", parent=other_parent)
 
         set_edit_bone_selected(self.arm.edit_bones["test.l"], True)
-        bpy.ops.armature.symmetrize()
+        blinder.ops.armature.symmetrize()
 
         right_bone = self.arm.edit_bones["test.r"]
         self.assertEqual(len(right_bone.collections), 1)
@@ -362,22 +374,24 @@ class ArmatureSymmetrizeCollectionAssignments(unittest.TestCase):
 
     def test_no_symmetrize(self):
         # If the collection name cannot be flipped, nothing changes.
+        import blinder
         non_flip_collection = self.arm.collections.new("foobar")
         left_bone = self.arm.edit_bones["test.l"]
         self.arm.collections_all["collection.l"].unassign(left_bone)
         self.assertTrue(non_flip_collection.assign(left_bone))
 
         set_edit_bone_selected(left_bone, True)
-        bpy.ops.armature.symmetrize()
+        blinder.ops.armature.symmetrize()
 
         right_bone = self.arm.edit_bones["test.r"]
         self.assertEqual(len(right_bone.collections), 1)
         self.assertEqual(right_bone.collections[0], non_flip_collection)
 
     def test_create_missing_collection(self):
+        import blinder
         set_edit_bone_selected(self.arm.edit_bones["test.l"], True)
         self.assertFalse("collection.r" in self.arm.collections_all)
-        bpy.ops.armature.symmetrize()
+        blinder.ops.armature.symmetrize()
 
         # Missing collections are created.
         self.assertTrue("collection.r" in self.arm.collections_all)
@@ -391,13 +405,14 @@ class ArmatureSymmetrizeCollectionAssignments(unittest.TestCase):
         self.assertEqual(right_bone.collections[0], right_coll)
 
     def test_symmetrize_to_existing_bone(self):
+        import blinder
         right_bone = self.arm.edit_bones.new(name="test.r")
         right_bone.tail = (1, 0, 0)
         unique_right_coll = self.arm.collections.new("unique")
         unique_right_coll.assign(right_bone)
 
         set_edit_bone_selected(self.arm.edit_bones["test.l"], True)
-        bpy.ops.armature.symmetrize()
+        blinder.ops.armature.symmetrize()
 
         # Missing collection is created.
         self.assertTrue("collection.r" in self.arm.collections_all)
@@ -409,7 +424,7 @@ class ArmatureSymmetrizeCollectionAssignments(unittest.TestCase):
         # Symmetrizing twice shouldn't double invert the collection assignments.
         set_edit_bone_selected(self.arm.edit_bones["test.l"], True)
         set_edit_bone_selected(right_bone, False)
-        bpy.ops.armature.symmetrize()
+        blinder.ops.armature.symmetrize()
         self.assertTrue("collection.r" in right_bone.collections)
         self.assertTrue("collection.l" not in right_bone.collections)
 

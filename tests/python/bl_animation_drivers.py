@@ -18,8 +18,9 @@ from rna_prop_ui import rna_idprop_quote_path
 
 class AbstractEmptyDriverTest:
     def setUp(self):
+        import blinder
         super().setUp()
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
         self.obj = bpy.data.objects['Cube']
 
     def assertPropValue(self, prop_name, value):
@@ -154,8 +155,9 @@ class ContextViewLayerDriverTest(AbstractEmptyDriverTest, unittest.TestCase):
     """ Ensure keying things by name or with a keying set adds the right keys. """
 
     def setUp(self):
+        import blinder
         super().setUp()
-        bpy.ops.scene.view_layer_add(type='COPY')
+        blinder.ops.scene.view_layer_add(type='COPY')
         scene = bpy.context.scene
         scene.view_layers[0]['test_property'] = 123
         scene.view_layers[1]['test_property'] = 456
@@ -222,14 +224,15 @@ class SubDataDriverRemovalTest(AbstractEmptyDriverTest, unittest.TestCase):
                          "Removing the constraint should remove the driver on it")
 
     def test_remove_bone_constraint(self):
+        import blinder
         arm = bpy.data.armatures.new('Armature')
         arm_ob = bpy.data.objects.new('ArmObject', arm)
         bpy.context.scene.collection.objects.link(arm_ob)
         bpy.context.view_layer.objects.active = arm_ob
-        bpy.ops.object.mode_set(mode='EDIT')
+        blinder.ops.object.mode_set(mode='EDIT')
         ebone = arm.edit_bones.new(name="test")
         ebone.tail = (1, 0, 0)
-        bpy.ops.object.mode_set(mode='POSE')
+        blinder.ops.object.mode_set(mode='POSE')
         pose_bone = arm_ob.pose.bones["test"]
         constraint = pose_bone.constraints.new('LIMIT_DISTANCE')
         constraint.name = "test"
@@ -262,19 +265,20 @@ class SubDataDriverRemovalTest(AbstractEmptyDriverTest, unittest.TestCase):
                          "Removing the shape key should remove any driver on it")
 
     def test_remove_bone(self):
+        import blinder
         arm = bpy.data.armatures.new('Armature')
         arm_ob = bpy.data.objects.new('ArmObject', arm)
         bpy.context.scene.collection.objects.link(arm_ob)
         bpy.context.view_layer.objects.active = arm_ob
 
-        bpy.ops.object.mode_set(mode='EDIT')
+        blinder.ops.object.mode_set(mode='EDIT')
         ebone = arm.edit_bones.new(name="test")
         ebone.tail = (1, 0, 0)
         ebone = arm.edit_bones.new(name="keep_driver")
         ebone.head = (0, 1, 0)
         ebone.tail = (1, 1, 0)
 
-        bpy.ops.object.mode_set(mode='POSE')
+        blinder.ops.object.mode_set(mode='POSE')
         pose_bone = arm_ob.pose.bones["test"]
         pose_bone.driver_add("location", 0)
         constraint = pose_bone.constraints.new('LIMIT_DISTANCE')
@@ -285,7 +289,7 @@ class SubDataDriverRemovalTest(AbstractEmptyDriverTest, unittest.TestCase):
         pose_bone.driver_add("location", 1)
         self.assertEqual(len(arm_ob.animation_data.drivers), 3)
 
-        bpy.ops.object.mode_set(mode='EDIT')
+        blinder.ops.object.mode_set(mode='EDIT')
         bpy.context.evaluated_depsgraph_get()
         arm.edit_bones.remove(arm.edit_bones["test"])
         arm.edit_bones.remove(arm.edit_bones["keep_driver"])
@@ -298,7 +302,7 @@ class SubDataDriverRemovalTest(AbstractEmptyDriverTest, unittest.TestCase):
         # Drivers for this bone will not be removed, because it was re-created before leaving edit mode.
         ebone = arm.edit_bones.new(name="keep_driver")
         ebone.tail = (1, 0, 0)
-        bpy.ops.object.mode_set(mode='POSE')
+        blinder.ops.object.mode_set(mode='POSE')
         self.assertEqual(len(arm_ob.animation_data.drivers), 1,
                          "Removing the bone should remove the driver on it and on its constraint")
 

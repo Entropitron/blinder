@@ -106,7 +106,6 @@ def test_batch_view_layer_update(blinder_bin: str) -> None:
         import time
 
         import bpy
-
         import blinder
 
         def rv(values):
@@ -178,7 +177,7 @@ def test_batch_view_layer_update(blinder_bin: str) -> None:
         def build_cubes(count, batched):
             def once():
                 for index in range(count):
-                    bpy.ops.mesh.primitive_cube_add(location=(float(index) * 2.5, 0.0, 0.0))
+                    blinder.ops.mesh.primitive_cube_add(location=(float(index) * 2.5, 0.0, 0.0))
                     obj = bpy.context.view_layer.objects.active
                     expect(obj is not None, f"primitive_cube_add produced no active object at {index}")
                     mod = obj.modifiers.new(name="Bevel", type="BEVEL")
@@ -230,7 +229,7 @@ def test_batch_view_layer_update(blinder_bin: str) -> None:
         obj_b = bpy.data.objects.new("SceneBCube", mesh_b)
         scene_b.collection.objects.link(obj_b)
         with bpy.context.temp_override(scene=scene_b, view_layer=scene_b.view_layers[0]):
-            status = bpy.ops.wm.memory_statistics()
+            status = blinder.ops.wm.memory_statistics()
             expect("FINISHED" in status, sorted(status))
         expect(rv(obj_b.matrix_world.translation) == [0.0, 0.0, 0.0], rv(obj_b.matrix_world.translation))
         obj_b.location = (4.0, 5.0, 6.0)
@@ -239,7 +238,7 @@ def test_batch_view_layer_update(blinder_bin: str) -> None:
         with bpy.context.temp_override(scene=scene_b, view_layer=None):
             view_layer_is_none = bpy.context.view_layer is None
             scene_is_b = bpy.context.scene == scene_b
-            status = bpy.ops.wm.memory_statistics()
+            status = blinder.ops.wm.memory_statistics()
         expect(view_layer_is_none is True, f"temp_override view_layer is {bpy.context.view_layer!r}")
         expect(scene_is_b is True, bpy.context.scene)
         expect("FINISHED" in status, sorted(status))
@@ -287,6 +286,7 @@ def test_decoupled_headless_operators(blinder_bin: str) -> None:
         import json
 
         import bpy
+        import blinder
 
         def rv(values):
             return [round(float(v), 6) for v in values]
@@ -329,32 +329,32 @@ def test_decoupled_headless_operators(blinder_bin: str) -> None:
                 obj.select_set(obj in objs)
             bpy.context.view_layer.objects.active = active
 
-        bpy.ops.mesh.primitive_cube_add(location=(2.0, 0.0, 0.0))
+        blinder.ops.mesh.primitive_cube_add(location=(2.0, 0.0, 0.0))
         obj_a = bpy.context.view_layer.objects.active
         obj_a.name = "SnapA"
-        bpy.ops.mesh.primitive_cube_add(location=(0.0, 4.0, 0.0))
+        blinder.ops.mesh.primitive_cube_add(location=(0.0, 4.0, 0.0))
         obj_b = bpy.context.view_layer.objects.active
         obj_b.name = "SnapB"
 
         select([obj_a, obj_b], obj_a)
-        finished(bpy.ops.view3d.snap_cursor_to_selected(), "snap_cursor_to_selected")
+        finished(blinder.ops.view3d.snap_cursor_to_selected(), "snap_cursor_to_selected")
         cursor = bpy.context.scene.cursor
         expect(rv(cursor.location) == [1.0, 2.0, 0.0], rv(cursor.location))
 
         cursor.location = (9.0, 8.0, 7.0)
         cursor.rotation_euler = (0.2, 0.3, 0.4)
-        finished(bpy.ops.view3d.snap_cursor_to_center(), "snap_cursor_to_center")
+        finished(blinder.ops.view3d.snap_cursor_to_center(), "snap_cursor_to_center")
         expect(rv(cursor.location) == [0.0, 0.0, 0.0], rv(cursor.location))
         expect(rv(cursor.rotation_euler) == [0.0, 0.0, 0.0], rv(cursor.rotation_euler))
 
         select([obj_a, obj_b], obj_b)
-        finished(bpy.ops.view3d.snap_cursor_to_active(), "snap_cursor_to_active")
+        finished(blinder.ops.view3d.snap_cursor_to_active(), "snap_cursor_to_active")
         expect(rv(cursor.location) == [0.0, 4.0, 0.0], rv(cursor.location))
 
         cursor.location = (5.0, 6.0, 7.0)
         select([obj_a, obj_b], obj_a)
         finished(
-            bpy.ops.view3d.snap_selected_to_cursor(use_offset=False),
+            blinder.ops.view3d.snap_selected_to_cursor(use_offset=False),
             "snap_selected_to_cursor",
         )
         expect(rv(obj_a.location) == [5.0, 6.0, 7.0], rv(obj_a.location))
@@ -363,30 +363,30 @@ def test_decoupled_headless_operators(blinder_bin: str) -> None:
         obj_a.location = (1.0, 2.0, 3.0)
         obj_b.location = (8.0, 8.0, 8.0)
         select([obj_a, obj_b], obj_a)
-        finished(bpy.ops.view3d.snap_selected_to_active(), "snap_selected_to_active")
+        finished(blinder.ops.view3d.snap_selected_to_active(), "snap_selected_to_active")
         expect(rv(obj_a.location) == [1.0, 2.0, 3.0], rv(obj_a.location))
         expect(rv(obj_b.location) == [1.0, 2.0, 3.0], rv(obj_b.location))
 
-        finished(bpy.ops.transform.select_orientation(orientation="LOCAL"), "select_orientation")
+        finished(blinder.ops.transform.select_orientation(orientation="LOCAL"), "select_orientation")
         slot = bpy.context.scene.transform_orientation_slots[0]
         expect(slot.type == "LOCAL", slot.type)
         finished(
-            bpy.ops.transform.create_orientation(name="AgentOri", use=False),
+            blinder.ops.transform.create_orientation(name="AgentOri", use=False),
             "create_orientation",
         )
         expect(slot.type == "LOCAL", f"use=False changed orientation to {slot.type}")
-        finished(bpy.ops.transform.select_orientation(orientation="AgentOri"), "select AgentOri")
+        finished(blinder.ops.transform.select_orientation(orientation="AgentOri"), "select AgentOri")
         expect(slot.type == "AgentOri", slot.type)
         expect(slot.custom_orientation is not None, "AgentOri missing")
         expect(slot.custom_orientation.name == "AgentOri", slot.custom_orientation.name)
 
         select([obj_a], obj_a)
-        finished(bpy.ops.object.mode_set(mode="EDIT"), "mode_set EDIT")
+        finished(blinder.ops.object.mode_set(mode="EDIT"), "mode_set EDIT")
         expect(bpy.context.region is None, "region appeared before bevel")
-        finished(bpy.ops.mesh.select_all(action="SELECT"), "select_all")
+        finished(blinder.ops.mesh.select_all(action="SELECT"), "select_all")
         verts_before = len(obj_a.data.vertices)
-        finished(bpy.ops.mesh.bevel("INVOKE_DEFAULT", offset=0.1), "bevel INVOKE_DEFAULT")
-        finished(bpy.ops.object.mode_set(mode="OBJECT"), "mode_set OBJECT")
+        finished(blinder.ops.mesh.bevel("INVOKE_DEFAULT", offset=0.1), "bevel INVOKE_DEFAULT")
+        finished(blinder.ops.object.mode_set(mode="OBJECT"), "mode_set OBJECT")
         verts_after = len(obj_a.data.vertices)
         expect(verts_before == 8, verts_before)
         expect(verts_after > verts_before, (verts_before, verts_after))
@@ -616,9 +616,9 @@ def test_stateless_mesh_ops_uvs_materials_and_selection_invariants(blinder_bin: 
         import os
 
         import bpy
+        import blinder
         from mathutils import Vector
 
-        import blinder
 
         SENTINEL = "Sentinel"
         CURSOR = (1.25, -2.5, 3.75)
@@ -819,7 +819,7 @@ def test_stateless_mesh_ops_uvs_materials_and_selection_invariants(blinder_bin: 
         live_dims = live["dimensions"]
 
         blinder.clear_scene()
-        bpy.ops.import_scene.gltf(filepath=glb_path)
+        blinder.ops.import_scene.gltf(filepath=glb_path)
         imported = sorted(obj.name for obj in bpy.data.objects)
         meshes = [obj for obj in bpy.data.objects if obj.type == "MESH"]
         expect(len(meshes) == 1, imported)

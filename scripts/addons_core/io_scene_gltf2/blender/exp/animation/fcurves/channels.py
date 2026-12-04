@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 import typing
 from .....io.exp.user_extensions import export_user_extensions
@@ -17,7 +18,7 @@ from .sampler import gather_animation_fcurves_sampler
 @cached
 def gather_animation_material_fcurves_channels(
         mat_uuid: str,
-        blender_action: bpy.types.Action,
+        blender_action: blinder.types.Action,
         slot_identifier: str,
         export_settings
 ) -> typing.List[gltf2_io.AnimationChannel]:
@@ -63,7 +64,7 @@ def gather_animation_material_fcurves_channels(
 @cached
 def gather_animation_fcurves_channels(
         obj_uuid: int,
-        blender_action: bpy.types.Action,
+        blender_action: blinder.types.Action,
         slot_identifier: str,
         export_settings
 ):
@@ -114,8 +115,8 @@ def gather_animation_fcurves_channels(
     return channels, to_be_sampled, additional_samplers
 
 
-def get_channel_groups_material(mat_uuid: str, blender_action: bpy.types.Action,
-                                slot: bpy.types.ActionSlot, export_settings):
+def get_channel_groups_material(mat_uuid: str, blender_action: blinder.types.Action,
+                                slot: blinder.types.ActionSlot, export_settings):
 
     targets = {}
     targets_additional = {}
@@ -224,8 +225,8 @@ def get_channel_groups_material(mat_uuid: str, blender_action: bpy.types.Action,
     return targets, to_be_sampled, targets_additional, targets_extras
 
 
-def get_channel_groups(obj_uuid: str, blender_action: bpy.types.Action,
-                       slot: bpy.types.ActionSlot, export_settings, no_sample_option=False):
+def get_channel_groups(obj_uuid: str, blender_action: blinder.types.Action,
+                       slot: blinder.types.ActionSlot, export_settings, no_sample_option=False):
     # no_sample_option is used when we want to retrieve all SK channels, to be evaluate.
     targets = {}
     targets_additional = {}
@@ -465,7 +466,7 @@ def get_channel_groups(obj_uuid: str, blender_action: bpy.types.Action,
     return targets, to_be_sampled, targets_additional, targets_extras
 
 
-def __get_channel_group_sorted(channels: typing.Tuple[bpy.types.FCurve], blender_object: bpy.types.Object):
+def __get_channel_group_sorted(channels: typing.Tuple[blinder.types.FCurve], blender_object: blinder.types.Object):
     # if this is shapekey animation, we need to sort in same order than shapekeys
     # else, no need to sort
     if blender_object.type == "MESH":
@@ -515,7 +516,7 @@ def __get_channel_group_sorted(channels: typing.Tuple[bpy.types.FCurve], blender
 
 def __gather_animation_fcurve_channel_data(id_type: str,
                                            elem_uuid: str,
-                                           channel_group: typing.Tuple[bpy.types.FCurve],
+                                           channel_group: typing.Tuple[blinder.types.FCurve],
                                            bone: typing.Optional[str],
                                            custom_range: typing.Optional[set],
                                            export_settings
@@ -536,7 +537,7 @@ def __gather_animation_fcurve_channel_data(id_type: str,
 def __gather_animation_fcurve_channel_extras(id_type: str,
                                              elem_uuid: str,
                                              custom_property: str,
-                                             channel_group: typing.Tuple[bpy.types.FCurve],
+                                             channel_group: typing.Tuple[blinder.types.FCurve],
                                              bone: typing.Optional[str],
                                              custom_range: typing.Optional[set],
                                              export_settings
@@ -565,7 +566,7 @@ def __gather_animation_fcurve_channel_extras(id_type: str,
 
 def __gather_animation_fcurve_channel(id_type: str,
                                       obj_uuid: str,
-                                      channel_group: typing.Tuple[bpy.types.FCurve],
+                                      channel_group: typing.Tuple[blinder.types.FCurve],
                                       bone: typing.Optional[str],
                                       custom_range: typing.Optional[set],
                                       export_settings
@@ -619,7 +620,7 @@ def __gather_target_extras(id_type,
 
 def __gather_target(id_type: str,
                     elem_uuid: str,
-                    channel_group: typing.Tuple[bpy.types.FCurve],
+                    channel_group: typing.Tuple[blinder.types.FCurve],
                     bone: typing.Optional[str],
                     export_settings
                     ) -> gltf2_io.AnimationChannelTarget:
@@ -629,7 +630,7 @@ def __gather_target(id_type: str,
 
 def __gather_sampler(id_type: str,
                      elem_uuid: str,
-                     channel_group: typing.Tuple[bpy.types.FCurve],
+                     channel_group: typing.Tuple[blinder.types.FCurve],
                      bone: typing.Optional[str],
                      custom_range: typing.Optional[set],
                      extra_mode: bool,
@@ -646,7 +647,7 @@ def __gather_sampler(id_type: str,
 
 
 def needs_baking(obj_uuid: str,
-                 channels: typing.Tuple[bpy.types.FCurve],
+                 channels: typing.Tuple[blinder.types.FCurve],
                  export_settings,
                  check_armature=True
                  ) -> bool:
@@ -660,6 +661,7 @@ def needs_baking(obj_uuid: str,
 
     # Note: channels has some None items only for SK if some SK are not animated
     # Sampling due to unsupported interpolation
+    import blinder
     interpolation = [c for c in channels if c is not None][0].keyframe_points[0].interpolation
     if interpolation not in ["BEZIER", "LINEAR", "CONSTANT"]:
         export_settings['log'].warning(
@@ -696,7 +698,7 @@ def needs_baking(obj_uuid: str,
             animation_target = get_object_from_datapath(
                 export_settings['vtree'].nodes[obj_uuid].blender_object, [
                     c for c in channels if c is not None][0].data_path)
-            if isinstance(animation_target, bpy.types.PoseBone):
+            if isinstance(animation_target, blinder.types.PoseBone):
                 if len(animation_target.constraints) != 0:
                     # Constraints such as IK act on the bone -> can not be represented in glTF atm
                     export_settings['log'].warning(
@@ -751,8 +753,8 @@ def get_channel_groups_data(
         blender_main_type: str,
         blender_type_data: str,
         data_uuid: str,
-        blender_action: bpy.types.Action,
-        slot: bpy.types.ActionSlot,
+        blender_action: blinder.types.Action,
+        slot: blinder.types.ActionSlot,
         export_settings):
 
     targets = {}

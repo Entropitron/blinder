@@ -365,7 +365,7 @@ def _resolve_rel_path(filepath: str, base_dir: str | None) -> str:
     return os.path.abspath(os.path.join(base_dir, filepath))
 
 
-def _build_material(mat_name: str, mat_def: dict[str, Any]) -> bpy.types.Material:
+def _build_material(mat_name: str, mat_def: dict[str, Any]) -> blinder.types.Material:
     if "preset" in mat_def:
         params = mat_def.get("params") if "params" in mat_def else mat_def.get("overrides")
         res = nodes.create_material_preset(mat_def["preset"], name=mat_name, params=params, replace=True)
@@ -387,8 +387,8 @@ def _build_object(
     obj_def: dict[str, Any],
     *,
     base_dir: str | None,
-    materials_map: dict[str, bpy.types.Material],
-) -> bpy.types.Object:
+    materials_map: dict[str, blinder.types.Material],
+) -> blinder.types.Object:
     name = obj_def["name"]
     kind = obj_def["kind"]
     params = dict(obj_def.get("params") or {})
@@ -610,6 +610,7 @@ def compile_scene_ir(
     run_exports: bool = False,
 ) -> dict[str, Any]:
     """Compile a declarative Scene IR dict into the live Blinder scene."""
+    import blinder
     normalized = validate_scene_ir(spec)
 
     # Pre-validate material references before mutating the scene so bad specs fail cleanly.
@@ -627,20 +628,20 @@ def compile_scene_ir(
         except Exception:
             prior_ir = None
 
-    created_objs: list[bpy.types.Object] = []
-    created_mats: list[bpy.types.Material] = []
+    created_objs: list[blinder.types.Object] = []
+    created_mats: list[blinder.types.Material] = []
 
     if clear:
         api.clear_scene()
 
     try:
-        materials_map: dict[str, bpy.types.Material] = {}
+        materials_map: dict[str, blinder.types.Material] = {}
         for mat_name, mat_def in normalized["materials"].items():
             mat = _build_material(mat_name, mat_def)
             materials_map[mat_name] = mat
             created_mats.append(mat)
 
-        objects_map: dict[str, bpy.types.Object] = {}
+        objects_map: dict[str, blinder.types.Object] = {}
         with api.batch():
             for obj_def in normalized["objects"]:
                 before_names = set(bpy.data.objects.keys())
@@ -775,7 +776,7 @@ def _stored_scene_ir() -> dict[str, Any] | None:
         return None
 
 
-def _extract_modifier_params(mod: bpy.types.Modifier) -> dict[str, Any]:
+def _extract_modifier_params(mod: blinder.types.Modifier) -> dict[str, Any]:
     skip = {
         "rna_type",
         "name",

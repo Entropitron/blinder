@@ -25,6 +25,7 @@ from view_layer_common import (
 
 class UnitTesting(ViewLayerTesting):
     def do_layer_linking(self, filepath_json, link_mode):
+        import blinder
         import bpy
         import os
         import tempfile
@@ -34,7 +35,7 @@ class UnitTesting(ViewLayerTesting):
             filepath_layers = os.path.join(ROOT, 'layers.blend')
 
             # open file
-            bpy.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
+            blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
             self.rename_collections()
 
             # create sub-collections
@@ -62,7 +63,7 @@ class UnitTesting(ViewLayerTesting):
 
             # save file
             filepath_nested = os.path.join(dirpath, 'nested.blend')
-            bpy.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_nested)
+            blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath_nested)
 
             # get the generated json
             datas = query_scene(filepath_nested, 'Main', (get_scene_collections, get_layers))

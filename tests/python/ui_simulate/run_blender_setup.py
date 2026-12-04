@@ -55,6 +55,7 @@ def create_parser():
 
 
 def main():
+    import blinder
     directory = os.path.dirname(__file__)
     sys.path.insert(0, directory)
     if "bpy" not in sys.modules:
@@ -77,12 +78,13 @@ def main():
             sys.exit(1)
 
     def on_exit():
+        import blinder
         if not bpy.app.use_event_simulate:
             args.keep_open = True
 
         if not args.keep_open:
             try:
-                bpy.ops.wm.quit_blender()
+                blinder.ops.wm.quit_blender()
             except RuntimeError:
                 sys.exit(1)
         else:
@@ -110,12 +112,12 @@ def main():
         if mod_name in BLOCKLIST or test_id in BLOCKLIST:
             if not args.keep_open:
                 try:
-                    bpy.ops.wm.quit_blender()
+                    blinder.ops.wm.quit_blender()
                 except RuntimeError:
                     sys.exit(1)
 
         if not is_first:
-            bpy.ops.wm.read_homefile()
+            blinder.ops.wm.read_homefile()
         is_first = False
 
         mod = __import__(mod_name)

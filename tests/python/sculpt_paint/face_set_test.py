@@ -52,12 +52,14 @@ class ChangeVisibilityTest(unittest.TestCase):
     """
 
     def setUp(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "30k_monkey_mask_and_face_set.blend"), load_ui=False)
-        bpy.ops.ed.undo_push()
-        bpy.ops.sculpt.sculptmode_toggle()
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "30k_monkey_mask_and_face_set.blend"), load_ui=False)
+        blinder.ops.ed.undo_push()
+        blinder.ops.sculpt.sculptmode_toggle()
 
     def test_toggle_with_no_face_set_hides_and_unhides_everything(self):
-        bpy.ops.sculpt.face_set_change_visibility(mode='TOGGLE', active_face_set=0)
+        import blinder
+        blinder.ops.sculpt.face_set_change_visibility(mode='TOGGLE', active_face_set=0)
 
         hidden_faces = get_attribute_data(
             attribute_name=".hide_poly",
@@ -70,7 +72,7 @@ class ChangeVisibilityTest(unittest.TestCase):
 
         self.assertEqual(np.count_nonzero(hidden_faces), faces_num, "All faces should be hidden")
 
-        bpy.ops.sculpt.face_set_change_visibility(mode='TOGGLE', active_face_set=0)
+        blinder.ops.sculpt.face_set_change_visibility(mode='TOGGLE', active_face_set=0)
 
         hidden_faces = get_attribute_data(
             attribute_name=".hide_poly",
@@ -80,13 +82,14 @@ class ChangeVisibilityTest(unittest.TestCase):
         self.assertEqual(np.count_nonzero(hidden_faces), 0, "No faces should be hidden")
 
     def test_toggle_with_specified_face_set_modifies_other_faces(self):
+        import blinder
         face_set_data = get_attribute_data(
             attribute_name=".sculpt_face_set",
             attribute_domain='FACE',
             attribute_size=1,
             attribute_type=np.int32)
 
-        bpy.ops.sculpt.face_set_change_visibility(mode='TOGGLE', active_face_set=2)
+        blinder.ops.sculpt.face_set_change_visibility(mode='TOGGLE', active_face_set=2)
 
         hidden_faces = get_attribute_data(
             attribute_name=".hide_poly",
@@ -97,7 +100,7 @@ class ChangeVisibilityTest(unittest.TestCase):
         self.assertEqual(np.count_nonzero(hidden_faces), np.count_nonzero(
             face_set_data != 2), "All non-specified faces should be hidden")
 
-        bpy.ops.sculpt.face_set_change_visibility(mode='TOGGLE', active_face_set=2)
+        blinder.ops.sculpt.face_set_change_visibility(mode='TOGGLE', active_face_set=2)
 
         hidden_faces = get_attribute_data(
             attribute_name=".hide_poly",
@@ -107,13 +110,14 @@ class ChangeVisibilityTest(unittest.TestCase):
         self.assertEqual(np.count_nonzero(hidden_faces), 0, "No faces should be hidden")
 
     def test_hide_show_affects_specified_faces(self):
+        import blinder
         face_set_data = get_attribute_data(
             attribute_name=".sculpt_face_set",
             attribute_domain='FACE',
             attribute_size=1,
             attribute_type=np.int32)
 
-        bpy.ops.sculpt.face_set_change_visibility(mode='HIDE_ACTIVE', active_face_set=2)
+        blinder.ops.sculpt.face_set_change_visibility(mode='HIDE_ACTIVE', active_face_set=2)
 
         hidden_faces = get_attribute_data(
             attribute_name=".hide_poly",
@@ -127,7 +131,7 @@ class ChangeVisibilityTest(unittest.TestCase):
                 face_set_data == 2),
             "All specified faces should be hidden")
 
-        bpy.ops.sculpt.face_set_change_visibility(mode='SHOW_ACTIVE', active_face_set=2)
+        blinder.ops.sculpt.face_set_change_visibility(mode='SHOW_ACTIVE', active_face_set=2)
 
         hidden_faces = get_attribute_data(
             attribute_name=".hide_poly",
@@ -143,11 +147,13 @@ class ChangeVisibilityLooseGeometryTest(unittest.TestCase):
     """
 
     def setUp(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "cube-face-set-loose-geom.blend"), load_ui=False)
-        bpy.ops.ed.undo_push()
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "cube-face-set-loose-geom.blend"), load_ui=False)
+        blinder.ops.ed.undo_push()
 
     def test_hide_results_in_valid_mesh(self):
-        bpy.ops.sculpt.face_set_change_visibility(mode='HIDE_ACTIVE', active_face_set=2)
+        import blinder
+        blinder.ops.sculpt.face_set_change_visibility(mode='HIDE_ACTIVE', active_face_set=2)
         mesh = bpy.context.active_object.data
         self.assertFalse(mesh.validate(verbose=True))
 

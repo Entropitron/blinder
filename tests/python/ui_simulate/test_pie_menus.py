@@ -42,9 +42,10 @@ PIE_DIRECTION_OFFSETS = {
 
 
 def _setup_area(area_type):
+    import blinder
     import bpy
 
-    bpy.ops.wm.read_homefile(use_empty=True)
+    blinder.ops.wm.read_homefile(use_empty=True)
     e, t, window = ui.test_window()
     area = ui.largest_area(window.screen)
     area.type = area_type
@@ -54,19 +55,21 @@ def _setup_area(area_type):
 
 
 def _setup_view3d():
+    import blinder
     import bpy
 
     e, t, window, area, center = yield from _setup_area("VIEW_3D")
-    bpy.ops.mesh.primitive_cube_add()
+    blinder.ops.mesh.primitive_cube_add()
     yield
     return e, t, area, center
 
 
 def _setup_clip_tracking_area():
+    import blinder
     import bpy
 
     assert os.path.isfile(TRACKING_BLEND_FILE), TRACKING_BLEND_FILE
-    bpy.ops.wm.open_mainfile(filepath=TRACKING_BLEND_FILE)
+    blinder.ops.wm.open_mainfile(filepath=TRACKING_BLEND_FILE)
     yield
 
     e, t, window = ui.test_window()
@@ -229,11 +232,12 @@ def test_shading_pie_solid():
 
 
 def test_view_pie_camera():
+    import blinder
     import bpy
 
     e, t, area, center = yield from _setup_view3d()
 
-    bpy.ops.object.camera_add(location=(0.0, -6.0, 0.0), rotation=(3.14 / 2, 0.0, 0.0),)
+    blinder.ops.object.camera_add(location=(0.0, -6.0, 0.0), rotation=(3.14 / 2, 0.0, 0.0),)
     bpy.context.scene.camera = bpy.context.active_object
     yield
 
@@ -366,11 +370,12 @@ def test_graph_editor_pivot_pie_cursor():
 
 
 def test_graph_editor_view_pie_view_all():
+    import blinder
     import bpy
 
     e, t, window, area, center = yield from _setup_area("GRAPH_EDITOR")
 
-    bpy.ops.mesh.primitive_cube_add()
+    blinder.ops.mesh.primitive_cube_add()
     obj = bpy.context.active_object
     obj.location = (0.0, 0.0, 0.0)
     obj.keyframe_insert(data_path="location", frame=1)

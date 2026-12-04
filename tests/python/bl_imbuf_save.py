@@ -30,8 +30,9 @@ class ImBufTest(AbstractImBufTest):
             os.makedirs(cls.reference_dir, exist_ok=True)
 
     def _load_template_image(self, name, template_name):
+        import blinder
         image_path = str(self.test_dir.joinpath(template_name))
-        bpy.ops.image.open(filepath=image_path)
+        blinder.ops.image.open(filepath=image_path)
         img = bpy.data.images[pathlib.Path(template_name).name]
         img.name = name
         return img

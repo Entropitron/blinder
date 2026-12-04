@@ -375,11 +375,12 @@ class TestGreasePencilRootNodes(unittest.TestCase):
         self.assertEqual(nodes[2].name, "LayerD")
 
     def test_root_nodes_types(self):
+        import blinder
         nodes = self.gp.root_nodes
 
-        self.assertIsInstance(nodes[0], bpy.types.GreasePencilLayer)
-        self.assertIsInstance(nodes[1], bpy.types.GreasePencilLayerGroup)
-        self.assertIsInstance(nodes[2], bpy.types.GreasePencilLayer)
+        self.assertIsInstance(nodes[0], blinder.types.GreasePencilLayer)
+        self.assertIsInstance(nodes[1], blinder.types.GreasePencilLayerGroup)
+        self.assertIsInstance(nodes[2], blinder.types.GreasePencilLayer)
 
 
 class TestGreasePencilLayerGroupChildren(unittest.TestCase):

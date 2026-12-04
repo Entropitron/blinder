@@ -89,7 +89,8 @@ def generate_extras(blender_element, blender_data_type, export_settings):
 def __to_json_compatible(value):
     """Make a value (usually a custom property) compatible with json"""
 
-    if isinstance(value, bpy.types.ID):
+    import blinder
+    if isinstance(value, blinder.types.ID):
         return value
 
     elif isinstance(value, str):

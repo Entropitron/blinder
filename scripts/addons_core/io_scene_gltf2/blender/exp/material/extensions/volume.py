@@ -12,6 +12,7 @@ from ..search_node_tree import \
 
 
 def export_volume(bmat, export_settings):
+    import blinder
     export_settings['current_texture_transform'] = {}
     # Implementation based on https://github.com/KhronosGroup/glTF-Blender-IO/issues/1454#issuecomment-928319444
 
@@ -33,7 +34,7 @@ def export_volume(bmat, export_settings):
     # Even if density or attenuation are not set, we export volume extension
 
     if attenuation_color_socket.socket is not None and isinstance(
-            attenuation_color_socket.socket, bpy.types.NodeSocket):
+            attenuation_color_socket.socket, blinder.types.NodeSocket):
         rgb, path = get_const_from_default_value_socket(attenuation_color_socket, kind='RGB')
         volume_extension['attenuationColor'] = rgb
 
@@ -44,7 +45,7 @@ def export_volume(bmat, export_settings):
             path_['path'] = "/materials/XXX/extensions/KHR_materials_volume/attenuationColor"
             export_settings['current_paths'][path] = path_
 
-    if density_socket.socket is not None and isinstance(density_socket.socket, bpy.types.NodeSocket):
+    if density_socket.socket is not None and isinstance(density_socket.socket, blinder.types.NodeSocket):
         density, path = get_const_from_default_value_socket(density_socket, kind='VALUE')
         volume_extension['attenuationDistance'] = 1.0 / \
             density if density != 0 else None  # infinity (Using None as glTF default)
@@ -56,7 +57,7 @@ def export_volume(bmat, export_settings):
             path_['path'] = "/materials/XXX/extensions/KHR_materials_volume/attenuationDistance"
             export_settings['current_paths'][path] = path_
 
-    if isinstance(thickness_socket.socket, bpy.types.NodeSocket) and not thickness_socket.socket.is_linked:
+    if isinstance(thickness_socket.socket, blinder.types.NodeSocket) and not thickness_socket.socket.is_linked:
         val = thickness_socket.socket.default_value
         if val == 0.0:
             # If no thickness, no volume extension export

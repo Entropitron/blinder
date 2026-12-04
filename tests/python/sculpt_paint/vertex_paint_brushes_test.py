@@ -49,23 +49,26 @@ class MeshBrushTests(unittest.TestCase):
     """
 
     def setUp(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "30k_monkey.blend"), load_ui=False)
-        bpy.ops.ed.undo_push()
-        bpy.ops.paint.vertex_paint_toggle()
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "30k_monkey.blend"), load_ui=False)
+        blinder.ops.ed.undo_push()
+        blinder.ops.paint.vertex_paint_toggle()
 
     def _activate_brush(self, brush):
-        result = bpy.ops.brush.asset_activate(
+        import blinder
+        result = blinder.ops.brush.asset_activate(
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_vertex.blend/Brush/{}'.format(brush))
         self.assertEqual({'FINISHED'}, result)
 
     def _check_paint_stroke(self):
+        import blinder
         initial_data = get_attribute_data()
 
         context_override = bpy.context.copy()
         set_view3d_context_override(context_override)
         with bpy.context.temp_override(**context_override):
-            bpy.ops.paint.vertex_paint(stroke=generate_stroke(context_override), override_location=True)
+            blinder.ops.paint.vertex_paint(stroke=generate_stroke(context_override), override_location=True)
 
         new_data = get_attribute_data()
 

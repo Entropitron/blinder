@@ -11,6 +11,7 @@ Usage:
 
 from __future__ import annotations
 
+
 import argparse
 import base64
 import json
@@ -286,7 +287,7 @@ def test_diagnostic_render_modes_pixels_and_restoration(blinder_bin: str) -> Non
     blinder.render_view(p_wf, targets=[out_cube], view="iso", resolution=(64, 64), samples=4, mode="wireframe")
     std_wf = float(load_rgb(p_wf).std())
 
-    # 4. Object-ID segmentation on TWO LINKED DUPLICATES sharing the same bpy.types.Mesh!
+    # 4. Object-ID segmentation on TWO LINKED DUPLICATES sharing the same blinder.types.Mesh!
     blinder.clear_scene()
     c1 = blinder.create_cube("PartLeft", size=2.0, location=(-1.6, 0.0, 0.0))
     c2 = blinder.duplicate(c1, name="PartRight", linked=True, location=(1.6, 0.0, 0.0))

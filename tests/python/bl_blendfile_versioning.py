@@ -566,6 +566,7 @@ class TestBlendFileOpenLinkSaveAllTestFiles(TestHelper):
         print(f"\tExpected failure: '{exception}'", flush=True)
 
     def save_reload(self, bfp, prefix):
+        import blinder
         if self.skip_save_reload_path_check(bfp):
             return
         # Use a hash to deduplicate the few blendfiles that have a same name,
@@ -573,36 +574,38 @@ class TestBlendFileOpenLinkSaveAllTestFiles(TestHelper):
         tmp_save_path = os.path.join(self.args.output_dir, prefix + hex(hash(bfp)) + "_" + os.path.basename(bfp))
         if not self.args.is_quiet:
             print(f"Trying to save to {tmp_save_path}", flush=True)
-        bpy.ops.wm.save_as_mainfile(filepath=tmp_save_path, compress=True)
+        blinder.ops.wm.save_as_mainfile(filepath=tmp_save_path, compress=True)
         if not self.args.is_quiet:
             print(f"Trying to reload from {tmp_save_path}", flush=True)
-        bpy.ops.wm.revert_mainfile()
+        blinder.ops.wm.revert_mainfile()
         if not self.args.is_quiet:
             print(f"Removing {tmp_save_path}", flush=True)
-        bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+        blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
         os.remove(tmp_save_path)
 
     def test_open(self):
+        import blinder
         for bfp in self.blendfile_paths:
             if self.skip_open_link_path_check(bfp):
                 continue
             if not self.args.is_quiet:
                 print(f"Trying to open {bfp}", flush=True)
-            bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+            blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
             try:
-                bpy.ops.wm.open_mainfile(filepath=bfp, load_ui=False)
+                blinder.ops.wm.open_mainfile(filepath=bfp, load_ui=False)
                 self.save_reload(bfp, "OPENED_")
             except BaseException as e:
                 self.invalid_path_exception_process(bfp, e)
 
     def link_append(self, do_link):
+        import blinder
         operation_name = "link" if do_link else "append"
         for bfp in self.blendfile_paths:
             if self.skip_open_link_path_check(bfp):
                 continue
             if os.path.basename(bfp) in self.excluded_link_append_paths:
                 continue
-            bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+            blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
             try:
                 with bpy.data.libraries.load(bfp, link=do_link) as (lib_in, lib_out):
                     if len(lib_in.collections):
@@ -624,25 +627,26 @@ class TestBlendFileOpenLinkSaveAllTestFiles(TestHelper):
         self.link_append(do_link=False)
 
     def test_global_undo(self):
+        import blinder
         for bfp in self.blendfile_paths:
             if self.skip_global_undo_path_check(bfp):
                 continue
             if not self.args.is_quiet:
                 print(f"Trying to perform basic global undo in {bfp}", flush=True)
-            bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+            blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
             try:
-                bpy.ops.wm.open_mainfile(filepath=bfp, load_ui=False)
+                blinder.ops.wm.open_mainfile(filepath=bfp, load_ui=False)
                 # NOTE: The two undo pushes are necessary to be able to undo, since the first undo push creates the
                 # initial state for memfile undo (it is not initialized by default in background mode).
-                bpy.ops.ed.undo_push()
-                bpy.ops.ed.undo_push()
-                bpy.ops.ed.undo()
-                bpy.ops.ed.redo()
+                blinder.ops.ed.undo_push()
+                blinder.ops.ed.undo_push()
+                blinder.ops.ed.undo()
+                blinder.ops.ed.redo()
                 if bpy.context.object:
                     bpy.context.object.location.x += 1.0
-                    bpy.ops.ed.undo_push()
-                    bpy.ops.ed.undo()
-                    bpy.ops.ed.redo()
+                    blinder.ops.ed.undo_push()
+                    blinder.ops.ed.undo()
+                    blinder.ops.ed.redo()
             except BaseException as e:
                 self.invalid_path_exception_process(bfp, e)
 

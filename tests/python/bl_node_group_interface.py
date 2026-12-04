@@ -20,11 +20,12 @@ class AbstractNodeGroupInterfaceTest(unittest.TestCase):
         cls.tempdir = pathlib.Path(cls._tempdir.name)
 
     def setUp(self):
+        import blinder
         self.assertTrue(self.testdir.exists(),
                         'Test dir {0} should exist'.format(self.testdir))
 
         # Make sure we always start with a known-empty file.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
 
     def tearDown(self):
         self._tempdir.cleanup()
@@ -139,7 +140,8 @@ class NodeGroupInterfaceTests:
         ])
 
     def do_test_user_count(self, value, expected_users):
-        if (isinstance(value, bpy.types.ID)):
+        import blinder
+        if (isinstance(value, blinder.types.ID)):
             self.assertEqual(
                 value.users,
                 expected_users,

@@ -51,18 +51,19 @@ def lookup_rna_url(rna_id, visit_indices):
 def test_lookup_coverage():
 
     def rna_ids():
+        import blinder
         import _rna_info as rna_info
         struct = rna_info.BuildRNAInfo()[0]
         for struct_id, v in sorted(struct.items()):
             props = [(prop.identifier, prop) for prop in v.properties]
-            struct_path = "bpy.types.{:s}".format(struct_id[1])
+            struct_path = "blinder.types.{:s}".format(struct_id[1])
             yield (struct_path, struct_path)
             for prop_id, prop in props:
                 yield (struct_path, "{:s}.{:s}".format(struct_path, prop_id))
 
-        for submod_id in dir(bpy.ops):
-            op_path = "bpy.ops.{:s}".format(submod_id)
-            for op_id in dir(getattr(bpy.ops, submod_id)):
+        for submod_id in dir(blinder.ops):
+            op_path = "blinder.ops.{:s}".format(submod_id)
+            for op_id in dir(getattr(blinder.ops, submod_id)):
                 yield (op_path, "{:s}.{:s}".format(op_path, op_id))
 
     # Check coverage:

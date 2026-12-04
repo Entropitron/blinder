@@ -14,20 +14,23 @@ import bpy
 class AssetActivateTest(unittest.TestCase):
     def setUp(self):
         # Test case isn't specific to Sculpt Mode, but we need a paint mode in general.
-        bpy.ops.object.mode_set(mode='SCULPT')
-        bpy.ops.brush.asset_activate(
+        import blinder
+        blinder.ops.object.mode_set(mode='SCULPT')
+        blinder.ops.brush.asset_activate(
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_sculpt.blend/Brush/Draw')
 
     def test_loads_essential_asset(self):
-        result = bpy.ops.brush.asset_activate(
+        import blinder
+        result = blinder.ops.brush.asset_activate(
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_sculpt.blend/Brush/Smooth')
         self.assertEqual({'FINISHED'}, result)
 
     def test_toggle_when_brush_differs_sets_specified_brush(self):
         """Test that using the 'Toggle' parameter when the brush is not active still activates the correct brush"""
-        bpy.ops.brush.asset_activate(
+        import blinder
+        blinder.ops.brush.asset_activate(
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_sculpt.blend/Brush/Mask',
             use_toggle=True)
@@ -35,12 +38,13 @@ class AssetActivateTest(unittest.TestCase):
 
     def test_toggle_when_brush_matches_sets_previous_brush(self):
         """Test that using the 'Toggle' parameter when the brush is active activates the previously activated brush"""
-        bpy.ops.brush.asset_activate(
+        import blinder
+        blinder.ops.brush.asset_activate(
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_sculpt.blend/Brush/Mask',
             use_toggle=True)
         self.assertEqual(bpy.context.tool_settings.sculpt.brush.name, 'Mask')
-        bpy.ops.brush.asset_activate(
+        blinder.ops.brush.asset_activate(
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_sculpt.blend/Brush/Mask',
             use_toggle=True)
@@ -50,15 +54,17 @@ class AssetActivateTest(unittest.TestCase):
 class AssetSaveAsTest(unittest.TestCase):
     def setUp(self):
         # Test case isn't specific to Sculpt Mode, but we need a paint mode in general.
-        bpy.ops.object.mode_set(mode='SCULPT')
+        import blinder
+        blinder.ops.object.mode_set(mode='SCULPT')
 
-        bpy.ops.brush.asset_activate(
+        blinder.ops.brush.asset_activate(
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_sculpt.blend/Brush/Smooth')
 
     def test_saves_asset_locally(self):
         """Test that saving an asset to the local creates a copy correctly"""
-        result = bpy.ops.brush.asset_save_as(name="Local Copy", asset_library_reference="LOCAL", catalog_path="")
+        import blinder
+        result = blinder.ops.brush.asset_save_as(name="Local Copy", asset_library_reference="LOCAL", catalog_path="")
         self.assertEqual({'FINISHED'}, result)
 
         self.assertTrue("Local Copy" in bpy.data.brushes)

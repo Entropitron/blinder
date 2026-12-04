@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 import math
 from typing import Optional, List, Dict, Any
@@ -94,6 +95,7 @@ def __gather_color(blender_lamp, export_settings) -> Optional[List[float]]:
 
 
 def __gather_intensity(blender_lamp, blender_lamp_world_matrix, export_settings) -> Optional[float]:
+    import blinder
     emission_node = __get_cycles_emission_node(blender_lamp, export_settings)
 
     if bpy.context.scene.render.engine == 'BLENDER_EEVEE':
@@ -104,7 +106,7 @@ def __gather_intensity(blender_lamp, blender_lamp_world_matrix, export_settings)
             # When using cycles, the strength should be influenced by a LightFalloff node
             result = NodeTreeSearcher.from_socket(
                 NodeSocket(emission_node.inputs.get("Strength"), [blender_lamp.node_tree]),
-                FilterByType(bpy.types.ShaderNodeLightFalloff),
+                FilterByType(blinder.types.ShaderNodeLightFalloff),
                 export_settings
             )
             if result:
@@ -218,16 +220,17 @@ def __gather_extras(blender_lamp, export_settings) -> Optional[Any]:
     return None
 
 
-def __get_cycles_emission_node(blender_lamp, export_settings) -> Optional[bpy.types.ShaderNodeEmission]:
+def __get_cycles_emission_node(blender_lamp, export_settings) -> Optional[blinder.types.ShaderNodeEmission]:
+    import blinder
     if blender_lamp.node_tree:
         for currentNode in blender_lamp.node_tree.nodes:
-            is_shadernode_output = isinstance(currentNode, bpy.types.ShaderNodeOutputLight)
+            is_shadernode_output = isinstance(currentNode, blinder.types.ShaderNodeOutputLight)
             if is_shadernode_output:
                 if not currentNode.is_active_output:
                     continue
                 result = NodeTreeSearcher.from_socket(
                     NodeSocket(currentNode.inputs.get("Surface"), [blender_lamp.node_tree]),
-                    FilterByType(bpy.types.ShaderNodeEmission),
+                    FilterByType(blinder.types.ShaderNodeEmission),
                     export_settings
                 )
                 if not result:
