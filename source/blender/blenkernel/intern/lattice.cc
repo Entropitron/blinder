@@ -19,7 +19,7 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 /* Allow using deprecated functionality for .blend file I/O. */
 #define BLD_DEPRECATED_ALLOW
@@ -172,7 +172,7 @@ IDTypeInfo IDType_ID_LT = {
     .struct_size = sizeof(Lattice),
     .name = "Lattice",
     .name_plural = N_("lattices"),
-    .translation_context = BLT_I18NCONTEXT_ID_LATTICE,
+    .translation_context = BLDT_I18NCONTEXT_ID_LATTICE,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

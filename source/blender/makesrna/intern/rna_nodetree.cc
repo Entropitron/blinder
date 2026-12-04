@@ -15,7 +15,7 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_string.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_node_types.h"
 #include "BLD_object_types.h"
@@ -138,7 +138,7 @@ static const EnumPropertyItem rna_enum_vector_rotate_type_items[] = {
 };
 
 const EnumPropertyItem rna_enum_node_math_items[] = {
-    BLR_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Functions"), nullptr),
+    BLR_ENUM_ITEM_HEADING(CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Functions"), nullptr),
     {NODE_MATH_ADD, "ADD", 0, "Add", "A + B"},
     {NODE_MATH_SUBTRACT, "SUBTRACT", 0, "Subtract", "A - B"},
     {NODE_MATH_MULTIPLY, "MULTIPLY", 0, "Multiply", "A * B"},
@@ -151,7 +151,7 @@ const EnumPropertyItem rna_enum_node_math_items[] = {
     {NODE_MATH_INV_SQRT, "INVERSE_SQRT", 0, "Inverse Square Root", "1 / Square root of A"},
     {NODE_MATH_ABSOLUTE, "ABSOLUTE", 0, "Absolute", "Magnitude of A"},
     {NODE_MATH_EXPONENT, "EXPONENT", 0, "Exponent", "exp(A)"},
-    BLR_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Comparison"), nullptr),
+    BLR_ENUM_ITEM_HEADING(CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Comparison"), nullptr),
     {NODE_MATH_MINIMUM, "MINIMUM", 0, "Minimum", "The minimum from A and B"},
     {NODE_MATH_MAXIMUM, "MAXIMUM", 0, "Maximum", "The maximum from A and B"},
     {NODE_MATH_LESS_THAN, "LESS_THAN", 0, "Less Than", "1 if A < B else 0"},
@@ -168,7 +168,7 @@ const EnumPropertyItem rna_enum_node_math_items[] = {
      0,
      "Smooth Maximum",
      "The maximum from A and B with smoothing C"},
-    BLR_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Rounding"), nullptr),
+    BLR_ENUM_ITEM_HEADING(CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Rounding"), nullptr),
     {NODE_MATH_ROUND,
      "ROUND",
      0,
@@ -196,7 +196,7 @@ const EnumPropertyItem rna_enum_node_math_items[] = {
      0,
      "Ping-Pong",
      "Wraps a value and reverses every other cycle (A,B)"},
-    BLR_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Trigonometric"), nullptr),
+    BLR_ENUM_ITEM_HEADING(CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Trigonometric"), nullptr),
     {NODE_MATH_SINE, "SINE", 0, "Sine", "sin(A)"},
     {NODE_MATH_COSINE, "COSINE", 0, "Cosine", "cos(A)"},
     {NODE_MATH_TANGENT, "TANGENT", 0, "Tangent", "tan(A)"},
@@ -209,7 +209,7 @@ const EnumPropertyItem rna_enum_node_math_items[] = {
     {NODE_MATH_SINH, "SINH", 0, "Hyperbolic Sine", "sinh(A)"},
     {NODE_MATH_COSH, "COSH", 0, "Hyperbolic Cosine", "cosh(A)"},
     {NODE_MATH_TANH, "TANH", 0, "Hyperbolic Tangent", "tanh(A)"},
-    BLR_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Conversion"), nullptr),
+    BLR_ENUM_ITEM_HEADING(CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Conversion"), nullptr),
     {NODE_MATH_RADIANS, "RADIANS", 0, "To Radians", "Convert from degrees to radians"},
     {NODE_MATH_DEGREES, "DEGREES", 0, "To Degrees", "Convert from radians to degrees"},
     {0, nullptr, 0, nullptr, nullptr},
@@ -307,7 +307,7 @@ const EnumPropertyItem rna_enum_node_boolean_math_items[] = {
 };
 
 const EnumPropertyItem rna_enum_node_integer_math_items[] = {
-    BLR_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Functions"), nullptr),
+    BLR_ENUM_ITEM_HEADING(CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Functions"), nullptr),
     {NODE_INTEGER_MATH_ADD, "ADD", 0, "Add", "A + B"},
     {NODE_INTEGER_MATH_SUBTRACT, "SUBTRACT", 0, "Subtract", "A - B"},
     {NODE_INTEGER_MATH_MULTIPLY, "MULTIPLY", 0, "Multiply", "A * B"},
@@ -317,7 +317,7 @@ const EnumPropertyItem rna_enum_node_integer_math_items[] = {
     {NODE_INTEGER_MATH_ABSOLUTE, "ABSOLUTE", 0, "Absolute", "Non-negative value of A, abs(A)"},
     {NODE_INTEGER_MATH_NEGATE, "NEGATE", 0, "Negate", "-A"},
     {NODE_INTEGER_MATH_POWER, "POWER", 0, "Power", "A power B, pow(A,B)"},
-    BLR_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Comparison"), nullptr),
+    BLR_ENUM_ITEM_HEADING(CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Comparison"), nullptr),
     {NODE_INTEGER_MATH_MINIMUM,
      "MINIMUM",
      0,
@@ -329,7 +329,7 @@ const EnumPropertyItem rna_enum_node_integer_math_items[] = {
      "Maximum",
      "The maximum value from A and B, max(A,B)"},
     {NODE_INTEGER_MATH_SIGN, "SIGN", 0, "Sign", "Return the sign of A, sign(A)"},
-    BLR_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Rounding"), nullptr),
+    BLR_ENUM_ITEM_HEADING(CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Rounding"), nullptr),
     {NODE_INTEGER_MATH_DIVIDE_ROUND,
      "DIVIDE_ROUND",
      0,
@@ -5132,7 +5132,7 @@ static void def_frame(BlenderRNA * /*brna*/, StructRNA *srna)
   BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
 
   BLR_def_struct_sdna_from(srna, "NodeFrame", "storage");
-  BLR_def_struct_translation_context(srna, BLT_I18NCONTEXT_ID_NODETREE);
+  BLR_def_struct_translation_context(srna, BLDT_I18NCONTEXT_ID_NODETREE);
 
   prop = BLR_def_property(srna, "shrink", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "flag", NODE_FRAME_SHRINK);
@@ -5202,7 +5202,7 @@ static void def_math(BlenderRNA * /*brna*/, StructRNA *srna)
   BLR_def_property_enum_sdna(prop, nullptr, "custom1");
   BLR_def_property_enum_items(prop, rna_enum_node_math_items);
   BLR_def_property_ui_text(prop, "Operation", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_NODETREE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_NODETREE);
   BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_ShaderNode_socket_update");
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
 
@@ -5264,7 +5264,7 @@ static void def_float_to_int(BlenderRNA * /*brna*/, StructRNA *srna)
   BLR_def_property_enum_items(prop, rna_enum_node_float_to_int_items);
   BLR_def_property_ui_text(
       prop, "Rounding Mode", "Method used to convert the float to an integer");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_NODETREE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_NODETREE);
   BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
@@ -5276,7 +5276,7 @@ static void def_vector_math(BlenderRNA * /*brna*/, StructRNA *srna)
   BLR_def_property_enum_sdna(prop, nullptr, "custom1");
   BLR_def_property_enum_items(prop, rna_enum_node_vec_math_items);
   BLR_def_property_ui_text(prop, "Operation", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_NODETREE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_NODETREE);
   BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_ShaderNode_socket_update");
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
 }
@@ -5833,7 +5833,7 @@ static void def_sh_tex_image(BlenderRNA *brna, StructRNA *srna)
   BLR_def_property_enum_items(prop, prop_projection_items);
   BLR_def_property_ui_text(
       prop, "Projection", "Method to project 2D image on object with a 3D texture vector");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_IMAGE);
   BLR_def_property_update(prop, 0, "rna_Node_update");
 
   prop = BLR_def_property(srna, "interpolation", PROP_ENUM, PROP_NONE);
@@ -5850,7 +5850,7 @@ static void def_sh_tex_image(BlenderRNA *brna, StructRNA *srna)
   BLR_def_property_enum_items(prop, prop_image_extension);
   BLR_def_property_ui_text(
       prop, "Extension", "How the image is extrapolated past its original bounds");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_IMAGE);
   BLR_def_property_update(prop, 0, "rna_Node_update");
 
   prop = BLR_def_property(srna, "image_user", PROP_POINTER, PROP_NONE);
@@ -5896,7 +5896,7 @@ static void def_geo_image_texture(BlenderRNA * /*brna*/, StructRNA *srna)
   BLR_def_property_enum_items(prop, prop_image_extension);
   BLR_def_property_ui_text(
       prop, "Extension", "How the image is extrapolated past its original bounds");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_IMAGE);
   BLR_def_property_update(prop, 0, "rna_Node_update");
 }
 
@@ -6030,7 +6030,7 @@ static void def_sh_tex_noise(BlenderRNA *brna, StructRNA *srna)
   BLR_def_property_enum_sdna(prop, nullptr, "dimensions");
   BLR_def_property_enum_items(prop, rna_enum_node_tex_dimensions_items);
   BLR_def_property_ui_text(prop, "Dimensions", "Number of dimensions to output noise for");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXTURE);
   BLR_def_property_update(prop, 0, "rna_ShaderNode_socket_update");
 
   prop = BLR_def_property(srna, "noise_type", PROP_ENUM, PROP_NONE);
@@ -6158,7 +6158,7 @@ static void def_sh_tex_voronoi(BlenderRNA *brna, StructRNA *srna)
   BLR_def_property_enum_sdna(prop, nullptr, "dimensions");
   BLR_def_property_enum_items(prop, rna_enum_node_tex_dimensions_items);
   BLR_def_property_ui_text(prop, "Dimensions", "Number of dimensions to output noise for");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXTURE);
   BLR_def_property_update(prop, 0, "rna_ShaderNode_socket_update");
 
   prop = BLR_def_property(srna, "distance", PROP_ENUM, PROP_NONE);
@@ -6254,7 +6254,7 @@ static void def_sh_tex_white_noise(BlenderRNA * /*brna*/, StructRNA *srna)
   BLR_def_property_enum_sdna(prop, nullptr, "custom1");
   BLR_def_property_enum_items(prop, rna_enum_node_tex_dimensions_items);
   BLR_def_property_ui_text(prop, "Dimensions", "Number of dimensions to output noise for");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXTURE);
   BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_ShaderNode_socket_update");
 }
 
@@ -6322,7 +6322,7 @@ static void def_sh_tex_wireframe(BlenderRNA * /*brna*/, StructRNA *srna)
   prop = BLR_def_property(srna, "use_pixel_size", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "custom1", 1);
   BLR_def_property_ui_text(prop, "Pixel Size", "Use screen pixel size instead of world units");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_UNIT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_UNIT);
   BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
@@ -7200,7 +7200,7 @@ static void def_cmp_convert_color_space(BlenderRNA * /*brna*/, StructRNA *srna)
                               "rna_NodeConvertColorSpace_from_color_space_set",
                               "rna_NodeConvertColorSpace_color_space_itemf");
   BLR_def_property_ui_text(prop, "From", "Color space of the input image");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR_MANAGEMENT);
   BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
 
   prop = BLR_def_property(srna, "from_interop_id", PROP_ENUM, PROP_NONE);
@@ -7221,7 +7221,7 @@ static void def_cmp_convert_color_space(BlenderRNA * /*brna*/, StructRNA *srna)
                               "rna_NodeConvertColorSpace_to_color_space_set",
                               "rna_NodeConvertColorSpace_color_space_itemf");
   BLR_def_property_ui_text(prop, "To", "Color space of the output image");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR_MANAGEMENT);
   BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
 
   prop = BLR_def_property(srna, "to_interop_id", PROP_ENUM, PROP_NONE);
@@ -7523,7 +7523,7 @@ static void def_cmp_trackpos(BlenderRNA * /*brna*/, StructRNA *srna)
   prop = BLR_def_property(srna, "track_name", PROP_STRING, PROP_NONE);
   BLR_def_property_string_sdna(prop, nullptr, "track_name");
   BLR_def_property_ui_text(prop, "Track", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
   BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
@@ -7588,7 +7588,7 @@ static void def_cmp_cryptomatte_common(BlenderRNA * /*brna*/, StructRNA *srna)
   BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
   BLR_def_property_ui_text(
       prop, "Add", "Add object or material to matte, by picking a color from the Pick output");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
   BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeCryptomatte_update_add");
 
   prop = BLR_def_property(srna, "remove", PROP_FLOAT, PROP_COLOR);
@@ -7598,7 +7598,7 @@ static void def_cmp_cryptomatte_common(BlenderRNA * /*brna*/, StructRNA *srna)
       prop,
       "Remove",
       "Remove object or material from matte, by picking a color from the Pick output");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
   BLR_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeCryptomatte_update_remove");
 }
 

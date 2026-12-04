@@ -19,7 +19,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_anim_types.h"
 #include "BLD_armature_types.h"

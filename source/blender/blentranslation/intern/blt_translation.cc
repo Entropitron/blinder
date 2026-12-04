@@ -13,7 +13,7 @@
 #include <cstring>
 #include <optional>
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_userdef_types.h" /* For user settings. */
 
@@ -28,13 +28,13 @@
 
 namespace blinder {
 
-bool BLT_is_default_context(const StringRef msgctxt)
+bool BLDT_is_default_context(const StringRef msgctxt)
 {
   /* We use the "short" test, a more complete one could be:
-   * return (!msgctxt || !msgctxt[0] || STREQ(msgctxt, BLT_I18NCONTEXT_DEFAULT_BPYRNA))
+   * return (!msgctxt || !msgctxt[0] || STREQ(msgctxt, BLDT_I18NCONTEXT_DEFAULT_BPYRNA))
    */
   /* NOTE: trying without the void string check for now, it *should* not be necessary... */
-  return (msgctxt.is_empty() || msgctxt[0] == BLT_I18NCONTEXT_DEFAULT_BPYRNA[0]);
+  return (msgctxt.is_empty() || msgctxt[0] == BLDT_I18NCONTEXT_DEFAULT_BPYRNA[0]);
 }
 
 static std::optional<StringRefNull> pgettext(StringRef msgctxt, const StringRef msgid)
@@ -43,8 +43,8 @@ static std::optional<StringRefNull> pgettext(StringRef msgctxt, const StringRef 
   if (msgid.is_empty()) {
     return std::nullopt;
   }
-  if (BLT_is_default_context(msgctxt)) {
-    msgctxt = BLT_I18NCONTEXT_DEFAULT;
+  if (BLDT_is_default_context(msgctxt)) {
+    msgctxt = BLDT_I18NCONTEXT_DEFAULT;
   }
   if (const std::optional<StringRefNull> translation = locale::translate(0, msgctxt, msgid)) {
     return translation;
@@ -60,7 +60,7 @@ static std::optional<StringRefNull> pgettext(StringRef msgctxt, const StringRef 
 #endif
 }
 
-const char *BLT_pgettext(const char *msgctxt, const char *msgid)
+const char *BLDT_pgettext(const char *msgctxt, const char *msgid)
 {
   const std::optional<StringRefNull> translation = pgettext(msgctxt, msgid);
   if (!translation) {
@@ -69,7 +69,7 @@ const char *BLT_pgettext(const char *msgctxt, const char *msgid)
   return translation->c_str();
 }
 
-StringRef BLT_pgettext(StringRef msgctxt, StringRef msgid)
+StringRef BLDT_pgettext(StringRef msgctxt, StringRef msgid)
 {
   const std::optional<StringRefNull> translation = pgettext(msgctxt, msgid);
   if (!translation) {
@@ -78,7 +78,7 @@ StringRef BLT_pgettext(StringRef msgctxt, StringRef msgid)
   return *translation;
 }
 
-bool BLT_translate()
+bool BLDT_translate()
 {
 #ifdef WITH_INTERNATIONAL
   return BLI_thread_is_main();
@@ -87,37 +87,37 @@ bool BLT_translate()
 #endif
 }
 
-bool BLT_translate_iface()
+bool BLDT_translate_iface()
 {
 #ifdef WITH_INTERNATIONAL
-  return BLT_translate() && (U.transopts & USER_TR_IFACE);
+  return BLDT_translate() && (U.transopts & USER_TR_IFACE);
 #else
   return false;
 #endif
 }
 
-bool BLT_translate_tooltips()
+bool BLDT_translate_tooltips()
 {
 #ifdef WITH_INTERNATIONAL
-  return BLT_translate() && (U.transopts & USER_TR_TOOLTIPS);
+  return BLDT_translate() && (U.transopts & USER_TR_TOOLTIPS);
 #else
   return false;
 #endif
 }
 
-bool BLT_translate_reports()
+bool BLDT_translate_reports()
 {
 #ifdef WITH_INTERNATIONAL
-  return BLT_translate() && (U.transopts & USER_TR_REPORTS);
+  return BLDT_translate() && (U.transopts & USER_TR_REPORTS);
 #else
   return false;
 #endif
 }
 
-bool BLT_translate_new_dataname()
+bool BLDT_translate_new_dataname()
 {
 #ifdef WITH_INTERNATIONAL
-  return BLT_translate() && (U.transopts & USER_TR_NEWDATANAME);
+  return BLDT_translate() && (U.transopts & USER_TR_NEWDATANAME);
 #else
   return false;
 #endif
@@ -126,8 +126,8 @@ bool BLT_translate_new_dataname()
 template<typename StringT> StringT translate_do(StringT msgctxt, StringT msgid)
 {
 #ifdef WITH_INTERNATIONAL
-  if (BLT_translate()) {
-    return BLT_pgettext(msgctxt, msgid);
+  if (BLDT_translate()) {
+    return BLDT_pgettext(msgctxt, msgid);
   }
 
   return msgid;
@@ -138,12 +138,12 @@ template<typename StringT> StringT translate_do(StringT msgctxt, StringT msgid)
 #endif
 }
 
-const char *BLT_translate_do(const char *msgctxt, const char *msgid)
+const char *BLDT_translate_do(const char *msgctxt, const char *msgid)
 {
   return translate_do(msgctxt, msgid);
 }
 
-StringRef BLT_translate_do(StringRef msgctxt, StringRef msgid)
+StringRef BLDT_translate_do(StringRef msgctxt, StringRef msgid)
 {
   return translate_do(msgctxt, msgid);
 }
@@ -151,8 +151,8 @@ StringRef BLT_translate_do(StringRef msgctxt, StringRef msgid)
 template<typename StringT> StringT translate_do_iface(StringT msgctxt, StringT msgid)
 {
 #ifdef WITH_INTERNATIONAL
-  if (BLT_translate_iface()) {
-    return BLT_pgettext(msgctxt, msgid);
+  if (BLDT_translate_iface()) {
+    return BLDT_pgettext(msgctxt, msgid);
   }
 
   return msgid;
@@ -163,12 +163,12 @@ template<typename StringT> StringT translate_do_iface(StringT msgctxt, StringT m
 #endif
 }
 
-const char *BLT_translate_do_iface(const char *msgctxt, const char *msgid)
+const char *BLDT_translate_do_iface(const char *msgctxt, const char *msgid)
 {
   return translate_do_iface(msgctxt, msgid);
 }
 
-StringRef BLT_translate_do_iface(StringRef msgctxt, StringRef msgid)
+StringRef BLDT_translate_do_iface(StringRef msgctxt, StringRef msgid)
 {
   return translate_do_iface(msgctxt, msgid);
 }
@@ -176,8 +176,8 @@ StringRef BLT_translate_do_iface(StringRef msgctxt, StringRef msgid)
 template<typename StringT> StringT translate_do_tooltip(StringT msgctxt, StringT msgid)
 {
 #ifdef WITH_INTERNATIONAL
-  if (BLT_translate_tooltips()) {
-    return BLT_pgettext(msgctxt, msgid);
+  if (BLDT_translate_tooltips()) {
+    return BLDT_pgettext(msgctxt, msgid);
   }
 
   return msgid;
@@ -188,12 +188,12 @@ template<typename StringT> StringT translate_do_tooltip(StringT msgctxt, StringT
 #endif
 }
 
-const char *BLT_translate_do_tooltip(const char *msgctxt, const char *msgid)
+const char *BLDT_translate_do_tooltip(const char *msgctxt, const char *msgid)
 {
   return translate_do_tooltip(msgctxt, msgid);
 }
 
-StringRef BLT_translate_do_tooltip(StringRef msgctxt, StringRef msgid)
+StringRef BLDT_translate_do_tooltip(StringRef msgctxt, StringRef msgid)
 {
   return translate_do_tooltip(msgctxt, msgid);
 }
@@ -201,8 +201,8 @@ StringRef BLT_translate_do_tooltip(StringRef msgctxt, StringRef msgid)
 template<typename StringT> StringT translate_do_report(StringT msgctxt, StringT msgid)
 {
 #ifdef WITH_INTERNATIONAL
-  if (BLT_translate_reports()) {
-    return BLT_pgettext(msgctxt, msgid);
+  if (BLDT_translate_reports()) {
+    return BLDT_pgettext(msgctxt, msgid);
   }
 
   return msgid;
@@ -213,12 +213,12 @@ template<typename StringT> StringT translate_do_report(StringT msgctxt, StringT 
 #endif
 }
 
-const char *BLT_translate_do_report(const char *msgctxt, const char *msgid)
+const char *BLDT_translate_do_report(const char *msgctxt, const char *msgid)
 {
   return translate_do_report(msgctxt, msgid);
 }
 
-StringRef BLT_translate_do_report(StringRef msgctxt, StringRef msgid)
+StringRef BLDT_translate_do_report(StringRef msgctxt, StringRef msgid)
 {
   return translate_do_report(msgctxt, msgid);
 }
@@ -226,8 +226,8 @@ StringRef BLT_translate_do_report(StringRef msgctxt, StringRef msgid)
 template<typename StringT> StringT translate_do_new_dataname(StringT msgctxt, StringT msgid)
 {
 #ifdef WITH_INTERNATIONAL
-  if (BLT_translate_new_dataname()) {
-    return BLT_pgettext(msgctxt, msgid);
+  if (BLDT_translate_new_dataname()) {
+    return BLDT_pgettext(msgctxt, msgid);
   }
 
   return msgid;
@@ -238,12 +238,12 @@ template<typename StringT> StringT translate_do_new_dataname(StringT msgctxt, St
 #endif
 }
 
-const char *BLT_translate_do_new_dataname(const char *msgctxt, const char *msgid)
+const char *BLDT_translate_do_new_dataname(const char *msgctxt, const char *msgid)
 {
   return translate_do_new_dataname(msgctxt, msgid);
 }
 
-StringRef BLT_translate_do_new_dataname(StringRef msgctxt, StringRef msgid)
+StringRef BLDT_translate_do_new_dataname(StringRef msgctxt, StringRef msgid)
 {
   return translate_do_new_dataname(msgctxt, msgid);
 }

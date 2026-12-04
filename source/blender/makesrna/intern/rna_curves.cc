@@ -17,7 +17,7 @@
 
 #include "BLK_attribute.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "WM_types.hh"
 

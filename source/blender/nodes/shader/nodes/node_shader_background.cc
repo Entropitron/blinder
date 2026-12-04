@@ -25,7 +25,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .min(0.0f)
       .max(1000000.0f)
       .description("Strength of the emitted light")
-      .translation_context(BLT_I18NCONTEXT_AMOUNT);
+      .translation_context(BLDT_I18NCONTEXT_AMOUNT);
   b.add_input<decl::Float>("Weight"_ustr).available(is_gpu_internal);
   b.add_output<decl::Shader>("Background"_ustr);
 }

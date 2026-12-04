@@ -18,7 +18,7 @@
 #include "UI_interface_types.hh"
 #include "UI_view2d.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "transform.hh"
 #include "transform_convert.hh"

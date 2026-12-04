@@ -191,7 +191,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description(
           "Tint dielectric reflection at normal incidence for artistic control, and metallic "
           "reflection at near-grazing incidence to simulate complex index of refraction")
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE);
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE);
 #define SOCK_SPECULAR_TINT_ID 15
   spec.add_input<decl::Float>("Anisotropic"_ustr)
       .default_value(0.0f)
@@ -276,7 +276,7 @@ static void node_declare(NodeDeclarationBuilder &b)
           "Adds a colored tint to the coat layer by modeling absorption in the layer. "
           "Saturation increases at shallower angles, as the light travels farther "
           "through the medium (depending on the Coat IOR)")
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE);
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE);
 #define SOCK_COAT_TINT_ID 25
   coat.add_input<decl::Vector>("Coat Normal"_ustr).short_label("Normal"_ustr).hide_value();
 #define SOCK_COAT_NORMAL_ID 26
@@ -304,7 +304,7 @@ static void node_declare(NodeDeclarationBuilder &b)
 #define SOCK_SHEEN_ROUGHNESS_ID 28
   sheen.add_input<decl::Color>("Sheen Tint"_ustr)
       .default_value({1.0f, 1.0f, 1.0f, 1.0f})
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE)
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE)
       .short_label("Tint"_ustr)
       .description("Color of the sheen reflection");
 #define SOCK_SHEEN_TINT_ID 29
@@ -324,7 +324,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description(
           "Strength of the emitted light. A value of 1.0 ensures "
           "that the object in the image has the exact same color as the Emission Color")
-      .translation_context(BLT_I18NCONTEXT_AMOUNT);
+      .translation_context(BLDT_I18NCONTEXT_AMOUNT);
 #define SOCK_EMISSION_STRENGTH_ID 31
 
   /* Panel for Thin Film settings. */

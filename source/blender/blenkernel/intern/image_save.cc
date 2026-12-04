@@ -18,7 +18,7 @@
 #include "BLI_task.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_image_types.h"
 #include "BLD_scene_types.h"

@@ -31,7 +31,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_bvhutils.hh"
 #include "BLK_context.hh"
@@ -4710,7 +4710,7 @@ void MESH_OT_knife_tool(wmOperatorType *ot)
                       KNF_MEASUREMENT_NONE,
                       "Measurements",
                       "Visible distance and angle measurements");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MESH);
 
   prop = BLR_def_enum(ot->srna,
                       "angle_snapping",
@@ -4718,7 +4718,7 @@ void MESH_OT_knife_tool(wmOperatorType *ot)
                       KNF_CONSTRAIN_ANGLE_MODE_NONE,
                       "Angle Snapping",
                       "Angle snapping mode");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MESH);
 
   prop = BLR_def_float(ot->srna,
                        "angle_snapping_increment",

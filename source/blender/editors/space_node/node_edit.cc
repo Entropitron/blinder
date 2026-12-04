@@ -41,7 +41,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -1286,7 +1286,7 @@ void NODE_OT_collapse_toggle(wmOperatorType *ot)
 {
   /* identifiers */
   ot->name = "Collapse";
-  ot->translation_context = BLT_I18NCONTEXT_OPERATOR_DEFAULT;
+  ot->translation_context = BLDT_I18NCONTEXT_OPERATOR_DEFAULT;
   ot->description = "Toggle collapsing of selected nodes";
   ot->idname = "NODE_OT_hide_toggle";
 

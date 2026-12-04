@@ -35,8 +35,8 @@ static void node_declare(NodeDeclarationBuilder &b)
     b.add_input(data_type, "Attribute"_ustr).hide_value().evaluated_geometry_field();
 
     b.add_output(data_type, "Mean"_ustr);
-    b.add_output(data_type, CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Median"_ustr))
-        .translation_context(BLT_I18NCONTEXT_ID_NODETREE);
+    b.add_output(data_type, CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Median"_ustr))
+        .translation_context(BLDT_I18NCONTEXT_ID_NODETREE);
     b.add_output(data_type, "Sum"_ustr);
     b.add_output(data_type, "Min"_ustr);
     b.add_output(data_type, "Max"_ustr);

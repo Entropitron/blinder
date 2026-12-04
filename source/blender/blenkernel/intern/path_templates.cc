@@ -8,7 +8,7 @@
 
 #include <fmt/format.h>
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLI_math_base.hh"
 #include "BLI_path_utils.hh"

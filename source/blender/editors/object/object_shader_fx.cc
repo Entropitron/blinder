@@ -19,7 +19,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_context.hh"
 #include "BLK_lib_id.hh"
@@ -378,7 +378,7 @@ void OBJECT_OT_shaderfx_add(wmOperatorType *ot)
   BLR_def_enum_funcs(ot->prop, shaderfx_add_itemf);
 
   /* Abused, for "Light"... */
-  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(ot->prop, BLDT_I18NCONTEXT_ID_ID);
 }
 
 /** \} */

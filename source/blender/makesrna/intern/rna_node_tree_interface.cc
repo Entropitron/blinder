@@ -115,7 +115,7 @@ static const EnumPropertyItem node_default_input_items[] = {
 
 #  include "BLI_set.hh"
 
-#  include "BLT_translation.hh"
+#  include "BLDT_translation.hh"
 
 #  include "NOD_node_declaration.hh"
 #  include "NOD_rna_define.hh"

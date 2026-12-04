@@ -14,7 +14,7 @@
 
 #include "BLI_math_rotation_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_customdata.hh"
 
@@ -667,7 +667,7 @@ static void rna_def_material_greasepencil(BlenderRNA *brna)
   BLR_def_property_float_sdna(prop, nullptr, "mix_factor");
   BLR_def_property_range(prop, 0.0f, 1.0f);
   BLR_def_property_ui_text(prop, "Mix", "Mix Factor");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_property_update(prop, NC_GPENCIL | ND_SHADING, "rna_MaterialGpencil_update");
 
   /* Stroke Mix factor */
@@ -675,7 +675,7 @@ static void rna_def_material_greasepencil(BlenderRNA *brna)
   BLR_def_property_float_sdna(prop, nullptr, "mix_stroke_factor");
   BLR_def_property_range(prop, 0.0f, 1.0f);
   BLR_def_property_ui_text(prop, "Mix", "Mix Stroke Factor");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_property_update(prop, NC_GPENCIL | ND_SHADING, "rna_MaterialGpencil_update");
 
   /* Texture angle */
@@ -906,7 +906,7 @@ static void rna_def_material_greasepencil(BlenderRNA *brna)
   BLR_def_property_enum_bitflag_sdna(prop, nullptr, "stroke_style");
   BLR_def_property_enum_items(prop, stroke_style_items);
   BLR_def_property_ui_text(prop, "Stroke Style", "Select style used to draw strokes");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_property_update(prop, NC_GPENCIL | ND_SHADING, "rna_MaterialGpencil_update");
 
   /* stroke image texture */
@@ -925,7 +925,7 @@ static void rna_def_material_greasepencil(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, fill_style_items);
   BLR_def_property_enum_funcs(prop, nullptr, "rna_grease_pencil_fill_style_set", nullptr);
   BLR_def_property_ui_text(prop, "Fill Style", "Select style used to fill strokes");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_property_update(prop, NC_GPENCIL | ND_SHADING, "rna_MaterialGpencil_update");
 
   /* gradient type */
@@ -1143,7 +1143,7 @@ void BLR_def_material(BlenderRNA *brna)
       "Blend Mode for Transparent Faces (Deprecated: use 'surface_render_method')");
   BLR_def_property_enum_funcs(
       prop, "rna_Material_blend_method_get", "rna_Material_blend_method_set", nullptr);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MATERIAL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MATERIAL);
   BLR_def_property_update(prop, 0, "rna_Material_draw_update");
 
   prop = BLR_def_property(srna, "alpha_threshold", PROP_FLOAT, PROP_FACTOR);
@@ -1279,7 +1279,7 @@ void BLR_def_material(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "pr_type");
   BLR_def_property_enum_items(prop, preview_type_items);
   BLR_def_property_ui_text(prop, "Preview Render Type", "Type of preview render");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MATERIAL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MATERIAL);
   BLR_def_property_update(prop, 0, "rna_Material_update_previews");
 
   prop = BLR_def_property(srna, "use_preview_world", PROP_BOOLEAN, PROP_NONE);

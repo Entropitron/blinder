@@ -41,7 +41,7 @@
 #include "BLK_scene.hh"
 #include "BLK_screen.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -261,7 +261,7 @@ IDTypeInfo IDType_ID_CA = {
     .struct_size = sizeof(Camera),
     .name = "Camera",
     .name_plural = N_("cameras"),
-    .translation_context = BLT_I18NCONTEXT_ID_CAMERA,
+    .translation_context = BLDT_I18NCONTEXT_ID_CAMERA,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

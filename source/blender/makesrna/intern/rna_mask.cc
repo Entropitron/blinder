@@ -12,7 +12,7 @@
 #include "BLD_object_types.h" /* SELECT */
 #include "BLD_scene_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -934,7 +934,7 @@ static void rna_def_maskSpline(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, spline_offset_mode_items);
   BLR_def_property_ui_text(
       prop, "Feather Offset", "The method used for calculating the feather offset");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MASK);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MASK);
   BLR_def_property_update(prop, 0, "rna_Mask_update_data");
 
   /* weight interpolation */
@@ -957,7 +957,7 @@ static void rna_def_maskSpline(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_boolean_negative_sdna(prop, nullptr, "flag", MASK_SPLINE_NOFILL);
   BLR_def_property_ui_text(prop, "Fill", "Make this spline filled");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MASK);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MASK);
   BLR_def_property_update(prop, NC_MASK | NA_EDITED, "rna_Mask_update_data");
 
   /* self-intersection check */
@@ -1088,7 +1088,7 @@ static void rna_def_mask_layer(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, rna_enum_proportional_falloff_curve_only_items);
   BLR_def_property_ui_text(prop, "Falloff", "Falloff type of the feather");
   BLR_def_property_translation_context(prop,
-                                       BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
+                                       BLDT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
   BLR_def_property_update(prop, NC_MASK | NA_EDITED, nullptr);
 
   /* filling options */

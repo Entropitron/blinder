@@ -14,7 +14,7 @@
 #include "BLI_rect.hh"
 #include "BLI_string_ref.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_texture_types.h"
 
@@ -58,9 +58,9 @@ static void colorband_distribute(bContext *C, ColorBand *coba, bool evenly)
       coba->data[a].pos = pos;
       pos += gap;
     }
-    const char *undo_str = evenly ? CTX_N_(BLT_I18NCONTEXT_OPERATOR_DEFAULT,
+    const char *undo_str = evenly ? CTX_N_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT,
                                            "Distribute Stops Evenly") :
-                                    CTX_N_(BLT_I18NCONTEXT_OPERATOR_DEFAULT,
+                                    CTX_N_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT,
                                            "Distribute Stops from Left");
     ED_undo_push(C, undo_str);
   }

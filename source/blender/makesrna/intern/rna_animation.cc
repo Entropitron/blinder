@@ -10,7 +10,7 @@
 
 #include "BLD_anim_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_lib_override.hh"
 #include "BLK_nla.hh"
@@ -1302,7 +1302,7 @@ static void rna_def_keyingset_path(BlenderRNA *brna)
   BLR_def_property_enum_default(prop, ID_OB);
   BLR_def_property_enum_funcs(prop, nullptr, "rna_ksPath_id_type_set", nullptr);
   BLR_def_property_ui_text(prop, "ID Type", "Type of ID-block that can be used");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID);
   BLR_def_property_update(
       prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr); /* XXX: maybe a bit too noisy */
 
@@ -1545,7 +1545,7 @@ static void rna_api_animdata_nla_tracks(BlenderRNA *brna, PropertyRNA *cprop)
       prop, "rna_NlaTrack_active_get", "rna_NlaTrack_active_set", nullptr, nullptr);
   BLR_def_property_flag(prop, PROP_EDITABLE);
   BLR_def_property_ui_text(prop, "Active Track", "Active NLA Track");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ACTION);
   /* XXX: should (but doesn't) update the active track in the NLA window */
   BLR_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_SELECTED, nullptr);
 }

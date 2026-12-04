@@ -9,7 +9,7 @@
 #include "BLD_cachefile_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -170,7 +170,7 @@ static void rna_def_alembic_object_path(BlenderRNA *brna)
 
   PropertyRNA *prop = BLR_def_property(srna, "path", PROP_STRING, PROP_NONE);
   BLR_def_property_ui_text(prop, "Path", "Object path");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_FILEBROWSER);
   BLR_def_struct_name_property(srna, prop);
 
   BLR_define_lib_overridable(false);
@@ -347,7 +347,7 @@ static void rna_def_cachefile(BlenderRNA *brna)
       "Velocity Unit",
       "Define how the velocity vectors are interpreted with regard to time, 'frame' means "
       "the delta time is 1 frame, 'second' means the delta time is 1 / FPS");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_UNIT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_UNIT);
   BLR_def_property_update(prop, 0, "rna_CacheFile_update");
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
 

@@ -27,7 +27,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 /* Allow using deprecated functionality for .blend file I/O. */
 #define BLD_DEPRECATED_ALLOW
@@ -305,7 +305,7 @@ IDTypeInfo IDType_ID_CU_LEGACY = {
     .struct_size = sizeof(Curve),
     .name = "Curve",
     .name_plural = N_("curves"),
-    .translation_context = BLT_I18NCONTEXT_ID_CURVE_LEGACY,
+    .translation_context = BLDT_I18NCONTEXT_ID_CURVE_LEGACY,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

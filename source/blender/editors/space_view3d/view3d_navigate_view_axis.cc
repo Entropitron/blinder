@@ -11,7 +11,7 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_context.hh"
 
@@ -187,7 +187,7 @@ void VIEW3D_OT_view_axis(wmOperatorType *ot)
 
   ot->prop = BLR_def_enum(ot->srna, "type", prop_view_items, 0, "View", "Preset viewpoint to use");
   BLR_def_property_flag(ot->prop, PROP_SKIP_SAVE);
-  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_EDITOR_VIEW3D);
+  BLR_def_property_translation_context(ot->prop, BLDT_I18NCONTEXT_EDITOR_VIEW3D);
 
   prop = BLR_def_boolean(
       ot->srna, "align_active", false, "Align Active", "Align to the active object's axis");

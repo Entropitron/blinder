@@ -19,9 +19,9 @@
 
 #include "BLO_readfile.hh"
 
-#include "BLT_date_string.hh"
-#include "BLT_lang.hh"
-#include "BLT_translation.hh"
+#include "BLDT_date_string.hh"
+#include "BLDT_lang.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_autoexec.hh"
 #include "BLK_blender_project.hh"
@@ -105,7 +105,7 @@ static void template_recent_files_tooltip_func(bContext & /*C*/,
     const tm mod_time = date_string::localtime_safe(status.st_mtime);
     const time_t ts_now = time(nullptr);
     const tm now = date_string::localtime_safe(ts_now);
-    const char *lang = BLT_lang_get();
+    const char *lang = BLDT_lang_get();
     std::string modified_s = date_string::datetime(mod_time,
                                                    lang,
                                                    date_string::DateFormat(U.date_format),

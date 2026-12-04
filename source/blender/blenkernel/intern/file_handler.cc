@@ -13,7 +13,7 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 namespace blinder::bke {
 
@@ -198,7 +198,7 @@ std::string FileHandlerType::label_with_extensions() const
     group_start += group_size;
   }
 
-  return std::string(CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, label)) + " (" + extensions +
+  return std::string(CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, label)) + " (" + extensions +
          ")";
 }
 

@@ -14,7 +14,7 @@
 #include "BLI_assert.hh"
 #include "BLI_listbase.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_collection_types.h"
 #include "BLD_object_types.h"

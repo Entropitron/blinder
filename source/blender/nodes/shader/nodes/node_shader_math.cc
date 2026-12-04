@@ -157,7 +157,7 @@ static void sh_node_math_gather_link_searches(GatherLinkSearchOpParams &params)
         /* Hide compare operations from the Math node if the Compare node is supported. */
         continue;
       }
-      params.add_item(CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, item->name),
+      params.add_item(CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, item->name),
                       SocketSearchOp{"Value"_ustr, NodeMathOperation(item->value)},
                       weight);
     }

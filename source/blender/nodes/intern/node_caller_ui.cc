@@ -16,7 +16,7 @@
 #include "BLR_access.hh"
 #include "BLR_types.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"

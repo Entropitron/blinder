@@ -19,7 +19,7 @@
 #include "BLK_attribute.hh"
 #include "BLK_grease_pencil.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "WM_types.hh"
 
@@ -269,7 +269,7 @@ const EnumPropertyItem rna_enum_attribute_curves_domain_items[] = {
 
 #  include "DEG_depsgraph.hh"
 
-#  include "BLT_translation.hh"
+#  include "BLDT_translation.hh"
 
 #  include "IMB_colormanagement.hh"
 
@@ -1961,7 +1961,7 @@ static void rna_def_attribute(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, rna_enum_attr_storage_type_items);
   BLR_def_property_enum_funcs(prop, "rna_Attribute_storage_type_get", nullptr, nullptr);
   BLR_def_property_ui_text(prop, "Storage Type", "Method used to store the data");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_AMOUNT);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
 
   prop = BLR_def_property(srna, "domain", PROP_ENUM, PROP_NONE);

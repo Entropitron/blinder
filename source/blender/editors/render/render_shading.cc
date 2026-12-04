@@ -30,7 +30,7 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_animsys.hh"
@@ -959,7 +959,7 @@ static wmOperatorStatus new_world_exec(bContext *C, wmOperator * /*op*/)
     wo = new_wo;
   }
   else {
-    wo = BLK_world_add(bmain, CTX_DATA_(BLT_I18NCONTEXT_ID_WORLD, "World"));
+    wo = BLK_world_add(bmain, CTX_DATA_(BLDT_I18NCONTEXT_ID_WORLD, "World"));
     nodes::node_tree_shader_default(C, bmain, &wo->id);
   }
 

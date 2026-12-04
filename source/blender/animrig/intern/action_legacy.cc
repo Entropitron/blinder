@@ -13,7 +13,7 @@
 
 #include "BLK_fcurve.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 namespace blinder::animrig::legacy {
 

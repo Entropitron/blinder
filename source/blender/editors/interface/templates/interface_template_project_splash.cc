@@ -13,7 +13,7 @@
 #include "BLK_blender_project.hh"
 #include "BLK_context.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "IMB_imbuf.hh"
 

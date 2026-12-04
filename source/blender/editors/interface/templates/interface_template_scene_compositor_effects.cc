@@ -14,7 +14,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_listBase.h"
 #include "BLD_scene_types.h"
@@ -47,7 +47,7 @@ static void draw_effect_extra_menu(bContext *C, ui::Layout *layout, void *effect
 
   {
     PointerRNA operator_ptr = layout->op("SCENE_OT_duplicate_compositor_effect",
-                                         CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Duplicate"),
+                                         CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Duplicate"),
                                          ICON_DUPLICATE);
     BLR_string_set(&operator_ptr, "name", effect->name);
   }
@@ -419,7 +419,7 @@ void register_scene_compositor_effects_panel(ARegionType *region_type)
   STRNCPY_UTF8(panel_type->idname, SCENE_COMPOSITOR_EFFECT_PANEL_IDNAME);
   STRNCPY_UTF8(panel_type->label, "");
   STRNCPY_UTF8(panel_type->context, "compositor");
-  STRNCPY_UTF8(panel_type->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(panel_type->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   STRNCPY_UTF8(panel_type->active_property, "is_active");
 
   panel_type->draw_header = draw_effect_panel_header;

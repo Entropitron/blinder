@@ -9,7 +9,7 @@
 #include "BLI_hash_c.hh"
 #include "BLI_math_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLO_read_write.hh"
 
@@ -289,7 +289,7 @@ static void panel_draw(const bContext *C, Panel *panel)
   col.prop(ptr,
            "factor_strength",
            UI_ITEM_NONE,
-           CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL, "Strength"),
+           CTX_IFACE_(BLDT_I18NCONTEXT_ID_GPENCIL, "Strength"),
            ICON_NONE);
   col.prop(ptr, "factor_thickness", UI_ITEM_NONE, IFACE_("Thickness"), ICON_NONE);
   col.prop(ptr, "factor_uvs", UI_ITEM_NONE, IFACE_("UV"), ICON_NONE);

@@ -69,7 +69,7 @@
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_animsys.hh"

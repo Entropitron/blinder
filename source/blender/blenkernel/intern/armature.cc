@@ -29,7 +29,7 @@
 #include "BLI_span.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_action_types.h"
 #include "BLD_armature_types.h"
@@ -587,7 +587,7 @@ IDTypeInfo IDType_ID_AR = {
     .struct_size = sizeof(bArmature),
     .name = "Armature",
     .name_plural = N_("armatures"),
-    .translation_context = BLT_I18NCONTEXT_ID_ARMATURE,
+    .translation_context = BLDT_I18NCONTEXT_ID_ARMATURE,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

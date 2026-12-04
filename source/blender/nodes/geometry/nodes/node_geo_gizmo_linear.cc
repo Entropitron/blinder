@@ -51,7 +51,7 @@ static void node_rna(StructRNA *srna)
                            "",
                            rna_enum_geometry_nodes_linear_gizmo_draw_style_items,
                            NOD_storage_enum_accessors(draw_style));
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_NODETREE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_NODETREE);
 }
 
 static void node_register()

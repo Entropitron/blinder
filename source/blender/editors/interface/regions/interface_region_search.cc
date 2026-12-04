@@ -35,7 +35,7 @@
 #include "UI_interface_icons.hh"
 #include "UI_view2d.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_screen.hh"
 
@@ -1143,7 +1143,7 @@ static void searchbox_region_draw_cb__operator(const bContext * /*C*/, ARegion *
                        &rect,
                        data->zoom,
                        data->noback,
-                       CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, text_pre),
+                       CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, text_pre),
                        data->items.icons[a],
                        but_flag,
                        UI_MENU_ITEM_SEPARATOR_NONE,

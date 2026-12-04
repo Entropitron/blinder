@@ -72,7 +72,7 @@ const EnumPropertyItem rna_enum_region_panel_category_items[] = {
 
 #  include "UI_view2d.hh"
 
-#  include "BLT_translation.hh"
+#  include "BLDT_translation.hh"
 
 #  include "rna_screen_utils.hh"
 

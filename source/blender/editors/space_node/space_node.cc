@@ -42,7 +42,7 @@
 #include "BLK_node_tree_zones.hh"
 #include "BLK_screen.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_image.hh"
 #include "ED_node.hh"

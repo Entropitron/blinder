@@ -29,7 +29,7 @@
 #include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_dynamicpaint_types.h"
 #include "BLD_mesh_types.h"
@@ -1118,7 +1118,7 @@ DynamicPaintSurface *dynamicPaint_createNewSurface(DynamicPaintCanvasSettings *c
       surface->image_output_path, sizeof(surface->image_output_path), "cache_dynamicpaint");
 
   /* Using ID_BRUSH i18n context, as we have no physics/dynamic-paint one for now. */
-  dynamicPaintSurface_setUniqueName(surface, CTX_DATA_(BLT_I18NCONTEXT_ID_BRUSH, "Surface"));
+  dynamicPaintSurface_setUniqueName(surface, CTX_DATA_(BLDT_I18NCONTEXT_ID_BRUSH, "Surface"));
 
   surface->effector_weights = BLK_effector_add_weights(nullptr);
 

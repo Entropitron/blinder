@@ -24,7 +24,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utils.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_legacy_convert.hh"

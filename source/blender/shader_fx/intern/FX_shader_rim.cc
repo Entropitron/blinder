@@ -11,7 +11,7 @@
 
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_context.hh"
 #include "BLK_idtype.hh"

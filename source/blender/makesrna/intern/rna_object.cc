@@ -17,7 +17,7 @@
 
 #include "BLI_math_rotation_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_paint.hh"
 
@@ -3039,7 +3039,7 @@ static void rna_def_object(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
   BLR_def_property_ui_text(prop, "Type", "Type of object");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID);
 
   prop = BLR_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "mode");
@@ -3523,7 +3523,7 @@ static void rna_def_object(BlenderRNA *brna)
   BLR_def_property_enum_bitflag_sdna(prop, nullptr, "empty_image_visibility_flag");
   BLR_def_property_enum_items(prop, prop_empty_image_side_items);
   BLR_def_property_ui_text(prop, "Empty Image Side", "Show front/back side");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_IMAGE);
   BLR_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
 
   prop = BLR_def_property(srna, "add_rest_position_attribute", PROP_BOOLEAN, PROP_NONE);

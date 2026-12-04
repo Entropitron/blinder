@@ -30,7 +30,7 @@
 
 #include "UI_interface_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_image.hh"
 #include "ED_render.hh"
@@ -209,7 +209,7 @@ void WM_OT_set_working_color_space(wmOperatorType *ot)
                                    "Working Space",
                                    "Color space to set");
   BLR_def_enum_funcs(prop, working_space_itemf);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR_MANAGEMENT);
 
   ot->prop = prop;
 }

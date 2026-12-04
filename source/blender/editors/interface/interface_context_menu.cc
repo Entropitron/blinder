@@ -21,7 +21,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_context.hh"
 #include "BLK_idprop.hh"
@@ -274,7 +274,7 @@ static Block *menu_change_shortcut(bContext *C, ARegion *region, void *arg)
                                 0,
                                 style);
 
-  layout.label(CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Change Shortcut..."), ICON_HAND);
+  layout.label(CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Change Shortcut..."), ICON_HAND);
   layout.prop(&ptr, "type", ITEM_R_FULL_EVENT | ITEM_R_IMMEDIATE, "", ICON_NONE);
 
   const int bounds_offset[2] = {int(-100 * UI_SCALE_FAC), int(36 * UI_SCALE_FAC)};
@@ -334,7 +334,7 @@ static Block *menu_add_shortcut(bContext *C, ARegion *region, void *arg)
                                 0,
                                 style);
 
-  layout.label(CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Assign Shortcut..."), ICON_HAND);
+  layout.label(CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Assign Shortcut..."), ICON_HAND);
   layout.prop(&ptr, "type", ITEM_R_FULL_EVENT | ITEM_R_IMMEDIATE, "", ICON_NONE);
 
   const int bounds_offset[2] = {int(-100 * UI_SCALE_FAC), int(36 * UI_SCALE_FAC)};
@@ -566,7 +566,7 @@ static bool but_menu_add_path_operators(Layout &layout, PointerRNA *ptr, Propert
   if (BLI_is_file(filepath)) {
     BLI_assert(subtype == PROP_FILEPATH);
     props_ptr = layout.op(ot,
-                          CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Open File Externally"),
+                          CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Open File Externally"),
                           ICON_NONE,
                           wm::OpCallContext::InvokeDefault,
                           UI_ITEM_NONE);
@@ -580,7 +580,7 @@ static bool but_menu_add_path_operators(Layout &layout, PointerRNA *ptr, Propert
   BLI_path_split_dir_file(filepath, dir, sizeof(dir), file, sizeof(file));
 
   props_ptr = layout.op(ot,
-                        CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Open Location Externally"),
+                        CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Open Location Externally"),
                         ICON_NONE,
                         wm::OpCallContext::InvokeDefault,
                         UI_ITEM_NONE);
@@ -659,30 +659,30 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
       if (is_array_component) {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_keyframe_insert_button",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Replace Keyframes"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Replace Keyframes"),
             ICON_KEY_HLT);
         BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op("ANIM_OT_keyframe_insert_button",
-                           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Replace Single Keyframe"),
+                           CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Replace Single Keyframe"),
                            ICON_NONE);
         BLR_boolean_set(&op_ptr, "all", false);
         op_ptr = layout.op("ANIM_OT_keyframe_delete_button",
-                           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Keyframes"),
+                           CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Keyframes"),
                            ICON_NONE);
         BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op("ANIM_OT_keyframe_delete_button",
-                           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Single Keyframe"),
+                           CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Single Keyframe"),
                            ICON_NONE);
         BLR_boolean_set(&op_ptr, "all", false);
       }
       else {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_keyframe_insert_button",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Replace Keyframe"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Replace Keyframe"),
             ICON_KEY_HLT);
         BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op("ANIM_OT_keyframe_delete_button",
-                           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Keyframe"),
+                           CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Keyframe"),
                            ICON_NONE);
         BLR_boolean_set(&op_ptr, "all", true);
       }
@@ -697,18 +697,18 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
       if (is_array_component) {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_keyframe_insert_button",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Insert Keyframes"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Insert Keyframes"),
             ICON_KEY_HLT);
         BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op("ANIM_OT_keyframe_insert_button",
-                           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Insert Single Keyframe"),
+                           CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Insert Single Keyframe"),
                            ICON_NONE);
         BLR_boolean_set(&op_ptr, "all", false);
       }
       else {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_keyframe_insert_button",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Insert Keyframe"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Insert Keyframe"),
             ICON_KEY_HLT);
         BLR_boolean_set(&op_ptr, "all", true);
       }
@@ -718,18 +718,18 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
       if (is_array_component) {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_keyframe_clear_button",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Keyframes"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Keyframes"),
             ICON_KEY_DEHLT);
         BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op("ANIM_OT_keyframe_clear_button",
-                           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Single Keyframes"),
+                           CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Single Keyframes"),
                            ICON_NONE);
         BLR_boolean_set(&op_ptr, "all", false);
       }
       else {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_keyframe_clear_button",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Keyframes"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Keyframes"),
             ICON_KEY_DEHLT);
         BLR_boolean_set(&op_ptr, "all", true);
       }
@@ -743,7 +743,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         ot = WM_operatortype_find("ANIM_OT_view_curve_in_graph_editor", false);
         op_ptr = layout.op(
             ot,
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "View All in Graph Editor"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "View All in Graph Editor"),
             ICON_GRAPH,
             wm::OpCallContext::InvokeDefault,
             UI_ITEM_NONE);
@@ -751,7 +751,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
 
         op_ptr = layout.op(
             ot,
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "View Single in Graph Editor"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "View Single in Graph Editor"),
             ICON_NONE,
             wm::OpCallContext::InvokeDefault,
             UI_ITEM_NONE);
@@ -763,7 +763,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         ot = WM_operatortype_find("ANIM_OT_view_curve_in_graph_editor", false);
 
         op_ptr = layout.op(ot,
-                           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "View in Graph Editor"),
+                           CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "View in Graph Editor"),
                            ICON_NONE,
                            wm::OpCallContext::InvokeDefault,
                            UI_ITEM_NONE);
@@ -778,18 +778,18 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
       if (is_array_component) {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_driver_button_remove",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Drivers"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Drivers"),
             ICON_X);
         BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op("ANIM_OT_driver_button_remove",
-                           CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Single Driver"),
+                           CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Single Driver"),
                            ICON_NONE);
         BLR_boolean_set(&op_ptr, "all", false);
       }
       else {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_driver_button_remove",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Driver"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Driver"),
             ICON_X);
         BLR_boolean_set(&op_ptr, "all", true);
       }
@@ -797,39 +797,39 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
       if (is_whole_array) {
         PointerRNA op_ptr = layout.op(
             "UI_OT_copy_driver_to_selected_button",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Drivers to Selected"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Drivers to Selected"),
             ICON_NONE);
         BLR_boolean_set(&op_ptr, "all", true);
       }
       else {
         layout.op("ANIM_OT_copy_driver_button",
-                  CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Driver"),
+                  CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Driver"),
                   ICON_NONE);
         if (ANIM_driver_can_paste()) {
           layout.op("ANIM_OT_paste_driver_button",
-                    CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Paste Driver"),
+                    CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Paste Driver"),
                     ICON_NONE);
         }
         PointerRNA op_ptr = layout.op(
             "UI_OT_copy_driver_to_selected_button",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Driver to Selected"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Driver to Selected"),
             ICON_NONE);
         BLR_boolean_set(&op_ptr, "all", false);
         if (is_array_component) {
           PointerRNA op_ptr = layout.op(
               "UI_OT_copy_driver_to_selected_button",
-              CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy All Drivers to Selected"),
+              CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy All Drivers to Selected"),
               ICON_NONE);
           BLR_boolean_set(&op_ptr, "all", true);
         }
 
         layout.op("ANIM_OT_driver_button_edit",
-                  CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Edit Driver..."),
+                  CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Edit Driver..."),
                   ICON_DRIVER);
       }
 
       layout.op("SCREEN_OT_drivers_editor_show",
-                CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Open Drivers Editor"),
+                CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Open Drivers Editor"),
                 ICON_NONE);
     }
     else if (but->flag & (BUT_ANIMATED_KEY | BUT_ANIMATED)) {
@@ -839,19 +839,19 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
       layout.separator();
 
       layout.op("ANIM_OT_driver_button_add",
-                CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Driver..."),
+                CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Driver..."),
                 ICON_DRIVER);
 
       if (!is_whole_array) {
         if (ANIM_driver_can_paste()) {
           layout.op("ANIM_OT_paste_driver_button",
-                    CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Paste Driver"),
+                    CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Paste Driver"),
                     ICON_NONE);
         }
       }
 
       layout.op("SCREEN_OT_drivers_editor_show",
-                CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Open Drivers Editor"),
+                CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Open Drivers Editor"),
                 ICON_NONE);
     }
 
@@ -863,26 +863,26 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
       if (is_array_component) {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_keyingset_button_add",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add All to Keying Set"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Add All to Keying Set"),
             ICON_KEYINGSET);
         BLR_boolean_set(&op_ptr, "all", true);
         op_ptr = layout.op(
             "ANIM_OT_keyingset_button_add",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Single to Keying Set"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Single to Keying Set"),
             ICON_NONE);
         BLR_boolean_set(&op_ptr, "all", false);
         layout.op("ANIM_OT_keyingset_button_remove",
-                  CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove from Keying Set"),
+                  CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove from Keying Set"),
                   ICON_NONE);
       }
       else {
         PointerRNA op_ptr = layout.op(
             "ANIM_OT_keyingset_button_add",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add to Keying Set"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Add to Keying Set"),
             ICON_KEYINGSET);
         BLR_boolean_set(&op_ptr, "all", true);
         layout.op("ANIM_OT_keyingset_button_remove",
-                  CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove from Keying Set"),
+                  CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove from Keying Set"),
                   ICON_NONE);
       }
     }
@@ -897,19 +897,19 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         if (is_array_component) {
           PointerRNA op_ptr = layout.op(
               "UI_OT_override_remove_button",
-              CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Overrides"),
+              CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Overrides"),
               ICON_X);
           BLR_boolean_set(&op_ptr, "all", true);
           op_ptr = layout.op(
               "UI_OT_override_remove_button",
-              CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Single Override"),
+              CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Single Override"),
               ICON_X);
           BLR_boolean_set(&op_ptr, "all", false);
         }
         else {
           PointerRNA op_ptr = layout.op(
               "UI_OT_override_remove_button",
-              CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Override"),
+              CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Override"),
               ICON_X);
           BLR_boolean_set(&op_ptr, "all", true);
         }
@@ -918,13 +918,13 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         ot = WM_operatortype_find("UI_OT_override_add_button", false);
         if (is_array_component) {
           op_ptr = layout.op(ot,
-                             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Overrides"),
+                             CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Overrides"),
                              ICON_NONE,
                              wm::OpCallContext::InvokeDefault,
                              UI_ITEM_NONE);
           BLR_boolean_set(&op_ptr, "all", true);
           op_ptr = layout.op(ot,
-                             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Single Override"),
+                             CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Single Override"),
                              ICON_NONE,
                              wm::OpCallContext::InvokeDefault,
                              UI_ITEM_NONE);
@@ -932,7 +932,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         }
         else {
           op_ptr = layout.op(ot,
-                             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Override"),
+                             CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Override"),
                              ICON_NONE,
                              wm::OpCallContext::InvokeDefault,
                              UI_ITEM_NONE);
@@ -949,7 +949,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
       const std::string prop_id = BLR_property_identifier(but->rnaprop);
       if (ELEM(prop_id, "resolution_x", "resolution_y")) {
         layout.op("RENDER_OT_swap_dimensions",
-                  CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Swap Dimensions"),
+                  CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Swap Dimensions"),
                   ICON_RENDER_SWAP_DIMENSIONS);
         layout.separator();
       }
@@ -961,26 +961,26 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
     if (is_array_component) {
       PointerRNA op_ptr = layout.op(
           "UI_OT_reset_default_button",
-          CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Reset All to Default Values"),
+          CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Reset All to Default Values"),
           ICON_LOOP_BACK);
       BLR_boolean_set(&op_ptr, "all", true);
       op_ptr = layout.op(
           "UI_OT_reset_default_button",
-          CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Reset Single to Default Value"),
+          CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Reset Single to Default Value"),
           ICON_NONE);
       BLR_boolean_set(&op_ptr, "all", false);
     }
     else {
       PointerRNA op_ptr = layout.op(
           "UI_OT_reset_default_button",
-          CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Reset to Default Value"),
+          CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Reset to Default Value"),
           ICON_LOOP_BACK);
       BLR_boolean_set(&op_ptr, "all", true);
     }
 
     if (is_idprop && !is_array && ELEM(type, PROP_INT, PROP_FLOAT)) {
       layout.op("UI_OT_assign_default_button",
-                CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Assign Value as Default"),
+                CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Assign Value as Default"),
                 ICON_NONE);
 
       layout.separator();
@@ -989,28 +989,28 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
     if (is_array_component) {
       PointerRNA op_ptr = layout.op(
           "UI_OT_copy_to_selected_button",
-          CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy All to Selected"),
+          CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy All to Selected"),
           ICON_NONE);
       BLR_boolean_set(&op_ptr, "all", true);
       op_ptr = layout.op("UI_OT_copy_to_selected_button",
-                         CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Single to Selected"),
+                         CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Single to Selected"),
                          ICON_NONE);
       BLR_boolean_set(&op_ptr, "all", false);
     }
     else {
       PointerRNA op_ptr = layout.op(
           "UI_OT_copy_to_selected_button",
-          CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy to Selected"),
+          CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy to Selected"),
           ICON_NONE);
       BLR_boolean_set(&op_ptr, "all", true);
     }
 
     layout.op("UI_OT_copy_data_path_button",
-              CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Data Path"),
+              CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Data Path"),
               ICON_NONE);
     PointerRNA op_ptr = layout.op(
         "UI_OT_copy_data_path_button",
-        CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Full Data Path"),
+        CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy Full Data Path"),
         ICON_NONE);
     BLR_boolean_set(&op_ptr, "full_path", true);
 
@@ -1018,7 +1018,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         ELEM(type, PROP_BOOLEAN, PROP_INT, PROP_FLOAT, PROP_ENUM))
     {
       layout.op("UI_OT_copy_as_driver_button",
-                CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy as New Driver"),
+                CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy as New Driver"),
                 ICON_NONE);
     }
 
@@ -1054,7 +1054,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         char dir[FILE_MAXDIR];
         BLI_path_split_dir_part(filepath, dir, sizeof(dir));
         props_ptr = layout.op(ot,
-                              CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Open File Location"),
+                              CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Open File Location"),
                               ICON_NONE,
                               wm::OpCallContext::InvokeDefault,
                               UI_ITEM_NONE);
@@ -1108,12 +1108,12 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
       Layout *sub = &layout.column(true);
       sub->enabled_set(!id->asset_data);
       sub->op("ASSET_OT_mark_single",
-              CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Mark as Asset"),
+              CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Mark as Asset"),
               ICON_ASSET_MANAGER);
       sub = &layout.column(true);
       sub->enabled_set(id->asset_data);
       sub->op("ASSET_OT_clear_single",
-              CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Asset"),
+              CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Asset"),
               ICON_NONE);
       layout.separator();
     }
@@ -1137,7 +1137,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         jump_to_target_button_poll(C))
     {
       layout.op("UI_OT_jump_to_target_button",
-                CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Jump to Target"),
+                CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Jump to Target"),
                 ICON_NONE);
       layout.separator();
     }
@@ -1162,7 +1162,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
             block,
             ButtonType::But,
             ICON_MENU_PANEL,
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove from Quick Favorites"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove from Quick Favorites"),
             0,
             0,
             w,
@@ -1185,7 +1185,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
           block,
           ButtonType::But,
           ICON_MENU_PANEL,
-          CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add to Quick Favorites"),
+          CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Add to Quick Favorites"),
           0,
           0,
           w,
@@ -1232,7 +1232,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
             block,
             ButtonType::But,
             ICON_HAND,
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Change Shortcut..."),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Change Shortcut..."),
             0,
             0,
             w,
@@ -1262,7 +1262,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
           block,
           ButtonType::But,
           ICON_BLANK1,
-          CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Shortcut"),
+          CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Shortcut"),
           0,
           0,
           w,
@@ -1277,7 +1277,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
           block,
           ButtonType::But,
           ICON_HAND,
-          CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Assign Shortcut..."),
+          CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Assign Shortcut..."),
           0,
           0,
           w,
@@ -1301,13 +1301,13 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
     if (std::optional<std::string> manual_id = button_online_manual_id(but)) {
       PointerRNA ptr_props;
       layout.op("WM_OT_doc_view_manual_ui_context",
-                CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Online Manual"),
+                CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Online Manual"),
                 ICON_URL);
 
       if (U.flag & USER_DEVELOPER_UI) {
         ptr_props = layout.op(
             "WM_OT_doc_view",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Online Python Reference"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Online Python Reference"),
             ICON_NONE,
             wm::OpCallContext::ExecDefault,
             UI_ITEM_NONE);

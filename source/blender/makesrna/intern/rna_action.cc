@@ -12,7 +12,7 @@
 #include "BLD_anim_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_action.hh"
 #include "BLK_blender.hh"
@@ -1856,7 +1856,7 @@ static void rna_def_action_slot(BlenderRNA *brna)
                            "Target ID Type",
                            "Type of data-block that this slot is intended to animate; can be set "
                            "when 'UNSPECIFIED' but is otherwise read-only");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID);
 
   prop = BLR_def_property(srna, "target_id_type_icon", PROP_INT, PROP_NONE);
   BLR_def_property_int_funcs(prop, "rna_ActionSlot_target_id_type_icon_get", nullptr, nullptr);

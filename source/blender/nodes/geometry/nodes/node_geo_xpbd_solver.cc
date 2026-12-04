@@ -3364,7 +3364,7 @@ static void node_label(const bNodeTree * /*ntree*/,
                        const int label_maxncpy)
 {
   BLI_strncpy_utf8(
-      label, CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, "XPBD Solver (Experimental)"), label_maxncpy);
+      label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, "XPBD Solver (Experimental)"), label_maxncpy);
 }
 
 static void node_register()

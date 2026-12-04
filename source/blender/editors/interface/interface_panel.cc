@@ -24,7 +24,7 @@
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_screen_types.h"
 #include "BLD_userdef_types.h"

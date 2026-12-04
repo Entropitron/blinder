@@ -11,7 +11,7 @@
 #include "BLR_access.hh"
 #include "BLR_prototypes.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ANIM_action.hh"
 

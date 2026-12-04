@@ -29,7 +29,7 @@
 
 #include "BLR_access.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "IMB_colormanagement.hh"
 
@@ -523,11 +523,11 @@ static void colorpicker_tooltips(ColorPicker *cpicker,
                                  const char **r_area_tooltip,
                                  const char **r_slider_tooltip)
 {
-  const char *name_hue = CTX_TIP_(BLT_I18NCONTEXT_COLOR, "Hue");
-  const char *name_sat = CTX_TIP_(BLT_I18NCONTEXT_COLOR, "Saturation");
-  const char *name_val = CTX_TIP_(BLT_I18NCONTEXT_COLOR, "Value");
-  const char *name_light = CTX_TIP_(BLT_I18NCONTEXT_COLOR, "Lightness");
-  const char *name_color = CTX_TIP_(BLT_I18NCONTEXT_COLOR, "Color");
+  const char *name_hue = CTX_TIP_(BLDT_I18NCONTEXT_COLOR, "Hue");
+  const char *name_sat = CTX_TIP_(BLDT_I18NCONTEXT_COLOR, "Saturation");
+  const char *name_val = CTX_TIP_(BLDT_I18NCONTEXT_COLOR, "Value");
+  const char *name_light = CTX_TIP_(BLDT_I18NCONTEXT_COLOR, "Lightness");
+  const char *name_color = CTX_TIP_(BLDT_I18NCONTEXT_COLOR, "Color");
 
   const char *axis_x = nullptr;
   const char *axis_y = nullptr;
@@ -894,8 +894,8 @@ static void block_colorpicker(const bContext * /*C*/,
                               !block->is_color_gamma_picker);
   }
   else {
-    add_hsv_perceptual_slider(CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "Value:"),
-                              CTX_TIP_(BLT_I18NCONTEXT_COLOR, "Value"),
+    add_hsv_perceptual_slider(CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "Value:"),
+                              CTX_TIP_(BLDT_I18NCONTEXT_COLOR, "Value"),
                               2,
                               yco -= UI_UNIT_Y,
                               !block->is_color_gamma_picker);
@@ -944,8 +944,8 @@ static void block_colorpicker(const bContext * /*C*/,
           IFACE_("Lightness:"), TIP_("Lightness"), 2, yco -= UI_UNIT_Y, false);
     }
     else {
-      add_hsv_perceptual_slider(CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "Value:"),
-                                CTX_TIP_(BLT_I18NCONTEXT_COLOR, "Value"),
+      add_hsv_perceptual_slider(CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "Value:"),
+                                CTX_TIP_(BLDT_I18NCONTEXT_COLOR, "Value"),
                                 2,
                                 yco -= UI_UNIT_Y,
                                 false);

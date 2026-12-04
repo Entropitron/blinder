@@ -27,7 +27,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description("Geometry to replace materials on");
   b.add_output<decl::Geometry>("Geometry"_ustr).propagate_all_geometry().align_with_previous();
   b.add_input<decl::Material>("Old"_ustr);
-  b.add_input<decl::Material>("New"_ustr).translation_context(BLT_I18NCONTEXT_ID_MATERIAL);
+  b.add_input<decl::Material>("New"_ustr).translation_context(BLDT_I18NCONTEXT_ID_MATERIAL);
 }
 
 static void replace_materials(MutableSpan<Material *> materials,

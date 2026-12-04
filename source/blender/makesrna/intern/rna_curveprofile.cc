@@ -14,7 +14,7 @@
 #include "BLR_define.hh"
 #include "rna_internal.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -229,7 +229,7 @@ static void rna_def_curveprofile(BlenderRNA *brna)
   prop = BLR_def_property(srna, "preset", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "preset");
   BLR_def_property_enum_items(prop, rna_enum_curveprofile_preset_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MESH);
   BLR_def_property_ui_text(prop, "Preset", "");
 
   prop = BLR_def_property(srna, "use_clip", PROP_BOOLEAN, PROP_NONE);

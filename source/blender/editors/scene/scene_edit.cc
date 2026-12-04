@@ -26,7 +26,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_render.hh"
 #include "ED_scene.hh"
@@ -336,7 +336,7 @@ static void SCENE_OT_new(wmOperatorType *ot)
 
   /* properties */
   ot->prop = BLR_def_enum(ot->srna, "type", scene_new_items, SCE_COPY_NEW, "Type", "");
-  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_SCENE);
+  BLR_def_property_translation_context(ot->prop, BLDT_I18NCONTEXT_ID_SCENE);
 }
 
 /** \} */
@@ -519,7 +519,7 @@ static void SCENE_OT_new_sequencer_scene(wmOperatorType *ot)
 
   /* properties */
   ot->prop = BLR_def_enum(ot->srna, "type", scene_new_items, SCE_COPY_NEW, "Type", "");
-  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_SCENE);
+  BLR_def_property_translation_context(ot->prop, BLDT_I18NCONTEXT_ID_SCENE);
   BLR_def_property_flag(ot->prop, PROP_SKIP_SAVE);
 }
 

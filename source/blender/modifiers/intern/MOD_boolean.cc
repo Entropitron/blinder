@@ -17,7 +17,7 @@
 #include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_layer_types.h"
 #include "BLD_mesh_types.h"

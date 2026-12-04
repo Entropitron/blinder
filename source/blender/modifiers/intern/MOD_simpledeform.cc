@@ -12,7 +12,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_task_c.hh"
 #include "BLI_utildefines.hh"
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_object_types.h"
 #include "BLD_screen_types.h"

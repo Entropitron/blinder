@@ -6,7 +6,7 @@
  * \ingroup RNA
  */
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_windowmanager_types.h"
 #include "BLD_xr_types.h"
@@ -2361,7 +2361,7 @@ static void rna_def_xr_session_settings(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, controller_draw_styles);
   BLR_def_property_ui_text(
       prop, "Controller Draw Style", "Style to use when drawing VR controllers");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR);
   BLR_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
   prop = BLR_def_property(srna, "viewfinder_enabled", PROP_BOOLEAN, PROP_NONE);

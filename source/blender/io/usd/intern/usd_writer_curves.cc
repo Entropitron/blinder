@@ -33,7 +33,7 @@
 #include "BLK_material.hh"
 #include "BLK_report.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_curve_types.h"
 #include "BLD_material_types.h"

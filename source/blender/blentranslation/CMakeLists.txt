@@ -15,9 +15,9 @@ set(SRC
   intern/blt_translation.cc
   intern/date_string.cc
 
-  BLT_date_string.hh
-  BLT_lang.hh
-  BLT_translation.hh
+  BLDT_date_string.hh
+  BLDT_lang.hh
+  BLDT_translation.hh
 )
 
 if(WITH_INTERNATIONAL)

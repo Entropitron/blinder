@@ -29,7 +29,7 @@
 
 #include "BLK_blender_version.h" /* For #BLENDER_VERSION deprecation warnings. */
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "UI_interface.hh" /* For things like UI_PRECISION_FLOAT_MAX... */
 
@@ -842,7 +842,7 @@ StructRNA *BLR_def_struct_ptr(BlenderRNA *brna, const char *identifier, StructRN
   srna->name = identifier; /* may be overwritten later BLR_def_struct_ui_text */
   srna->description = "";
   /* may be overwritten later BLR_def_struct_translation_context */
-  srna->translation_context = BLT_I18NCONTEXT_DEFAULT_BPYRNA;
+  srna->translation_context = BLDT_I18NCONTEXT_DEFAULT_BPYRNA;
   if (!srnafrom) {
     srna->icon = ICON_DOT;
     BLR_def_struct_flag(srna, STRUCT_UNDO);
@@ -1157,7 +1157,7 @@ void BLR_def_struct_ui_icon(StructRNA *srna, int icon)
 
 void BLR_def_struct_translation_context(StructRNA *srna, const char *context)
 {
-  srna->translation_context = context ? context : BLT_I18NCONTEXT_DEFAULT_BPYRNA;
+  srna->translation_context = context ? context : BLDT_I18NCONTEXT_DEFAULT_BPYRNA;
 }
 
 /* Property Definition */
@@ -1308,7 +1308,7 @@ PropertyRNA *BLR_def_property(StructOrFunctionRNA *cont_,
   prop->name = identifier.c_str();
   prop->description = "";
   prop->deprecated = nullptr;
-  prop->translation_context = BLT_I18NCONTEXT_DEFAULT_BPYRNA;
+  prop->translation_context = BLDT_I18NCONTEXT_DEFAULT_BPYRNA;
   /* a priori not raw editable */
   prop->rawtype = RawPropertyType(-1);
 
@@ -3087,7 +3087,7 @@ void BLR_def_property_boolean_funcs(PropertyRNA *prop, const char *get, const ch
 
 void BLR_def_property_translation_context(PropertyRNA *prop, const char *context)
 {
-  prop->translation_context = context ? context : BLT_I18NCONTEXT_DEFAULT_BPYRNA;
+  prop->translation_context = context ? context : BLDT_I18NCONTEXT_DEFAULT_BPYRNA;
 }
 
 void BLR_def_property_update_runtime(PropertyRNA *prop, RNAPropertyUpdateFunc func)

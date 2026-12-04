@@ -21,7 +21,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 /* Allow using deprecated functionality for .blend file I/O. */
 #define BLD_DEPRECATED_ALLOW
@@ -190,7 +190,7 @@ IDTypeInfo IDType_ID_TE = {
     .struct_size = sizeof(Tex),
     .name = "Texture",
     .name_plural = N_("textures"),
-    .translation_context = BLT_I18NCONTEXT_ID_TEXTURE,
+    .translation_context = BLDT_I18NCONTEXT_ID_TEXTURE,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

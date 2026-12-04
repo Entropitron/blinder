@@ -21,7 +21,7 @@
 #include "BLI_ordered_edge.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_bvhutils.hh"

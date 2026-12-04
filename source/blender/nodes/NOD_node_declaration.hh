@@ -20,7 +20,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh" /* IWYU pragma: export */
+#include "BLDT_translation.hh" /* IWYU pragma: export */
 
 #include "BLD_node_types.h"
 

@@ -12,7 +12,7 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_cachefile_types.h"
 #include "BLD_mesh_types.h"

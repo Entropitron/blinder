@@ -12,7 +12,7 @@
 
 #include "BLI_string_utf8_symbols.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_dynamicpaint_types.h"
 #include "BLD_modifier_types.h"
@@ -417,7 +417,7 @@ static void rna_def_canvas_surface(BlenderRNA *brna)
   prop = BLR_def_property(srna, "use_dissolve", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_DISSOLVE);
   BLR_def_property_ui_text(prop, "Dissolve", "Enable to make surface changes disappear over time");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SIMULATION);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SIMULATION);
 
   prop = BLR_def_property(srna, "dissolve_speed", PROP_INT, PROP_TIME);
   BLR_def_property_int_sdna(prop, nullptr, "diss_speed");
@@ -848,7 +848,7 @@ static void rna_def_dynamic_paint_brush_settings(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_enum_items(prop, prop_dynamicpaint_brush_wave_type);
   BLR_def_property_ui_text(prop, "Wave Type", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SIMULATION);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SIMULATION);
 
   prop = BLR_def_property(srna, "wave_factor", PROP_FLOAT, PROP_NONE);
   BLR_def_property_range(prop, -2.0, 2.0);
@@ -927,7 +927,7 @@ static void rna_def_dynamic_paint_brush_settings(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "proximity_falloff");
   BLR_def_property_enum_items(prop, prop_dynamicpaint_prox_falloff);
   BLR_def_property_ui_text(prop, "Falloff", "Proximity falloff type");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaint_redoModifier");
 
   prop = BLR_def_property(srna, "use_proximity_project", PROP_BOOLEAN, PROP_NONE);

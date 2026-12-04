@@ -25,7 +25,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description(
           "Z coordinate of the voxel in index space, or the minimum Z coordinate of a tile");
   auto &panel =
-      b.add_panel("Tile"_ustr).default_closed(true).translation_context(BLT_I18NCONTEXT_ID_VOLUME);
+      b.add_panel("Tile"_ustr).default_closed(true).translation_context(BLDT_I18NCONTEXT_ID_VOLUME);
   panel.add_output<decl::Bool>("Is Tile"_ustr)
       .structure_type(StructureType::Field)
       .description(

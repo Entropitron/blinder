@@ -25,7 +25,7 @@
 
 #include "BLDF_api.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_camera.h"
 #include "BLK_compositor.hh"

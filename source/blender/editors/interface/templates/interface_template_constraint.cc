@@ -16,7 +16,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_string_utils.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_constraint_types.h"
 
@@ -54,16 +54,16 @@ static void constraint_ops_extra_draw(bContext *C, Layout *layout, void *con_v)
 
   /* Apply. */
   layout->op("CONSTRAINT_OT_apply",
-             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Apply"),
+             CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Apply"),
              ICON_CHECKMARK);
 
   /* Duplicate. */
   layout->op("CONSTRAINT_OT_copy",
-             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Duplicate"),
+             CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Duplicate"),
              ICON_DUPLICATE);
 
   layout->op("CONSTRAINT_OT_copy_to_selected",
-             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy to Selected"),
+             CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy to Selected"),
              0);
 
   layout->separator();

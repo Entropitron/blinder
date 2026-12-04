@@ -20,9 +20,9 @@
 #  include "BLI_winstuff.hh"
 #endif
 
-#include "BLT_date_string.hh"
-#include "BLT_lang.hh"
-#include "BLT_translation.hh"
+#include "BLDT_date_string.hh"
+#include "BLDT_lang.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_studiolight.h"
 
@@ -431,7 +431,7 @@ static void rna_userdef_font_update(Main * /*bmain*/, Scene * /*scene*/, Pointer
 
 static void rna_userdef_language_update(Main *bmain, Scene * /*scene*/, PointerRNA * /*ptr*/)
 {
-  BLT_lang_set(nullptr);
+  BLDT_lang_set(nullptr);
 
   if (!bke::preferences::exists()) {
     /* If changing language without current userprefs, enable all usage options. */
@@ -1317,7 +1317,7 @@ static const EnumPropertyItem *rna_lang_enum_properties_itemf(bContext * /*C*/,
                                                               PropertyRNA * /*prop*/,
                                                               bool * /*r_free*/)
 {
-  const EnumPropertyItem *items = BLT_lang_RNA_enum_properties();
+  const EnumPropertyItem *items = BLDT_lang_RNA_enum_properties();
   if (items == nullptr) {
     items = rna_enum_language_default_items;
   }
@@ -1626,7 +1626,7 @@ static const EnumPropertyItem *rna_userdef_date_format_itemf(bContext * /*C*/,
   int totitem = 0;
   EnumPropertyItem *result = nullptr;
   static std::string date_format_names[8];
-  const char *lang = BLT_lang_get();
+  const char *lang = BLDT_lang_get();
   for (int i = 0; rna_enum_date_format_items[i].identifier != nullptr; i++) {
     const EnumPropertyItem *item = &rna_enum_date_format_items[i];
     constexpr std::tm test = {59, 59, 11, 20, 2, 60, 5, 139, 0}; /* March 20, 1960 11:59:59 */
@@ -3200,14 +3200,14 @@ static void rna_def_userdef_theme_space_view3d(BlenderRNA *brna)
   prop = BLR_def_property(srna, "empty", PROP_FLOAT, PROP_COLOR_GAMMA);
   BLR_def_property_array(prop, 3);
   BLR_def_property_ui_text(prop, "Empty", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID);
   BLR_def_property_update(prop, 0, "rna_userdef_theme_update");
 
   prop = BLR_def_property(srna, "light", PROP_FLOAT, PROP_COLOR_GAMMA);
   BLR_def_property_float_sdna(prop, nullptr, "lamp");
   BLR_def_property_array(prop, 4);
   BLR_def_property_ui_text(prop, "Light", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_LIGHT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_LIGHT);
   BLR_def_property_update(prop, 0, "rna_userdef_theme_update");
 
   prop = BLR_def_property(srna, "speaker", PROP_FLOAT, PROP_COLOR_GAMMA);
@@ -3239,7 +3239,7 @@ static void rna_def_userdef_theme_space_view3d(BlenderRNA *brna)
   prop = BLR_def_property(srna, "crease", PROP_FLOAT, PROP_COLOR_GAMMA);
   BLR_def_property_array(prop, 3);
   BLR_def_property_ui_text(prop, "Crease", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_WINDOWMANAGER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_WINDOWMANAGER);
   BLR_def_property_update(prop, 0, "rna_userdef_gpu_update");
 
   prop = BLR_def_property(srna, "freestyle", PROP_FLOAT, PROP_COLOR_GAMMA);
@@ -4473,7 +4473,7 @@ static void rna_def_userdef_theme_space_clip(BlenderRNA *brna)
   BLR_def_property_float_sdna(prop, nullptr, "marker");
   BLR_def_property_array(prop, 3);
   BLR_def_property_ui_text(prop, "Marker", "Color of marker");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
   BLR_def_property_update(prop, 0, "rna_userdef_theme_update");
 
   prop = BLR_def_property(srna, "active_marker", PROP_FLOAT, PROP_COLOR_GAMMA);
@@ -4825,7 +4825,7 @@ static void rna_def_userdef_studiolights(BlenderRNA *brna)
                       STUDIOLIGHT_TYPE_WORLD,
                       "Type",
                       "The type for the new studio light");
-  BLR_def_property_translation_context(parm, BLT_I18NCONTEXT_ID_LIGHT);
+  BLR_def_property_translation_context(parm, BLDT_I18NCONTEXT_ID_LIGHT);
   BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = BLR_def_pointer(func, "studio_light", "StudioLight", "", "Newly created StudioLight");
   BLR_def_function_return(func, parm);
@@ -4886,7 +4886,7 @@ static void rna_def_userdef_studiolight(BlenderRNA *brna)
   BLR_def_property_enum_funcs(prop, "rna_UserDef_studiolight_type_get", nullptr, nullptr);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_ui_text(prop, "Type", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_LIGHT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_LIGHT);
 
   prop = BLR_def_property(srna, "name", PROP_STRING, PROP_NONE);
   BLR_def_property_string_funcs(
@@ -4939,7 +4939,7 @@ static void rna_def_userdef_pathcompare(BlenderRNA *brna)
 
   prop = BLR_def_property(srna, "path", PROP_STRING, PROP_DIRPATH);
   BLR_def_property_ui_text(prop, "Path", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_FILEBROWSER);
   BLR_def_struct_name_property(srna, prop);
 
   prop = BLR_def_property(srna, "use_glob", PROP_BOOLEAN, PROP_NONE);
@@ -5030,7 +5030,7 @@ static void rna_def_userdef_solidlight(BlenderRNA *brna)
   BLR_def_property_float_default(prop, 0.5f);
   BLR_def_property_range(prop, 0.0f, 1.0f);
   BLR_def_property_ui_text(prop, "Smooth", "Smooth the lighting from this light");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
   BLR_def_property_update(prop, 0, "rna_UserDef_viewport_lights_update");
 
   prop = BLR_def_property(srna, "direction", PROP_FLOAT, PROP_DIRECTION);
@@ -5987,7 +5987,7 @@ static void rna_def_userdef_edit(BlenderRNA *brna)
                            "New Interpolation Type",
                            "Interpolation mode used for first keyframe on newly added F-Curves "
                            "(subsequent keyframes take interpolation from preceding keyframe)");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ACTION);
 
   prop = BLR_def_property(srna, "keyframe_new_handle_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, rna_enum_keyframe_handle_type_items);
@@ -7303,7 +7303,7 @@ static void rna_def_userdef_preferences_asset_library(BlenderRNA *brna)
   BLR_def_property_string_sdna(prop, nullptr, "dirpath");
   BLR_def_property_ui_text(
       prop, "Path", "Path to a directory with .blend files to use as an asset library");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_FILEBROWSER);
   BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_userdef_asset_library_path_set");
   BLR_def_property_editable_func(prop, "rna_userdef_asset_library_path_editable");
   BLR_def_property_flag(prop, PROP_CONTEXT_UPDATE);
@@ -7328,7 +7328,7 @@ static void rna_def_project_asset_library(BlenderRNA *brna)
   BLR_def_property_path_template_type(prop, PROP_VARIABLES_PROJECT);
   BLR_def_property_ui_text(
       prop, "Path", "Path to a directory with .blend files to use as an asset library");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_FILEBROWSER);
   BLR_def_property_string_funcs(prop, nullptr, nullptr, "rna_userdef_asset_library_path_set");
   BLR_def_property_editable_func(prop, "rna_userdef_asset_library_path_editable");
   BLR_def_property_flag(prop, PROP_CONTEXT_UPDATE);
@@ -7359,14 +7359,14 @@ static void rna_def_userdef_filepaths_extension_repo(BlenderRNA *brna)
   prop = BLR_def_property(srna, "custom_directory", PROP_STRING, PROP_DIRPATH);
   BLR_def_property_string_sdna(prop, nullptr, "custom_dirpath");
   BLR_def_property_ui_text(prop, "Custom Directory", "The local directory containing extensions");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_FILEBROWSER);
   BLR_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_userdef_extension_repo_custom_directory_set");
   BLR_def_property_update(prop, 0, "rna_userdef_update");
 
   prop = BLR_def_property(srna, "directory", PROP_STRING, PROP_DIRPATH);
   BLR_def_property_ui_text(prop, "Directory", "The local directory containing extensions");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_FILEBROWSER);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_string_funcs(prop,
                                 "rna_userdef_extension_repo_directory_get",
@@ -7380,7 +7380,7 @@ static void rna_def_userdef_filepaths_extension_repo(BlenderRNA *brna)
       "URL",
       "Remote URL to the extension repository, "
       "the file-system may be referenced using the file URI scheme: \"file://\"");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_FILEBROWSER);
   BLR_def_property_update(prop, 0, "rna_userdef_extension_sync_update");
 
   prop = BLR_def_property(srna, "access_token", PROP_STRING, PROP_PASSWORD);

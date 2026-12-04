@@ -15,7 +15,7 @@
 #include "BLD_screen_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
@@ -114,8 +114,8 @@ static wmOperatorType *wm_operatortype_append__begin()
   ot->srna = BLR_def_struct_ptr(&BLR_blender_rna_get(), "", BLR_OperatorProperties);
   BLR_def_struct_property_tags(ot->srna, rna_enum_operator_property_tag_items);
   /* Set the default i18n context now, so that opfunc can redefine it if needed! */
-  BLR_def_struct_translation_context(ot->srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  ot->translation_context = BLT_I18NCONTEXT_OPERATOR_DEFAULT;
+  BLR_def_struct_translation_context(ot->srna, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
+  ot->translation_context = BLDT_I18NCONTEXT_OPERATOR_DEFAULT;
   ot->cursor_pending = WM_CURSOR_PICK_AREA;
 
   return ot;
@@ -523,7 +523,7 @@ wmOperatorType *WM_operatortype_append_macro(const char *idname,
   BLR_def_struct_identifier(&BLR_blender_rna_get(), ot->srna, ot->idname);
   /* Use i18n context from rna_ext.srna if possible (py operators). */
   i18n_context = ot->rna_ext.srna ? BLR_struct_translation_context(ot->rna_ext.srna) :
-                                    BLT_I18NCONTEXT_OPERATOR_DEFAULT;
+                                    BLDT_I18NCONTEXT_OPERATOR_DEFAULT;
   BLR_def_struct_translation_context(ot->srna, i18n_context);
   ot->translation_context = i18n_context;
 
@@ -552,8 +552,8 @@ void WM_operatortype_append_macro_ptr(void (*opfunc)(wmOperatorType *ot, void *u
   BLI_assert((ot->description == nullptr) || (ot->description[0]));
 
   /* Set the default i18n context now, so that opfunc can redefine it if needed! */
-  BLR_def_struct_translation_context(ot->srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  ot->translation_context = BLT_I18NCONTEXT_OPERATOR_DEFAULT;
+  BLR_def_struct_translation_context(ot->srna, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
+  ot->translation_context = BLDT_I18NCONTEXT_OPERATOR_DEFAULT;
   opfunc(ot, userdata);
 
   BLR_def_struct_ui_text(

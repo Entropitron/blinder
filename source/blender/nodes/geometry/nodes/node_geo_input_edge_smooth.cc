@@ -10,7 +10,7 @@ static void node_declare(NodeDeclarationBuilder &b)
 {
   b.add_output<decl::Bool>("Smooth"_ustr)
       .structure_type(StructureType::Field)
-      .translation_context(BLT_I18NCONTEXT_ID_MESH);
+      .translation_context(BLDT_I18NCONTEXT_ID_MESH);
 }
 
 static void node_geo_exec(GeoNodeExecParams params)

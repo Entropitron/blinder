@@ -11,7 +11,7 @@
 #include "BLI_array_utils.hh"
 #include "BLI_listbase.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_armature_types.h"
 #include "BLD_mesh_types.h"

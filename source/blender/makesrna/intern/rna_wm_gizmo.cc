@@ -10,7 +10,7 @@
 
 #include "BLD_windowmanager_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -1025,7 +1025,7 @@ static void rna_def_gizmo(BlenderRNA *brna, PropertyRNA *cprop)
   BLR_def_struct_register_funcs(
       srna, "rna_Gizmo_register", "rna_Gizmo_unregister", "rna_Gizmo_instance");
 #  endif
-  BLR_def_struct_translation_context(srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_struct_translation_context(srna, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
 
   prop = BLR_def_property(srna, "properties", PROP_POINTER, PROP_NONE);
   BLR_def_property_flag(prop, PROP_NEVER_NULL);
@@ -1365,7 +1365,7 @@ static void rna_def_gizmogroup(BlenderRNA *brna)
   BLR_def_struct_register_funcs(
       srna, "rna_GizmoGroup_register", "rna_GizmoGroup_unregister", "rna_GizmoGroup_instance");
 #  endif
-  BLR_def_struct_translation_context(srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_struct_translation_context(srna, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
 
   /* -------------------------------------------------------------------- */
   /* Registration */

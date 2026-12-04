@@ -47,7 +47,7 @@
 #  include "BLI_dynstr.hh"
 #endif
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_anonymous_attribute_id.hh"
 #include "BLK_attribute_legacy_convert.hh"

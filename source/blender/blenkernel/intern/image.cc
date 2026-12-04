@@ -72,7 +72,7 @@
 #include "BLI_timecode.hh" /* For stamp time-code format. */
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_bpath.hh"
 #include "BLK_colortools.hh"
@@ -504,7 +504,7 @@ IDTypeInfo IDType_ID_IM = {
     .struct_size = sizeof(Image),
     .name = "Image",
     .name_plural = N_("images"),
-    .translation_context = BLT_I18NCONTEXT_ID_IMAGE,
+    .translation_context = BLDT_I18NCONTEXT_ID_IMAGE,
     .flags = IDTYPE_FLAGS_NO_ANIMDATA | IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

@@ -11,7 +11,7 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_sys_types.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -249,7 +249,7 @@ static wmOperatorStatus add_primitive_plane_exec(bContext *C, wmOperator *op)
       C, op, 'Z', loc, rot, nullptr, &enter_editmode, &local_view_bits, nullptr);
   obedit = make_prim_init(C,
                           op,
-                          CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Plane"),
+                          CTX_DATA_(BLDT_I18NCONTEXT_ID_MESH, "Plane"),
                           loc,
                           rot,
                           nullptr,
@@ -310,7 +310,7 @@ static wmOperatorStatus add_primitive_cube_exec(bContext *C, wmOperator *op)
       C, op, 'Z', loc, rot, scale, &enter_editmode, &local_view_bits, nullptr);
   obedit = make_prim_init(C,
                           op,
-                          CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Cube"),
+                          CTX_DATA_(BLDT_I18NCONTEXT_ID_MESH, "Cube"),
                           loc,
                           rot,
                           scale,
@@ -380,7 +380,7 @@ static wmOperatorStatus add_primitive_circle_exec(bContext *C, wmOperator *op)
       C, op, 'Z', loc, rot, nullptr, &enter_editmode, &local_view_bits, nullptr);
   obedit = make_prim_init(C,
                           op,
-                          CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Circle"),
+                          CTX_DATA_(BLDT_I18NCONTEXT_ID_MESH, "Circle"),
                           loc,
                           rot,
                           nullptr,
@@ -449,7 +449,7 @@ static wmOperatorStatus add_primitive_cylinder_exec(bContext *C, wmOperator *op)
       C, op, 'Z', loc, rot, scale, &enter_editmode, &local_view_bits, nullptr);
   obedit = make_prim_init(C,
                           op,
-                          CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Cylinder"),
+                          CTX_DATA_(BLDT_I18NCONTEXT_ID_MESH, "Cylinder"),
                           loc,
                           rot,
                           scale,
@@ -522,7 +522,7 @@ static wmOperatorStatus add_primitive_cone_exec(bContext *C, wmOperator *op)
       C, op, 'Z', loc, rot, scale, &enter_editmode, &local_view_bits, nullptr);
   obedit = make_prim_init(C,
                           op,
-                          CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Cone"),
+                          CTX_DATA_(BLDT_I18NCONTEXT_ID_MESH, "Cone"),
                           loc,
                           rot,
                           scale,
@@ -595,7 +595,7 @@ static wmOperatorStatus add_primitive_grid_exec(bContext *C, wmOperator *op)
       C, op, 'Z', loc, rot, nullptr, &enter_editmode, &local_view_bits, nullptr);
   obedit = make_prim_init(C,
                           op,
-                          CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Grid"),
+                          CTX_DATA_(BLDT_I18NCONTEXT_ID_MESH, "Grid"),
                           loc,
                           rot,
                           nullptr,
@@ -666,7 +666,7 @@ static wmOperatorStatus add_primitive_monkey_exec(bContext *C, wmOperator *op)
 
   obedit = make_prim_init(C,
                           op,
-                          CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Suzanne"),
+                          CTX_DATA_(BLDT_I18NCONTEXT_ID_MESH, "Suzanne"),
                           loc,
                           rot,
                           nullptr,
@@ -740,7 +740,7 @@ static wmOperatorStatus add_primitive_quadsphere_exec(bContext *C, wmOperator *o
       C, op, 'Z', loc, rot, scale, &enter_editmode, &local_view_bits, nullptr);
   obedit = make_prim_init(C,
                           op,
-                          CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Quadsphere"),
+                          CTX_DATA_(BLDT_I18NCONTEXT_ID_MESH, "Quadsphere"),
                           loc,
                           rot,
                           scale,
@@ -809,7 +809,7 @@ static wmOperatorStatus add_primitive_uvsphere_exec(bContext *C, wmOperator *op)
       C, op, 'Z', loc, rot, scale, &enter_editmode, &local_view_bits, nullptr);
   obedit = make_prim_init(C,
                           op,
-                          CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Sphere"),
+                          CTX_DATA_(BLDT_I18NCONTEXT_ID_MESH, "Sphere"),
                           loc,
                           rot,
                           scale,
@@ -876,7 +876,7 @@ static wmOperatorStatus add_primitive_icosphere_exec(bContext *C, wmOperator *op
       C, op, 'Z', loc, rot, scale, &enter_editmode, &local_view_bits, nullptr);
   obedit = make_prim_init(C,
                           op,
-                          CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Icosphere"),
+                          CTX_DATA_(BLDT_I18NCONTEXT_ID_MESH, "Icosphere"),
                           loc,
                           rot,
                           scale,

@@ -24,7 +24,7 @@
 #include "BLK_library.hh"
 #include "BLK_report.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -1125,7 +1125,7 @@ static void move_to_collection_menu_create(bContext *C, ui::Layout *layout, void
   layout->operator_context_set(wm::OpCallContext::InvokeDefault);
   PointerRNA op_ptr = layout->op(
       is_move_operation ? "ARMATURE_OT_move_to_collection" : "ARMATURE_OT_assign_to_collection",
-      CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "New Bone Collection"),
+      CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "New Bone Collection"),
       ICON_ADD);
   BLR_int_set(&op_ptr, "collection_index", parent_bcoll_index);
 

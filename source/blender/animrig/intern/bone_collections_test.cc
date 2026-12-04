@@ -5,7 +5,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_armature.hh"
 #include "BLK_global.hh"

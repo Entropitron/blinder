@@ -47,7 +47,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       default:
         return IFACE_("Blue");
       case NODE_COMBSEP_COLOR_HSV:
-        return CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "Value");
+        return CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "Value");
       case NODE_COMBSEP_COLOR_HSL:
         return IFACE_("Lightness");
     }

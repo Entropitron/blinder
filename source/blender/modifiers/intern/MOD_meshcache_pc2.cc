@@ -19,7 +19,7 @@
 #  include "BLI_winstuff.hh"
 #endif
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_modifier_types.h"
 

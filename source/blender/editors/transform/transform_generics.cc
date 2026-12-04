@@ -19,7 +19,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_time.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_access.hh"
 

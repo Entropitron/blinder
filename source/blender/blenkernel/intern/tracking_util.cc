@@ -23,7 +23,7 @@
 #include "BLI_string_utils.hh"
 #include "BLI_threads.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_movieclip.hh"
 #include "BLK_tracking.hh"
@@ -165,7 +165,7 @@ void tracks_map_merge(TracksMap *map, MovieTracking *tracking)
 
     BLI_uniquename(&new_tracks,
                    track,
-                   CTX_DATA_(BLT_I18NCONTEXT_ID_MOVIECLIP, "Track"),
+                   CTX_DATA_(BLDT_I18NCONTEXT_ID_MOVIECLIP, "Track"),
                    '.',
                    offsetof(MovieTrackingTrack, name),
                    sizeof(track->name));

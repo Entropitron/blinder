@@ -38,7 +38,7 @@
 #include "BLI_task.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_fcurve.hh"
 #include "BLK_lib_id.hh"
@@ -505,7 +505,7 @@ MovieTrackingTrack *BLK_tracking_track_add_empty(MovieTracking *tracking,
   const MovieTrackingSettings *settings = &tracking->settings;
 
   MovieTrackingTrack *track = MEM_new<MovieTrackingTrack>("add_marker_exec track");
-  STRNCPY_UTF8(track->name, CTX_DATA_(BLT_I18NCONTEXT_ID_MOVIECLIP, "Track"));
+  STRNCPY_UTF8(track->name, CTX_DATA_(BLDT_I18NCONTEXT_ID_MOVIECLIP, "Track"));
 
   /* Fill track's settings from default settings. */
   track->motion_model = settings->default_motion_model;
@@ -589,7 +589,7 @@ void BLK_tracking_track_unique_name(ListBaseT<MovieTrackingTrack> *tracksbase,
 {
   BLI_uniquename(tracksbase,
                  track,
-                 CTX_DATA_(BLT_I18NCONTEXT_ID_MOVIECLIP, "Track"),
+                 CTX_DATA_(BLDT_I18NCONTEXT_ID_MOVIECLIP, "Track"),
                  '.',
                  offsetof(MovieTrackingTrack, name),
                  sizeof(track->name));
@@ -1622,7 +1622,7 @@ void BLK_tracking_plane_track_unique_name(ListBaseT<MovieTrackingPlaneTrack> *pl
 {
   BLI_uniquename(plane_tracks_base,
                  plane_track,
-                 CTX_DATA_(BLT_I18NCONTEXT_ID_MOVIECLIP, "Plane Track"),
+                 CTX_DATA_(BLDT_I18NCONTEXT_ID_MOVIECLIP, "Plane Track"),
                  '.',
                  offsetof(MovieTrackingPlaneTrack, name),
                  sizeof(plane_track->name));

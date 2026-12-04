@@ -106,7 +106,7 @@
 #include "ED_util.hh"
 
 #include "BLDF_api.hh"
-#include "BLT_lang.hh"
+#include "BLDT_lang.hh"
 
 #include "UI_interface.hh"
 #include "UI_resources.hh"
@@ -251,10 +251,10 @@ void WM_init(bContext *C, int argc, const char **argv)
     recents::init_async();
   }
 
-  BLT_lang_init();
+  BLDT_lang_init();
   /* Must call first before doing any `.blend` file reading,
    * since versioning code may create new IDs. See #57066. */
-  BLT_lang_set(nullptr);
+  BLDT_lang_set(nullptr);
 
   /* Init icons & previews before reading .blend files for preview icons, which can
    * get triggered by the depsgraph. This is also done in background mode
@@ -309,7 +309,7 @@ void WM_init(bContext *C, int argc, const char **argv)
   BLI_assert(G_MAIN->filepath[0] == '\0');
 
   /* Call again to set from preferences. */
-  BLT_lang_set(nullptr);
+  BLDT_lang_set(nullptr);
 
   /* For file-system. Called here so can include user preference paths if needed. */
   ED_file_init();
@@ -703,7 +703,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
     recents::save();
   }
 
-  BLT_lang_free();
+  BLDT_lang_free();
 
   animrig::keyingset_infos_exit();
 

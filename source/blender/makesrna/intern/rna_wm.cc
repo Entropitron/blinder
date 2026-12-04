@@ -14,7 +14,7 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string_utf8_symbols.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_screen.hh"
 
@@ -50,37 +50,37 @@
 namespace blinder {
 
 static const EnumPropertyItem event_mouse_type_items[] = {
-    {LEFTMOUSE, "LEFTMOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Left"), ""},
-    {MIDDLEMOUSE, "MIDDLEMOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Middle"), ""},
-    {RIGHTMOUSE, "RIGHTMOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Right"), ""},
-    {BUTTON4MOUSE, "BUTTON4MOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button4"), ""},
-    {BUTTON5MOUSE, "BUTTON5MOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button5"), ""},
-    {BUTTON6MOUSE, "BUTTON6MOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button6"), ""},
-    {BUTTON7MOUSE, "BUTTON7MOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button7"), ""},
+    {LEFTMOUSE, "LEFTMOUSE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Left"), ""},
+    {MIDDLEMOUSE, "MIDDLEMOUSE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Middle"), ""},
+    {RIGHTMOUSE, "RIGHTMOUSE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Right"), ""},
+    {BUTTON4MOUSE, "BUTTON4MOUSE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button4"), ""},
+    {BUTTON5MOUSE, "BUTTON5MOUSE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button5"), ""},
+    {BUTTON6MOUSE, "BUTTON6MOUSE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button6"), ""},
+    {BUTTON7MOUSE, "BUTTON7MOUSE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button7"), ""},
     BLR_ENUM_ITEM_SEPR,
-    {TABLET_STYLUS, "PEN", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Pen"), ""},
-    {TABLET_ERASER, "ERASER", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Eraser"), ""},
+    {TABLET_STYLUS, "PEN", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Pen"), ""},
+    {TABLET_ERASER, "ERASER", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Eraser"), ""},
     BLR_ENUM_ITEM_SEPR,
-    {MOUSEMOVE, "MOUSEMOVE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Move"), ""},
-    {MOUSEPAN, "TRACKPADPAN", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Mouse/Trackpad Pan"), ""},
-    {MOUSEZOOM, "TRACKPADZOOM", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Mouse/Trackpad Zoom"), ""},
+    {MOUSEMOVE, "MOUSEMOVE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Move"), ""},
+    {MOUSEPAN, "TRACKPADPAN", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Mouse/Trackpad Pan"), ""},
+    {MOUSEZOOM, "TRACKPADZOOM", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Mouse/Trackpad Zoom"), ""},
     {MOUSEROTATE,
      "MOUSEROTATE",
      0,
-     CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Mouse/Trackpad Rotate"),
+     CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Mouse/Trackpad Rotate"),
      ""},
     {MOUSESMARTZOOM,
      "MOUSESMARTZOOM",
      0,
-     CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Mouse/Trackpad Smart Zoom"),
+     CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Mouse/Trackpad Smart Zoom"),
      ""},
     BLR_ENUM_ITEM_SEPR,
-    {WHEELUPMOUSE, "WHEELUPMOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Wheel Up"), ""},
-    {WHEELDOWNMOUSE, "WHEELDOWNMOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Wheel Down"), ""},
-    {WHEELINMOUSE, "WHEELINMOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Wheel In"), ""},
-    {WHEELOUTMOUSE, "WHEELOUTMOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Wheel Out"), ""},
-    {WHEELLEFTMOUSE, "WHEELLEFTMOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Wheel Left"), ""},
-    {WHEELRIGHTMOUSE, "WHEELRIGHTMOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Wheel Right"), ""},
+    {WHEELUPMOUSE, "WHEELUPMOUSE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Wheel Up"), ""},
+    {WHEELDOWNMOUSE, "WHEELDOWNMOUSE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Wheel Down"), ""},
+    {WHEELINMOUSE, "WHEELINMOUSE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Wheel In"), ""},
+    {WHEELOUTMOUSE, "WHEELOUTMOUSE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Wheel Out"), ""},
+    {WHEELLEFTMOUSE, "WHEELLEFTMOUSE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Wheel Left"), ""},
+    {WHEELRIGHTMOUSE, "WHEELRIGHTMOUSE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Wheel Right"), ""},
     {0, nullptr, 0, nullptr, nullptr},
 };
 
@@ -102,100 +102,100 @@ static const EnumPropertyItem event_textinput_type_items[] = {
 };
 
 static const EnumPropertyItem event_ndof_type_items[] = {
-    {NDOF_MOTION, "NDOF_MOTION", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Motion"), ""},
+    {NDOF_MOTION, "NDOF_MOTION", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Motion"), ""},
     /* buttons on all 3dconnexion devices */
-    {NDOF_BUTTON_MENU, "NDOF_BUTTON_MENU", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Menu"), ""},
-    {NDOF_BUTTON_FIT, "NDOF_BUTTON_FIT", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Fit"), ""},
+    {NDOF_BUTTON_MENU, "NDOF_BUTTON_MENU", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Menu"), ""},
+    {NDOF_BUTTON_FIT, "NDOF_BUTTON_FIT", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Fit"), ""},
     /* view buttons */
-    {NDOF_BUTTON_TOP, "NDOF_BUTTON_TOP", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Top"), ""},
-    {NDOF_BUTTON_BOTTOM, "NDOF_BUTTON_BOTTOM", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Bottom"), ""},
-    {NDOF_BUTTON_LEFT, "NDOF_BUTTON_LEFT", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Left"), ""},
-    {NDOF_BUTTON_RIGHT, "NDOF_BUTTON_RIGHT", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Right"), ""},
-    {NDOF_BUTTON_FRONT, "NDOF_BUTTON_FRONT", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Front"), ""},
-    {NDOF_BUTTON_BACK, "NDOF_BUTTON_BACK", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Back"), ""},
+    {NDOF_BUTTON_TOP, "NDOF_BUTTON_TOP", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Top"), ""},
+    {NDOF_BUTTON_BOTTOM, "NDOF_BUTTON_BOTTOM", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Bottom"), ""},
+    {NDOF_BUTTON_LEFT, "NDOF_BUTTON_LEFT", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Left"), ""},
+    {NDOF_BUTTON_RIGHT, "NDOF_BUTTON_RIGHT", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Right"), ""},
+    {NDOF_BUTTON_FRONT, "NDOF_BUTTON_FRONT", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Front"), ""},
+    {NDOF_BUTTON_BACK, "NDOF_BUTTON_BACK", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Back"), ""},
     /* more views */
     {NDOF_BUTTON_ISO1,
      "NDOF_BUTTON_ISO1",
      0,
-     CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Isometric 1"),
+     CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Isometric 1"),
      ""},
     {NDOF_BUTTON_ISO2,
      "NDOF_BUTTON_ISO2",
      0,
-     CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Isometric 2"),
+     CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Isometric 2"),
      ""},
     /* 90 degree rotations */
     {NDOF_BUTTON_ROLL_CW,
      "NDOF_BUTTON_ROLL_CW",
      0,
-     CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Roll CW"),
+     CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Roll CW"),
      ""},
     {NDOF_BUTTON_ROLL_CCW,
      "NDOF_BUTTON_ROLL_CCW",
      0,
-     CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Roll CCW"),
+     CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Roll CCW"),
      ""},
     {NDOF_BUTTON_SPIN_CW,
      "NDOF_BUTTON_SPIN_CW",
      0,
-     CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Spin CW"),
+     CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Spin CW"),
      ""},
     {NDOF_BUTTON_SPIN_CCW,
      "NDOF_BUTTON_SPIN_CCW",
      0,
-     CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Spin CCW"),
+     CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Spin CCW"),
      ""},
     {NDOF_BUTTON_TILT_CW,
      "NDOF_BUTTON_TILT_CW",
      0,
-     CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Tilt CW"),
+     CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Tilt CW"),
      ""},
     {NDOF_BUTTON_TILT_CCW,
      "NDOF_BUTTON_TILT_CCW",
      0,
-     CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Tilt CCW"),
+     CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Tilt CCW"),
      ""},
     /* device control */
-    {NDOF_BUTTON_ROTATE, "NDOF_BUTTON_ROTATE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Rotate"), ""},
+    {NDOF_BUTTON_ROTATE, "NDOF_BUTTON_ROTATE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Rotate"), ""},
     {NDOF_BUTTON_PANZOOM,
      "NDOF_BUTTON_PANZOOM",
      0,
-     CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Pan/Zoom"),
+     CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Pan/Zoom"),
      ""},
     {NDOF_BUTTON_DOMINANT,
      "NDOF_BUTTON_DOMINANT",
      0,
-     CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Dominant"),
+     CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Dominant"),
      ""},
-    {NDOF_BUTTON_PLUS, "NDOF_BUTTON_PLUS", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Plus"), ""},
-    {NDOF_BUTTON_MINUS, "NDOF_BUTTON_MINUS", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Minus"), ""},
+    {NDOF_BUTTON_PLUS, "NDOF_BUTTON_PLUS", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Plus"), ""},
+    {NDOF_BUTTON_MINUS, "NDOF_BUTTON_MINUS", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Minus"), ""},
     /* View buttons. */
-    {NDOF_BUTTON_V1, "NDOF_BUTTON_V1", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "View 1"), ""},
-    {NDOF_BUTTON_V2, "NDOF_BUTTON_V2", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "View 2"), ""},
-    {NDOF_BUTTON_V3, "NDOF_BUTTON_V3", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "View 3"), ""},
+    {NDOF_BUTTON_V1, "NDOF_BUTTON_V1", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "View 1"), ""},
+    {NDOF_BUTTON_V2, "NDOF_BUTTON_V2", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "View 2"), ""},
+    {NDOF_BUTTON_V3, "NDOF_BUTTON_V3", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "View 3"), ""},
     /* general-purpose buttons */
-    {NDOF_BUTTON_1, "NDOF_BUTTON_1", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button 1"), ""},
-    {NDOF_BUTTON_2, "NDOF_BUTTON_2", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button 2"), ""},
-    {NDOF_BUTTON_3, "NDOF_BUTTON_3", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button 3"), ""},
-    {NDOF_BUTTON_4, "NDOF_BUTTON_4", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button 4"), ""},
-    {NDOF_BUTTON_5, "NDOF_BUTTON_5", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button 5"), ""},
-    {NDOF_BUTTON_6, "NDOF_BUTTON_6", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button 6"), ""},
-    {NDOF_BUTTON_7, "NDOF_BUTTON_7", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button 7"), ""},
-    {NDOF_BUTTON_8, "NDOF_BUTTON_8", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button 8"), ""},
-    {NDOF_BUTTON_9, "NDOF_BUTTON_9", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button 9"), ""},
-    {NDOF_BUTTON_10, "NDOF_BUTTON_10", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button 10"), ""},
-    {NDOF_BUTTON_11, "NDOF_BUTTON_11", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button 11"), ""},
-    {NDOF_BUTTON_12, "NDOF_BUTTON_12", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Button 12"), ""},
+    {NDOF_BUTTON_1, "NDOF_BUTTON_1", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button 1"), ""},
+    {NDOF_BUTTON_2, "NDOF_BUTTON_2", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button 2"), ""},
+    {NDOF_BUTTON_3, "NDOF_BUTTON_3", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button 3"), ""},
+    {NDOF_BUTTON_4, "NDOF_BUTTON_4", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button 4"), ""},
+    {NDOF_BUTTON_5, "NDOF_BUTTON_5", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button 5"), ""},
+    {NDOF_BUTTON_6, "NDOF_BUTTON_6", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button 6"), ""},
+    {NDOF_BUTTON_7, "NDOF_BUTTON_7", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button 7"), ""},
+    {NDOF_BUTTON_8, "NDOF_BUTTON_8", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button 8"), ""},
+    {NDOF_BUTTON_9, "NDOF_BUTTON_9", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button 9"), ""},
+    {NDOF_BUTTON_10, "NDOF_BUTTON_10", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button 10"), ""},
+    {NDOF_BUTTON_11, "NDOF_BUTTON_11", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button 11"), ""},
+    {NDOF_BUTTON_12, "NDOF_BUTTON_12", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Button 12"), ""},
 #  if 0 /* Never used (converted to keyboard events by GHOST). */
     /* keyboard emulation */
-    {NDOF_BUTTON_ESC, "NDOF_BUTTON_ESC", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Esc")},
-    {NDOF_BUTTON_ENTER, "NDOF_BUTTON_ENTER", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Enter")},
-    {NDOF_BUTTON_DELETE, "NDOF_BUTTON_DELETE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Delete")},
-    {NDOF_BUTTON_TAB, "NDOF_BUTTON_TAB", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Tab")},
-    {NDOF_BUTTON_SPACE, "NDOF_BUTTON_SPACE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Space")},
-    {NDOF_BUTTON_ALT, "NDOF_BUTTON_ALT", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Alt")},
-    {NDOF_BUTTON_SHIFT, "NDOF_BUTTON_SHIFT", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Shift")},
-    {NDOF_BUTTON_CTRL, "NDOF_BUTTON_CTRL", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Ctrl")},
+    {NDOF_BUTTON_ESC, "NDOF_BUTTON_ESC", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Esc")},
+    {NDOF_BUTTON_ENTER, "NDOF_BUTTON_ENTER", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Enter")},
+    {NDOF_BUTTON_DELETE, "NDOF_BUTTON_DELETE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Delete")},
+    {NDOF_BUTTON_TAB, "NDOF_BUTTON_TAB", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Tab")},
+    {NDOF_BUTTON_SPACE, "NDOF_BUTTON_SPACE", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Space")},
+    {NDOF_BUTTON_ALT, "NDOF_BUTTON_ALT", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Alt")},
+    {NDOF_BUTTON_SHIFT, "NDOF_BUTTON_SHIFT", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Shift")},
+    {NDOF_BUTTON_CTRL, "NDOF_BUTTON_CTRL", 0, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Ctrl")},
 #  endif
     {0, nullptr, 0, nullptr, nullptr},
 };
@@ -1878,7 +1878,7 @@ static StructRNA *rna_Operator_register(Main *bmain,
 
   /* We have to set default context if the class doesn't define it. */
   if (temp_buffers.translation_context[0] == '\0') {
-    STRNCPY(temp_buffers.translation_context, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+    STRNCPY(temp_buffers.translation_context, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
   }
 
   /* Convert foo.bar to `FOO_OT_bar`
@@ -2053,7 +2053,7 @@ static StructRNA *rna_MacroOperator_register(Main *bmain,
 
   /* We have to set default context if the class doesn't define it. */
   if (temp_buffers.translation_context[0] == '\0') {
-    STRNCPY(temp_buffers.translation_context, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+    STRNCPY(temp_buffers.translation_context, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
   }
 
   /* Convert `foo.bar` to `FOO_OT_bar`
@@ -2276,7 +2276,7 @@ static void rna_def_operator_common(StructRNA *srna)
                                 "rna_Operator_bl_translation_context_get",
                                 "rna_Operator_bl_translation_context_length",
                                 "rna_Operator_bl_translation_context_set");
-  BLR_def_property_string_default(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_property_string_default(prop, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
   BLR_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
 
   prop = BLR_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
@@ -2330,7 +2330,7 @@ static void rna_def_operator(BlenderRNA *brna)
   BLR_def_struct_register_funcs(
       srna, "rna_Operator_register", "rna_Operator_unregister", "rna_Operator_instance");
 #  endif
-  BLR_def_struct_translation_context(srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_struct_translation_context(srna, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
   BLR_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE_INHERIT);
 
   rna_def_operator_common(srna);
@@ -2378,7 +2378,7 @@ static void rna_def_macro_operator(BlenderRNA *brna)
   BLR_def_struct_register_funcs(
       srna, "rna_MacroOperator_register", "rna_Operator_unregister", "rna_Operator_instance");
 #  endif
-  BLR_def_struct_translation_context(srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_struct_translation_context(srna, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
   BLR_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE_INHERIT);
 
   rna_def_operator_common(srna);
@@ -2525,14 +2525,14 @@ static void rna_def_event(BlenderRNA *brna)
   prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "type");
   BLR_def_property_enum_items(prop, rna_enum_event_type_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_UI_EVENTS);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_UI_EVENTS);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_ui_text(prop, "Type", "");
 
   prop = BLR_def_property(srna, "type_prev", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "prev_type");
   BLR_def_property_enum_items(prop, rna_enum_event_type_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_UI_EVENTS);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_UI_EVENTS);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_ui_text(prop, "Previous Type", "");
 
@@ -2651,7 +2651,7 @@ static void rna_def_event(BlenderRNA *brna)
   BLR_def_property_boolean_sdna(prop, nullptr, "modifier", KM_SHIFT);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_ui_text(prop, "Shift", "True when the Shift key is held");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_WINDOWMANAGER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_WINDOWMANAGER);
 
   prop = BLR_def_property(srna, "ctrl", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "modifier", KM_CTRL);
@@ -2820,7 +2820,7 @@ static void rna_def_window(BlenderRNA *brna)
                                  "rna_Window_screen_set",
                                  nullptr,
                                  "rna_Window_screen_assign_poll");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SCREEN);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SCREEN);
   BLR_def_property_flag(prop, PROP_NEVER_NULL | PROP_EDITABLE | PROP_CONTEXT_UPDATE);
   BLR_def_property_update(prop, 0, "rna_workspace_screen_update");
 
@@ -3282,7 +3282,7 @@ static void rna_def_keyconfig(BlenderRNA *brna)
   prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "type");
   BLR_def_property_enum_items(prop, rna_enum_event_type_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_UI_EVENTS);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_UI_EVENTS);
   BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_KeyMapItem_type_itemf");
   BLR_def_property_ui_text(prop, "Type", "Type of event");
   BLR_def_property_update(prop, 0, "rna_KeyMapItem_update");
@@ -3292,7 +3292,7 @@ static void rna_def_keyconfig(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, rna_enum_event_value_items);
   BLR_def_property_ui_text(prop, "Value", "");
   BLR_def_property_update(prop, 0, "rna_KeyMapItem_update");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_UI_EVENTS);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_UI_EVENTS);
 
   prop = BLR_def_property(srna, "direction", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "direction");
@@ -3315,7 +3315,7 @@ static void rna_def_keyconfig(BlenderRNA *brna)
   BLR_def_property_int_sdna(prop, nullptr, "shift");
   BLR_def_property_range(prop, KM_ANY, KM_MOD_HELD);
   BLR_def_property_ui_text(prop, "Shift", "Shift key pressed, -1 for any state");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_WINDOWMANAGER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_WINDOWMANAGER);
   BLR_def_property_update(prop, 0, "rna_KeyMapItem_update");
 
   prop = BLR_def_property(srna, "ctrl", PROP_INT, PROP_NONE);
@@ -3349,7 +3349,7 @@ static void rna_def_keyconfig(BlenderRNA *brna)
   BLR_def_property_boolean_funcs(prop, "rna_KeyMapItem_shift_get", nullptr);
   // BLR_def_property_enum_items(prop, keymap_modifiers_items);
   BLR_def_property_ui_text(prop, "Shift", "Shift key pressed");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_WINDOWMANAGER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_WINDOWMANAGER);
   BLR_def_property_update(prop, 0, "rna_KeyMapItem_update");
 
   prop = BLR_def_property(srna, "ctrl_ui", PROP_BOOLEAN, PROP_NONE);
@@ -3389,7 +3389,7 @@ static void rna_def_keyconfig(BlenderRNA *brna)
   prop = BLR_def_property(srna, "key_modifier", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "keymodifier");
   BLR_def_property_enum_items(prop, rna_enum_event_type_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_UI_EVENTS);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_UI_EVENTS);
   BLR_def_property_enum_funcs(prop, nullptr, "rna_wmKeyMapItem_keymodifier_set", nullptr);
   BLR_def_property_ui_text(prop, "Key Modifier", "Regular key pressed as a modifier");
   BLR_def_property_update(prop, 0, "rna_KeyMapItem_update");
@@ -3414,7 +3414,7 @@ static void rna_def_keyconfig(BlenderRNA *brna)
   BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_KeyMapItem_propvalue_itemf");
   BLR_def_property_ui_text(
       prop, "Property Value", "The value this event translates to in a modal keymap");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_WINDOWMANAGER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_WINDOWMANAGER);
   BLR_def_property_update(prop, 0, "rna_KeyMapItem_update");
 
   prop = BLR_def_property(srna, "active", PROP_BOOLEAN, PROP_NONE);

@@ -23,7 +23,7 @@
 #include "BLK_layer.hh"
 #include "BLK_report.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_access.hh"
 #include "BLR_define.hh"
@@ -1128,7 +1128,7 @@ void MESH_OT_rip(wmOperatorType *ot)
   /* to give to transform */
   ed::transform::properties_register(ot, P_PROPORTIONAL | P_MIRROR_DUMMY);
   prop = BLR_def_boolean(ot->srna, "use_fill", false, "Fill", "Fill the ripped region");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MESH);
 }
 
 /** \} */

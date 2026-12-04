@@ -15,7 +15,7 @@
 
 #include "BLI_math_rotation_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_animsys.hh"
 
@@ -516,7 +516,7 @@ static void rna_def_shader_fx_shadow(BlenderRNA *brna)
   prop = BLR_def_property(srna, "use_wave", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "flag", FX_SHADOW_USE_WAVE);
   BLR_def_property_ui_text(prop, "Wave", "Use wave effect");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
   BLR_define_lib_overridable(false);
@@ -693,7 +693,7 @@ void BLR_def_shader_fx(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "type");
   BLR_def_property_enum_items(prop, rna_enum_object_shaderfx_type_items);
   BLR_def_property_ui_text(prop, "Type", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID); /* Abused, for "Light"... */
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID); /* Abused, for "Light"... */
 
   /* flags */
   prop = BLR_def_property(srna, "show_viewport", PROP_BOOLEAN, PROP_NONE);

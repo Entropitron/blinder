@@ -14,7 +14,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_task_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_meshdata_types.h"
@@ -270,7 +270,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
     col->prop_search(ptr, "bone_from", &warp_obj_data_ptr, "bones", std::nullopt, ICON_BONE_DATA);
   }
 
-  col->prop(ptr, "object_to", UI_ITEM_NONE, CTX_IFACE_(BLT_I18NCONTEXT_MODIFIER, "To"), ICON_NONE);
+  col->prop(ptr, "object_to", UI_ITEM_NONE, CTX_IFACE_(BLDT_I18NCONTEXT_MODIFIER, "To"), ICON_NONE);
   warp_obj_ptr = BLR_pointer_get(ptr, "object_to");
   if (warp_obj_ptr && BLR_enum_get(&warp_obj_ptr, "type") == OB_ARMATURE) {
     PointerRNA warp_obj_data_ptr = BLR_pointer_get(&warp_obj_ptr, "data");

@@ -39,7 +39,7 @@
 #include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_bpath.hh"
 #include "BLK_colortools.hh"
@@ -299,7 +299,7 @@ IDTypeInfo IDType_ID_MC = {
     .struct_size = sizeof(MovieClip),
     .name = "MovieClip",
     .name_plural = N_("movieclips"),
-    .translation_context = BLT_I18NCONTEXT_ID_MOVIECLIP,
+    .translation_context = BLDT_I18NCONTEXT_ID_MOVIECLIP,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

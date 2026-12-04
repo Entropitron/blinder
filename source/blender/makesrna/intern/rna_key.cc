@@ -38,7 +38,7 @@ const EnumPropertyItem rna_enum_keyblock_type_items[] = {
 #  include <cstddef>
 #  include <fmt/format.h>
 
-#  include "BLT_translation.hh"
+#  include "BLDT_translation.hh"
 
 #  include "BLD_curve_types.h"
 #  include "BLD_lattice_types.h"

@@ -10,7 +10,7 @@
 
 #include "BLI_task_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_fluid_types.h"
 #include "BLD_object_force_types.h"

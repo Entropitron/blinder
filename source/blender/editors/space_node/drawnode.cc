@@ -29,7 +29,7 @@
 #include "BLK_node_tree_update.hh"
 #include "BLK_scene.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BIF_glutil.hh"
 
@@ -1560,7 +1560,7 @@ static void std_node_socket_interface_draw(ID *id,
       col->prop(&ptr,
                 "dimensions",
                 DEFAULT_FLAGS,
-                CTX_IFACE_(BLT_I18NCONTEXT_ID_TEXTURE, "Dimensions"),
+                CTX_IFACE_(BLDT_I18NCONTEXT_ID_TEXTURE, "Dimensions"),
                 ICON_NONE);
       col->prop(&ptr, "default_value", ui::ITEM_R_EXPAND, IFACE_("Default"), ICON_NONE);
       ui::Layout *sub = &col->column(true);
@@ -1573,7 +1573,7 @@ static void std_node_socket_interface_draw(ID *id,
       col->prop(&ptr,
                 "dimensions",
                 DEFAULT_FLAGS,
-                CTX_IFACE_(BLT_I18NCONTEXT_ID_TEXTURE, "Dimensions"),
+                CTX_IFACE_(BLDT_I18NCONTEXT_ID_TEXTURE, "Dimensions"),
                 ICON_NONE);
       col->prop(&ptr, "default_value", ui::ITEM_R_EXPAND, IFACE_("Default"), ICON_NONE);
       ui::Layout *sub = &col->column(true);

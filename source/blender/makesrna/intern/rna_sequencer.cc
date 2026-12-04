@@ -15,7 +15,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8_symbols.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_animsys.hh"
 #include "BLK_layer.hh"
@@ -2350,7 +2350,7 @@ static void rna_def_strip_proxy(BlenderRNA *brna)
 
   prop = BLR_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
   BLR_def_property_ui_text(prop, "Path", "Location of custom proxy file");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_FILEBROWSER);
   BLR_def_property_string_funcs(prop,
                                 "rna_Strip_proxy_filepath_get",
                                 "rna_Strip_proxy_filepath_length",
@@ -2455,7 +2455,7 @@ static void rna_def_color_balance(BlenderRNA *brna)
 
   prop = BLR_def_property(srna, "power", PROP_FLOAT, PROP_COLOR_GAMMA);
   BLR_def_property_ui_text(prop, "Power", "Correction for midtones");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
   BLR_def_property_ui_range(prop, 0, 2, 0.1, 3);
   BLR_def_property_float_default(prop, 1.0f);
   BLR_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripColorBalance_update");
@@ -2578,7 +2578,7 @@ static void rna_def_strip_modifiers(BlenderRNA *brna, PropertyRNA *cprop)
                       eSeqModifierType_ColorBalance,
                       "",
                       "Modifier type to add");
-  BLR_def_property_translation_context(parm, BLT_I18NCONTEXT_ID_SEQUENCE);
+  BLR_def_property_translation_context(parm, BLDT_I18NCONTEXT_ID_SEQUENCE);
   BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   /* return type */
   parm = BLR_def_pointer(func, "modifier", "StripModifier", "", "Newly created modifier");
@@ -2665,7 +2665,7 @@ static void rna_def_strip(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_enum_items(prop, strip_type_items);
   BLR_def_property_ui_text(prop, "Type", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SEQUENCE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SEQUENCE);
   BLR_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_Strip_invalidate_raw_update");
 
   /* Flags. */
@@ -2891,7 +2891,7 @@ static void rna_def_strip(BlenderRNA *brna)
   BLR_def_property_enum_default(prop, STRIP_TYPE_ALPHAOVER);
   BLR_def_property_ui_text(
       prop, "Blending Mode", "Method for controlling how the strip combines with other strips");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR);
   BLR_def_property_update(
       prop, NC_SCENE | ND_SEQUENCER, "rna_Strip_invalidate_preprocessed_update");
 
@@ -3113,7 +3113,7 @@ static void rna_def_editor(BlenderRNA *brna)
   prop = BLR_def_property(srna, "proxy_storage", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, editing_storage_items);
   BLR_def_property_ui_text(prop, "Proxy Storage", "How to store proxies for this project");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SEQUENCE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SEQUENCE);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_update_cache");
 
   prop = BLR_def_property(srna, "proxy_dir", PROP_STRING, PROP_DIRPATH);
@@ -3468,7 +3468,7 @@ static void rna_def_audio_options(StructRNA *srna)
   BLR_def_property_range(prop, 0.0f, 100.0f);
   BLR_def_property_float_default(prop, 1.0f);
   BLR_def_property_ui_text(prop, "Volume", "Playback volume of the sound");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SOUND);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SOUND);
   BLR_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_Strip_audio_update");
 }
 
@@ -3729,7 +3729,7 @@ static void rna_def_sound(BlenderRNA *brna)
   BLR_def_property_range(prop, -FLT_MAX, FLT_MAX);
   BLR_def_property_ui_range(prop, -2, 2, 1, 2);
   BLR_def_property_ui_text(prop, "Pan", "Playback panning of the sound (only for Mono sources)");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SOUND);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SOUND);
   BLR_def_property_float_funcs(prop, nullptr, nullptr, "rna_Strip_pan_range");
   BLR_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_Strip_audio_update");
 
@@ -3740,7 +3740,7 @@ static void rna_def_sound(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE); /* not meant to be animated */
   BLR_def_property_ui_text(
       prop, "Sound Offset", "Subframe offset of the sound source start expressed in seconds");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SOUND);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SOUND);
   BLR_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_Strip_audio_update");
 
   prop = BLR_def_property(srna, "show_waveform", PROP_BOOLEAN, PROP_NONE);
@@ -3828,13 +3828,13 @@ static void rna_def_wipe(StructRNA *srna)
   BLR_def_property_enum_sdna(prop, nullptr, "forward");
   BLR_def_property_enum_items(prop, wipe_direction_items);
   BLR_def_property_ui_text(prop, "Direction", "Whether to fade in or out");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SEQUENCE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SEQUENCE);
   BLR_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_Strip_invalidate_raw_update");
 
   prop = BLR_def_property(srna, "transition_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "wipetype");
   BLR_def_property_enum_items(prop, wipe_type_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SEQUENCE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SEQUENCE);
   BLR_def_property_ui_text(prop, "Transition Type", "");
   BLR_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_Strip_invalidate_raw_update");
 }
@@ -4201,7 +4201,7 @@ static void rna_def_text(StructRNA *srna)
   prop = BLR_def_property(srna, "use_box", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "flag", SEQ_TEXT_BOX);
   BLR_def_property_ui_text(prop, "Box", "Display colored box behind text");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SEQUENCE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SEQUENCE);
   BLR_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_Strip_invalidate_raw_update");
 
   prop = BLR_def_property(srna, "use_bold", PROP_BOOLEAN, PROP_NONE);
@@ -4259,7 +4259,7 @@ static void rna_def_color_mix(StructRNA *srna)
   BLR_def_property_enum_items(prop, blend_color_items);
   BLR_def_property_ui_text(
       prop, "Blending Mode", "Method for controlling how the strip combines with other strips");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR);
   BLR_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_Strip_invalidate_raw_update");
 
   prop = BLR_def_property(srna, "factor", PROP_FLOAT, PROP_FACTOR);
@@ -4384,7 +4384,7 @@ static void rna_def_modifier(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_enum_items(prop, rna_enum_strip_modifier_type_items);
   BLR_def_property_ui_text(prop, "Type", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SEQUENCE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SEQUENCE);
   BLR_def_property_update(prop, NC_SCENE | ND_SEQUENCER, nullptr);
 
   prop = BLR_def_property(srna, "mute", PROP_BOOLEAN, PROP_NONE);

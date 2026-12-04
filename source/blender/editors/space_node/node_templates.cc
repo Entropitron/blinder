@@ -22,7 +22,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_context.hh"
 #include "BLK_lib_id.hh"
@@ -629,7 +629,7 @@ static void ui_template_node_link_menu(bContext *C, ui::Layout *layout, void *bu
 
     ui::Button *but = uiDefBut(block,
                                ui::ButtonType::But,
-                               CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove"),
+                               CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove"),
                                0,
                                0,
                                UI_UNIT_X * 4,

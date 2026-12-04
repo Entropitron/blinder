@@ -14,7 +14,7 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_collection.hh"
 #include "BLK_global.hh"

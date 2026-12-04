@@ -15,7 +15,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_collection_types.h"
 

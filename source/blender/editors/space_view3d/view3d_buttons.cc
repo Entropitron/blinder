@@ -23,7 +23,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLI_array.hh"
 #include "BLI_array_utils_c.hh"
@@ -3115,27 +3115,27 @@ constexpr std::array<EnumPropertyItem, 5> enum_curve_knot_mode_items{{
     {NURBS_KNOT_MODE_NORMAL,
      "NORMAL",
      ICON_NONE,
-     CTX_N_(BLT_I18NCONTEXT_ID_GPENCIL, "Normal"),
+     CTX_N_(BLDT_I18NCONTEXT_ID_GPENCIL, "Normal"),
      ""},
     {NURBS_KNOT_MODE_ENDPOINT,
      "ENDPOINT",
      ICON_NONE,
-     CTX_N_(BLT_I18NCONTEXT_ID_GPENCIL, "Endpoint"),
+     CTX_N_(BLDT_I18NCONTEXT_ID_GPENCIL, "Endpoint"),
      ""},
     {NURBS_KNOT_MODE_BEZIER,
      "BEZIER",
      ICON_NONE,
-     CTX_N_(BLT_I18NCONTEXT_ID_GPENCIL, "Bézier"),
+     CTX_N_(BLDT_I18NCONTEXT_ID_GPENCIL, "Bézier"),
      ""},
     {NURBS_KNOT_MODE_ENDPOINT_BEZIER,
      "ENDPOINT_BEZIER",
      ICON_NONE,
-     CTX_N_(BLT_I18NCONTEXT_ID_GPENCIL, "Endpoint Bézier"),
+     CTX_N_(BLDT_I18NCONTEXT_ID_GPENCIL, "Endpoint Bézier"),
      ""},
     {NURBS_KNOT_MODE_CUSTOM,
      "CUSTOM",
      ICON_NONE,
-     CTX_N_(BLT_I18NCONTEXT_ID_GPENCIL, "Custom"),
+     CTX_N_(BLDT_I18NCONTEXT_ID_GPENCIL, "Custom"),
      ""},
 }};
 
@@ -3148,7 +3148,7 @@ static void knot_modes_menu(bContext * /*C*/, ui::Layout *layout, void *knot_mod
   for (const EnumPropertyItem &item : enum_curve_knot_mode_items) {
     ui::Button *but = uiDefButV(block,
                                 ui::ButtonType::ButMenu,
-                                CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL, item.name),
+                                CTX_IFACE_(BLDT_I18NCONTEXT_ID_GPENCIL, item.name),
                                 0,
                                 0,
                                 UI_UNIT_X * 5,
@@ -3175,7 +3175,7 @@ static void grease_pencil_cap_menu(bContext * /*C*/, ui::Layout *layout, void *c
   for (const EnumPropertyItem &item : enum_grease_pencil_cap_items) {
     ui::Button *but = uiDefButV(block,
                                 ui::ButtonType::ButMenu,
-                                CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL, item.name),
+                                CTX_IFACE_(BLDT_I18NCONTEXT_ID_GPENCIL, item.name),
                                 0,
                                 0,
                                 UI_UNIT_X * 5,
@@ -3314,7 +3314,7 @@ static void view3d_panel_curve_data(const bContext *C, Panel *panel)
                             block,
                             knot_modes_menu,
                             &modified.nurbs_knot_mode,
-                            CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL,
+                            CTX_IFACE_(BLDT_I18NCONTEXT_ID_GPENCIL,
                                        enum_curve_knot_mode_items[modified.nurbs_knot_mode].name),
                             0,
                             0,
@@ -3381,7 +3381,7 @@ static void view3d_panel_curve_data(const bContext *C, Panel *panel)
                             block,
                             grease_pencil_cap_menu,
                             &modified.start_cap,
-                            CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL,
+                            CTX_IFACE_(BLDT_I18NCONTEXT_ID_GPENCIL,
                                        enum_grease_pencil_cap_items[modified.start_cap].name),
                             0,
                             0,
@@ -3400,7 +3400,7 @@ static void view3d_panel_curve_data(const bContext *C, Panel *panel)
                             block,
                             grease_pencil_cap_menu,
                             &modified.end_cap,
-                            CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL,
+                            CTX_IFACE_(BLDT_I18NCONTEXT_ID_GPENCIL,
                                        enum_grease_pencil_cap_items[modified.end_cap].name),
                             0,
                             0,
@@ -3491,7 +3491,7 @@ void view3d_buttons_register(ARegionType *art)
   STRNCPY_UTF8(pt->idname, "VIEW3D_PT_transform");
   STRNCPY_UTF8(pt->label, N_("Transform")); /* XXX C panels unavailable through RNA blinder.types! */
   STRNCPY_UTF8(pt->category, "Item");
-  STRNCPY_UTF8(pt->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(pt->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   pt->draw = view3d_panel_transform;
   pt->poll = view3d_panel_transform_poll;
   BLI_addtail(&art->paneltypes, pt);
@@ -3501,7 +3501,7 @@ void view3d_buttons_register(ARegionType *art)
   STRNCPY_UTF8(pt->label,
                N_("Vertex Weights")); /* XXX C panels unavailable through RNA blinder.types! */
   STRNCPY_UTF8(pt->category, "Item");
-  STRNCPY_UTF8(pt->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(pt->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   pt->draw = view3d_panel_vgroup;
   pt->poll = view3d_panel_vgroup_poll;
   BLI_addtail(&art->paneltypes, pt);
@@ -3510,7 +3510,7 @@ void view3d_buttons_register(ARegionType *art)
   STRNCPY_UTF8(pt->idname, "VIEW3D_PT_curves");
   STRNCPY_UTF8(pt->label, N_("Curve Data")); /* XXX C panels unavailable through RNA blinder.types! */
   STRNCPY_UTF8(pt->category, "Item");
-  STRNCPY_UTF8(pt->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(pt->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   pt->draw = view3d_panel_curve_data;
   pt->poll = view3d_panel_curve_data_poll;
   BLI_addtail(&art->paneltypes, pt);

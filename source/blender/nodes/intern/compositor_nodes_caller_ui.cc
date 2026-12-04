@@ -16,7 +16,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_node_tree_interface_types.h"
 #include "BLD_node_types.h"

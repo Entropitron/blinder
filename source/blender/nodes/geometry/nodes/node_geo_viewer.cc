@@ -70,10 +70,10 @@ static void draw_vector(ui::Layout &layout, const float3 &value)
 static void draw_color(ui::Layout &layout, const ColorGeometry4f &value)
 {
   ui::Layout &col = layout.column(true);
-  col.label(fmt::format("{}: {:.5f}", CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "R"), value.r), ICON_NONE);
-  col.label(fmt::format("{}: {:.5f}", CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "G"), value.g), ICON_NONE);
-  col.label(fmt::format("{}: {:.5f}", CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "B"), value.b), ICON_NONE);
-  col.label(fmt::format("{}: {:.5f}", CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "A"), value.a), ICON_NONE);
+  col.label(fmt::format("{}: {:.5f}", CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "R"), value.r), ICON_NONE);
+  col.label(fmt::format("{}: {:.5f}", CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "G"), value.g), ICON_NONE);
+  col.label(fmt::format("{}: {:.5f}", CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "B"), value.b), ICON_NONE);
+  col.label(fmt::format("{}: {:.5f}", CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "A"), value.a), ICON_NONE);
 }
 static void draw_string(ui::Layout &layout, const StringRef value)
 {

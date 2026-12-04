@@ -10,7 +10,7 @@
 
 #include <CLG_log.h>
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -3327,7 +3327,7 @@ static void rna_def_property(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, rna_enum_property_subtype_items);
   BLR_def_property_enum_funcs(prop, "rna_Property_subtype_get", nullptr, nullptr);
   BLR_def_property_ui_text(prop, "Subtype", "Semantic interpretation of the property");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_UNIT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_UNIT);
 
   prop = BLR_def_property(srna, "srna", PROP_POINTER, PROP_NONE);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
@@ -3339,7 +3339,7 @@ static void rna_def_property(BlenderRNA *brna)
   prop = BLR_def_property(srna, "unit", PROP_ENUM, PROP_NONE);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_enum_items(prop, rna_enum_property_unit_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_UNIT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_UNIT);
   BLR_def_property_enum_funcs(prop, "rna_Property_unit_get", nullptr, nullptr);
   BLR_def_property_ui_text(prop, "Unit", "Type of units for this property");
 

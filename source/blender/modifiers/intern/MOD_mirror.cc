@@ -8,7 +8,7 @@
 
 #include "BLI_span.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_screen_types.h"
@@ -165,7 +165,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   col.prop(ptr, "mirror_object", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   col.prop(
-      ptr, "use_clip", UI_ITEM_NONE, CTX_IFACE_(BLT_I18NCONTEXT_ID_MESH, "Clipping"), ICON_NONE);
+      ptr, "use_clip", UI_ITEM_NONE, CTX_IFACE_(BLDT_I18NCONTEXT_ID_MESH, "Clipping"), ICON_NONE);
 
   row = &col.row(true, IFACE_("Merge"));
   row->prop(ptr, "use_mirror_merge", UI_ITEM_NONE, "", ICON_NONE);

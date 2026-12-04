@@ -24,7 +24,7 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_anim_types.h"
 #include "BLD_scene_types.h"
@@ -1949,7 +1949,7 @@ void BLK_nlastrip_validate_name(AnimData *adt, NlaStrip *strip)
         STRNCPY_UTF8(strip->name, DATA_("Transition"));
         break;
       case NLASTRIP_TYPE_META: /* meta */
-        STRNCPY_UTF8(strip->name, CTX_DATA_(BLT_I18NCONTEXT_ID_ACTION, "Meta"));
+        STRNCPY_UTF8(strip->name, CTX_DATA_(BLDT_I18NCONTEXT_ID_ACTION, "Meta"));
         break;
       default:
         STRNCPY_UTF8(strip->name, DATA_("NLA Strip"));

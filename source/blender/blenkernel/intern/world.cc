@@ -30,7 +30,7 @@
 #include "BLK_preview_image.hh"
 #include "BLK_world.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "DRW_engine.hh"
 
@@ -194,7 +194,7 @@ IDTypeInfo IDType_ID_WO = {
     .struct_size = sizeof(World),
     .name = "World",
     .name_plural = N_("worlds"),
-    .translation_context = BLT_I18NCONTEXT_ID_WORLD,
+    .translation_context = BLDT_I18NCONTEXT_ID_WORLD,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

@@ -20,7 +20,7 @@
 #include "BLK_image.hh"
 #include "BLK_unit.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_screen.hh"
 

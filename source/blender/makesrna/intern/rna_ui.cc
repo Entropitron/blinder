@@ -10,7 +10,7 @@
 
 #include "BLD_screen_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_file_handler.hh"
 #include "BLK_preferences.h"
@@ -275,7 +275,7 @@ static StructRNA *rna_Panel_register(Main *bmain,
   PointerRNA dummy_panel_ptr = BLR_pointer_create_discrete(nullptr, BLR_Panel, &dummy_panel);
 
   /* We have to set default context! Else we get a void string... */
-  STRNCPY(dummy_pt.translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY(dummy_pt.translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
 
   /* validate the python class */
   if (validate(&dummy_panel_ptr, data, have_function) != 0) {
@@ -1021,7 +1021,7 @@ static StructRNA *rna_Menu_register(Main *bmain,
   PointerRNA dummy_menu_ptr = BLR_pointer_create_discrete(nullptr, BLR_Menu, &dummy_menu);
 
   /* We have to set default context! Else we get a void string... */
-  STRNCPY(dummy_mt.translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY(dummy_mt.translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
 
   /* validate the python class */
   if (validate(&dummy_menu_ptr, data, have_function) != 0) {
@@ -1723,7 +1723,7 @@ static void rna_def_panel(BlenderRNA *brna)
   BLR_def_struct_sdna(srna, "Panel");
   BLR_def_struct_refine_func(srna, "rna_Panel_refine");
   BLR_def_struct_register_funcs(srna, "rna_Panel_register", "rna_Panel_unregister", nullptr);
-  BLR_def_struct_translation_context(srna, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  BLR_def_struct_translation_context(srna, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   BLR_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE_INHERIT);
 
   /* poll */
@@ -1791,7 +1791,7 @@ static void rna_def_panel(BlenderRNA *brna)
 
   prop = BLR_def_property(srna, "bl_translation_context", PROP_STRING, PROP_NONE);
   BLR_def_property_string_sdna(prop, nullptr, "type->translation_context");
-  BLR_def_property_string_default(prop, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  BLR_def_property_string_default(prop, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   BLR_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
   BLR_def_property_ui_text(prop,
                            "",
@@ -2146,7 +2146,7 @@ static void rna_def_menu(BlenderRNA *brna)
   BLR_def_struct_sdna(srna, "Menu");
   BLR_def_struct_refine_func(srna, "rna_Menu_refine");
   BLR_def_struct_register_funcs(srna, "rna_Menu_register", "rna_Menu_unregister", nullptr);
-  BLR_def_struct_translation_context(srna, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  BLR_def_struct_translation_context(srna, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   BLR_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE_INHERIT);
 
   /* poll */
@@ -2190,7 +2190,7 @@ static void rna_def_menu(BlenderRNA *brna)
 
   prop = BLR_def_property(srna, "bl_translation_context", PROP_STRING, PROP_NONE);
   BLR_def_property_string_sdna(prop, nullptr, "type->translation_context");
-  BLR_def_property_string_default(prop, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  BLR_def_property_string_default(prop, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   BLR_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
 
   prop = BLR_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
@@ -2252,7 +2252,7 @@ static void rna_def_asset_shelf(BlenderRNA *brna)
   BLR_def_struct_refine_func(srna, "rna_AssetShelf_refine");
   BLR_def_struct_register_funcs(
       srna, "rna_AssetShelf_register", "rna_AssetShelf_unregister", nullptr);
-  BLR_def_struct_translation_context(srna, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  BLR_def_struct_translation_context(srna, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   BLR_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE_INHERIT);
 
   /* registration */
@@ -2409,7 +2409,7 @@ static void rna_def_file_handler(BlenderRNA *brna)
   BLR_def_struct_register_funcs(
       srna, "rna_FileHandler_register", "rna_FileHandler_unregister", nullptr);
 
-  BLR_def_struct_translation_context(srna, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  BLR_def_struct_translation_context(srna, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   BLR_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE_INHERIT);
 
   /* registration */

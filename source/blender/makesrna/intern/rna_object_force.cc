@@ -8,7 +8,7 @@
 
 #include <cstdlib>
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_object_force_types.h"
 #include "BLD_pointcache_types.h"
@@ -1826,7 +1826,7 @@ static void rna_def_field(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "kink");
   BLR_def_property_enum_items(prop, guide_kink_items);
   BLR_def_property_ui_text(prop, "Kink", "Type of periodic offset on the curve");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_PARTICLESETTINGS);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_PARTICLESETTINGS);
   BLR_def_property_update(prop, 0, "rna_FieldSettings_update");
 
   prop = BLR_def_property(srna, "guide_kink_axis", PROP_ENUM, PROP_NONE);

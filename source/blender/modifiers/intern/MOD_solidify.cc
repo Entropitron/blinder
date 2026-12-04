@@ -10,7 +10,7 @@
 
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_screen_types.h"
@@ -97,8 +97,8 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
     layout.prop(ptr, "use_even_offset", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
 
-  ui::Layout &col = layout.column(false, CTX_IFACE_(BLT_I18NCONTEXT_ID_MESH, "Rim"));
-  col.prop(ptr, "use_rim", UI_ITEM_NONE, CTX_IFACE_(BLT_I18NCONTEXT_ID_MESH, "Fill"), ICON_NONE);
+  ui::Layout &col = layout.column(false, CTX_IFACE_(BLDT_I18NCONTEXT_ID_MESH, "Rim"));
+  col.prop(ptr, "use_rim", UI_ITEM_NONE, CTX_IFACE_(BLDT_I18NCONTEXT_ID_MESH, "Fill"), ICON_NONE);
   ui::Layout &sub = col.column(false);
   sub.active_set(BLR_boolean_get(ptr, "use_rim"));
   sub.prop(ptr, "use_rim_only", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -152,7 +152,7 @@ static void materials_panel_draw(const bContext * /*C*/, Panel *panel)
   col.prop(ptr,
            "material_offset_rim",
            UI_ITEM_NONE,
-           CTX_IFACE_(BLT_I18NCONTEXT_ID_MESH, "Rim"),
+           CTX_IFACE_(BLDT_I18NCONTEXT_ID_MESH, "Rim"),
            ICON_NONE);
 }
 
@@ -174,7 +174,7 @@ static void edge_data_panel_draw(const bContext * /*C*/, Panel *panel)
     col.prop(ptr,
              "edge_crease_rim",
              UI_ITEM_NONE,
-             CTX_IFACE_(BLT_I18NCONTEXT_ID_MESH, "Rim"),
+             CTX_IFACE_(BLDT_I18NCONTEXT_ID_MESH, "Rim"),
              ICON_NONE);
   }
   layout.prop(ptr, "bevel_convex", ui::ITEM_R_SLIDER, std::nullopt, ICON_NONE);
@@ -211,7 +211,7 @@ static void vertex_group_panel_draw(const bContext * /*C*/, Panel *panel)
                   "rim_vertex_group",
                   &ob_ptr,
                   "vertex_groups",
-                  CTX_IFACE_(BLT_I18NCONTEXT_ID_MESH, "Rim"),
+                  CTX_IFACE_(BLDT_I18NCONTEXT_ID_MESH, "Rim"),
                   ICON_NONE);
 }
 

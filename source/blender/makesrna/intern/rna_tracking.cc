@@ -9,7 +9,7 @@
 #include <climits>
 #include <cstdlib>
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_tracking.hh"
 
@@ -955,7 +955,7 @@ static void rna_def_trackingSettings(BlenderRNA *brna)
                            "Speed",
                            "Limit speed of tracking to make visual feedback easier "
                            "(this does not affect the tracking quality)");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
 
   /* use keyframe selection */
   prop = BLR_def_property(srna, "use_keyframe_selection", PROP_BOOLEAN, PROP_NONE);
@@ -1630,7 +1630,7 @@ static void rna_def_trackingTrack(BlenderRNA *brna)
   BLR_def_property_struct_type(prop, "MovieTrackingMarker");
   BLR_def_property_collection_sdna(prop, nullptr, "markers", "markersnr");
   BLR_def_property_ui_text(prop, "Markers", "Collection of markers in track");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
   rna_def_trackingMarkers(brna, prop);
 
   /* ** channels ** */
@@ -1684,7 +1684,7 @@ static void rna_def_trackingTrack(BlenderRNA *brna)
   BLR_def_property_float_sdna(prop, nullptr, "bundle_pos");
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_ui_text(prop, "Bundle", "Position of bundle reconstructed from this track");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
   BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, BLR_TRANSLATION_PREC_DEFAULT);
 
   /* hide */
@@ -1906,7 +1906,7 @@ static void rna_def_trackingPlaneTrack(BlenderRNA *brna)
   BLR_def_property_struct_type(prop, "MovieTrackingPlaneMarker");
   BLR_def_property_collection_sdna(prop, nullptr, "markers", "markersnr");
   BLR_def_property_ui_text(prop, "Markers", "Collection of markers in track");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
   rna_def_trackingPlaneMarkers(brna, prop);
 
   /* select */
@@ -2303,7 +2303,7 @@ static void rna_def_trackingTracks(BlenderRNA *brna)
                            "Active Track",
                            "Active track in this tracking data object. "
                            "Deprecated, use objects[name].tracks.active");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
   BLR_def_property_update(prop, NC_MOVIECLIP | ND_SELECT, nullptr);
 }
 
@@ -2372,7 +2372,7 @@ static void rna_def_trackingObjectTracks(BlenderRNA *brna)
                                  nullptr);
   BLR_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
   BLR_def_property_ui_text(prop, "Active Track", "Active track in this tracking data object");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
   BLR_def_property_update(prop, NC_MOVIECLIP | ND_SELECT, nullptr);
 }
 
@@ -2395,7 +2395,7 @@ static void rna_def_trackingObjectPlaneTracks(BlenderRNA *brna)
                                  nullptr);
   BLR_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
   BLR_def_property_ui_text(prop, "Active Track", "Active track in this tracking data object");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
   BLR_def_property_update(prop, NC_MOVIECLIP | ND_SELECT, nullptr);
 }
 

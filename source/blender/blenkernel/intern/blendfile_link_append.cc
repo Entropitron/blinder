@@ -38,7 +38,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_access.hh"
 #include "BLR_prototypes.hh"

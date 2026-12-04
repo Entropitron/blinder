@@ -23,7 +23,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -1056,7 +1056,7 @@ static wmOperatorStatus armature_parent_set_invoke(bContext *C,
   }
 
   ui::PopupMenu *pup = ui::popup_menu_begin(
-      C, CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Make Parent"), ICON_NONE);
+      C, CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Make Parent"), ICON_NONE);
   ui::Layout &layout = *popup_menu_layout(pup);
 
   ui::Layout &row_offset = layout.row(false);
@@ -1177,7 +1177,7 @@ static wmOperatorStatus armature_parent_clear_invoke(bContext *C,
   }
 
   ui::PopupMenu *pup = ui::popup_menu_begin(
-      C, CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Parent"), ICON_NONE);
+      C, CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Parent"), ICON_NONE);
   ui::Layout &layout = *popup_menu_layout(pup);
 
   ui::Layout &row_clear = layout.row(false);

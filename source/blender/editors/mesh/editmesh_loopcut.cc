@@ -14,7 +14,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -765,11 +765,11 @@ void MESH_OT_loopcut(wmOperatorType *ot)
   BLR_def_property_enum_default(prop, PROP_INVSQUARE);
   BLR_def_property_ui_text(prop, "Falloff", "Falloff type of the feather");
   BLR_def_property_translation_context(prop,
-                                       BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
+                                       BLDT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
 
   /* For redo only. */
   prop = BLR_def_int(ot->srna, "object_index", -1, -1, INT_MAX, "Object Index", "", 0, INT_MAX);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MESH);
   BLR_def_property_flag(prop, PROP_HIDDEN);
   prop = BLR_def_int(ot->srna, "edge_index", -1, -1, INT_MAX, "Edge Index", "", 0, INT_MAX);
   BLR_def_property_flag(prop, PROP_HIDDEN);

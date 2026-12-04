@@ -18,7 +18,7 @@
 #include "BLK_report.hh"
 #include "BLK_unit.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_screen.hh"
 

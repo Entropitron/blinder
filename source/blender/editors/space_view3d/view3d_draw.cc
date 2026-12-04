@@ -42,7 +42,7 @@
 
 #include "BLDF_api.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_armature_types.h"
 #include "BLD_camera_types.h"

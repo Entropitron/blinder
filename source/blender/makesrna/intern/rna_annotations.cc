@@ -21,7 +21,7 @@
 
 #  include <fmt/format.h>
 
-#  include "BLT_translation.hh"
+#  include "BLDT_translation.hh"
 
 #  include "BLI_listbase.hh"
 #  include "BLI_math_base_c.hh"

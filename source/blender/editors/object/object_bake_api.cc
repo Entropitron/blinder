@@ -27,7 +27,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_attribute.h"
 #include "BLK_attribute.hh"
@@ -2332,21 +2332,21 @@ void OBJECT_OT_bake(wmOperatorType *ot)
                       R_BAKE_POSX,
                       "R",
                       "Axis to bake in red channel");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR);
   prop = BLR_def_enum(ot->srna,
                       "normal_g",
                       rna_enum_normal_swizzle_items,
                       R_BAKE_POSY,
                       "G",
                       "Axis to bake in green channel");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR);
   prop = BLR_def_enum(ot->srna,
                       "normal_b",
                       rna_enum_normal_swizzle_items,
                       R_BAKE_POSZ,
                       "B",
                       "Axis to bake in blue channel");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR);
   BLR_def_enum(ot->srna,
                "target",
                rna_enum_bake_target_items,

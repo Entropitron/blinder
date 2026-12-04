@@ -30,7 +30,7 @@
 #  include "BLI_string.hh"
 #endif
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_types.hh"
 

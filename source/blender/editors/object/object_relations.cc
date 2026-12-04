@@ -36,7 +36,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector_set.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"

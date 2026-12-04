@@ -18,8 +18,8 @@
 
 #include "BLR_types.hh"
 
-#include "BLT_lang.hh" /* own include */
-#include "BLT_translation.hh"
+#include "BLDT_lang.hh" /* own include */
+#include "BLDT_translation.hh"
 
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
@@ -183,7 +183,7 @@ static void fill_locales()
 }
 #endif /* WITH_INTERNATIONAL */
 
-const EnumPropertyItem *BLT_lang_RNA_enum_properties()
+const EnumPropertyItem *BLDT_lang_RNA_enum_properties()
 {
 #ifdef WITH_INTERNATIONAL
   return locales_menu;
@@ -192,7 +192,7 @@ const EnumPropertyItem *BLT_lang_RNA_enum_properties()
 #endif
 }
 
-void BLT_lang_init()
+void BLDT_lang_init()
 {
 /* Make sure LANG is correct and wouldn't cause #std::runtime_error. */
 #ifndef _WIN32
@@ -226,7 +226,7 @@ void BLT_lang_init()
 #endif
 }
 
-void BLT_lang_free()
+void BLDT_lang_free()
 {
 #ifdef WITH_INTERNATIONAL
   locale::free();
@@ -250,7 +250,7 @@ static uint lang_from_userdef()
 #  define LOCALE(_id) (locales ? locales[(_id)] : "")
 #endif
 
-void BLT_lang_set(const char *str)
+void BLDT_lang_set(const char *str)
 {
 #ifdef WITH_INTERNATIONAL
   int ulang = ULANGUAGE;
@@ -265,10 +265,10 @@ void BLT_lang_set(const char *str)
 #endif
 }
 
-const char *BLT_lang_get()
+const char *BLDT_lang_get()
 {
 #ifdef WITH_INTERNATIONAL
-  if (BLT_translate()) {
+  if (BLDT_translate()) {
     const char *locale = LOCALE(ULANGUAGE);
     if (locale[0] == '\0') {
       /* Default locale, we have to find which one we are actually using! */
@@ -285,7 +285,7 @@ const char *BLT_lang_get()
 #undef LOCALE
 #undef ULANGUAGE
 
-void BLT_lang_locale_explode(const char *locale,
+void BLDT_lang_locale_explode(const char *locale,
                              char **language,
                              char **country,
                              char **variant,

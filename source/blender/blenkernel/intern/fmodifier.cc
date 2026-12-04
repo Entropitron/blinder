@@ -19,7 +19,7 @@
 #include "BLD_anim_types.h"
 #include "BLD_screen_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_base_c.hh"
@@ -236,7 +236,7 @@ static FModifierTypeInfo FMI_GENERATOR = {
     /*size*/ sizeof(FMod_Generator),
     /*acttype*/ FMI_TYPE_GENERATE_CURVE,
     /*requires_flag*/ FMI_REQUIRES_NOTHING,
-    /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_ACTION, "Generator"),
+    /*name*/ CTX_N_(BLDT_I18NCONTEXT_ID_ACTION, "Generator"),
     /*struct_name*/ "FMod_Generator",
     /*storage_size*/ 0,
     /*free_data*/ fcm_generator_free,
@@ -369,7 +369,7 @@ static FModifierTypeInfo FMI_FN_GENERATOR = {
     /*size*/ sizeof(FMod_FunctionGenerator),
     /*acttype*/ FMI_TYPE_GENERATE_CURVE,
     /*requires_flag*/ FMI_REQUIRES_NOTHING,
-    /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_ACTION, "Built-In Function"),
+    /*name*/ CTX_N_(BLDT_I18NCONTEXT_ID_ACTION, "Built-In Function"),
     /*struct_name*/ "FMod_FunctionGenerator",
     /*storage_size*/ 0,
     /*free_data*/ nullptr,
@@ -485,7 +485,7 @@ static FModifierTypeInfo FMI_ENVELOPE = {
     /*size*/ sizeof(FMod_Envelope),
     /*acttype*/ FMI_TYPE_REPLACE_VALUES,
     /*requires_flag*/ 0,
-    /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_ACTION, "Envelope"),
+    /*name*/ CTX_N_(BLDT_I18NCONTEXT_ID_ACTION, "Envelope"),
     /*struct_name*/ "FMod_Envelope",
     /*storage_size*/ 0,
     /*free_data*/ fcm_envelope_free,
@@ -782,7 +782,7 @@ static FModifierTypeInfo FMI_CYCLES = {
     /*size*/ sizeof(FMod_Cycles),
     /*acttype*/ FMI_TYPE_EXTRAPOLATION,
     /*requires_flag*/ FMI_REQUIRES_ORIGINAL_DATA,
-    /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_ACTION, "Cycles"),
+    /*name*/ CTX_N_(BLDT_I18NCONTEXT_ID_ACTION, "Cycles"),
     /*struct_name*/ "FMod_Cycles",
     /*storage_size*/ sizeof(tFCMED_Cycles),
     /*free_data*/ nullptr,
@@ -871,7 +871,7 @@ static FModifierTypeInfo FMI_NOISE = {
     /*size*/ sizeof(FMod_Noise),
     /*acttype*/ FMI_TYPE_REPLACE_VALUES,
     /*requires_flag*/ 0,
-    /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_ACTION, "Noise"),
+    /*name*/ CTX_N_(BLDT_I18NCONTEXT_ID_ACTION, "Noise"),
     /*struct_name*/ "FMod_Noise",
     /*storage_size*/ 0,
     /*free_data*/ nullptr,
@@ -926,7 +926,7 @@ static FModifierTypeInfo FMI_LIMITS = {
     /*size*/ sizeof(FMod_Limits),
     /*acttype*/ FMI_TYPE_GENERATE_CURVE,
     /*requires_flag*/ FMI_REQUIRES_RUNTIME_CHECK, /* XXX... err... */
-    /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_ACTION, "Limits"),
+    /*name*/ CTX_N_(BLDT_I18NCONTEXT_ID_ACTION, "Limits"),
     /*struct_name*/ "FMod_Limits",
     /*storage_size*/ 0,
     /*free_data*/ nullptr,
@@ -986,7 +986,7 @@ static FModifierTypeInfo FMI_STEPPED = {
     /*size*/ sizeof(FMod_Limits),
     /*acttype*/ FMI_TYPE_GENERATE_CURVE,
     /*requires_flag*/ FMI_REQUIRES_RUNTIME_CHECK, /* XXX... err... */
-    /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_ACTION, "Stepped"),
+    /*name*/ CTX_N_(BLDT_I18NCONTEXT_ID_ACTION, "Stepped"),
     /*struct_name*/ "FMod_Stepped",
     /*storage_size*/ 0,
     /*free_data*/ nullptr,
@@ -1092,7 +1092,7 @@ static FModifierTypeInfo FMI_SMOOTH = {
     /*size*/ sizeof(FMod_Smooth),
     /*acttype*/ FMI_TYPE_REPLACE_VALUES,
     /*requires_flag*/ FMI_REQUIRES_ORIGINAL_DATA,
-    /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_ACTION, "Smooth"),
+    /*name*/ CTX_N_(BLDT_I18NCONTEXT_ID_ACTION, "Smooth"),
     /*struct_name*/ "FMod_Smooth",
     /*storage_size*/ 0,
     /*free_data*/ nullptr,

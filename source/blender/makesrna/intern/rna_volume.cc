@@ -20,7 +20,7 @@
 
 #include "BLI_string_utf8_symbols.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 struct DummyVolumeGridData;
 namespace blinder {
 
@@ -289,7 +289,7 @@ static void rna_def_volume_grid(BlenderRNA *brna)
   BLR_def_property_enum_funcs(prop, "rna_VolumeGrid_data_type_get", nullptr, nullptr);
   BLR_def_property_enum_items(prop, rna_enum_volume_grid_data_type_items);
   BLR_def_property_ui_text(prop, "Data Type", "Data type of voxel values");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_VOLUME);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_VOLUME);
 
   prop = BLR_def_property(srna, "channels", PROP_INT, PROP_UNSIGNED);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
@@ -635,7 +635,7 @@ static void rna_def_volume(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_enum_items(prop, sequence_mode_items);
   BLR_def_property_ui_text(prop, "Sequence Mode", "Sequence playback mode");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_VOLUME);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_VOLUME);
   BLR_def_property_update(prop, 0, "rna_Volume_update_filepath");
 
   /* Grids */
@@ -698,7 +698,7 @@ static void rna_def_volume(BlenderRNA *brna)
       "Velocity Unit",
       "Define how the velocity vectors are interpreted with regard to time, 'frame' means "
       "the delta time is 1 frame, 'second' means the delta time is 1 / FPS");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_UNIT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_UNIT);
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
 
   prop = BLR_def_property(srna, "velocity_scale", PROP_FLOAT, PROP_NONE);

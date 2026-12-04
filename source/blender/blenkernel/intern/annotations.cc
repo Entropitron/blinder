@@ -22,7 +22,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 /* Allow using deprecated functionality for .blend file I/O. */
 #define BLD_DEPRECATED_ALLOW
@@ -274,7 +274,7 @@ IDTypeInfo IDType_ID_GD_LEGACY = {
     .struct_size = sizeof(bGPdata),
     .name = "Annotation",
     .name_plural = N_("annotations"),
-    .translation_context = BLT_I18NCONTEXT_ID_GPENCIL,
+    .translation_context = BLDT_I18NCONTEXT_ID_GPENCIL,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

@@ -18,7 +18,7 @@
 
 #include "UI_interface.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "transform.hh"
 #include "transform_convert.hh"

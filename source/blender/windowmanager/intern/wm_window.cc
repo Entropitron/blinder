@@ -45,7 +45,7 @@
 #include "BLI_system.hh"
 #include "BLI_time.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_autoexec.hh"
 #include "BLK_blender_version.h"

@@ -23,7 +23,7 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "NOD_geometry_exec.hh"
 
@@ -119,7 +119,7 @@ void GeoNodeExecParams::check_input_geometry_set(UString identifier,
         break;
       }
       case GeometryComponent::Type::Volume: {
-        message += CTX_RPT_(BLT_I18NCONTEXT_ID_ID, "Volume");
+        message += CTX_RPT_(BLDT_I18NCONTEXT_ID_ID, "Volume");
         break;
       }
       case GeometryComponent::Type::Curve: {

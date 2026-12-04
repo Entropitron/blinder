@@ -22,7 +22,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_modifier_types.h"
 #include "BLD_node_tree_interface_types.h"
@@ -834,7 +834,7 @@ static void draw_named_attributes_panel(ui::Layout &layout, Object &object, Node
       usages.append(IFACE_("Write"));
     }
     if (flag_is_set(usage, eval_log::NamedAttributeUsage::Remove)) {
-      usages.append(CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove"));
+      usages.append(CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove"));
     }
     for (const int i : usages.index_range()) {
       ss << usages[i];

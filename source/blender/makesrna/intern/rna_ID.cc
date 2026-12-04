@@ -14,7 +14,7 @@
 #include "BLK_lib_id.hh"
 #include "BLK_library.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -221,7 +221,7 @@ const IDFilterEnumPropertyItem rna_enum_id_type_filter_items[] = {
 #  include "BLI_math_base_c.hh"
 #  include "BLI_string.hh"
 
-#  include "BLT_translation.hh"
+#  include "BLDT_translation.hh"
 
 #  include "BLO_readfile.hh"
 
@@ -2442,7 +2442,7 @@ static void rna_def_ID(BlenderRNA *brna)
 
   prop = BLR_def_property(srna, "id_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_ui_text(prop, "Type", "Type identifier of this data-block");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID);
   BLR_def_property_enum_items(prop, rna_enum_id_type_items);
   BLR_def_property_enum_funcs(prop, "rna_ID_type_get", nullptr, nullptr);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);

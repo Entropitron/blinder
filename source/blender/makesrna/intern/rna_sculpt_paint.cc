@@ -10,7 +10,7 @@
 
 #include "BLI_math_base_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -1304,7 +1304,7 @@ static void rna_def_uv_sculpt(BlenderRNA *brna)
   prop = BLR_def_property(srna, "strength", PROP_FLOAT, PROP_FACTOR);
   BLR_def_property_range(prop, 0.0f, 1.0f);
   BLR_def_property_ui_text(prop, "Strength", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_AMOUNT);
   BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr);
 
   prop = BLR_def_property(srna, "curve_distance_falloff", PROP_POINTER, PROP_NONE);
@@ -1316,7 +1316,7 @@ static void rna_def_uv_sculpt(BlenderRNA *brna)
   prop = BLR_def_property(srna, "curve_distance_falloff_preset", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, rna_enum_brush_curve_preset_items);
   BLR_def_property_ui_text(prop, "Falloff Curve Preset", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CURVE_LEGACY);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_CURVE_LEGACY);
   BLR_def_property_enum_funcs(prop, nullptr, "rna_UvSculpt_curve_preset_set", nullptr);
   BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr);
 }
@@ -1642,7 +1642,7 @@ static void rna_def_particle_edit(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, rna_enum_particle_edit_hair_brush_items);
   BLR_def_property_enum_funcs(
       prop, nullptr, "rna_ParticleEdit_tool_set", "rna_ParticleEdit_tool_itemf");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
   BLR_def_property_ui_text(prop, "Tool", "");
 
   prop = BLR_def_property(srna, "select_mode", PROP_ENUM, PROP_NONE);
@@ -1759,7 +1759,7 @@ static void rna_def_particle_edit(BlenderRNA *brna)
   prop = BLR_def_property(srna, "strength", PROP_FLOAT, PROP_FACTOR);
   BLR_def_property_range(prop, 0.001, 1.0);
   BLR_def_property_ui_text(prop, "Strength", "Brush strength");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_AMOUNT);
 
   prop = BLR_def_property(srna, "count", PROP_INT, PROP_NONE);
   BLR_def_property_range(prop, 1, 1000);

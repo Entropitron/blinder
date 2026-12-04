@@ -8,7 +8,7 @@
 
 #include "BLK_attribute.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_grease_pencil_types.h"
 #include "BLD_scene_types.h"
@@ -925,7 +925,7 @@ static void rna_def_grease_pencil_frame(BlenderRNA *brna)
   BLR_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
   BLR_def_property_enum_items(prop, rna_enum_keyframe_type_items);
   BLR_def_property_ui_text(prop, "Keyframe Type", "Type of keyframe");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_grease_pencil_update");
 }
 
@@ -1500,7 +1500,7 @@ static void rna_def_grease_pencil_onion_skinning(StructRNA *srna)
   BLR_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
   BLR_def_property_enum_items(prop, prop_enum_onion_keyframe_type_items);
   BLR_def_property_ui_text(prop, "Filter by Type", "Type of keyframe (for filtering)");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_grease_pencil_update");
 
   prop = BLR_def_property(srna, "use_onion_fade", PROP_BOOLEAN, PROP_NONE);

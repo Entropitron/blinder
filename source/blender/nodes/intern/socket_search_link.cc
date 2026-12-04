@@ -16,7 +16,7 @@
 
 #include "UI_interface.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "NOD_node_declaration.hh"
 #include "NOD_socket.hh"

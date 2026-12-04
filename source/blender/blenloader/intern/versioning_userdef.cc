@@ -39,7 +39,7 @@
 #include "BLO_readfile.hh"
 #include "BLO_userdef_default.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_brush_enums.h"
 
@@ -60,7 +60,7 @@ namespace blinder {
  * If this is important we can set the translations as part of versioning preferences,
  * however that should only be done if there are important use-cases. */
 #if 0
-#  include "BLT_translation.hh"
+#  include "BLDT_translation.hh"
 #else
 #  define N_(msgid) msgid
 #endif

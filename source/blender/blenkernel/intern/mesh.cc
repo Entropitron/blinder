@@ -39,7 +39,7 @@
 #include "BLI_vector.hh"
 #include "BLI_virtual_array.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_anonymous_attribute_id.hh"
@@ -513,7 +513,7 @@ IDTypeInfo IDType_ID_ME = {
     .struct_size = sizeof(Mesh),
     .name = "Mesh",
     .name_plural = N_("meshes"),
-    .translation_context = BLT_I18NCONTEXT_ID_MESH,
+    .translation_context = BLDT_I18NCONTEXT_ID_MESH,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

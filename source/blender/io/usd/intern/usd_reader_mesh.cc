@@ -30,7 +30,7 @@
 #include "BLI_span.hh"
 #include "BLI_vector_set.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_material_types.h"
 #include "BLD_modifier_types.h"

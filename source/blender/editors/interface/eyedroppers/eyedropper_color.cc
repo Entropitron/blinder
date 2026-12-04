@@ -31,7 +31,7 @@
 #include "BLK_report.hh"
 #include "BLK_screen.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "NOD_composite.hh"
 

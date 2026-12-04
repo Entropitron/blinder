@@ -13,7 +13,7 @@
 
 #include "BLI_math_rotation_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 
@@ -464,7 +464,7 @@ static void rna_def_camera_background_image(BlenderRNA *brna)
   BLR_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
   BLR_def_property_enum_items(prop, bgpic_display_depth_items);
   BLR_def_property_ui_text(prop, "Depth", "Display under or over everything");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CAMERA);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_CAMERA);
   BLR_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
 
   /* expose 2 flags as a enum of 3 items */

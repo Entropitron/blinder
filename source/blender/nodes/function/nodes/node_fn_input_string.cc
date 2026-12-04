@@ -7,7 +7,7 @@
 
 #include "NOD_socket_search_link.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"

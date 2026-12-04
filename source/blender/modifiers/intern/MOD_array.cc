@@ -18,7 +18,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_span.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_meshdata_types.h"
 #include "BLD_object_types.h"

@@ -13,7 +13,7 @@
 #include "BLD_curve_types.h"
 #include "BLD_object_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -1709,7 +1709,7 @@ static void rna_def_fmodifier_noise(BlenderRNA *brna)
       prop,
       "Strength",
       "Amplitude of the noise - the amount that it modifies the underlying curve");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_AMOUNT);
   BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME | NA_EDITED, "rna_FModifier_update");
   BLR_def_property_float_default(prop, 1.0);
 
@@ -1886,7 +1886,7 @@ static void rna_def_fmodifier(BlenderRNA *brna)
   prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_enum_items(prop, rna_enum_fmodifier_type_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ACTION);
   BLR_def_property_ui_text(prop, "Type", "F-Curve Modifier Type");
 
   /* settings */
@@ -2058,7 +2058,7 @@ static void rna_def_drivertarget(BlenderRNA *brna)
   BLR_def_property_enum_funcs(prop, nullptr, "rna_DriverTarget_id_type_set", nullptr);
   BLR_def_property_editable_func(prop, "rna_DriverTarget_id_type_editable");
   BLR_def_property_ui_text(prop, "ID Type", "Type of ID-block that can be used");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID);
   BLR_def_property_update(prop, 0, "rna_DriverTarget_update_data");
 
   /* Target Properties - Property to Drive */
@@ -2372,14 +2372,14 @@ static void rna_def_fkeyframe(BlenderRNA *brna)
                            "Interpolation",
                            "Interpolation method to use for segment of the F-Curve from "
                            "this Keyframe until the next Keyframe");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ACTION);
   BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
 
   prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "hide");
   BLR_def_property_enum_items(prop, rna_enum_beztriple_keyframe_type_items);
   BLR_def_property_ui_text(prop, "Type", "Type of keyframe (for visual purposes only)");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ACTION);
   BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
 
   prop = BLR_def_property(srna, "easing", PROP_ENUM, PROP_NONE);
@@ -2394,7 +2394,7 @@ static void rna_def_fkeyframe(BlenderRNA *brna)
   prop = BLR_def_property(srna, "back", PROP_FLOAT, PROP_NONE);
   BLR_def_property_float_sdna(prop, nullptr, "back");
   BLR_def_property_ui_text(prop, "Back", "Amount of overshoot for 'back' easing");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ACTION);
   BLR_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, "rna_Keyframe_update");
 
   prop = BLR_def_property(srna, "amplitude", PROP_FLOAT, PROP_NONE);

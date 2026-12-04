@@ -18,7 +18,7 @@
 
 #include "BLK_modifier.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_fluid_types.h"
 #include "BLD_scene_types.h"
@@ -1792,7 +1792,7 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
   BLR_def_property_range(prop, 0.0, 10.0);
   BLR_def_property_ui_range(prop, 0.0, 10.0, 1, 2);
   BLR_def_property_ui_text(prop, "Strength", "Strength of noise");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_AMOUNT);
   BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_noisecache_reset");
 
   prop = BLR_def_property(srna, "noise_pos_scale", PROP_FLOAT, PROP_NONE);
@@ -1852,7 +1852,7 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
   BLR_def_property_range(prop, 1, 5);
   BLR_def_property_ui_text(
       prop, "Number", "Particle number factor (higher value results in more particles)");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_AMOUNT);
   BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
   prop = BLR_def_property(srna, "particle_min", PROP_INT, PROP_NONE);
@@ -1948,7 +1948,7 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
                            "Strength",
                            "Viscosity of liquid (higher values result in more viscous fluids, a "
                            "value of 0 will still apply some viscosity)");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_AMOUNT);
   BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
   /* Diffusion options. */
@@ -2913,7 +2913,7 @@ static void rna_def_fluid_flow_settings(BlenderRNA *brna)
   prop = BLR_def_property(srna, "texture_map_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "texture_type");
   BLR_def_property_enum_items(prop, flow_texture_types);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXTURE);
   BLR_def_property_ui_text(prop, "Mapping", "Texture mapping type");
   BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 

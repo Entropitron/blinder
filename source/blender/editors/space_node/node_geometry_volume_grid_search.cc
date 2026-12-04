@@ -9,7 +9,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 #include "BLD_node_types.h"
 #include "BLD_space_types.h"
 

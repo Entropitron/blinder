@@ -12,7 +12,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_screen_types.h"
 #include "BLD_space_types.h"
@@ -131,7 +131,7 @@ void node_tree_interface_panel_register(ARegionType *art)
   STRNCPY_UTF8(pt->idname, "NODE_PT_node_tree_interface");
   STRNCPY_UTF8(pt->label, N_("Group Sockets"));
   STRNCPY_UTF8(pt->category, "Group");
-  STRNCPY_UTF8(pt->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(pt->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   pt->draw = node_tree_interface_panel_draw;
   pt->poll = node_tree_interface_panel_poll;
   pt->order = 10;

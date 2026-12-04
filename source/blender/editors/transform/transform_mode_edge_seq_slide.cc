@@ -25,7 +25,7 @@
 
 #include "UI_interface_types.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_sequencer.hh"
 

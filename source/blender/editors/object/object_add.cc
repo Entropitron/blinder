@@ -46,7 +46,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -751,7 +751,7 @@ void OBJECT_OT_add(wmOperatorType *ot)
   /* properties */
   add_unit_props_radius(ot);
   PropertyRNA *prop = BLR_def_enum(ot->srna, "type", rna_enum_object_type_items, 0, "Type", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID);
 
   add_generic_props(ot, true);
 }
@@ -1014,13 +1014,13 @@ static const char *get_lightprobe_defname(int type)
 {
   switch (type) {
     case LIGHTPROBE_TYPE_VOLUME:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_LIGHT, "Volume");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_LIGHT, "Volume");
     case LIGHTPROBE_TYPE_PLANE:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_LIGHT, "Plane");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_LIGHT, "Plane");
     case LIGHTPROBE_TYPE_SPHERE:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_LIGHT, "Sphere");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_LIGHT, "Sphere");
     default:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_LIGHT, "LightProbe");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_LIGHT, "LightProbe");
   }
 }
 
@@ -1079,39 +1079,39 @@ static const char *get_effector_defname(ePFieldType type)
 {
   switch (type) {
     case PFIELD_FORCE:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "Force");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "Force");
     case PFIELD_VORTEX:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "Vortex");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "Vortex");
     case PFIELD_MAGNET:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "Magnet");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "Magnet");
     case PFIELD_WIND:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "Wind");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "Wind");
     case PFIELD_GUIDE:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "CurveGuide");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "CurveGuide");
     case PFIELD_TEXTURE:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "TextureField");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "TextureField");
     case PFIELD_HARMONIC:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "Harmonic");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "Harmonic");
     case PFIELD_CHARGE:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "Charge");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "Charge");
     case PFIELD_LENNARDJ:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "Lennard-Jones");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "Lennard-Jones");
     case PFIELD_BOID:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "Boid");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "Boid");
     case PFIELD_TURBULENCE:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "Turbulence");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "Turbulence");
     case PFIELD_DRAG:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "Drag");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "Drag");
     case PFIELD_FLUIDFLOW:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "FluidField");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "FluidField");
     case PFIELD_NULL:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "Field");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "Field");
     case NUM_PFIELD_TYPES:
       break;
   }
 
   BLI_assert(false);
-  return CTX_DATA_(BLT_I18NCONTEXT_ID_OBJECT, "Field");
+  return CTX_DATA_(BLDT_I18NCONTEXT_ID_OBJECT, "Field");
 }
 
 static wmOperatorStatus effector_add_exec(bContext *C, wmOperator *op)
@@ -1648,21 +1648,21 @@ static wmOperatorStatus object_grease_pencil_add_exec(bContext *C, wmOperator *o
   const char *ob_name = nullptr;
   switch (type) {
     case GP_EMPTY: {
-      ob_name = CTX_DATA_(BLT_I18NCONTEXT_ID_GPENCIL, "GPencil");
+      ob_name = CTX_DATA_(BLDT_I18NCONTEXT_ID_GPENCIL, "GPencil");
       break;
     }
     case GP_STROKE: {
-      ob_name = CTX_DATA_(BLT_I18NCONTEXT_ID_GPENCIL, "Stroke");
+      ob_name = CTX_DATA_(BLDT_I18NCONTEXT_ID_GPENCIL, "Stroke");
       break;
     }
     case GP_MONKEY: {
-      ob_name = CTX_DATA_(BLT_I18NCONTEXT_ID_GPENCIL, "Suzanne");
+      ob_name = CTX_DATA_(BLDT_I18NCONTEXT_ID_GPENCIL, "Suzanne");
       break;
     }
     case GREASE_PENCIL_LINEART_OBJECT:
     case GREASE_PENCIL_LINEART_SCENE:
     case GREASE_PENCIL_LINEART_COLLECTION: {
-      ob_name = CTX_DATA_(BLT_I18NCONTEXT_ID_GPENCIL, "LineArt");
+      ob_name = CTX_DATA_(BLDT_I18NCONTEXT_ID_GPENCIL, "LineArt");
       break;
     }
     default: {
@@ -1808,7 +1808,7 @@ void OBJECT_OT_grease_pencil_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   ot->prop = BLR_def_enum(ot->srna, "type", rna_enum_object_gpencil_type_items, 0, "Type", "");
-  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_property_translation_context(ot->prop, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
   BLR_def_boolean(ot->srna,
                   "use_in_front",
                   true,
@@ -1847,15 +1847,15 @@ static const char *get_light_defname(int type)
 {
   switch (type) {
     case LA_LOCAL:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_LIGHT, "Point");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_LIGHT, "Point");
     case LA_SUN:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_LIGHT, "Sun");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_LIGHT, "Sun");
     case LA_SPOT:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_LIGHT, "Spot");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_LIGHT, "Spot");
     case LA_AREA:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_LIGHT, "Area");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_LIGHT, "Area");
     default:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_LIGHT, "Light");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_LIGHT, "Light");
   }
 }
 
@@ -1914,7 +1914,7 @@ void OBJECT_OT_light_add(wmOperatorType *ot)
 
   /* properties */
   ot->prop = BLR_def_enum(ot->srna, "type", rna_enum_light_type_items, 0, "Type", "");
-  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_LIGHT);
+  BLR_def_property_translation_context(ot->prop, BLDT_I18NCONTEXT_ID_LIGHT);
 
   add_unit_props_radius(ot);
   add_generic_props(ot, false);
@@ -2241,7 +2241,7 @@ void OBJECT_OT_data_instance_add(wmOperatorType *ot)
   /* properties */
   WM_operator_properties_id_lookup(ot, true);
   PropertyRNA *prop = BLR_def_enum(ot->srna, "type", rna_enum_id_type_items, 0, "Type", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID);
   add_generic_props(ot, false);
 
   object_add_drop_xy_props(ot);
@@ -3082,7 +3082,7 @@ void OBJECT_OT_duplicates_make_real(wmOperatorType *ot)
                              false,
                              "Parent",
                              "Parent newly created objects to the original instancer");
-  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_property_translation_context(ot->prop, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
   BLR_def_boolean(
       ot->srna, "use_hierarchy", false, "Keep Hierarchy", "Maintain parent child relationships");
 }
@@ -4897,7 +4897,7 @@ void OBJECT_OT_convert(wmOperatorType *ot)
                          false,
                          "Keep Original",
                          "Keep original objects instead of replacing them");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_OBJECT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_OBJECT);
 
   BLR_def_boolean(
       ot->srna,

@@ -66,7 +66,7 @@
 
 #include "BLO_readfile.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "versioning_common.hh"
 

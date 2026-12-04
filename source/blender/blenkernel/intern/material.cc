@@ -41,7 +41,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_attribute.h"
@@ -275,7 +275,7 @@ IDTypeInfo IDType_ID_MA = {
     .struct_size = sizeof(Material),
     .name = "Material",
     .name_plural = N_("materials"),
-    .translation_context = BLT_I18NCONTEXT_ID_MATERIAL,
+    .translation_context = BLDT_I18NCONTEXT_ID_MATERIAL,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

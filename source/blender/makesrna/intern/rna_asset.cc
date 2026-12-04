@@ -9,7 +9,7 @@
 #include <cstdlib>
 
 #include "BLI_path_utils.hh"
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -793,7 +793,7 @@ static void rna_def_asset_representation(BlenderRNA *brna)
       /* Won't ever actually return 'NONE' currently, this is just for information for once non-ID
        * assets are supported. */
       "The type of the data-block, if the asset represents one ('NONE' otherwise)");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID);
 
   prop = BLR_def_property(srna, "local_id", PROP_POINTER, PROP_NONE);
   BLR_def_property_struct_type(prop, "ID");

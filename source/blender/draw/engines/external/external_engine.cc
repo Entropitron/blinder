@@ -15,7 +15,7 @@
 
 #include "BLI_string.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_particle_types.h"
 #include "BLD_screen_types.h"

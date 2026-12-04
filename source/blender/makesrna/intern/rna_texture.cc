@@ -13,7 +13,7 @@
 
 #include "BLK_paint.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -540,7 +540,7 @@ static void rna_def_texmapping(BlenderRNA *brna)
   prop = BLR_def_property(srna, "mapping", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, prop_mapping_items);
   BLR_def_property_ui_text(prop, "Mapping", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_IMAGE);
   BLR_def_property_update(prop, 0, "rna_Texture_mapping_update");
 }
 
@@ -585,7 +585,7 @@ static void rna_def_colormapping(BlenderRNA *brna)
   prop = BLR_def_property(srna, "blend_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, blend_type_items);
   BLR_def_property_ui_text(prop, "Blend Type", "Mode used to mix with texture output color");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR);
   BLR_def_property_update(prop, 0, "rna_Color_mapping_update");
 
   prop = BLR_def_property(srna, "blend_color", PROP_FLOAT, PROP_COLOR);
@@ -658,7 +658,7 @@ static void rna_def_mtex(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, blend_type_items);
   BLR_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   BLR_def_property_ui_text(prop, "Blend Type", "Mode used to apply the texture");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR);
   BLR_def_property_update(prop, 0, "rna_TextureSlot_update");
 
   prop = BLR_def_property(srna, "default_value", PROP_FLOAT, PROP_NONE);
@@ -858,7 +858,7 @@ static void rna_def_texture_wood(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "stype");
   BLR_def_property_enum_items(prop, prop_wood_stype);
   BLR_def_property_ui_text(prop, "Pattern", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXTURE);
   BLR_def_property_update(prop, 0, "rna_Texture_nodes_update");
 
   prop = BLR_def_property(srna, "noise_basis_2", PROP_ENUM, PROP_NONE);
@@ -928,7 +928,7 @@ static void rna_def_texture_marble(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "stype");
   BLR_def_property_enum_items(prop, prop_marble_stype);
   BLR_def_property_ui_text(prop, "Pattern", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXTURE);
   BLR_def_property_update(prop, 0, "rna_Texture_nodes_update");
 
   prop = BLR_def_property(srna, "noise_basis", PROP_ENUM, PROP_NONE);
@@ -1063,7 +1063,7 @@ static void rna_def_texture_stucci(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "stype");
   BLR_def_property_enum_items(prop, prop_stucci_stype);
   BLR_def_property_ui_text(prop, "Pattern", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXTURE);
   BLR_def_property_update(prop, 0, "rna_Texture_update");
 }
 
@@ -1133,7 +1133,7 @@ static void rna_def_texture_image(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, prop_image_extension);
   BLR_def_property_ui_text(
       prop, "Extension", "How the image is extrapolated past its original bounds");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_IMAGE);
   BLR_def_property_update(prop, 0, "rna_Texture_update");
 
   prop = BLR_def_property(srna, "repeat_x", PROP_INT, PROP_NONE);

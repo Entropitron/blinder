@@ -22,7 +22,7 @@
 #include "BLK_lib_query.hh"
 #include "BLK_lightprobe.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLO_read_write.hh"
 
@@ -58,7 +58,7 @@ IDTypeInfo IDType_ID_LP = {
     .struct_size = sizeof(LightProbe),
     .name = "LightProbe",
     .name_plural = N_("lightprobes"),
-    .translation_context = BLT_I18NCONTEXT_ID_LIGHTPROBE,
+    .translation_context = BLDT_I18NCONTEXT_ID_LIGHTPROBE,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

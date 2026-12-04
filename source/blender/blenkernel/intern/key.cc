@@ -23,7 +23,7 @@
 #include "BLI_task.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 /* Allow using deprecated functionality for .blend file I/O. */
 #define BLD_DEPRECATED_ALLOW
@@ -179,7 +179,7 @@ IDTypeInfo IDType_ID_KE = {
     .struct_size = sizeof(Key),
     .name = "Key",
     .name_plural = N_("shape_keys"),
-    .translation_context = BLT_I18NCONTEXT_ID_SHAPEKEY,
+    .translation_context = BLDT_I18NCONTEXT_ID_SHAPEKEY,
     .flags = IDTYPE_FLAGS_NO_LIBLINKING,
     .asset_type_info = nullptr,
 
@@ -1925,7 +1925,7 @@ void BLK_keyblock_rename(Main &bmain, Key *key, KeyBlock *kb, const char *newnam
   /* Make sure the name is truly unique. */
   BLI_uniquename(&key->block,
                  kb,
-                 CTX_DATA_(BLT_I18NCONTEXT_ID_SHAPEKEY, "Key"),
+                 CTX_DATA_(BLDT_I18NCONTEXT_ID_SHAPEKEY, "Key"),
                  '.',
                  offsetof(KeyBlock, name),
                  sizeof(kb->name));

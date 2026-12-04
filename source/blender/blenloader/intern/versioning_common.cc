@@ -47,7 +47,7 @@
 
 #include "NOD_socket.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_sequencer.hh"
