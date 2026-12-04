@@ -59,7 +59,7 @@ def _require_positive_int(value: Any, name: str, *, minimum: int = 1, maximum: i
     return value
 
 
-def _output_socket(node: bpy.types.Node, *names: str) -> bpy.types.NodeSocket:
+def _output_socket(node: blinder.types.Node, *names: str) -> blinder.types.NodeSocket:
     for name in names:
         sock = node.outputs.get(name)
         if sock is not None:
@@ -67,7 +67,7 @@ def _output_socket(node: bpy.types.Node, *names: str) -> bpy.types.NodeSocket:
     raise KeyError(f"Node {node.name!r} ({node.bl_idname}) has no output named {names!r}")
 
 
-def _input_socket(node: bpy.types.Node, *names: str) -> bpy.types.NodeSocket:
+def _input_socket(node: blinder.types.Node, *names: str) -> blinder.types.NodeSocket:
     for name in names:
         sock = node.inputs.get(name)
         if sock is not None:
@@ -75,7 +75,7 @@ def _input_socket(node: bpy.types.Node, *names: str) -> bpy.types.NodeSocket:
     raise KeyError(f"Node {node.name!r} ({node.bl_idname}) has no input named {names!r}")
 
 
-def _gltf_material_output_group() -> bpy.types.NodeTree:
+def _gltf_material_output_group() -> blinder.types.NodeTree:
     """Return the glTF exporter's Material Output node group, creating it if needed.
 
     Blender's glTF 2.0 exporter reads ambient occlusion from a node group whose
@@ -106,7 +106,7 @@ def _gltf_material_output_group() -> bpy.types.NodeTree:
     return group
 
 
-def _load_texture(filepath: str, *, colorspace: str, datablock_name: str, pack: bool) -> bpy.types.Image:
+def _load_texture(filepath: str, *, colorspace: str, datablock_name: str, pack: bool) -> blinder.types.Image:
     if not os.path.isfile(filepath):
         raise FileNotFoundError(f"Baked texture does not exist: {filepath}")
     image = bpy.data.images.load(filepath, check_existing=True)
@@ -124,12 +124,12 @@ def _load_texture(filepath: str, *, colorspace: str, datablock_name: str, pack: 
 
 
 def _new_tex_node(
-    nt: bpy.types.NodeTree,
-    image: bpy.types.Image,
+    nt: blinder.types.NodeTree,
+    image: blinder.types.Image,
     *,
     location: tuple[float, float],
     label: str,
-) -> bpy.types.Node:
+) -> blinder.types.Node:
     node = nt.nodes.new("ShaderNodeTexImage")
     node.image = image
     node.location = location
@@ -141,7 +141,7 @@ def _new_tex_node(
     return node
 
 
-def _link(nt: bpy.types.NodeTree, src: bpy.types.NodeSocket, dst: bpy.types.NodeSocket) -> None:
+def _link(nt: blinder.types.NodeTree, src: blinder.types.NodeSocket, dst: blinder.types.NodeSocket) -> None:
     nt.links.new(src, dst)
 
 
@@ -151,7 +151,7 @@ def _build_portable_material(
     *,
     pack_orm: bool,
     pack_into_blend: bool,
-) -> bpy.types.Material:
+) -> blinder.types.Material:
     existing = bpy.data.materials.get(mat_name)
     mat = existing if existing is not None else bpy.data.materials.new(name=mat_name)
     mat.use_nodes = True
@@ -261,7 +261,7 @@ def _build_portable_material(
     return mat
 
 
-def _is_lighting_rig(obj: bpy.types.Object) -> bool:
+def _is_lighting_rig(obj: blinder.types.Object) -> bool:
     prop = lighting.RIG_PROP
     if bool(obj.get(prop)):
         return True
@@ -271,7 +271,7 @@ def _is_lighting_rig(obj: bpy.types.Object) -> bool:
     return False
 
 
-def _iter_nodes(tree: bpy.types.NodeTree, seen: set[int] | None = None):
+def _iter_nodes(tree: blinder.types.NodeTree, seen: set[int] | None = None):
     seen = seen if seen is not None else set()
     ptr = tree.as_pointer()
     if ptr in seen:
@@ -283,7 +283,7 @@ def _iter_nodes(tree: bpy.types.NodeTree, seen: set[int] | None = None):
             yield from _iter_nodes(node.node_tree, seen)
 
 
-def _image_roles(tex_node: bpy.types.Node) -> list[str]:
+def _image_roles(tex_node: blinder.types.Node) -> list[str]:
     roles: list[str] = []
     seen: set[int] = set()
     stack = [tex_node]
@@ -317,7 +317,7 @@ def _image_roles(tex_node: bpy.types.Node) -> list[str]:
     return roles
 
 
-def _texture_entry(node: bpy.types.Node) -> dict[str, Any]:
+def _texture_entry(node: blinder.types.Node) -> dict[str, Any]:
     image = getattr(node, "image", None)
     filepath = None
     exists = False
@@ -349,7 +349,7 @@ def _texture_entry(node: bpy.types.Node) -> dict[str, Any]:
     }
 
 
-def _audit_material(mat: bpy.types.Material) -> dict[str, Any]:
+def _audit_material(mat: blinder.types.Material) -> dict[str, Any]:
     procedural = 0
     textures: list[dict[str, Any]] = []
     has_principled = False
@@ -372,12 +372,13 @@ def _audit_material(mat: bpy.types.Material) -> dict[str, Any]:
     }
 
 
-def _resolve_inspect_target(target_or_material: Any) -> tuple[str, str, list[bpy.types.Material]]:
-    if isinstance(target_or_material, bpy.types.Object):
+def _resolve_inspect_target(target_or_material: Any) -> tuple[str, str, list[blinder.types.Material]]:
+    import blinder
+    if isinstance(target_or_material, blinder.types.Object):
         mats = [mat for mat in target_or_material.data.materials] if target_or_material.data else []
         return target_or_material.name, "OBJECT", [mat for mat in mats if mat is not None]
 
-    if isinstance(target_or_material, bpy.types.Material):
+    if isinstance(target_or_material, blinder.types.Material):
         return target_or_material.name, "MATERIAL", [target_or_material]
 
     if isinstance(target_or_material, str) and target_or_material:

@@ -7,6 +7,7 @@
 #
 # ./blender.bin --background --python tests/python/bl_operator_wrap_py_api.py -- --verbose
 
+import blinder
 __all__ = (
     "main",
 )
@@ -29,43 +30,46 @@ def registered_operator(cls):
 class TestOperatorRegister(unittest.TestCase):
 
     def test_register_and_unregister(self):
-        class TESTING_OT_stub(bpy.types.Operator):
+        class TESTING_OT_stub(blinder.types.Operator):
             bl_idname = "testing.stub"
             bl_label = "Stub"
 
             def execute(self, context):
                 return {'FINISHED'}
 
+        import blinder
         bpy.utils.register_class(TESTING_OT_stub)
-        self.assertTrue(bpy.ops.testing.stub.poll())
+        self.assertTrue(blinder.ops.testing.stub.poll())
         bpy.utils.unregister_class(TESTING_OT_stub)
         with self.assertRaises(AttributeError):
-            bpy.ops.testing.stub.poll()
+            blinder.ops.testing.stub.poll()
 
     def test_execute(self):
-        class TESTING_OT_exec(bpy.types.Operator):
+        class TESTING_OT_exec(blinder.types.Operator):
             bl_idname = "testing.exec"
             bl_label = "Exec"
 
             def execute(self, context):
                 return {'FINISHED'}
 
+        import blinder
         with registered_operator(TESTING_OT_exec):
-            self.assertEqual(bpy.ops.testing.exec(), {'FINISHED'})
+            self.assertEqual(blinder.ops.testing.exec(), {'FINISHED'})
 
     def test_execute_cancelled(self):
-        class TESTING_OT_cancel(bpy.types.Operator):
+        class TESTING_OT_cancel(blinder.types.Operator):
             bl_idname = "testing.cancel"
             bl_label = "Cancel"
 
             def execute(self, context):
                 return {'CANCELLED'}
 
+        import blinder
         with registered_operator(TESTING_OT_cancel):
-            self.assertEqual(bpy.ops.testing.cancel(), {'CANCELLED'})
+            self.assertEqual(blinder.ops.testing.cancel(), {'CANCELLED'})
 
     def test_poll(self):
-        class TESTING_OT_poll_pass(bpy.types.Operator):
+        class TESTING_OT_poll_pass(blinder.types.Operator):
             bl_idname = "testing.poll_pass"
             bl_label = "Poll Pass"
 
@@ -76,12 +80,13 @@ class TestOperatorRegister(unittest.TestCase):
             def execute(self, context):
                 return {'FINISHED'}
 
+        import blinder
         with registered_operator(TESTING_OT_poll_pass):
-            self.assertTrue(bpy.ops.testing.poll_pass.poll())
-            self.assertEqual(bpy.ops.testing.poll_pass(), {'FINISHED'})
+            self.assertTrue(blinder.ops.testing.poll_pass.poll())
+            self.assertEqual(blinder.ops.testing.poll_pass(), {'FINISHED'})
 
     def test_poll_fails(self):
-        class TESTING_OT_poll_fail(bpy.types.Operator):
+        class TESTING_OT_poll_fail(blinder.types.Operator):
             bl_idname = "testing.poll_fail"
             bl_label = "Poll Fail"
 
@@ -92,16 +97,17 @@ class TestOperatorRegister(unittest.TestCase):
             def execute(self, context):
                 return {'FINISHED'}
 
+        import blinder
         with registered_operator(TESTING_OT_poll_fail):
-            self.assertFalse(bpy.ops.testing.poll_fail.poll())
+            self.assertFalse(blinder.ops.testing.poll_fail.poll())
             with self.assertRaises(RuntimeError):
-                bpy.ops.testing.poll_fail()
+                blinder.ops.testing.poll_fail()
 
 
 class TestOperatorRegisterInvalid(unittest.TestCase):
 
     def test_missing_bl_idname(self):
-        class TESTING_OT_no_id(bpy.types.Operator):
+        class TESTING_OT_no_id(blinder.types.Operator):
             bl_label = "No ID"
 
             def execute(self, context):
@@ -116,7 +122,7 @@ class TestOperatorRegisterInvalid(unittest.TestCase):
         )
 
     def test_missing_bl_label(self):
-        class TESTING_OT_no_label(bpy.types.Operator):
+        class TESTING_OT_no_label(blinder.types.Operator):
             bl_idname = "testing.no_label"
 
             def execute(self, context):
@@ -130,7 +136,7 @@ class TestOperatorRegisterInvalid(unittest.TestCase):
         )
 
     def test_double_register(self):
-        class TESTING_OT_double(bpy.types.Operator):
+        class TESTING_OT_double(blinder.types.Operator):
             bl_idname = "testing.double"
             bl_label = "Double"
 
@@ -147,7 +153,7 @@ class TestOperatorRegisterInvalid(unittest.TestCase):
         )
 
     def test_unregister_not_registered(self):
-        class TESTING_OT_not_reg(bpy.types.Operator):
+        class TESTING_OT_not_reg(blinder.types.Operator):
             bl_idname = "testing.not_reg"
             bl_label = "Not Reg"
 
@@ -162,7 +168,7 @@ class TestOperatorRegisterInvalid(unittest.TestCase):
         )
 
     def test_bl_idname_no_dot(self):
-        class TESTING_OT_nodot(bpy.types.Operator):
+        class TESTING_OT_nodot(blinder.types.Operator):
             bl_idname = "testingnodot"
             bl_label = "No Dot"
 
@@ -178,7 +184,7 @@ class TestOperatorRegisterInvalid(unittest.TestCase):
         )
 
     def test_bl_idname_empty(self):
-        class TESTING_OT_empty(bpy.types.Operator):
+        class TESTING_OT_empty(blinder.types.Operator):
             bl_idname = ""
             bl_label = "Empty"
 
@@ -193,7 +199,7 @@ class TestOperatorRegisterInvalid(unittest.TestCase):
         )
 
     def test_bl_idname_uppercase(self):
-        class TESTING_OT_upper(bpy.types.Operator):
+        class TESTING_OT_upper(blinder.types.Operator):
             bl_idname = "testing.Upper"
             bl_label = "Upper"
 
@@ -209,7 +215,7 @@ class TestOperatorRegisterInvalid(unittest.TestCase):
         )
 
     def test_bl_idname_spaces(self):
-        class TESTING_OT_spaces(bpy.types.Operator):
+        class TESTING_OT_spaces(blinder.types.Operator):
             bl_idname = "testing.has spaces"
             bl_label = "Spaces"
 
@@ -225,7 +231,7 @@ class TestOperatorRegisterInvalid(unittest.TestCase):
         )
 
     def test_bl_label_wrong_type(self):
-        class TESTING_OT_intlabel(bpy.types.Operator):
+        class TESTING_OT_intlabel(blinder.types.Operator):
             bl_idname = "testing.intlabel"
             bl_label = 123
 
@@ -243,7 +249,7 @@ class TestOperatorRegisterInvalid(unittest.TestCase):
 class TestOperatorRegisterCallbackSignature(unittest.TestCase):
 
     def test_execute_missing_arg(self):
-        class TESTING_OT_exec_missing(bpy.types.Operator):
+        class TESTING_OT_exec_missing(blinder.types.Operator):
             bl_idname = "testing.exec_missing"
             bl_label = "Exec Missing"
 
@@ -258,7 +264,7 @@ class TestOperatorRegisterCallbackSignature(unittest.TestCase):
         )
 
     def test_execute_extra_arg(self):
-        class TESTING_OT_exec_extra(bpy.types.Operator):
+        class TESTING_OT_exec_extra(blinder.types.Operator):
             bl_idname = "testing.exec_extra"
             bl_label = "Exec Extra"
 
@@ -273,7 +279,7 @@ class TestOperatorRegisterCallbackSignature(unittest.TestCase):
         )
 
     def test_invoke_missing_arg(self):
-        class TESTING_OT_invoke_missing(bpy.types.Operator):
+        class TESTING_OT_invoke_missing(blinder.types.Operator):
             bl_idname = "testing.invoke_missing"
             bl_label = "Invoke Missing"
 
@@ -291,7 +297,7 @@ class TestOperatorRegisterCallbackSignature(unittest.TestCase):
         )
 
     def test_draw_missing_arg(self):
-        class TESTING_OT_draw_missing(bpy.types.Operator):
+        class TESTING_OT_draw_missing(blinder.types.Operator):
             bl_idname = "testing.draw_missing"
             bl_label = "Draw Missing"
 
@@ -309,7 +315,7 @@ class TestOperatorRegisterCallbackSignature(unittest.TestCase):
         )
 
     def test_poll_extra_arg(self):
-        class TESTING_OT_poll_extra(bpy.types.Operator):
+        class TESTING_OT_poll_extra(blinder.types.Operator):
             bl_idname = "testing.poll_extra"
             bl_label = "Poll Extra"
 
@@ -331,7 +337,7 @@ class TestOperatorRegisterCallbackSignature(unittest.TestCase):
 class TestOperatorRegisterCallbackWrongType(unittest.TestCase):
 
     def test_execute_as_classmethod(self):
-        class TESTING_OT_exec_cls(bpy.types.Operator):
+        class TESTING_OT_exec_cls(blinder.types.Operator):
             bl_idname = "testing.exec_cls"
             bl_label = "Exec Cls"
 
@@ -347,7 +353,7 @@ class TestOperatorRegisterCallbackWrongType(unittest.TestCase):
         )
 
     def test_execute_as_staticmethod(self):
-        class TESTING_OT_exec_static(bpy.types.Operator):
+        class TESTING_OT_exec_static(blinder.types.Operator):
             bl_idname = "testing.exec_static"
             bl_label = "Exec Static"
 
@@ -363,7 +369,7 @@ class TestOperatorRegisterCallbackWrongType(unittest.TestCase):
         )
 
     def test_execute_as_property(self):
-        class TESTING_OT_exec_prop(bpy.types.Operator):
+        class TESTING_OT_exec_prop(blinder.types.Operator):
             bl_idname = "testing.exec_prop"
             bl_label = "Exec Prop"
 
@@ -379,7 +385,7 @@ class TestOperatorRegisterCallbackWrongType(unittest.TestCase):
         )
 
     def test_invoke_as_classmethod(self):
-        class TESTING_OT_invoke_cls(bpy.types.Operator):
+        class TESTING_OT_invoke_cls(blinder.types.Operator):
             bl_idname = "testing.invoke_cls"
             bl_label = "Invoke Cls"
 
@@ -398,7 +404,7 @@ class TestOperatorRegisterCallbackWrongType(unittest.TestCase):
         )
 
     def test_poll_as_staticmethod(self):
-        class TESTING_OT_poll_static(bpy.types.Operator):
+        class TESTING_OT_poll_static(blinder.types.Operator):
             bl_idname = "testing.poll_static"
             bl_label = "Poll Static"
 
@@ -418,7 +424,7 @@ class TestOperatorRegisterCallbackWrongType(unittest.TestCase):
         )
 
     def test_poll_as_regular_method(self):
-        class TESTING_OT_poll_regular(bpy.types.Operator):
+        class TESTING_OT_poll_regular(blinder.types.Operator):
             bl_idname = "testing.poll_regular"
             bl_label = "Poll Regular"
 
@@ -437,7 +443,7 @@ class TestOperatorRegisterCallbackWrongType(unittest.TestCase):
         )
 
     def test_draw_as_classmethod(self):
-        class TESTING_OT_draw_cls(bpy.types.Operator):
+        class TESTING_OT_draw_cls(blinder.types.Operator):
             bl_idname = "testing.draw_cls"
             bl_label = "Draw Cls"
 
@@ -456,7 +462,7 @@ class TestOperatorRegisterCallbackWrongType(unittest.TestCase):
         )
 
     def test_execute_as_string(self):
-        class TESTING_OT_exec_str(bpy.types.Operator):
+        class TESTING_OT_exec_str(blinder.types.Operator):
             bl_idname = "testing.exec_str"
             bl_label = "Exec Str"
             execute = "not_a_function"  # Wrong: must be a `callable`.
@@ -474,13 +480,14 @@ class TestOperatorRegisterComplete(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        class TESTING_OT_complete(bpy.types.Operator):
+        class TESTING_OT_complete(blinder.types.Operator):
+            import blinder
             bl_idname = "testing.complete"
             bl_label = "Complete"
             bl_description = "A complete operator"
             bl_translation_context = "*"
             bl_undo_group = ""
-            bl_options = {item.identifier for item in bpy.types.Operator.bl_rna.properties['bl_options'].enum_items}
+            bl_options = {item.identifier for item in blinder.types.Operator.bl_rna.properties['bl_options'].enum_items}
             bl_cursor_pending = 'DEFAULT'
 
             value: bpy.props.IntProperty(name="Value", default=0)
@@ -513,9 +520,10 @@ class TestOperatorRegisterComplete(unittest.TestCase):
             def check(self, context):
                 return False
 
+        import blinder
         cls._op_class = TESTING_OT_complete
         bpy.utils.register_class(TESTING_OT_complete)
-        cls.op = bpy.ops.testing.complete
+        cls.op = blinder.ops.testing.complete
 
     @classmethod
     def tearDownClass(cls):
@@ -523,8 +531,9 @@ class TestOperatorRegisterComplete(unittest.TestCase):
 
     def test_all_callbacks_implemented(self):
         """Ensure the operator implements every registered callback from RNA."""
+        import blinder
         registered_callbacks = {
-            fn_name for fn_name, fn in bpy.types.Operator.bl_rna.functions.items()
+            fn_name for fn_name, fn in blinder.types.Operator.bl_rna.functions.items()
             if fn.is_registered or fn.is_registered_optional
         }
         implemented_callbacks = {
@@ -535,8 +544,9 @@ class TestOperatorRegisterComplete(unittest.TestCase):
 
     def test_all_properties_implemented(self):
         """Ensure the operator implements every registered property from RNA."""
+        import blinder
         registered_properties = {
-            prop_name for prop_name, prop in bpy.types.Operator.bl_rna.properties.items()
+            prop_name for prop_name, prop in blinder.types.Operator.bl_rna.properties.items()
             if prop_name != "rna_type" and (prop.is_registered or prop.is_registered_optional)
         }
         implemented_properties = {
@@ -567,19 +577,20 @@ class TestOperatorRegisterComplete(unittest.TestCase):
         self.assertEqual(rna.identifier, 'TESTING_OT_complete')
 
     def test_bl_options(self):
-        all_options = {item.identifier for item in bpy.types.Operator.bl_rna.properties['bl_options'].enum_items}
+        import blinder
+        all_options = {item.identifier for item in blinder.types.Operator.bl_rna.properties['bl_options'].enum_items}
         self.assertEqual(self.op.bl_options, all_options)
 
     def test_doc(self):
-        self.assertEqual(self.op.__doc__, "bpy.ops.testing.complete(value=0)\nA complete operator")
+        self.assertEqual(self.op.__doc__, "blinder.ops.testing.complete(value=0)\nA complete operator")
 
     def test_str(self):
         s = str(self.op)
-        self.assertTrue(s.startswith("<function bpy.ops.testing.complete at 0x"))
+        self.assertTrue(s.startswith("<function blinder.ops.testing.complete at 0x"))
         self.assertTrue(s.endswith(">"))
 
     def test_repr(self):
-        self.assertEqual(repr(self.op), "bpy.ops.testing.complete(value=0)")
+        self.assertEqual(repr(self.op), "blinder.ops.testing.complete(value=0)")
 
 
 class TestOperatorWrapProperties(unittest.TestCase):
@@ -587,7 +598,7 @@ class TestOperatorWrapProperties(unittest.TestCase):
     def _make_operator(self, bl_idname, prop_type):
         """Create an operator class that captures `value` on execute."""
 
-        class _OT(bpy.types.Operator):
+        class _OT(blinder.types.Operator):
             bl_label = "Test"
             last_value = None
 
@@ -602,11 +613,12 @@ class TestOperatorWrapProperties(unittest.TestCase):
         return _OT
 
     def _run_property_test(self, *, bl_idname, prop_type, value, expected=None):
+        import blinder
         if expected is None:
             expected = value
         op_cls = self._make_operator(bl_idname, prop_type)
         with registered_operator(op_cls):
-            getattr(bpy.ops.testing, bl_idname.split(".")[1])(value=value)
+            getattr(blinder.ops.testing, bl_idname.split(".")[1])(value=value)
             result = op_cls.last_value
             if isinstance(expected, float):
                 self.assertAlmostEqual(result, expected, places=2)

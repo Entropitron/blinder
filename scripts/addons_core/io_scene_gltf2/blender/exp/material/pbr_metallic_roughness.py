@@ -60,13 +60,14 @@ def __filter_pbr_material(bmat, export_settings):
 
 def __gather_base_color_factor(bmat, export_settings):
 
+    import blinder
     rgb, alpha = None, None
     vc_info = {"color": None, "alpha": None, "color_type": None, "alpha_type": None, "alpha_mode": "OPAQUE"}
 
     path_alpha = None
     path = None
     alpha_socket = bmat.get_socket("Alpha")
-    if alpha_socket.socket is not None and isinstance(alpha_socket.socket, bpy.types.NodeSocket):
+    if alpha_socket.socket is not None and isinstance(alpha_socket.socket, blinder.types.NodeSocket):
         alpha_info = gather_alpha_info(alpha_socket.to_node_nav())
         vc_info['alpha'] = alpha_info['alphaColorAttrib']
         vc_info['alpha_type'] = alpha_info['alphaColorAttribType']
@@ -81,7 +82,7 @@ def __gather_base_color_factor(bmat, export_settings):
         base_color_socket = bmat.get_socket("BaseColor")
     if base_color_socket.socket is None:
         base_color_socket = bmat.get_socket_from_gltf_material_node("BaseColorFactor")
-    if base_color_socket.socket is not None and isinstance(base_color_socket.socket, bpy.types.NodeSocket):
+    if base_color_socket.socket is not None and isinstance(base_color_socket.socket, blinder.types.NodeSocket):
         if export_settings['gltf_image_format'] != "NONE":
             rgb_vc_info = gather_color_info(base_color_socket.to_node_nav())
             vc_info['color'] = rgb_vc_info['colorAttrib']
@@ -174,10 +175,11 @@ def __gather_extras(bmat, export_settings):
 
 def __gather_metallic_factor(bmat, export_settings):
 
+    import blinder
     metallic_socket = bmat.get_socket("Metallic")
     if metallic_socket.socket is None:
         metallic_socket = bmat.get_socket_from_gltf_material_node("MetallicFactor")
-    if metallic_socket.socket is not None and isinstance(metallic_socket.socket, bpy.types.NodeSocket):
+    if metallic_socket.socket is not None and isinstance(metallic_socket.socket, blinder.types.NodeSocket):
         fac, path = get_factor_from_socket(metallic_socket, kind='VALUE')
 
         # Storing path for KHR_animation_pointer
@@ -246,10 +248,11 @@ def __gather_metallic_roughness_texture(bmat, orm_texture, export_settings):
 
 def __gather_roughness_factor(bmat, export_settings):
 
+    import blinder
     roughness_socket = bmat.get_socket("Roughness")
     if roughness_socket.socket is None:
         roughness_socket = bmat.get_socket_from_gltf_material_node("RoughnessFactor")
-    if roughness_socket.socket is not None and isinstance(roughness_socket.socket, bpy.types.NodeSocket):
+    if roughness_socket.socket is not None and isinstance(roughness_socket.socket, blinder.types.NodeSocket):
         fac, path = get_factor_from_socket(roughness_socket, kind='VALUE')
 
         # Storing path for KHR_animation_pointer

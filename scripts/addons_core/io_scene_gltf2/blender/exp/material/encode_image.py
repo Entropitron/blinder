@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 import os
 from typing import Optional, Tuple
@@ -24,7 +25,7 @@ class Channel(enum.IntEnum):
 class FillImage:
     """Fills a channel with the channel src_chan from a Blender image."""
 
-    def __init__(self, image: bpy.types.Image, src_chan: Channel):
+    def __init__(self, image: blinder.types.Image, src_chan: Channel):
         self.image = image
         self.src_chan = src_chan
 
@@ -32,7 +33,7 @@ class FillImage:
 class FillImageTile:
     """Fills a channel with the channel src_chan from a Blender UDIM image."""
 
-    def __init__(self, image: bpy.types.Image, tile, src_chan: Channel):
+    def __init__(self, image: blinder.types.Image, tile, src_chan: Channel):
         self.image = image
         self.tile = tile
         self.src_chan = src_chan
@@ -41,7 +42,7 @@ class FillImageTile:
 class FillImageRGB2BWTile:
     """Fills a channel from a Blender UDIM image, RGB 2 BW"""
 
-    def __init__(self, image: bpy.types.Image, tile):
+    def __init__(self, image: blinder.types.Image, tile):
         self.image = image
         self.tile = tile
 
@@ -49,7 +50,7 @@ class FillImageRGB2BWTile:
 class FillImageRGB2BW:
     """Fills a channel from a Blender image, RGB 2 BW"""
 
-    def __init__(self, image: bpy.types.Image):
+    def __init__(self, image: blinder.types.Image):
         self.image = image
 
 
@@ -77,7 +78,7 @@ class StoreImage:
     This channel will be used for numpy calculation (no direct channel mapping)
     """
 
-    def __init__(self, image: bpy.types.Image):
+    def __init__(self, image: blinder.types.Image):
         self.image = image
 
 
@@ -123,7 +124,7 @@ class ExportImage:
         self.is_data = is_data
 
     @staticmethod
-    def from_blender_image(image: bpy.types.Image):
+    def from_blender_image(image: blinder.types.Image):
         export_image = ExportImage()
         for chan in range(image.channels):
             export_image.fill_image(image, dst_chan=chan, src_chan=chan)
@@ -143,19 +144,19 @@ class ExportImage:
         return export_image
 
     @staticmethod
-    def from_original(image: bpy.types.Image):
+    def from_original(image: blinder.types.Image):
         return ExportImage(image)
 
-    def fill_image(self, image: bpy.types.Image, dst_chan: Channel, src_chan: Channel):
+    def fill_image(self, image: blinder.types.Image, dst_chan: Channel, src_chan: Channel):
         self.fills[dst_chan] = FillImage(image, src_chan)
 
-    def fill_image_tile(self, image: bpy.types.Image, tile, dst_chan: Channel, src_chan: Channel):
+    def fill_image_tile(self, image: blinder.types.Image, tile, dst_chan: Channel, src_chan: Channel):
         self.fills[dst_chan] = FillImageTile(image, tile, src_chan)
 
-    def fill_image_bw(self, image: bpy.types.Image, dst_chan: Channel):
+    def fill_image_bw(self, image: blinder.types.Image, dst_chan: Channel):
         self.fills[dst_chan] = FillImageRGB2BW(image)
 
-    def fill_image_bw_tile(self, image: bpy.types.Image, tile, dst_chan: Channel):
+    def fill_image_bw_tile(self, image: blinder.types.Image, tile, dst_chan: Channel):
         self.fills[dst_chan] = FillImageRGB2BWTile(image, tile)
 
     def store_data(self, identifier, data, type='Image'):
@@ -179,7 +180,7 @@ class ExportImage:
         else:
             return False
 
-    def blender_image(self, export_settings) -> Optional[bpy.types.Image]:
+    def blender_image(self, export_settings) -> Optional[blinder.types.Image]:
         """If there's an existing Blender image we can use,
         returns it. Otherwise (if channels need packing),
         returns None.
@@ -389,7 +390,7 @@ class ExportImage:
 
             return _encode_temp_image(tmp_image, self.file_format, self.is_data, export_settings)
 
-    def __encode_from_image(self, image: bpy.types.Image, export_settings) -> bytes:
+    def __encode_from_image(self, image: blinder.types.Image, export_settings) -> bytes:
         # See if there is an existing file we can use.
         data = None
         # Sequence image can't be exported, but it avoid to crash to check that default image exists
@@ -451,7 +452,7 @@ class ExportImage:
         return b''
 
 
-def _encode_temp_image(tmp_image: bpy.types.Image, file_format: str, is_data: bool, export_settings) -> bytes:
+def _encode_temp_image(tmp_image: blinder.types.Image, file_format: str, is_data: bool, export_settings) -> bytes:
 
     if file_format != "KTX2":
 
@@ -521,7 +522,7 @@ class TmpImageGuard:
             bpy.data.images.remove(self.image, do_unlink=True)
 
 
-def make_temp_image_copy(guard: TmpImageGuard, src_image: bpy.types.Image):
+def make_temp_image_copy(guard: TmpImageGuard, src_image: blinder.types.Image):
     """Makes a temporary copy of src_image. Will be cleaned up with guard."""
     guard.image = src_image.copy()
     tmp_image = guard.image

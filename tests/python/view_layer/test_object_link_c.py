@@ -23,12 +23,13 @@ class UnitTesting(ViewLayerTesting):
         """
         See if we can link objects and not crash
         """
+        import blinder
         import bpy
         master_collection = bpy.context.scene.master_collection
         self.do_object_link(master_collection)
 
         # force depsgraph to update
-        bpy.ops.wm.read_factory_settings()
+        blinder.ops.wm.read_factory_settings()
 
 
 # ############################################################

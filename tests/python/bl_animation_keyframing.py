@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import blinder
 import unittest
 import bpy
 import pathlib
@@ -13,7 +14,7 @@ blender -b --factory-startup --python tests/python/bl_animation_keyframing.py --
 """
 
 
-def _fcurve_paths_match(fcurves: list[bpy.types.FCurve], expected_paths: list[str]) -> None:
+def _fcurve_paths_match(fcurves: list[blinder.types.FCurve], expected_paths: list[str]) -> None:
     data_paths = list(set([fcurve.data_path for fcurve in fcurves]))
     data_paths.sort()
     expected_paths.sort()
@@ -22,13 +23,14 @@ def _fcurve_paths_match(fcurves: list[bpy.types.FCurve], expected_paths: list[st
             f"Expected paths do not match F-Curve paths. Expected: {expected_paths}. F-Curve: {data_paths}")
 
 
-def _first_channelbag(action: bpy.types.Action) -> bpy.types.ActionChannelbag:
+def _first_channelbag(action: blinder.types.Action) -> blinder.types.ActionChannelbag:
     """Return the first Channelbag of the Action."""
-    assert isinstance(action, bpy.types.Action), f"Expected Action, got {action!r}"
+    import blinder
+    assert isinstance(action, blinder.types.Action), f"Expected Action, got {action!r}"
     return action.layers[0].strips[0].channelbags[0]
 
 
-def _channelbag(animated_id: bpy.types.ID) -> bpy.types.ActionChannelbag:
+def _channelbag(animated_id: blinder.types.ID) -> blinder.types.ActionChannelbag:
     """Return the first layer's Channelbag of the animated ID's Action."""
     action = animated_id.animation_data.action
     action_slot = animated_id.animation_data.action_slot
@@ -78,36 +80,39 @@ _BONE_NAME = "bone"
 
 
 def _create_armature():
+    import blinder
     armature = bpy.data.armatures.new("anim_armature")
     armature_obj = bpy.data.objects.new("anim_object", armature)
     bpy.context.scene.collection.objects.link(armature_obj)
     bpy.context.view_layer.objects.active = armature_obj
     armature_obj.select_set(True)
 
-    bpy.ops.object.mode_set(mode='EDIT')
+    blinder.ops.object.mode_set(mode='EDIT')
     edit_bone = armature.edit_bones.new(_BONE_NAME)
     edit_bone.head = (1, 0, 0)
-    bpy.ops.object.mode_set(mode='POSE')
+    blinder.ops.object.mode_set(mode='POSE')
     armature_obj.pose.bones[_BONE_NAME].rotation_mode = "XYZ"
     armature_obj.pose.bones[_BONE_NAME].select = True
-    bpy.ops.object.mode_set(mode='OBJECT')
+    blinder.ops.object.mode_set(mode='OBJECT')
 
     return armature_obj
 
 
 def _insert_by_name_test(insert_key: str, expected_paths: list):
+    import blinder
     keyed_object = _create_animation_object()
     with bpy.context.temp_override(**_get_view3d_context()):
-        bpy.ops.anim.keyframe_insert_by_name(type=insert_key)
+        blinder.ops.anim.keyframe_insert_by_name(type=insert_key)
     _fcurve_paths_match(_channelbag(keyed_object).fcurves, expected_paths)
     bpy.data.objects.remove(keyed_object, do_unlink=True)
 
 
 def _insert_from_user_preference_test(enabled_user_pref_fields: set, expected_paths: list):
+    import blinder
     keyed_object = _create_animation_object()
     bpy.context.preferences.edit.key_insert_channels = enabled_user_pref_fields
     with bpy.context.temp_override(**_get_view3d_context()):
-        bpy.ops.anim.keyframe_insert()
+        blinder.ops.anim.keyframe_insert()
     _fcurve_paths_match(_channelbag(keyed_object).fcurves, expected_paths)
     bpy.data.objects.remove(keyed_object, do_unlink=True)
 
@@ -117,20 +122,22 @@ def _get_keying_set(scene, name: str):
 
 
 def _insert_with_keying_set_test(keying_set_name: str, expected_paths: list):
+    import blinder
     scene = bpy.context.scene
     keying_set = _get_keying_set(scene, keying_set_name)
     scene.keying_sets.active = keying_set
     keyed_object = _create_animation_object()
     with bpy.context.temp_override(**_get_view3d_context()):
-        bpy.ops.anim.keyframe_insert()
+        blinder.ops.anim.keyframe_insert()
     _fcurve_paths_match(_channelbag(keyed_object).fcurves, expected_paths)
     bpy.data.objects.remove(keyed_object, do_unlink=True)
 
 
 class AbstractKeyframingTest:
     def setUp(self):
+        import blinder
         super().setUp()
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
 
 
 class InsertKeyTest(AbstractKeyframingTest, unittest.TestCase):
@@ -155,11 +162,12 @@ class InsertKeyTest(AbstractKeyframingTest, unittest.TestCase):
         _insert_from_user_preference_test({"LOCATION", "ROTATION", "SCALE"}, ["location", "rotation_euler", "scale"])
 
     def test_keying_creates_default_groups(self):
+        import blinder
         keyed_object = _create_animation_object()
 
         bpy.context.preferences.edit.key_insert_channels = {'LOCATION'}
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.anim.keyframe_insert()
+            blinder.ops.anim.keyframe_insert()
 
         channelbag = _channelbag(keyed_object)
 
@@ -179,6 +187,7 @@ class InsertKeyTest(AbstractKeyframingTest, unittest.TestCase):
 
     def test_insert_custom_properties(self):
         # Used to create a datablock reference property.
+        import blinder
         ref_object = bpy.data.objects.new("ref_object", None)
         bpy.context.scene.collection.objects.link(ref_object)
 
@@ -208,19 +217,20 @@ class InsertKeyTest(AbstractKeyframingTest, unittest.TestCase):
             keyed_object[path] = value
 
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.anim.keyframe_insert()
+            blinder.ops.anim.keyframe_insert()
 
         keyed_rna_paths = [f"[\"{bpy.utils.escape_identifier(path)}\"]" for path in keyed_properties.keys()]
         _fcurve_paths_match(_channelbag(keyed_object).fcurves, keyed_rna_paths)
         bpy.data.objects.remove(keyed_object, do_unlink=True)
 
     def test_key_selection_state(self):
+        import blinder
         keyed_object = _create_animation_object()
         bpy.context.preferences.edit.key_insert_channels = {"LOCATION"}
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.anim.keyframe_insert()
+            blinder.ops.anim.keyframe_insert()
             bpy.context.scene.frame_set(5)
-            bpy.ops.anim.keyframe_insert()
+            blinder.ops.anim.keyframe_insert()
 
         for fcurve in _channelbag(keyed_object).fcurves:
             self.assertEqual(len(fcurve.keyframe_points), 2)
@@ -283,7 +293,8 @@ class InsertKeyTest(AbstractKeyframingTest, unittest.TestCase):
         self.assertEqual(["Téšt"], [group.name for group in fgroups])
 
     def test_keyframe_insert_nested_rna_path(self):
-        bpy.ops.mesh.primitive_cube_add()
+        import blinder
+        blinder.ops.mesh.primitive_cube_add()
         obj = bpy.context.object
         obj.data.attributes.new("test", "FLOAT", "POINT")
         self.assertTrue(obj.data.keyframe_insert('attributes["test"].data[0].value'))
@@ -300,6 +311,7 @@ class VisualKeyingTest(AbstractKeyframingTest, unittest.TestCase):
         bpy.context.preferences.edit.use_visual_keying = False
 
     def test_visual_location_keying_set(self):
+        import blinder
         t_value = 1
         target = _create_animation_object()
         target.location = (t_value, t_value, t_value)
@@ -308,12 +320,13 @@ class VisualKeyingTest(AbstractKeyframingTest, unittest.TestCase):
         constraint.target = target
 
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.anim.keyframe_insert_by_name(type="BUILTIN_KSI_VisualLoc")
+            blinder.ops.anim.keyframe_insert_by_name(type="BUILTIN_KSI_VisualLoc")
 
         for fcurve in _channelbag(constrained).fcurves:
             self.assertEqual(fcurve.keyframe_points[0].co.y, t_value)
 
     def test_visual_rotation_keying_set(self):
+        import blinder
         rot_value_deg = 45
         rot_value_rads = radians(rot_value_deg)
 
@@ -324,7 +337,7 @@ class VisualKeyingTest(AbstractKeyframingTest, unittest.TestCase):
         constraint.target = target
 
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.anim.keyframe_insert_by_name(type="BUILTIN_KSI_VisualRot")
+            blinder.ops.anim.keyframe_insert_by_name(type="BUILTIN_KSI_VisualRot")
 
         for fcurve in _channelbag(constrained).fcurves:
             self.assertAlmostEqual(fcurve.keyframe_points[0].co.y, rot_value_rads, places=4)
@@ -332,6 +345,7 @@ class VisualKeyingTest(AbstractKeyframingTest, unittest.TestCase):
     def test_visual_location_user_pref_override(self):
         # When enabling the user preference setting,
         # the normal keying sets behave like their visual keying set counterpart.
+        import blinder
         bpy.context.preferences.edit.use_visual_keying = True
         t_value = 1
         target = _create_animation_object()
@@ -341,12 +355,13 @@ class VisualKeyingTest(AbstractKeyframingTest, unittest.TestCase):
         constraint.target = target
 
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
 
         for fcurve in _channelbag(constrained).fcurves:
             self.assertEqual(fcurve.keyframe_points[0].co.y, t_value)
 
     def test_visual_location_user_pref(self):
+        import blinder
         target = _create_animation_object()
         t_value = 1
         target.location = (t_value, t_value, t_value)
@@ -358,7 +373,7 @@ class VisualKeyingTest(AbstractKeyframingTest, unittest.TestCase):
         bpy.context.preferences.edit.key_insert_channels = {"LOCATION"}
 
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.anim.keyframe_insert()
+            blinder.ops.anim.keyframe_insert()
 
         for fcurve in _channelbag(constrained).fcurves:
             self.assertEqual(fcurve.keyframe_points[0].co.y, t_value)
@@ -368,13 +383,14 @@ class CycleAwareKeyingTest(AbstractKeyframingTest, unittest.TestCase):
     """ Check if cycle aware keying remaps the keyframes correctly and adds fcurve modifiers. """
 
     def setUp(self):
+        import blinder
         super().setUp()
         bpy.context.scene.tool_settings.use_keyframe_cycle_aware = True
 
         # Deselect the default cube, because this test works on a specific
         # object. Operators that work on all selected objects shouldn't work on
         # anything else but that object.
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.select_all(action='DESELECT')
 
     def tearDown(self):
         bpy.context.scene.tool_settings.use_keyframe_cycle_aware = False
@@ -383,10 +399,11 @@ class CycleAwareKeyingTest(AbstractKeyframingTest, unittest.TestCase):
     def test_insert_by_name(self):
         # In order to make cycle aware keying work, the action needs to be created and have the
         # frame_range set plus the use_frame_range flag set to True.
+        import blinder
         keyed_object = _create_animation_object()
 
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
 
         action = keyed_object.animation_data.action
         action.use_cyclic = True
@@ -395,16 +412,16 @@ class CycleAwareKeyingTest(AbstractKeyframingTest, unittest.TestCase):
 
         with bpy.context.temp_override(**_get_view3d_context()):
             bpy.context.scene.frame_set(5)
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
 
             # Will be mapped to frame 3.
             bpy.context.preferences.edit.key_insert_channels = {"LOCATION"}
             bpy.context.scene.frame_set(22)
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
 
             # Will be mapped to frame 9.
             bpy.context.scene.frame_set(-10)
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
 
         # Check that only location keys have been created.
         channelbag = action.layers[0].strips[0].channelbags[0]
@@ -420,12 +437,13 @@ class CycleAwareKeyingTest(AbstractKeyframingTest, unittest.TestCase):
             self.assertTrue(fcurve.modifiers[0].type == "CYCLES")
 
     def test_insert_key(self):
+        import blinder
         keyed_object = _create_animation_object()
 
         bpy.context.preferences.edit.key_insert_channels = {'LOCATION'}
 
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.anim.keyframe_insert()
+            blinder.ops.anim.keyframe_insert()
 
         action = keyed_object.animation_data.action
         action.use_cyclic = True
@@ -434,11 +452,11 @@ class CycleAwareKeyingTest(AbstractKeyframingTest, unittest.TestCase):
 
         with bpy.context.temp_override(**_get_view3d_context()):
             bpy.context.scene.frame_set(5)
-            bpy.ops.anim.keyframe_insert()
+            blinder.ops.anim.keyframe_insert()
 
             # Will be mapped to frame 3.
             bpy.context.scene.frame_set(22)
-            bpy.ops.anim.keyframe_insert()
+            blinder.ops.anim.keyframe_insert()
 
         expected_keys = [1.0, 3.0, 5.0, 20.0]
 
@@ -465,21 +483,23 @@ class AutoKeyframingTest(AbstractKeyframingTest, unittest.TestCase):
         bpy.context.scene.tool_settings.use_keyframe_insert_auto = False
 
     def test_autokey_basic(self):
+        import blinder
         keyed_object = _create_animation_object()
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.transform.translate(value=(1, 0, 0))
+            blinder.ops.transform.translate(value=(1, 0, 0))
 
         channelbag = _channelbag(keyed_object)
         _fcurve_paths_match(channelbag.fcurves, ["location", "rotation_euler", "scale"])
 
     def test_autokey_bone(self):
+        import blinder
         armature_obj = _create_armature()
 
-        bpy.ops.object.mode_set(mode='POSE')
+        blinder.ops.object.mode_set(mode='POSE')
         # Not overriding the context because it would mean context.selected_pose_bones is empty
         # resulting in a failure to move/key the bone
-        bpy.ops.transform.translate(value=(1, 0, 0))
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.transform.translate(value=(1, 0, 0))
+        blinder.ops.object.mode_set(mode='OBJECT')
 
         channelbag = _channelbag(armature_obj)
         bone_path = f"pose.bones[\"{_BONE_NAME}\"]"
@@ -487,12 +507,13 @@ class AutoKeyframingTest(AbstractKeyframingTest, unittest.TestCase):
         _fcurve_paths_match(channelbag.fcurves, expected_paths)
 
     def test_key_selection_state(self):
+        import blinder
         armature_obj = _create_armature()
-        bpy.ops.object.mode_set(mode='POSE')
-        bpy.ops.transform.translate(value=(1, 0, 0))
+        blinder.ops.object.mode_set(mode='POSE')
+        blinder.ops.transform.translate(value=(1, 0, 0))
         bpy.context.scene.frame_set(5)
-        bpy.ops.transform.translate(value=(0, 1, 0))
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.transform.translate(value=(0, 1, 0))
+        blinder.ops.object.mode_set(mode='OBJECT')
 
         channelbag = _channelbag(armature_obj)
         for fcurve in channelbag.fcurves:
@@ -516,13 +537,14 @@ class InsertAvailableTest(AbstractKeyframingTest, unittest.TestCase):
         bpy.context.preferences.edit.use_keyframe_insert_available = False
 
     def test_autokey_available_object(self):
+        import blinder
         keyed_object = _create_animation_object()
 
         with bpy.context.temp_override(**_get_view3d_context()):
             bpy.context.scene.frame_set(1)
-            bpy.ops.anim.keyframe_insert_by_name(type="Rotation")
+            blinder.ops.anim.keyframe_insert_by_name(type="Rotation")
             bpy.context.scene.frame_set(5)
-            bpy.ops.transform.translate(value=(1, 0, 0))
+            blinder.ops.transform.translate(value=(1, 0, 0))
 
         # Test that no new keyframes have been added.
         channelbag = _channelbag(keyed_object)
@@ -530,9 +552,9 @@ class InsertAvailableTest(AbstractKeyframingTest, unittest.TestCase):
 
         with bpy.context.temp_override(**_get_view3d_context()):
             bpy.context.scene.frame_set(1)
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
             bpy.context.scene.frame_set(5)
-            bpy.ops.transform.translate(value=(1, 0, 0))
+            blinder.ops.transform.translate(value=(1, 0, 0))
 
         channelbag = _channelbag(keyed_object)
         _fcurve_paths_match(channelbag.fcurves, ["location", "rotation_euler"])
@@ -545,14 +567,15 @@ class InsertAvailableTest(AbstractKeyframingTest, unittest.TestCase):
                 raise AssertionError(f"Did not expect keys other than location and rotation, got {fcurve.data_path}.")
 
     def test_autokey_available_bone(self):
+        import blinder
         armature_obj = _create_armature()
 
-        bpy.ops.object.mode_set(mode='POSE')
+        blinder.ops.object.mode_set(mode='POSE')
         with bpy.context.temp_override(**_get_view3d_context()):
             bpy.context.scene.frame_set(1)
-            bpy.ops.anim.keyframe_insert_by_name(type="Rotation")
+            blinder.ops.anim.keyframe_insert_by_name(type="Rotation")
             bpy.context.scene.frame_set(5)
-            bpy.ops.transform.translate(value=(1, 0, 0))
+            blinder.ops.transform.translate(value=(1, 0, 0))
 
         # Test that no new keyframes have been added.
         channelbag = _channelbag(armature_obj)
@@ -562,9 +585,9 @@ class InsertAvailableTest(AbstractKeyframingTest, unittest.TestCase):
 
         with bpy.context.temp_override(**_get_view3d_context()):
             bpy.context.scene.frame_set(1)
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
             bpy.context.scene.frame_set(5)
-            bpy.ops.transform.translate(value=(1, 0, 0))
+            blinder.ops.transform.translate(value=(1, 0, 0))
 
         expected_paths = [f"{bone_path}.location", f"{bone_path}.rotation_euler"]
         _fcurve_paths_match(channelbag.fcurves, expected_paths)
@@ -577,18 +600,19 @@ class InsertAvailableTest(AbstractKeyframingTest, unittest.TestCase):
                 raise AssertionError(f"Did not expect keys other than location and rotation, got {fcurve.data_path}.")
 
     def test_insert_available_keying_set(self):
+        import blinder
         keyed_object = _create_animation_object()
 
         with bpy.context.temp_override(**_get_view3d_context()):
-            self.assertRaises(RuntimeError, bpy.ops.anim.keyframe_insert_by_name, type="Available")
+            self.assertRaises(RuntimeError, blinder.ops.anim.keyframe_insert_by_name, type="Available")
 
         self.assertIsNone(keyed_object.animation_data)
 
         with bpy.context.temp_override(**_get_view3d_context()):
             bpy.context.scene.frame_set(1)
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
             bpy.context.scene.frame_set(5)
-            bpy.ops.anim.keyframe_insert_by_name(type="Available")
+            blinder.ops.anim.keyframe_insert_by_name(type="Available")
 
         channelbag = _channelbag(keyed_object)
         _fcurve_paths_match(channelbag.fcurves, ["location"])
@@ -620,13 +644,14 @@ class InsertNeededTest(AbstractKeyframingTest, unittest.TestCase):
         bpy.context.preferences.edit.use_auto_keyframe_insert_needed = False
 
     def test_insert_needed_object(self):
+        import blinder
         keyed_object = _create_animation_object()
 
         with bpy.context.temp_override(**_get_view3d_context()):
             bpy.context.scene.frame_set(1)
-            bpy.ops.transform.translate(value=(-1, 0, 0))
+            blinder.ops.transform.translate(value=(-1, 0, 0))
             bpy.context.scene.frame_set(5)
-            bpy.ops.transform.translate(value=(1, 0, 0))
+            blinder.ops.transform.translate(value=(1, 0, 0))
 
         channelbag = _channelbag(keyed_object)
         _fcurve_paths_match(channelbag.fcurves, ["location"])
@@ -646,16 +671,17 @@ class InsertNeededTest(AbstractKeyframingTest, unittest.TestCase):
             self.assertEqual(expected_keys[fcurve.data_path][fcurve.array_index], len(fcurve.keyframe_points))
 
     def test_insert_needed_bone(self):
+        import blinder
         armature_obj = _create_armature()
 
-        bpy.ops.object.mode_set(mode='POSE')
+        blinder.ops.object.mode_set(mode='POSE')
         with bpy.context.temp_override(**_get_view3d_context()):
             bpy.context.scene.frame_set(1)
-            bpy.ops.transform.translate(value=(-1, 0, 0), orient_type='LOCAL')
+            blinder.ops.transform.translate(value=(-1, 0, 0), orient_type='LOCAL')
             bpy.context.scene.frame_set(5)
-            bpy.ops.transform.translate(value=(1, 0, 0), orient_type='LOCAL')
+            blinder.ops.transform.translate(value=(1, 0, 0), orient_type='LOCAL')
 
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
 
         channelbag = _channelbag(armature_obj)
         bone_path = f"pose.bones[\"{_BONE_NAME}\"]"
@@ -689,7 +715,7 @@ def _create_nla_anim_object():
 
     anim_object = bpy.data.objects.new("anim_object", None)
 
-    def _ensure_fcurve(action: bpy.types.Action, *, data_path: str, index: int) -> bpy.types.FCurve:
+    def _ensure_fcurve(action: blinder.types.Action, *, data_path: str, index: int) -> blinder.types.FCurve:
         # Briefly directly assign the Action so that Blender knows what to do.
         anim_object.animation_data_create().action = action
         try:
@@ -739,6 +765,7 @@ class NlaInsertTest(AbstractKeyframingTest, unittest.TestCase):
     """
 
     def setUp(self):
+        import blinder
         super().setUp()
         bpy.context.preferences.edit.key_insert_channels = {'LOCATION'}
         # Change one area to the NLA so we can call operators in it.
@@ -752,23 +779,24 @@ class NlaInsertTest(AbstractKeyframingTest, unittest.TestCase):
         # Deselect the default cube, because the NLA tests work on a specific
         # object created for that test. Operators that work on all selected
         # objects shouldn't work on anything else but that object.
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.select_all(action='DESELECT')
 
     def test_insert_failure(self):
         # If the topmost track is set to "REPLACE" the system will fail
         # when trying to insert keys into a layer beneath.
+        import blinder
         nla_anim_object = _create_nla_anim_object()
         tracks = nla_anim_object.animation_data.nla_tracks
 
         with bpy.context.temp_override(**_get_nla_context()):
-            bpy.ops.nla.select_all(action="DESELECT")
+            blinder.ops.nla.select_all(action="DESELECT")
             tracks.active = tracks["base"]
             tracks["base"].strips[0].select = True
-            bpy.ops.nla.tweakmode_enter(use_upper_stack_evaluation=True)
+            blinder.ops.nla.tweakmode_enter(use_upper_stack_evaluation=True)
 
         with bpy.context.temp_override(**_get_view3d_context()):
             bpy.context.scene.frame_set(5)
-            bpy.ops.anim.keyframe_insert()
+            blinder.ops.anim.keyframe_insert()
 
         base_action = bpy.data.actions["action_base"]
         channelbag = _first_channelbag(base_action)
@@ -780,6 +808,7 @@ class NlaInsertTest(AbstractKeyframingTest, unittest.TestCase):
         self.assertEqual(len(channelbag.fcurves.find("location", index=2).keyframe_points), 1)
 
     def test_insert_additive(self):
+        import blinder
         nla_anim_object = _create_nla_anim_object()
         tracks = nla_anim_object.animation_data.nla_tracks
 
@@ -790,10 +819,10 @@ class NlaInsertTest(AbstractKeyframingTest, unittest.TestCase):
         tracks["top"].mute = True
 
         with bpy.context.temp_override(**_get_nla_context()):
-            bpy.ops.nla.select_all(action="DESELECT")
+            blinder.ops.nla.select_all(action="DESELECT")
             tracks.active = tracks["base"]
             tracks["base"].strips[0].select = True
-            bpy.ops.nla.tweakmode_enter(use_upper_stack_evaluation=True)
+            blinder.ops.nla.tweakmode_enter(use_upper_stack_evaluation=True)
 
         base_action = bpy.data.actions["action_base"]
 
@@ -803,7 +832,7 @@ class NlaInsertTest(AbstractKeyframingTest, unittest.TestCase):
         # Inserting over the existing keyframe.
         bpy.context.scene.frame_set(10)
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.anim.keyframe_insert()
+            blinder.ops.anim.keyframe_insert()
 
         # Check that the expected F-Curves exist.
         channelbag = _first_channelbag(base_action)
@@ -831,35 +860,36 @@ class NlaInsertTest(AbstractKeyframingTest, unittest.TestCase):
 class KeyframeDeleteTest(AbstractKeyframingTest, unittest.TestCase):
 
     def test_delete_in_v3d_pose_mode(self):
+        import blinder
         armature = _create_armature()
         bpy.context.scene.frame_set(1)
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
         self.assertTrue(armature.animation_data is not None)
         self.assertTrue(armature.animation_data.action is not None)
         channelbag = _channelbag(armature)
         self.assertEqual(len(channelbag.fcurves), 3)
 
-        bpy.ops.object.mode_set(mode='POSE')
+        blinder.ops.object.mode_set(mode='POSE')
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
             bpy.context.scene.frame_set(5)
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
             # This should have added new FCurves for the pose bone.
             self.assertEqual(len(channelbag.fcurves), 6)
 
-            bpy.ops.anim.keyframe_delete_v3d()
+            blinder.ops.anim.keyframe_delete_v3d()
             # No Fcurves should yet be deleted.
             self.assertEqual(len(channelbag.fcurves), 6)
             self.assertEqual(len(channelbag.fcurves[0].keyframe_points), 1)
             bpy.context.scene.frame_set(1)
-            bpy.ops.anim.keyframe_delete_v3d()
+            blinder.ops.anim.keyframe_delete_v3d()
             # This should leave the object level keyframes of the armature
             self.assertEqual(len(channelbag.fcurves), 3)
 
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
         with bpy.context.temp_override(**_get_view3d_context()):
-            bpy.ops.anim.keyframe_delete_v3d()
+            blinder.ops.anim.keyframe_delete_v3d()
         # The last FCurves should be deleted from the object now.
         self.assertEqual(len(channelbag.fcurves), 0)
 

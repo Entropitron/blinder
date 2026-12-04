@@ -193,6 +193,7 @@ def uses_any_lit_material(scene):
 
 
 def setup():
+    import blinder
     import bpy
 
     for scene in bpy.data.scenes:
@@ -283,14 +284,14 @@ def setup():
         # Does not work in edit mode
         elif bpy.context.mode == 'OBJECT' and not skip_probes_setup:
             # Simple probe setup
-            bpy.ops.object.lightprobe_add(type='SPHERE', location=(0.0, 0.1, 1.0))
+            blinder.ops.object.lightprobe_add(type='SPHERE', location=(0.0, 0.1, 1.0))
             cubemap = bpy.context.selected_objects[0]
             cubemap.scale = (5.0, 5.0, 2.0)
             cubemap.data.falloff = 0.0
             cubemap.data.clip_start = 0.8
             cubemap.data.influence_distance = 1.2
 
-            bpy.ops.object.lightprobe_add(type='VOLUME', location=(0.0, 0.0, 2.0))
+            blinder.ops.object.lightprobe_add(type='VOLUME', location=(0.0, 0.0, 2.0))
             grid = bpy.context.selected_objects[0]
             grid.scale = (8.0, 4.5, 4.5)
             grid.data.resolution_x = 32
@@ -301,7 +302,7 @@ def setup():
             grid.data.surfel_density = 100
             # Make lighting smoother for most of the case.
             grid.data.dilation_threshold = 1.0
-            bpy.ops.object.lightprobe_cache_bake(subset='ACTIVE')
+            blinder.ops.object.lightprobe_cache_bake(subset='ACTIVE')
 
 
 # When run from inside Blender, render and exit.

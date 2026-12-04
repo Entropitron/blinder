@@ -10,7 +10,8 @@ class BlenderJSONEncoder(json.JSONEncoder):
     """Blender JSON Encoder."""
 
     def default(self, obj):
-        if isinstance(obj, bpy.types.ID):
+        import blinder
+        if isinstance(obj, blinder.types.ID):
             return dict(
                 name=obj.name,
                 type=obj.__class__.__name__

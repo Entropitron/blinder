@@ -7,8 +7,9 @@ from pathlib import Path
 
 
 def import_svg(context):
+    import blinder
     svg_filepath = Path(bpy.data.filepath).with_suffix(".svg")
-    bpy.ops.import_curve.svg(filepath=str(svg_filepath))
+    blinder.ops.import_curve.svg(filepath=str(svg_filepath))
 
 
 if __name__ == "__main__":

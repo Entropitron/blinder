@@ -363,12 +363,12 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_introspect",
-        "Inspect live Blinder Python API signatures, Blender 5.3 operator kwargs, bpy.types RNA properties & node sockets, available Shader/Geometry node types, or standardized export profiles.",
+        "Inspect live Blinder Python API signatures, Blender 5.3 operator kwargs, blinder.types RNA properties & node sockets, available Shader/Geometry node types, or standardized export profiles.",
         {
             "kind": {
                 "type": "string",
                 "enum": ["api", "operator", "rna", "nodes", "profiles"],
-                "description": "What to introspect: 'api' (blinder.* Python API), 'operator' (bpy.ops.<cat>.<name>), 'rna' (bpy.types.<Name> + live node sockets), 'nodes' (search Shader/Geometry node bl_idnames), or 'profiles' (export profiles & QA presets).",
+                "description": "What to introspect: 'api' (blinder.* Python API), 'operator' (blinder.ops.<cat>.<name>), 'rna' (blinder.types.<Name> + live node sockets), 'nodes' (search Shader/Geometry node bl_idnames), or 'profiles' (export profiles & QA presets).",
             },
             "name": {"type": "string", "description": "Target name for kind='operator' (e.g. 'mesh.bevel'), kind='rna' (e.g. 'GeometryNodeMeshCube' or 'BevelModifier'), or optional profile name for kind='profiles'."},
             "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, generators, nodes, scene_ir, usd_tools, animation, lighting, render, bake, textures, optimize, rigging, report, qa, export, introspect)."},

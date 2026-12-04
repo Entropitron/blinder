@@ -25,10 +25,12 @@ args = None
 
 class GrowMaskTest(unittest.TestCase):
     def setUp(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "partially_masked_sphere.blend"), load_ui=False)
-        bpy.ops.ed.undo_push()
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "partially_masked_sphere.blend"), load_ui=False)
+        blinder.ops.ed.undo_push()
 
     def test_grow_increases_number_of_masked_vertices(self):
+        import blinder
         mesh = bpy.context.object.data
         mask_attr = mesh.attributes['.sculpt_mask']
 
@@ -37,7 +39,7 @@ class GrowMaskTest(unittest.TestCase):
         old_mask_data = np.zeros(num_vertices, dtype=np.float32)
         mask_attr.data.foreach_get('value', old_mask_data)
 
-        bpy.ops.sculpt.mask_filter(filter_type='GROW')
+        blinder.ops.sculpt.mask_filter(filter_type='GROW')
 
         new_mask_data = np.zeros(num_vertices, dtype=np.float32)
         mask_attr.data.foreach_get('value', new_mask_data)
@@ -47,10 +49,12 @@ class GrowMaskTest(unittest.TestCase):
 
 class ShrinkMaskTest(unittest.TestCase):
     def setUp(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "partially_masked_sphere.blend"), load_ui=False)
-        bpy.ops.ed.undo_push()
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "partially_masked_sphere.blend"), load_ui=False)
+        blinder.ops.ed.undo_push()
 
     def test_shrink_decreases_number_of_masked_vertices(self):
+        import blinder
         mesh = bpy.context.object.data
         mask_attr = mesh.attributes['.sculpt_mask']
 
@@ -59,7 +63,7 @@ class ShrinkMaskTest(unittest.TestCase):
         old_mask_data = np.zeros(num_vertices, dtype=np.float32)
         mask_attr.data.foreach_get('value', old_mask_data)
 
-        bpy.ops.sculpt.mask_filter(filter_type='SHRINK')
+        blinder.ops.sculpt.mask_filter(filter_type='SHRINK')
 
         new_mask_data = np.zeros(num_vertices, dtype=np.float32)
         mask_attr.data.foreach_get('value', new_mask_data)
@@ -69,21 +73,24 @@ class ShrinkMaskTest(unittest.TestCase):
 
 class ClearMaskTest(unittest.TestCase):
     def setUp(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "partially_masked_sphere.blend"), load_ui=False)
-        bpy.ops.ed.undo_push()
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "partially_masked_sphere.blend"), load_ui=False)
+        blinder.ops.ed.undo_push()
 
     def test_value_removes_attribute(self):
+        import blinder
         mesh = bpy.context.object.data
 
-        bpy.ops.paint.mask_flood_fill(mode='VALUE', value=0)
+        blinder.ops.paint.mask_flood_fill(mode='VALUE', value=0)
 
         self.assertFalse(mesh.attributes.get('.sculpt_mask'))
 
 
 class InvertMaskTest(unittest.TestCase):
     def test_invert_applies_correct_values(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "partially_masked_sphere.blend"), load_ui=False)
-        bpy.ops.ed.undo_push()
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "partially_masked_sphere.blend"), load_ui=False)
+        blinder.ops.ed.undo_push()
 
         mesh = bpy.context.object.data
         mask_attr = mesh.attributes['.sculpt_mask']
@@ -93,7 +100,7 @@ class InvertMaskTest(unittest.TestCase):
         old_mask_data = np.zeros(num_vertices, dtype=np.float32)
         mask_attr.data.foreach_get('value', old_mask_data)
 
-        bpy.ops.paint.mask_flood_fill(mode='INVERT')
+        blinder.ops.paint.mask_flood_fill(mode='INVERT')
 
         new_mask_data = np.zeros(num_vertices, dtype=np.float32)
         mask_attr.data.foreach_get('value', new_mask_data)
@@ -103,13 +110,14 @@ class InvertMaskTest(unittest.TestCase):
         self.assertEqual(expected_mask_data.tolist(), new_mask_data.tolist())
 
     def test_invert_on_empty_fills_mesh(self):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        bpy.ops.ed.undo_push()
+        import blinder
+        blinder.ops.wm.read_factory_settings(use_empty=True)
+        blinder.ops.ed.undo_push()
 
-        bpy.ops.mesh.primitive_monkey_add()
-        bpy.ops.sculpt.sculptmode_toggle()
+        blinder.ops.mesh.primitive_monkey_add()
+        blinder.ops.sculpt.sculptmode_toggle()
 
-        bpy.ops.paint.mask_flood_fill(mode='INVERT')
+        blinder.ops.paint.mask_flood_fill(mode='INVERT')
 
         mesh = bpy.context.object.data
         mask_attr = mesh.attributes['.sculpt_mask']
@@ -126,18 +134,20 @@ class InvertMaskTest(unittest.TestCase):
 
 class MaskByColorTest(unittest.TestCase):
     def setUp(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "plane_with_red_circle.blend"), load_ui=False)
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "plane_with_red_circle.blend"), load_ui=False)
 
         self.context_override = bpy.context.copy()
         set_view3d_context_override(self.context_override)
-        bpy.ops.ed.undo_push()
+        blinder.ops.ed.undo_push()
 
     def test_off_grid_returns_cancelled(self):
         """Test that operator does not run when the cursor is not on the mesh."""
 
+        import blinder
         with bpy.context.temp_override(**self.context_override):
             location = (0, 0)
-            ret_val = bpy.ops.sculpt.mask_by_color(location=location)
+            ret_val = blinder.ops.sculpt.mask_by_color(location=location)
 
             self.assertEqual({'CANCELLED'}, ret_val)
 
@@ -147,9 +157,10 @@ class MaskByColorTest(unittest.TestCase):
     def test_on_circle_masks_red_vertices(self):
         """Test that the operator only masks red vertices on the mesh."""
 
+        import blinder
         with bpy.context.temp_override(**self.context_override):
             location = (int(self.context_override['area'].width / 2), int(self.context_override['area'].height / 2))
-            ret_val = bpy.ops.sculpt.mask_by_color(location=location)
+            ret_val = blinder.ops.sculpt.mask_by_color(location=location)
 
             self.assertEqual({'FINISHED'}, ret_val)
 
@@ -177,13 +188,15 @@ class MaskByColorTest(unittest.TestCase):
 
 class MaskFromCavityTest(unittest.TestCase):
     def setUp(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "plane_with_valley.blend"), load_ui=False)
-        bpy.ops.ed.undo_push()
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "plane_with_valley.blend"), load_ui=False)
+        blinder.ops.ed.undo_push()
 
     def test_operator_masks_low_vertices(self):
         """Test that the operator applies a full mask value to any elements that are part of the cavity."""
 
-        ret_val = bpy.ops.sculpt.mask_from_cavity()
+        import blinder
+        ret_val = blinder.ops.sculpt.mask_from_cavity()
 
         self.assertEqual({'FINISHED'}, ret_val)
 

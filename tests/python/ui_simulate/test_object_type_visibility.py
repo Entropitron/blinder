@@ -119,10 +119,11 @@ def _view3d_location_from_world(area, co):
 
 def _view3d_select_at(window, area, co):
     """Select-pick a world-space coordinate by calling ``view3d.select`` directly."""
+    import blinder
     import bpy
     region = _view3d_region(area)
     with bpy.context.temp_override(window=window, area=area, region=region):
-        bpy.ops.view3d.select(location=_view3d_location_from_world(area, co), deselect_all=True)
+        blinder.ops.view3d.select(location=_view3d_location_from_world(area, co), deselect_all=True)
     yield
 
 
@@ -201,10 +202,11 @@ def _envelope_bone_new(window, name, location, *, length, radius):
     Envelope display so it has a solid surface to pick.
     Must run with a 3D viewport context.
     """
+    import blinder
     import bpy
     from mathutils import Vector
     # Offset down by half the bone's length so it's centered on `location`.
-    bpy.ops.object.armature_add(radius=length, location=Vector(location) - Vector((0.0, 0.0, length / 2.0)))
+    blinder.ops.object.armature_add(radius=length, location=Vector(location) - Vector((0.0, 0.0, length / 2.0)))
     ob_armature = window.view_layer.objects.active
     ob_armature.name = name
     ob_armature.data.display_type = 'ENVELOPE'
@@ -231,12 +233,13 @@ def _scene_setup():
     on a black background, so it's clear what's drawn and pixels can be checked.
     Instances take the color of their instancer.
     """
+    import blinder
     import bpy
 
     e, t, window = ui.test_window()
     area = ui.get_window_area_by_type(window, 'VIEW_3D')
     with bpy.context.temp_override(window=window, area=area):
-        bpy.ops.screen.screen_full_area(use_hide_panels=True)
+        blinder.ops.screen.screen_full_area(use_hide_panels=True)
     # Maximizing creates a new screen, the area must be looked up again.
     yield
     area = ui.get_window_area_by_type(window, 'VIEW_3D')
@@ -247,18 +250,18 @@ def _scene_setup():
         bpy.data.objects.remove(ob)
 
     with bpy.context.temp_override(window=window, area=area, region=region):
-        bpy.ops.mesh.primitive_cube_add(size=3.0)
+        blinder.ops.mesh.primitive_cube_add(size=3.0)
         ob_cube = window.view_layer.objects.active
         ob_cube.name = "Instanced Cube"
         _collection_instancer_new(scene, "Instancer", INSTANCER_LOCATION, (ob_cube,), color=(1.0, 0.0, 0.0, 1.0))
 
         _envelope_bone_new(window, "Bone Behind", BEHIND_LOCATION, length=6.0, radius=3.0)
 
-        bpy.ops.object.armature_add(radius=2.0, location=ARMATURE_LOCATION)
+        blinder.ops.object.armature_add(radius=2.0, location=ARMATURE_LOCATION)
         ob_armature = window.view_layer.objects.active
         ob_armature.name = "Armature"
 
-        bpy.ops.mesh.primitive_cube_add(size=1.5)
+        blinder.ops.mesh.primitive_cube_add(size=1.5)
         ob_weight_paint_cube = window.view_layer.objects.active
         ob_weight_paint_cube.name = "Weight Paint Cube"
         ob_weight_paint_cube.color = (0.0, 0.0, 1.0, 1.0)
@@ -266,14 +269,14 @@ def _scene_setup():
         ob_weight_paint_cube.parent_type = 'ARMATURE'
         ob_weight_paint_cube.location = (0.0, 0.0, -3.0)
 
-        bpy.ops.mesh.primitive_plane_add(
+        blinder.ops.mesh.primitive_plane_add(
             size=2.0, location=VERT_INSTANCER_LOCATION, rotation=(math.radians(90.0), 0.0, 0.0))
         ob_vert_instancer = window.view_layer.objects.active
         ob_vert_instancer.name = "Vertex Instancer"
         ob_vert_instancer.color = (0.0, 1.0, 1.0, 1.0)
         ob_vert_instancer.instance_type = 'VERTS'
 
-        bpy.ops.object.armature_add(radius=1.0)
+        blinder.ops.object.armature_add(radius=1.0)
         ob_armature_instanced = window.view_layer.objects.active
         ob_armature_instanced.name = "Instanced Bone"
         ob_armature_instanced.data.display_type = 'ENVELOPE'
@@ -286,11 +289,11 @@ def _scene_setup():
 
         _envelope_bone_new(window, "Bone Behind Instances", VERT_BEHIND_LOCATION, length=1.0, radius=0.75)
 
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.select_all(action='DESELECT')
         window.view_layer.objects.active = None
 
-        bpy.ops.view3d.view_axis(type='FRONT')
-        bpy.ops.view3d.view_all()
+        blinder.ops.view3d.view_axis(type='FRONT')
+        blinder.ops.view3d.view_all()
 
     shading = area.spaces.active.shading
     shading.type = 'SOLID'
@@ -321,16 +324,17 @@ def _scene_setup():
 
 def _metaball_add(window, area):
     """Add "Metaball", a single ball."""
+    import blinder
     import bpy
     region = _view3d_region(area)
     with bpy.context.temp_override(window=window, area=area, region=region):
-        bpy.ops.object.metaball_add(type='BALL', radius=2.0, location=METABALL_LOCATION)
+        blinder.ops.object.metaball_add(type='BALL', radius=2.0, location=METABALL_LOCATION)
         ob_metaball = window.view_layer.objects.active
         ob_metaball.name = "Metaball"
 
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.select_all(action='DESELECT')
         window.view_layer.objects.active = None
-        bpy.ops.view3d.view_all()
+        blinder.ops.view3d.view_all()
     yield
 
 
@@ -340,10 +344,11 @@ def _generated_geometry_add(window, area):
     The draw loop handles the mesh as an instance of the object, keeping the object's type.
     See ``GENERATED_POINTS`` for the points to check.
     """
+    import blinder
     import bpy
     region = _view3d_region(area)
     with bpy.context.temp_override(window=window, area=area, region=region):
-        bpy.ops.object.text_add(location=TEXT_LOCATION)
+        blinder.ops.object.text_add(location=TEXT_LOCATION)
         ob_text = window.view_layer.objects.active
         ob_text.name = "Text"
         ob_text.color = (1.0, 1.0, 0.0, 1.0)
@@ -352,7 +357,7 @@ def _generated_geometry_add(window, area):
         ob_text.data.extrude = 1.0
 
         # A curve object with geometry nodes which output a cube.
-        bpy.ops.curve.primitive_bezier_circle_add(location=CURVE_LOCATION)
+        blinder.ops.curve.primitive_bezier_circle_add(location=CURVE_LOCATION)
         ob_curve = window.view_layer.objects.active
         ob_curve.name = "Curve"
         ob_curve.color = (1.0, 1.0, 1.0, 1.0)
@@ -375,12 +380,13 @@ def _light_instancer_add(window, area):
     Add "Light Instancer": an empty instancing a collection which holds a point light.
     The light is drawn as an overlay extra, not as geometry.
     """
+    import blinder
     import bpy
     from mathutils import Vector
     region = _view3d_region(area)
     with bpy.context.temp_override(window=window, area=area, region=region):
         # Offset so the instance is at `LIGHT_INSTANCE_PICK_CO`.
-        bpy.ops.object.light_add(
+        blinder.ops.object.light_add(
             type='POINT',
             location=Vector(LIGHT_INSTANCE_PICK_CO) - Vector(LIGHT_INSTANCER_LOCATION),
         )
@@ -391,9 +397,9 @@ def _light_instancer_add(window, area):
             window.scene, "Light Instancer", LIGHT_INSTANCER_LOCATION, (ob_light,), color=(1.0, 1.0, 1.0, 1.0),
         )
 
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.select_all(action='DESELECT')
         window.view_layer.objects.active = None
-        bpy.ops.view3d.view_all()
+        blinder.ops.view3d.view_all()
     yield
 
 
@@ -403,15 +409,16 @@ def _nested_instancer_add(window, area):
     a vertical plane instancing "Nested Bone" on its vertices (as "Vertex Instancer").
     The plane and the bones are all instances of the empty, the dupli-list flattens them.
     """
+    import blinder
     import bpy
     region = _view3d_region(area)
     with bpy.context.temp_override(window=window, area=area, region=region):
-        bpy.ops.mesh.primitive_plane_add(size=2.0, rotation=(math.radians(90.0), 0.0, 0.0))
+        blinder.ops.mesh.primitive_plane_add(size=2.0, rotation=(math.radians(90.0), 0.0, 0.0))
         ob_plane = window.view_layer.objects.active
         ob_plane.name = "Nested Plane"
         ob_plane.instance_type = 'VERTS'
 
-        bpy.ops.object.armature_add(radius=1.0)
+        blinder.ops.object.armature_add(radius=1.0)
         ob_armature_instanced = window.view_layer.objects.active
         ob_armature_instanced.name = "Nested Bone"
         ob_armature_instanced.data.display_type = 'ENVELOPE'
@@ -428,9 +435,9 @@ def _nested_instancer_add(window, area):
             color=(1.0, 0.0, 1.0, 1.0),
         )
 
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.select_all(action='DESELECT')
         window.view_layer.objects.active = None
-        bpy.ops.view3d.view_all()
+        blinder.ops.view3d.view_all()
     yield
 
 
@@ -439,10 +446,11 @@ def _deselect_all(window, area):
     Deselect all & clear the active object so earlier picks don't affect the next.
     Picking steps past the active object when it's already selected.
     """
+    import blinder
     import bpy
     region = _view3d_region(area)
     with bpy.context.temp_override(window=window, area=area, region=region):
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.select_all(action='DESELECT')
     window.view_layer.objects.active = None
     yield
 
@@ -486,45 +494,49 @@ def _view3d_assert(t, window, area, points, *, colors, picks):
 
 
 def _object_mode_enter(window, area):
+    import blinder
     import bpy
     region = _view3d_region(area)
     with bpy.context.temp_override(window=window, area=area, region=region):
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
     yield
 
 
 def _pose_mode_enter(window, area, ob_armature):
+    import blinder
     import bpy
     region = _view3d_region(area)
     with bpy.context.temp_override(window=window, area=area, region=region):
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.select_all(action='DESELECT')
         ob_armature.select_set(True)
         window.view_layer.objects.active = ob_armature
-        bpy.ops.object.mode_set(mode='POSE')
+        blinder.ops.object.mode_set(mode='POSE')
     yield
 
 
 def _edit_mode_enter(window, area, ob):
+    import blinder
     import bpy
     region = _view3d_region(area)
     with bpy.context.temp_override(window=window, area=area, region=region):
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.select_all(action='DESELECT')
         ob.select_set(True)
         window.view_layer.objects.active = ob
-        bpy.ops.object.mode_set(mode='EDIT')
+        blinder.ops.object.mode_set(mode='EDIT')
     yield
 
 
 def _weight_paint_mode_enter(window, area, ob_armature, ob):
     """Enter weight paint with the armature selected, so it enters pose mode too."""
+    import blinder
     import bpy
     region = _view3d_region(area)
     with bpy.context.temp_override(window=window, area=area, region=region):
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.select_all(action='DESELECT')
         ob_armature.select_set(True)
         ob.select_set(True)
         window.view_layer.objects.active = ob
-        bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+        blinder.ops.object.mode_set(mode='WEIGHT_PAINT')
     yield
 
 

@@ -16,17 +16,19 @@ import unittest
 class AbstractNlaStripTest(unittest.TestCase):
     """ Sets up a series of strips in one NLA track. """
 
-    test_object: bpy.types.Object = None
+    import blinder
+    test_object: blinder.types.Object = None
     """ Object whose X Location is animated to check strip evaluation. """
 
-    nla_tracks: bpy.types.NlaTracks = None
+    nla_tracks: blinder.types.NlaTracks = None
     """ NLA tracks of the test object, which are cleared after each test case. """
 
-    action: bpy.types.Action = None
+    action: blinder.types.Action = None
     """ Action with X Location keyed on frames 1 to 4 with the same value as the frame, with constant interpolation. """
 
     def setUp(self):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+        import blinder
+        blinder.ops.wm.read_factory_settings(use_empty=True)
 
         self.test_object = bpy.data.objects.new(name="Object", object_data=bpy.data.meshes.new("Mesh"))
         bpy.context.collection.objects.link(self.test_object)
@@ -44,7 +46,7 @@ class AbstractNlaStripTest(unittest.TestCase):
         for frame in range(1, 5):
             x_location_fcurve.keyframe_points.insert(frame, value=frame).interpolation = "CONSTANT"
 
-    def add_strip_no_extrapolation(self, nla_track: bpy.types.NlaTrack, start: int) -> bpy.types.NlaStrip:
+    def add_strip_no_extrapolation(self, nla_track: blinder.types.NlaTrack, start: int) -> blinder.types.NlaStrip:
         """ Places a new strip with the test action on the given track, setting extrapolation to nothing. """
         strip = nla_track.strips.new("ObjectAction", start, self.action)
         strip.extrapolation = "NOTHING"

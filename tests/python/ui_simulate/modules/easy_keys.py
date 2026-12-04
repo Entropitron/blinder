@@ -2,12 +2,13 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import blinder
 import datetime
 import string
 import bpy
 event_types = tuple(
     e.identifier.lower()
-    for e in bpy.types.Event.bl_rna.properties["type"].enum_items_static
+    for e in blinder.types.Event.bl_rna.properties["type"].enum_items_static
 )
 del bpy
 

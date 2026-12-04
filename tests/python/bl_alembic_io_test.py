@@ -25,11 +25,12 @@ class AbstractAlembicTest(unittest.TestCase):
         cls.testdir = args.testdir
 
     def setUp(self):
+        import blinder
         self.assertTrue(self.testdir.exists(),
                         'Test dir %s should exist' % self.testdir)
 
         # Make sure we always start with a known-empty file.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
 
     def assertAlmostEqualFloatArray(self, actual, expect, places=6, delta=None):
         """Asserts that the arrays of floats are almost equal."""
@@ -44,7 +45,8 @@ class AbstractAlembicTest(unittest.TestCase):
 
 class SimpleImportTest(AbstractAlembicTest):
     def test_import_cube_hierarchy(self):
-        res = bpy.ops.wm.alembic_import(
+        import blinder
+        res = blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / "cubes-hierarchy.abc"),
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
@@ -64,7 +66,8 @@ class SimpleImportTest(AbstractAlembicTest):
         self.assertEqual(objects['Cube_003'], objects['Cube_006'].parent)
 
     def test_inherit_or_not(self):
-        res = bpy.ops.wm.alembic_import(
+        import blinder
+        res = blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / "T52022-inheritance.abc"),
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
@@ -102,12 +105,13 @@ class SimpleImportTest(AbstractAlembicTest):
     def test_select_after_import(self):
         # Add a sphere, so that there is something in the scene, selected, and active,
         # before we do the Alembic import.
-        bpy.ops.mesh.primitive_uv_sphere_add()
+        import blinder
+        blinder.ops.mesh.primitive_uv_sphere_add()
         sphere = bpy.context.active_object
         self.assertEqual('Sphere', sphere.name)
         self.assertEqual([sphere], bpy.context.selected_objects)
 
-        bpy.ops.wm.alembic_import(
+        blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / "cubes-hierarchy.abc"),
             as_background_job=False)
 
@@ -122,11 +126,12 @@ class SimpleImportTest(AbstractAlembicTest):
             self.assertEqual('Cube' in ob.name, ob.select_get())
 
     def test_change_path_constraint(self):
+        import blinder
         fname = 'cube-rotating1.abc'
         abc = self.testdir / fname
         relpath = bpy.path.relpath(str(abc))
 
-        res = bpy.ops.wm.alembic_import(filepath=str(abc), as_background_job=False)
+        res = blinder.ops.wm.alembic_import(filepath=str(abc), as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
         cube = bpy.context.active_object
 
@@ -162,11 +167,12 @@ class SimpleImportTest(AbstractAlembicTest):
         self.assertAlmostEqual(z, 0)
 
     def test_change_path_modifier(self):
+        import blinder
         fname = 'animated-mesh.abc'
         abc = self.testdir / fname
         relpath = bpy.path.relpath(str(abc))
 
-        res = bpy.ops.wm.alembic_import(filepath=str(abc), as_background_job=False)
+        res = blinder.ops.wm.alembic_import(filepath=str(abc), as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
         plane = bpy.context.active_object
 
@@ -196,7 +202,8 @@ class SimpleImportTest(AbstractAlembicTest):
 
     def test_import_long_names(self):
         # This file contains very long names. The longest name is 4047 chars.
-        bpy.ops.wm.alembic_import(
+        import blinder
+        blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / "long-names.abc"),
             as_background_job=False)
 
@@ -207,7 +214,8 @@ class SimpleImportTest(AbstractAlembicTest):
 class VertexColourImportTest(AbstractAlembicTest):
     def test_import_from_houdini(self):
         # Houdini saved "face-varying", and as RGB.
-        res = bpy.ops.wm.alembic_import(
+        import blinder
+        res = blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / "vertex-colours-houdini.abc"),
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
@@ -226,7 +234,8 @@ class VertexColourImportTest(AbstractAlembicTest):
 
     def test_import_from_blender(self):
         # Blender saved per-vertex, and as RGBA.
-        res = bpy.ops.wm.alembic_import(
+        import blinder
+        res = blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / "vertex-colours-blender.abc"),
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
@@ -252,17 +261,18 @@ class VertexColourImportExportTest(AbstractAlembicTest):
     def test_export_import_default_active(self):
         """Test export and import of the default and active color attribute names"""
 
+        import blinder
         abc_path = str(self.tempdir / "vertex-colours-default-active.abc")
 
         # Export
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "vertex-colours-default-active.blend"))
-        self.assertIn('FINISHED', bpy.ops.wm.alembic_export(
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "vertex-colours-default-active.blend"))
+        self.assertIn('FINISHED', blinder.ops.wm.alembic_export(
             filepath=abc_path,
             vcolors=True
         ))
 
         # Import back
-        res = bpy.ops.wm.alembic_import(filepath=abc_path, as_background_job=False)
+        res = blinder.ops.wm.alembic_import(filepath=abc_path, as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
 
         ob = bpy.context.active_object
@@ -273,10 +283,11 @@ class VertexColourImportExportTest(AbstractAlembicTest):
     def test_export_import_invalid_name(self):
         """Test export and import of the default and active color attribute with invalid names"""
 
+        import blinder
         abc_path = str(self.tempdir / "vertex-colours-default-active.abc")
 
         # Export
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "vertex-colours-default-active.blend"))
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "vertex-colours-default-active.blend"))
 
         ob = bpy.context.active_object
         mesh = ob.data
@@ -285,14 +296,14 @@ class VertexColourImportExportTest(AbstractAlembicTest):
         self.assertEqual(mesh.color_attributes.active_color_name, 'Active/001')
         self.assertEqual(mesh.color_attributes.default_color_name, 'Default/001')
 
-        self.assertIn('FINISHED', bpy.ops.wm.alembic_export(
+        self.assertIn('FINISHED', blinder.ops.wm.alembic_export(
             filepath=abc_path,
             vcolors=True
         ))
 
         # Import back
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "empty.blend"))
-        res = bpy.ops.wm.alembic_import(filepath=abc_path, as_background_job=False)
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "empty.blend"))
+        res = blinder.ops.wm.alembic_import(filepath=abc_path, as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
 
         ob = bpy.context.active_object
@@ -322,7 +333,8 @@ class CameraExportImportTest(unittest.TestCase):
         # Unload the current blend file to release the imported Alembic file.
         # This is necessary on Windows in order to be able to delete the
         # temporary ABC file.
-        bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
         self._tempdir.cleanup()
 
     def test_export_hierarchy(self):
@@ -347,18 +359,19 @@ class CameraExportImportTest(unittest.TestCase):
     def test_mesh_subd_varying(self):
         """Test meshes with subdivision crease values varying over time."""
 
+        import blinder
         abc_path = str(self.tempdir / "mesh_subd_varying.abc")
 
         # Export
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "mesh_subd_varying.blend"))
-        self.assertIn('FINISHED', bpy.ops.wm.alembic_export(
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "mesh_subd_varying.blend"))
+        self.assertIn('FINISHED', blinder.ops.wm.alembic_export(
             filepath=abc_path,
             subdiv_schema=True
         ))
 
         # Re-import what we just exported into an empty file.
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "empty.blend"))
-        bpy.ops.wm.alembic_import(
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "empty.blend"))
+        blinder.ops.wm.alembic_import(
             filepath=abc_path,
             as_background_job=False)
 
@@ -406,18 +419,19 @@ class CameraExportImportTest(unittest.TestCase):
     def test_mesh_subd_params(self):
         """Test export of subdivision parameters."""
 
+        import blinder
         abc_path = str(self.tempdir / "mesh_subd_params.abc")
 
         # Export
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "mesh_subd_params.blend"))
-        self.assertIn('FINISHED', bpy.ops.wm.alembic_export(
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "mesh_subd_params.blend"))
+        self.assertIn('FINISHED', blinder.ops.wm.alembic_export(
             filepath=abc_path,
             subdiv_schema=True
         ))
 
         # Re-import what we just exported into an empty file.
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "empty.blend"))
-        bpy.ops.wm.alembic_import(
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "empty.blend"))
+        blinder.ops.wm.alembic_import(
             filepath=abc_path,
             as_background_job=False)
 
@@ -454,17 +468,18 @@ class CameraExportImportTest(unittest.TestCase):
                 self.assertEqual(modifier.render_levels, 2 + uv_smooth_index)
 
     def do_export_import_test(self, *, flatten: bool):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "camera_transforms.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "camera_transforms.blend"))
 
         abc_path = self.tempdir / "camera_transforms.abc"
-        self.assertIn('FINISHED', bpy.ops.wm.alembic_export(
+        self.assertIn('FINISHED', blinder.ops.wm.alembic_export(
             filepath=str(abc_path),
             flatten=flatten,
         ))
 
         # Re-import what we just exported into an empty file.
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "empty.blend"))
-        self.assertIn('FINISHED', bpy.ops.wm.alembic_import(filepath=str(abc_path)))
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "empty.blend"))
+        self.assertIn('FINISHED', blinder.ops.wm.alembic_import(filepath=str(abc_path)))
 
         # Test that the import was ok.
         bpy.context.scene.frame_set(1)
@@ -518,13 +533,14 @@ class CameraExportImportTest(unittest.TestCase):
 
 class OverrideLayersTest(AbstractAlembicTest):
     def test_import_layer(self):
+        import blinder
         fname = 'cube-base-file.abc'
         fname_layer = 'cube-hi-res.abc'
         abc = self.testdir / fname
         abc_layer = self.testdir / fname_layer
 
         # We need a cache reader to ensure that the data will be updated after adding a layer.
-        res = bpy.ops.wm.alembic_import(filepath=str(abc), as_background_job=False, always_add_cache_reader=True)
+        res = blinder.ops.wm.alembic_import(filepath=str(abc), as_background_job=False, always_add_cache_reader=True)
         self.assertEqual({'FINISHED'}, res)
 
         # Check that the file loaded ok.
@@ -582,7 +598,8 @@ class AlembicVisibilityImportTests(AbstractAlembicTest):
         self.assertObjectVisibility(ob_name, False)
 
     def test_import_visibility_hidden(self):
-        res = bpy.ops.wm.alembic_import(
+        import blinder
+        res = blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / "visibility-hidden.abc"),
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
@@ -591,7 +608,8 @@ class AlembicVisibilityImportTests(AbstractAlembicTest):
         self.assertObjectVisible('VISIBLE')
 
     def test_import_visibility_deferred_parent_hidden(self):
-        res = bpy.ops.wm.alembic_import(
+        import blinder
+        res = blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / "visibility-parent-hidden-child-deferred.abc"),
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
@@ -599,7 +617,8 @@ class AlembicVisibilityImportTests(AbstractAlembicTest):
         self.assertObjectHidden('HIDDEN')
 
     def test_import_visibility_deferred_parent_visible(self):
-        res = bpy.ops.wm.alembic_import(
+        import blinder
+        res = blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / "visibility-parent-visible-child-deferred.abc"),
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
@@ -607,7 +626,8 @@ class AlembicVisibilityImportTests(AbstractAlembicTest):
         self.assertObjectVisible('VISIBLE')
 
     def test_import_visibility_visible_parent_hidden(self):
-        res = bpy.ops.wm.alembic_import(
+        import blinder
+        res = blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / "visibility-parent-hidden-child-visible.abc"),
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
@@ -618,7 +638,8 @@ class AlembicVisibilityImportTests(AbstractAlembicTest):
 
 class AlembicAnimatedVisibilityImportTests(AbstractAlembicTest):
     def test_import_visibility_animated(self):
-        res = bpy.ops.wm.alembic_import(
+        import blinder
+        res = blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / "visibility-animated.abc"),
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
@@ -652,7 +673,8 @@ class AlembicAnimatedVisibilityImportTests(AbstractAlembicTest):
 
 class AlembicAnimatedCameraImportTests(AbstractAlembicTest):
     def test_import_camera_data_animation(self):
-        res = bpy.ops.wm.alembic_import(
+        import blinder
+        res = blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / "camera-data-animated.abc"),
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
@@ -739,7 +761,8 @@ class AlembicAnimatedCameraImportTests(AbstractAlembicTest):
 
 class AlembicAnimatedSchemaImportTests(AbstractAlembicTest):
     def do_import_test(self, abc_file_name, first_frame, last_frame, object_name):
-        res = bpy.ops.wm.alembic_import(
+        import blinder
+        res = blinder.ops.wm.alembic_import(
             filepath=str(self.testdir / abc_file_name),
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
@@ -777,16 +800,17 @@ class AlembicEmptyGeometrySamplesTests(AbstractAlembicTest):
         self.tempdir = pathlib.Path(self._tempdir.name)
 
     def test_empty_geometry_samples(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "empty-geometry-samples.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "empty-geometry-samples.blend"))
 
         abc_path = self.tempdir / "empty-geometry-samples.abc"
-        self.assertIn('FINISHED', bpy.ops.wm.alembic_export(
+        self.assertIn('FINISHED', blinder.ops.wm.alembic_export(
             filepath=str(abc_path),
         ))
 
         # Re-import what we just exported into an empty file.
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "empty.blend"))
-        self.assertIn('FINISHED', bpy.ops.wm.alembic_import(filepath=str(abc_path)))
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "empty.blend"))
+        self.assertIn('FINISHED', blinder.ops.wm.alembic_import(filepath=str(abc_path)))
 
         scene = bpy.context.scene
         self.assertEqual(scene.frame_start, 1)
@@ -822,20 +846,21 @@ class AlembicAnimatedMaterialsImportTests(AbstractAlembicTest):
         self.tempdir = pathlib.Path(self._tempdir.name)
 
     def do_export_and_import(self, file_name):
+        import blinder
         blend_file_name = file_name + '.blend'
         abc_file_name = file_name + '.abc'
 
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / blend_file_name))
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / blend_file_name))
 
         abc_path = self.tempdir / abc_file_name
-        self.assertIn('FINISHED', bpy.ops.wm.alembic_export(
+        self.assertIn('FINISHED', blinder.ops.wm.alembic_export(
             filepath=str(abc_path),
             face_sets=True,
         ))
 
         # Re-import what we just exported into an empty file.
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "empty.blend"))
-        res = bpy.ops.wm.alembic_import(
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "empty.blend"))
+        res = blinder.ops.wm.alembic_import(
             filepath=str(abc_path),
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
@@ -913,6 +938,7 @@ class AlembicImportComparisonTests(unittest.TestCase):
         cls.output_dir = args.outdir
 
     def test_import_alembic(self):
+        import blinder
         comparisondir = self.testdir.joinpath("compare")
         input_files = sorted(pathlib.Path(comparisondir).glob("*.abc"))
         self.passed_tests = []
@@ -930,9 +956,9 @@ class AlembicImportComparisonTests(unittest.TestCase):
             io_report.Report.side_to_print_multi_line = 3
 
             with self.subTest(input_file_path.stem):
-                bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+                blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
                 ok = report.import_and_check(
-                    input_file, lambda filepath, params: bpy.ops.wm.alembic_import(
+                    input_file, lambda filepath, params: blinder.ops.wm.alembic_import(
                         filepath=str(input_file), **params))
                 if not ok:
                     self.fail(f"{input_file.stem} import result does not match expectations")

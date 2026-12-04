@@ -5,6 +5,7 @@
 """
 blender -b --factory-startup --python tests/python/bl_animation_fcurves.py -- --testdir tests/files/animation
 """
+import blinder
 
 import pathlib
 import sys
@@ -25,7 +26,7 @@ class AbstractAnimationTest:
                         'Test dir %s should exist' % self.testdir)
 
 
-def _channelbag(animated_id: bpy.types.ID) -> bpy.types.ActionChannelbag:
+def _channelbag(animated_id: blinder.types.ID) -> blinder.types.ActionChannelbag:
     """Return the first layer's Channelbag of the animated ID's Action."""
     action = animated_id.animation_data.action
     action_slot = animated_id.animation_data.action_slot
@@ -34,7 +35,7 @@ def _channelbag(animated_id: bpy.types.ID) -> bpy.types.ActionChannelbag:
     return channelbag
 
 
-def _first_fcurve(animated_id: bpy.types.ID) -> bpy.types.FCurve:
+def _first_fcurve(animated_id: blinder.types.ID) -> blinder.types.FCurve:
     """Return the first F-Curve of the animated ID's Action."""
     return _channelbag(animated_id).fcurves[0]
 
@@ -42,7 +43,8 @@ def _first_fcurve(animated_id: bpy.types.ID) -> bpy.types.FCurve:
 class FCurveEvaluationTest(AbstractAnimationTest, unittest.TestCase):
     def test_fcurve_versioning_291(self):
         # See D8752.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "fcurve-versioning-291.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "fcurve-versioning-291.blend"))
         cube = bpy.data.objects['Cube']
         channelbag = cube.animation_data.action.layers[0].strips[0].channelbags[0]
         fcurve = channelbag.fcurves.find('location', index=0)
@@ -60,7 +62,8 @@ class FCurveEvaluationTest(AbstractAnimationTest, unittest.TestCase):
 
     def test_fcurve_extreme_handles(self):
         # See D8752.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "fcurve-extreme-handles.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "fcurve-extreme-handles.blend"))
         cube = bpy.data.objects['Cube']
         channelbag = cube.animation_data.action.layers[0].strips[0].channelbags[0]
         fcurve = channelbag.fcurves.find('location', index=0)
@@ -86,13 +89,15 @@ class PropertyInterpolationTest(AbstractAnimationTest, unittest.TestCase):
     """
 
     def setUp(self):
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
 
     def test_float(self) -> None:
-        scene: bpy.types.Scene = bpy.context.scene
+        import blinder
+        scene: blinder.types.Scene = bpy.context.scene
 
-        camera_ob: bpy.types.Object = scene.objects["Camera"]
-        camera: bpy.types.Camera = camera_ob.data
+        camera_ob: blinder.types.Object = scene.objects["Camera"]
+        camera: blinder.types.Camera = camera_ob.data
         camera.lens = 16
         camera.keyframe_insert('lens', frame=0)
         camera.lens = 32
@@ -118,8 +123,9 @@ class PropertyInterpolationTest(AbstractAnimationTest, unittest.TestCase):
         self.assertAlmostEqual(32, fcurve.evaluate(64))
 
     def test_int(self) -> None:
-        scene: bpy.types.Scene = bpy.context.scene
-        render: bpy.types.RenderSettings = scene.render
+        import blinder
+        scene: blinder.types.Scene = bpy.context.scene
+        render: blinder.types.RenderSettings = scene.render
 
         render.simplify_subdivision = 16
         render.keyframe_insert('simplify_subdivision', frame=0)
@@ -146,8 +152,9 @@ class PropertyInterpolationTest(AbstractAnimationTest, unittest.TestCase):
         self.assertAlmostEqual(32, fcurve.evaluate(64))
 
     def test_bool(self) -> None:
-        scene: bpy.types.Scene = bpy.context.scene
-        render: bpy.types.RenderSettings = scene.render
+        import blinder
+        scene: blinder.types.Scene = bpy.context.scene
+        render: blinder.types.RenderSettings = scene.render
 
         render.use_simplify = False
         render.keyframe_insert('use_simplify', frame=0)
@@ -171,8 +178,9 @@ class PropertyInterpolationTest(AbstractAnimationTest, unittest.TestCase):
         self.assertAlmostEqual(1, fcurve.evaluate(64))
 
     def test_enum(self) -> None:
-        scene: bpy.types.Scene = bpy.context.scene
-        cube: bpy.types.Object = scene.objects["Cube"]
+        import blinder
+        scene: blinder.types.Scene = bpy.context.scene
+        cube: blinder.types.Object = scene.objects["Cube"]
 
         cube.rotation_mode = 'QUATERNION'  # First item in the enum.
         cube.keyframe_insert('rotation_mode', frame=0)
@@ -215,12 +223,14 @@ class PropertyInterpolationTest(AbstractAnimationTest, unittest.TestCase):
 
 class EulerFilterTest(AbstractAnimationTest, unittest.TestCase):
     def setUp(self):
+        import blinder
         super().setUp()
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "euler-filter.blend"))
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "euler-filter.blend"))
 
     def test_multi_channel_filter(self):
         """Test fixing discontinuities that require all X/Y/Z rotations to work."""
 
+        import blinder
         self.activate_object('Three-Channel-Jump')
         fcu_rot = self.active_object_rotation_channels()
 
@@ -235,7 +245,7 @@ class EulerFilterTest(AbstractAnimationTest, unittest.TestCase):
         self.assertEqualAngle(76.5996, fcu_rot[2], 23)
 
         with bpy.context.temp_override(**self.get_context()):
-            bpy.ops.graph.euler_filter()
+            blinder.ops.graph.euler_filter()
 
         # Keyframes before the "jump". These shouldn't be touched by the filter.
         self.assertEqualAngle(-87.5742, fcu_rot[0], 22)
@@ -249,6 +259,7 @@ class EulerFilterTest(AbstractAnimationTest, unittest.TestCase):
     def test_single_channel_filter(self):
         """Test fixing discontinuities in single channels."""
 
+        import blinder
         self.activate_object('One-Channel-Jumps')
         fcu_rot = self.active_object_rotation_channels()
 
@@ -261,7 +272,7 @@ class EulerFilterTest(AbstractAnimationTest, unittest.TestCase):
         self.assertEqualAngle(72, fcu_rot[1], 22)
 
         with bpy.context.temp_override(**self.get_context()):
-            bpy.ops.graph.euler_filter()
+            blinder.ops.graph.euler_filter()
 
         # Keyframes before the "jump". These shouldn't be touched by the filter.
         self.assertEqualAngle(360, fcu_rot[0], 15)
@@ -270,7 +281,7 @@ class EulerFilterTest(AbstractAnimationTest, unittest.TestCase):
         self.assertEqualAngle(360, fcu_rot[0], 16)
         self.assertEqualAngle(432, fcu_rot[1], 22)
 
-    def assertEqualAngle(self, angle_degrees: float, fcurve: bpy.types.FCurve, frame: int) -> None:
+    def assertEqualAngle(self, angle_degrees: float, fcurve: blinder.types.FCurve, frame: int) -> None:
         self.assertAlmostEqual(
             radians(angle_degrees),
             fcurve.evaluate(frame),
@@ -300,7 +311,7 @@ class EulerFilterTest(AbstractAnimationTest, unittest.TestCase):
         bpy.context.view_layer.objects.active = ob
 
     @staticmethod
-    def active_object_rotation_channels() -> list[bpy.types.FCurve]:
+    def active_object_rotation_channels() -> list[blinder.types.FCurve]:
         ob = bpy.context.view_layer.objects.active
         channelbag = _channelbag(ob)
         return [channelbag.fcurves.find('rotation_euler', index=idx) for idx in range(3)]
@@ -322,16 +333,18 @@ def get_view3d_context():
 
 class KeyframeInsertTest(AbstractAnimationTest, unittest.TestCase):
     def setUp(self):
+        import blinder
         super().setUp()
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
 
     def test_keyframe_insertion_basic(self):
-        bpy.ops.mesh.primitive_monkey_add()
+        import blinder
+        blinder.ops.mesh.primitive_monkey_add()
         key_count = 100
         with bpy.context.temp_override(**get_view3d_context()):
             for frame in range(key_count):
                 bpy.context.scene.frame_set(frame)
-                bpy.ops.anim.keyframe_insert_by_name(type="Location")
+                blinder.ops.anim.keyframe_insert_by_name(type="Location")
 
         key_object = bpy.context.active_object
         fcurve = _first_fcurve(key_object)
@@ -339,7 +352,7 @@ class KeyframeInsertTest(AbstractAnimationTest, unittest.TestCase):
             key = fcurve.keyframe_points[key_index]
             self.assertEqual(key.co.x, key_index)
 
-        bpy.ops.object.delete(use_global=False)
+        blinder.ops.object.delete(use_global=False)
 
     def test_keyframe_insert_keytype(self):
         key_object = bpy.context.active_object
@@ -357,44 +370,47 @@ class KeyframeInsertTest(AbstractAnimationTest, unittest.TestCase):
         self.assertEqual(keys[0].type, 'GENERATED')
 
     def test_keyframe_insertion_high_frame_number(self):
-        bpy.ops.mesh.primitive_monkey_add()
+        import blinder
+        blinder.ops.mesh.primitive_monkey_add()
         key_count = 100
         frame_offset = 1000000
         with bpy.context.temp_override(**get_view3d_context()):
             for frame in range(key_count):
                 bpy.context.scene.frame_set(frame + frame_offset)
-                bpy.ops.anim.keyframe_insert_by_name(type="Location")
+                blinder.ops.anim.keyframe_insert_by_name(type="Location")
 
         key_object = bpy.context.active_object
         for key_index in range(key_count):
             key = _first_fcurve(key_object).keyframe_points[key_index]
             self.assertEqual(key.co.x, key_index + frame_offset)
 
-        bpy.ops.object.delete(use_global=False)
+        blinder.ops.object.delete(use_global=False)
 
     def test_keyframe_insertion_subframes_basic(self):
-        bpy.ops.mesh.primitive_monkey_add()
+        import blinder
+        blinder.ops.mesh.primitive_monkey_add()
         key_count = 50
         with bpy.context.temp_override(**get_view3d_context()):
             for i in range(key_count):
                 bpy.context.scene.frame_set(0, subframe=i / key_count)
-                bpy.ops.anim.keyframe_insert_by_name(type="Location")
+                blinder.ops.anim.keyframe_insert_by_name(type="Location")
 
         key_object = bpy.context.active_object
         for key_index in range(key_count):
             key = _first_fcurve(key_object).keyframe_points[key_index]
             self.assertAlmostEqual(key.co.x, key_index / key_count)
 
-        bpy.ops.object.delete(use_global=False)
+        blinder.ops.object.delete(use_global=False)
 
     def test_keyframe_insertion_subframes_high_frame_number(self):
-        bpy.ops.mesh.primitive_monkey_add()
+        import blinder
+        blinder.ops.mesh.primitive_monkey_add()
         key_count = 50
         frame_offset = 1000000
         with bpy.context.temp_override(**get_view3d_context()):
             for i in range(key_count):
                 bpy.context.scene.frame_set(frame_offset, subframe=i / key_count)
-                bpy.ops.anim.keyframe_insert_by_name(type="Location")
+                blinder.ops.anim.keyframe_insert_by_name(type="Location")
 
         key_object = bpy.context.active_object
         # These are the possible floating point steps from "1.000.000" up to "1.000.001".
@@ -426,20 +442,22 @@ class KeyframeInsertTest(AbstractAnimationTest, unittest.TestCase):
         # This checks that there is a key on every possible floating point value and not more than that.
         self.assertEqual(len(floating_point_steps), len(keyframe_points))
 
-        bpy.ops.object.delete(use_global=False)
+        blinder.ops.object.delete(use_global=False)
 
 
 class KeyframeDeleteTest(AbstractAnimationTest, unittest.TestCase):
     def setUp(self):
+        import blinder
         super().setUp()
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
 
     def test_keyframe_deletion_basic(self):
-        bpy.ops.mesh.primitive_monkey_add()
+        import blinder
+        blinder.ops.mesh.primitive_monkey_add()
         key_count = 100
         with bpy.context.temp_override(**get_view3d_context()):
             bpy.context.scene.frame_set(-1)
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
 
         key_object = bpy.context.active_object
         fcu = _first_fcurve(key_object)
@@ -449,20 +467,21 @@ class KeyframeDeleteTest(AbstractAnimationTest, unittest.TestCase):
         with bpy.context.temp_override(**get_view3d_context()):
             for frame in range(key_count):
                 bpy.context.scene.frame_set(frame)
-                bpy.ops.anim.keyframe_delete_by_name(type="Location")
+                blinder.ops.anim.keyframe_delete_by_name(type="Location")
 
         # Only the key on frame -1 should be left
         self.assertEqual(len(fcu.keyframe_points), 1)
 
-        bpy.ops.object.delete(use_global=False)
+        blinder.ops.object.delete(use_global=False)
 
     def test_keyframe_deletion_high_frame_number(self):
-        bpy.ops.mesh.primitive_monkey_add()
+        import blinder
+        blinder.ops.mesh.primitive_monkey_add()
         key_count = 100
         frame_offset = 1000000
         with bpy.context.temp_override(**get_view3d_context()):
             bpy.context.scene.frame_set(-1)
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
 
         key_object = bpy.context.active_object
         fcu = _first_fcurve(key_object)
@@ -472,19 +491,20 @@ class KeyframeDeleteTest(AbstractAnimationTest, unittest.TestCase):
         with bpy.context.temp_override(**get_view3d_context()):
             for frame in range(key_count):
                 bpy.context.scene.frame_set(frame + frame_offset)
-                bpy.ops.anim.keyframe_delete_by_name(type="Location")
+                blinder.ops.anim.keyframe_delete_by_name(type="Location")
 
         # Only the key on frame -1 should be left
         self.assertEqual(len(fcu.keyframe_points), 1)
 
-        bpy.ops.object.delete(use_global=False)
+        blinder.ops.object.delete(use_global=False)
 
     def test_keyframe_deletion_subframe_basic(self):
-        bpy.ops.mesh.primitive_monkey_add()
+        import blinder
+        blinder.ops.mesh.primitive_monkey_add()
         key_count = 50
         with bpy.context.temp_override(**get_view3d_context()):
             bpy.context.scene.frame_set(-1)
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
 
         key_object = bpy.context.active_object
         fcu = _first_fcurve(key_object)
@@ -494,20 +514,21 @@ class KeyframeDeleteTest(AbstractAnimationTest, unittest.TestCase):
         with bpy.context.temp_override(**get_view3d_context()):
             for frame in range(key_count):
                 bpy.context.scene.frame_set(0, subframe=frame / key_count)
-                bpy.ops.anim.keyframe_delete_by_name(type="Location")
+                blinder.ops.anim.keyframe_delete_by_name(type="Location")
 
         # Only the key on frame -1 should be left
         self.assertEqual(len(fcu.keyframe_points), 1)
 
-        bpy.ops.object.delete(use_global=False)
+        blinder.ops.object.delete(use_global=False)
 
     def test_keyframe_deletion_subframe_high_frame_number(self):
-        bpy.ops.mesh.primitive_monkey_add()
+        import blinder
+        blinder.ops.mesh.primitive_monkey_add()
         key_count = 50
         frame_offset = 1000000
         with bpy.context.temp_override(**get_view3d_context()):
             bpy.context.scene.frame_set(-1)
-            bpy.ops.anim.keyframe_insert_by_name(type="Location")
+            blinder.ops.anim.keyframe_insert_by_name(type="Location")
 
         key_object = bpy.context.active_object
         fcu = _first_fcurve(key_object)
@@ -517,7 +538,7 @@ class KeyframeDeleteTest(AbstractAnimationTest, unittest.TestCase):
         with bpy.context.temp_override(**get_view3d_context()):
             for frame in range(key_count):
                 bpy.context.scene.frame_set(frame_offset, subframe=frame / key_count)
-                bpy.ops.anim.keyframe_delete_by_name(type="Location")
+                blinder.ops.anim.keyframe_delete_by_name(type="Location")
 
         # Only the key on frame -1 should be left
         # This works even though there are floating point precision issues,
@@ -526,7 +547,7 @@ class KeyframeDeleteTest(AbstractAnimationTest, unittest.TestCase):
         # every floating point step multiple times.
         self.assertEqual(len(fcu.keyframe_points), 1)
 
-        bpy.ops.object.delete(use_global=False)
+        blinder.ops.object.delete(use_global=False)
 
 
 def main():

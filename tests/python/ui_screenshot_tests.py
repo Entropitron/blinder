@@ -10,15 +10,16 @@ from pathlib import Path
 
 
 def screenshot():
+    import blinder
     import bpy
 
     output_path = sys.argv[-1]
 
     # Force redraw and take screenshot.
-    bpy.ops.wm.redraw_timer(type='DRAW_WIN_SWAP', iterations=1)
-    bpy.ops.screen.screenshot(filepath=output_path)
+    blinder.ops.wm.redraw_timer(type='DRAW_WIN_SWAP', iterations=1)
+    blinder.ops.screen.screenshot(filepath=output_path)
 
-    bpy.ops.wm.quit_blender()
+    blinder.ops.wm.quit_blender()
 
 
 # When run from inside Blender, take screenshot and exit.

@@ -41,17 +41,19 @@ def create_join_geometry_tool(tool_idname):
 
 class TestNodeTool(unittest.TestCase):
     def setUp(self):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+        import blinder
+        blinder.ops.wm.read_factory_settings(use_empty=True)
 
     def test_join_geometry_with_object_input(self):
-        from bpy.types import WindowManager
+        import blinder
+        from blinder.types import WindowManager
         # Add a cube (the active object the tool will run on).
-        bpy.ops.mesh.primitive_cube_add()
+        blinder.ops.mesh.primitive_cube_add()
         cube = bpy.context.active_object
         cube_vertex_count = len(cube.data.vertices)
 
         # Add a monkey/Suzanne (the tool's object input, joined into the cube).
-        bpy.ops.mesh.primitive_monkey_add()
+        blinder.ops.mesh.primitive_monkey_add()
         monkey = bpy.context.active_object
         monkey_vertex_count = len(monkey.data.vertices)
 
@@ -64,7 +66,7 @@ class TestNodeTool(unittest.TestCase):
 
         WindowManager.register_node_group_operators()
 
-        bpy.ops.geometry.test_node_tool_join_geometry(
+        blinder.ops.geometry.test_node_tool_join_geometry(
             'EXEC_DEFAULT',
             inputs={obj_input_identifier: {"value": monkey.name}},
         )
@@ -75,9 +77,10 @@ class TestNodeTool(unittest.TestCase):
         self.assertEqual(len(cube.data.vertices), expected_vertex_count)
 
     def test_string_inputs_store_named_attribute(self):
-        from bpy.types import WindowManager
+        import blinder
+        from blinder.types import WindowManager
 
-        bpy.ops.mesh.primitive_cube_add()
+        blinder.ops.mesh.primitive_cube_add()
         cube = bpy.context.active_object
 
         tree = create_object_mode_mesh_tool_tree(
@@ -106,7 +109,7 @@ class TestNodeTool(unittest.TestCase):
 
         # The string with a default value is left at its default ("attr_with_default").
         # The string without a default is explicitly set when calling the tool.
-        bpy.ops.geometry.test_node_tool_string_inputs(
+        blinder.ops.geometry.test_node_tool_string_inputs(
             'EXEC_DEFAULT',
             inputs={str_no_default_socket.identifier: {"value": "attr_without_default"}},
         )
@@ -116,9 +119,10 @@ class TestNodeTool(unittest.TestCase):
         self.assertIn("attr_without_default", attribute_names)
 
     def test_menu_input(self):
-        from bpy.types import WindowManager
+        import blinder
+        from blinder.types import WindowManager
 
-        bpy.ops.mesh.primitive_cube_add()
+        blinder.ops.mesh.primitive_cube_add()
         cube = bpy.context.active_object
 
         tree = create_object_mode_mesh_tool_tree(
@@ -151,7 +155,7 @@ class TestNodeTool(unittest.TestCase):
 
         WindowManager.register_node_group_operators()
 
-        bpy.ops.geometry.test_node_tool_menu(
+        blinder.ops.geometry.test_node_tool_menu(
             'EXEC_DEFAULT',
             inputs={mode_socket.identifier: {"value": "Y"}},
         )
@@ -166,7 +170,8 @@ class TestNodeTool(unittest.TestCase):
         self.assertAlmostEqual(center_z, 0.0, places=4)
 
     def test_image_input_sample_texture(self):
-        from bpy.types import WindowManager
+        import blinder
+        from blinder.types import WindowManager
 
         # Build a 32x32 image: left half white, right half black.
         size = 32
@@ -178,7 +183,7 @@ class TestNodeTool(unittest.TestCase):
         image.pixels.foreach_set(pixels)
         image.update()
 
-        bpy.ops.mesh.primitive_plane_add()
+        blinder.ops.mesh.primitive_plane_add()
         plane = bpy.context.active_object
 
         tree = create_object_mode_mesh_tool_tree(
@@ -213,7 +218,7 @@ class TestNodeTool(unittest.TestCase):
 
         WindowManager.register_node_group_operators()
 
-        bpy.ops.geometry.test_node_tool_image(
+        blinder.ops.geometry.test_node_tool_image(
             'EXEC_DEFAULT',
             inputs={image_socket.identifier: {"value": image.name}},
         )

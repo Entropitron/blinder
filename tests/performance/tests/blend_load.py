@@ -6,16 +6,17 @@ import api
 
 
 def _run(filepath):
+    import blinder
     import bpy
     import time
 
     # Load once to ensure it's cached by OS
-    bpy.ops.wm.open_mainfile(filepath=filepath)
-    bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+    blinder.ops.wm.open_mainfile(filepath=filepath)
+    blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
 
     # Measure loading the second time
     start_time = time.time()
-    bpy.ops.wm.open_mainfile(filepath=filepath)
+    blinder.ops.wm.open_mainfile(filepath=filepath)
     elapsed_time = time.time() - start_time
 
     result = {'time': elapsed_time}

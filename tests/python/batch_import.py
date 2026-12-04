@@ -6,21 +6,21 @@
 Example Usage:
 
 ./blender.bin --background --python tests/python/batch_import.py -- \
-    --operator="bpy.ops.import_scene.obj" \
+    --operator="blinder.ops.import_scene.obj" \
     --path="/fe/obj" \
     --match="*.obj" \
     --start=0 --end=10 \
     --save_path=/tmp/test
 
 ./blender.bin --background --python tests/python/batch_import.py -- \
-    --operator="bpy.ops.import_scene.autodesk_3ds" \
+    --operator="blinder.ops.import_scene.autodesk_3ds" \
     --path="/fe/" \
     --match="*.3ds" \
     --start=0 --end=1000 \
     --save_path=/tmp/test
 
 ./blender.bin --background --addons io_curve_svg --python tests/python/batch_import.py -- \
-    --operator="bpy.ops.import_curve.svg" \
+    --operator="blinder.ops.import_curve.svg" \
     --path="/usr/" \
     --match="*.svg" \
     --start=0 --end=1000 \
@@ -40,6 +40,7 @@ def batch_import(
     start=0,
     end=sys.maxsize,
 ):
+    import blinder
     import addon_utils
     _reset_all = addon_utils.reset_all  # XXX, hack
     _disable_all = addon_utils.disable_all  # XXX, hack
@@ -88,7 +89,7 @@ def batch_import(
         addon_utils.reset_all = lambda: None  # XXX, hack
         addon_utils.disable_all = lambda: None  # XXX, hack
 
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+        blinder.ops.wm.read_factory_settings(use_empty=True)
 
         addon_utils.reset_all = _reset_all  # XXX, hack
         addon_utils.disable_all = _disable_all  # XXX, hack
@@ -109,7 +110,7 @@ def batch_import(
             fout_dir = os.path.dirname(fout_blend)
             os.makedirs(fout_dir, exist_ok=True)
 
-            bpy.ops.wm.save_as_mainfile(filepath=fout_blend)
+            blinder.ops.wm.save_as_mainfile(filepath=fout_blend)
 
     print("finished, done:%d,  fail:%d" % (tot_done, tot_fail))
 

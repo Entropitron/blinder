@@ -17,8 +17,9 @@ import unittest
 class TestRnaProperties(unittest.TestCase):
     def process_rna_struct(self, struct, rna_path):
         # These paths are problematic to process, skip for the time being.
+        import blinder
         SKIP_PROPERTIES = {
-            bpy.types.Depsgraph.bl_rna.properties["object_instances"],
+            blinder.types.Depsgraph.bl_rna.properties["object_instances"],
         }
 
         if repr(struct) in self.processed_data:
@@ -35,10 +36,11 @@ class TestRnaProperties(unittest.TestCase):
             return rna_path_references[0]
 
         def process_pointer_property(self, struct, rna_path, p, p_data, p_keys_str=[]):
+            import blinder
             rna_path_sub = generate_rna_path(struct, rna_path, p, p_data, p_keys_str)
             if p.identifier in {"bl_rna", "rna_type"}:
                 return
-            if isinstance(p_data, bpy.types.ID) and not p_data.is_embedded_data:
+            if isinstance(p_data, blinder.types.ID) and not p_data.is_embedded_data:
                 return
             if rna_path_sub is None:
                 return
@@ -68,7 +70,8 @@ class TestRnaProperties(unittest.TestCase):
                     self.assertTrue(False, msg=f"Failed to retrieve {rna_path}.{p.identifier} value")
 
     def test_paths_generation(self):
-        bpy.ops.wm.read_factory_settings()
+        import blinder
+        blinder.ops.wm.read_factory_settings()
         self.processed_data = set()
         for data_block in bpy.data.user_map().keys():
             self.process_rna_struct(data_block, "")

@@ -32,7 +32,7 @@ def set_view3d_context_override(context_override):
 
 def generate_stroke(context):
     """
-    Generate stroke for the bpy.ops.sculpt.brush_stroke operator
+    Generate stroke for the blinder.ops.sculpt.brush_stroke operator
 
     The generated stroke covers the full plane diagonal.
     """
@@ -71,26 +71,27 @@ def setup():
     Prepare the scene for rendering - generates objects then performs a stroke
     """
 
+    import blinder
     import bpy
     context = bpy.context
 
     # Create an undo stack explicitly. This isn't created by default in background mode.
-    bpy.ops.ed.undo_push()
+    blinder.ops.ed.undo_push()
 
     # Forcibly flip the object out of and back into sculpt mode to avoid poll errors due to non-initialized
     # tool runtime data.
-    bpy.ops.object.mode_set(mode='OBJECT')
-    bpy.ops.object.mode_set(mode='SCULPT')
+    blinder.ops.object.mode_set(mode='OBJECT')
+    blinder.ops.object.mode_set(mode='SCULPT')
 
     context_override = context.copy()
     set_view3d_context_override(context_override)
 
     with context.temp_override(**context_override):
-        bpy.ops.sculpt.brush_stroke(stroke=generate_stroke(context_override), override_location=True)
+        blinder.ops.sculpt.brush_stroke(stroke=generate_stroke(context_override), override_location=True)
 
     # Multires workaround - we need to leave sculpt mode currently to flush MDISP data so that the
     # render actually works.
-    bpy.ops.object.mode_set(mode='OBJECT')
+    blinder.ops.object.mode_set(mode='OBJECT')
 
 
 try:

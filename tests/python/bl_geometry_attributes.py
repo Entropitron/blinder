@@ -124,8 +124,9 @@ class TestMeshVertexGroupNameClash(MeshObjectTest):
         self.assertTrue("UVMap" in [group.name for group in self.obj.vertex_groups])
 
     def test_add_attribute_operator(self):
+        import blinder
         self.obj.vertex_groups.new(name="UVMap")
-        bpy.ops.geometry.attribute_add(name="UVMap", domain='CORNER', data_type='FLOAT2')
+        blinder.ops.geometry.attribute_add(name="UVMap", domain='CORNER', data_type='FLOAT2')
         self.assertFalse(self.mesh.attributes.active.name == "UVMap")
         self.assertTrue("UVMap" in [group.name for group in self.obj.vertex_groups])
 
@@ -136,41 +137,46 @@ class TestMeshVertexGroupNameClash(MeshObjectTest):
         self.assertTrue("UVMap" in [group.name for group in self.obj.vertex_groups])
 
     def test_convert_to_vertex_group_then_add_uv(self):
+        import blinder
         self.mesh.uv_layers.new(name="UVMap")
         self.mesh.attributes.active = self.mesh.attributes["UVMap"]
-        bpy.ops.geometry.attribute_convert(mode='VERTEX_GROUP')
+        blinder.ops.geometry.attribute_convert(mode='VERTEX_GROUP')
         uv_map = self.mesh.uv_layers.new()
         self.assertFalse(uv_map.name == "UVMap")
 
 
 class TestMeshAttributeConvert(MeshObjectTest):
     def test_convert_active_color_to_generic(self):
+        import blinder
         self.mesh.attributes.new("Col", 'FLOAT_COLOR', 'POINT')
         self.mesh.attributes.active = self.mesh.attributes["Col"]
         self.assertTrue(self.mesh.attributes.active_color_name == "Col")
-        bpy.ops.geometry.attribute_convert(mode='GENERIC', domain='POINT', data_type='FLOAT')
+        blinder.ops.geometry.attribute_convert(mode='GENERIC', domain='POINT', data_type='FLOAT')
         self.assertTrue(self.mesh.attributes.active_color_name == "")
 
     def test_convert_active_color_to_generic_picks_next(self):
+        import blinder
         self.mesh.attributes.new("ColA", 'FLOAT_COLOR', 'POINT')
         self.mesh.attributes.new("ColB", 'FLOAT_COLOR', 'POINT')
         self.assertTrue(self.mesh.attributes.active_color_name == "ColA")
         self.mesh.attributes.active = self.mesh.attributes["ColA"]
-        bpy.ops.geometry.attribute_convert(mode='GENERIC', domain='POINT', data_type='FLOAT')
+        blinder.ops.geometry.attribute_convert(mode='GENERIC', domain='POINT', data_type='FLOAT')
         self.assertTrue(self.mesh.attributes.active_color_name == "ColB")
 
     def test_convert_active_color_to_color_keeps_active(self):
+        import blinder
         self.mesh.attributes.new("Col", 'FLOAT_COLOR', 'POINT')
         self.mesh.attributes.active = self.mesh.attributes["Col"]
-        bpy.ops.geometry.attribute_convert(mode='GENERIC', domain='POINT', data_type='BYTE_COLOR')
+        blinder.ops.geometry.attribute_convert(mode='GENERIC', domain='POINT', data_type='BYTE_COLOR')
         self.assertTrue(self.mesh.attributes.active_color_name == "Col")
 
     def test_convert_active_uv_to_uv_keeps_active(self):
+        import blinder
         self.mesh.uv_layers.new(name="UVA")
         self.mesh.uv_layers.new(name="UVB")
         self.mesh.uv_layers.active = self.mesh.uv_layers["UVA"]
         self.mesh.attributes.active = self.mesh.attributes["UVA"]
-        bpy.ops.geometry.attribute_convert(mode='GENERIC', domain='CORNER', data_type='FLOAT2')
+        blinder.ops.geometry.attribute_convert(mode='GENERIC', domain='CORNER', data_type='FLOAT2')
         self.assertTrue(self.mesh.uv_layers.active.name == "UVA")
 
 
@@ -179,17 +185,19 @@ class TestMeshSkinVertices(MeshObjectTest):
         self.assertEqual(len(self.mesh.skin_vertices), 0)
 
     def test_add_and_clear_skin_data(self):
-        bpy.ops.mesh.customdata_skin_add()
+        import blinder
+        blinder.ops.mesh.customdata_skin_add()
         self.assertEqual(len(self.mesh.skin_vertices), 1)
         skin_layer = self.mesh.skin_vertices[0]
         self.assertEqual(skin_layer.name, "skin_modifier_radius")
         self.assertEqual(len(skin_layer.data), len(self.mesh.vertices))
 
-        bpy.ops.mesh.customdata_skin_clear()
+        blinder.ops.mesh.customdata_skin_clear()
         self.assertEqual(len(self.mesh.skin_vertices), 0)
 
     def test_skin_vertex_radius(self):
-        bpy.ops.mesh.customdata_skin_add()
+        import blinder
+        blinder.ops.mesh.customdata_skin_add()
         skin_layer = self.mesh.skin_vertices[0]
 
         # Newly added skin data defaults to a radius of 0.25 on both axes.
@@ -202,7 +210,8 @@ class TestMeshSkinVertices(MeshObjectTest):
         self.assertAlmostEqual(skin_layer.data[0].radius[1], 0.75)
 
     def test_skin_vert_root_and_loose(self):
-        bpy.ops.mesh.customdata_skin_add()
+        import blinder
+        blinder.ops.mesh.customdata_skin_add()
         skin_layer = self.mesh.skin_vertices[0]
 
         # An arbitrary vertex (the first) is marked as root by default, the rest are not,
@@ -224,10 +233,11 @@ class TestMeshSkinVertices(MeshObjectTest):
     def test_skin_vertices_ignores_unrelated_float2_point_attribute(self):
         # skin_vertices is identified by name, not just by domain and type, so an unrelated
         # float2 point attribute should not be treated as skin data.
+        import blinder
         self.mesh.attributes.new("my_custom_data", 'FLOAT2', 'POINT')
         self.assertEqual(len(self.mesh.skin_vertices), 0)
 
-        bpy.ops.mesh.customdata_skin_add()
+        blinder.ops.mesh.customdata_skin_add()
         self.assertEqual(len(self.mesh.skin_vertices), 1)
         self.assertEqual(self.mesh.skin_vertices[0].name, "skin_modifier_radius")
 

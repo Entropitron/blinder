@@ -6,6 +6,7 @@ import api
 
 
 def _run(args):
+    import blinder
     import bpy
     import time
 
@@ -22,7 +23,7 @@ def _run(args):
 
     while True:
         start_time = time.time()
-        bpy.ops.render.render()
+        blinder.ops.render.render()
         elapsed_time = time.time() - start_time
         measured_times.append(elapsed_time)
 

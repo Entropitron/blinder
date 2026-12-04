@@ -18,39 +18,40 @@ UNSETTABLE_EDITOR_TYPES = {
 
 
 def editor_variants():
+    import blinder
     import bpy
 
     variants = []
 
     variant_specs = {
         'NODE_EDITOR': (
-            bpy.types.SpaceNodeEditor,
+            blinder.types.SpaceNodeEditor,
             'tree_type',
             'NODE',
         ),
         'IMAGE_EDITOR': (
-            bpy.types.SpaceImageEditor,
+            blinder.types.SpaceImageEditor,
             'ui_mode',
             'IMAGE',
         ),
         'DOPESHEET_EDITOR': (
-            bpy.types.SpaceDopeSheetEditor,
+            blinder.types.SpaceDopeSheetEditor,
             'ui_mode',
             'DOPESHEET',
         ),
         'GRAPH_EDITOR': (
-            bpy.types.SpaceGraphEditor,
+            blinder.types.SpaceGraphEditor,
             'mode',
             'GRAPH',
         ),
         'FILE_BROWSER': (
-            bpy.types.SpaceFileBrowser,
+            blinder.types.SpaceFileBrowser,
             'browse_mode',
             'FILE_BROWSER',
         ),
     }
 
-    for item in bpy.types.Area.bl_rna.properties["type"].enum_items:
+    for item in blinder.types.Area.bl_rna.properties["type"].enum_items:
         area_type = item.identifier
 
         if area_type in UNSETTABLE_EDITOR_TYPES:

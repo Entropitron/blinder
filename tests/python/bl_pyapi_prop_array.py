@@ -8,6 +8,7 @@
 
 # ./blender.bin --background --python tests/python/bl_pyapi_prop_array.py -- --verbose
 
+import blinder
 __all__ = (
     "main",
 )
@@ -24,7 +25,7 @@ import numpy as np
 import math
 
 id_inst = bpy.context.scene
-id_type = bpy.types.Scene
+id_type = blinder.types.Scene
 
 
 # -----------------------------------------------------------------------------

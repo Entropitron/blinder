@@ -24,10 +24,12 @@ arg_testdir: Path
 
 
 class CustomPropertiesTest(unittest.TestCase):
-    cube: bpy.types.Object
+    import blinder
+    cube: blinder.types.Object
 
     def setUp(self) -> None:
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
 
         self.cube = bpy.data.objects['Cube']
         self.cube.asset_mark()
@@ -66,8 +68,9 @@ class CustomPropertiesTest(unittest.TestCase):
         self.assertEqual(expected_props, meta.properties)
 
     def test_group_properties(self) -> None:
+        import blinder
         filepath = arg_testdir / "node-tool-file.blend"
-        bpy.ops.wm.open_mainfile(filepath=str(filepath))
+        blinder.ops.wm.open_mainfile(filepath=str(filepath))
 
         node_asset = bpy.data.node_groups['Move object up']
 

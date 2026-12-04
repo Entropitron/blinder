@@ -57,21 +57,23 @@ class BrushAutomaskTest(unittest.TestCase):
     """
 
     def setUp(self):
-        bpy.ops.wm.open_mainfile(
+        import blinder
+        blinder.ops.wm.open_mainfile(
             filepath=str(
                 args.testdir /
                 "monkey_realized_island_id_and_face_set.blend"),
             load_ui=False)
-        bpy.ops.object.mode_set(mode="SCULPT")
-        bpy.ops.ed.undo_push()
+        blinder.ops.object.mode_set(mode="SCULPT")
+        blinder.ops.ed.undo_push()
 
-        result = bpy.ops.brush.asset_activate(
+        result = blinder.ops.brush.asset_activate(
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_sculpt.blend/Brush/Draw')
         self.assertEqual({'FINISHED'}, result)
 
     def test_face_set_automasking_ignores_any_non_starting_face_set(self):
         # This test mesh has 3 face sets, 1 and 2 are used for the eyes, the rest of the monkey's head is 3
+        import blinder
         ACTIVE_FACE_SET = 3
         bpy.data.scenes[0].tool_settings.sculpt.mesh_automasking_settings.use_automasking_face_sets = True
 
@@ -80,7 +82,7 @@ class BrushAutomaskTest(unittest.TestCase):
         context_override = bpy.context.copy()
         set_view3d_context_override(context_override)
         with bpy.context.temp_override(**context_override):
-            bpy.ops.sculpt.brush_stroke(
+            blinder.ops.sculpt.brush_stroke(
                 stroke=generate_stroke(
                     context_override,
                     start_percent=(0.5, 0.5)),
@@ -112,6 +114,7 @@ class BrushAutomaskTest(unittest.TestCase):
 
     def test_topology_automasking_ignores_any_non_starting_island(self):
         # This test mesh has 3 island ids, 0 and 1 are used for the eyes, the rest of the monkey's head is 2
+        import blinder
         ACTIVE_ISLAND_ID = 2
         bpy.data.scenes[0].tool_settings.sculpt.mesh_automasking_settings.use_automasking_topology = True
 
@@ -120,7 +123,7 @@ class BrushAutomaskTest(unittest.TestCase):
         context_override = bpy.context.copy()
         set_view3d_context_override(context_override)
         with bpy.context.temp_override(**context_override):
-            bpy.ops.sculpt.brush_stroke(
+            blinder.ops.sculpt.brush_stroke(
                 stroke=generate_stroke(
                     context_override,
                     start_percent=(0.5, 0.5)),

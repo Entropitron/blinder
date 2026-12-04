@@ -22,7 +22,7 @@ class UnitTesting(ViewLayerTesting):
     def test_object_add_cylinder(self):
         """
         See if new objects are added to the correct collection
-        bpy.ops.mesh.primitive_cylinder_add()
+        blinder.ops.mesh.primitive_cylinder_add()
         """
         self.do_object_add_no_collection('CYLINDER')
 

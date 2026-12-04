@@ -631,6 +631,7 @@ def view3d_particle_edit_undo_from_texture_paint():
     yield from _view3d_startup_area_maximized(e)
 
     def assert_particle_edit_valid():
+        import blinder
         ob = bpy.context.active_object
         t.assertEqual(ob.mode, 'PARTICLE_EDIT')
         t.assertEqual(bpy.context.mode, 'PARTICLE')
@@ -639,7 +640,7 @@ def view3d_particle_edit_undo_from_texture_paint():
         t.assertEqual(psys.settings.type, 'HAIR')
         t.assertGreater(len(psys.particles), 0)
         t.assertGreater(len(psys.particles[0].hair_keys), 0)
-        t.assertTrue(bpy.ops.particle.select_all.poll())
+        t.assertTrue(blinder.ops.particle.select_all.poll())
 
     yield from ui.call_menu(e, "Add -> Mesh -> Cube")
     ob = window.view_layer.objects.active

@@ -25,16 +25,18 @@ LOG_KEY = "ANIMATION_PERFORMANCE: "
 
 
 def _run(args):
+    import blinder
     import bpy
 
     global record_stage
     record_stage = RecordStage.INIT
 
     bpy.app.handlers.frame_change_post.append(frame_change_handler)
-    bpy.ops.screen.animation_play()
+    blinder.ops.screen.animation_play()
 
 
 def frame_change_handler(scene):
+    import blinder
     import bpy
 
     global record_stage
@@ -117,13 +119,13 @@ def frame_change_handler(scene):
             record_stage = RecordStage.FINISHED
 
     elif record_stage == RecordStage.FINISHED:
-        bpy.ops.screen.animation_cancel()
+        blinder.ops.screen.animation_cancel()
         elapsed_seconds = stop_record_time - start_record_time
         avg_frame_time = elapsed_seconds / num_frames
         fps = 1.0 / avg_frame_time
         print(f"{LOG_KEY}{{'fps': {fps} }}")
         bpy.app.handlers.frame_change_post.remove(frame_change_handler)
-        bpy.ops.wm.quit_blender()
+        blinder.ops.wm.quit_blender()
 
 
 if __name__ == '__main__':

@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 import typing
 from ......io.com import gltf2_io
@@ -11,7 +12,7 @@ from .channels import gather_object_sampled_channels
 
 
 def gather_action_object_sampled(object_uuid: str,
-                                 blender_action: typing.Optional[bpy.types.Action],
+                                 blender_action: typing.Optional[blinder.types.Action],
                                  slot_identifier: str,
                                  cache_key: str,
                                  export_settings):

@@ -18,6 +18,7 @@ def process_rna_struct(self, struct, rna_path):
     SKIP_KNOWN_FAILURES = True
 
     def filter_prop_iter(struct):
+        import blinder
         for p in struct.bl_rna.properties:
             # Internal rna meta-data, not expected to support RNA paths generation.
             if p.identifier in {"bl_rna", "rna_type"}:
@@ -28,7 +29,7 @@ def process_rna_struct(self, struct, rna_path):
             # TODO: Dynamic typed pointer/collection properties are ignored for now.
             if not p.fixed_type:
                 continue
-            if bpy.types.ID.bl_rna in {p.fixed_type, p.fixed_type.base}:
+            if blinder.types.ID.bl_rna in {p.fixed_type, p.fixed_type.base}:
                 continue
             yield p
 
@@ -67,7 +68,8 @@ def process_rna_struct(self, struct, rna_path):
 # Walk over all exposed RNA properties in factory startup file, and compare generated RNA paths to 'actual' paths.
 class TestRnaPaths(unittest.TestCase):
     def test_paths_generation(self):
-        bpy.ops.wm.read_factory_settings()
+        import blinder
+        blinder.ops.wm.read_factory_settings()
         for data_block in bpy.data.user_map().keys():
             process_rna_struct(self, data_block, "")
 
@@ -78,10 +80,11 @@ class TestRnaAncestors(unittest.TestCase):
     def process_rna_struct(self, struct, ancestors):
         def filter_prop_iter(struct):
             # These paths are problematic to process, skip for the time being.
+            import blinder
             SKIP_PROPERTIES = {
-                bpy.types.Depsgraph.bl_rna.properties["object_instances"],
+                blinder.types.Depsgraph.bl_rna.properties["object_instances"],
                 # XXX To be removed once #133551 is fixed.
-                bpy.types.ToolSettings.bl_rna.properties["uv_sculpt"],
+                blinder.types.ToolSettings.bl_rna.properties["uv_sculpt"],
             }
 
             for p in struct.bl_rna.properties:
@@ -96,7 +99,7 @@ class TestRnaAncestors(unittest.TestCase):
                 # TODO: Dynamic typed pointer/collection properties are ignored for now.
                 if not p.fixed_type:
                     continue
-                if bpy.types.ID.bl_rna in {p.fixed_type, p.fixed_type.base}:
+                if blinder.types.ID.bl_rna in {p.fixed_type, p.fixed_type.base}:
                     continue
                 yield p
 
@@ -131,7 +134,8 @@ class TestRnaAncestors(unittest.TestCase):
                 process_pointer_property(self, p_data, ancestors_sub)
 
     def test_ancestors(self):
-        bpy.ops.wm.read_factory_settings()
+        import blinder
+        blinder.ops.wm.read_factory_settings()
         for data_block in bpy.data.user_map().keys():
             self.process_rna_struct(data_block, [])
 

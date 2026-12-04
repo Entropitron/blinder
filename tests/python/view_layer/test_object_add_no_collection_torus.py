@@ -22,7 +22,7 @@ class UnitTesting(ViewLayerTesting):
     def test_syncing_object_add_torus(self):
         """
         See if new objects are added to the correct collection
-        bpy.ops.mesh.primitive_torus_add()
+        blinder.ops.mesh.primitive_torus_add()
         """
         self.do_object_add_no_collection('TORUS')
 

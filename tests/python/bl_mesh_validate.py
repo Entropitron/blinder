@@ -69,8 +69,9 @@ BUILTINS_NBRCHANGES = 5
 
 
 def test_meshes():
+    import blinder
     for m in MESHES["test1"]:
-        bpy.ops.object.add(type="MESH")
+        blinder.ops.object.add(type="MESH")
         data = bpy.context.active_object.data
 
         # Vertices.
@@ -96,9 +97,10 @@ def test_meshes():
 
 
 def test_builtins():
+    import blinder
     for x, func in enumerate(BUILTINS):
         for y in range(BUILTINS_NBR):
-            getattr(bpy.ops.mesh, func)(location=(x * 2.5, y * 2.5, 0))
+            getattr(blinder.ops.mesh, func)(location=(x * 2.5, y * 2.5, 0))
             data = bpy.context.active_object.data
             try:
                 for _ in range(BUILTINS_NBRCHANGES):

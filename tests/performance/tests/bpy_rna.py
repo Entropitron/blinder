@@ -62,6 +62,7 @@ def _run_idproperty_access(args):
 
 
 def _run_runtime_group_register_access(args):
+    import blinder
     import bpy
     import time
 
@@ -92,7 +93,7 @@ def _run_runtime_group_register_access(args):
     }.get(property_type, lambda v: v)
 
     if do_get_set:
-        class DummyGroup(bpy.types.PropertyGroup):
+        class DummyGroup(blinder.types.PropertyGroup):
             dummy_prop: property_definition_cb(
                 get=lambda self:
                     self.bl_system_properties_get().get(
@@ -106,13 +107,13 @@ def _run_runtime_group_register_access(args):
                         val),
             )
     elif do_transform:
-        class DummyGroup(bpy.types.PropertyGroup):
+        class DummyGroup(blinder.types.PropertyGroup):
             dummy_prop: property_definition_cb(
                 get_transform=lambda self, curr_v, is_set: property_transform_get_cb(curr_v),
                 set_transform=lambda self, curr_v, new_v, is_set: property_transform_set_cb(curr_v),
             )
     else:
-        class DummyGroup(bpy.types.PropertyGroup):
+        class DummyGroup(blinder.types.PropertyGroup):
             dummy_prop: property_definition_cb()
 
     start_time = time.time()
@@ -123,13 +124,13 @@ def _run_runtime_group_register_access(args):
     if do_register:
         for i in range(iterations):
             bpy.utils.register_class(DummyGroup)
-            bpy.types.Scene.dummy_group = bpy.props.PointerProperty(type=DummyGroup)
-            del bpy.types.Scene.dummy_group
+            blinder.types.Scene.dummy_group = bpy.props.PointerProperty(type=DummyGroup)
+            del blinder.types.Scene.dummy_group
             bpy.utils.unregister_class(DummyGroup)
 
     if do_access:
         bpy.utils.register_class(DummyGroup)
-        bpy.types.Scene.dummy_group = bpy.props.PointerProperty(type=DummyGroup)
+        blinder.types.Scene.dummy_group = bpy.props.PointerProperty(type=DummyGroup)
 
         if do_transform:
             for i in range(iterations):
@@ -140,7 +141,7 @@ def _run_runtime_group_register_access(args):
                 v = sce.dummy_group.dummy_prop
                 sce.dummy_group.dummy_prop = property_transform_set_cb(v)
 
-        del bpy.types.Scene.dummy_group
+        del blinder.types.Scene.dummy_group
         bpy.utils.unregister_class(DummyGroup)
 
     elapsed_time = time.time() - start_time

@@ -171,10 +171,11 @@ OUTPUT_DIR: str = ""
 
 class VFontSet(NamedTuple):
     """The font variants used by VFont text objects."""
-    regular: bpy.types.VectorFont
-    bold: bpy.types.VectorFont
-    italic: bpy.types.VectorFont
-    bold_italic: bpy.types.VectorFont
+    import blinder
+    regular: blinder.types.VectorFont
+    bold: blinder.types.VectorFont
+    italic: blinder.types.VectorFont
+    bold_italic: blinder.types.VectorFont
 
 
 FONTS_VFONT: VFontSet | None = None
@@ -192,10 +193,11 @@ class VFontRenderContext:
     Each call to ``render_text_vfont_camera`` only needs to:
       - update the camera ``ortho_scale`` and ``location`` for the current size,
       - create/destroy the per-case text object and materials,
-      - call ``bpy.ops.render.render(write_still=True)``.
+      - call ``blinder.ops.render.render(write_still=True)``.
     """
 
     def __init__(self) -> None:
+        import blinder
         scene = bpy.context.scene
         self._scene = scene
 
@@ -237,7 +239,7 @@ class VFontRenderContext:
         cam_data = bpy.data.cameras.new("_test_cam")
         cam_data.type = 'ORTHO'
         cam_data.sensor_fit = 'HORIZONTAL'
-        self.cam_data: bpy.types.Camera = cam_data
+        self.cam_data: blinder.types.Camera = cam_data
         self.cam_obj = bpy.data.objects.new("_test_cam_obj", cam_data)
         scene.collection.objects.link(self.cam_obj)
 
@@ -458,7 +460,7 @@ class TextFormatCompose:
 
 class TextBox(NamedTuple):
     """
-    Mirror of :class:`bpy.types.TextBox` (every field a VFont text box exposes).
+    Mirror of :class:`blinder.types.TextBox` (every field a VFont text box exposes).
 
     Coordinates are in font units; ``y`` and ``height`` follow vfont's y-up convention,
     so a width-only box at the curve origin is ``TextBox(x=0, y=0, width=W, height=0)``.
@@ -470,6 +472,7 @@ class TextBox(NamedTuple):
 
 
 class CaseVFont(NamedTuple):
+    import blinder
     name: str
     text: str | TextFormatCompose
     size: tuple[int, int]
@@ -489,7 +492,7 @@ class CaseVFont(NamedTuple):
     # Optional context-manager factory invoked after the text Object has been created
     # and before the depsgraph evaluates it. Receives the Object as its only argument
     # and must return a context manager: setup runs in __enter__, teardown in __exit__.
-    with_context_fn: Callable[[bpy.types.Object], ContextManager[None]] | None = None
+    with_context_fn: Callable[[blinder.types.Object], ContextManager[None]] | None = None
     # curve.resolution_u -- subdivision resolution of each glyph outline.
     resolution: int = 4
     # When True, skip validation and print proposed values for size,
@@ -782,10 +785,11 @@ def generate_random_words(word_count: int, seed: int, *, titlecase: bool = True)
 def vfont_create_text_object_from_case(
         case: CaseVFont,
         fonts: VFontSet,
-        collection: bpy.types.Collection,
+        collection: blinder.types.Collection,
         default_material: tuple[float, float, float] | None = None,
-) -> tuple[bpy.types.Curve, bpy.types.Object, list[bpy.types.Material]]:
+) -> tuple[blinder.types.Curve, blinder.types.Object, list[blinder.types.Material]]:
     """Create a FONT curve object from a test case. Caller must remove on cleanup."""
+    import blinder
     body = case.text.body if isinstance(case.text, TextFormatCompose) else case.text
 
     curve = bpy.data.curves.new(name="_test_text", type='FONT')
@@ -809,7 +813,7 @@ def vfont_create_text_object_from_case(
     materials_rgb = case.materials if case.materials is not None else (
         [default_material] if default_material is not None else []
     )
-    created_materials: list[bpy.types.Material] = []
+    created_materials: list[blinder.types.Material] = []
     for i, (r, g, b) in enumerate(materials_rgb):
         mat = bpy.data.materials.new(name="_test_mat_{:d}".format(i))
         nodes = mat.node_tree.nodes
@@ -841,7 +845,7 @@ def vfont_create_text_object_from_case(
         bpy.context.view_layer.objects.active = obj
         for i, tb_data in enumerate(case.text_boxes):
             if i >= len(curve.text_boxes):
-                bpy.ops.font.textbox_add()
+                blinder.ops.font.textbox_add()
             tb = curve.text_boxes[i]
             tb.x = tb_data.x
             tb.y = tb_data.y
@@ -1066,6 +1070,7 @@ def render_text_vfont_camera(
        pixel_x = vertex_x * VFONT_PPU + position_offset[0]
        pixel_y = vertex_y * VFONT_PPU + position_offset[1]
     """
+    import blinder
     ctx = VFONT_RENDER_CTX
     assert ctx is not None, "VFONT_RENDER_CTX must be initialised before rendering"
 
@@ -1092,7 +1097,7 @@ def render_text_vfont_camera(
     cm = case.with_context_fn(text_obj) if case.with_context_fn is not None else contextlib.nullcontext()
     try:
         with cm:
-            bpy.ops.render.render(write_still=True)
+            blinder.ops.render.render(write_still=True)
         ibuf = imbuf.load(ctx.tmp_path)
         ibuf.resize(image_size, method='BILINEAR')
     finally:
@@ -2815,7 +2820,7 @@ class TestTextOnCurve(TestImageComparison_MixIn, unittest.TestCase):
 
     @staticmethod
     @contextlib.contextmanager
-    def _circle(obj: bpy.types.Object) -> Iterator[None]:
+    def _circle(obj: blinder.types.Object) -> Iterator[None]:
         """
         Create a Bezier circle and assign it as the text object's ``follow_curve``.
 

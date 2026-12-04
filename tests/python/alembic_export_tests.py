@@ -180,7 +180,7 @@ class HierarchicalAndFlatExportTest(AbstractAlembicTest):
     @with_tempdir
     def test_hierarchical_export(self, tempdir: pathlib.Path):
         abc = tempdir / 'cubes_hierarchical.abc'
-        script = "import bpy; bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
+        script = "import bpy; import blinder; blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
                  "flatten=False)" % abc.as_posix()
         self.run_blender('cubes-hierarchy.blend', script)
 
@@ -198,7 +198,7 @@ class HierarchicalAndFlatExportTest(AbstractAlembicTest):
     @with_tempdir
     def test_flat_export(self, tempdir: pathlib.Path):
         abc = tempdir / 'cubes_flat.abc'
-        script = "import bpy; bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
+        script = "import bpy; import blinder; blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
                  "flatten=True)" % abc.as_posix()
         self.run_blender('cubes-hierarchy.blend', script)
 
@@ -219,7 +219,7 @@ class DupliGroupExportTest(AbstractAlembicTest):
     @with_tempdir
     def test_hierarchical_export(self, tempdir: pathlib.Path):
         abc = tempdir / 'dupligroup_hierarchical.abc'
-        script = "import bpy; bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
+        script = "import bpy; import blinder; blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
                  "flatten=False)" % abc.as_posix()
         self.run_blender('dupligroup-scene.blend', script)
 
@@ -237,7 +237,7 @@ class DupliGroupExportTest(AbstractAlembicTest):
     @with_tempdir
     def test_flat_export(self, tempdir: pathlib.Path):
         abc = tempdir / 'dupligroup_hierarchical.abc'
-        script = "import bpy; bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
+        script = "import bpy; import blinder; blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
                  "flatten=True)" % abc.as_posix()
         self.run_blender('dupligroup-scene.blend', script)
 
@@ -256,7 +256,7 @@ class DupliGroupExportTest(AbstractAlembicTest):
     @with_tempdir
     def test_multiple_duplicated_hierarchies(self, tempdir: pathlib.Path):
         abc = tempdir / "multiple-duplicated-hierarchies.abc"
-        script = "import bpy; bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1)" % abc.as_posix()
+        script = "import bpy; import blinder; blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1)" % abc.as_posix()
         self.run_blender('multiple-duplicated-hierarchies.blend', script)
 
         # This is the expected hierarchy:
@@ -315,7 +315,7 @@ class CurveExportTest(AbstractAlembicTest):
     @with_tempdir
     def test_export_single_curve(self, tempdir: pathlib.Path):
         abc = tempdir / 'single-curve.abc'
-        script = "import bpy; bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
+        script = "import bpy; import blinder; blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
                  "flatten=False)" % abc.as_posix()
         self.run_blender('single-curve.blend', script)
 
@@ -336,7 +336,7 @@ class HairParticlesExportTest(AbstractAlembicTest):
 
     def _do_test(self, tempdir: pathlib.Path, export_hair: bool, export_particles: bool) -> pathlib.Path:
         abc = tempdir / 'hair-particles.abc'
-        script = "import bpy; bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
+        script = "import bpy; import blinder; blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
                  "flatten=False, " \
                  "export_hair=%r, export_particles=%r, as_background_job=False)" \
                  % (abc.as_posix(), export_hair, export_particles)
@@ -402,7 +402,7 @@ class UVMapExportTest(AbstractAlembicTest):
         """
         basename = 'T77021-multiple-uvmaps-animated-mesh'
         abc = tempdir / f'{basename}.abc'
-        script = f"import bpy; bpy.ops.wm.alembic_export(filepath='{abc.as_posix()}', start=1, end=1, " \
+        script = f"import bpy; import blinder; blinder.ops.wm.alembic_export(filepath='{abc.as_posix()}', start=1, end=1, " \
             f"flatten=False)"
         self.run_blender(f'{basename}.blend', script)
 
@@ -451,7 +451,7 @@ class LongNamesExportTest(AbstractAlembicTest):
     @with_tempdir
     def test_export_long_names(self, tempdir: pathlib.Path):
         abc = tempdir / 'long-names.abc'
-        script = "import bpy; bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
+        script = "import bpy; import blinder; blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, " \
                  "flatten=False)" % abc.as_posix()
         self.run_blender('long-names.blend', script)
 
@@ -542,8 +542,8 @@ class CustomPropertiesExportTest(AbstractAlembicTest):
     def _run_export(self, tempdir: pathlib.Path) -> pathlib.Path:
         abc = tempdir / 'custom-properties.abc'
         script = (
-            "import bpy; bpy.context.scene.frame_set(1); "
-            "bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1)" % abc.as_posix()
+            "import bpy; import blinder; bpy.context.scene.frame_set(1); "
+            "blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1)" % abc.as_posix()
         )
         self.run_blender('custom-properties.blend', script)
         return abc
@@ -592,8 +592,8 @@ class CustomPropertiesExportTest(AbstractAlembicTest):
     def test_disabled_export_option(self, tempdir: pathlib.Path) -> None:
         abc = tempdir / 'custom-properties.abc'
         script = (
-            "import bpy; bpy.context.scene.frame_set(1); "
-            "bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, export_custom_properties=False)" % abc.as_posix()
+            "import bpy; import blinder; bpy.context.scene.frame_set(1); "
+            "blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, export_custom_properties=False)" % abc.as_posix()
         )
         self.run_blender('custom-properties.blend', script)
 
@@ -609,8 +609,8 @@ class PointCloudExportTest(AbstractAlembicTest):
     def test_export_single_point(self, tempdir: pathlib.Path) -> pathlib.Path:
         abc = tempdir / 'single-point.abc'
         script = (
-            "import bpy; bpy.context.scene.frame_set(1); "
-            "bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1)" % abc.as_posix()
+            "import bpy; import blinder; bpy.context.scene.frame_set(1); "
+            "blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1)" % abc.as_posix()
         )
         self.run_blender('single-point.blend', script)
 
@@ -630,8 +630,8 @@ class AttributesExportTest(AbstractAlembicTest):
 
         abc = tempdir / 'attributes-export-constant-test.abc'
         script = (
-            "import bpy; bpy.context.scene.frame_set(1); "
-            "bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, vcolors=True, packuv=False)" % abc.as_posix()
+            "import bpy; import blinder; bpy.context.scene.frame_set(1); "
+            "blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, vcolors=True, packuv=False)" % abc.as_posix()
         )
         self.run_blender('attributes-export-constant-test.blend', script)
 
@@ -685,8 +685,8 @@ class AttributesExportTest(AbstractAlembicTest):
 
         abc = tempdir / 'attributes-export-random-test.abc'
         script = (
-            "import bpy; bpy.context.scene.frame_set(1); "
-            "bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, vcolors=True, packuv=False)" % abc.as_posix()
+            "import bpy; import blinder; bpy.context.scene.frame_set(1); "
+            "blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, vcolors=True, packuv=False)" % abc.as_posix()
         )
         self.run_blender('attributes-export-random-test.blend', script)
 
@@ -741,8 +741,8 @@ class AttributesExportTest(AbstractAlembicTest):
 
         abc = tempdir / 'attributes-extra-export-test.abc'
         script = (
-            "import bpy; bpy.context.scene.frame_set(1); "
-            "bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, vcolors=True, packuv=False)" % abc.as_posix()
+            "import bpy; import blinder; bpy.context.scene.frame_set(1); "
+            "blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, vcolors=True, packuv=False)" % abc.as_posix()
         )
         self.run_blender('attributes-extra-export-test.blend', script)
 
@@ -767,8 +767,8 @@ class AttributesExportTest(AbstractAlembicTest):
 
         abc = tempdir / 'attributes-export-conversion-test.abc'
         script = (
-            "import bpy; bpy.context.scene.frame_set(1); "
-            "bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, vcolors=True, packuv=False)" % abc.as_posix()
+            "import bpy; import blinder; bpy.context.scene.frame_set(1); "
+            "blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, vcolors=True, packuv=False)" % abc.as_posix()
         )
         self.run_blender('attributes-export-conversion-test.blend', script)
 
@@ -803,8 +803,8 @@ class WidthScopeExportTest(AbstractAlembicTest):
     def test_pointcloud_radius_scope(self, tempdir: pathlib.Path) -> pathlib.Path:
         abc = tempdir / 'point-radius-scope.abc'
         script = (
-            "import bpy; bpy.context.scene.frame_set(1); "
-            "bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1)" % abc.as_posix()
+            "import bpy; import blinder; bpy.context.scene.frame_set(1); "
+            "blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1)" % abc.as_posix()
         )
         self.run_blender('point-radius-scope.blend', script)
 
@@ -815,8 +815,8 @@ class WidthScopeExportTest(AbstractAlembicTest):
     def test_curves_radius_scope(self, tempdir: pathlib.Path) -> pathlib.Path:
         abc = tempdir / 'curve-radius-scope.abc'
         script = (
-            "import bpy; bpy.context.scene.frame_set(1); "
-            "bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1)" % abc.as_posix()
+            "import bpy; import blinder; bpy.context.scene.frame_set(1); "
+            "blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1)" % abc.as_posix()
         )
         self.run_blender('curve-radius-scope.blend', script)
 
@@ -835,8 +835,8 @@ class DataValidationExportTest(AbstractAlembicTest):
     def test_attribute_redefinition(self, tempdir: pathlib.Path):
         abc = tempdir / 'attribute-changing-type.abc'
         script = (
-            "import bpy; bpy.context.scene.frame_set(1); "
-            "bpy.ops.wm.alembic_export(filepath='%s')" % abc.as_posix()
+            "import bpy; import blinder; bpy.context.scene.frame_set(1); "
+            "blinder.ops.wm.alembic_export(filepath='%s')" % abc.as_posix()
         )
         self.run_blender('attribute-changing-type.blend', script)
 
@@ -844,8 +844,8 @@ class DataValidationExportTest(AbstractAlembicTest):
     def test_invalid_names(self, tempdir: pathlib.Path):
         abc = tempdir / 'invalid-names.abc'
         script = (
-            "import bpy; bpy.context.scene.frame_set(1); "
-            "bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, vcolors=True)" % abc.as_posix()
+            "import bpy; import blinder; bpy.context.scene.frame_set(1); "
+            "blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, vcolors=True)" % abc.as_posix()
         )
         self.run_blender('invalid-names.blend', script)
 
@@ -853,8 +853,8 @@ class DataValidationExportTest(AbstractAlembicTest):
     def test_attribute_name_clash(self, tempdir: pathlib.Path):
         abc = tempdir / 'attribute-name-clash.abc'
         script = (
-            "import bpy; bpy.context.scene.frame_set(1); "
-            "bpy.ops.wm.alembic_export(filepath='%s', start=1, end=1, orcos=True)" % abc.as_posix()
+            "import bpy; import blinder; bpy.context.scene.frame_set(1); "
+            "blinder.ops.wm.alembic_export(filepath='%s', start=1, end=1, orcos=True)" % abc.as_posix()
         )
         self.run_blender('attribute-name-clash.blend', script)
 

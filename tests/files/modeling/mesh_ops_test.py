@@ -41,7 +41,7 @@ class TestSpec:
         """Construct a test spec.
 
         Args:
-            op: string - name of a function in bpy.ops.mesh
+            op: string - name of a function in blinder.ops.mesh
             test_obj: string - name of the object to apply the test to
             expected_obj: string - name of the object that has the expected result
             select: string - should be V, E, or F followed by space separated indices of desired selection
@@ -136,10 +136,11 @@ def DoMeshSelect(select, verbose=False):
         string - which select_mode to switch to
     """
 
+    import blinder
     m = bpy.context.active_object.data
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='DESELECT')
-    bpy.ops.object.mode_set(mode='OBJECT')
+    blinder.ops.object.mode_set(mode='EDIT')
+    blinder.ops.mesh.select_all(action='DESELECT')
+    blinder.ops.object.mode_set(mode='OBJECT')
     if m.is_editmode:
         if verbose:
             print('Select failed, not in Object mode')
@@ -190,6 +191,7 @@ def RunTest(t, cleanup=True, verbose=False, update_expected=False):
         bool - True if test passes, False otherwise
     """
 
+    import blinder
     if verbose:
         print("Run test:", t)
     objs = bpy.data.objects
@@ -199,21 +201,21 @@ def RunTest(t, cleanup=True, verbose=False, update_expected=False):
         if verbose:
             print('No test object', t.test_obj)
         return False
-    bpy.ops.object.mode_set(mode='OBJECT')
-    bpy.ops.object.select_all(action='DESELECT')
+    blinder.ops.object.mode_set(mode='OBJECT')
+    blinder.ops.object.select_all(action='DESELECT')
     bpy.context.view_layer.objects.active = otest
     otest.select_set(True)
-    bpy.ops.object.duplicate()
+    blinder.ops.object.duplicate()
     otestdup = bpy.context.active_object
     smode = DoMeshSelect(t.select, verbose=verbose)
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_mode(type=smode)
-    f = getattr(bpy.ops.mesh, t.op)
+    blinder.ops.object.mode_set(mode='EDIT')
+    blinder.ops.mesh.select_mode(type=smode)
+    f = getattr(blinder.ops.mesh, t.op)
     if not f:
         if verbose:
             print('No mesh op', t.op)
         if cleanup:
-            bpy.ops.object.delete()
+            blinder.ops.object.delete()
         return False
     kw = t.ParseParams(verbose)
     retval = f(**kw)
@@ -221,9 +223,9 @@ def RunTest(t, cleanup=True, verbose=False, update_expected=False):
         if verbose:
             print('unexpected operator return value', retval)
         if cleanup:
-            bpy.ops.object.delete()
+            blinder.ops.object.delete()
         return False
-    bpy.ops.object.mode_set(mode='OBJECT')
+    blinder.ops.object.mode_set(mode='OBJECT')
     if t.expected_obj in objs:
         oexpected = objs[t.expected_obj]
     else:
@@ -242,7 +244,7 @@ def RunTest(t, cleanup=True, verbose=False, update_expected=False):
         if verbose:
             print('Fail', cmpret)
     if cleanup:
-        bpy.ops.object.delete()
+        blinder.ops.object.delete()
         otest.select_set(state=True, view_layer=None)
         bpy.context.view_layer.objects.active = otest
     elif update_expected:
@@ -258,9 +260,9 @@ def RunTest(t, cleanup=True, verbose=False, update_expected=False):
         ecoll.objects.link(otestdup)
         tcoll.objects.unlink(otestdup)
         bpy.context.view_layer.objects.active = oexpected
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.select_all(action='DESELECT')
         oexpected.select_set(state=True, view_layer=None)
-        bpy.ops.object.delete()
+        blinder.ops.object.delete()
         otestdup.name = t.expected_obj
         bpy.context.view_layer.objects.active = otest
     return success

@@ -16,11 +16,12 @@ blender -b --factory-startup --python tests/python/mesh_validate.py -- --testdir
 class TestMeshValidate(unittest.TestCase):
 
     def setUp(self):
+        import blinder
         if bpy.context.object and bpy.context.object.mode != 'OBJECT':
-            bpy.ops.object.mode_set(mode='OBJECT')
+            blinder.ops.object.mode_set(mode='OBJECT')
 
-        bpy.ops.object.select_all(action='SELECT')
-        bpy.ops.object.delete()
+        blinder.ops.object.select_all(action='SELECT')
+        blinder.ops.object.delete()
 
         for mesh in list(bpy.data.meshes):
             bpy.data.meshes.remove(mesh)
@@ -50,7 +51,8 @@ class TestMeshValidate(unittest.TestCase):
         self.assertFalse(mesh.validate(verbose=True))
 
     def test_bad_face_offsets(self):
-        bpy.ops.mesh.primitive_cube_add()
+        import blinder
+        blinder.ops.mesh.primitive_cube_add()
         mesh = bpy.context.active_object.data
 
         mesh.polygons[0].loop_start = 100
@@ -59,7 +61,8 @@ class TestMeshValidate(unittest.TestCase):
         self.assertFalse(mesh.validate(verbose=True))
 
     def test_bad_material_indices(self):
-        bpy.ops.mesh.primitive_plane_add()
+        import blinder
+        blinder.ops.mesh.primitive_plane_add()
         obj = bpy.context.active_object
         mesh = obj.data
 
@@ -80,7 +83,8 @@ class TestMeshValidate(unittest.TestCase):
         self.assertFalse(mesh.validate(verbose=True))
 
     def test_invalid_float_attributes(self):
-        bpy.ops.mesh.primitive_plane_add()
+        import blinder
+        blinder.ops.mesh.primitive_plane_add()
         mesh = bpy.context.active_object.data
 
         mesh.vertices[0].co.x = float('nan')
@@ -209,7 +213,8 @@ args = None
 
 class TestMeshValidateExistingFile(unittest.TestCase):
     def setUp(self):
-        bpy.ops.wm.open_mainfile(filepath=str(args.testdir / "sculpting/invalid_mdisp_cube.blend"), load_ui=False)
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "sculpting/invalid_mdisp_cube.blend"), load_ui=False)
 
     def test_mesh_with_bad_multires_displacements(self):
         mesh = bpy.context.active_object.data

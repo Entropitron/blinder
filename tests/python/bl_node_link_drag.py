@@ -14,11 +14,13 @@ testfile = "link_drag_search.blend"
 
 
 def open_test_file():
-    bpy.ops.wm.open_mainfile(filepath=str(args.testdir / testfile))
+    import blinder
+    blinder.ops.wm.open_mainfile(filepath=str(args.testdir / testfile))
 
 
 def save_test_file():
-    bpy.ops.wm.save_mainfile(filepath=str(args.testdir / testfile))
+    import blinder
+    blinder.ops.wm.save_mainfile(filepath=str(args.testdir / testfile))
 
 
 def selected_nodes(tree):
@@ -112,6 +114,7 @@ class AbstractNodeCopyOperatorTest(unittest.TestCase):
 
     def run_tree_type_tests(self, tree, group_node_type):
         # Create node group with a socket of every type.
+        import blinder
         group_tree = bpy.data.node_groups.new(name=f"{tree.bl_idname} Sockets", type=tree.bl_idname)
         for socket_idname in _socket_idnames:
             # Add a socket for all supported types.
@@ -129,12 +132,12 @@ class AbstractNodeCopyOperatorTest(unittest.TestCase):
         for socket in chain(group_node.inputs, group_node.outputs):
             with self.subTest("Socket Link Search", socket_type=socket.bl_idname, in_out=('OUTPUT' if socket.is_output else 'INPUT')):
                 with node_editor_context_override(bpy.context, tree, data_pointers={"socket": socket}):
-                    bpy.ops.node.link_drag_operation_test(find_link_operations=True)
+                    blinder.ops.node.link_drag_operation_test(find_link_operations=True)
                 link_ops_names = tree["link_operation_names"]
                 for link_op_index, link_op_name in enumerate(link_ops_names):
                     with self.subTest("Link Operation", name=link_op_name):
                         with node_editor_context_override(bpy.context, tree, data_pointers={"socket": socket}):
-                            bpy.ops.node.link_drag_operation_test(link_operation_index=link_op_index)
+                            blinder.ops.node.link_drag_operation_test(link_operation_index=link_op_index)
                         self.assertTrue(socket.is_linked, f"{link_op_name} failed to connect socket")
 
                         added_nodes = selected_nodes(tree)

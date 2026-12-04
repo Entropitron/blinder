@@ -219,15 +219,16 @@ def _draco_available() -> bool:
 
 
 def _operator_availability(operator_id: str) -> tuple[bool, str | None]:
+    import blinder
     cat_name, op_name = operator_id.split(".", 1)
-    # C operators such as WM_OT_usd_export are not published on bpy.types
+    # C operators such as WM_OT_usd_export are not published on blinder.types
     # (their RNA base, OperatorProperties, is not in the public namespace).
-    # Registration is visible through bpy.ops.*.get_rna_type(), which raises
+    # Registration is visible through blinder.ops.*.get_rna_type(), which raises
     # KeyError when the operator was not compiled in.
     if operator_id == "wm.usd_export" and not bool(getattr(bpy.app.build_options, "usd", False)):
         return False, "USD export is disabled in this Blinder build (WITH_USD=OFF)"
 
-    cat = getattr(bpy.ops, cat_name, None)
+    cat = getattr(blinder.ops, cat_name, None)
     op_fn = getattr(cat, op_name, None) if cat is not None else None
     if op_fn is None:
         return False, f"Operator {operator_id!r} is not registered"
@@ -405,6 +406,7 @@ def export_asset(
     When `qa_enabled=True` and `qa_strict=True`, raises `AssetValidationError` (carrying `.report`)
     without writing the export file if validation fails.
     """
+    import blinder
     profile_name, cfg, abs_path = _resolve_profile_and_path(filepath, profile)
 
     # Validate format availability before touching the filesystem.
@@ -423,7 +425,7 @@ def export_asset(
         resolved_objs = api.list_objects()
 
     cat_name, op_name = cfg["operator"].split(".", 1)
-    op_fn = getattr(getattr(bpy.ops, cat_name), op_name)
+    op_fn = getattr(getattr(blinder.ops, cat_name), op_name)
     op_kwargs, json_kwargs = _prepare_operator_kwargs(
         op_fn,
         cfg["options"],

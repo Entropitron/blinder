@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 import typing
 import os
@@ -17,7 +18,7 @@ from .search_node_tree import get_texture_node_from_socket, detect_anisotropy_no
 
 @cached
 def gather_image(
-        blender_shader_sockets: typing.Tuple[bpy.types.NodeSocket],
+        blender_shader_sockets: typing.Tuple[blinder.types.NodeSocket],
         use_tile: bool,
         is_data: bool,
         export_settings):
@@ -316,6 +317,7 @@ def __get_image_data_mapping(sockets, results, use_tile, is_data, export_setting
     Simple mapping
     Will fit for most of exported textures : RoughnessMetallic, Basecolor, normal, ...
     """
+    import blinder
     composed_image = ExportImage()
     composed_image.set_is_data(is_data)
 
@@ -333,7 +335,7 @@ def __get_image_data_mapping(sockets, results, use_tile, is_data, export_setting
             # rudimentarily try follow the node tree to find the correct image data.
             src_chan = None
             for elem in result.path:
-                if isinstance(elem.from_node, bpy.types.ShaderNodeSeparateColor):
+                if isinstance(elem.from_node, blinder.types.ShaderNodeSeparateColor):
                     src_chan = {
                         'Red': Channel.R,
                         'Green': Channel.G,
@@ -482,7 +484,7 @@ def __get_image_data_grayscale_anisotropy(sockets, results, export_settings) -> 
     return composed_image
 
 
-def __is_blender_image_a_jpeg(image: bpy.types.Image) -> bool:
+def __is_blender_image_a_jpeg(image: blinder.types.Image) -> bool:
     if image.source not in ['FILE', 'TILED']:
         return False
     if image.filepath_raw == '' and image.packed_file:
@@ -492,7 +494,7 @@ def __is_blender_image_a_jpeg(image: bpy.types.Image) -> bool:
         return path.endswith('.jpg') or path.endswith('.jpeg') or path.endswith('.jpe')
 
 
-def __is_blender_image_a_webp(image: bpy.types.Image) -> bool:
+def __is_blender_image_a_webp(image: blinder.types.Image) -> bool:
     if image.source not in ['FILE', 'TILED']:
         return False
     if image.filepath_raw == '' and image.packed_file:
@@ -502,7 +504,7 @@ def __is_blender_image_a_webp(image: bpy.types.Image) -> bool:
         return path.endswith('.webp')
 
 
-def __is_blender_image_a_ktx2(image: bpy.types.Image) -> bool:
+def __is_blender_image_a_ktx2(image: blinder.types.Image) -> bool:
     if image.source not in ['FILE', 'TILED']:
         return False
     if image.filepath_raw == '' and image.packed_file:

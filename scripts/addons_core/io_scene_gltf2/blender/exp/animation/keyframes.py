@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import typing
 import bpy
 import mathutils
@@ -9,7 +10,7 @@ from ...com import gltf2_blender_math
 
 
 class Keyframe:
-    def __init__(self, channels: typing.Tuple[bpy.types.FCurve], frame: float, bake_channel: typing.Union[str, None]):
+    def __init__(self, channels: typing.Tuple[blinder.types.FCurve], frame: float, bake_channel: typing.Union[str, None]):
         self.seconds = frame / (bpy.context.scene.render.fps * bpy.context.scene.render.fps_base)
         self.frame = frame
         self.fps = (bpy.context.scene.render.fps * bpy.context.scene.render.fps_base)

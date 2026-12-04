@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 import typing
 from ....com.data_path import get_target_object_path, get_sk_exported
@@ -13,7 +14,7 @@ from ..keyframes import Keyframe
 def gather_fcurve_keyframes(
         id_type: str,
         obj_uuid: str,
-        channel_group: typing.Tuple[bpy.types.FCurve],
+        channel_group: typing.Tuple[blinder.types.FCurve],
         bone: typing.Optional[str],
         custom_range: typing.Optional[set],
         extra_mode: bool,
@@ -96,7 +97,7 @@ def gather_fcurve_keyframes(
 def gather_non_keyed_values(
         id_type: str,
         obj_uuid: str,
-        channel_group: typing.Tuple[bpy.types.FCurve],
+        channel_group: typing.Tuple[blinder.types.FCurve],
         bone: typing.Optional[str],
         extra_mode: bool,
         export_settings

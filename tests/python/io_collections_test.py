@@ -32,7 +32,8 @@ class CollectionIOTestBase(unittest.TestCase):
 
     @staticmethod
     def reset_blender():
-        bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
         bpy.data.orphans_purge(do_recursive=True)
 
     @staticmethod
@@ -64,51 +65,57 @@ class CollectionIOTestBase(unittest.TestCase):
         bpy.context.view_layer.active_layer_collection = lc_target
 
     def add_collection_importer(self, collection_name, importer_type, expected_result={'FINISHED'}):
+        import blinder
         self.set_active_collection(collection_name)
 
-        res = bpy.ops.collection.importer_add(name=importer_type)
+        res = blinder.ops.collection.importer_add(name=importer_type)
         self.assertEqual(res, expected_result)
         self.assertIsNotNone(
             bpy.data.collections[collection_name].importer,
             f"Failed to add {importer_type} importer on collection {collection_name}")
 
     def remove_collection_importer(self, collection_name, expected_result={'FINISHED'}):
+        import blinder
         self.set_active_collection(collection_name)
 
-        res = bpy.ops.collection.importer_remove()
+        res = blinder.ops.collection.importer_remove()
         self.assertEqual(res, expected_result)
         self.assertIsNone(
             bpy.data.collections[collection_name].importer,
             f"Failed to remove importer on collection {collection_name}")
 
     def reload_collection_importer(self, collection_name):
+        import blinder
         self.set_active_collection(collection_name)
 
-        bpy.ops.collection.importer_reload()
+        blinder.ops.collection.importer_reload()
         self.assertIsNotNone(
             bpy.data.collections[collection_name].importer,
             f"Reload incorrectly removed importer on collection {collection_name}")
 
     def clear_collection_importer(self, collection_name):
+        import blinder
         self.set_active_collection(collection_name)
 
-        bpy.ops.collection.importer_clear()
+        blinder.ops.collection.importer_clear()
         self.assertIsNotNone(
             bpy.data.collections[collection_name].importer,
             f"Clear incorrectly removed importer on collection {collection_name}")
 
     def make_local_collection(self, collection_name):
+        import blinder
         self.set_active_collection(collection_name)
 
-        bpy.ops.collection.importer_make_local()
+        blinder.ops.collection.importer_make_local()
         self.assertIsNone(
             bpy.data.collections[collection_name].importer,
             f"Make local failed to remove importer on collection {collection_name}")
 
     def do_collection_import(self, collection_name):
+        import blinder
         self.set_active_collection(collection_name)
 
-        bpy.ops.collection.importer_import()
+        blinder.ops.collection.importer_import()
 
 
 class TestCollectionImport(CollectionIOTestBase):
@@ -231,6 +238,7 @@ class TestCollectionImport(CollectionIOTestBase):
     def test_link_after_import(self):
         # Validate that a remote collection, which has an importer, is able to
         # be linked in with all its contents.
+        import blinder
         self.reset_blender()
 
         coll_A = "CollectionA"
@@ -249,7 +257,7 @@ class TestCollectionImport(CollectionIOTestBase):
         self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
 
         # Save the current file and reset back to an empty state
-        bpy.ops.wm.save_mainfile(filepath=str(remote_blend), check_existing=False, compress=True)
+        blinder.ops.wm.save_mainfile(filepath=str(remote_blend), check_existing=False, compress=True)
 
         self.reset_blender()
         self.assertIsNone(bpy.data.collections.get(coll_A))

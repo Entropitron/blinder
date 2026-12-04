@@ -5,6 +5,7 @@
 """
 blender -b -P tests/python/bl_blendfile_relationships.py --src-test-dir tests/files --output-dir /tmp/blendfile_io/
 """
+import blinder
 __all__ = (
     "main",
 )
@@ -28,13 +29,14 @@ class TestBlendUserMap(TestBlendLibLinkHelper):
         super().__init__(args)
 
     def test_user_map(self):
+        import blinder
         output_dir = self.args.output_dir
         output_blendfile_path = self.init_lib_data_indirect_lib()
 
         # Simple link of a single ObData.
         self.reset_blender()
 
-        bpy.ops.wm.open_mainfile(filepath=output_blendfile_path)
+        blinder.ops.wm.open_mainfile(filepath=output_blendfile_path)
 
         self.assertEqual(len(bpy.data.images), 1)
         self.assertIsNotNone(bpy.data.images[0].library)
@@ -99,13 +101,14 @@ class TestBlendFilePathMap(TestBlendLibLinkHelper):
             return {k: {os.path.normpath(bpy.path.abspath(p)) for p in v}
                     for k, v in file_path_map.items()}
 
+        import blinder
         output_dir = self.args.output_dir
         output_blendfile_path = self.init_lib_data_indirect_lib()
 
         # Simple link of a single ObData.
         self.reset_blender()
 
-        bpy.ops.wm.open_mainfile(filepath=output_blendfile_path)
+        blinder.ops.wm.open_mainfile(filepath=output_blendfile_path)
 
         self.assertEqual(len(bpy.data.images), 1)
         self.assertIsNotNone(bpy.data.images[0].library)
@@ -173,13 +176,14 @@ class TestBlendFilePathForeach(TestHelper):
     testdir: Path
 
     def setUp(self) -> None:
+        import blinder
         super().setUp()
 
         # File paths can get long, and thus also so can diffs when things go wrong.
         self.maxDiff = 10240
         self.testdir = Path(self.args.src_test_dir) / "libraries_and_linking"
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "library_test_scene.blend"))
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "library_test_scene.blend"))
 
         # Name the library data-blocks after their filename, so that they can be reliably identified later.
         # Otherwise we're stuck with 'Lib', 'Lib.001', etc.
@@ -220,7 +224,7 @@ class TestBlendFilePathForeach(TestHelper):
         # Store the pre-modification value, as its use of (back)slashes is platform-dependent.
         image_filepath_before = str(bpy.data.images['pack.png'].filepath)
 
-        def visit_path_fn(owner_id: bpy.types.ID, path: str, _meta) -> str | None:
+        def visit_path_fn(owner_id: blinder.types.ID, path: str, _meta) -> str | None:
             return "//{}-rewritten.blend".format(owner_id.name)
         bpy.data.file_path_foreach(visit_path_fn)
 
@@ -239,7 +243,7 @@ class TestBlendFilePathForeach(TestHelper):
         class CustomException(Exception):
             pass
 
-        def visit_path_fn(_owner_id: bpy.types.ID, _path: str, _meta) -> str | None:
+        def visit_path_fn(_owner_id: blinder.types.ID, _path: str, _meta) -> str | None:
             raise CustomException("arg0", 1, "arg2")
 
         try:
@@ -252,7 +256,7 @@ class TestBlendFilePathForeach(TestHelper):
     def test_meta_parameter(self) -> None:
         """The meta argument should be a BlendDataPathMeta."""
 
-        def visit_path_fn(_owner_id: bpy.types.ID, _path: str, meta) -> str | None:
+        def visit_path_fn(_owner_id: blinder.types.ID, _path: str, meta) -> str | None:
             self.assertFalse(meta.is_expanded)
             self.assertFalse(meta.is_cache)
             self.assertFalse(meta.is_readonly)
@@ -261,6 +265,7 @@ class TestBlendFilePathForeach(TestHelper):
 
     def test_expand_and_texture_caches(self) -> None:
         """Expand UDIM tiles, sequence frames and tx files."""
+        import blinder
         import tempfile
 
         def make_png(path: Path) -> None:
@@ -300,9 +305,9 @@ class TestBlendFilePathForeach(TestHelper):
             tx_individual.write_bytes(b"fake-tx")
 
             # Empty scene save next to images.
-            bpy.ops.wm.read_factory_settings(use_empty=True)
+            blinder.ops.wm.read_factory_settings(use_empty=True)
             blend_path = tmp / "scene.blend"
-            bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
+            blinder.ops.wm.save_as_mainfile(filepath=str(blend_path))
 
             # Load images
             udim_img = bpy.data.images.load(str(tmp / "udim.<UDIM>.png"))
@@ -314,7 +319,7 @@ class TestBlendFilePathForeach(TestHelper):
             # Check expected paths are visited.
             visited: dict[Path, tuple[bool, bool]] = {}
 
-            def visit(owner_id: bpy.types.ID, path: str, meta) -> None:
+            def visit(owner_id: blinder.types.ID, path: str, meta) -> None:
                 abspath = Path(str(bpy.path.abspath(path, library=owner_id.library))).resolve()
                 visited[abspath] = (meta.is_expanded, meta.is_cache)
 
@@ -348,14 +353,15 @@ class TestBlendFilePathForeach(TestHelper):
         subtypes: set[str] | None = None,
         visit_keys: set[str] | None = None,
         flags: set[str] | None = None,
-    ) -> set[tuple[bpy.types.ID, Path]]:
+    ) -> set[tuple[blinder.types.ID, Path]]:
         """Call bpy.data.file_path_foreach(), returning the visited paths as set of (datablock, path) tuples.
 
         A set is used because the order of visiting is not relevant.
         """
-        visisted_paths: set[tuple[bpy.types.ID, Path]] = set()
+        import blinder
+        visisted_paths: set[tuple[blinder.types.ID, Path]] = set()
 
-        def visit_path_fn(owner_id: bpy.types.ID, path: str, _meta) -> str | None:
+        def visit_path_fn(owner_id: blinder.types.ID, path: str, _meta) -> str | None:
             abspath = Path(str(bpy.path.abspath(path, library=owner_id.library)))
             visisted_paths.add((owner_id, abspath))
 

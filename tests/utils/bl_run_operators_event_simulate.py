@@ -82,6 +82,7 @@ or the context for executing the actions is not properly set (the case for timer
 
 This utility executes actions as if the user initiated them from a key shortcut.
 """
+import blinder
 __all__ = (
     "main",
 )
@@ -97,8 +98,8 @@ import bpy
 # -----------------------------------------------------------------------------
 # Constants
 
-EVENT_TYPES = tuple(bpy.types.Event.bl_rna.properties["type"].enum_items.keys())
-EVENT_VALUES = tuple(bpy.types.Event.bl_rna.properties["value"].enum_items.keys())
+EVENT_TYPES = tuple(blinder.types.Event.bl_rna.properties["type"].enum_items.keys())
+EVENT_VALUES = tuple(blinder.types.Event.bl_rna.properties["value"].enum_items.keys())
 # `TAP` is just convenience for (`PRESS`, `RELEASE`).
 EVENT_VALUES_EXTRA = EVENT_VALUES + ('TAP',)
 
@@ -367,6 +368,7 @@ class action_handlers:
         """
 
         # Create a temporary key binding to call the operator.
+        import blinder
         wm = bpy.context.window_manager
         keyconf = wm.keyconfigs.user
 
@@ -375,7 +377,7 @@ class action_handlers:
 
         if only_validate:
             op_mod, op_submod = idname.partition(".")[0::2]
-            op = getattr(getattr(bpy.ops, op_mod), op_submod)
+            op = getattr(getattr(blinder.ops, op_mod), op_submod)
             try:
                 # The poll result doesn't matter we only want to know if the operator exists or not.
                 op.poll()

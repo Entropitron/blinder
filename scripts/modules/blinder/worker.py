@@ -119,17 +119,19 @@ class BlinderWorker:
         ]
 
     def _ensure_baseline_checkpoint(self) -> None:
+        import blinder
         wm = bpy.context.window_manager
         if wm is None:
             return
         if wm.undo_stack is None or len(wm.undo_stack.steps) == 0:
-            bpy.ops.ed.undo_push(message=BASELINE_CHECKPOINT_NAME)
+            blinder.ops.ed.undo_push(message=BASELINE_CHECKPOINT_NAME)
 
     def _ensure_object_mode_for_checkpoint(self) -> None:
+        import blinder
         obj = getattr(bpy.context, "active_object", None)
         if obj is not None and obj.mode != "OBJECT":
             try:
-                bpy.ops.object.mode_set(mode="OBJECT")
+                blinder.ops.object.mode_set(mode="OBJECT")
             except Exception as exc:
                 raise RpcError(
                     ERR_CHECKPOINT,
@@ -154,12 +156,13 @@ class BlinderWorker:
         return {"active_index": active_idx, "steps": steps}
 
     def _create_checkpoint(self, name: str) -> dict[str, Any]:
+        import blinder
         if not name or not isinstance(name, str):
             raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty string")
         if len(name.encode("utf-8")) > 63:
             raise RpcError(ERR_INVALID_PARAMS, "'name' must be at most 63 UTF-8 bytes for UndoStep.name")
         self._ensure_object_mode_for_checkpoint()
-        res = bpy.ops.ed.undo_push(message=name)
+        res = blinder.ops.ed.undo_push(message=name)
         if "FINISHED" not in res:
             raise RpcError(ERR_CHECKPOINT, f"undo_push did not finish: {sorted(res)}")
         info = self._checkpoint_steps_info()
@@ -170,6 +173,7 @@ class BlinderWorker:
         }
 
     def _restore_checkpoint(self, *, name: str | None = None, index: int | None = None) -> dict[str, Any]:
+        import blinder
         if index is None and name is None:
             raise RpcError(ERR_INVALID_PARAMS, "Provide either 'name' or 'index'")
 
@@ -206,7 +210,7 @@ class BlinderWorker:
             #    still discards uncommitted Python edits instead of being a no-op.
             # 2. Blender's incremental `memfile_undo` decoder sees every ID mutated since
             #    `active_index` and restores them cleanly from `target_index`.
-            push_res = bpy.ops.ed.undo_push(message="__blinder_pre_restore__")
+            push_res = blinder.ops.ed.undo_push(message="__blinder_pre_restore__")
             if "FINISHED" not in push_res:
                 raise RpcError(ERR_CHECKPOINT, f"pre-restore undo_push failed: {sorted(push_res)}")
             pushed_info = self._checkpoint_steps_info()
@@ -222,11 +226,11 @@ class BlinderWorker:
                     ERR_CHECKPOINT,
                     f"Checkpoint {target_name!r} was evicted by undo_steps limit during restore",
                 )
-            res = bpy.ops.ed.undo_history(item=adjusted_target)
+            res = blinder.ops.ed.undo_history(item=adjusted_target)
             if "FINISHED" not in res:
                 raise RpcError(ERR_CHECKPOINT, f"undo_history(item={adjusted_target}) failed: {sorted(res)}")
         else:
-            res = bpy.ops.ed.undo_history(item=target_index)
+            res = blinder.ops.ed.undo_history(item=target_index)
             if "FINISHED" not in res:
                 raise RpcError(ERR_CHECKPOINT, f"undo_history(item={target_index}) failed: {sorted(res)}")
 
@@ -240,11 +244,12 @@ class BlinderWorker:
 
     def _reset_scene(self) -> dict[str, Any]:
         # Full factory reset to a clean empty scene and fresh baseline checkpoint.
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+        import blinder
+        blinder.ops.wm.read_factory_settings(use_empty=True)
         if self.config.undo_steps > 0:
             bpy.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
         # Re-establish step 0 as clean baseline.
-        bpy.ops.ed.undo_push(message=BASELINE_CHECKPOINT_NAME)
+        blinder.ops.ed.undo_push(message=BASELINE_CHECKPOINT_NAME)
         return {
             "reset": True,
             "scene": self._scene_summary(),
@@ -389,6 +394,7 @@ class BlinderWorker:
         }
 
     def _handle_op_call(self, params: dict[str, Any]) -> dict[str, Any]:
+        import blinder
         operator = params.get("operator")
         if not isinstance(operator, str) or "." not in operator:
             raise RpcError(ERR_INVALID_PARAMS, "'operator' must be in '<category>.<name>' format")
@@ -408,7 +414,7 @@ class BlinderWorker:
         timeout_s = self._effective_timeout(params)
         self._check_budgets("pre_op")
 
-        category = getattr(bpy.ops, cat_name, None)
+        category = getattr(blinder.ops, cat_name, None)
         if category is None:
             raise RpcError(ERR_OPERATOR, f"Unknown operator category: {cat_name!r}")
         op_fn = getattr(category, op_name, None)
@@ -1646,7 +1652,7 @@ class BlinderWorker:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown introspect.rna params: {sorted(unknown)}")
         type_name = params.get("type_name")
         if not isinstance(type_name, str) or not type_name:
-            raise RpcError(ERR_INVALID_PARAMS, "'type_name' must be a non-empty bpy.types name")
+            raise RpcError(ERR_INVALID_PARAMS, "'type_name' must be a non-empty blinder.types name")
         include_sockets = params.get("include_sockets", True)
         if not isinstance(include_sockets, bool):
             raise RpcError(ERR_INVALID_PARAMS, "'include_sockets' must be a boolean")

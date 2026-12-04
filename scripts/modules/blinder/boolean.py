@@ -78,7 +78,7 @@ def normalize_boolean_op(spec: Any, *, index: int | None = None) -> dict[str, An
     }
 
 
-def _apply_cutter(target_obj: bpy.types.Object, cutter: bpy.types.Object, op: dict[str, Any]) -> None:
+def _apply_cutter(target_obj: blinder.types.Object, cutter: blinder.types.Object, op: dict[str, Any]) -> None:
     mod = target_obj.modifiers.new(name="BlinderBoolean", type="BOOLEAN")
     try:
         mod.operation = op["operation"]
@@ -114,11 +114,12 @@ def mesh_boolean(
     them from the viewport and the render. The target's mode and the caller's
     selection are left unchanged.
     """
+    import blinder
     target_obj = api.get_object(target)
     if target_obj.type != "MESH":
         raise TypeError(f"boolean target {target_obj.name!r} is {target_obj.type}, expected MESH")
 
-    if isinstance(cutters, (str, bpy.types.Object)):
+    if isinstance(cutters, (str, blinder.types.Object)):
         cutter_inputs: list[api.ObjectRef] = [cutters]
     else:
         try:
@@ -128,7 +129,7 @@ def mesh_boolean(
     if not cutter_inputs:
         raise ValueError("at least one cutter mesh is required")
 
-    cutter_objs: list[bpy.types.Object] = []
+    cutter_objs: list[blinder.types.Object] = []
     seen: set[str] = set()
     for item in cutter_inputs:
         cutter = api.get_object(item)

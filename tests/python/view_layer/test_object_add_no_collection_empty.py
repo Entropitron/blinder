@@ -22,7 +22,7 @@ class UnitTesting(ViewLayerTesting):
     def test_syncing_object_add_empty(self):
         """
         See if new objects are added to the correct collection
-        bpy.ops.object.add()
+        blinder.ops.object.add()
         """
         self.do_object_add_no_collection('EMPTY')
 

@@ -33,16 +33,18 @@ class MeshBrushTests(unittest.TestCase):
         Reset the file to the initial working state, unfortunately `setUp` does not work with subTest if using the
         latter as parameterized tests.
         """
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        bpy.ops.ed.undo_push()
+        import blinder
+        blinder.ops.wm.read_factory_settings(use_empty=True)
+        blinder.ops.ed.undo_push()
         generate_monkey(backend)
-        bpy.ops.sculpt.sculptmode_toggle()
+        blinder.ops.sculpt.sculptmode_toggle()
 
     def _activate_brush(self, brush):
         """
         Activate a specified brush
         """
-        result = bpy.ops.brush.asset_activate(
+        import blinder
+        result = blinder.ops.brush.asset_activate(
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_sculpt.blend/Brush/{}'.format(brush))
         self.assertEqual({'FINISHED'}, result)
@@ -51,6 +53,7 @@ class MeshBrushTests(unittest.TestCase):
         """
         Compare the prior and post states of a brush stroke
         """
+        import blinder
         if start_over_mesh:
             start_percent = (0.5, 0.5)
         else:
@@ -61,7 +64,7 @@ class MeshBrushTests(unittest.TestCase):
         context_override = bpy.context.copy()
         set_view3d_context_override(context_override)
         with bpy.context.temp_override(**context_override):
-            bpy.ops.sculpt.brush_stroke(
+            blinder.ops.sculpt.brush_stroke(
                 stroke=generate_stroke(
                     context_override,
                     start_percent=start_percent),

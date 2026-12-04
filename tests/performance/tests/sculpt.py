@@ -51,17 +51,18 @@ def prepare_sculpt_scene(context: any, mode: SculptMode, subdivision_level=3):
     modifier set to level 3, this results in an equivalent number of 2.2M vertices
     inside sculpt mode.
     """
+    import blinder
     import bpy
 
     # Ensure the current mode is object, as it might not be the always the case
     # if the benchmark script is run from a non-clean state of the .blend file.
     if context.object:
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
 
     # Delete all current objects from the scene.
-    bpy.ops.object.select_all(action='SELECT')
-    bpy.ops.object.delete(use_global=False)
-    bpy.ops.outliner.orphans_purge()
+    blinder.ops.object.select_all(action='SELECT')
+    blinder.ops.object.delete(use_global=False)
+    blinder.ops.outliner.orphans_purge()
 
     group = bpy.data.node_groups.new("Test", 'GeometryNodeTree')
     group.interface.new_socket("Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
@@ -84,28 +85,29 @@ def prepare_sculpt_scene(context: any, mode: SculptMode, subdivision_level=3):
 
     group.links.new(grid_node.outputs["Mesh"], group_output_node.inputs[0])
 
-    bpy.ops.mesh.primitive_plane_add(size=2, align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
+    blinder.ops.mesh.primitive_plane_add(size=2, align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
 
     ob = context.object
     md = ob.modifiers.new("Test", 'NODES')
     md.node_group = group
 
-    bpy.ops.object.modifier_apply(modifier="Test")
+    blinder.ops.object.modifier_apply(modifier="Test")
 
-    bpy.ops.object.select_all(action='SELECT')
+    blinder.ops.object.select_all(action='SELECT')
     # Move the plane to the sculpt mode.
-    bpy.ops.object.mode_set(mode='SCULPT')
+    blinder.ops.object.mode_set(mode='SCULPT')
 
     if mode == SculptMode.MULTIRES:
-        bpy.ops.object.subdivision_set(level=subdivision_level)
+        blinder.ops.object.subdivision_set(level=subdivision_level)
     elif mode == SculptMode.DYNTOPO:
-        bpy.ops.sculpt.dynamic_topology_toggle()
+        blinder.ops.sculpt.dynamic_topology_toggle()
 
 
 def prepare_brush(context: any, brush_type: BrushType):
     """Activates and sets common brush settings"""
+    import blinder
     import bpy
-    bpy.ops.brush.asset_activate(
+    blinder.ops.brush.asset_activate(
         asset_library_type='ESSENTIALS',
         relative_asset_identifier='brushes/essentials_brushes-mesh_sculpt.blend/Brush/' +
                                   brush_type.value)
@@ -116,7 +118,7 @@ def prepare_brush(context: any, brush_type: BrushType):
 
 def generate_stroke(context):
     """
-    Generate stroke for the bpy.ops.sculpt.brush_stroke operator
+    Generate stroke for the blinder.ops.sculpt.brush_stroke operator
 
     The generated stroke coves the full plane diagonal.
     """
@@ -155,6 +157,7 @@ def generate_stroke(context):
 
 
 def _run_brush_test(args: dict):
+    import blinder
     import bpy
     import time
     context = bpy.context
@@ -163,7 +166,7 @@ def _run_brush_test(args: dict):
     total_time_start = time.time()
 
     # Create an undo stack explicitly. This isn't created by default in background mode.
-    bpy.ops.ed.undo_push()
+    blinder.ops.ed.undo_push()
 
     prepare_brush(context, args['brush_type'])
 
@@ -176,11 +179,11 @@ def _run_brush_test(args: dict):
         set_view3d_context_override(context_override)
         with context.temp_override(**context_override):
             if args.get('spatial_reorder', False):
-                bpy.ops.mesh.reorder_vertices_spatial()
-                bpy.ops.ed.undo_push()
+                blinder.ops.mesh.reorder_vertices_spatial()
+                blinder.ops.ed.undo_push()
             start = time.time()
-            bpy.ops.sculpt.brush_stroke(stroke=generate_stroke(context_override), override_location=True)
-            bpy.ops.ed.undo_push()
+            blinder.ops.sculpt.brush_stroke(stroke=generate_stroke(context_override), override_location=True)
+            blinder.ops.ed.undo_push()
             measurements.append(time.time() - start)
             memory_info = bpy.app.memory_usage_undo()
         if len(measurements) >= min_measurements and (time.time() - total_time_start) > timeout:
@@ -192,6 +195,7 @@ def _run_brush_test(args: dict):
 
 
 def _run_bvh_test(args: dict):
+    import blinder
     import bpy
     import time
     context = bpy.context
@@ -200,7 +204,7 @@ def _run_bvh_test(args: dict):
     total_time_start = time.time()
 
     # Create an undo stack explicitly. This isn't created by default in background mode.
-    bpy.ops.ed.undo_push()
+    blinder.ops.ed.undo_push()
 
     min_measurements = 5
     max_measurements = 100
@@ -212,9 +216,9 @@ def _run_bvh_test(args: dict):
         set_view3d_context_override(context_override)
         with context.temp_override(**context_override):
             if args.get('spatial_reorder', False):
-                bpy.ops.mesh.reorder_vertices_spatial()
+                blinder.ops.mesh.reorder_vertices_spatial()
             start = time.time()
-            bpy.ops.sculpt.optimize()
+            blinder.ops.sculpt.optimize()
             measurements.append(time.time() - start)
 
         if len(measurements) >= min_measurements and (time.time() - total_time_start) > timeout:
@@ -226,6 +230,7 @@ def _run_bvh_test(args: dict):
 
 
 def _run_subdivide_test(_args: dict):
+    import blinder
     import bpy
     import time
     context = bpy.context
@@ -234,7 +239,7 @@ def _run_subdivide_test(_args: dict):
     total_time_start = time.time()
 
     # Create an undo stack explicitly. This isn't created by default in background mode.
-    bpy.ops.ed.undo_push()
+    blinder.ops.ed.undo_push()
 
     min_measurements = 5
     max_measurements = 100
@@ -246,7 +251,7 @@ def _run_subdivide_test(_args: dict):
         set_view3d_context_override(context_override)
         with context.temp_override(**context_override):
             start = time.time()
-            bpy.ops.object.multires_subdivide(modifier="Multires")
+            blinder.ops.object.multires_subdivide(modifier="Multires")
             measurements.append(time.time() - start)
 
         if len(measurements) >= min_measurements and (time.time() - total_time_start) > timeout:

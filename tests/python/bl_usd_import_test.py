@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import blinder
 import math
 import os
 import pathlib
@@ -28,6 +29,7 @@ class AbstractUSDTest(unittest.TestCase):
             use_message_colors()
 
     def setUp(self):
+        import blinder
         self._tempdir = tempfile.TemporaryDirectory()
         self.tempdir = pathlib.Path(self._tempdir.name)
 
@@ -39,7 +41,7 @@ class AbstractUSDTest(unittest.TestCase):
         print_message(self._testMethodName, 'SUCCESS', 'RUN')
 
         # Make sure we always start with a known-empty file.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
 
     def tearDown(self):
         self._tempdir.cleanup()
@@ -62,10 +64,11 @@ class USDImportTest(AbstractUSDTest):
     def test_import_notfound(self):
         """Test running the import operator on invalid files."""
 
+        import blinder
         infile = str(self.testdir / "this_file_doesn't_exist.usda")
         # RPT_ERROR Reports from operators generate `RuntimeError` python exceptions.
         try:
-            res = bpy.ops.wm.usd_import(filepath=infile)
+            res = blinder.ops.wm.usd_import(filepath=infile)
             self.assertEqual({'CANCELLED'}, res, "Was somehow able to import a non-existent USD file!")
         except RuntimeError as e:
             self.assertTrue(e.args[0].startswith("Error: USD Import: unable to open stage to read"))
@@ -73,9 +76,10 @@ class USDImportTest(AbstractUSDTest):
     def test_import_xform_and_mesh_merged_false(self):
         """Test importing a simple object hierarchy (xform and mesh) from a USDA file."""
 
+        import blinder
         infile = str(self.testdir / "usd_mesh_polygon_types.usda")
 
-        res = bpy.ops.wm.usd_import(filepath=infile, merge_parent_xform=False)
+        res = blinder.ops.wm.usd_import(filepath=infile, merge_parent_xform=False)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
         objects = bpy.context.scene.collection.objects
@@ -97,8 +101,9 @@ class USDImportTest(AbstractUSDTest):
     def test_import_mesh_topology(self):
         """Test importing meshes with different polygon types."""
 
+        import blinder
         infile = str(self.testdir / "usd_mesh_polygon_types.usda")
-        res = bpy.ops.wm.usd_import(filepath=infile)
+        res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
         objects = bpy.context.scene.collection.objects
@@ -144,15 +149,17 @@ class USDImportTest(AbstractUSDTest):
     def test_import_mesh_invalid_topology(self):
         """Importer must not crash on invalid topology."""
 
+        import blinder
         infile = str(self.testdir / "usd_mesh_invalid_topology.usda")
-        res = bpy.ops.wm.usd_import(filepath=infile)
+        res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
     def test_import_mesh_topology_change(self):
         """Test importing meshes with changing topology over time."""
 
+        import blinder
         infile = str(self.testdir / "usd_mesh_topology_change.usda")
-        res = bpy.ops.wm.usd_import(filepath=infile)
+        res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
         # Check topology for all frames against expected vertex and face counts
@@ -179,15 +186,16 @@ class USDImportTest(AbstractUSDTest):
 
         # Use the existing mesh subd test file to create the USD file
         # for import. It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_mesh_subd.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_mesh_subd.blend"))
         testfile = str(self.tempdir / "usd_mesh_subd.usda")
-        bpy.ops.wm.usd_export(filepath=testfile, export_subdivision='BEST_MATCH', evaluation_mode="RENDER")
-        res = bpy.ops.wm.usd_export(filepath=testfile, export_materials=True)
+        blinder.ops.wm.usd_export(filepath=testfile, export_subdivision='BEST_MATCH', evaluation_mode="RENDER")
+        res = blinder.ops.wm.usd_export(filepath=testfile, export_materials=True)
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {testfile}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile, import_subdivision=True)
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile, import_subdivision=True)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Validate crease attributes
@@ -222,8 +230,9 @@ class USDImportTest(AbstractUSDTest):
     def test_import_mesh_subd_varying(self):
         """Test importing meshes with subdivision crease values varying over time."""
 
+        import blinder
         testfile = str(self.testdir / "usd_mesh_subd_varying_test.usda")
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         stage = Usd.Stage.Open(testfile)
@@ -273,8 +282,9 @@ class USDImportTest(AbstractUSDTest):
         """Test importing camera to ensure properties set correctly."""
 
         # This file has metersPerUnit = 1
+        import blinder
         infile = str(self.testdir / "usd_camera_test_1.usda")
-        res = bpy.ops.wm.usd_import(filepath=infile)
+        res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res)
 
         camera_object = bpy.data.objects["Test_Camera"]
@@ -286,12 +296,12 @@ class USDImportTest(AbstractUSDTest):
         self.assertAlmostEqual(2.281, test_cam.shift_x, 2)
         self.assertAlmostEqual(0.496, test_cam.shift_y, 2)
 
-        bpy.ops.object.select_all(action='SELECT')
-        bpy.ops.object.delete()
+        blinder.ops.object.select_all(action='SELECT')
+        blinder.ops.object.delete()
 
         # This file has metersPerUnit = 0.1
         infile = str(self.testdir / "usd_camera_test_2.usda")
-        res = bpy.ops.wm.usd_import(filepath=infile)
+        res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res)
 
         camera_object = bpy.data.objects["Test_Camera"]
@@ -314,14 +324,15 @@ class USDImportTest(AbstractUSDTest):
 
         # Use the existing materials test file to create the USD file
         # for import. It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
         testfile = str(self.tempdir / "usd_materials_export.usda")
-        res = bpy.ops.wm.usd_export(filepath=str(testfile), export_materials=True)
+        res = blinder.ops.wm.usd_export(filepath=str(testfile), export_materials=True)
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {testfile}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Most shader graph validation should occur through the Hydra render test suite. Here we
@@ -350,14 +361,15 @@ class USDImportTest(AbstractUSDTest):
 
         # Use the existing materials test file to create the USD file
         # for import. It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_channels.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_channels.blend"))
         testfile = str(self.tempdir / "usd_materials_channels.usda")
-        res = bpy.ops.wm.usd_export(filepath=str(testfile), export_materials=True)
+        res = blinder.ops.wm.usd_export(filepath=str(testfile), export_materials=True)
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {testfile}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Most shader graph validation should occur through the Hydra render test suite. Here we
@@ -404,19 +416,20 @@ class USDImportTest(AbstractUSDTest):
 
         # Use the existing materials test file to create the USD file
         # for import. It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_multi.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_multi.blend"))
         # Ensure the simulation zone data is baked for all relevant frames...
         for frame in range(1, 5):
             bpy.context.scene.frame_set(frame)
         bpy.context.scene.frame_set(1)
 
         testfile = str(self.tempdir / "usd_materials_multi.usda")
-        res = bpy.ops.wm.usd_export(filepath=testfile, export_animation=True, evaluation_mode="RENDER")
+        res = blinder.ops.wm.usd_export(filepath=testfile, export_animation=True, evaluation_mode="RENDER")
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {testfile}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # The static mesh should have 4 materials each assigned to 4 faces (16 faces total)
@@ -435,14 +448,15 @@ class USDImportTest(AbstractUSDTest):
 
         # Use the existing materials test file to create the USD file
         # for import. It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_transmission.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_transmission.blend"))
         testfile = str(self.tempdir / "usd_materials_transmission.usda")
-        res = bpy.ops.wm.usd_export(filepath=str(testfile), export_materials=True)
+        res = blinder.ops.wm.usd_export(filepath=str(testfile), export_materials=True)
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {testfile}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Most shader graph validation should occur through the Hydra render test suite. Here we
@@ -497,14 +511,15 @@ class USDImportTest(AbstractUSDTest):
 
         # Use the existing materials test file to create the USD file
         # for import. It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_displace.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_displace.blend"))
         testfile = str(self.tempdir / "temp_material_displace.usda")
-        res = bpy.ops.wm.usd_export(filepath=str(testfile), export_materials=True)
+        res = blinder.ops.wm.usd_export(filepath=str(testfile), export_materials=True)
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {testfile}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Most shader graph validation should occur through the Hydra render test suite. Here we
@@ -545,14 +560,15 @@ class USDImportTest(AbstractUSDTest):
 
         # Use the existing materials test file to create the USD file
         # for import. It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_attributes.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_attributes.blend"))
         testfile = str(self.tempdir / "usd_materials_attributes.usda")
-        res = bpy.ops.wm.usd_export(filepath=str(testfile), export_materials=True)
+        res = blinder.ops.wm.usd_export(filepath=str(testfile), export_materials=True)
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {testfile}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Most shader graph validation should occur through the Hydra render test suite. Here we
@@ -579,8 +595,9 @@ class USDImportTest(AbstractUSDTest):
     def test_import_material_node_graph(self):
         """Verify we can follow connections through NodeGraph defs."""
 
+        import blinder
         testfile = str(self.testdir / "usd_materials_node_graph.usda")
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res)
 
         # If NodeGraph traversal is missing or broken, the Image Texture and UV Map nodes will be missing
@@ -603,11 +620,12 @@ class USDImportTest(AbstractUSDTest):
         """Validate that material name collisions are properly handled"""
 
         # Variation with multiple objects referencing the same common materials
+        import blinder
         testfile = str(self.testdir / "usd_materials_collision.usda")
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
         bpy.data.materials.new(name="Material").diffuse_color = (1, 0, 1, 1)
-        res = bpy.ops.wm.usd_import(filepath=testfile, mtl_name_collision_mode='MAKE_UNIQUE')
+        res = blinder.ops.wm.usd_import(filepath=testfile, mtl_name_collision_mode='MAKE_UNIQUE')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         self.assertEqual(len(bpy.data.materials), 3)
@@ -615,9 +633,9 @@ class USDImportTest(AbstractUSDTest):
         self.check_mat_data("Material.001", 3, (1, 0, 0), ["o1", "o3", "o5"])
         self.check_mat_data("Material_001", 3, (0, 0, 1), ["o2", "o4", "o6"])
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
         bpy.data.materials.new(name="Material").diffuse_color = (1, 0, 1, 1)
-        res = bpy.ops.wm.usd_import(filepath=testfile, mtl_name_collision_mode='REFERENCE_EXISTING')
+        res = blinder.ops.wm.usd_import(filepath=testfile, mtl_name_collision_mode='REFERENCE_EXISTING')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         self.assertEqual(len(bpy.data.materials), 2)
@@ -629,10 +647,11 @@ class USDImportTest(AbstractUSDTest):
         """Validate that material name collisions are properly handled"""
 
         # Variation with multiple materials with the same name but under different paths
+        import blinder
         testfile = str(self.testdir / "usd_materials_collision2.usda")
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile, mtl_name_collision_mode='MAKE_UNIQUE')
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile, mtl_name_collision_mode='MAKE_UNIQUE')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Due to out of order reading, we know that there should be 3 materials, but we don't know
@@ -646,8 +665,8 @@ class USDImportTest(AbstractUSDTest):
         self.check_mat_data(o2_mat_name, 1, (0, 1, 0), ["o2"])
         self.check_mat_data(o3_mat_name, 1, (0, 0, 1), ["o3"])
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile, mtl_name_collision_mode='REFERENCE_EXISTING')
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile, mtl_name_collision_mode='REFERENCE_EXISTING')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Due to out of order reading, we know that there should be 1 material, but we don't know
@@ -659,6 +678,7 @@ class USDImportTest(AbstractUSDTest):
     def test_import_shader_varname_with_connection(self):
         """Test importing USD shader where uv primvar is a connection"""
 
+        import blinder
         varname = "testmap"
         texfile = str(self.testdir / "textures/test_grid_1001.png")
 
@@ -740,7 +760,7 @@ class USDImportTest(AbstractUSDTest):
         stage.Save()
 
         # Now import the USD file.
-        res = bpy.ops.wm.usd_import(filepath=temp_usd_file, import_all_materials=True)
+        res = blinder.ops.wm.usd_import(filepath=temp_usd_file, import_all_materials=True)
         self.assertEqual({'FINISHED'}, res)
 
         # Ensure that we find the correct varname for all four primvar readers.
@@ -762,9 +782,10 @@ class USDImportTest(AbstractUSDTest):
 
         # Use the existing animation test file to create the USD file
         # for import. It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_anim_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_anim_test.blend"))
         testfile = str(self.tempdir / "usd_anim_test.usda")
-        res = bpy.ops.wm.usd_export(
+        res = blinder.ops.wm.usd_export(
             filepath=testfile,
             export_animation=True,
             evaluation_mode="RENDER",
@@ -772,8 +793,8 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {testfile}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Validate some simple aspects of the animated objects which prove that they're animating.
@@ -816,19 +837,20 @@ class USDImportTest(AbstractUSDTest):
 
         # Use the existing volume test file to create the USD file
         # for import. It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_volumes.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_volumes.blend"))
         # Ensure the simulation zone data is baked for all relevant frames...
         for frame in range(4, 15):
             bpy.context.scene.frame_set(frame)
         bpy.context.scene.frame_set(4)
 
         testfile = str(self.tempdir / "usd_volumes.usda")
-        res = bpy.ops.wm.usd_export(filepath=testfile, export_animation=True, evaluation_mode="RENDER")
+        res = blinder.ops.wm.usd_export(filepath=testfile, export_animation=True, evaluation_mode="RENDER")
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {testfile}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Validate that all volumes are properly configured.
@@ -864,8 +886,9 @@ class USDImportTest(AbstractUSDTest):
     def test_import_point_instancer(self):
         """Test importing a typical point instancer setup."""
 
+        import blinder
         infile = str(self.testdir / "usd_nested_point_instancer.usda")
-        res = bpy.ops.wm.usd_import(filepath=infile)
+        res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
         pointclouds = [o for o in bpy.data.objects if o.type == 'POINTCLOUD']
@@ -882,8 +905,9 @@ class USDImportTest(AbstractUSDTest):
     def test_import_point_instancer_animation(self):
         """Test importing an animated point instancer setup."""
 
+        import blinder
         infile = str(self.testdir / "usd_point_instancer_anim.usda")
-        res = bpy.ops.wm.usd_import(filepath=infile)
+        res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
         prev_unique_positions = set()
@@ -940,48 +964,49 @@ class USDImportTest(AbstractUSDTest):
             active_ob.data.name = new_name
 
         # Use the current scene to first create and export the lights
-        bpy.ops.object.light_add(type='POINT', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
+        import blinder
+        blinder.ops.object.light_add(type='POINT', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         bpy.context.active_object.data.energy = 2
         bpy.context.active_object.data.shadow_soft_size = 2.2
 
-        bpy.ops.object.light_add(type='SPOT', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
+        blinder.ops.object.light_add(type='SPOT', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         rename_active("Spot")
         bpy.context.active_object.data.energy = 3
         bpy.context.active_object.data.shadow_soft_size = 3.3
         bpy.context.active_object.data.spot_blend = 0.25
         bpy.context.active_object.data.spot_size = math.radians(60)
 
-        bpy.ops.object.light_add(type='SPOT', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
+        blinder.ops.object.light_add(type='SPOT', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         rename_active("Spot_point")
         bpy.context.active_object.data.energy = 3.5
         bpy.context.active_object.data.shadow_soft_size = 0
         bpy.context.active_object.data.spot_blend = 0.25
         bpy.context.active_object.data.spot_size = math.radians(60)
 
-        bpy.ops.object.light_add(type='SUN', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
+        blinder.ops.object.light_add(type='SUN', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         bpy.context.active_object.data.energy = 4
         bpy.context.active_object.data.angle = math.radians(1)
 
-        bpy.ops.object.light_add(type='AREA', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
+        blinder.ops.object.light_add(type='AREA', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         rename_active("Area_rect")
         bpy.context.active_object.data.energy = 5
         bpy.context.active_object.data.shape = 'RECTANGLE'
         bpy.context.active_object.data.size = 0.5
         bpy.context.active_object.data.size_y = 1.5
 
-        bpy.ops.object.light_add(type='AREA', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
+        blinder.ops.object.light_add(type='AREA', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         rename_active("Area_square")
         bpy.context.active_object.data.energy = 5.5
         bpy.context.active_object.data.shape = 'SQUARE'
         bpy.context.active_object.data.size = 0.7
 
-        bpy.ops.object.light_add(type='AREA', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
+        blinder.ops.object.light_add(type='AREA', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         rename_active("Area_disk")
         bpy.context.active_object.data.energy = 6
         bpy.context.active_object.data.shape = 'DISK'
         bpy.context.active_object.data.size = 2
 
-        bpy.ops.object.light_add(type='AREA', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
+        blinder.ops.object.light_add(type='AREA', align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
         rename_active("Area_ellipse")
         bpy.context.active_object.data.energy = 6.5
         bpy.context.active_object.data.shape = 'ELLIPSE'
@@ -989,13 +1014,13 @@ class USDImportTest(AbstractUSDTest):
         bpy.context.active_object.data.size_y = 5
 
         test_path = self.tempdir / "temp_lights.usda"
-        res = bpy.ops.wm.usd_export(filepath=str(test_path), evaluation_mode="RENDER")
+        res = blinder.ops.wm.usd_export(filepath=str(test_path), evaluation_mode="RENDER")
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {test_path}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
         infile = str(test_path)
-        res = bpy.ops.wm.usd_import(filepath=infile)
+        res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
         lights = [o for o in bpy.data.objects if o.type == 'LIGHT']
@@ -1046,6 +1071,7 @@ class USDImportTest(AbstractUSDTest):
         """Test importing dome lights and verify their rotations."""
 
         # Test files and their expected EnvironmentTexture Mapping rotation values
+        import blinder
         tests = [
             ("usd_dome_light_1_stageZ_poleY.usda", [0.0, 0.0, 0.0]),
             ("usd_dome_light_1_stageZ_poleZ.usda", [0.0, -1.5708, 0.0]),
@@ -1053,10 +1079,10 @@ class USDImportTest(AbstractUSDTest):
         ]
 
         for test_name, expected_rot in tests:
-            bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+            blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
 
             infile = str(self.testdir / test_name)
-            res = bpy.ops.wm.usd_import(filepath=infile)
+            res = blinder.ops.wm.usd_import(filepath=infile)
             self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
             # Validate that the Mapping node on the World Material is set to the correct rotation
@@ -1076,15 +1102,16 @@ class USDImportTest(AbstractUSDTest):
 
         # Use the existing attributes test file to create the USD file
         # for import. It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_attribute_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_attribute_test.blend"))
 
         testfile = str(self.tempdir / "usd_attribute_test.usda")
-        res = bpy.ops.wm.usd_export(filepath=testfile, evaluation_mode="RENDER")
+        res = blinder.ops.wm.usd_export(filepath=testfile, evaluation_mode="RENDER")
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {testfile}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # Verify all attributes on the Mesh
@@ -1193,18 +1220,19 @@ class USDImportTest(AbstractUSDTest):
 
         # Use the existing attributes test file to create the USD file
         # for import. It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_attribute_varying_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_attribute_varying_test.blend"))
         for frame in range(1, 16):
             bpy.context.scene.frame_set(frame)
         bpy.context.scene.frame_set(1)
 
         testfile = str(self.tempdir / "usd_attribute_varying_test.usda")
-        res = bpy.ops.wm.usd_export(filepath=testfile, export_animation=True, evaluation_mode="RENDER")
+        res = blinder.ops.wm.usd_export(filepath=testfile, export_animation=True, evaluation_mode="RENDER")
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {testfile}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         stage = Usd.Stage.Open(testfile)
@@ -1383,18 +1411,19 @@ class USDImportTest(AbstractUSDTest):
 
         # Use the existing IDs test file to create the USD file for import.
         # It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_point_ids.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_point_ids.blend"))
         for frame in range(1, 7):
             bpy.context.scene.frame_set(frame)
         bpy.context.scene.frame_set(1)
 
         testfile = str(self.tempdir / "usd_point_ids.usda")
-        res = bpy.ops.wm.usd_export(filepath=testfile, export_animation=True, evaluation_mode="RENDER")
+        res = blinder.ops.wm.usd_export(filepath=testfile, export_animation=True, evaluation_mode="RENDER")
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {testfile}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         stage = Usd.Stage.Open(testfile)
@@ -1425,8 +1454,9 @@ class USDImportTest(AbstractUSDTest):
     def test_import_shapes(self):
         """Test importing USD Shape prims with time-varying attributes."""
 
+        import blinder
         infile = str(self.testdir / "usd_shapes_test.usda")
-        res = bpy.ops.wm.usd_import(filepath=infile)
+        res = blinder.ops.wm.usd_import(filepath=infile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
         # Ensure we find the expected number of mesh objects
@@ -1459,13 +1489,14 @@ class USDImportTest(AbstractUSDTest):
         """Test that the 'create_collection' option functions correctly."""
 
         # Any USD file will do
+        import blinder
         infile = str(self.testdir / "usd_shapes_test.usda")
 
         # Import the file more than once to ensure the auto generated Collection name is unique
         # and no naming conflicts occur
-        res = bpy.ops.wm.usd_import(filepath=infile, create_collection=True)
+        res = blinder.ops.wm.usd_import(filepath=infile, create_collection=True)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
-        res = bpy.ops.wm.usd_import(filepath=infile, create_collection=True)
+        res = blinder.ops.wm.usd_import(filepath=infile, create_collection=True)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
         # Validate the correct user count for each Collection and ensure the objects were
@@ -1480,10 +1511,11 @@ class USDImportTest(AbstractUSDTest):
         """Test importing object and data IDProperties."""
 
         # Create our set of ID's with all relevant IDProperty types/values that we support
-        bpy.ops.object.empty_add()
-        bpy.ops.object.light_add()
-        bpy.ops.object.camera_add()
-        bpy.ops.mesh.primitive_plane_add()
+        import blinder
+        blinder.ops.object.empty_add()
+        blinder.ops.object.light_add()
+        blinder.ops.object.camera_add()
+        blinder.ops.mesh.primitive_plane_add()
 
         ids = [ob if ob.type == 'EMPTY' else ob.data for ob in bpy.data.objects]
         properties = [
@@ -1497,12 +1529,12 @@ class USDImportTest(AbstractUSDTest):
         # Export out this scene twice so we can test both the default "userProperties" namespace as
         # well as a custom namespace
         test_path1 = self.tempdir / "temp_idprops_userProperties_test.usda"
-        res = bpy.ops.wm.usd_export(filepath=str(test_path1), evaluation_mode="RENDER")
+        res = blinder.ops.wm.usd_export(filepath=str(test_path1), evaluation_mode="RENDER")
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {test_path1}")
 
         custom_namespace = "customns"
         test_path2 = self.tempdir / "temp_idprops_customns_test.usda"
-        res = bpy.ops.wm.usd_export(
+        res = blinder.ops.wm.usd_export(
             filepath=str(test_path2),
             custom_properties_namespace=custom_namespace,
             evaluation_mode="RENDER")
@@ -1546,36 +1578,36 @@ class USDImportTest(AbstractUSDTest):
         # Reload the empty file and test the relevant combinations of namespaces and import modes
 
         infile = str(test_path1)
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=infile, property_import_mode='USER')
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=infile, property_import_mode='USER')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
         self.assertEqual(len(bpy.data.objects), 4)
         assert_all_props_present(properties, "")
 
         infile = str(test_path1)
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=infile, property_import_mode='NONE')
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=infile, property_import_mode='NONE')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
         self.assertEqual(len(bpy.data.objects), 4)
         assert_no_props_present(properties, "")
 
         infile = str(test_path2)
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=infile, property_import_mode='ALL')
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=infile, property_import_mode='ALL')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
         self.assertEqual(len(bpy.data.objects), 4)
         assert_all_props_present(properties, custom_namespace)
 
         infile = str(test_path2)
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=infile, property_import_mode='USER')
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=infile, property_import_mode='USER')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
         self.assertEqual(len(bpy.data.objects), 4)
         assert_no_props_present(properties, custom_namespace)
 
         infile = str(test_path3)
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=infile, property_import_mode='ALL')
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=infile, property_import_mode='ALL')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
         self.assertEqual(len(bpy.data.objects), 1)
         properties = [
@@ -1587,17 +1619,18 @@ class USDImportTest(AbstractUSDTest):
         """Test importing of images from USDZ files in various ways."""
 
         # USDZ processing needs the destination directory to exist
+        import blinder
         self.tempdir.mkdir(parents=True, exist_ok=True)
 
         # Use the existing materials test file to create the USD file
         # for import. It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
         usdz1 = str(self.tempdir / "usd_materials_export.usdz")
-        res = bpy.ops.wm.usd_export(filepath=usdz1, export_materials=True)
+        res = blinder.ops.wm.usd_export(filepath=usdz1, export_materials=True)
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {usdz1}")
 
         usdz2 = str(self.tempdir / "usd_materials_export_downscaled.usdz")
-        res = bpy.ops.wm.usd_export(
+        res = blinder.ops.wm.usd_export(
             filepath=usdz2,
             export_materials=True,
             usdz_downscale_size='CUSTOM',
@@ -1624,8 +1657,8 @@ class USDImportTest(AbstractUSDTest):
             self.assertEqual(len(bpy.data.materials), 6)
 
         # Reload the empty file and import back in using IMPORT_PACK
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=usdz1, import_textures_mode='IMPORT_PACK')
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=usdz1, import_textures_mode='IMPORT_PACK')
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {usdz1}")
 
         self.assertEqual(len(bpy.data.images), 4)
@@ -1636,8 +1669,8 @@ class USDImportTest(AbstractUSDTest):
         check_materials()
 
         # Reload the empty file and import back in using IMPORT_COPY
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(
             filepath=usdz2,
             import_textures_mode='IMPORT_COPY',
             import_textures_dir=str(
@@ -1652,8 +1685,9 @@ class USDImportTest(AbstractUSDTest):
         check_materials()
 
     def test_get_prim_map_parent_xform_not_merged(self):
+        import blinder
         bpy.utils.register_class(GetPrimMapUsdImportHook)
-        bpy.ops.wm.usd_import(filepath=str(self.testdir / "usd_name_property_template.usda"), merge_parent_xform=False)
+        blinder.ops.wm.usd_import(filepath=str(self.testdir / "usd_name_property_template.usda"), merge_parent_xform=False)
         prim_map = GetPrimMapUsdImportHook.prim_map
         bpy.utils.unregister_class(GetPrimMapUsdImportHook)
 
@@ -1670,8 +1704,9 @@ class USDImportTest(AbstractUSDTest):
         self.assertDictEqual(prim_map, expected_prim_map)
 
     def test_get_prim_map_parent_xform_merged(self):
+        import blinder
         bpy.utils.register_class(GetPrimMapUsdImportHook)
-        bpy.ops.wm.usd_import(filepath=str(self.testdir / "usd_name_property_template.usda"), merge_parent_xform=True)
+        blinder.ops.wm.usd_import(filepath=str(self.testdir / "usd_name_property_template.usda"), merge_parent_xform=True)
         prim_map = GetPrimMapUsdImportHook.prim_map
         bpy.utils.unregister_class(GetPrimMapUsdImportHook)
 
@@ -1690,8 +1725,9 @@ class USDImportTest(AbstractUSDTest):
     def test_import_unit_scale(self):
         """Test importing a USD with 0.01 meters per unit."""
 
+        import blinder
         infile = str(self.testdir / "usd_shapes_test.usda")
-        res = bpy.ops.wm.usd_import(filepath=infile, apply_unit_conversion_scale=True)
+        res = blinder.ops.wm.usd_import(filepath=infile, apply_unit_conversion_scale=True)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
         # Ensure the root object was scaled by 0.01.
@@ -1699,10 +1735,10 @@ class USDImportTest(AbstractUSDTest):
         self.assertEqual(self.round_vector(root.scale), [0.01, 0.01, 0.01])
 
         # Reimport with unit conversion scale off.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
 
         infile = str(self.testdir / "usd_shapes_test.usda")
-        res = bpy.ops.wm.usd_import(filepath=infile, apply_unit_conversion_scale=False)
+        res = blinder.ops.wm.usd_import(filepath=infile, apply_unit_conversion_scale=False)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
 
         # Ensure the root object has default scale 1.0.
@@ -1714,15 +1750,16 @@ class USDImportTest(AbstractUSDTest):
 
         # Use the existing instancing test file to create the USD file
         # for import. It is validated as part of the bl_usd_export test.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "nested_instancing_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "nested_instancing_test.blend"))
 
         testfile = str(self.tempdir / "usd_export_nested_instancing_true.usda")
-        res = bpy.ops.wm.usd_export(filepath=testfile, use_instancing=True)
+        res = blinder.ops.wm.usd_export(filepath=testfile, use_instancing=True)
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {testfile}")
 
         # Reload the empty file and import back in
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        res = bpy.ops.wm.usd_import(filepath=testfile)
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        res = blinder.ops.wm.usd_import(filepath=testfile)
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
 
         # If instancing is working there should only be 1 real mesh and 1 real point cloud
@@ -1741,8 +1778,9 @@ class USDImportTest(AbstractUSDTest):
 
     def test_material_import_usd_hook(self):
         """Test importing color from an mtlx shader."""
+        import blinder
         bpy.utils.register_class(ImportMtlxColorUSDHook)
-        bpy.ops.wm.usd_import(filepath=str(self.testdir / "usd_simple_mtlx.usda"))
+        blinder.ops.wm.usd_import(filepath=str(self.testdir / "usd_simple_mtlx.usda"))
         bpy.utils.unregister_class(ImportMtlxColorUSDHook)
 
         # Check that the correct color was read.
@@ -1763,8 +1801,9 @@ class USDImportTest(AbstractUSDTest):
         texture import modes.
         """
 
+        import blinder
         bpy.utils.register_class(ImportMtlxTextureUSDHook)
-        bpy.ops.wm.usd_import(filepath=str(self.testdir / "usd_simple_mtlx_texture.usdz"),
+        blinder.ops.wm.usd_import(filepath=str(self.testdir / "usd_simple_mtlx_texture.usdz"),
                               import_textures_mode='IMPORT_COPY',
                               import_textures_dir=str(self.tempdir / "textures"))
 
@@ -1789,7 +1828,7 @@ class USDImportTest(AbstractUSDTest):
                          "Imported texture should not be temporary")
 
         # Repeat the test with texture packing enabled.
-        bpy.ops.wm.usd_import(filepath=str(self.testdir / "usd_simple_mtlx_texture.usdz"),
+        blinder.ops.wm.usd_import(filepath=str(self.testdir / "usd_simple_mtlx_texture.usdz"),
                               import_textures_mode='IMPORT_PACK',
                               import_textures_dir="")
 
@@ -1808,6 +1847,7 @@ class USDImportTest(AbstractUSDTest):
         """Test importing accessibility metadata as custom properties."""
 
         # Create a simple USD file with accessibility metadata
+        import blinder
         usd_path = self.tempdir / "accessibility_test.usda"
         stage = Usd.Stage.CreateNew(str(usd_path))
 
@@ -1834,7 +1874,7 @@ class USDImportTest(AbstractUSDTest):
         stage.Save()
 
         # Import the USD file
-        res = bpy.ops.wm.usd_import(filepath=str(usd_path))
+        res = blinder.ops.wm.usd_import(filepath=str(usd_path))
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {usd_path}")
 
         # Verify the imported object has the accessibility custom properties
@@ -1863,6 +1903,7 @@ class USDImportTest(AbstractUSDTest):
     def test_import_colorspace(self):
         """Test colorspace conversion on import, including hierarchy and per-prim override."""
 
+        import blinder
         texfile = str(self.testdir / "textures/test_grid_1001.png")
         usd_path = self.tempdir / "colorspace_test.usda"
 
@@ -1915,7 +1956,7 @@ class USDImportTest(AbstractUSDTest):
 
         stage.Save()
 
-        res = bpy.ops.wm.usd_import(filepath=str(usd_path))
+        res = blinder.ops.wm.usd_import(filepath=str(usd_path))
         self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {usd_path}")
 
         # Light inherits lin_ap1_scene, gets converted to lin_rec709_scene.
@@ -1949,6 +1990,7 @@ class USDImportComparisonTest(unittest.TestCase):
         cls.output_dir = args.outdir
 
     def test_import_usd(self):
+        import blinder
         comparisondir = self.testdir.joinpath("compare")
         input_files = sorted(pathlib.Path(comparisondir).glob("*.usd*"))
         self.passed_tests = []
@@ -1974,9 +2016,9 @@ class USDImportComparisonTest(unittest.TestCase):
                 CompareTestSupportHook.do_curve_rename = True
 
             with self.subTest(input_file_path.stem):
-                bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+                blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
                 ok = report.import_and_check(
-                    input_file, lambda filepath, params: bpy.ops.wm.usd_import(
+                    input_file, lambda filepath, params: blinder.ops.wm.usd_import(
                         filepath=str(input_file), import_subdivision=True, **params))
                 if not ok:
                     self.fail(f"{input_file.stem} import result does not match expectations")
@@ -1985,7 +2027,7 @@ class USDImportComparisonTest(unittest.TestCase):
         report.finish("io_usd_import")
 
 
-class CompareTestSupportHook(bpy.types.USDHook):
+class CompareTestSupportHook(blinder.types.USDHook):
     bl_idname = "CompareTestSupportHook"
     bl_label = "Support some Comparison "
 
@@ -1997,17 +2039,18 @@ class CompareTestSupportHook(bpy.types.USDHook):
 
     @staticmethod
     def on_import(context):
+        import blinder
         prim_map = context.get_prim_map()
 
         if CompareTestSupportHook.do_curve_rename:
             for prim_path, objects in prim_map.items():
-                if isinstance(objects[0], bpy.types.Object):
+                if isinstance(objects[0], blinder.types.Object):
                     objects[0].name = prim_path.name
-                elif isinstance(objects[0], bpy.types.Curves):
+                elif isinstance(objects[0], blinder.types.Curves):
                     objects[0].name = prim_path.GetParentPath().name
 
 
-class GetPrimMapUsdImportHook(bpy.types.USDHook):
+class GetPrimMapUsdImportHook(blinder.types.USDHook):
     bl_idname = "get_prim_map_usd_import_hook"
     bl_label = "Get Prim Map Usd Import Hook"
 
@@ -2018,7 +2061,7 @@ class GetPrimMapUsdImportHook(bpy.types.USDHook):
         GetPrimMapUsdImportHook.prim_map = context.get_prim_map()
 
 
-class ImportMtlxColorUSDHook(bpy.types.USDHook):
+class ImportMtlxColorUSDHook(blinder.types.USDHook):
     """
     Simple test for importing an mtxl shader from the usd_simple_mtlx.usda
     test file.
@@ -2064,7 +2107,7 @@ class ImportMtlxColorUSDHook(bpy.types.USDHook):
         return True
 
 
-class ImportMtlxTextureUSDHook(bpy.types.USDHook):
+class ImportMtlxTextureUSDHook(blinder.types.USDHook):
     """
     Simple test for importing a texture file from the
     usd_simple_mtlx_texture.usdz archive test file.

@@ -23,6 +23,7 @@ class UnitTesting(ViewLayerTesting):
         """
         See if we can copy view layers.
         """
+        import blinder
         import bpy
         scene = bpy.context.scene
         view_layer = scene.view_layers.new("All")
@@ -35,7 +36,7 @@ class UnitTesting(ViewLayerTesting):
             {'Collection 1'})
 
         self.assertEqual(
-            bpy.ops.outliner.collection_new(),
+            blinder.ops.outliner.collection_new(),
             {'FINISHED'})
 
         self.assertEqual(

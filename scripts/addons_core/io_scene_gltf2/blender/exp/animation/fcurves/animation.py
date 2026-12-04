@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 from .....io.exp.user_extensions import export_user_extensions
 from .channels import gather_animation_fcurves_channels, gather_animation_material_fcurves_channels, gather_animation_data_fcurves_channels
@@ -9,7 +10,7 @@ from .channels import gather_animation_fcurves_channels, gather_animation_materi
 
 def gather_animation_fcurves(
         obj_uuid: str,
-        blender_action: bpy.types.Action,
+        blender_action: blinder.types.Action,
         slot_identifier: str,
         export_settings
 ):
@@ -28,7 +29,7 @@ def gather_animation_fcurves(
 
 def __gather_channels_fcurves(
         obj_uuid: str,
-        blender_action: bpy.types.Action,
+        blender_action: blinder.types.Action,
         slot_identifier: str,
         export_settings):
     return gather_animation_fcurves_channels(obj_uuid, blender_action, slot_identifier, export_settings)
@@ -36,7 +37,7 @@ def __gather_channels_fcurves(
 
 def gather_animation_material_fcurves(
         mat_uuid: str,
-        blender_action: bpy.types.Action,
+        blender_action: blinder.types.Action,
         slot_identifier: str,
         export_settings
 ):
@@ -57,7 +58,7 @@ def gather_animation_material_fcurves(
 
 def __gather_channels_material_fcurves(
         mat_uuid: str,
-        blender_action: bpy.types.Action,
+        blender_action: blinder.types.Action,
         slot_identifier: str,
         export_settings):
 
@@ -68,7 +69,7 @@ def gather_animation_data_fcurves(
         blender_main_type: str,
         blender_type_data: str,
         blender_id: str,
-        blender_action: bpy.types.Action,
+        blender_action: blinder.types.Action,
         slot_identifier: str,
         export_settings
 ):
@@ -88,7 +89,7 @@ def __gather_data_channels_fcurves(
     blender_main_type: str,
     blender_type_data: str,
     blender_id: str,
-    blender_action: bpy.types.Action,
+    blender_action: blinder.types.Action,
     slot_identifier: str,
     export_settings
 ):

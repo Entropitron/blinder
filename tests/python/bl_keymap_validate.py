@@ -215,16 +215,17 @@ def keyconfig_activate_and_extract_data(
     Activate the key-map by filepath,
     return the key-config data (cleaned for comparison).
     """
+    import blinder
     import bl_keymap_utils.io  # type: ignore
 
     if config:
-        bpy.ops.preferences.keyconfig_activate(filepath=filepath)
+        blinder.ops.preferences.keyconfig_activate(filepath=filepath)
         km_prefs = bpy.context.window_manager.keyconfigs.active.preferences
         for attr, value in config:
             setattr(km_prefs, attr, value)
 
     with temp_fn_argument_extractor(bl_keymap_utils.io, "keyconfig_init_from_data") as args_collected:
-        bpy.ops.preferences.keyconfig_activate(filepath=filepath)
+        blinder.ops.preferences.keyconfig_activate(filepath=filepath)
 
         # If called multiple times, something strange is happening.
         assert len(args_collected) == 1
@@ -260,6 +261,7 @@ def keyconfig_report_duplicates(keyconfig_data: KeyConfigData) -> str:
 
 
 def main() -> None:
+    import blinder
     import os
     import sys
     import pprint
@@ -293,7 +295,7 @@ def main() -> None:
                     name_only_with_config + ".test" + ".py",
                 )
 
-                bpy.ops.preferences.keyconfig_export(filepath=filepath_temp, all=True)
+                blinder.ops.preferences.keyconfig_export(filepath=filepath_temp, all=True)
                 data_reimport = keyconfig_activate_and_extract_data(
                     filepath_temp,
                     relaxed=relaxed,

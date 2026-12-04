@@ -81,6 +81,7 @@ def parse_spec(token: str, global_args: list[str]) -> SuiteSpec:
 
 
 def build_command(spec: SuiteSpec, blinder: str | None) -> list[str]:
+    import blinder
     command = [sys.executable, str(spec.script), *spec.extra_args]
     if not spec.pure_python:
         if not blinder:
@@ -90,6 +91,7 @@ def build_command(spec: SuiteSpec, blinder: str | None) -> list[str]:
 
 
 def run_one(spec: SuiteSpec, blinder: str | None) -> SuiteResult:
+    import blinder
     command = build_command(spec, blinder)
     started = time.perf_counter()
     proc = subprocess.run(command, capture_output=True, text=True)
@@ -138,6 +140,7 @@ def _print_summary(results: list[SuiteResult], wall: float) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import blinder
     parser = argparse.ArgumentParser(description="Run Blinder test suites in parallel.")
     parser.add_argument("--blinder", help="Path to the installed blinder executable.")
     parser.add_argument(

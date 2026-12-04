@@ -90,7 +90,7 @@ class KtxDecoder:
 
         Returns (width, height, pixels), with `pixels` an `array.array('f')` of
         width * height * 4 values in [0, 1], row order already bottom-to-top,
-        ready to assign directly to `bpy.types.Image.pixels.foreach_set()`.
+        ready to assign directly to `blinder.types.Image.pixels.foreach_set()`.
         """
         KtxDecoder.load_library(gltf)
         lib = gltf.ktx_decoder

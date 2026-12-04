@@ -12,7 +12,8 @@ class CompositingNodeGroupTest(unittest.TestCase):
     """
 
     def setUp(self):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+        import blinder
+        blinder.ops.wm.read_factory_settings(use_empty=True)
 
     def test_assign_invalid(self):
         scene = bpy.data.scenes["Scene"]

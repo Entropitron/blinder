@@ -55,6 +55,7 @@ def prepare_scene(context: any, object: MeshType, image_dimension: int, data_typ
     """
     Prepare a clean state of the scene suitable for benchmarking
     """
+    import blinder
     import bpy
 
     bpy.context.preferences.experimental.use_3d_texture_paint = True
@@ -62,34 +63,34 @@ def prepare_scene(context: any, object: MeshType, image_dimension: int, data_typ
     # Ensure the current mode is object, as it might not be always the case
     # if the benchmark script is run from a non-clean state of the .blend file.
     if context.object:
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
 
     # Delete all current objects from the scene.
-    bpy.ops.object.select_all(action='SELECT')
-    bpy.ops.object.delete(use_global=False)
-    bpy.ops.outliner.orphans_purge()
+    blinder.ops.object.select_all(action='SELECT')
+    blinder.ops.object.delete(use_global=False)
+    blinder.ops.outliner.orphans_purge()
 
     if object == MeshType.MONKEY:
-        bpy.ops.mesh.primitive_monkey_add(size=2, align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
+        blinder.ops.mesh.primitive_monkey_add(size=2, align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
     elif object == MeshType.CUBE:
-        bpy.ops.mesh.primitive_cube_add(size=2, align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
+        blinder.ops.mesh.primitive_cube_add(size=2, align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
     elif object == MeshType.SUBDIV_3_MONKEY:
-        bpy.ops.mesh.primitive_monkey_add(size=2, align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
-        bpy.ops.object.subdivision_set(level=3, relative=False, ensure_modifier=True)
-        bpy.ops.object.modifier_apply(modifier="Subdivision")
+        blinder.ops.mesh.primitive_monkey_add(size=2, align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
+        blinder.ops.object.subdivision_set(level=3, relative=False, ensure_modifier=True)
+        blinder.ops.object.modifier_apply(modifier="Subdivision")
     else:
         raise NotImplementedError
 
     context_override = context.copy()
     set_view3d_context_override(context_override)
     with context.temp_override(**context_override):
-        bpy.ops.view3d.view_axis(type='FRONT')
-        bpy.ops.view3d.view_selected()
-    bpy.ops.paint.texture_paint_toggle()
+        blinder.ops.view3d.view_axis(type='FRONT')
+        blinder.ops.view3d.view_selected()
+    blinder.ops.paint.texture_paint_toggle()
 
     is_float_image = data_type == DataType.FLOAT
 
-    bpy.ops.paint.add_texture_paint_slot(
+    blinder.ops.paint.add_texture_paint_slot(
         type='BASE_COLOR',
         slot_type='IMAGE',
         name="Untitled",
@@ -106,15 +107,16 @@ def prepare_scene(context: any, object: MeshType, image_dimension: int, data_typ
 
 
 def prepare_brush():
+    import blinder
     import bpy
-    bpy.ops.brush.asset_activate(
+    blinder.ops.brush.asset_activate(
         asset_library_type='ESSENTIALS',
         relative_asset_identifier="brushes/essentials_brushes-mesh_texture.blend/Brush/Paint Hard")
 
 
 def generate_stroke(context):
     """
-    Generate stroke for the bpy.ops.paint.image_paint operator
+    Generate stroke for the blinder.ops.paint.image_paint operator
 
     The generated stroke coves the full plane diagonal.
     """
@@ -153,6 +155,7 @@ def generate_stroke(context):
 
 
 def _measure_brush_strokes(context, test_setup: bool, total_time_start, timeout):
+    import blinder
     import bpy
     import time
 
@@ -168,8 +171,8 @@ def _measure_brush_strokes(context, test_setup: bool, total_time_start, timeout)
         stroke = generate_stroke(context_override)
 
         # Once for warmup, to do initial setup.
-        bpy.ops.paint.image_paint(stroke=stroke, override_location=True)
-        bpy.ops.ed.undo_push()
+        blinder.ops.paint.image_paint(stroke=stroke, override_location=True)
+        blinder.ops.ed.undo_push()
 
         while True:
             if test_setup:
@@ -179,22 +182,22 @@ def _measure_brush_strokes(context, test_setup: bool, total_time_start, timeout)
 
                 # Perform a stroke first to get the setup and stroke timing
                 start = time.time()
-                bpy.ops.paint.image_paint(stroke=stroke, override_location=True)
+                blinder.ops.paint.image_paint(stroke=stroke, override_location=True)
                 setup_plus_stroke = time.time() - start
-                bpy.ops.ed.undo_push()
+                blinder.ops.ed.undo_push()
 
                 # Perform a second stroke to get the stroke timing
                 start = time.time()
-                bpy.ops.paint.image_paint(stroke=stroke, override_location=True)
+                blinder.ops.paint.image_paint(stroke=stroke, override_location=True)
                 stroke_only = time.time() - start
                 measurements.append(setup_plus_stroke - stroke_only)
             else:
                 # Time stroke only.
                 start = time.time()
-                bpy.ops.paint.image_paint(stroke=stroke, override_location=True)
+                blinder.ops.paint.image_paint(stroke=stroke, override_location=True)
                 measurements.append(time.time() - start)
 
-            bpy.ops.ed.undo_push()
+            blinder.ops.ed.undo_push()
             if len(measurements) >= min_measurements and (time.time() - total_time_start) > timeout:
                 break
             if len(measurements) >= max_measurements:
@@ -204,6 +207,7 @@ def _measure_brush_strokes(context, test_setup: bool, total_time_start, timeout)
 
 
 def _run_brush_test(args: dict):
+    import blinder
     import bpy
     import time
 
@@ -220,7 +224,7 @@ def _run_brush_test(args: dict):
     context.preferences.edit.undo_steps = 2
 
     # Create an undo stack explicitly. This isn't created by default in background mode.
-    bpy.ops.ed.undo_push()
+    blinder.ops.ed.undo_push()
 
     prepare_scene(context, args["object_type"], args["dimension"], args["data_type"])
     context_override = context.copy()
@@ -233,13 +237,14 @@ def _run_brush_test(args: dict):
 
 
 def prepare_udim_scene(context: any, data_type: DataType, subdivide_level: int = 0):
+    import blinder
     import bpy
 
     bpy.context.preferences.experimental.use_3d_texture_paint = True
 
     # Ensure the current mode is object, as the file may be saved in another mode.
     if context.object:
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
 
     body = bpy.data.objects[UDIM_OBJECT_NAME]
 
@@ -262,7 +267,7 @@ def prepare_udim_scene(context: any, data_type: DataType, subdivide_level: int =
         modifier = paint_object.modifiers.new("Subdivision", 'SUBSURF')
         modifier.levels = subdivide_level
         with context.temp_override(object=paint_object):
-            bpy.ops.object.modifier_apply(modifier=modifier.name)
+            blinder.ops.object.modifier_apply(modifier=modifier.name)
 
     # Select object.
     for ob in context.view_layer.objects:
@@ -282,15 +287,16 @@ def prepare_udim_scene(context: any, data_type: DataType, subdivide_level: int =
     context_override = context.copy()
     set_view3d_context_override(context_override)
     with context.temp_override(**context_override):
-        bpy.ops.view3d.view_axis(type='FRONT')
-        bpy.ops.view3d.view_selected()
+        blinder.ops.view3d.view_axis(type='FRONT')
+        blinder.ops.view3d.view_selected()
 
-    bpy.ops.paint.texture_paint_toggle()
+    blinder.ops.paint.texture_paint_toggle()
 
     tool_settings.image_paint.unified_paint_settings.size = UDIM_BRUSH_SIZE
 
 
 def _run_udim_brush_test(args: dict):
+    import blinder
     import bpy
     import time
 
@@ -307,7 +313,7 @@ def _run_udim_brush_test(args: dict):
     context.preferences.edit.undo_steps = 2
 
     # Create an undo stack explicitly. This isn't created by default in background mode.
-    bpy.ops.ed.undo_push()
+    blinder.ops.ed.undo_push()
 
     prepare_udim_scene(context, args["data_type"], args["subdivide_level"])
     context_override = context.copy()

@@ -52,6 +52,7 @@ class ConversionTypeTestHelper:
         :param test_name: int - name of test
         :return: bool - True if test passed, False otherwise.
         """
+        import blinder
         case = None
         for index, each_test in enumerate(self.tests):
             if test_name == each_test.test_name:
@@ -70,14 +71,14 @@ class ConversionTypeTestHelper:
 
             selection = test_object.select_get()
             test_object.select_set(True)
-            retval = bpy.ops.object.convert(target=test.to_type, keep_original=True)
+            retval = blinder.ops.object.convert(target=test.to_type, keep_original=True)
             test_object.select_set(False)
 
             if retval != {'FINISHED'}:
                 raise RuntimeError("Unexpected operator return value: {}".format(retval))
 
         resulting_type = bpy.context.view_layer.objects.active.type
-        bpy.ops.object.delete()
+        blinder.ops.object.delete()
         if resulting_type != test.resulting_type:
             raise RuntimeError(
                 "Converted object does not match expected type.\nTest '{}': Converting '{}' to '{}' expecting '{}' got '{}'\n" .format(

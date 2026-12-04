@@ -40,13 +40,14 @@ class ExperimentalBrushTests(unittest.TestCase):
     """
 
     def _initialize(self, data_type: DataType):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+        import blinder
+        blinder.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.preferences.experimental.use_3d_texture_paint = True
-        bpy.ops.ed.undo_push()
+        blinder.ops.ed.undo_push()
         generate_monkey(BackendType.MESH)
-        bpy.ops.paint.texture_paint_toggle()
+        blinder.ops.paint.texture_paint_toggle()
 
-        bpy.ops.paint.add_texture_paint_slot(
+        blinder.ops.paint.add_texture_paint_slot(
             type='BASE_COLOR',
             slot_type='IMAGE',
             name="Base_Color",
@@ -62,18 +63,20 @@ class ExperimentalBrushTests(unittest.TestCase):
             float=data_type == DataType.FLOAT)
 
     def _activate_brush(self, brush):
-        result = bpy.ops.brush.asset_activate(
+        import blinder
+        result = blinder.ops.brush.asset_activate(
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_texture.blend/Brush/{}'.format(brush))
         self.assertEqual({'FINISHED'}, result)
 
     def _check_paint_stroke(self, image_name="Base_Color"):
+        import blinder
         initial_data = get_image_data(image_name=image_name)
 
         context_override = bpy.context.copy()
         set_view3d_context_override(context_override)
         with bpy.context.temp_override(**context_override):
-            bpy.ops.paint.image_paint(stroke=generate_stroke(context_override), override_location=True)
+            blinder.ops.paint.image_paint(stroke=generate_stroke(context_override), override_location=True)
 
         new_data = get_image_data(image_name=image_name)
 
@@ -109,13 +112,14 @@ class BrushTests(unittest.TestCase):
     """
 
     def _initialize(self, data_type: DataType):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+        import blinder
+        blinder.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.preferences.experimental.use_3d_texture_paint = False
-        bpy.ops.ed.undo_push()
+        blinder.ops.ed.undo_push()
         generate_monkey(BackendType.MESH)
-        bpy.ops.paint.texture_paint_toggle()
+        blinder.ops.paint.texture_paint_toggle()
 
-        bpy.ops.paint.add_texture_paint_slot(
+        blinder.ops.paint.add_texture_paint_slot(
             type='BASE_COLOR',
             slot_type='IMAGE',
             name="Base_Color",
@@ -131,18 +135,20 @@ class BrushTests(unittest.TestCase):
             float=data_type == DataType.FLOAT)
 
     def _activate_brush(self, brush):
-        result = bpy.ops.brush.asset_activate(
+        import blinder
+        result = blinder.ops.brush.asset_activate(
             asset_library_type='ESSENTIALS',
             relative_asset_identifier='brushes/essentials_brushes-mesh_texture.blend/Brush/{}'.format(brush))
         self.assertEqual({'FINISHED'}, result)
 
     def _check_paint_stroke(self, image_name="Base_Color"):
+        import blinder
         initial_data = get_image_data(image_name=image_name)
 
         context_override = bpy.context.copy()
         set_view3d_context_override(context_override)
         with bpy.context.temp_override(**context_override):
-            bpy.ops.paint.image_paint(stroke=generate_stroke(context_override))
+            blinder.ops.paint.image_paint(stroke=generate_stroke(context_override))
 
         new_data = get_image_data(image_name=image_name)
 

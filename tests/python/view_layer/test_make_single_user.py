@@ -23,6 +23,7 @@ class UnitTesting(ViewLayerTesting):
         """
         Really basic test, just to check for crashes on basic files.
         """
+        import blinder
         import bpy
         scene = bpy.context.scene
         master_collection = scene.master_collection
@@ -47,7 +48,7 @@ class UnitTesting(ViewLayerTesting):
         view_layer.update()
 
         # test itself
-        bpy.ops.object.make_single_user(object=True)
+        blinder.ops.object.make_single_user(object=True)
 
 
 # ############################################################

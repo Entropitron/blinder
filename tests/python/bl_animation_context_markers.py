@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import blinder
 import unittest
 import bpy
 import sys
@@ -11,7 +12,7 @@ blender --background --python tests/python/bl_animation_context_markers.py -- --
 """
 
 
-def _add_test_markers(collection: bpy.types.TimelineMarkers | bpy.types.ActionPoseMarkers):
+def _add_test_markers(collection: blinder.types.TimelineMarkers | blinder.types.ActionPoseMarkers):
     """Adds a set of test markers to the given collection."""
 
     marker = collection.new("Foo")
@@ -29,8 +30,9 @@ def _add_test_markers(collection: bpy.types.TimelineMarkers | bpy.types.ActionPo
 
 class ContextMarkersTest(unittest.TestCase):
     def setUp(self):
+        import blinder
         super().setUp()
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
         self.scene = bpy.data.scenes['Scene']
         self.cube = bpy.data.objects['Cube']
 

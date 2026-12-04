@@ -54,7 +54,8 @@ from bpy.props import (StringProperty,
                        IntProperty,
                        FloatProperty,
                        CollectionProperty)
-from bpy.types import Operator
+import blinder
+from blinder.types import Operator
 from bpy_extras.io_utils import ImportHelper, ExportHelper, poll_file_object_drop
 from bpy.app.translations import pgettext_n as n_
 
@@ -91,7 +92,8 @@ def ensure_filepath_matches_export_format(filepath, export_format):
 def on_export_format_changed(self, context):
 
     # Update the filename in collection export settings when the format (.glb/.gltf) changes
-    if isinstance(self.id_data, bpy.types.Collection):
+    import blinder
+    if isinstance(self.id_data, blinder.types.Collection):
         self.filepath = ensure_filepath_matches_export_format(
             self.filepath,
             self.export_format,
@@ -100,7 +102,7 @@ def on_export_format_changed(self, context):
     # Update the filename in the file browser when the format (.glb/.gltf)
     # changes
     sfile = context.space_data
-    if not isinstance(sfile, bpy.types.SpaceFileBrowser):
+    if not isinstance(sfile, blinder.types.SpaceFileBrowser):
         return
     if not sfile.active_operator:
         return
@@ -117,9 +119,10 @@ def on_export_format_changed(self, context):
 
 
 def on_export_action_filter_changed(self, context):
+    import blinder
     if self.export_action_filter is True:
-        bpy.types.Scene.gltf_action_filter = bpy.props.CollectionProperty(type=GLTF2_filter_action)
-        bpy.types.Scene.gltf_action_filter_active = bpy.props.IntProperty()
+        blinder.types.Scene.gltf_action_filter = bpy.props.CollectionProperty(type=GLTF2_filter_action)
+        blinder.types.Scene.gltf_action_filter_active = bpy.props.IntProperty()
 
         for action in bpy.data.actions:
             if id(action) not in [id(item.action) for item in bpy.data.scenes[0].gltf_action_filter]:
@@ -130,8 +133,8 @@ def on_export_action_filter_changed(self, context):
     else:
         if hasattr(bpy.data.scenes[0], 'gltf_action_filter'):
             bpy.data.scenes[0].gltf_action_filter.clear()
-            del bpy.types.Scene.gltf_action_filter
-            del bpy.types.Scene.gltf_action_filter_active
+            del blinder.types.Scene.gltf_action_filter
+            del blinder.types.Scene.gltf_action_filter_active
 
 
 def get_format_items(scene, context):
@@ -702,7 +705,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         default='WORLD_ORIGIN'
     )
 
-    # TODO: implement it via bpy.types.Collection declaration instead of a StringProperty?
+    # TODO: implement it via blinder.types.Collection declaration instead of a StringProperty?
     collection_center_object: StringProperty(
         name="Center Object",
         description="Object to use as exported scene origin",
@@ -1158,6 +1161,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         context.scene[self.scene_key] = export_props
 
     def execute(self, context):
+        import blinder
         import os
         import datetime
         from .io.exp.user_extensions import export_user_extensions
@@ -1178,8 +1182,8 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         is_file_browser = context.space_data and context.space_data.type == 'FILE_BROWSER'
         if not is_file_browser:
             if not hasattr(context.scene, "gltf_action_filter") and self.export_action_filter:
-                bpy.types.Scene.gltf_action_filter = bpy.props.CollectionProperty(type=GLTF2_filter_action)
-                bpy.types.Scene.gltf_action_filter_active = bpy.props.IntProperty()
+                blinder.types.Scene.gltf_action_filter = bpy.props.CollectionProperty(type=GLTF2_filter_action)
+                blinder.types.Scene.gltf_action_filter_active = bpy.props.IntProperty()
 
         # Get log level from parameters
         # If not set, get it from Blender app debug value
@@ -1952,7 +1956,7 @@ def export_panel_user_extension(context, layout):
         draw(context, layout)
 
 
-class ExportGLTF2(bpy.types.Operator, ExportGLTF2_Base, ExportHelper):
+class ExportGLTF2(blinder.types.Operator, ExportGLTF2_Base, ExportHelper):
     """Export scene as glTF 2.0 file"""
     bl_idname = 'export_scene.gltf'
     bl_label = 'Export glTF 2.0'
@@ -1964,6 +1968,7 @@ class ExportGLTF2(bpy.types.Operator, ExportGLTF2_Base, ExportHelper):
 
 class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
     """Load a glTF 2.0 file"""
+    import blinder
     bl_idname = 'import_scene.gltf'
     bl_label = 'Import glTF 2.0'
     bl_options = {'REGISTER', 'UNDO', 'PRESET'}
@@ -1977,7 +1982,7 @@ class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
 
     files: CollectionProperty(
         name="File Path",
-        type=bpy.types.OperatorFileListElement,
+        type=blinder.types.OperatorFileListElement,
     )
 
     loglevel: IntProperty(
@@ -2251,11 +2256,12 @@ def import_panel_user_extension(context, layout):
         draw(context, layout)
 
 
-class GLTF2_filter_action(bpy.types.PropertyGroup):
+class GLTF2_filter_action(blinder.types.PropertyGroup):
+    import blinder
     __slots__ = ()
 
     keep: bpy.props.BoolProperty(name="Keep Animation")
-    action: bpy.props.PointerProperty(type=bpy.types.Action)
+    action: bpy.props.PointerProperty(type=blinder.types.Action)
 
 
 def gltf_variant_ui_update(self, context):
@@ -2276,7 +2282,7 @@ def gltf_animation_ui_update(self, context):
         anim_ui_unregister()
 
 
-class GLTF_AddonPreferences(bpy.types.AddonPreferences):
+class GLTF_AddonPreferences(blinder.types.AddonPreferences):
     bl_idname = __package__
 
     settings_node_ui: bpy.props.BoolProperty(
@@ -2325,7 +2331,7 @@ class GLTF_AddonPreferences(bpy.types.AddonPreferences):
                 icon='STATUS_WARNING')
 
 
-class IO_FH_gltf2(bpy.types.FileHandler):
+class IO_FH_gltf2(blinder.types.FileHandler):
     bl_idname = "IO_FH_gltf2"
     bl_label = "glTF 2.0"
     bl_import_operator = "import_scene.gltf"

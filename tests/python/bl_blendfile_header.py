@@ -116,16 +116,17 @@ class BlendFileHeaderTest(unittest.TestCase):
         self.assertEqual(blend_render_info.read_blend_rend_chunk(path), [(1, 150, "1")])
 
     def test_current(self):
+        import blinder
         directory = tempfile.mkdtemp()
         path = pathlib.Path(directory) / "test.blend"
 
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+        blinder.ops.wm.read_factory_settings(use_empty=True)
 
         scene = bpy.data.scenes[0]
         scene.name = "Test Scene"
         scene.frame_start = 10
         scene.frame_end = 20
-        bpy.ops.wm.save_as_mainfile(filepath=str(path), compress=False, copy=True)
+        blinder.ops.wm.save_as_mainfile(filepath=str(path), compress=False, copy=True)
 
         version = bpy.app.version
         version_int = version[0] * 100 + version[1]

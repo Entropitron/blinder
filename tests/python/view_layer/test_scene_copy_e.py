@@ -24,6 +24,7 @@ class UnitTesting(ViewLayerTesting):
         See if scene copying 'FULL_COPY' is working for scene collections
         with a shared object
         """
+        import blinder
         import bpy
 
         layer = bpy.context.view_layer
@@ -32,7 +33,7 @@ class UnitTesting(ViewLayerTesting):
         original_cube.select_set(True)
         self.assertTrue(original_cube.select_get())
 
-        bpy.ops.scene.new(type='FULL_COPY')
+        blinder.ops.scene.new(type='FULL_COPY')
         new_layer = bpy.context.view_layer
 
         self.assertNotEqual(layer, new_layer)

@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 
+import blinder
 import unittest
 import bpy
 import pathlib
@@ -13,7 +14,7 @@ _BONE_NAME_A = "bone_a"
 _BONE_NAME_B = "bone_b"
 
 
-def _set_up_driver(driver: bpy.types.Driver, target_id: bpy.types.ID, target_path: str) -> None:
+def _set_up_driver(driver: blinder.types.Driver, target_id: blinder.types.ID, target_path: str) -> None:
     driver_variable_name = "var"
 
     driver.type = 'AVERAGE'
@@ -33,8 +34,9 @@ class PoseBoneRenameTest(unittest.TestCase):
     """Ensure that drivers and animation are moved to the correct RNA path once a pose bone is renamed."""
 
     def setUp(self) -> None:
+        import blinder
         super().setUp()
-        bpy.ops.wm.read_homefile(use_factory_startup=True)
+        blinder.ops.wm.read_homefile(use_factory_startup=True)
 
         armature = bpy.data.armatures.new("test_armature")
         self.armature_obj = bpy.data.objects.new("test_armature_object", armature)
@@ -42,7 +44,7 @@ class PoseBoneRenameTest(unittest.TestCase):
         bpy.context.view_layer.objects.active = self.armature_obj
         self.armature_obj.select_set(True)
 
-        bpy.ops.object.mode_set(mode='EDIT')
+        blinder.ops.object.mode_set(mode='EDIT')
         edit_bone = armature.edit_bones.new(_BONE_NAME_A)
         edit_bone.head = (1, 0, 0)
         edit_bone.tail = (0, 0, 0)
@@ -50,7 +52,7 @@ class PoseBoneRenameTest(unittest.TestCase):
         edit_bone = armature.edit_bones.new(_BONE_NAME_B)
         edit_bone.head = (1, 1, 0)
         edit_bone.tail = (0, 1, 0)
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
 
         # This is useful to check if the rename does not affect animation on identically named
         # bones in a different object.

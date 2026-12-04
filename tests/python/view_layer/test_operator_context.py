@@ -24,10 +24,11 @@ class UnitTesting(ViewLayerTesting):
         See if view layer context is properly set/get with operators overrides
         when we set view_layer in context, the collection should change as well
         """
+        import blinder
         import bpy
         import os
 
-        class SampleOperator(bpy.types.Operator):
+        class SampleOperator(blinder.types.Operator):
             bl_idname = "testing.sample"
             bl_label = "Sample Operator"
 
@@ -76,7 +77,7 @@ class UnitTesting(ViewLayerTesting):
         # open sample file
         ROOT = self.get_root()
         filepath_layers = os.path.join(ROOT, 'layers.blend')
-        bpy.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
+        blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
         self.rename_collections()
 
         # change the file
@@ -98,16 +99,16 @@ class UnitTesting(ViewLayerTesting):
         bpy.context.window.view_layer = bpy.context.scene.view_layers['Viewport']
 
         # old layer
-        self.assertEqual(bpy.ops.testing.sample(view_layer='Viewport', use_verbose=True), {'FINISHED'})
+        self.assertEqual(blinder.ops.testing.sample(view_layer='Viewport', use_verbose=True), {'FINISHED'})
 
         # expected to fail
-        self.assertTrue(bpy.ops.testing.sample(view_layer=layer.name), {'CANCELLED'})
+        self.assertTrue(blinder.ops.testing.sample(view_layer=layer.name), {'CANCELLED'})
 
         # set view layer and scene collection
         override = bpy.context.copy()
         override["view_layer"] = layer
         override["scene_collection"] = subzero
-        self.assertEqual(bpy.ops.testing.sample(
+        self.assertEqual(blinder.ops.testing.sample(
             override,
             view_layer=layer.name,
             scene_collection=subzero.name,  # 'sub-zero'
@@ -120,7 +121,7 @@ class UnitTesting(ViewLayerTesting):
         self.assertNotEqual(bpy.context.view_layer.name, layer.name)
         self.assertNotEqual(bpy.context.scene_collection.name, layer.collections.active.name)
 
-        self.assertEqual(bpy.ops.testing.sample(
+        self.assertEqual(blinder.ops.testing.sample(
             override,
             view_layer=layer.name,
             scene_collection=layer.collections.active.name,  # 'scorpion'

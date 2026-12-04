@@ -6,6 +6,7 @@
 Compare textual dump of imported data against reference versions and generate
 a HTML report showing the differences, for regression testing.
 """
+import blinder
 
 import bpy
 import bpy_extras.node_shader_utils
@@ -264,42 +265,43 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
 
     @staticmethod
     def _val_to_str(val) -> str:
-        if isinstance(val, bpy.types.BoolAttributeValue):
+        import blinder
+        if isinstance(val, blinder.types.BoolAttributeValue):
             return f"{1 if val.value else 0}"
-        if isinstance(val, (bpy.types.IntAttributeValue, bpy.types.ByteIntAttributeValue)):
+        if isinstance(val, (blinder.types.IntAttributeValue, blinder.types.ByteIntAttributeValue)):
             return f"{val.value}"
-        if isinstance(val, bpy.types.FloatAttributeValue):
+        if isinstance(val, blinder.types.FloatAttributeValue):
             return f"{fmtf(val.value)}"
-        if isinstance(val, bpy.types.FloatVectorAttributeValue):
+        if isinstance(val, blinder.types.FloatVectorAttributeValue):
             return f"({fmtf(val.vector[0])}, {fmtf(val.vector[1])}, {fmtf(val.vector[2])})"
-        if isinstance(val, bpy.types.Float2AttributeValue):
+        if isinstance(val, blinder.types.Float2AttributeValue):
             return f"({fmtf(val.vector[0])}, {fmtf(val.vector[1])})"
-        if isinstance(val, bpy.types.Float4AttributeValue):
+        if isinstance(val, blinder.types.Float4AttributeValue):
             return f"({fmtf(val.vector[0])}, {fmtf(val.vector[1])}, {fmtf(val.vector[2])}, {fmtf(val.vector[3])})"
-        if isinstance(val, bpy.types.Float4x4AttributeValue):
+        if isinstance(val, blinder.types.Float4x4AttributeValue):
             mat = val.value
             res = "("
             for row in range(0, 4):
                 res += f" ({fmtf(mat[row][0])}, {fmtf(mat[row][1])}, {fmtf(mat[row][2])}, {fmtf(mat[row][3])})"
             res += " )"
             return res
-        if isinstance(val, bpy.types.FloatColorAttributeValue) or isinstance(val, bpy.types.ByteColorAttributeValue):
+        if isinstance(val, blinder.types.FloatColorAttributeValue) or isinstance(val, blinder.types.ByteColorAttributeValue):
             return f"({val.color[0]:.3f}, {val.color[1]:.3f}, {val.color[2]:.3f}, {val.color[3]:.3f})"
-        if isinstance(val, bpy.types.QuaternionAttributeValue):
+        if isinstance(val, blinder.types.QuaternionAttributeValue):
             return f"({val.value[0]:.3f}, {val.value[1]:.3f}, {val.value[2]:.3f}, {val.value[3]:.3f})"
-        if isinstance(val, bpy.types.Int2AttributeValue) or isinstance(val, bpy.types.Short2AttributeValue):
+        if isinstance(val, blinder.types.Int2AttributeValue) or isinstance(val, blinder.types.Short2AttributeValue):
             return f"({val.value[0]}, {val.value[1]})"
-        if isinstance(val, bpy.types.ID):
+        if isinstance(val, blinder.types.ID):
             return f"'{val.name}'"
-        if isinstance(val, bpy.types.MeshLoop):
+        if isinstance(val, blinder.types.MeshLoop):
             return f"{val.vertex_index}"
-        if isinstance(val, bpy.types.MeshEdge):
+        if isinstance(val, blinder.types.MeshEdge):
             return f"{min(val.vertices[0], val.vertices[1])}/{max(val.vertices[0], val.vertices[1])}"
-        if isinstance(val, bpy.types.MaterialSlot):
+        if isinstance(val, blinder.types.MaterialSlot):
             return f"('{val.name}', {val.link})"
-        if isinstance(val, bpy.types.VertexGroup):
+        if isinstance(val, blinder.types.VertexGroup):
             return f"'{val.name}'"
-        if isinstance(val, bpy.types.Keyframe):
+        if isinstance(val, blinder.types.Keyframe):
             res = f"({fmtf(val.co[0])}, {fmtf(val.co[1])})"
             res += f" lh:({fmtf(val.handle_left[0])}, {fmtf(val.handle_left[1])} {val.handle_left_type})"
             res += f" rh:({fmtf(val.handle_right[0])}, {fmtf(val.handle_right[1])} {val.handle_right_type})"
@@ -308,9 +310,9 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
             if val.easing != 'AUTO':
                 res += f" ease:{val.easing}"
             return res
-        if isinstance(val, bpy.types.SplinePoint):
+        if isinstance(val, blinder.types.SplinePoint):
             return f"({fmtf(val.co[0])}, {fmtf(val.co[1])}, {fmtf(val.co[2])}) w:{fmtf(val.weight)}"
-        if isinstance(val, bpy.types.UDIMTile):
+        if isinstance(val, blinder.types.UDIMTile):
             return f"{val.number}"
         return str(val)
 
@@ -345,16 +347,17 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
                 desc.write(f"    - {Report._val_to_str(val)}\n")
 
     @staticmethod
-    def _write_attr(attr: bpy.types.Attribute, desc: StringIO) -> None:
+    def _write_attr(attr: blinder.types.Attribute, desc: StringIO) -> None:
+        import blinder
         if len(attr.data) == 0:
             return
         desc.write(f"  - attr '{attr.name}' {attr.data_type} {attr.domain}\n")
         if isinstance(
             attr,
-            (bpy.types.BoolAttribute,
-             bpy.types.IntAttribute,
-             bpy.types.ByteIntAttribute,
-             bpy.types.FloatAttribute)):
+            (blinder.types.BoolAttribute,
+             blinder.types.IntAttribute,
+             blinder.types.ByteIntAttribute,
+             blinder.types.FloatAttribute)):
             Report._write_collection_single(attr.data, desc)
         else:
             Report._write_collection_multi(attr.data, desc)
@@ -432,7 +435,7 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
         return desc
 
     @staticmethod
-    def _write_animdata_desc(adt: bpy.types.AnimData, desc: StringIO) -> None:
+    def _write_animdata_desc(adt: blinder.types.AnimData, desc: StringIO) -> None:
         if adt:
             if adt.action:
                 desc.write(f"  - anim act:{adt.action.name}")
@@ -444,6 +447,7 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
         """Generates textual description of the current state of the
         Blender main data."""
 
+        import blinder
         desc = StringIO()
 
         # meshes
@@ -617,7 +621,7 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
                     desc.write(f"  - {len(obj.modifiers)} modifiers\n")
                     for mod in obj.modifiers:
                         desc.write(f"    - {mod.type} '{mod.name}'")
-                        if isinstance(mod, bpy.types.SubsurfModifier):
+                        if isinstance(mod, blinder.types.SubsurfModifier):
                             desc.write(
                                 f" levels:{mod.levels}/{mod.render_levels} "
                                 f"type:{mod.subdivision_type} "
@@ -701,7 +705,7 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
                 if not light.normalize:
                     desc.write(f" normalize_off")
                 desc.write(f"\n")
-                if isinstance(light, bpy.types.SpotLight):
+                if isinstance(light, blinder.types.SpotLight):
                     desc.write(f"  - spot {light.spot_size:.3f} blend {light.spot_blend:.3f}\n")
                 Report._write_animdata_desc(light.animation_data, desc)
                 Report._write_custom_props(light, desc)

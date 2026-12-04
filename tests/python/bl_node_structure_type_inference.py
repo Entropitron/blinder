@@ -21,7 +21,8 @@ class StructureTypeInferenceTest(unittest.TestCase):
                         "Test dir {0} should exist".format(self.testdir))
 
     def load_testfile(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "structure_type_inference.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "structure_type_inference.blend"))
 
     def assertDynamic(self, socket):
         self.assertEqual(socket.inferred_structure_type, "DYNAMIC")

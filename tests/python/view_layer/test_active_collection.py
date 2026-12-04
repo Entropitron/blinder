@@ -24,6 +24,7 @@ class UnitTesting(ViewLayerTesting):
         See if active collection index is working
         layer.collections.active_index works recursively
         """
+        import blinder
         import bpy
         import os
 
@@ -31,7 +32,7 @@ class UnitTesting(ViewLayerTesting):
         filepath_layers = os.path.join(ROOT, 'layers.blend')
 
         # open file
-        bpy.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
+        blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath_layers)
         self.rename_collections()
 
         # create sub-collections

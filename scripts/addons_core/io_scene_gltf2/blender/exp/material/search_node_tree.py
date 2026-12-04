@@ -6,6 +6,7 @@
 # Imports
 #
 
+import blinder
 import bpy
 from io_scene_gltf2.blender.exp.cache import cached, cached_by_key
 from ....blender.com.conversion import texture_transform_blender_to_gltf, inverted_trs_mapping_node
@@ -60,9 +61,9 @@ class FilterByType(Filter):
 
 class NodeTreeSearchResult:
     def __init__(self,
-                 shader_node: bpy.types.Node,
-                 path: typing.List[bpy.types.NodeLink],
-                 group_path: typing.List[bpy.types.Node]):
+                 shader_node: blinder.types.Node,
+                 path: typing.List[blinder.types.NodeLink],
+                 group_path: typing.List[blinder.types.Node]):
         self.shader_node = shader_node
         self.path = path
         self.group_path = group_path
@@ -143,9 +144,10 @@ class NodeTreeSearcher:
 @cached
 def get_texture_node_from_socket(socket, export_settings):
 
+    import blinder
     result = NodeTreeSearcher.from_socket(
         socket,
-        FilterByType(bpy.types.ShaderNodeTexImage),
+        FilterByType(blinder.types.ShaderNodeTexImage),
         export_settings)
     if not result:
         return None
@@ -201,10 +203,11 @@ class NodeNav:
         Most operations that operate on the input socket can be passed an in_soc
         parameter to select an input socket before running.
         """
+        import blinder
         if in_soc is None:
             # Keep current selected input socket
             return
-        elif isinstance(in_soc, bpy.types.NodeSocket):
+        elif isinstance(in_soc, blinder.types.NodeSocket):
             assert in_soc.node == self.node
             self.in_socket = in_soc
         elif isinstance(in_soc, int):
@@ -229,10 +232,11 @@ class NodeNav:
         Most operations that operate on the output socket can be passed an out_soc
         parameter to select an output socket before running.
         """
+        import blinder
         if out_soc is None:
             # Keep current selected output socket
             return
-        elif isinstance(out_soc, bpy.types.NodeSocket):
+        elif isinstance(out_soc, blinder.types.NodeSocket):
             assert out_soc.node == self.node
             self.out_socket = out_soc
         elif isinstance(out_soc, int):

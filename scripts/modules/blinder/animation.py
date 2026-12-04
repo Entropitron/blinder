@@ -39,7 +39,7 @@ _INTERPOLATIONS = {
 }
 
 
-def _scene() -> bpy.types.Scene:
+def _scene() -> blinder.types.Scene:
     scene = bpy.context.scene
     if scene is None:
         raise RuntimeError("No active scene available")
@@ -72,7 +72,7 @@ def _selection_snapshot() -> tuple[list[str], str | None]:
     return selected, active
 
 
-def _release_action(action: bpy.types.Action | None) -> None:
+def _release_action(action: blinder.types.Action | None) -> None:
     """Drop a fake user and delete the action when nothing else still references it."""
     if action is None:
         return
@@ -86,7 +86,7 @@ def _release_action(action: bpy.types.Action | None) -> None:
 
 
 def _reset_transform_keep_children(
-    obj: bpy.types.Object,
+    obj: blinder.types.Object,
     *,
     location: tuple[float, float, float],
     rotation: tuple[float, float, float],
@@ -95,7 +95,7 @@ def _reset_transform_keep_children(
     """Reset `obj` without dragging already-parented descendants to a new world pose."""
     descendants = list(obj.children_recursive)
 
-    def _depth(child: bpy.types.Object) -> int:
+    def _depth(child: blinder.types.Object) -> int:
         depth = 0
         cursor = child
         while cursor.parent is not None and cursor != obj and depth < 1024:
@@ -206,7 +206,7 @@ def _restore_selection(selected: list[str], active: str | None) -> None:
         view_layer.objects.active = active_obj
 
 
-def _action_fcurves(obj: bpy.types.Object) -> list[Any]:
+def _action_fcurves(obj: blinder.types.Object) -> list[Any]:
     """Return transform fcurves from a Blender 5.x layered Action or a legacy Action."""
     anim = obj.animation_data
     if anim is None or anim.action is None:
@@ -236,7 +236,7 @@ def _action_fcurves(obj: bpy.types.Object) -> list[Any]:
     return fcurves
 
 
-def _apply_interpolation(obj: bpy.types.Object, frames: set[int], paths: set[str], interpolation: str) -> int:
+def _apply_interpolation(obj: blinder.types.Object, frames: set[int], paths: set[str], interpolation: str) -> int:
     count = 0
     seen: set[tuple[str, int, int]] = set()
     for fcurve in _action_fcurves(obj):
@@ -346,7 +346,7 @@ def set_keyframes(
     }
 
 
-def _sampled_transform(obj: bpy.types.Object) -> dict[str, Any]:
+def _sampled_transform(obj: blinder.types.Object) -> dict[str, Any]:
     return {
         "name": obj.name,
         "location": [round(float(v), 6) for v in obj.location],
@@ -382,7 +382,7 @@ def set_frame(
     }
 
 
-def _resolve_turntable_targets(targets: api.ObjectRef | Iterable[api.ObjectRef] | None) -> list[bpy.types.Object]:
+def _resolve_turntable_targets(targets: api.ObjectRef | Iterable[api.ObjectRef] | None) -> list[blinder.types.Object]:
     if targets is None:
         objs = [obj for obj in api.list_objects(object_type="MESH") if not obj.hide_render]
     else:
@@ -392,7 +392,7 @@ def _resolve_turntable_targets(targets: api.ObjectRef | Iterable[api.ObjectRef] 
     return objs
 
 
-def _root_objects(objs: Sequence[bpy.types.Object]) -> list[bpy.types.Object]:
+def _root_objects(objs: Sequence[blinder.types.Object]) -> list[blinder.types.Object]:
     names = {obj.name for obj in objs}
     return [obj for obj in objs if obj.parent is None or obj.parent.name not in names]
 
@@ -403,7 +403,7 @@ def _reuse_or_create_rig(
     expected_type: str,
     location: tuple[float, float, float],
     display_size: float,
-) -> bpy.types.Object:
+) -> blinder.types.Object:
     existing = bpy.data.objects.get(rig_name)
     if existing is not None:
         if existing.type != expected_type:

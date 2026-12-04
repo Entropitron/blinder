@@ -225,7 +225,7 @@ def configure_render(
     return probe
 
 
-def _is_lighting_rig_object(obj: bpy.types.Object) -> bool:
+def _is_lighting_rig_object(obj: blinder.types.Object) -> bool:
     """True for backdrop/light objects owned by a Blinder lighting rig."""
     try:
         return bool(obj.get("blinder_lighting_rig"))
@@ -397,13 +397,14 @@ def _compute_camera_pose(
 
 
 def _create_studio_rig(
-    scene: bpy.types.Scene,
+    scene: blinder.types.Scene,
     center: Vector,
     radius: float,
     background_color: Sequence[float],
-) -> tuple[list[bpy.types.Object], bpy.types.World | None, bpy.types.World | None]:
+) -> tuple[list[blinder.types.Object], blinder.types.World | None, blinder.types.World | None]:
     """Create temporary 3-point lighting + neutral world when the scene has no lights."""
-    temp_objs: list[bpy.types.Object] = []
+    import blinder
+    temp_objs: list[blinder.types.Object] = []
     has_lights = any(o.type == "LIGHT" and not o.hide_render for o in bpy.data.objects)
 
     scale_r = max(radius, 1.0)
@@ -427,7 +428,7 @@ def _create_studio_rig(
             temp_objs.append(light)
 
     prev_world = scene.world
-    temp_world: bpy.types.World | None = None
+    temp_world: blinder.types.World | None = None
     if prev_world is None:
         temp_world = bpy.data.worlds.new("__blinder_studio_world")
         if not temp_world.use_nodes:
@@ -513,13 +514,13 @@ def _object_id_srgb_color(index: int) -> tuple[float, float, float]:
     return (round(r, 4), round(g, 4), round(b, 4))
 
 
-def _mix_rgba_sockets(mix_node: bpy.types.Node) -> tuple[bpy.types.NodeSocket, bpy.types.NodeSocket, bpy.types.NodeSocket]:
+def _mix_rgba_sockets(mix_node: blinder.types.Node) -> tuple[blinder.types.NodeSocket, blinder.types.NodeSocket, blinder.types.NodeSocket]:
     rgba_in = [s for s in mix_node.inputs if s.type == "RGBA"]
     rgba_out = [s for s in mix_node.outputs if s.type == "RGBA"]
     return rgba_in[0], rgba_in[1], rgba_out[0]
 
 
-def _build_diagnostic_material(mode: str) -> bpy.types.Material:
+def _build_diagnostic_material(mode: str) -> blinder.types.Material:
     mat = bpy.data.materials.new(name=f"__blinder_diag_{mode}")
     nt = mat.node_tree
     nt.nodes.clear()
@@ -614,11 +615,12 @@ def _build_diagnostic_material(mode: str) -> bpy.types.Material:
 
 @contextlib.contextmanager
 def _diagnostic_render_override(
-    scene: bpy.types.Scene,
+    scene: blinder.types.Scene,
     mode: str,
     targets: api.ObjectRef | Iterable[api.ObjectRef] | None,
 ) -> Iterator[list[dict[str, Any]] | None]:
     """Non-destructively apply diagnostic Cycles shader/color/world overrides and restore on exit."""
+    import blinder
     if mode == "beauty":
         yield None
         return
@@ -628,9 +630,9 @@ def _diagnostic_render_override(
         raise RuntimeError("No active view layer available")
 
     prev_override = view_layer.material_override
-    prev_colors: list[tuple[bpy.types.Object, tuple[float, float, float, float]]] = []
+    prev_colors: list[tuple[blinder.types.Object, tuple[float, float, float, float]]] = []
     prev_world = scene.world
-    temp_world: bpy.types.World | None = None
+    temp_world: blinder.types.World | None = None
     diag_mat = _build_diagnostic_material(mode)
 
     neutralize_cm = mode in ("face_orientation", "uv_checker", "object_id")
@@ -739,6 +741,7 @@ def render_multiview(
     in place instead of adding the flat fallback studio rig. ``lighting_preset`` temporarily
     builds that preset for the render and removes it before returning.
     """
+    import blinder
     scene = bpy.context.scene
     if scene is None:
         raise RuntimeError("No active scene available")
@@ -781,10 +784,10 @@ def render_multiview(
 
     safe_prefix = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in str(prefix)) or "view"
 
-    temp_objs: list[bpy.types.Object] = []
+    temp_objs: list[blinder.types.Object] = []
     prev_world = scene.world
-    temp_world: bpy.types.World | None = None
-    cam_obj: bpy.types.Object | None = None
+    temp_world: blinder.types.World | None = None
+    cam_obj: blinder.types.Object | None = None
     temp_preset = False
     hidden_rig: list[str] = []
 
@@ -858,7 +861,7 @@ def render_multiview(
                 filename = f"{safe_prefix}_{idx:02d}_{safe_name}.png"
                 out_path = os.path.abspath(os.path.join(output_dir, filename))
                 scene.render.filepath = out_path
-                bpy.ops.render.render(write_still=True)
+                blinder.ops.render.render(write_still=True)
 
                 if not os.path.isfile(out_path):
                     raise RuntimeError(f"Render did not write expected output file: {out_path}")

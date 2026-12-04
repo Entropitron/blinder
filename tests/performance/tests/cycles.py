@@ -6,6 +6,7 @@ import api
 
 
 def _run(args):
+    import blinder
     import bpy
 
     device_info = args['device_type'].split("-")
@@ -64,7 +65,7 @@ def _run(args):
         cprefs.metalrt = 'ON' if use_hwrt else 'OFF'
 
     # Render
-    bpy.ops.render.render(write_still=True)
+    blinder.ops.render.render(write_still=True)
 
     return None
 

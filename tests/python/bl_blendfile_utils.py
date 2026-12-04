@@ -63,7 +63,8 @@ class TestBlendLibLinkHelper(TestHelper):
 
     @staticmethod
     def reset_blender():
-        bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
         bpy.data.orphans_purge(do_recursive=True)
 
     def unique_blendfile_name(self, base_name):
@@ -101,6 +102,7 @@ class TestBlendLibLinkHelper(TestHelper):
     # Actual init code, generating blendfiles for various linking/appending scenarii.
 
     def init_lib_data_basic(self):
+        import blinder
         self.reset_blender()
 
         self.gen_library_data_()
@@ -110,11 +112,12 @@ class TestBlendLibLinkHelper(TestHelper):
         # Take care to keep the name unique so multiple test jobs can run at once.
         output_lib_path = os.path.join(output_dir, self.unique_blendfile_name("blendlib_basic"))
 
-        bpy.ops.wm.save_as_mainfile(filepath=output_lib_path, check_existing=False, compress=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_lib_path, check_existing=False, compress=False)
 
         return output_lib_path
 
     def init_lib_data_animated(self):
+        import blinder
         self.reset_blender()
 
         self.gen_library_data_()
@@ -151,11 +154,12 @@ class TestBlendLibLinkHelper(TestHelper):
         # Take care to keep the name unique so multiple test jobs can run at once.
         output_lib_path = os.path.join(output_dir, self.unique_blendfile_name("blendlib_animated"))
 
-        bpy.ops.wm.save_as_mainfile(filepath=output_lib_path, check_existing=False, compress=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_lib_path, check_existing=False, compress=False)
 
         return output_lib_path
 
     def init_lib_data_indirect_lib(self):
+        import blinder
         output_dir = self.args.output_dir
         self.ensure_path(output_dir)
 
@@ -167,13 +171,13 @@ class TestBlendLibLinkHelper(TestHelper):
         # Take care to keep the name unique so multiple test jobs can run at once.
         output_lib_path = os.path.join(output_dir, self.unique_blendfile_name("blendlib_indirect_material"))
 
-        bpy.ops.wm.save_as_mainfile(filepath=output_lib_path, check_existing=False, compress=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_lib_path, check_existing=False, compress=False)
 
         # Create a main library containing object etc., and linking material from indirect library.
         self.reset_blender()
 
         link_dir = os.path.join(output_lib_path, "Material")
-        bpy.ops.wm.link(directory=link_dir, filename="LibMaterial")
+        blinder.ops.wm.link(directory=link_dir, filename="LibMaterial")
         ma = bpy.data.materials[0]
 
         self.gen_library_data_()
@@ -186,11 +190,12 @@ class TestBlendLibLinkHelper(TestHelper):
         # Take care to keep the name unique so multiple test jobs can run at once.
         output_lib_path = os.path.join(output_dir, self.unique_blendfile_name("blendlib_indirect_main"))
 
-        bpy.ops.wm.save_as_mainfile(filepath=output_lib_path, check_existing=False, compress=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_lib_path, check_existing=False, compress=False)
 
         return output_lib_path
 
     def init_lib_data_packed_indirect_lib(self):
+        import blinder
         output_dir = self.args.output_dir
         self.ensure_path(output_dir)
 
@@ -202,7 +207,7 @@ class TestBlendLibLinkHelper(TestHelper):
         # Take care to keep the name unique so multiple test jobs can run at once.
         output_lib_path = os.path.join(output_dir, self.unique_blendfile_name("blendlib_indirect_material"))
 
-        bpy.ops.wm.save_as_mainfile(filepath=output_lib_path, check_existing=False, compress=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_lib_path, check_existing=False, compress=False)
 
         # Create a main library containing object etc., and linking material from indirect library.
         self.reset_blender()
@@ -210,14 +215,14 @@ class TestBlendLibLinkHelper(TestHelper):
         self.gen_library_data_()
 
         link_dir = os.path.join(output_lib_path, "Material")
-        bpy.ops.wm.link(directory=link_dir, filename="LibMaterial")
+        blinder.ops.wm.link(directory=link_dir, filename="LibMaterial")
 
         ma = bpy.data.pack_linked_ids_hierarchy(bpy.data.materials[0])
 
         me = bpy.data.meshes[0]
         me.materials.append(ma)
 
-        bpy.ops.outliner.orphans_purge()
+        blinder.ops.outliner.orphans_purge()
 
         self.assertEqual(len(bpy.data.materials), 1)
         self.assertTrue(bpy.data.materials[0].is_linked_packed)
@@ -235,6 +240,6 @@ class TestBlendLibLinkHelper(TestHelper):
         # Take care to keep the name unique so multiple test jobs can run at once.
         output_lib_path = os.path.join(output_dir, self.unique_blendfile_name("blendlib_indirect_main"))
 
-        bpy.ops.wm.save_as_mainfile(filepath=output_lib_path, check_existing=False, compress=False)
+        blinder.ops.wm.save_as_mainfile(filepath=output_lib_path, check_existing=False, compress=False)
 
         return output_lib_path

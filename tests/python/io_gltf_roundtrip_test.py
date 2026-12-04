@@ -18,11 +18,12 @@ args = None
 def do_gltf_roundtrip(filepath, output_filepath, params_import, params_export):
 
     # First, check if we need to enable Variant UI
+    import blinder
     if params_import.get("use_variants", False):
         bpy.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui = True
         del params_import["use_variants"]
 
-    bpy.ops.import_scene.gltf(filepath=filepath, **params_import)
+    blinder.ops.import_scene.gltf(filepath=filepath, **params_import)
 
     args = {
         # Settings from "Remember Export Settings"
@@ -35,7 +36,7 @@ def do_gltf_roundtrip(filepath, output_filepath, params_import, params_export):
 
     args.update(params_export)
 
-    bpy.ops.export_scene.gltf(
+    blinder.ops.export_scene.gltf(
         filepath=output_filepath,
         **args,
         export_format='GLTF_SEPARATE')
@@ -48,6 +49,7 @@ class GLTFRoundtripTest(unittest.TestCase):
         cls.output_dir = args.outdir
 
     def test_roundtrip_gltf(self):
+        import blinder
         input_files = sorted(pathlib.Path(self.testdir).rglob("*.gltf"))
         self.passed_tests = []
         self.failed_tests = []
@@ -65,7 +67,7 @@ class GLTFRoundtripTest(unittest.TestCase):
             for input_file in input_files:
                 with self.subTest(input_file.stem):
                     output_filepath = (pathlib.Path(tmp_dir) / input_file.name).with_suffix('.gltf')
-                    bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "../../empty.blend"))
+                    blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "../../empty.blend"))
                     ok = report.generate_and_check(
                         input_file,
                         do_gltf_roundtrip,

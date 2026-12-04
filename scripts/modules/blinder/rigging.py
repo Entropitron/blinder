@@ -79,20 +79,21 @@ def _round3(vec: Vector | tuple[float, float, float] | list[float], ndigits: int
     return [round(float(vec[0]), ndigits), round(float(vec[1]), ndigits), round(float(vec[2]), ndigits)]
 
 
-def _require_armature(target: api.ObjectRef) -> bpy.types.Object:
+def _require_armature(target: api.ObjectRef) -> blinder.types.Object:
+    import blinder
     obj = api.get_object(target)
-    if obj.type != "ARMATURE" or not isinstance(obj.data, bpy.types.Armature):
+    if obj.type != "ARMATURE" or not isinstance(obj.data, blinder.types.Armature):
         raise TypeError(f"Object {obj.name!r} is type {obj.type!r}, expected 'ARMATURE'")
     return obj
 
 
-def _require_mesh(target: api.ObjectRef) -> bpy.types.Object:
+def _require_mesh(target: api.ObjectRef) -> blinder.types.Object:
     obj = api.get_object(target)
     api._require_mesh(obj)
     return obj
 
 
-def _view_layer() -> bpy.types.ViewLayer:
+def _view_layer() -> blinder.types.ViewLayer:
     view_layer = bpy.context.view_layer
     if view_layer is None:
         raise RuntimeError("No active view layer available")
@@ -100,11 +101,12 @@ def _view_layer() -> bpy.types.ViewLayer:
 
 
 def _mode_set(mode: str) -> None:
-    if not bpy.ops.object.mode_set.poll():
+    import blinder
+    if not blinder.ops.object.mode_set.poll():
         active = _view_layer().objects.active
         active_name = active.name if active is not None else None
         raise RuntimeError(f"object.mode_set({mode!r}) is unavailable (active={active_name!r})")
-    result = bpy.ops.object.mode_set(mode=mode)
+    result = blinder.ops.object.mode_set(mode=mode)
     if "FINISHED" not in result:
         raise RuntimeError(f"object.mode_set({mode!r}) failed: {sorted(result)}")
 
@@ -132,7 +134,7 @@ class _preserve_mode_and_selection:
     restore in ``__exit__``.
     """
 
-    def __enter__(self) -> bpy.types.ViewLayer:
+    def __enter__(self) -> blinder.types.ViewLayer:
         self.view_layer = _view_layer()
         api.sync()
         active = self.view_layer.objects.active
@@ -175,7 +177,7 @@ class _preserve_mode_and_selection:
         return False
 
 
-def _enter_edit_mode(arm_obj: bpy.types.Object) -> None:
+def _enter_edit_mode(arm_obj: blinder.types.Object) -> None:
     """Select only ``arm_obj`` and switch it to Edit mode. Caller must restore."""
     view_layer = _view_layer()
     api.sync()
@@ -197,7 +199,7 @@ def _enter_edit_mode(arm_obj: bpy.types.Object) -> None:
         raise RuntimeError(f"Armature {arm_obj.name!r} did not enter EDIT mode")
 
 
-def _delete_armature_object(obj: bpy.types.Object) -> None:
+def _delete_armature_object(obj: blinder.types.Object) -> None:
     _force_object_mode()
     for child in list(obj.children):
         try:
@@ -477,7 +479,7 @@ def normalize_rigs(rigs: Any) -> list[dict[str, Any]]:
     return normalized
 
 
-def _apply_limits(pose_bone: bpy.types.PoseBone, limits: dict[str, Any]) -> None:
+def _apply_limits(pose_bone: blinder.types.PoseBone, limits: dict[str, Any]) -> None:
     constraint = pose_bone.constraints.new("LIMIT_ROTATION")
     constraint.name = "BlinderLimitRotation"
     constraint.owner_space = "LOCAL"
@@ -496,7 +498,7 @@ def _apply_limits(pose_bone: bpy.types.PoseBone, limits: dict[str, Any]) -> None
             setattr(constraint, f"max_{axis}", math.radians(float(limits[max_key])))
 
 
-def _stored_rolls(arm_obj: bpy.types.Object) -> dict[str, float]:
+def _stored_rolls(arm_obj: blinder.types.Object) -> dict[str, float]:
     """Bone roll is only on EditBone in Blender 5.3, so creation stores it."""
     raw = arm_obj.get(_ROLLS_PROP)
     if not isinstance(raw, str) or not raw:
@@ -516,7 +518,7 @@ def _stored_rolls(arm_obj: bpy.types.Object) -> dict[str, float]:
     return rolls
 
 
-def _bone_records(arm_obj: bpy.types.Object) -> list[dict[str, Any]]:
+def _bone_records(arm_obj: blinder.types.Object) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for bone in arm_obj.data.bones:
         records.append(
@@ -532,7 +534,7 @@ def _bone_records(arm_obj: bpy.types.Object) -> list[dict[str, Any]]:
     return records
 
 
-def _store_bind(mesh_obj: bpy.types.Object, arm_obj: bpy.types.Object, bone_name: str | None, method: str) -> None:
+def _store_bind(mesh_obj: blinder.types.Object, arm_obj: blinder.types.Object, bone_name: str | None, method: str) -> None:
     world = mesh_obj.matrix_world.copy()
     flat = [float(world[row][col]) for row in range(4) for col in range(4)]
     mesh_obj[_BIND_ARMATURE] = arm_obj.name
@@ -541,7 +543,7 @@ def _store_bind(mesh_obj: bpy.types.Object, arm_obj: bpy.types.Object, bone_name
     mesh_obj[_BIND_WORLD] = json.dumps(flat)
 
 
-def _clear_armature_binding(mesh_obj: bpy.types.Object, arm_obj: bpy.types.Object) -> None:
+def _clear_armature_binding(mesh_obj: blinder.types.Object, arm_obj: blinder.types.Object) -> None:
     bone_names = {bone.name for bone in arm_obj.data.bones}
     for group in list(mesh_obj.vertex_groups):
         if group.name in bone_names:
@@ -551,7 +553,7 @@ def _clear_armature_binding(mesh_obj: bpy.types.Object, arm_obj: bpy.types.Objec
             mesh_obj.modifiers.remove(modifier)
 
 
-def _parent_keep(child: bpy.types.Object, parent: bpy.types.Object, *, parent_type: str, parent_bone: str, keep_transform: bool) -> None:
+def _parent_keep(child: blinder.types.Object, parent: blinder.types.Object, *, parent_type: str, parent_bone: str, keep_transform: bool) -> None:
     world = child.matrix_world.copy() if keep_transform else None
     child.parent = parent
     child.parent_type = parent_type
@@ -610,7 +612,7 @@ def _skin_weights(
     return {name: weight / total for name, weight in weights.items()}
 
 
-def _apply_pose_channel(pose_bone: bpy.types.PoseBone, channels: dict[str, Any], label: str) -> list[str]:
+def _apply_pose_channel(pose_bone: blinder.types.PoseBone, channels: dict[str, Any], label: str) -> list[str]:
     written: list[str] = []
     if "location" in channels:
         pose_bone.location = Vector(_as_vec3(channels["location"], f"{label}.location"))
@@ -635,7 +637,7 @@ def _apply_pose_channel(pose_bone: bpy.types.PoseBone, channels: dict[str, Any],
     return written
 
 
-def _apply_pose_interpolation(arm_obj: bpy.types.Object, frames: set[int], interpolation: str) -> None:
+def _apply_pose_interpolation(arm_obj: blinder.types.Object, frames: set[int], interpolation: str) -> None:
     for fcurve in animation._action_fcurves(arm_obj):
         if not str(fcurve.data_path).startswith("pose.bones["):
             continue
@@ -650,7 +652,7 @@ def _apply_pose_interpolation(arm_obj: bpy.types.Object, frames: set[int], inter
             fcurve.update()
 
 
-def _capture_posed_bones(arm_obj: bpy.types.Object, names: list[str]) -> dict[str, Any]:
+def _capture_posed_bones(arm_obj: blinder.types.Object, names: list[str]) -> dict[str, Any]:
     api.sync()
     world = arm_obj.matrix_world
     posed: dict[str, Any] = {}
@@ -670,7 +672,7 @@ def _capture_posed_bones(arm_obj: bpy.types.Object, names: list[str]) -> dict[st
     return posed
 
 
-def _limits_from_constraints(pose_bone: bpy.types.PoseBone) -> dict[str, Any] | None:
+def _limits_from_constraints(pose_bone: blinder.types.PoseBone) -> dict[str, Any] | None:
     for constraint in pose_bone.constraints:
         if constraint.type != "LIMIT_ROTATION":
             continue
@@ -685,7 +687,7 @@ def _limits_from_constraints(pose_bone: bpy.types.PoseBone) -> dict[str, Any] | 
     return None
 
 
-def _constraint_summary(pose_bone: bpy.types.PoseBone) -> list[dict[str, Any]]:
+def _constraint_summary(pose_bone: blinder.types.PoseBone) -> list[dict[str, Any]]:
     summaries: list[dict[str, Any]] = []
     for constraint in pose_bone.constraints:
         item: dict[str, Any] = {
@@ -701,7 +703,7 @@ def _constraint_summary(pose_bone: bpy.types.PoseBone) -> list[dict[str, Any]]:
     return summaries
 
 
-def bind_rest_transform(mesh_obj: bpy.types.Object) -> tuple[list[float], list[float], list[float]]:
+def bind_rest_transform(mesh_obj: blinder.types.Object) -> tuple[list[float], list[float], list[float]]:
     """World location, XYZ euler, and scale captured when the mesh was bound."""
     raw = mesh_obj.get(_BIND_WORLD)
     matrix: Matrix | None = None
@@ -737,6 +739,7 @@ def create_armature(
     ``QUATERNION``, default ``XYZ``), and ``limits`` (local ``LIMIT_ROTATION``
     in degrees). Edit mode is used only while ``edit_bones`` are authored.
     """
+    import blinder
     if not isinstance(name, str) or not name.strip():
         raise ValueError("'name' must be a non-empty string")
     if not isinstance(bones, list) or not bones:
@@ -753,7 +756,7 @@ def create_armature(
     if collection is not None and (not isinstance(collection, str) or not collection.strip()):
         raise ValueError("'collection' must be a collection name or None")
 
-    arm_obj: bpy.types.Object | None = None
+    arm_obj: blinder.types.Object | None = None
     with _preserve_mode_and_selection():
         try:
             existing = bpy.data.objects.get(name)
@@ -866,7 +869,7 @@ def bind_skinned(
     Weights are computed in Python from bone-segment distance. ``envelope`` uses
     a smooth finite radius; ``nearest_bone`` uses a gaussian around the nearest
     segment. Both attach an Armature modifier and parent the mesh to the
-    armature. This does not call ``bpy.ops.object.parent_set``.
+    armature. This does not call ``blinder.ops.object.parent_set``.
     """
     if method not in _SKIN_METHODS:
         raise ValueError(f"'method' must be one of {sorted(_SKIN_METHODS)}, got {method!r}")
@@ -1077,7 +1080,7 @@ def inspect_rig(armature_obj: api.ObjectRef) -> dict[str, Any]:
     }
 
 
-def _extract_pose_clip(arm_obj: bpy.types.Object, bone_names: set[str]) -> list[dict[str, Any]]:
+def _extract_pose_clip(arm_obj: blinder.types.Object, bone_names: set[str]) -> list[dict[str, Any]]:
     grouped: dict[int, dict[str, dict[str, list[float | None]]]] = {}
     interpolations: list[str] = []
     for fcurve in animation._action_fcurves(arm_obj):

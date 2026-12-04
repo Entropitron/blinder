@@ -6,7 +6,7 @@
 
 Every operation addresses a mesh by name or object handle. Selection, active
 object, and mode are left unchanged: edits go through `bmesh` or through
-`blinder.api` helpers that scope `bpy.ops` and restore caller state.
+`blinder.api` helpers that scope `blinder.ops` and restore caller state.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def _counts_from_bmesh(bm: bmesh.types.BMesh) -> dict[str, int]:
     }
 
 
-def _counts_from_mesh(mesh: bpy.types.Mesh) -> dict[str, int]:
+def _counts_from_mesh(mesh: blinder.types.Mesh) -> dict[str, int]:
     mesh.update()
     mesh.calc_loop_triangles()
     return {
@@ -57,7 +57,7 @@ def _counts_from_mesh(mesh: bpy.types.Mesh) -> dict[str, int]:
     }
 
 
-def _ensure_single_user_mesh(obj: bpy.types.Object) -> bpy.types.Mesh:
+def _ensure_single_user_mesh(obj: blinder.types.Object) -> blinder.types.Mesh:
     mesh = api._require_mesh(obj)
     if mesh.users > 1:
         obj.data = mesh.copy()
@@ -65,11 +65,11 @@ def _ensure_single_user_mesh(obj: bpy.types.Object) -> bpy.types.Mesh:
     return mesh
 
 
-def _triangle_count(obj: bpy.types.Object) -> int:
+def _triangle_count(obj: blinder.types.Object) -> int:
     return _counts_from_mesh(api._require_mesh(obj))["triangles"]
 
 
-def _has_uvs(obj: bpy.types.Object) -> bool:
+def _has_uvs(obj: blinder.types.Object) -> bool:
     mesh = api._require_mesh(obj)
     return bool(mesh.uv_layers)
 
@@ -90,7 +90,7 @@ def _validate_explicit_ratio(ratio: float) -> float:
 
 
 def _resolve_collapse_ratio(
-    obj: bpy.types.Object,
+    obj: blinder.types.Object,
     *,
     target_triangles: int | None,
     ratio: float | None,
@@ -112,7 +112,7 @@ def _resolve_collapse_ratio(
 
 
 def _apply_decimate_modifier(
-    obj: bpy.types.Object,
+    obj: blinder.types.Object,
     *,
     mode: str,
     ratio: float,
@@ -139,7 +139,7 @@ def _apply_decimate_modifier(
             current.modifiers.remove(current.modifiers[mod_name])
 
 
-def _apply_remesh_modifier(obj: bpy.types.Object, *, voxel_size: float, adaptivity: float, smooth: bool) -> None:
+def _apply_remesh_modifier(obj: blinder.types.Object, *, voxel_size: float, adaptivity: float, smooth: bool) -> None:
     mod = api.add_modifier(
         obj,
         "REMESH",
@@ -162,7 +162,7 @@ def _copy_target(
     target: ObjectRef,
     copy_name: str | None,
     collection: api.CollectionRef | None = None,
-) -> tuple[bpy.types.Object, bpy.types.Object]:
+) -> tuple[blinder.types.Object, blinder.types.Object]:
     source = api.get_object(target)
     api._require_mesh(source)
     if copy_name is None:
@@ -308,7 +308,7 @@ def decimate_mesh(
     }
 
 
-def _is_watertight(obj: bpy.types.Object) -> bool:
+def _is_watertight(obj: blinder.types.Object) -> bool:
     mesh = api._require_mesh(obj)
     bm = bmesh.new()
     try:
@@ -412,7 +412,7 @@ def _planned_reduction(prev_ratio: float | None, ratio: float, prev_budget: int 
     return False
 
 
-def _force_fewer_triangles(obj: bpy.types.Object, previous_triangles: int) -> int:
+def _force_fewer_triangles(obj: blinder.types.Object, previous_triangles: int) -> int:
     current = _triangle_count(obj)
     for _ in range(4):
         if current < previous_triangles:
@@ -430,11 +430,12 @@ def _force_fewer_triangles(obj: bpy.types.Object, previous_triangles: int) -> in
 
 
 def _bake_normal_from_high(
-    low: bpy.types.Object,
-    high: bpy.types.Object,
+    low: blinder.types.Object,
+    high: blinder.types.Object,
     output_dir: str,
     resolution: int,
 ) -> str:
+    import blinder
     from . import bake
 
     if not _has_uvs(low):
@@ -443,7 +444,7 @@ def _bake_normal_from_high(
         api.uv_smart_project(high)
     extent = max((float(axis) for axis in low.dimensions), default=1.0)
     cage = max(extent * 0.03, 0.001)
-    hidden: list[tuple[bpy.types.Object, bool, bool]] = []
+    hidden: list[tuple[blinder.types.Object, bool, bool]] = []
     for other in list(bpy.data.objects):
         if other.type != "MESH" or other in (low, high):
             continue
@@ -498,6 +499,7 @@ def generate_lod_chain(
     parallel `target_triangles` list. When `bake_normals` is set, each lower LOD
     receives a tangent-space normal map baked from LOD0.
     """
+    import blinder
     source = api.get_object(target)
     api._require_mesh(source)
     ratio_list = _as_ratio_list(ratios)
@@ -515,7 +517,7 @@ def generate_lod_chain(
 
     source_triangles = _triangle_count(source)
     lods: list[dict[str, Any]] = []
-    lod_objects: list[bpy.types.Object] = []
+    lod_objects: list[blinder.types.Object] = []
     previous_triangles: int | None = None
     previous_ratio: float | None = None
     previous_budget: int | None = None
@@ -607,7 +609,7 @@ def _blender_to_usd(co: Vector) -> tuple[float, float, float]:
     return (float(co.x), float(co.z), float(-co.y))
 
 
-def _write_mesh_to_usda(obj: bpy.types.Object, filepath: str, prim_path: str) -> str:
+def _write_mesh_to_usda(obj: blinder.types.Object, filepath: str, prim_path: str) -> str:
     """Write one self-contained `#usda 1.0` mesh layer. Used when the USD exporter is off."""
     mesh = api._require_mesh(obj)
     mesh.update()
@@ -703,7 +705,7 @@ def _native_usd_profile(profile: str) -> tuple[bool, str]:
 
 
 def _export_lod_layer(
-    obj: bpy.types.Object,
+    obj: blinder.types.Object,
     filepath: str,
     prim_path: str,
     *,
@@ -853,10 +855,11 @@ def apply_object_optimize(target: ObjectRef, spec: dict[str, Any]) -> dict[str, 
 
 def rpc_view(result: dict[str, Any]) -> dict[str, Any]:
     """Replace live Blender objects with their names for JSON-RPC responses."""
+    import blinder
     out = dict(result)
     for key in ("object", "source"):
         value = out.get(key)
-        if isinstance(value, bpy.types.Object):
+        if isinstance(value, blinder.types.Object):
             try:
                 out[key] = value.name
             except ReferenceError:

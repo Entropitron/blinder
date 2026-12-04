@@ -35,9 +35,10 @@ def _set_area_type(area, area_type):
 
 def _load_blend():
     """Load the test blend file; re-acquire and return (e, t, window, area)."""
+    import blinder
     import bpy
     assert os.path.isfile(_BLEND_FILE), f"Test blend file not found: {_BLEND_FILE}"
-    bpy.ops.wm.open_mainfile(filepath=_BLEND_FILE)
+    blinder.ops.wm.open_mainfile(filepath=_BLEND_FILE)
     yield  # wait for file load to complete
     e, t, window = ui.test_window()
     area = ui.largest_area(window.screen)
@@ -45,7 +46,7 @@ def _load_blend():
 
 
 def _op_hide_region_header():
-    from bpy.types import Operator
+    from blinder.types import Operator
 
     class TEST_PT_hide_region_header(Operator):
         bl_label = "Test Hide Region Header Operator"
@@ -65,7 +66,7 @@ def _space_hide_region_header(space, e, t):
 
 
 def _op_hide_region_channels():
-    from bpy.types import Operator
+    from blinder.types import Operator
 
     class TEST_PT_hide_region_channels(Operator):
         bl_label = "Test Hide Region Channels Operator"
@@ -85,7 +86,7 @@ def _space_hide_region_channels(space, e, t):
 
 
 def _op_hide_region_ui():
-    from bpy.types import Operator
+    from blinder.types import Operator
 
     class TEST_PT_hide_region_ui(Operator):
         bl_label = "Test Hide Region UI Operator"
@@ -110,6 +111,7 @@ def test_properties_search():
     Verifies the search filter matches the Subdivision Surface modifier on
     __search_test_cube__ and that clearing the field resets it.
     """
+    import blinder
     import bpy
 
     e, t, window, area = yield from _load_blend()
@@ -120,7 +122,7 @@ def test_properties_search():
     _set_area_type(area, 'PROPERTIES')
 
     space = area.spaces.active
-    t.assertIsInstance(space, bpy.types.SpaceProperties, "Area did not switch to Properties editor")
+    t.assertIsInstance(space, blinder.types.SpaceProperties, "Area did not switch to Properties editor")
     t.assertIn("__search_test_cube__", bpy.data.objects, "Blend file is missing __search_test_cube__")
 
     # Activate the object so its modifier panels are visible.
@@ -151,6 +153,7 @@ def test_outliner_search():
     Outliner - Ctrl+F -> '__search_test_cube__'.
     Verifies filter_text is set and cleared correctly.
     """
+    import blinder
     import bpy
 
     e, t, window, area = yield from _load_blend()
@@ -161,7 +164,7 @@ def test_outliner_search():
     _set_area_type(area, 'OUTLINER')
 
     space = area.spaces.active
-    t.assertIsInstance(space, bpy.types.SpaceOutliner, "Area did not switch to Outliner")
+    t.assertIsInstance(space, blinder.types.SpaceOutliner, "Area did not switch to Outliner")
     t.assertIn("__search_test_cube__", bpy.data.objects, "Blend file is missing __search_test_cube__")
 
     e.cursor_position_set(*ui.get_area_center(area), move=True)
@@ -186,6 +189,7 @@ def test_dopesheet_search():
     """
     Dope Sheet - Ctrl+F -> 'location'.
     """
+    import blinder
     import bpy
 
     e, t, window, area = yield from _load_blend()
@@ -199,7 +203,7 @@ def test_dopesheet_search():
     yield  # wait for mode switch
 
     space = area.spaces.active
-    t.assertIsInstance(space, bpy.types.SpaceDopeSheetEditor, "Area did not switch to Dope Sheet")
+    t.assertIsInstance(space, blinder.types.SpaceDopeSheetEditor, "Area did not switch to Dope Sheet")
 
     e.cursor_position_set(*ui.get_area_center(area), move=True)
 
@@ -224,6 +228,7 @@ def test_graph_editor_search():
     """
     Graph Editor - Ctrl+F -> 'location'.
     """
+    import blinder
     import bpy
 
     e, t, window, area = yield from _load_blend()
@@ -234,7 +239,7 @@ def test_graph_editor_search():
     _set_area_type(area, 'GRAPH_EDITOR')
 
     space = area.spaces.active
-    t.assertIsInstance(space, bpy.types.SpaceGraphEditor, "Area did not switch to Graph Editor")
+    t.assertIsInstance(space, blinder.types.SpaceGraphEditor, "Area did not switch to Graph Editor")
 
     e.cursor_position_set(*ui.get_area_center(area), move=True)
 
@@ -261,6 +266,7 @@ def test_file_browser_search():
     """
     File Browser - Ctrl+F -> 'search_target'.
     """
+    import blinder
     import bpy
 
     e, t, window, area = yield from _load_blend()
@@ -271,11 +277,11 @@ def test_file_browser_search():
     _set_area_type(area, 'FILE_BROWSER')
 
     space = area.spaces.active
-    t.assertIsInstance(space, bpy.types.SpaceFileBrowser, "Area did not switch to File Browser")
+    t.assertIsInstance(space, blinder.types.SpaceFileBrowser, "Area did not switch to File Browser")
 
     blend_dir = os.path.dirname(_BLEND_FILE)
     with bpy.context.temp_override(area=area):
-        bpy.ops.file.select_bookmark(dir=blend_dir)
+        blinder.ops.file.select_bookmark(dir=blend_dir)
     yield  # wait for navigation to complete
 
     params = space.params

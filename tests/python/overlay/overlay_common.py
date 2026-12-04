@@ -117,6 +117,7 @@ def set_permutation_from_args(permutations):
 
 def render_permutations(permutations):
     """Render each permutation and generate a list, following the conventions expected by render_report.py."""
+    import blinder
     base_output_path = bpy.context.scene.render.filepath
     base_testname = Path(bpy.data.filepath).stem
     output_paths = []
@@ -128,7 +129,7 @@ def render_permutations(permutations):
         testpath = f"{base_testname}_{testname}"
         output_paths.append(testpath)
         bpy.context.scene.render.filepath = filepath
-        bpy.ops.render.opengl(write_still=True, view_context=True)
+        blinder.ops.render.opengl(write_still=True, view_context=True)
         # Downscale output image
         src = oiio.ImageBuf(filepath)
         dst = oiio.ImageBuf(oiio.ImageSpec(128, 128, src.nchannels, src.spec().format))
@@ -150,24 +151,26 @@ def run_test(permutations):
     bpy.context.scene.render.resolution_y = 512
 
     def run():
+        import blinder
         render_permutations(permutations)
-        bpy.ops.wm.quit_blender()
+        blinder.ops.wm.quit_blender()
 
     bpy.app.timers.register(run, first_interval=1)
 
 
 def ob_modes_permutations(ob, space):
     """Returns permutations for every possible object mode and overlay settings."""
+    import blinder
     shading = space.shading
     overlay = space.overlay
 
     ob_modes = Permutations(None, {
-        "object": lambda: bpy.ops.object.mode_set(mode='OBJECT'),
-        "edit": lambda: bpy.ops.object.mode_set(mode='EDIT'),
-        "sculpt": lambda: bpy.ops.object.mode_set(mode='SCULPT'),
-        "vertex-paint": lambda: bpy.ops.object.mode_set(mode='VERTEX_PAINT'),
-        "weight-paint": lambda: bpy.ops.object.mode_set(mode='WEIGHT_PAINT'),
-        "texture-paint": lambda: bpy.ops.object.mode_set(mode='TEXTURE_PAINT'),
+        "object": lambda: blinder.ops.object.mode_set(mode='OBJECT'),
+        "edit": lambda: blinder.ops.object.mode_set(mode='EDIT'),
+        "sculpt": lambda: blinder.ops.object.mode_set(mode='SCULPT'),
+        "vertex-paint": lambda: blinder.ops.object.mode_set(mode='VERTEX_PAINT'),
+        "weight-paint": lambda: blinder.ops.object.mode_set(mode='WEIGHT_PAINT'),
+        "texture-paint": lambda: blinder.ops.object.mode_set(mode='TEXTURE_PAINT'),
     })
 
     ob_modes.add(lambda key: "sculpt" in key, [

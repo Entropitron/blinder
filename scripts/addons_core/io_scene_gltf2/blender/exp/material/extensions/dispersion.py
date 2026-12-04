@@ -9,6 +9,7 @@ import bpy
 
 
 def export_dispersion(bmat, extensions, export_settings):
+    import blinder
     export_settings['current_texture_transform'] = {}
     # If no volume extension, no dispersion extension export
     if "KHR_materials_volume" not in extensions:
@@ -20,7 +21,7 @@ def export_dispersion(bmat, extensions, export_settings):
         return None
 
     dispersion_extension = {}
-    if isinstance(dispersion_socket.socket, bpy.types.NodeSocket):
+    if isinstance(dispersion_socket.socket, blinder.types.NodeSocket):
         dispersion, path = get_const_from_default_value_socket(dispersion_socket, kind='VALUE')
         if dispersion != 0.0:
             dispersion_extension['dispersion'] = dispersion

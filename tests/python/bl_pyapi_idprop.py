@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # ./blender.bin --background --python tests/python/bl_pyapi_idprop.py -- --verbose
+import blinder
 import bpy
 import rna_prop_ui
 import idprop
@@ -272,7 +273,7 @@ class TestIdPropertyUIData(TestHelper, unittest.TestCase):
 # Check statically typed underlying IDProperties storage for dynamic RNA properties.
 class TestIdPropertyDynamicRNA(TestHelper, unittest.TestCase):
 
-    class TestDynRNAClass(bpy.types.PropertyGroup):
+    class TestDynRNAClass(blinder.types.PropertyGroup):
         string_prop: bpy.props.StringProperty()
         int_prop: bpy.props.IntProperty()
         float_array_prop: bpy.props.FloatVectorProperty(size=[3])
@@ -284,14 +285,16 @@ class TestIdPropertyDynamicRNA(TestHelper, unittest.TestCase):
             set_transform=lambda self, new_val, storage_val, is_set: storage_val + "!!" + new_val)
 
     def setUp(self):
+        import blinder
         super().setUp()
         bpy.utils.register_class(self.TestDynRNAClass)
-        assert type(self.id) == bpy.types.Scene
-        bpy.types.Scene.dynrna_prop = bpy.props.PointerProperty(type=self.TestDynRNAClass)
+        assert type(self.id) == blinder.types.Scene
+        blinder.types.Scene.dynrna_prop = bpy.props.PointerProperty(type=self.TestDynRNAClass)
         assert hasattr(self.id, "dynrna_prop")
 
     def tearDown(self):
-        del bpy.types.Scene.dynrna_prop
+        import blinder
+        del blinder.types.Scene.dynrna_prop
         bpy.utils.unregister_class(self.TestDynRNAClass)
         super().tearDown()
 

@@ -20,12 +20,14 @@ class GPencilSVGSceneUnitScaleTest(unittest.TestCase):
         cls.output_dir = args.outdir
 
     def setUp(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir.parent / 'empty.blend'))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir.parent / 'empty.blend'))
         scene = bpy.context.scene
         scene.unit_settings.system = 'METRIC'
         scene.unit_settings.scale_length = 0.01
 
     def test_import_svg_respects_scene_unit_scale(self):
+        import blinder
         self.output_dir.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=self.output_dir) as tmpdir:
             svg_path = pathlib.Path(tmpdir) / 'unit_scale.svg'
@@ -38,7 +40,7 @@ class GPencilSVGSceneUnitScaleTest(unittest.TestCase):
                 encoding='utf-8',
             )
 
-            bpy.ops.wm.grease_pencil_import_svg(
+            blinder.ops.wm.grease_pencil_import_svg(
                 filepath=str(svg_path),
                 use_scene_unit=True,
                 scale=1.0,

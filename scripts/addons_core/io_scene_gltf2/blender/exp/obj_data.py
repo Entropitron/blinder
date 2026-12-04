@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 from typing import Optional, Dict, List, Any, Tuple
 from ...io.com import gltf2_io
@@ -26,7 +27,7 @@ def get_data_cache_key(blender_data,
                        original_data,
                        export_settings):
     # Use id of original data
-    # Do not use bpy.types that can be unhashable
+    # Do not use blinder.types that can be unhashable
     # Do not use data name, that can be not unique (when linked)
 
     # If materials are not exported, no need to cache by material
@@ -48,9 +49,9 @@ def get_data_cache_key(blender_data,
 @cached_by_key(key=get_data_cache_key)
 def gather_mesh(blender_data,
                 uuid_for_skined_data,
-                vertex_groups: bpy.types.VertexGroups,
-                modifiers: Optional[bpy.types.ObjectModifiers],
-                materials: Tuple[bpy.types.Material],
+                vertex_groups: blinder.types.VertexGroups,
+                modifiers: Optional[blinder.types.ObjectModifiers],
+                materials: Tuple[blinder.types.Material],
                 original_data,
                 export_settings
                 ) -> Optional[gltf2_io.Mesh]:
@@ -89,24 +90,24 @@ def gather_mesh(blender_data,
 
 
 def __filter_data(blender_data,
-                  vertex_groups: bpy.types.VertexGroups,
-                  modifiers: Optional[bpy.types.ObjectModifiers],
+                  vertex_groups: blinder.types.VertexGroups,
+                  modifiers: Optional[blinder.types.ObjectModifiers],
                   export_settings
                   ) -> bool:
     return True
 
 
 def __gather_extensions(blender_data,
-                        vertex_groups: bpy.types.VertexGroups,
-                        modifiers: Optional[bpy.types.ObjectModifiers],
+                        vertex_groups: blinder.types.VertexGroups,
+                        modifiers: Optional[blinder.types.ObjectModifiers],
                         export_settings
                         ) -> Any:
     return None
 
 
 def __gather_extras(blender_data,
-                    vertex_groups: bpy.types.VertexGroups,
-                    modifiers: Optional[bpy.types.ObjectModifiers],
+                    vertex_groups: blinder.types.VertexGroups,
+                    modifiers: Optional[blinder.types.ObjectModifiers],
                     export_settings
                     ) -> Optional[Dict[Any, Any]]:
 
@@ -132,8 +133,8 @@ def __gather_extras(blender_data,
 
 
 def __gather_name(blender_data,
-                  vertex_groups: bpy.types.VertexGroups,
-                  modifiers: Optional[bpy.types.ObjectModifiers],
+                  vertex_groups: blinder.types.VertexGroups,
+                  modifiers: Optional[blinder.types.ObjectModifiers],
                   export_settings
                   ) -> str:
     return blender_data.name
@@ -141,9 +142,9 @@ def __gather_name(blender_data,
 
 def __gather_primitives(blender_data,
                         uuid_for_skined_data,
-                        vertex_groups: bpy.types.VertexGroups,
-                        modifiers: Optional[bpy.types.ObjectModifiers],
-                        materials: Tuple[bpy.types.Material],
+                        vertex_groups: blinder.types.VertexGroups,
+                        modifiers: Optional[blinder.types.ObjectModifiers],
+                        materials: Tuple[blinder.types.Material],
                         export_settings
                         ) -> List[gltf2_io.MeshPrimitive]:
     return gltf2_blender_gather_primitives.gather_primitives(blender_data,
@@ -155,8 +156,8 @@ def __gather_primitives(blender_data,
 
 
 def __gather_weights(blender_data,
-                     vertex_groups: bpy.types.VertexGroups,
-                     modifiers: Optional[bpy.types.ObjectModifiers],
+                     vertex_groups: blinder.types.VertexGroups,
+                     modifiers: Optional[blinder.types.ObjectModifiers],
                      export_settings
                      ) -> Optional[List[float]]:
 

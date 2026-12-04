@@ -21,6 +21,7 @@ class TestLibraryOverrides(TestHelper):
     OBJECT_LIBRARY_PERMISSIVE = "LibMeshPermissive"
 
     def __init__(self, args):
+        import blinder
         super().__init__(args)
 
         output_dir = pathlib.Path(self.args.output_dir)
@@ -28,7 +29,7 @@ class TestLibraryOverrides(TestHelper):
         self.output_path = output_dir / "blendlib_overrides.blend"
         self.test_output_path = output_dir / "blendlib_overrides_test.blend"
 
-        bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+        blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
         mesh = bpy.data.meshes.new(TestLibraryOverrides.MESH_LIBRARY_PARENT)
         obj = bpy.data.objects.new(TestLibraryOverrides.OBJECT_LIBRARY_PARENT, object_data=mesh)
         bpy.context.collection.objects.link(obj)
@@ -41,14 +42,15 @@ class TestLibraryOverrides(TestHelper):
         obj = bpy.data.objects.new(TestLibraryOverrides.OBJECT_LIBRARY_PERMISSIVE, object_data=mesh)
         bpy.context.collection.objects.link(obj)
 
-        bpy.ops.wm.save_as_mainfile(filepath=str(self.output_path), check_existing=False, compress=False)
+        blinder.ops.wm.save_as_mainfile(filepath=str(self.output_path), check_existing=False, compress=False)
 
     def test_link_and_override_property(self):
-        bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
         bpy.data.orphans_purge()
 
         link_dir = self.output_path / "Object"
-        bpy.ops.wm.link(directory=str(link_dir), filename=TestLibraryOverrides.OBJECT_LIBRARY_PARENT)
+        blinder.ops.wm.link(directory=str(link_dir), filename=TestLibraryOverrides.OBJECT_LIBRARY_PARENT)
 
         obj = bpy.data.objects[TestLibraryOverrides.OBJECT_LIBRARY_PARENT]
         self.assertIsNone(obj.override_library)
@@ -100,11 +102,12 @@ class TestLibraryOverrides(TestHelper):
         self.assertIsNone(bpy.data.objects.get((local_id_name, None), None))
 
     def test_link_permissive(self):
-        bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
         bpy.data.orphans_purge()
 
         link_dir = self.output_path / "Object"
-        bpy.ops.wm.link(directory=str(link_dir), filename=TestLibraryOverrides.OBJECT_LIBRARY_PERMISSIVE)
+        blinder.ops.wm.link(directory=str(link_dir), filename=TestLibraryOverrides.OBJECT_LIBRARY_PERMISSIVE)
 
         obj = bpy.data.objects[TestLibraryOverrides.OBJECT_LIBRARY_PERMISSIVE]
         self.assertIsNone(obj.override_library)
@@ -154,9 +157,11 @@ class TestLibraryOverridesComplex(TestHelper):
         self.test_output_path_recursive = output_dir / "blendlib_overrides_test_recursive.blend"
 
     def reset(self):
-        bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+        import blinder
+        blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
 
     def init_lib_data(self, custom_cb=None):
+        import blinder
         self.reset()
 
         collection_container = bpy.data.collections.new(self.__class__.DATA_NAME_CONTAINER)
@@ -199,7 +204,7 @@ class TestLibraryOverridesComplex(TestHelper):
         if custom_cb is not None:
             custom_cb(self)
 
-        bpy.ops.wm.save_as_mainfile(
+        blinder.ops.wm.save_as_mainfile(
             filepath=str(self.lib_output_path),
             check_existing=False,
             compress=False,
@@ -207,9 +212,10 @@ class TestLibraryOverridesComplex(TestHelper):
         )
 
     def edit_lib_data(self, custom_cb):
-        bpy.ops.wm.open_mainfile(filepath=str(self.lib_output_path))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.lib_output_path))
         custom_cb(self)
-        bpy.ops.wm.save_as_mainfile(
+        blinder.ops.wm.save_as_mainfile(
             filepath=str(self.lib_output_path),
             check_existing=False,
             compress=False,
@@ -217,8 +223,9 @@ class TestLibraryOverridesComplex(TestHelper):
         )
 
     def link_lib_data(self, num_collections, num_objects, num_meshes, num_armatures):
+        import blinder
         link_dir = self.lib_output_path / "Collection"
-        bpy.ops.wm.link(
+        blinder.ops.wm.link(
             directory=str(link_dir),
             filename=self.__class__.DATA_NAME_CONTAINER,
             instance_collections=False,
@@ -237,8 +244,9 @@ class TestLibraryOverridesComplex(TestHelper):
         return linked_collection_container
 
     def link_liboverride_data(self, num_collections, num_objects, num_meshes, num_armatures):
+        import blinder
         link_dir = self.test_output_path / "Collection"
-        bpy.ops.wm.link(
+        blinder.ops.wm.link(
             directory=str(link_dir),
             filename=self.__class__.DATA_NAME_CONTAINER,
             instance_collections=False,
@@ -301,6 +309,7 @@ class TestLibraryOverridesComplex(TestHelper):
             self.assertEqual(len([id_ for id_ in ids[local_num:] if id_.is_missing]), linked_missing_num)
 
     def test_link_and_override_resync(self):
+        import blinder
         self.init_lib_data()
         self.reset()
 
@@ -326,7 +335,7 @@ class TestLibraryOverridesComplex(TestHelper):
 
         self.liboverride_hierarchy_validate(override_collection_container)
 
-        bpy.ops.wm.save_as_mainfile(
+        blinder.ops.wm.save_as_mainfile(
             filepath=str(self.test_output_path),
             check_existing=False,
             compress=False,
@@ -342,7 +351,7 @@ class TestLibraryOverridesComplex(TestHelper):
             num_meshes=(0, 1),
             num_armatures=(0, 1))
 
-        bpy.ops.wm.save_as_mainfile(
+        blinder.ops.wm.save_as_mainfile(
             filepath=str(self.test_output_path_recursive),
             check_existing=False,
             compress=False,
@@ -350,18 +359,18 @@ class TestLibraryOverridesComplex(TestHelper):
         )
 
         # Re-open the lib file, and change its ID relationships.
-        bpy.ops.wm.open_mainfile(filepath=str(self.lib_output_path))
+        blinder.ops.wm.open_mainfile(filepath=str(self.lib_output_path))
 
         obj_armature = bpy.data.objects[self.__class__.DATA_NAME_RIG]
         obj_armature_constraint = obj_armature.constraints[0]
         obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
         obj_armature_constraint.target = obj_ctrl2
 
-        bpy.ops.wm.save_as_mainfile(filepath=str(self.lib_output_path), check_existing=False, compress=False)
+        blinder.ops.wm.save_as_mainfile(filepath=str(self.lib_output_path), check_existing=False, compress=False)
 
         # Re-open the main file, and check that automatic resync did its work correctly, remapping the target of the
         # armature constraint to controller 2, without creating unexpected garbage IDs along the line.
-        bpy.ops.wm.open_mainfile(filepath=str(self.test_output_path))
+        blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path))
 
         override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
@@ -384,7 +393,7 @@ class TestLibraryOverridesComplex(TestHelper):
         # Re-open the 'recursive resync' file, and check that automatic recursive resync did its work correctly,
         # remapping the target of the linked liboverride armature constraint to controller 2, without creating
         # unexpected garbage IDs along the line.
-        bpy.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
+        blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
 
         override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER, str(
             self.test_output_path)]
@@ -409,6 +418,7 @@ class TestLibraryOverridesComplex(TestHelper):
         self.liboverride_hierarchy_validate(override_collection_container)
 
     def test_link_and_override_multiple(self):
+        import blinder
         self.init_lib_data()
         self.reset()
 
@@ -435,7 +445,7 @@ class TestLibraryOverridesComplex(TestHelper):
         self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
         self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
 
-        bpy.ops.wm.save_as_mainfile(
+        blinder.ops.wm.save_as_mainfile(
             filepath=str(self.test_output_path),
             check_existing=False,
             compress=False,
@@ -451,7 +461,7 @@ class TestLibraryOverridesComplex(TestHelper):
             num_meshes=(0, 1),
             num_armatures=(0, 1))
 
-        bpy.ops.wm.save_as_mainfile(
+        blinder.ops.wm.save_as_mainfile(
             filepath=str(self.test_output_path_recursive),
             check_existing=False,
             compress=False,
@@ -468,7 +478,7 @@ class TestLibraryOverridesComplex(TestHelper):
 
         # Re-open the main file, and check that automatic resync did its work correctly, remapping the target of the
         # armature constraint to controller 2, without creating unexpected garbage IDs along the line.
-        bpy.ops.wm.open_mainfile(filepath=str(self.test_output_path))
+        blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path))
 
         override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
@@ -498,7 +508,7 @@ class TestLibraryOverridesComplex(TestHelper):
         # Re-open the 'recursive resync' file, and check that automatic recursive resync did its work correctly,
         # remapping the target of the linked liboverride armature constraint to controller 2, without creating
         # unexpected garbage IDs along the line.
-        bpy.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
+        blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
 
         linked_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER, str(
             self.test_output_path)]
@@ -541,6 +551,7 @@ class TestLibraryOverridesComplex(TestHelper):
             obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
             collection_subcontainer_1.objects.link(obj_ctrl2)
 
+        import blinder
         self.init_lib_data(init_lib_cb)
         self.reset()
 
@@ -567,7 +578,7 @@ class TestLibraryOverridesComplex(TestHelper):
 
         self.liboverride_hierarchy_validate(override_collection_container)
 
-        bpy.ops.wm.save_as_mainfile(
+        blinder.ops.wm.save_as_mainfile(
             filepath=str(self.test_output_path),
             check_existing=False,
             compress=False,
@@ -599,7 +610,7 @@ class TestLibraryOverridesComplex(TestHelper):
 
         self.liboverride_hierarchy_validate(override_collection_container)
 
-        bpy.ops.wm.save_as_mainfile(
+        blinder.ops.wm.save_as_mainfile(
             filepath=str(self.test_output_path_recursive),
             check_existing=False,
             compress=False,
@@ -626,7 +637,7 @@ class TestLibraryOverridesComplex(TestHelper):
 
         # Re-open the main file, and check that automatic resync did its work correctly, remapping the target of the
         # armature constraint to controller 2, without creating unexpected garbage IDs along the line.
-        bpy.ops.wm.open_mainfile(filepath=str(self.test_output_path))
+        blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path))
 
         override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
@@ -647,7 +658,7 @@ class TestLibraryOverridesComplex(TestHelper):
 
         self.liboverride_hierarchy_validate(override_collection_container)
 
-        bpy.ops.wm.save_as_mainfile(
+        blinder.ops.wm.save_as_mainfile(
             filepath=str(self.test_output_path),
             check_existing=False,
             compress=False,
@@ -657,7 +668,7 @@ class TestLibraryOverridesComplex(TestHelper):
         # Re-open the 'recursive resync' file, and check that automatic recursive resync did its work correctly,
         # remapping the target of the linked liboverride armature constraint to controller 2, without creating
         # unexpected garbage IDs along the line.
-        bpy.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
+        blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
 
         override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
@@ -676,7 +687,7 @@ class TestLibraryOverridesComplex(TestHelper):
 
         self.liboverride_hierarchy_validate(override_collection_container)
 
-        bpy.ops.wm.save_as_mainfile(
+        blinder.ops.wm.save_as_mainfile(
             filepath=str(self.test_output_path_recursive),
             check_existing=False,
             compress=False,
@@ -689,7 +700,7 @@ class TestLibraryOverridesComplex(TestHelper):
 
         # Re-open the main file, and check that automatic resync did its work correctly, preserving as much as possible
         # from the missing linked data.
-        bpy.ops.wm.open_mainfile(filepath=str(self.test_output_path))
+        blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path))
 
         override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
@@ -716,7 +727,7 @@ class TestLibraryOverridesComplex(TestHelper):
         # Re-open the 'recursive resync' file, and check that automatic recursive resync did its work correctly,
         # remapping the target of the linked liboverride armature constraint to controller 2, without creating
         # unexpected garbage IDs along the line.
-        bpy.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
+        blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
 
         override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
@@ -745,6 +756,7 @@ class TestLibraryOverridesComplex(TestHelper):
             collection_sub.objects.link(obj_samename_0)
             obj_samename_3 = bpy.data.objects.new(self.__class__.DATA_NAME_SAMENAME_3, object_data=None)
             collection_sub.objects.link(obj_samename_3)
+        import blinder
         self.init_lib_data(init_lib_cb)
         self.reset()
 
@@ -786,7 +798,7 @@ class TestLibraryOverridesComplex(TestHelper):
             bpy.data.objects[self.__class__.DATA_NAME_SAMENAME_2].override_library.reference.name,
             self.__class__.DATA_NAME_SAMENAME_3)
 
-        bpy.ops.wm.save_as_mainfile(
+        blinder.ops.wm.save_as_mainfile(
             filepath=str(self.test_output_path),
             check_existing=False,
             compress=False,
@@ -818,7 +830,7 @@ class TestLibraryOverridesComplex(TestHelper):
 
         self.liboverride_hierarchy_validate(override_collection_container)
 
-        bpy.ops.wm.save_as_mainfile(
+        blinder.ops.wm.save_as_mainfile(
             filepath=str(self.test_output_path_recursive),
             check_existing=False,
             compress=False,
@@ -835,7 +847,7 @@ class TestLibraryOverridesComplex(TestHelper):
 
         # Re-open the main file, and check that automatic resync did its work correctly, remapping the target of the
         # armature constraint to controller 2, without creating unexpected garbage IDs along the line.
-        bpy.ops.wm.open_mainfile(filepath=str(self.test_output_path))
+        blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path))
 
         override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
@@ -860,7 +872,7 @@ class TestLibraryOverridesComplex(TestHelper):
         # Re-open the 'recursive resync' file, and check that automatic recursive resync did its work correctly,
         # remapping the target of the linked liboverride armature constraint to controller 2, without creating
         # unexpected garbage IDs along the line.
-        bpy.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
+        blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
 
         linked_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER, str(
             self.test_output_path)]
@@ -885,16 +897,18 @@ class TestLibraryOverridesFromProxies(TestHelper):
     MAIN_BLEND_FILE = "library_test_scene.blend"
 
     def __init__(self, args):
+        import blinder
         super().__init__(args)
 
         self.test_dir = pathlib.Path(self.args.test_dir)
         self.assertTrue(self.test_dir.exists(),
                         msg='Test dir {0} should exist'.format(self.test_dir))
 
-        bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+        blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
 
     def test_open_linked_proxy_file(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.test_dir / self.MAIN_BLEND_FILE))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.test_dir / self.MAIN_BLEND_FILE))
 
         # Check stability of 'same name' fixing for IDs.
         direct_linked_A = bpy.data.libraries["lib.002"]

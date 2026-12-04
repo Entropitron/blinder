@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import blinder
 import math
 import os
 import pathlib
@@ -45,10 +46,11 @@ class AbstractUSDTest(unittest.TestCase):
     def export_and_validate(self, **kwargs):
         """Export and validate the resulting USD file."""
 
+        import blinder
         export_path = kwargs["filepath"]
 
         # Do the actual export
-        res = bpy.ops.wm.usd_export(**kwargs)
+        res = blinder.ops.wm.usd_export(**kwargs)
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {export_path}")
 
         # Validate resulting file
@@ -95,7 +97,8 @@ class USDExportTest(AbstractUSDTest):
 
     def test_export_extents(self):
         """Test that exported scenes contain have a properly authored extent attribute on each boundable prim"""
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_extent_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_extent_test.blend"))
         export_path = self.tempdir / "usd_extent_test.usda"
 
         self.export_and_validate(
@@ -141,7 +144,8 @@ class USDExportTest(AbstractUSDTest):
         """Validate correct export of image mapping parameters to the UsdTransform2d shader def"""
 
         # Use the common materials .blend file
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
         export_path = self.tempdir / "material_transforms.usda"
         self.export_and_validate(filepath=str(export_path), export_materials=True)
 
@@ -162,7 +166,8 @@ class USDExportTest(AbstractUSDTest):
         Namely validate that scale, bias, and ColorSpace settings are correct"""
 
         # Use the common materials .blend file
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
         export_path = self.tempdir / "material_normalmaps.usda"
         self.export_and_validate(filepath=str(export_path), export_materials=True)
 
@@ -194,7 +199,8 @@ class USDExportTest(AbstractUSDTest):
         """Validate correct export of opacity and opacity_threshold parameters to the UsdPreviewSurface shader def"""
 
         # Use the common materials .blend file
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_channels.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_channels.blend"))
         export_path = self.tempdir / "usd_materials_channels.usda"
         self.export_and_validate(filepath=str(export_path), export_materials=True)
 
@@ -270,7 +276,8 @@ class USDExportTest(AbstractUSDTest):
     def test_export_material_subsets(self):
         """Validate multiple materials assigned to the same mesh work correctly."""
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_multi.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_multi.blend"))
 
         # Ensure the simulation zone data is baked for all relevant frames...
         self.ensure_simulation_frame_range(1, 4)
@@ -305,7 +312,8 @@ class USDExportTest(AbstractUSDTest):
     def test_export_material_inmem(self):
         """Validate correct export of in memory and packed images"""
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_inmem_pack.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_inmem_pack.blend"))
         export_path1 = self.tempdir / "usd_materials_inmem_pack_relative.usda"
         self.export_and_validate(filepath=str(export_path1), export_textures_mode='NEW', relative_paths=True)
 
@@ -386,7 +394,8 @@ class USDExportTest(AbstractUSDTest):
         """Validate the non-default export textures mode options."""
 
         # Use the common materials .blend file
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
 
         # For this test, the "textures" directory should NOT exist and the image paths
         # should all point to the original test location, not the temp output location.
@@ -413,7 +422,8 @@ class USDExportTest(AbstractUSDTest):
     def test_export_material_opacity(self):
         """Validate correct export of opacity/transmission setups for the UsdPreviewSurface"""
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_transmission.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_transmission.blend"))
         export_path = self.tempdir / "usd_materials_transmission.usda"
         self.export_and_validate(filepath=str(export_path), export_materials=True)
 
@@ -455,7 +465,8 @@ class USDExportTest(AbstractUSDTest):
         """Validate correct export of Displacement information for the UsdPreviewSurface"""
 
         # Use the common materials .blend file
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_displace.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_displace.blend"))
         export_path = self.tempdir / "material_displace.usda"
         self.export_and_validate(filepath=str(export_path), export_materials=True)
 
@@ -502,7 +513,8 @@ class USDExportTest(AbstractUSDTest):
         """Validate correct export of Attribute information to UsdPrimvarReaders"""
 
         # Use the common materials .blend file
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_attributes.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_attributes.blend"))
         export_path = self.tempdir / "usd_materials_attributes.usda"
         self.export_and_validate(filepath=str(export_path), export_materials=True)
 
@@ -527,7 +539,8 @@ class USDExportTest(AbstractUSDTest):
     def test_export_material_world(self):
         """Validate world material (dome light) export."""
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_world.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_world.blend"))
 
         # Export each World separately
         bpy.context.scene.world = bpy.data.worlds["WorldDefault"]
@@ -561,7 +574,8 @@ class USDExportTest(AbstractUSDTest):
     def test_export_metaballs(self):
         """Validate correct export of Metaball objects. These are written out as Meshes."""
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_metaballs.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_metaballs.blend"))
         export_path = self.tempdir / "usd_metaballs.usda"
         self.export_and_validate(filepath=str(export_path), evaluation_mode="RENDER")
 
@@ -583,7 +597,8 @@ class USDExportTest(AbstractUSDTest):
     def test_particle_hair(self):
         """Validate correct export of particle hair emitters."""
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_particle_hair.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_particle_hair.blend"))
 
         # Ensure the hair dynamics are baked for all relevant frames...
         self.ensure_simulation_frame_range(1, 10)
@@ -620,7 +635,8 @@ class USDExportTest(AbstractUSDTest):
         self.assertFalse(pv.HasValue())
 
     def test_export_attributes(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_attribute_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_attribute_test.blend"))
         export_path = self.tempdir / "usd_attribute_test.usda"
         self.export_and_validate(filepath=str(export_path), evaluation_mode="RENDER")
 
@@ -732,7 +748,8 @@ class USDExportTest(AbstractUSDTest):
         self.check_primvar(prim, "sp_mat4x4", "VtArray<GfMatrix4d>", "uniform", 3)
 
     def test_export_attributes_varying(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_attribute_varying_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_attribute_varying_test.blend"))
         # Ensure the simulation zone data is baked for all relevant frames...
         self.ensure_simulation_frame_range(1, 15)
 
@@ -832,7 +849,8 @@ class USDExportTest(AbstractUSDTest):
 
     def test_export_mesh_subd(self):
         """Test exporting Subdivision Surface attributes and values"""
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_mesh_subd.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_mesh_subd.blend"))
         export_path = self.tempdir / "usd_mesh_subd.usda"
         self.export_and_validate(
             filepath=str(export_path),
@@ -908,8 +926,9 @@ class USDExportTest(AbstractUSDTest):
         """Test exporting with different triangulation options for meshes."""
 
         # Use the current scene to create simple geometry to triangulate
-        bpy.ops.mesh.primitive_plane_add(size=1)
-        bpy.ops.mesh.primitive_circle_add(fill_type='NGON', radius=1, vertices=7)
+        import blinder
+        blinder.ops.mesh.primitive_plane_add(size=1)
+        blinder.ops.mesh.primitive_circle_add(fill_type='NGON', radius=1, vertices=7)
 
         # We assume that triangulation is thoroughly tested elsewhere. Here we are only interested
         # in checking that USD passes its operator properties through correctly. We use a minimal
@@ -956,7 +975,8 @@ class USDExportTest(AbstractUSDTest):
     def test_export_point_ids(self):
         """Validate we can export animated PointCloud IDs"""
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_point_ids.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_point_ids.blend"))
         # Ensure the simulation zone data is baked for all relevant frames...
         self.ensure_simulation_frame_range(1, 6)
 
@@ -982,7 +1002,8 @@ class USDExportTest(AbstractUSDTest):
 
     def test_export_curves(self):
         """Test exporting Curve types"""
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_curves_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_curves_test.blend"))
         export_path = self.tempdir / "usd_curves_test.usda"
         self.export_and_validate(filepath=str(export_path), evaluation_mode="RENDER")
 
@@ -1051,7 +1072,8 @@ class USDExportTest(AbstractUSDTest):
 
     def test_export_curves_empty(self):
         """Test exporting Curves that are empty"""
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_curves_empty.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_curves_empty.blend"))
         # Ensure the simulation zone data is baked for all relevant frames...
         self.ensure_simulation_frame_range(1, 4)
 
@@ -1075,7 +1097,8 @@ class USDExportTest(AbstractUSDTest):
         check_attribute_lengths(curve, 4, 1, 2, 2)
 
     def test_export_animation(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_anim_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_anim_test.blend"))
         export_path = self.tempdir / "usd_anim_test.usda"
         self.export_and_validate(
             filepath=str(export_path),
@@ -1135,7 +1158,8 @@ class USDExportTest(AbstractUSDTest):
 
     def test_export_animation_missing_geo(self):
         """Test that animated geometry export handles frames containing no data."""
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_anim_missing_geo.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_anim_missing_geo.blend"))
 
         # Ensure the simulation zone data is baked for all relevant frames...
         self.ensure_simulation_frame_range(1, 9)
@@ -1192,7 +1216,8 @@ class USDExportTest(AbstractUSDTest):
     def test_export_text(self):
         """Test various forms of Text/Font export."""
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_text_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_text_test.blend"))
 
         export_path = str(self.tempdir / "usd_text_test.usda")
         self.export_and_validate(filepath=export_path, export_animation=True, evaluation_mode="RENDER")
@@ -1252,7 +1277,8 @@ class USDExportTest(AbstractUSDTest):
     def test_export_volumes(self):
         """Test various combinations of volume export including with all supported volume modifiers."""
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_volumes.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_volumes.blend"))
         # Ensure the simulation zone data is baked for all relevant frames...
         self.ensure_simulation_frame_range(4, 14)
 
@@ -1306,12 +1332,13 @@ class USDExportTest(AbstractUSDTest):
         """Test exporting different xform operation modes."""
 
         # Create a simple scene and export using each of our xform op modes
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
         loc = [1, 2, 3]
         rot = [math.pi / 4, 0, math.pi / 8]
         scale = [1, 2, 3]
 
-        bpy.ops.mesh.primitive_plane_add(location=loc, rotation=rot)
+        blinder.ops.mesh.primitive_plane_add(location=loc, rotation=rot)
         bpy.data.objects[0].scale = scale
 
         test_path1 = self.tempdir / "temp_xform_trs_test.usda"
@@ -1360,7 +1387,8 @@ class USDExportTest(AbstractUSDTest):
         """Test exporting different orientation configurations."""
 
         # Using the empty scene is fine for checking Stage metadata
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
 
         test_path1 = self.tempdir / "temp_orientation_yup.usda"
         self.export_and_validate(
@@ -1385,7 +1413,7 @@ class USDExportTest(AbstractUSDTest):
         self.assertEqual(self.round_vector(xf.GetRotateXYZOp().Get()), [0, 0, 180])
 
         # Check one final orientation using no /root xform at all (it's a different code path)
-        bpy.ops.mesh.primitive_cube_add()
+        blinder.ops.mesh.primitive_cube_add()
 
         test_path3 = self.tempdir / "temp_orientation_non_root.usda"
         self.export_and_validate(filepath=str(test_path3), convert_orientation=True, root_prim_path="")
@@ -1395,7 +1423,8 @@ class USDExportTest(AbstractUSDTest):
 
     def test_materialx_network(self):
         """Test exporting that a MaterialX export makes it out alright"""
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
         export_path = self.tempdir / "materialx.usda"
 
         # USD currently has an issue where embedded MaterialX graphs cause validation to fail.
@@ -1434,10 +1463,11 @@ class USDExportTest(AbstractUSDTest):
         self.assertEqual(shader_id, "ND_open_pbr_surface_surfaceshader", "Shader is not an OpenPBR Surface")
 
     def test_get_prim_map_export_xfrom_not_merged_animated(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_anim_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_anim_test.blend"))
         bpy.data.scenes["Scene"].frame_end = 2
         bpy.utils.register_class(GetPrimMapUsdExportHook)
-        bpy.ops.wm.usd_export(
+        blinder.ops.wm.usd_export(
             filepath=str(self.tempdir / "test_prim_map_export.usda"), merge_parent_xform=False, export_animation=True
         )
         prim_map = GetPrimMapUsdExportHook.prim_map
@@ -1464,9 +1494,10 @@ class USDExportTest(AbstractUSDTest):
         self.assertDictEqual(prim_map, expected_prim_map)
 
     def test_get_prim_map_export_xfrom_not_merged(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_extent_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_extent_test.blend"))
         bpy.utils.register_class(GetPrimMapUsdExportHook)
-        bpy.ops.wm.usd_export(filepath=str(self.tempdir / "test_prim_map_export.usda"), merge_parent_xform=False)
+        blinder.ops.wm.usd_export(filepath=str(self.tempdir / "test_prim_map_export.usda"), merge_parent_xform=False)
         prim_map = GetPrimMapUsdExportHook.prim_map
         bpy.utils.unregister_class(GetPrimMapUsdExportHook)
 
@@ -1487,9 +1518,10 @@ class USDExportTest(AbstractUSDTest):
         self.assertDictEqual(prim_map, expected_prim_map)
 
     def test_get_prim_map_export_xfrom_merged(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_extent_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_extent_test.blend"))
         bpy.utils.register_class(GetPrimMapUsdExportHook)
-        bpy.ops.wm.usd_export(filepath=str(self.tempdir / "test_prim_map_export.usda"), merge_parent_xform=True)
+        blinder.ops.wm.usd_export(filepath=str(self.tempdir / "test_prim_map_export.usda"), merge_parent_xform=True)
         prim_map = GetPrimMapUsdExportHook.prim_map
         bpy.utils.unregister_class(GetPrimMapUsdExportHook)
 
@@ -1509,14 +1541,15 @@ class USDExportTest(AbstractUSDTest):
         """Validate USD Hook integration for both import and export"""
 
         # Create a simple scene with 1 object and 1 material
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
         material = bpy.data.materials.new(name="test_material")
         node_tree = material.node_tree
         node_tree.nodes.clear()
         bsdf = node_tree.nodes.new("ShaderNodeBsdfPrincipled")
         output = node_tree.nodes.new("ShaderNodeOutputMaterial")
         node_tree.links.new(bsdf.outputs["BSDF"], output.inputs["Surface"])
-        bpy.ops.mesh.primitive_plane_add()
+        blinder.ops.mesh.primitive_plane_add()
         bpy.data.objects[0].data.materials.append(material)
 
         # Register both USD hooks
@@ -1544,7 +1577,7 @@ class USDExportTest(AbstractUSDTest):
             pass
 
         try:
-            bpy.ops.wm.usd_import(filepath=str(test_path))
+            blinder.ops.wm.usd_import(filepath=str(test_path))
         except:
             pass
 
@@ -1570,7 +1603,8 @@ class USDExportTest(AbstractUSDTest):
         self.assertEqual(USDHookBase.responses["on_import"], [])
 
     def test_merge_parent_xform_false(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_hierarchy_export_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_hierarchy_export_test.blend"))
 
         test_path = self.tempdir / "test_merge_parent_xform_false.usda"
 
@@ -1628,7 +1662,8 @@ class USDExportTest(AbstractUSDTest):
         self.assertTupleEqual(expected, actual)
 
     def test_merge_parent_xform_true(self):
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_hierarchy_export_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_hierarchy_export_test.blend"))
 
         test_path = self.tempdir / "test_merge_parent_xform_true.usda"
 
@@ -1678,7 +1713,8 @@ class USDExportTest(AbstractUSDTest):
 
     def test_export_units(self):
         """Test specifying stage meters per unit on export."""
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
 
         # Check all unit conversions we support
         units = (
@@ -1708,7 +1744,7 @@ class USDExportTest(AbstractUSDTest):
                 self.assertEqual(self.round_vector(xf.GetScaleOp().Get()), scale)
 
         # Check one final unit conversion using no /root xform at all (it's a different code path)
-        bpy.ops.mesh.primitive_cube_add()
+        blinder.ops.mesh.primitive_cube_add()
         ob = bpy.data.objects[0]
         ob.location = (.1, .2, .3)
 
@@ -1721,7 +1757,8 @@ class USDExportTest(AbstractUSDTest):
 
     def test_export_native_instancing_true(self):
         """Test exporting instanced objects to native (scne graph) instances."""
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "nested_instancing_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "nested_instancing_test.blend"))
 
         export_path = self.tempdir / "usd_export_nested_instancing_true.usda"
         self.export_and_validate(
@@ -1768,7 +1805,8 @@ class USDExportTest(AbstractUSDTest):
 
     def test_export_native_instancing_false(self):
         """Test exporting instanced objects with instancing disabled."""
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "nested_instancing_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "nested_instancing_test.blend"))
 
         export_path = self.tempdir / "usd_export_nested_instancing_false.usda"
         self.export_and_validate(
@@ -1788,7 +1826,8 @@ class USDExportTest(AbstractUSDTest):
     def test_instancing_nonmesh(self):
         """Test that certain non-mesh object types are properly instanced correctly."""
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_instancing_nonmesh.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_instancing_nonmesh.blend"))
 
         export_path = self.tempdir / "usd_instancing_nonmesh.usda"
         self.export_and_validate(
@@ -1831,10 +1870,11 @@ class USDExportTest(AbstractUSDTest):
         """Exporting textures from on_material_export USD hook."""
 
         # Clear USD hook results.
+        import blinder
         ExportTextureUSDHook.exported_textures = {}
 
         bpy.utils.register_class(ExportTextureUSDHook)
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_export.blend"))
 
         export_path = self.tempdir / "usd_materials_export.usda"
 
@@ -1871,10 +1911,11 @@ class USDExportTest(AbstractUSDTest):
         """Exporting packed and in memory textures from on_material_export USD hook."""
 
         # Clear hook results.
+        import blinder
         ExportTextureUSDHook.exported_textures = {}
 
         bpy.utils.register_class(ExportTextureUSDHook)
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_inmem_pack.blend"))
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_inmem_pack.blend"))
 
         export_path = self.tempdir / "usd_materials_inmem_pack.usda"
 
@@ -1909,7 +1950,8 @@ class USDExportTest(AbstractUSDTest):
 
     def test_naming_collision_hierarchy(self):
         """Validate that naming collisions during export are handled correctly"""
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_hierarchy_collision.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_hierarchy_collision.blend"))
         export_path = self.tempdir / "usd_hierarchy_collision.usda"
         self.export_and_validate(filepath=str(export_path))
 
@@ -2036,6 +2078,7 @@ class USDExportTest(AbstractUSDTest):
 
             return mesh_count, instancer_count, instance_count, prototype_count
 
+        import blinder
         point_instance_test_scenarios = [
             # object reference treated as geometry set
             {'input_file': str(self.testdir / "usd_point_instancer_object_ref.blend"),
@@ -2082,7 +2125,7 @@ class USDExportTest(AbstractUSDTest):
         ]
 
         for scenario in point_instance_test_scenarios:
-            bpy.ops.wm.open_mainfile(filepath=scenario['input_file'])
+            blinder.ops.wm.open_mainfile(filepath=scenario['input_file'])
 
             export_path = scenario['output_file']
             self.export_and_validate(
@@ -2116,7 +2159,8 @@ class USDExportTest(AbstractUSDTest):
     def test_export_usdz(self):
         """Validate USDZ files are packaged correctly."""
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usdz_export_test.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usdz_export_test.blend"))
         export_path = str(self.tempdir / "output_こんにちは.usdz")
 
         # USDZ export will not create the output directory if it does not already exist
@@ -2148,7 +2192,8 @@ class USDExportTest(AbstractUSDTest):
         """Test that UV maps are exported with proper indexing."""
 
         # Create a simple cube
-        bpy.ops.mesh.primitive_cube_add()
+        import blinder
+        blinder.ops.mesh.primitive_cube_add()
         cube = bpy.context.active_object
         cube.name = "Cube"
 
@@ -2199,8 +2244,9 @@ class USDExportTest(AbstractUSDTest):
                 self.assertEqual(priority_attr.Get(), priority)
 
         # Create a few objects to export.
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
-        bpy.ops.mesh.primitive_uv_sphere_add()
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        blinder.ops.mesh.primitive_uv_sphere_add()
         sphere = bpy.context.active_object
         sphere.name = "Sphere"
         sphere_label = "a sphere"
@@ -2261,15 +2307,16 @@ class USDExportTest(AbstractUSDTest):
         """Validate that exported USD files have ColorSpaceAPI applied to the
         relevant prims with scene linear interop ID."""
 
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
 
         # Add a light with a specific color.
-        bpy.ops.object.light_add(type='POINT')
+        blinder.ops.object.light_add(type='POINT')
         light_obj = bpy.context.active_object
         light_obj.data.color = (0.5, 0.3, 0.1)
 
         # Add a mesh with a color attribute and a material.
-        bpy.ops.mesh.primitive_plane_add()
+        blinder.ops.mesh.primitive_plane_add()
         mesh_obj = bpy.context.active_object
         mesh_obj.data.color_attributes.new(name="Col", type='FLOAT_COLOR', domain='POINT')
         mat = bpy.data.materials.new(name="Mat")
@@ -2303,7 +2350,8 @@ class USDExportTest(AbstractUSDTest):
     def test_export_mesh_normals(self):
         """Test that each exported USD normal interpolation and number matches
         Blender mesh normal domain"""
-        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_mesh_normals.blend"))
+        import blinder
+        blinder.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_mesh_normals.blend"))
         export_path = self.tempdir / "usd_mesh_normals.usda"
 
         self.export_and_validate(
@@ -2396,7 +2444,7 @@ class USDHookBase:
         return USDHookBase.follow_instructions(name, "on_import")
 
 
-class USDHook1(USDHookBase, bpy.types.USDHook):
+class USDHook1(USDHookBase, blinder.types.USDHook):
     bl_idname = "usd_hook_1"
     bl_label = "Hook 1"
 
@@ -2413,7 +2461,7 @@ class USDHook1(USDHookBase, bpy.types.USDHook):
         return USDHookBase.do_on_import(USDHook1.bl_label, import_context)
 
 
-class USDHook2(USDHookBase, bpy.types.USDHook):
+class USDHook2(USDHookBase, blinder.types.USDHook):
     bl_idname = "usd_hook_2"
     bl_label = "Hook 2"
 
@@ -2430,7 +2478,7 @@ class USDHook2(USDHookBase, bpy.types.USDHook):
         return USDHookBase.do_on_import(USDHook2.bl_label, import_context)
 
 
-class ExportTextureUSDHook(bpy.types.USDHook):
+class ExportTextureUSDHook(blinder.types.USDHook):
     bl_idname = "export_texture_usd_hook"
     bl_label = "Export Texture USD Hook"
 
@@ -2460,7 +2508,7 @@ class ExportTextureUSDHook(bpy.types.USDHook):
         return True
 
 
-class GetPrimMapUsdExportHook(bpy.types.USDHook):
+class GetPrimMapUsdExportHook(blinder.types.USDHook):
     bl_idname = "get_prim_map_usd_export_hook"
     bl_label = "Get Prim Map Usd Export Hook"
 

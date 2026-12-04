@@ -22,7 +22,7 @@ class UnitTesting(ViewLayerTesting):
     def test_object_delete_operator(self):
         """
         See if new objects are added to the correct collection
-        bpy.ops.object.del()
+        blinder.ops.object.del()
         """
         self.do_object_delete('OPERATOR')
 

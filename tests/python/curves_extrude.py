@@ -31,15 +31,16 @@ class CurvesTest(ABC):
         """
         Creates an evaluated object.
         """
+        import blinder
         bpy.context.view_layer.objects.active = self.test_object
 
         # Duplicate test object.
-        bpy.ops.object.mode_set(mode="OBJECT")
-        bpy.ops.object.select_all(action="DESELECT")
+        blinder.ops.object.mode_set(mode="OBJECT")
+        blinder.ops.object.select_all(action="DESELECT")
         bpy.context.view_layer.objects.active = self.test_object
 
         self.test_object.select_set(True)
-        bpy.ops.object.duplicate()
+        blinder.ops.object.duplicate()
         self.evaluated_object = bpy.context.active_object
         self.evaluated_object.name = "evaluated_object"
 
@@ -57,6 +58,7 @@ class CurvesTest(ABC):
         """
         Runs a single test, runs it again if test file is updated.
         """
+        import blinder
         print("\nSTART {} test.".format(self.test_name))
 
         self.create_evaluated_object()
@@ -81,7 +83,7 @@ class CurvesTest(ABC):
             if self.verbose:
                 print("Cleaning up...")
             # Delete evaluated_test_object.
-            bpy.ops.object.delete()
+            blinder.ops.object.delete()
             return True
 
         else:
@@ -148,20 +150,21 @@ class CurvesOpTest(CurvesTest):
         self.operators_stack = operators_stack
 
     def apply_operations(self):
+        import blinder
         for operator_name in self.operators_stack:
-            bpy.ops.object.mode_set(mode='EDIT')
-            curves_operator = getattr(bpy.ops.curves, operator_name)
+            blinder.ops.object.mode_set(mode='EDIT')
+            curves_operator = getattr(blinder.ops.curves, operator_name)
 
             try:
                 retval = curves_operator()
             except AttributeError:
-                raise AttributeError("bpy.ops.curves has no attribute {}".format(operator_name))
+                raise AttributeError("blinder.ops.curves has no attribute {}".format(operator_name))
             except TypeError as ex:
                 raise TypeError("Incorrect operator parameters {!r} raised {!r}".format([], ex))
 
             if retval != {'FINISHED'}:
                 raise RuntimeError("Unexpected operator return value: {}".format(operator_name))
-            bpy.ops.object.mode_set(mode='OBJECT')
+            blinder.ops.object.mode_set(mode='OBJECT')
 
 
 def main():

@@ -23,6 +23,7 @@ class UnitTesting(ViewLayerTesting):
         """
         See if saving/loading is working for groups
         """
+        import blinder
         import bpy
         scene = bpy.context.scene
         layer_collection = bpy.context.layer_collection
@@ -44,8 +45,8 @@ class UnitTesting(ViewLayerTesting):
 
             for i in range(3):
                 # save and re-open file
-                bpy.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath)
-                bpy.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath)
+                blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath)
+                blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath)
 
                 self.assertEqual(1, len(bpy.data.groups))
                 self.assertEqual(1, bpy.data.groups[0].users)
@@ -57,16 +58,16 @@ class UnitTesting(ViewLayerTesting):
                 group.view_layer.collections[0].collection.objects.unlink(group.objects[0])
 
             # save and re-open file
-            bpy.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath)
-            bpy.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath)
+            blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath)
+            blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath)
 
             self.assertEqual(1, len(bpy.data.groups))
             self.assertEqual(0, bpy.data.groups[0].users)
             self.assertEqual(0, len(bpy.data.groups[0].objects))
 
             # save and re-open file
-            bpy.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath)
-            bpy.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath)
+            blinder.ops.wm.save_mainfile('EXEC_DEFAULT', filepath=filepath)
+            blinder.ops.wm.open_mainfile('EXEC_DEFAULT', filepath=filepath)
 
             self.assertEqual(0, len(bpy.data.groups))
 

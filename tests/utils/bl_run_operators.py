@@ -17,6 +17,7 @@ Or from GDB:
    gdb - ./blender.bin -ex=r --args ./blender.bin -P tests/utils/bl_run_operators.py -- --random --random-seed=123
 """
 
+import blinder
 __all__ = (
     "main",
 )
@@ -44,18 +45,20 @@ STATE = {
 
 
 def reset_blend(random_screen_index=-1):
-    bpy.ops.wm.read_factory_settings()
+    import blinder
+    blinder.ops.wm.read_factory_settings()
     for scene in bpy.data.scenes:
         # Reduce range so any bake action doesn't take too long.
         scene.frame_end = scene.frame_start + 5
 
     if random_screen_index != -1:
         for _ in range(random_screen_index % len(bpy.data.screens)):
-            bpy.ops.screen.delete()
+            blinder.ops.screen.delete()
 
 
 def reset_file(filepath):
-    bpy.ops.wm.open_mainfile(filepath=filepath)
+    import blinder
+    blinder.ops.wm.open_mainfile(filepath=filepath)
 
 
 def temp_override_default_kwargs(
@@ -124,131 +127,151 @@ def ctx_nop():
 
 
 def ctx_clear_scene():  # copied from batch_import.py
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
 
 
 def ctx_editmode_mesh():
-    bpy.ops.wm.read_factory_settings(use_empty=False)
-    bpy.ops.object.mode_set(mode='EDIT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=False)
+    blinder.ops.object.mode_set(mode='EDIT')
 
 
 def ctx_editmode_mesh_extra():
-    bpy.ops.wm.read_factory_settings(use_empty=False)
-    bpy.ops.object.vertex_group_add()
-    bpy.ops.object.shape_key_add(from_mix=False)  # Basis Key
-    bpy.ops.object.shape_key_add(from_mix=True)
-    bpy.ops.mesh.uv_texture_add()
-    bpy.ops.object.material_slot_add()
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=False)
+    blinder.ops.object.vertex_group_add()
+    blinder.ops.object.shape_key_add(from_mix=False)  # Basis Key
+    blinder.ops.object.shape_key_add(from_mix=True)
+    blinder.ops.mesh.uv_texture_add()
+    blinder.ops.object.material_slot_add()
     # editmode last!
-    bpy.ops.object.mode_set(mode='EDIT')
+    blinder.ops.object.mode_set(mode='EDIT')
 
 
 def ctx_editmode_mesh_empty():
-    bpy.ops.wm.read_factory_settings(use_empty=False)
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.mesh.delete()
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=False)
+    blinder.ops.object.mode_set(mode='EDIT')
+    blinder.ops.mesh.select_all(action='SELECT')
+    blinder.ops.mesh.delete()
 
 
 def ctx_editmode_curves():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.curve.primitive_nurbs_circle_add()
-    bpy.ops.object.mode_set(mode='EDIT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.curve.primitive_nurbs_circle_add()
+    blinder.ops.object.mode_set(mode='EDIT')
 
 
 def ctx_editmode_curves_empty():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.curve.primitive_nurbs_circle_add()
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.curve.select_all(action='SELECT')
-    bpy.ops.curve.delete(type='VERT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.curve.primitive_nurbs_circle_add()
+    blinder.ops.object.mode_set(mode='EDIT')
+    blinder.ops.curve.select_all(action='SELECT')
+    blinder.ops.curve.delete(type='VERT')
 
 
 def ctx_editmode_surface():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.surface.primitive_nurbs_surface_torus_add()
-    bpy.ops.object.mode_set(mode='EDIT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.surface.primitive_nurbs_surface_torus_add()
+    blinder.ops.object.mode_set(mode='EDIT')
 
 
 def ctx_editmode_hair():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.mesh.primitive_plane_add()
-    bpy.ops.object.curves_empty_hair_add()
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.curves.add_circle()
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.mesh.primitive_plane_add()
+    blinder.ops.object.curves_empty_hair_add()
+    blinder.ops.object.mode_set(mode='EDIT')
+    blinder.ops.curves.add_circle()
 
 
 def ctx_editmode_hair_empty():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.mesh.primitive_plane_add()
-    bpy.ops.object.curves_empty_hair_add()
-    bpy.ops.object.mode_set(mode='EDIT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.mesh.primitive_plane_add()
+    blinder.ops.object.curves_empty_hair_add()
+    blinder.ops.object.mode_set(mode='EDIT')
 
 
 def ctx_editmode_grease_pencil():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.object.grease_pencil_add(type='MONKEY')
-    bpy.ops.object.mode_set(mode='EDIT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.object.grease_pencil_add(type='MONKEY')
+    blinder.ops.object.mode_set(mode='EDIT')
 
 
 def ctx_editmode_grease_pencil_empty():
-    bpy.ops.object.grease_pencil_add(type='EMPTY')
-    bpy.ops.object.mode_set(mode='EDIT')
+    import blinder
+    blinder.ops.object.grease_pencil_add(type='EMPTY')
+    blinder.ops.object.mode_set(mode='EDIT')
 
 
 def ctx_editmode_mball():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.object.metaball_add()
-    bpy.ops.object.mode_set(mode='EDIT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.object.metaball_add()
+    blinder.ops.object.mode_set(mode='EDIT')
 
 
 def ctx_editmode_text():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.object.text_add()
-    bpy.ops.object.mode_set(mode='EDIT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.object.text_add()
+    blinder.ops.object.mode_set(mode='EDIT')
 
 
 def ctx_editmode_armature():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.object.armature_add()
-    bpy.ops.object.mode_set(mode='EDIT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.object.armature_add()
+    blinder.ops.object.mode_set(mode='EDIT')
 
 
 def ctx_editmode_armature_empty():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.object.armature_add()
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.armature.select_all(action='SELECT')
-    bpy.ops.armature.delete()
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.object.armature_add()
+    blinder.ops.object.mode_set(mode='EDIT')
+    blinder.ops.armature.select_all(action='SELECT')
+    blinder.ops.armature.delete()
 
 
 def ctx_editmode_lattice():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.object.add(type='LATTICE')
-    bpy.ops.object.mode_set(mode='EDIT')
-    # bpy.ops.object.vertex_group_add()
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.object.add(type='LATTICE')
+    blinder.ops.object.mode_set(mode='EDIT')
+    # blinder.ops.object.vertex_group_add()
 
 
 def ctx_object_empty():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.object.add(type='EMPTY')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.object.add(type='EMPTY')
 
 
 def ctx_object_pose():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.object.armature_add()
-    bpy.ops.object.mode_set(mode='POSE')
-    bpy.ops.pose.select_all(action='SELECT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.object.armature_add()
+    blinder.ops.object.mode_set(mode='POSE')
+    blinder.ops.pose.select_all(action='SELECT')
 
 
 def ctx_object_volume():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.object.add(type='VOLUME')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.object.add(type='VOLUME')
 
 
 def ctx_object_empty_as_camera():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.object.add(type='EMPTY')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.ops.object.add(type='EMPTY')
     # Can't use the active object as it may not be valid in this context.
     ob = bpy.data.objects[0]
     bpy.context.scene.camera = ob
@@ -256,23 +279,27 @@ def ctx_object_empty_as_camera():
 
 
 def ctx_object_paint_weight():
-    bpy.ops.wm.read_factory_settings(use_empty=False)
-    bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=False)
+    blinder.ops.object.mode_set(mode='WEIGHT_PAINT')
 
 
 def ctx_object_paint_vertex():
-    bpy.ops.wm.read_factory_settings(use_empty=False)
-    bpy.ops.object.mode_set(mode='VERTEX_PAINT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=False)
+    blinder.ops.object.mode_set(mode='VERTEX_PAINT')
 
 
 def ctx_object_paint_sculpt():
-    bpy.ops.wm.read_factory_settings(use_empty=False)
-    bpy.ops.object.mode_set(mode='SCULPT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=False)
+    blinder.ops.object.mode_set(mode='SCULPT')
 
 
 def ctx_object_paint_texture():
-    bpy.ops.wm.read_factory_settings(use_empty=False)
-    bpy.ops.object.mode_set(mode='TEXTURE_PAINT')
+    import blinder
+    blinder.ops.wm.read_factory_settings(use_empty=False)
+    blinder.ops.object.mode_set(mode='TEXTURE_PAINT')
 
 
 # END UTILS TO EXPORT.
@@ -543,8 +570,8 @@ if USE_ATTRSET:
 
         property_typemap = {}
 
-        for attr in dir(bpy.types):
-            cls = getattr(bpy.types, attr)
+        for attr in dir(blinder.types):
+            cls = getattr(blinder.types, attr)
             if issubclass(cls, skip_classes):
                 continue
 
@@ -560,11 +587,11 @@ if USE_ATTRSET:
 
         return property_typemap
     CLS_EXCLUDE = (
-        bpy.types.BrushTextureSlot,
-        bpy.types.Brush,
+        blinder.types.BrushTextureSlot,
+        blinder.types.Brush,
     )
     property_typemap = build_property_typemap(CLS_EXCLUDE)
-    bpy_struct_type = bpy.types.Struct.__base__
+    bpy_struct_type = blinder.types.Struct.__base__
 
     def id_walk(value, parent):
         value_type = type(value)
@@ -746,7 +773,7 @@ def run_ops(
                 op_args = {}
 
             if log_fn is not None:
-                log_fn("run_op(context, bpy.ops.{:s}, {!r}, {!r}, {!r})\n".format(
+                log_fn("run_op(context, blinder.ops.{:s}, {!r}, {!r}, {!r})\n".format(
                     op_id,
                     area_type,
                     region_type,
@@ -758,11 +785,12 @@ def run_ops(
 
 def bpy_check_type_duplicates():
     # non essential sanity check
-    bl_types = dir(bpy.types)
+    import blinder
+    bl_types = dir(blinder.types)
     bl_types_unique = set(bl_types)
 
     if len(bl_types) != len(bl_types_unique):
-        print("Error, found duplicates in 'bpy.types'")
+        print("Error, found duplicates in 'blinder.types'")
         for t in sorted(bl_types_unique):
             tot = bl_types.count(t)
             if tot > 1:
@@ -787,6 +815,7 @@ def run_all(
         random_screen,  # `bool`
         blend_files,  # `list[str] | None`
 ):
+    import blinder
     if log_fn is not None:
         log_fn(
             # Disable AUTOPEP8:
@@ -813,17 +842,17 @@ def run_all(
     if USE_UNDO_STACK:
         import bpy
         if bpy.app.background:
-            bpy.ops.ed.undo_push()
+            blinder.ops.ed.undo_push()
             if log_fn is not None:
-                log_fn("bpy.ops.ed.undo_push()\n")
+                log_fn("blinder.ops.ed.undo_push()\n")
 
     bpy_check_type_duplicates()
 
     # reset_blend()
     import bpy
     operators = []
-    for mod_name in dir(bpy.ops):
-        mod = getattr(bpy.ops, mod_name)
+    for mod_name in dir(blinder.ops):
+        mod = getattr(blinder.ops, mod_name)
         for submod_name in dir(mod):
             op = getattr(mod, submod_name)
             operators.append(("{:s}.{:s}".format(mod_name, submod_name), op))

@@ -268,7 +268,7 @@ class AssetValidationError(ValueError):
         )
 
 
-def _has_non_finite_geometry(obj: bpy.types.Object, obj_eval: bpy.types.Object, evaluated: bool) -> list[str]:
+def _has_non_finite_geometry(obj: blinder.types.Object, obj_eval: blinder.types.Object, evaluated: bool) -> list[str]:
     reasons: list[str] = []
     mat = obj_eval.matrix_world
     for row in mat:
@@ -305,21 +305,22 @@ def _has_non_finite_geometry(obj: bpy.types.Object, obj_eval: bpy.types.Object, 
     return reasons
 
 
-def _active_output_nodes(node_tree: bpy.types.NodeTree) -> list[bpy.types.Node]:
+def _active_output_nodes(node_tree: blinder.types.NodeTree) -> list[blinder.types.Node]:
     outputs = [n for n in node_tree.nodes if n.type == "OUTPUT_MATERIAL"]
     active = [n for n in outputs if getattr(n, "is_active_output", False)]
     return active if active else outputs
 
 
 def _upstream_nodes(
-    start_sockets: Iterable[bpy.types.NodeSocket],
+    start_sockets: Iterable[blinder.types.NodeSocket],
     *,
     _visited_trees: set[int] | None = None,
-) -> list[bpy.types.Node]:
+) -> list[blinder.types.Node]:
+    import blinder
     visited: set[int] = set()
     visited_trees = set() if _visited_trees is None else _visited_trees
-    queue: deque[bpy.types.Node] = deque()
-    result: list[bpy.types.Node] = []
+    queue: deque[blinder.types.Node] = deque()
+    result: list[blinder.types.Node] = []
 
     for sock in start_sockets:
         for link in getattr(sock, "links", ()):
@@ -348,7 +349,7 @@ def _upstream_nodes(
     return result
 
 
-def _inspect_material_graph(mat: bpy.types.Material) -> dict[str, Any]:
+def _inspect_material_graph(mat: blinder.types.Material) -> dict[str, Any]:
     """Inspect a material's node graph for Principled BSDF linkage and missing textures."""
     has_principled = False
     missing_textures: list[dict[str, Any]] = []

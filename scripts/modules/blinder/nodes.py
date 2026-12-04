@@ -142,10 +142,10 @@ def _resolve_socket(
     sockets: Any,
     ref: str | int,
     *,
-    node: bpy.types.Node,
+    node: blinder.types.Node,
     direction: str,
     warnings: list[str],
-) -> bpy.types.NodeSocket:
+) -> blinder.types.NodeSocket:
     if isinstance(ref, int) and not isinstance(ref, bool):
         if 0 <= ref < len(sockets):
             return sockets[ref]
@@ -239,7 +239,7 @@ def _coerce_datablock(kind: str, val: Any) -> Any:
     return item
 
 
-def _coerce_socket_value(sock: bpy.types.NodeSocket, val: Any) -> Any:
+def _coerce_socket_value(sock: blinder.types.NodeSocket, val: Any) -> Any:
     stype = getattr(sock, "type", "")
     if stype in ("MATERIAL", "OBJECT", "COLLECTION", "IMAGE"):
         return _coerce_datablock(stype, val)
@@ -271,7 +271,7 @@ def _coerce_socket_value(sock: bpy.types.NodeSocket, val: Any) -> Any:
     return val
 
 
-def _configure_color_ramp(node: bpy.types.Node, ramp_spec: dict[str, Any]) -> None:
+def _configure_color_ramp(node: blinder.types.Node, ramp_spec: dict[str, Any]) -> None:
     cr = getattr(node, "color_ramp", None)
     if cr is None:
         raise ValueError(f"Node {node.name!r} ({node.bl_idname}) has no color_ramp attribute")
@@ -306,13 +306,14 @@ def _configure_color_ramp(node: bpy.types.Node, ramp_spec: dict[str, Any]) -> No
                 raise ValueError(f"Color ramp stop color must have 3 or 4 channels, got {col!r}")
 
 
-def _configure_image_node(node: bpy.types.Node, node_spec: dict[str, Any]) -> None:
+def _configure_image_node(node: blinder.types.Node, node_spec: dict[str, Any]) -> None:
+    import blinder
     img_ref = node_spec.get("image")
     if img_ref is None:
         return
     if not hasattr(node, "image"):
         raise ValueError(f"Node {node.name!r} ({node.bl_idname}) has no 'image' property")
-    if isinstance(img_ref, bpy.types.Image):
+    if isinstance(img_ref, blinder.types.Image):
         img = img_ref
     elif isinstance(img_ref, str):
         img = bpy.data.images.get(img_ref)
@@ -331,7 +332,7 @@ def _configure_image_node(node: bpy.types.Node, node_spec: dict[str, Any]) -> No
 
 
 def _apply_node_config(
-    node: bpy.types.Node,
+    node: blinder.types.Node,
     node_spec: dict[str, Any],
     *,
     warnings: list[str],
@@ -417,10 +418,11 @@ def _parse_link_spec(link_spec: Any) -> tuple[str, str | int, str, str | int]:
 
 
 def _auto_layout_nodes(
-    node_tree: bpy.types.NodeTree,
+    node_tree: blinder.types.NodeTree,
     explicit_locations: set[str],
 ) -> None:
     """Arrange nodes into clean left-to-right topological columns."""
+    import blinder
     nodes = list(node_tree.nodes)
     if not nodes:
         return
@@ -446,7 +448,7 @@ def _auto_layout_nodes(
     for n in nodes:
         compute_depth(n.name, set())
 
-    columns: dict[int, list[bpy.types.Node]] = {}
+    columns: dict[int, list[blinder.types.Node]] = {}
     for n in nodes:
         columns.setdefault(depth.get(n.name, 0), []).append(n)
 
@@ -458,7 +460,7 @@ def _auto_layout_nodes(
 
 
 def _apply_interface_spec(
-    node_tree: bpy.types.NodeTree,
+    node_tree: blinder.types.NodeTree,
     interface_spec: dict[str, Any] | None,
     *,
     clear_existing: bool = True,
@@ -520,11 +522,12 @@ def _apply_interface_spec(
 
 
 def _compile_graph_into_tree(
-    node_tree: bpy.types.NodeTree,
+    node_tree: blinder.types.NodeTree,
     spec: dict[str, Any],
     *,
     clear_existing: bool = True,
 ) -> dict[str, Any]:
+    import blinder
     if not isinstance(spec, dict):
         raise ValueError("Node graph 'spec' must be a dict")
 
@@ -540,7 +543,7 @@ def _compile_graph_into_tree(
     if not isinstance(nodes_spec, list) or not nodes_spec:
         raise ValueError("Node graph 'spec.nodes' must be a non-empty list")
 
-    id_to_node: dict[str, bpy.types.Node] = {}
+    id_to_node: dict[str, blinder.types.Node] = {}
     explicit_locations: set[str] = set()
 
     for idx, nspec in enumerate(nodes_spec):
@@ -607,7 +610,7 @@ def _compile_graph_into_tree(
     }
 
 
-def _get_gn_interface_inputs(node_group: bpy.types.NodeTree) -> dict[str, Any]:
+def _get_gn_interface_inputs(node_group: blinder.types.NodeTree) -> dict[str, Any]:
     """Map interface input names and identifiers to their interface socket items."""
     by_key: dict[str, Any] = {}
     if not hasattr(node_group, "interface"):
@@ -623,9 +626,10 @@ def _get_gn_interface_inputs(node_group: bpy.types.NodeTree) -> dict[str, Any]:
 
 def _to_plain_value(val: Any) -> Any:
     """Convert Blender mathutils/bpy_prop_array/ID values to plain JSON-serializable primitives."""
+    import blinder
     if val is None or isinstance(val, (bool, int, float, str)):
         return val
-    if isinstance(val, bpy.types.ID):
+    if isinstance(val, blinder.types.ID):
         return val.name
     if isinstance(val, dict):
         return {str(k): _to_plain_value(v) for k, v in val.items()}
@@ -638,7 +642,7 @@ def _to_plain_value(val: Any) -> Any:
     return to_jsonable(val)
 
 
-def _read_modifier_inputs(mod: bpy.types.Modifier) -> dict[str, Any]:
+def _read_modifier_inputs(mod: blinder.types.Modifier) -> dict[str, Any]:
     ng = getattr(mod, "node_group", None)
     if ng is None or not hasattr(ng, "interface"):
         return {}
@@ -690,7 +694,7 @@ def _coerce_interface_value(socket_type: str, val: Any) -> Any:
     return val
 
 
-def _apply_modifier_inputs(mod: bpy.types.Modifier, inputs: dict[str, Any]) -> dict[str, Any]:
+def _apply_modifier_inputs(mod: blinder.types.Modifier, inputs: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(inputs, dict):
         raise ValueError("'modifier_inputs' must be a dict mapping input name or identifier to value")
     ng = getattr(mod, "node_group", None)
@@ -717,7 +721,7 @@ def _apply_modifier_inputs(mod: bpy.types.Modifier, inputs: dict[str, Any]) -> d
     return _read_modifier_inputs(mod)
 
 
-def _evaluated_mesh_stats(obj: bpy.types.Object) -> dict[str, int] | None:
+def _evaluated_mesh_stats(obj: blinder.types.Object) -> dict[str, int] | None:
     if obj.type != "MESH":
         return None
     api.sync()
@@ -1329,20 +1333,21 @@ def _resolve_target_tree(
     *,
     tree_type: str = "AUTO",
     modifier_name: str | None = None,
-) -> tuple[bpy.types.NodeTree, dict[str, Any]]:
+) -> tuple[blinder.types.NodeTree, dict[str, Any]]:
+    import blinder
     mode = str(tree_type).upper()
     if mode not in ("AUTO", "SHADER", "GEOMETRY", "NODE_GROUP"):
         raise ValueError(f"tree_type must be AUTO, SHADER, GEOMETRY, or NODE_GROUP; got {tree_type!r}")
 
-    if isinstance(target, bpy.types.NodeTree):
+    if isinstance(target, blinder.types.NodeTree):
         return target, {"kind": target.bl_idname, "name": target.name}
 
-    if isinstance(target, bpy.types.Material):
+    if isinstance(target, blinder.types.Material):
         if target.node_tree is None:
             raise ValueError(f"Material {target.name!r} has no node tree")
         return target.node_tree, {"kind": "SHADER", "material": target.name}
 
-    if isinstance(target, bpy.types.Object):
+    if isinstance(target, blinder.types.Object):
         return _resolve_object_tree(target, mode=mode, modifier_name=modifier_name)
 
     if isinstance(target, str):
@@ -1386,11 +1391,11 @@ def _resolve_target_tree(
 
 
 def _resolve_object_tree(
-    obj: bpy.types.Object,
+    obj: blinder.types.Object,
     *,
     mode: str,
     modifier_name: str | None,
-) -> tuple[bpy.types.NodeTree, dict[str, Any]]:
+) -> tuple[blinder.types.NodeTree, dict[str, Any]]:
     if mode in ("GEOMETRY", "AUTO"):
         gn_mods = [m for m in obj.modifiers if m.type == "NODES" and m.node_group is not None]
         if modifier_name:
@@ -1424,7 +1429,7 @@ def _resolve_object_tree(
     return mat.node_tree, {"kind": "SHADER", "object": obj.name, "material": mat.name}
 
 
-def _socket_ref_string(sockets: Any, sock: bpy.types.NodeSocket) -> str:
+def _socket_ref_string(sockets: Any, sock: blinder.types.NodeSocket) -> str:
     enabled = [s for s in sockets if getattr(s, "enabled", True)]
     same_name = [s for s in enabled if s.name == sock.name]
     if len(same_name) > 1:
@@ -1434,7 +1439,7 @@ def _socket_ref_string(sockets: Any, sock: bpy.types.NodeSocket) -> str:
     return sock.name
 
 
-def _serialize_socket_value(sock: bpy.types.NodeSocket) -> Any:
+def _serialize_socket_value(sock: blinder.types.NodeSocket) -> Any:
     if not hasattr(sock, "default_value"):
         return None
     return _to_plain_value(sock.default_value)

@@ -40,29 +40,30 @@ MASK_BACKEND_TYPES = [BackendType.MESH]
 
 
 def _get_mesh(backend_type):
+    import blinder
     import bpy
     if backend_type == BackendType.MESH:
         return bpy.context.active_object.data
     else:
         # Duplicate and apply the modifier
-        bpy.ops.sculpt.sculptmode_toggle()
+        blinder.ops.sculpt.sculptmode_toggle()
 
         original_object = bpy.data.objects['Suzanne']
-        bpy.ops.object.select_all(action='DESELECT')
+        blinder.ops.object.select_all(action='DESELECT')
         original_object.select_set(True)
 
-        bpy.ops.object.duplicate()
+        blinder.ops.object.duplicate()
 
         duplicate_object = bpy.context.selected_objects[0]
         bpy.context.view_layer.objects.active = bpy.context.selected_objects[0]
 
         bpy.context.active_object.modifiers['Multires'].levels = 1
 
-        bpy.ops.object.modifier_apply(modifier='Multires')
+        blinder.ops.object.modifier_apply(modifier='Multires')
 
         # Restore initial object as "active" and return to sculpt mode
         bpy.context.view_layer.objects.active = original_object
-        bpy.ops.sculpt.sculptmode_toggle()
+        blinder.ops.sculpt.sculptmode_toggle()
 
         return duplicate_object.data
 
@@ -170,28 +171,29 @@ def generate_monkey(backend):
     """
     Create a dense enough mesh to use for testing.
     """
+    import blinder
     import bpy
-    bpy.ops.mesh.primitive_monkey_add()
+    blinder.ops.mesh.primitive_monkey_add()
 
     context_override = bpy.context.copy()
     set_view3d_context_override(context_override)
     with bpy.context.temp_override(**context_override):
-        bpy.ops.view3d.view_axis(type='FRONT')
-        bpy.ops.view3d.view_selected()
+        blinder.ops.view3d.view_axis(type='FRONT')
+        blinder.ops.view3d.view_selected()
 
     if backend == BackendType.MESH:
-        bpy.ops.object.subdivision_set(level=2, relative=False, ensure_modifier=True)
-        bpy.ops.object.modifier_apply(modifier="Subdivision")
+        blinder.ops.object.subdivision_set(level=2, relative=False, ensure_modifier=True)
+        blinder.ops.object.modifier_apply(modifier="Subdivision")
     elif backend == BackendType.MULTIRES:
         object = bpy.context.active_object
         object.modifiers.new("Multires", 'MULTIRES')
-        bpy.ops.object.multires_subdivide(modifier="Multires")
-        bpy.ops.object.multires_subdivide(modifier="Multires")
+        blinder.ops.object.multires_subdivide(modifier="Multires")
+        blinder.ops.object.multires_subdivide(modifier="Multires")
 
 
 def generate_stroke(context, start_percent=(0.0, 0.0), end_percent=(1.0, 1.0)):
     """
-    Generate stroke for any of the paint mode operators (e.g. bpy.ops.sculpt.brush_stroke_
+    Generate stroke for any of the paint mode operators (e.g. blinder.ops.sculpt.brush_stroke_
 
     The generated stroke coves the full plane diagonal.
     """

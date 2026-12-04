@@ -23,42 +23,44 @@ _BONE_ONLY_CONSTRAINTS = {
 
 def _activate_object(obj):
     """Make an object active and selected."""
+    import blinder
     import bpy
 
     if bpy.context.mode != 'OBJECT':
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
 
-    bpy.ops.object.select_all(action='DESELECT')
+    blinder.ops.object.select_all(action='DESELECT')
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
 
 
 def modifiers_constraints_draw():
+    import blinder
     import bpy
 
     # Setup editor area
-    bpy.ops.wm.read_homefile(use_empty=True)
+    blinder.ops.wm.read_homefile(use_empty=True)
     e, t, window = ui.test_window()
     area = ui.largest_area(window.screen)
     area.type = 'PROPERTIES'
     yield
 
     space = area.spaces.active
-    t.assertIsInstance(space, bpy.types.SpaceProperties, "Area did not switch to Properties editor")
+    t.assertIsInstance(space, blinder.types.SpaceProperties, "Area did not switch to Properties editor")
 
     # Create objects of different types
     objects = {}
 
     # Mesh
-    bpy.ops.mesh.primitive_cube_add()
+    blinder.ops.mesh.primitive_cube_add()
     objects['MESH'] = bpy.context.active_object
 
     # Curve
-    bpy.ops.curve.primitive_bezier_curve_add()
+    blinder.ops.curve.primitive_bezier_curve_add()
     objects['CURVE'] = bpy.context.active_object
 
     # Grease Pencil
-    bpy.ops.object.grease_pencil_add()
+    blinder.ops.object.grease_pencil_add()
     objects['GPENCIL'] = bpy.context.active_object
 
     # Lattice
@@ -74,7 +76,7 @@ def modifiers_constraints_draw():
     objects['VOLUME'] = volume_obj
 
     # Armature
-    bpy.ops.object.armature_add()
+    blinder.ops.object.armature_add()
     armature_obj = bpy.context.active_object
     objects['ARMATURE'] = armature_obj
 
@@ -88,7 +90,7 @@ def modifiers_constraints_draw():
     # Step 1: Add all modifiers to objects dynamically
     modifier_types = [
         item.identifier
-        for item in bpy.types.Modifier.bl_rna.properties['type'].enum_items
+        for item in blinder.types.Modifier.bl_rna.properties['type'].enum_items
     ]
     unsupported_modifiers = []
 
@@ -130,7 +132,7 @@ def modifiers_constraints_draw():
         yield
 
     # Step 3: Add all constraints
-    constraint_types = [item.identifier for item in bpy.types.Constraint.bl_rna.properties['type'].enum_items]
+    constraint_types = [item.identifier for item in blinder.types.Constraint.bl_rna.properties['type'].enum_items]
     unsupported_constraints = []
     for const_type in constraint_types:
         if const_type in _BONE_ONLY_CONSTRAINTS:
@@ -170,7 +172,7 @@ def modifiers_constraints_draw():
 
     # Draw bone constraints
     _activate_object(armature_obj)
-    bpy.ops.object.mode_set(mode='POSE')
+    blinder.ops.object.mode_set(mode='POSE')
     yield
     space.context = 'BONE_CONSTRAINT'
     yield

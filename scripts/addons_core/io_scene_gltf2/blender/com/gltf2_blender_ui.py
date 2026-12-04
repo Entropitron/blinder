@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import blinder
 import bpy
 from ..com.material_helpers import get_gltf_node_name, create_settings_group
 
@@ -16,7 +17,7 @@ def create_gltf_ao_group(operator, group_name):
     return gltf_ao_group
 
 
-class NODE_OT_GLTF_SETTINGS(bpy.types.Operator):
+class NODE_OT_GLTF_SETTINGS(blinder.types.Operator):
     bl_idname = "node.gltf_settings_node_operator"
     bl_label = "glTF Material Output"
     bl_description = "Add a node to the active tree for glTF export"
@@ -57,19 +58,19 @@ def on_variant_name_update(self, context):
         self.name = find_unused_name(already_used_names, self.name)
 
 
-class gltf2_KHR_materials_variants_variant(bpy.types.PropertyGroup):
+class gltf2_KHR_materials_variants_variant(blinder.types.PropertyGroup):
     variant_idx: bpy.props.IntProperty()
     name: bpy.props.StringProperty(
         name="Variant Name",
         update=on_variant_name_update)
 
 
-class SCENE_UL_gltf2_variants(bpy.types.UIList):
+class SCENE_UL_gltf2_variants(blinder.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         layout.prop(item, "name", text="", emboss=False)
 
 
-class SCENE_PT_gltf2_variants(bpy.types.Panel):
+class SCENE_PT_gltf2_variants(blinder.types.Panel):
     bl_label = "glTF Material Variants"
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
@@ -109,7 +110,7 @@ class SCENE_PT_gltf2_variants(bpy.types.Panel):
             row.operator("scene.gltf2_variant_add", text="Add Material Variant")
 
 
-class SCENE_OT_gltf2_variant_add(bpy.types.Operator):
+class SCENE_OT_gltf2_variant_add(blinder.types.Operator):
     """Add a new Material Variant"""
     bl_idname = "scene.gltf2_variant_add"
     bl_label = "Add Material Variant"
@@ -127,7 +128,7 @@ class SCENE_OT_gltf2_variant_add(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class SCENE_OT_gltf2_variant_remove(bpy.types.Operator):
+class SCENE_OT_gltf2_variant_remove(blinder.types.Operator):
     """Add a new Material Variant"""
     bl_idname = "scene.gltf2_variant_remove"
     bl_label = "Remove Variant"
@@ -167,7 +168,7 @@ class SCENE_OT_gltf2_variant_remove(bpy.types.Operator):
 
 
 # Operator to display a variant
-class SCENE_OT_gltf2_display_variant(bpy.types.Operator):
+class SCENE_OT_gltf2_display_variant(blinder.types.Operator):
     bl_idname = "scene.gltf2_display_variant"
     bl_label = "Display Variant"
     bl_options = {'REGISTER'}
@@ -195,7 +196,7 @@ class SCENE_OT_gltf2_display_variant(bpy.types.Operator):
 # Operator to assign current mesh materials to a variant
 
 
-class SCENE_OT_gltf2_assign_to_variant(bpy.types.Operator):
+class SCENE_OT_gltf2_assign_to_variant(blinder.types.Operator):
     bl_idname = "scene.gltf2_assign_to_variant"
     bl_label = "Assign To Variant"
     bl_options = {'REGISTER'}
@@ -239,7 +240,7 @@ class SCENE_OT_gltf2_assign_to_variant(bpy.types.Operator):
 # Operator to reset mesh to original (using default material when exists)
 
 
-class SCENE_OT_gltf2_reset_to_original(bpy.types.Operator):
+class SCENE_OT_gltf2_reset_to_original(blinder.types.Operator):
     bl_idname = "scene.gltf2_reset_to_original"
     bl_label = "Reset to Original"
     bl_options = {'REGISTER'}
@@ -265,7 +266,7 @@ class SCENE_OT_gltf2_reset_to_original(bpy.types.Operator):
 # Operator to assign current materials as default materials
 
 
-class SCENE_OT_gltf2_assign_as_original(bpy.types.Operator):
+class SCENE_OT_gltf2_assign_as_original(blinder.types.Operator):
     bl_idname = "scene.gltf2_assign_as_original"
     bl_label = "Assign as Original"
     bl_options = {'REGISTER'}
@@ -298,23 +299,25 @@ class SCENE_OT_gltf2_assign_as_original(bpy.types.Operator):
 # Mesh Panel
 
 
-class gltf2_KHR_materials_variant_pointer(bpy.types.PropertyGroup):
+class gltf2_KHR_materials_variant_pointer(blinder.types.PropertyGroup):
     variant: bpy.props.PointerProperty(type=gltf2_KHR_materials_variants_variant)
 
 
-class gltf2_KHR_materials_variants_default_material(bpy.types.PropertyGroup):
+class gltf2_KHR_materials_variants_default_material(blinder.types.PropertyGroup):
+    import blinder
     material_slot_index: bpy.props.IntProperty(name="Material Slot Index")
-    default_material: bpy.props.PointerProperty(type=bpy.types.Material)
+    default_material: bpy.props.PointerProperty(type=blinder.types.Material)
 
 
-class gltf2_KHR_materials_variants_primitive(bpy.types.PropertyGroup):
+class gltf2_KHR_materials_variants_primitive(blinder.types.PropertyGroup):
+    import blinder
     material_slot_index: bpy.props.IntProperty(name="Material Slot Index")
-    material: bpy.props.PointerProperty(type=bpy.types.Material)
+    material: bpy.props.PointerProperty(type=blinder.types.Material)
     variants: bpy.props.CollectionProperty(type=gltf2_KHR_materials_variant_pointer)
     active_variant_idx: bpy.props.IntProperty()
 
 
-class MESH_UL_gltf2_mesh_variants(bpy.types.UIList):
+class MESH_UL_gltf2_mesh_variants(blinder.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
 
         vari = item.variant
@@ -347,7 +350,7 @@ class MESH_UL_gltf2_mesh_variants(bpy.types.UIList):
         return flags, indices
 
 
-class MESH_PT_gltf2_mesh_variants(bpy.types.Panel):
+class MESH_PT_gltf2_mesh_variants(blinder.types.Panel):
     bl_label = "glTF Material Variants"
     bl_space_type = 'PROPERTIES'
     bl_region_type = 'WINDOW'
@@ -402,7 +405,7 @@ class MESH_PT_gltf2_mesh_variants(bpy.types.Panel):
                 row.label(text="Please Create a Variant First")
 
 
-class SCENE_OT_gltf2_variant_slot_add(bpy.types.Operator):
+class SCENE_OT_gltf2_variant_slot_add(blinder.types.Operator):
     """Add a new Slot"""
     bl_idname = "scene.gltf2_variants_slot_add"
     bl_label = "Add new Slot"
@@ -436,7 +439,7 @@ class SCENE_OT_gltf2_variant_slot_add(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class SCENE_OT_gltf2_material_to_variant(bpy.types.Operator):
+class SCENE_OT_gltf2_material_to_variant(blinder.types.Operator):
     """Assign Variant to Slot"""
     bl_idname = "scene.gltf2_material_to_variant"
     bl_label = "Assign Material To Variant"
@@ -478,7 +481,7 @@ class SCENE_OT_gltf2_material_to_variant(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class SCENE_OT_gltf2_remove_material_variant(bpy.types.Operator):
+class SCENE_OT_gltf2_remove_material_variant(blinder.types.Operator):
     """Remove a variant Slot"""
     bl_idname = "scene.gltf2_remove_material_variant"
     bl_label = "Remove a variant Slot"
@@ -515,11 +518,11 @@ class SCENE_OT_gltf2_remove_material_variant(bpy.types.Operator):
 
 ################ glTF Animation ###########################################
 
-class gltf2_animation_NLATrackNames(bpy.types.PropertyGroup):
+class gltf2_animation_NLATrackNames(blinder.types.PropertyGroup):
     name: bpy.props.StringProperty(name="NLA Track Name")
 
 
-class SCENE_UL_gltf2_animation_track(bpy.types.UIList):
+class SCENE_UL_gltf2_animation_track(blinder.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row()
         icon = 'SOLO_ON' if index == bpy.data.scenes[0].gltf2_animation_applied else 'SOLO_OFF'
@@ -528,7 +531,7 @@ class SCENE_UL_gltf2_animation_track(bpy.types.UIList):
         op.index = index
 
 
-class SCENE_OT_gltf2_animation_apply(bpy.types.Operator):
+class SCENE_OT_gltf2_animation_apply(blinder.types.Operator):
     """Apply glTF animations"""
     bl_idname = "scene.gltf2_animation_apply"
     bl_label = "Apply glTF animation"
@@ -593,7 +596,7 @@ class SCENE_OT_gltf2_animation_apply(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class SCENE_PT_gltf2_animation(bpy.types.Panel):
+class SCENE_PT_gltf2_animation(blinder.types.Panel):
     bl_label = "glTF Animations"
     bl_space_type = 'DOPESHEET_EDITOR'
     bl_region_type = 'UI'
@@ -619,13 +622,13 @@ class SCENE_PT_gltf2_animation(bpy.types.Panel):
             row.label(text="No glTF Animation")
 
 
-class GLTF2_weight(bpy.types.PropertyGroup):
+class GLTF2_weight(blinder.types.PropertyGroup):
     val: bpy.props.FloatProperty(name="weight")
 
 ################################### Filtering animation ####################
 
 
-class SCENE_OT_gltf2_action_filter_refresh(bpy.types.Operator):
+class SCENE_OT_gltf2_action_filter_refresh(blinder.types.Operator):
     """Refresh list of actions"""
     bl_idname = "scene.gltf2_action_filter_refresh"
     bl_label = "Refresh action list"
@@ -651,7 +654,7 @@ class SCENE_OT_gltf2_action_filter_refresh(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class SCENE_UL_gltf2_filter_action(bpy.types.UIList):
+class SCENE_UL_gltf2_filter_action(blinder.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
 
         action = item.action
@@ -727,6 +730,7 @@ def register():
 
 
 def variant_register():
+    import blinder
     bpy.utils.register_class(SCENE_OT_gltf2_display_variant)
     bpy.utils.register_class(SCENE_OT_gltf2_assign_to_variant)
     bpy.utils.register_class(SCENE_OT_gltf2_reset_to_original)
@@ -744,13 +748,13 @@ def variant_register():
     bpy.utils.register_class(SCENE_OT_gltf2_variant_remove)
     bpy.utils.register_class(SCENE_OT_gltf2_material_to_variant)
     bpy.utils.register_class(SCENE_OT_gltf2_variant_slot_add)
-    bpy.types.Mesh.gltf2_variant_mesh_data = bpy.props.CollectionProperty(type=gltf2_KHR_materials_variants_primitive)
-    bpy.types.Mesh.gltf2_variant_default_materials = bpy.props.CollectionProperty(
+    blinder.types.Mesh.gltf2_variant_mesh_data = bpy.props.CollectionProperty(type=gltf2_KHR_materials_variants_primitive)
+    blinder.types.Mesh.gltf2_variant_default_materials = bpy.props.CollectionProperty(
         type=gltf2_KHR_materials_variants_default_material)
-    bpy.types.Mesh.gltf2_variant_pointer = bpy.props.StringProperty()
-    bpy.types.Scene.gltf2_KHR_materials_variants_variants = bpy.props.CollectionProperty(
+    blinder.types.Mesh.gltf2_variant_pointer = bpy.props.StringProperty()
+    blinder.types.Scene.gltf2_KHR_materials_variants_variants = bpy.props.CollectionProperty(
         type=gltf2_KHR_materials_variants_variant)
-    bpy.types.Scene.gltf2_active_variant = bpy.props.IntProperty()
+    blinder.types.Scene.gltf2_active_variant = bpy.props.IntProperty()
 
 
 def unregister():
@@ -764,9 +768,10 @@ def action_filter_register():
 
 
 def action_filter_unregister():
+    import blinder
     if hasattr(bpy.data.scenes[0], "gltf_action_filter"):
-        del bpy.types.Scene.gltf_action_filter
-        del bpy.types.Scene.gltf_action_filter_active
+        del blinder.types.Scene.gltf_action_filter
+        del blinder.types.Scene.gltf_action_filter_active
     bpy.utils.unregister_class(SCENE_UL_gltf2_filter_action)
     bpy.utils.unregister_class(SCENE_OT_gltf2_action_filter_refresh)
 
@@ -792,25 +797,27 @@ def variant_unregister():
 
 
 def anim_ui_register():
+    import blinder
     bpy.utils.register_class(GLTF2_weight)
     bpy.utils.register_class(SCENE_OT_gltf2_animation_apply)
     bpy.utils.register_class(gltf2_animation_NLATrackNames)
     bpy.utils.register_class(SCENE_UL_gltf2_animation_track)
-    bpy.types.Scene.gltf2_animation_tracks = bpy.props.CollectionProperty(type=gltf2_animation_NLATrackNames)
-    bpy.types.Scene.gltf2_animation_active = bpy.props.IntProperty()
-    bpy.types.Scene.gltf2_animation_applied = bpy.props.IntProperty()
-    bpy.types.Object.gltf2_animation_rest = bpy.props.FloatVectorProperty(name="Rest", size=[4, 4], subtype="MATRIX")
-    bpy.types.Object.gltf2_animation_weight_rest = bpy.props.CollectionProperty(type=GLTF2_weight)
+    blinder.types.Scene.gltf2_animation_tracks = bpy.props.CollectionProperty(type=gltf2_animation_NLATrackNames)
+    blinder.types.Scene.gltf2_animation_active = bpy.props.IntProperty()
+    blinder.types.Scene.gltf2_animation_applied = bpy.props.IntProperty()
+    blinder.types.Object.gltf2_animation_rest = bpy.props.FloatVectorProperty(name="Rest", size=[4, 4], subtype="MATRIX")
+    blinder.types.Object.gltf2_animation_weight_rest = bpy.props.CollectionProperty(type=GLTF2_weight)
     bpy.utils.register_class(SCENE_PT_gltf2_animation)
 
 
 def anim_ui_unregister():
+    import blinder
     bpy.utils.unregister_class(SCENE_PT_gltf2_animation)
-    del bpy.types.Scene.gltf2_animation_active
-    del bpy.types.Scene.gltf2_animation_tracks
-    del bpy.types.Scene.gltf2_animation_applied
-    del bpy.types.Object.gltf2_animation_rest
-    del bpy.types.Object.gltf2_animation_weight_rest
+    del blinder.types.Scene.gltf2_animation_active
+    del blinder.types.Scene.gltf2_animation_tracks
+    del blinder.types.Scene.gltf2_animation_applied
+    del blinder.types.Object.gltf2_animation_rest
+    del blinder.types.Object.gltf2_animation_weight_rest
     bpy.utils.unregister_class(SCENE_UL_gltf2_animation_track)
     bpy.utils.unregister_class(gltf2_animation_NLATrackNames)
     bpy.utils.unregister_class(SCENE_OT_gltf2_animation_apply)

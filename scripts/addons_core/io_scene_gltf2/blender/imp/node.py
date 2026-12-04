@@ -147,6 +147,7 @@ class BlenderNode():
 
     @staticmethod
     def armature_display(gltf, obj):
+        import blinder
         obj.show_in_front = True
         obj.data.relation_line_position = "HEAD"
 
@@ -163,7 +164,7 @@ class BlenderNode():
             bpy.data.collections[BLENDER_GLTF_SPECIAL_COLLECTION].hide_render = True
 
         # Create an icosphere, and assign it to the collection
-        bpy.ops.mesh.primitive_ico_sphere_add(
+        blinder.ops.mesh.primitive_ico_sphere_add(
             radius=1, enter_editmode=False, align='WORLD', location=(
                 0, 0, 0), scale=(
                 1, 1, 1))
@@ -184,6 +185,7 @@ class BlenderNode():
 
     @staticmethod
     def create_bones(gltf, arma_id):
+        import blinder
         arma = gltf.vnodes[arma_id]
         blender_arma = arma.blender_object
         armature = blender_arma.data
@@ -202,10 +204,10 @@ class BlenderNode():
         # Switch into edit mode to create all edit bones
 
         if bpy.context.mode != 'OBJECT':
-            bpy.ops.object.mode_set(mode='OBJECT')
+            blinder.ops.object.mode_set(mode='OBJECT')
         bpy.context.window.scene = bpy.data.scenes[gltf.blender_scene]
         bpy.context.view_layer.objects.active = blender_arma
-        bpy.ops.object.mode_set(mode="EDIT")
+        blinder.ops.object.mode_set(mode="EDIT")
 
         for id in bone_ids:
             vnode = gltf.vnodes[id]
@@ -236,7 +238,7 @@ class BlenderNode():
                 editbone.parent = parent_editbone
 
         # Switch back to object mode and do pose bones
-        bpy.ops.object.mode_set(mode="OBJECT")
+        blinder.ops.object.mode_set(mode="OBJECT")
 
         for id in bone_ids:
             vnode = gltf.vnodes[id]

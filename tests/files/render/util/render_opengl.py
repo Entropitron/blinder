@@ -7,11 +7,12 @@ import bpy
 
 
 def render(context):
+    import blinder
     scene = context.scene
     scene.frame_start = 1
     scene.frame_end = 1
-    bpy.ops.render.opengl(animation=True)
-    bpy.ops.wm.quit_blender()
+    blinder.ops.render.opengl(animation=True)
+    blinder.ops.wm.quit_blender()
 
 
 if __name__ == "__main__":
