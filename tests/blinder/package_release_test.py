@@ -168,6 +168,54 @@ def main() -> int:
         # /bin/false would fail the system numpy probe. The resources tree must be used instead.
         assert pkg._bundle_python(bundle, "resources", "/bin/false") == bundle / "resources" / "python"
 
+        fonts = bundle / "resources" / "datafiles" / "fonts"
+        fonts.mkdir(parents=True)
+        (fonts / "Inter.woff2").write_bytes(b"latin")
+        (fonts / "Noto Sans CJK Regular.woff2").write_bytes(b"cjk" * 100)
+        nodes = bundle / "resources" / "datafiles" / "assets" / "nodes"
+        nodes.mkdir(parents=True)
+        (nodes / "geometry_nodes_essentials.blend").write_bytes(b"nodes")
+        lights = bundle / "resources" / "datafiles" / "studiolights" / "studio"
+        lights.mkdir(parents=True)
+        (lights / "studio.sl").write_bytes(b"light")
+        saved_data = pkg._slim_headless_bundle(bundle, "resources")
+        assert saved_data > 0
+        assert (fonts / "Inter.woff2").is_file()
+        assert not (fonts / "Noto Sans CJK Regular.woff2").exists()
+        assert not nodes.exists()
+        assert not (bundle / "resources" / "datafiles" / "studiolights").exists()
+
+        stdlib = embedded
+        site = stdlib / "site-packages"
+        site.mkdir(parents=True)
+        (stdlib / "ensurepip").mkdir()
+        (stdlib / "ensurepip" / "wheel").write_bytes(b"wheel")
+        cache = stdlib / "__pycache__"
+        cache.mkdir()
+        (cache / "os.pyc").write_bytes(b"pyc")
+        (site / "numpy").mkdir()
+        (site / "numpy" / "__init__.py").write_text("numpy = True\n", encoding="utf-8")
+        (site / "Cython").mkdir()
+        (site / "Cython" / "x.py").write_bytes(b"cy")
+        (site / "pip-1.dist-info").mkdir()
+        (site / "OpenEXR.cpython-313-x86_64-linux-gnu.so").write_bytes(b"exr")
+        (site / "PyOpenColorIO").mkdir()
+        (site / "pxr" / "Usd").mkdir(parents=True)
+        (site / "pxr" / "Usd" / "__init__.py").write_text("", encoding="utf-8")
+        (site / "pxr" / "UsdPhysics").mkdir()
+        (site / "pxr" / "UsdPhysics" / "__init__.py").write_bytes(b"phys")
+        removed = pkg.prune_unused_python(bundle / "resources" / "python")
+        assert removed > 0
+        assert (site / "numpy" / "__init__.py").is_file()
+        assert (site / "pxr" / "Usd" / "__init__.py").is_file()
+        assert not (stdlib / "ensurepip").exists()
+        assert not cache.exists()
+        assert not (site / "Cython").exists()
+        assert not (site / "pip-1.dist-info").exists()
+        assert not (site / "OpenEXR.cpython-313-x86_64-linux-gnu.so").exists()
+        assert not (site / "PyOpenColorIO").exists()
+        assert not (site / "pxr" / "UsdPhysics").exists()
+
     print("[PASS] package_release host-library classification")
     return 0
 

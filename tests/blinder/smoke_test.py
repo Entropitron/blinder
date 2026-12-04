@@ -71,6 +71,39 @@ def test_version(blinder_bin: str) -> None:
     print(f"[PASS] version ({elapsed:.3f}s): {first_line}")
 
 
+def test_latin_text_renders(blinder_bin: str) -> None:
+    """A Latin text object must tessellate from Inter.woff2 after the CJK face is unpacked out."""
+    script = textwrap.dedent(
+        """\
+        import json
+        import blinder
+
+        curve = blinder.data.curves.new("LatinText", type="FONT")
+        curve.body = "Blinder"
+        obj = blinder.data.objects.new("LatinText", curve)
+        blinder.context.scene.collection.objects.link(obj)
+        blinder.context.view_layer.update()
+        depsgraph = blinder.context.evaluated_depsgraph_get()
+        mesh = blinder.data.meshes.new_from_object(obj.evaluated_get(depsgraph))
+        print(
+            "BLINDER_SMOKE_JSON:"
+            + json.dumps({"verts": len(mesh.vertices), "polys": len(mesh.polygons)})
+        )
+        """
+    )
+    with tempfile.TemporaryDirectory(prefix="blinder_latin_") as tmp:
+        script_path = os.path.join(tmp, "latin_text.py")
+        with open(script_path, "w", encoding="utf-8") as fh:
+            fh.write(script)
+        proc, elapsed = run_blinder(blinder_bin, ["--python", script_path])
+    assert proc.returncode == 0, (
+        f"Latin text render failed ({proc.returncode}):\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    )
+    data = extract_json_marker(proc.stdout)
+    assert data["verts"] > 0 and data["polys"] > 0, data
+    print(f"[PASS] latin_text ({elapsed:.3f}s): {data['verts']} verts")
+
+
 def test_agent_startup_defaults(blinder_bin: str) -> None:
     expr = textwrap.dedent(
         """\
@@ -340,6 +373,7 @@ def main() -> int:
 
     test_srgb_display_icc_is_not_an_lfs_pointer()
     test_version(blinder_bin)
+    test_latin_text_renders(blinder_bin)
     test_agent_startup_defaults(blinder_bin)
     test_python_exit_code_defaults(blinder_bin)
     test_online_mode_override(blinder_bin)

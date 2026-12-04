@@ -135,11 +135,17 @@ _OPTIONAL_GPU_PLUGIN_PREFIXES = (
 
 # Headless Blinder never reads these GUI-only payloads. Paths are relative to
 # the resource directory (for example `resources/datafiles/icons`).
+# `datafiles/assets/nodes` is the geometry-node essentials bundle. The agent
+# shades with mesh data, not OBJECT_OT_shade_smooth_by_angle, and does not add
+# empty hair. Studio lights are viewport-only. The CJK face is a fallback for
+# CJK code points; Latin text uses Inter.woff2.
 _GUI_PRUNE_REL_PATHS = (
     "datafiles/icons",
     "datafiles/locale",
-    "datafiles/studiolights/matcap",
+    "datafiles/studiolights",
     "datafiles/assets/brushes",
+    "datafiles/assets/nodes",
+    "datafiles/fonts/Noto Sans CJK Regular.woff2",
     "scripts/presets/interface_theme",
     "scripts/presets/keyconfig",
     "scripts/addons_core/ui_translate",
@@ -167,6 +173,68 @@ _PYTHON_PRUNE_DIRS = frozenset(
         "lib2to3",
         "pydoc_data",
         "venv",
+    }
+)
+# Site-packages the agent does not import. numpy, MaterialX, zstandard, and
+# the pxr core stay. Requests stack is requests plus the packages it imports.
+_UNUSED_SITE_NAMES = frozenset(
+    {
+        "Cython",
+        "cython.py",
+        "pyximport",
+        "pip",
+        "setuptools",
+        "pkg_resources",
+        "_distutils_hack",
+        "distutils-precedence.pth",
+        "docutils",
+        "requests",
+        "urllib3",
+        "idna",
+        "certifi",
+        "charset_normalizer",
+        "PyOpenColorIO",
+        "OpenImageIO",
+    }
+)
+_UNUSED_SITE_PREFIXES = (
+    "pip-",
+    "setuptools-",
+    "Cython-",
+    "docutils-",
+    "requests-",
+    "urllib3-",
+    "idna-",
+    "certifi-",
+    "charset_normalizer-",
+    "OpenEXR",
+)
+# pxr modules with no importer in scripts/modules/blinder. Usd, UsdGeom, and
+# UsdShade only import Tf at Python level; their extensions do not reference
+# these schema modules.
+_PXR_SCHEMA_DROP = frozenset(
+    {
+        "CameraUtil",
+        "ExecIr",
+        "GeomUtil",
+        "Glf",
+        "PxOsd",
+        "UsdAppUtils",
+        "UsdHydra",
+        "UsdImagingGL",
+        "UsdLod",
+        "UsdLux",
+        "UsdMedia",
+        "UsdPhysics",
+        "UsdProc",
+        "UsdProfiles",
+        "UsdRender",
+        "UsdRi",
+        "UsdSemantics",
+        "UsdSkel",
+        "UsdUI",
+        "UsdValidation",
+        "UsdVol",
     }
 )
 
@@ -247,6 +315,7 @@ def _bundle_python(
     if existing_py_libs and (existing_py_libs[0] / "os.py").is_file():
         print(f"      Using pre-installed embedded Python at {existing_py_libs[0]}")
         _drop_static_libpython(py_root)
+        prune_unused_python(py_root)
         sitecustomize = existing_py_libs[0] / "sitecustomize.py"
         if not sitecustomize.exists():
             sitecustomize.write_text(
@@ -336,11 +405,6 @@ def _bundle_python(
         if extra_dir.is_dir():
             shutil.copytree(extra_dir, site_dst / extra_dir.name, symlinks=False, ignore=_ignore_junk)
 
-    if info.get("certifi_dir"):
-        cert_src = Path(info["certifi_dir"])
-        if cert_src.is_dir():
-            shutil.copytree(cert_src, site_dst / "certifi", symlinks=False, ignore=_ignore_junk)
-
     # Debian/Ubuntu Python's site.py searches `dist-packages` instead of `site-packages`.
     # Adding a minimal `sitecustomize.py` guarantees `site-packages` is registered on all platforms.
     sitecustomize = py_lib_dst / "sitecustomize.py"
@@ -353,8 +417,66 @@ def _bundle_python(
     )
 
     _drop_static_libpython(py_root)
+    prune_unused_python(py_root)
 
     return py_root
+
+
+def _remove_path(path: Path) -> int:
+    if path.is_symlink():
+        size = path.lstat().st_size
+        path.unlink()
+        return size
+    if not path.exists():
+        return 0
+    size = _dir_size_bytes(path)
+    if path.is_file():
+        path.unlink()
+    else:
+        shutil.rmtree(path)
+    return size
+
+
+def prune_unused_python(py_root: Path) -> int:
+    """Drop Python payload the headless agent does not import.
+
+    Returns the number of bytes removed. Bytecode caches and the top-level
+    stdlib prune dirs (including ensurepip) go first. Site-packages then lose
+    the unused installers, PyOpenColorIO, the OpenImageIO and OpenEXR Python
+    modules, and pxr schema modules the agent never imports.
+    """
+    removed = 0
+    lib_root = py_root / "lib"
+    if not lib_root.is_dir():
+        return 0
+    for stdlib in lib_root.glob("python3.*"):
+        if not stdlib.is_dir():
+            continue
+        for dirpath, dirnames, filenames in os.walk(stdlib, topdown=True):
+            current = Path(dirpath)
+            drop_dirs = []
+            for name in dirnames:
+                if name == "__pycache__" or (current == stdlib and name in _PYTHON_PRUNE_DIRS):
+                    drop_dirs.append(name)
+            for name in drop_dirs:
+                removed += _remove_path(current / name)
+                dirnames.remove(name)
+            for name in filenames:
+                if name.endswith((".pyc", ".pyo")):
+                    removed += _remove_path(current / name)
+        site = stdlib / "site-packages"
+        if not site.is_dir():
+            continue
+        for child in list(site.iterdir()):
+            if child.name in _UNUSED_SITE_NAMES or child.name.startswith(_UNUSED_SITE_PREFIXES):
+                removed += _remove_path(child)
+        pxr = site / "pxr"
+        if pxr.is_dir():
+            for name in sorted(_PXR_SCHEMA_DROP):
+                removed += _remove_path(pxr / name)
+    if removed:
+        print(f"      Dropped {removed} bytes of unused Python payload")
+    return removed
 
 
 def _is_linux_system_lib(soname: str) -> bool:
@@ -495,12 +617,11 @@ def _dir_size_bytes(path: Path) -> int:
 
 
 def _slim_headless_bundle(bundle_dir: Path, resource_dir: str) -> float:
-    """Remove GUI-only datafiles (sculpt brush .blends, viewport matcaps, UI icons/locales)."""
+    """Remove GUI-only datafiles (brushes, studio lights, node assets, icons, the CJK font)."""
     prune_relpaths = [
-        Path(resource_dir) / "datafiles" / "assets" / "brushes",
-        Path(resource_dir) / "datafiles" / "studiolights" / "matcap",
-        Path(resource_dir) / "datafiles" / "icons",
-        Path(resource_dir) / "datafiles" / "locale",
+        Path(resource_dir) / rel
+        for rel in _GUI_PRUNE_REL_PATHS
+        if rel.startswith("datafiles/")
     ]
     saved_bytes = 0
     for rel in prune_relpaths:
@@ -1466,6 +1587,9 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
     clean_env = {
         "PATH": "/usr/bin:/bin",
         "HOME": "/tmp",
+        # Verification imports the bundled stdlib. Without this, CPython writes
+        # __pycache__ back into the tree that packaging just emptied.
+        "PYTHONDONTWRITEBYTECODE": "1",
     }
     ver_proc = _run([str(blinder_bin), "--version"], env=clean_env, check=False)
     ver_problems = _startup_stderr_problems(ver_proc.stderr)
@@ -1477,6 +1601,7 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
 
     check_code = (
         "import json, os, sys, blinder, numpy, ssl, sqlite3, bz2, lzma, blinder.mcp; "
+        "from pxr import Usd, UsdGeom, UsdShade; "
         "norm = float(numpy.linalg.norm([3.0, 4.0])); "
         "assert abs(norm - 5.0) < 1e-6; "
         "c = blinder.create_cube('VerifyBox'); "
@@ -1683,6 +1808,9 @@ def main() -> int:
 
     print("[5/6] Running clean-environment self-verification")
     _self_verify_bundle(bundle_dir, blinder_bin)
+    # Self-verify imports the bundled modules. Drop any bytecode it recreated
+    # before the tarball is written.
+    prune_unused_python(bundle_dir / resource_dir / "python")
 
     tarball = out_dir / f"{bundle_name}.tar.gz"
     print(f"[6/6] Archiving {tarball}")
