@@ -328,3 +328,27 @@ __all__ = [
     "validate_asset",
     "validate_scene_ir",
 ]
+
+# The data API is registered under this module as well as bpy.
+# Callers can use either name until the older name is removed.
+import bpy as _bpy
+
+app = _bpy.app
+context = _bpy.context
+data = _bpy.data
+msgbus = _bpy.msgbus
+ops = _bpy.ops
+path = _bpy.path
+props = _bpy.props
+types = _bpy.types
+utils = _bpy.utils
+
+import sys as _sys
+
+_sys.modules.update({
+    "blinder.app": app,
+    "blinder.app.handlers": app.handlers,
+    "blinder.app.translations": app.translations,
+    "blinder.types": types,
+})
+del _bpy, _sys
