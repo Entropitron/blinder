@@ -9,8 +9,8 @@
  * The only use case for this is currently to support temporarily loading data-blocks
  * which can be freed, without them polluting the current #G_MAIN.
  *
- * This is exposed via a context manager `bpy.types.BlendData.temp_data(...)`
- * which returns a new `bpy.types.BlendData` that is freed once the context manager exits.
+ * This is exposed via a context manager `blinder.types.BlendData.temp_data(...)`
+ * which returns a new `blinder.types.BlendData` that is freed once the context manager exits.
  */
 
 #include <Python.h>
@@ -149,7 +149,7 @@ PyDoc_STRVAR(
     "   :type filepath: str | bytes | None\n"
     "\n"
     "   :return: Blend file data which is freed once the context exits.\n"
-    "   :rtype: :class:`bpy.types.BlendData`\n");
+    "   :rtype: :class:`blinder.types.BlendData`\n");
 static PyObject *bpy_rna_data_temp_data(PyObject * /*self*/, PyObject *args, PyObject *kw)
 {
   PyC_UnicodeAsBytesAndSize_Data filepath_data = {nullptr};

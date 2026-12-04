@@ -61,7 +61,7 @@ int bpy_pydriver_create_dict()
 
   bpy_pydriver_Dict = d;
 
-  /* Import some modules: `builtins`, `bpy`, `math`, `mathutils.noise`. */
+  /* Import some modules: `builtins`, `blinder`, `math`, `mathutils.noise`. */
   PyDict_SetItemString(d, "__builtins__", PyEval_GetBuiltins());
 
   mod = PyImport_ImportModule("math");
@@ -414,7 +414,7 @@ float BPY_driver_exec(PathResolvedRNA *anim_rna,
     Py_XDECREF(driver_orig->expr_comp);
     driver_orig->expr_comp = PyTuple_New(2);
 
-    expr_code = Py_CompileString(expr, "<bpy driver>", Py_eval_input);
+    expr_code = Py_CompileString(expr, "<blinder driver>", Py_eval_input);
     PyTuple_SET_ITEM(((PyObject *)driver_orig->expr_comp), 0, expr_code);
 
     driver_orig->flag &= ~DRIVER_FLAG_RECOMPILE;

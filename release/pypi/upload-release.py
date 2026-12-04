@@ -18,7 +18,7 @@ import zipfile
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Check and upload bpy module to PyPI")
+    parser = argparse.ArgumentParser(description="Check and upload blinder module to PyPI")
     parser.add_argument(
         "--version",
         required=True,
@@ -50,7 +50,7 @@ def main():
             short_version = version_tokens[0] + version_tokens[1]
             git_hash = args.git_hash
 
-            url = f"https://builder.blender.org/download/daily/bpy-{version}-stable+v{short_version}.{git_hash}-{platform}-release.zip"
+            url = f"https://builder.blender.org/download/daily/blinder-{version}-stable+v{short_version}.{git_hash}-{platform}-release.zip"
             filepath = tmp_dir / f"{platform}.zip"
             print(url)
             urllib.request.urlretrieve(url, filepath)
@@ -73,7 +73,7 @@ def main():
         print("Twine:")
         subprocess.run(["twine", "check"] + wheels, check=True)
         if not args.check:
-            subprocess.run(["twine", "upload", "--repository", "bpy", "--verbose"] + wheels, check=True)
+            subprocess.run(["twine", "upload", "--repository", "blinder", "--verbose"] + wheels, check=True)
 
 
 if __name__ == "__main__":

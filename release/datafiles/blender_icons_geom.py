@@ -46,7 +46,7 @@ __all__ = (
 )
 
 # This script writes out geometry-icons.
-import bpy
+import blinder
 
 # Generic functions
 
@@ -72,7 +72,7 @@ class TriMesh:
         return self.mesh
 
     def __exit__(self, *args):
-        bpy.data.meshes.remove(self.mesh)
+        blinder.data.meshes.remove(self.mesh)
 
     @staticmethod
     def _tri_copy_from_object(ob):
@@ -81,7 +81,7 @@ class TriMesh:
         bm = bmesh.new()
         bm.from_mesh(ob.to_mesh())
         bmesh.ops.triangulate(bm, faces=bm.faces)
-        me = bpy.data.meshes.new(ob.name + ".copy")
+        me = blinder.data.meshes.new(ob.name + ".copy")
         bm.to_mesh(me)
         bm.free()
         ob.to_mesh_clear()
@@ -330,17 +330,17 @@ def main():
     args = parser.parse_args(argv)
 
     objects = []
-    depsgraph = bpy.context.view_layer.depsgraph
+    depsgraph = blinder.context.view_layer.depsgraph
 
     if args.group:
-        group = bpy.data.collections.get(args.group)
+        group = blinder.data.collections.get(args.group)
         if group is None:
             print(f"Group {args.group!r} not found!")
             return
         objects_source = group.objects
         del group
     else:
-        objects_source = bpy.data.objects
+        objects_source = blinder.data.objects
 
     for ob in objects_source:
 

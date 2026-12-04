@@ -68,7 +68,7 @@ void BPY_thread_backtrace_print();
 
 void BPY_text_free_code(Text *text);
 /**
- * Needed so the #Main pointer in `bpy.data` doesn't become out of date.
+ * Needed so the #Main pointer in `blinder.data` doesn't become out of date.
  */
 void BPY_modules_update();
 void BPY_modules_load_user(bContext *C);
@@ -81,7 +81,7 @@ void BPY_app_handlers_reset(bool do_all);
 void BPY_driver_exit();
 
 /**
- * Update function, it gets rid of python-drivers global dictionary: `bpy.app.driver_namespace`,
+ * Update function, it gets rid of python-drivers global dictionary: `blinder.app.driver_namespace`,
  * forcing #BPY_driver_exec to recreate it. Use this when loading a new `.blend` file
  * so any variables setup by the previous blend file are cleared.
  */
@@ -107,13 +107,13 @@ void BPY_DECREF_RNA_INVALIDATE(void *pyob_ptr);
                                           const char *member,
                                           bContextDataResult *result);
 /**
- * Set the global `bpy.context` for Python.
+ * Set the global `blinder.context` for Python.
  * \param C: The context to set. In rare cases C can be null.
  */
 void BPY_context_set(bContext *C);
 /**
  * Use for updating while a python script runs - in case of file load.
- * \param C: The context to activate as `bpy.context`. In rare cases C can be null.
+ * \param C: The context to activate as `blinder.context`. In rare cases C can be null.
  */
 void BPY_context_update(bContext *C);
 

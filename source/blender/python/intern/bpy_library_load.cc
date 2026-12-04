@@ -9,7 +9,7 @@
  * this would be done via RNA API but in this case a hand written Python API
  * allows us to use Python's context manager (`__enter__` and `__exit__`).
  *
- * Everything here is exposed via `bpy.data.libraries.load(...)` which returns
+ * Everything here is exposed via `blinder.data.libraries.load(...)` which returns
  * a context manager.
  */
 
@@ -275,7 +275,7 @@ PyDoc_STRVAR(
     "   Data-block names added to the output are linked/appended when the context exits.\n"
     "\n"
     "   Each library object contains:\n"
-    "      - Attributes matching ``bpy.data``, which are lists of strings representing linkable\n"
+    "      - Attributes matching ``blinder.data``, which are lists of strings representing linkable\n"
     "        data-blocks.\n"
     "      - A ``libraries`` attribute, which for the input is a list of all other libraries\n"
     "        used by the loaded one, as named tuples (``filepath``, ``is_archive``). The\n"

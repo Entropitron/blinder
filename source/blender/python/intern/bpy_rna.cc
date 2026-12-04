@@ -92,8 +92,8 @@ namespace blinder {
 #define USE_POSTPONED_ANNOTATIONS
 
 /* Unfortunately Python needs to hold a global reference to the context.
- * If we remove this is means `bpy.context` won't be usable from some parts of the code:
- * `bpy.app.handler` callbacks for example.
+ * If we remove this is means `blinder.context` won't be usable from some parts of the code:
+ * `blinder.app.handler` callbacks for example.
  * Even though this is arguably "correct", it's going to cause problems for existing scripts,
  * so accept having this for the time being. */
 
@@ -1123,7 +1123,7 @@ static PyObject *pyrna_struct_repr(BPy_StructRNA *self)
 
   if (BLR_struct_is_ID(self->ptr->type) && (id->flag & ID_FLAG_EMBEDDED_DATA) == 0) {
     ret = PyUnicode_FromFormat(
-        "bpy.data.%s[%R]", BLK_idtype_idcode_to_name_plural(id->id_type()), tmp_str);
+        "blinder.data.%s[%R]", BLK_idtype_idcode_to_name_plural(id->id_type()), tmp_str);
   }
   else {
     ID *real_id = nullptr;
@@ -1138,14 +1138,14 @@ static PyObject *pyrna_struct_repr(BPy_StructRNA *self)
       if (real_id != nullptr) {
         Py_DECREF(tmp_str);
         tmp_str = PyUnicode_FromString(real_id->name + 2);
-        ret = PyUnicode_FromFormat("bpy.data.%s[%R].%s",
+        ret = PyUnicode_FromFormat("blinder.data.%s[%R].%s",
                                    BLK_idtype_idcode_to_name_plural(real_id->id_type()),
                                    tmp_str,
                                    path->c_str());
       }
       else {
         /* Can't find the path, print something useful as a fallback. */
-        ret = PyUnicode_FromFormat("bpy.data.%s[%R]...%s",
+        ret = PyUnicode_FromFormat("blinder.data.%s[%R]...%s",
                                    BLK_idtype_idcode_to_name_plural(id->id_type()),
                                    tmp_str,
                                    BLR_struct_identifier(self->ptr->type));
@@ -1153,7 +1153,7 @@ static PyObject *pyrna_struct_repr(BPy_StructRNA *self)
     }
     else {
       /* Can't find the path, print something useful as a fallback. */
-      ret = PyUnicode_FromFormat("bpy.data.%s[%R]...%s",
+      ret = PyUnicode_FromFormat("blinder.data.%s[%R]...%s",
                                  BLK_idtype_idcode_to_name_plural(id->id_type()),
                                  tmp_str,
                                  BLR_struct_identifier(self->ptr->type));
@@ -1264,7 +1264,7 @@ static PyObject *pyrna_prop_repr_ex(BPy_PropertyRNA *self, const int index_dim, 
       tmp_str = PyUnicode_FromString(real_id->name + 2);
     }
     const char *data_delim = ((*path)[0] == '[') ? "" : ".";
-    ret = PyUnicode_FromFormat("bpy.data.%s[%R]%s%s",
+    ret = PyUnicode_FromFormat("blinder.data.%s[%R]%s%s",
                                BLK_idtype_idcode_to_name_plural(real_id->id_type()),
                                tmp_str,
                                data_delim,
@@ -1272,7 +1272,7 @@ static PyObject *pyrna_prop_repr_ex(BPy_PropertyRNA *self, const int index_dim, 
   }
   else {
     /* Can't find the path, print something useful as a fallback. */
-    ret = PyUnicode_FromFormat("bpy.data.%s[%R]...%s",
+    ret = PyUnicode_FromFormat("blinder.data.%s[%R]...%s",
                                BLK_idtype_idcode_to_name_plural(id->id_type()),
                                tmp_str,
                                BLR_property_identifier(self->prop));
@@ -2638,8 +2638,8 @@ static PyObject *pyrna_prop_collection_subscript_str(BPy_PropertyRNA *self, cons
 // static PyObject *pyrna_prop_array_subscript_str(BPy_PropertyRNA *self, char *keyname)
 
 /**
- * Special case: `bpy.data.objects["some_id_name", "//some_lib_name.blend"]`
- * also for:     `bpy.data.objects.get(("some_id_name", "//some_lib_name.blend"), fallback)`
+ * Special case: `blinder.data.objects["some_id_name", "//some_lib_name.blend"]`
+ * also for:     `blinder.data.objects.get(("some_id_name", "//some_lib_name.blend"), fallback)`
  *
  * \note
  * error codes since this is not to be called directly from Python,
@@ -2666,7 +2666,7 @@ static int pyrna_prop_collection_subscript_str_lib_pair_ptr(BPy_PropertyRNA *sel
   }
   if (self->ptr->type != BLR_BlendData) {
     PyErr_Format(PyExc_KeyError,
-                 "%s: is only valid for bpy.data collections, not %.200s",
+                 "%s: is only valid for blinder.data collections, not %.200s",
                  err_prefix,
                  BLR_struct_identifier(self->ptr->type));
     return -1;
@@ -4124,7 +4124,7 @@ PyDoc_STRVAR(
     "      into its Python representation.\n"
     "   :type coerce: bool\n"
     "   :return: Property value or property object.\n"
-    "   :rtype: Any | :class:`bpy.types.bpy_prop`\n");
+    "   :rtype: Any | :class:`blinder.types.bpy_prop`\n");
 static PyObject *pyrna_struct_path_resolve(BPy_StructRNA *self, PyObject *args)
 {
   const char *path;
@@ -4183,7 +4183,7 @@ PyDoc_STRVAR(
     pyrna_struct_path_from_module_doc,
     ".. method:: path_from_module(property=\"\", index=-1, /)\n"
     "\n"
-    "   Returns the full data path to this struct (as a string) from the bpy module.\n"
+    "   Returns the full data path to this struct (as a string) from the blinder module.\n"
     "\n"
     "   :param property: Optional property name to get the full path from\n"
     "   :type property: str\n"
@@ -4277,7 +4277,7 @@ PyDoc_STRVAR(
     pyrna_prop_path_from_module_doc,
     ".. method:: path_from_module()\n"
     "\n"
-    "   Returns the full data path to this struct (as a string) from the bpy module.\n"
+    "   Returns the full data path to this struct (as a string) from the blinder module.\n"
     "\n"
     "   :return: The full path to the data.\n"
     "   :rtype: str\n"
@@ -4327,7 +4327,7 @@ PyDoc_STRVAR(
     "   :param property: Optional property name which can be used if the path is\n"
     "      to a property of this object.\n"
     "   :type property: str\n"
-    "   :return: The path from :class:`bpy.types.bpy_struct.id_data`\n"
+    "   :return: The path from :class:`blinder.types.bpy_struct.id_data`\n"
     "      to this struct and property (when given).\n"
     "   :rtype: str\n");
 static PyObject *pyrna_struct_path_from_id(BPy_StructRNA *self, PyObject *args)
@@ -4388,7 +4388,7 @@ PyDoc_STRVAR(
     "\n"
     "   Returns the data path from the ID to this property (string).\n"
     "\n"
-    "   :return: The path from :class:`bpy.types.bpy_struct.id_data` to this property.\n"
+    "   :return: The path from :class:`blinder.types.bpy_struct.id_data` to this property.\n"
     "   :rtype: str\n");
 static PyObject *pyrna_prop_path_from_id(BPy_PropertyRNA *self)
 {
@@ -4469,7 +4469,7 @@ PyDoc_STRVAR(
     "   such as textures can be changed at runtime.\n"
     "\n"
     "   :return: a new instance of this object with the type initialized again.\n"
-    "   :rtype: :class:`bpy.types.bpy_struct`\n");
+    "   :rtype: :class:`blinder.types.bpy_struct`\n");
 static PyObject *pyrna_struct_type_recast(BPy_StructRNA *self)
 {
 
@@ -4565,9 +4565,9 @@ PyDoc_STRVAR(
     "   :param id: The RNA type identifier.\n"
     "   :type id: str\n"
     "   :param default: The value to return when not found.\n"
-    "   :type default: :class:`bpy.types.Struct` | None\n"
+    "   :type default: :class:`blinder.types.Struct` | None\n"
     "   :return: The RNA type or default when not found.\n"
-    "   :rtype: :class:`bpy.types.Struct`\n");
+    "   :rtype: :class:`blinder.types.Struct`\n");
 static PyObject *pyrna_struct_bl_rna_get_subclass(PyObject *cls, PyObject *args)
 {
   const char *id;
@@ -4622,7 +4622,7 @@ PyDoc_STRVAR(
     "   May be empty.\n"
     "\n"
     "   :return: a list of this object's ancestors.\n"
-    "   :rtype: list[:class:`bpy.types.bpy_struct`]\n");
+    "   :rtype: list[:class:`blinder.types.bpy_struct`]\n");
 static PyObject *pyrna_struct_get_ancestors(BPy_StructRNA *self)
 {
   PYRNA_STRUCT_CHECK_OBJ(self);
@@ -5071,8 +5071,8 @@ static PyObject *pyrna_struct_meta_idprop_getattro(PyObject *cls, PyObject *attr
   PyObject *ret = PyType_Type.tp_getattro(cls, attr);
 
 /* Allows:
- * >>> bpy.types.Scene.foo = BoolProperty()
- * >>> bpy.types.Scene.foo
+ * >>> blinder.types.Scene.foo = BoolProperty()
+ * >>> blinder.types.Scene.foo
  * <bpy_struct, BoolProperty("foo")>
  * ...rather than returning the deferred class register tuple
  * as checked by BPy_PropDeferred_CheckTypeExact()
@@ -5313,7 +5313,7 @@ static PyObject *pyrna_prop_collection_getattro(BPy_PropertyRNA *self, PyObject 
   {
     /* Could just do this except for 1 awkward case.
      * `PyObject_GenericGetAttr((PyObject *)self, pyname);`
-     * so as to support `bpy.data.libraries.load()` */
+     * so as to support `blinder.data.libraries.load()` */
 
     PyObject *ret = _PyObject_GenericGetAttrWithDict(
         reinterpret_cast<PyObject *>(self), pyname, nullptr, 1);
@@ -5516,10 +5516,10 @@ static PyObject *pyrna_prop_collection_idprop_move(BPy_PropertyRNA *self, PyObje
 PyDoc_STRVAR(
     /* Wrap. */
     pyrna_struct_get_id_data_doc,
-    "The :class:`bpy.types.ID` object this data-block is from or None, "
+    "The :class:`blinder.types.ID` object this data-block is from or None, "
     "(not available for all data types) (readonly)\n"
     "\n"
-    ":type: :class:`bpy.types.ID`\n");
+    ":type: :class:`blinder.types.ID`\n");
 static PyObject *pyrna_struct_get_id_data(BPy_DummyPointerRNA *self, void * /*closure*/)
 {
   /* Used for struct and pointer since both have a ptr. */
@@ -5536,7 +5536,7 @@ PyDoc_STRVAR(
     pyrna_struct_get_data_doc,
     "The data this property is using, (readonly)\n"
     "\n"
-    ":type: :class:`bpy.types.bpy_struct`\n");
+    ":type: :class:`blinder.types.bpy_struct`\n");
 static PyObject *pyrna_struct_get_data(BPy_DummyPointerRNA *self, void * /*closure*/)
 {
   return pyrna_struct_CreatePyObject(&self->ptr.value());
@@ -5547,7 +5547,7 @@ PyDoc_STRVAR(
     pyrna_struct_get_rna_type_doc,
     "The property type for introspection.\n"
     "\n"
-    ":type: :class:`bpy.types.Property`\n");
+    ":type: :class:`blinder.types.Property`\n");
 static PyObject *pyrna_struct_get_rna_type(BPy_PropertyRNA *self, void * /*closure*/)
 {
   PointerRNA tptr = BLR_pointer_create_discrete(nullptr, BLR_Property, self->prop);
@@ -5631,7 +5631,7 @@ PyDoc_STRVAR(
     "   (matching Python's dict.items() functionality).\n"
     "\n"
     "   :return: (key, value) pairs for each member of this collection.\n"
-    "   :rtype: list[tuple[str, :class:`bpy.types.bpy_struct`]]\n");
+    "   :rtype: list[tuple[str, :class:`blinder.types.bpy_struct`]]\n");
 static PyObject *pyrna_prop_collection_items(BPy_PropertyRNA *self)
 {
   PyObject *ret = PyList_New(0);
@@ -5668,7 +5668,7 @@ PyDoc_STRVAR(
     "   (matching Python's dict.values() functionality).\n"
     "\n"
     "   :return: The members of this collection.\n"
-    "   :rtype: list[:class:`bpy.types.bpy_struct` | None]\n");
+    "   :rtype: list[:class:`blinder.types.bpy_struct` | None]\n");
 static PyObject *pyrna_prop_collection_values(BPy_PropertyRNA *self)
 {
   /* Re-use slice. */
@@ -5821,7 +5821,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param key: The identifier for the collection member.\n"
     "\n"
-    "      For ``bpy.data`` collections a ``(name, library)`` tuple can also be used.\n"
+    "      For ``blinder.data`` collections a ``(name, library)`` tuple can also be used.\n"
     "      *library* is the library filepath or ``None`` for data in the current file.\n"
     "   :type key: str | tuple[str, str | None]\n"
     "   :param default: Optional argument for the value to return if\n"
@@ -7528,11 +7528,11 @@ PyTypeObject pyrna_struct_meta_idprop_Type = {
  * eg:
  *
  * \code{.unparsed}
- * >>> class MyObSubclass(bpy.types.Object):
+ * >>> class MyObSubclass(blinder.types.Object):
  * ...     def test_func(self):
  * ...         print(100)
  * ...
- * >>> myob = MyObSubclass(bpy.context.object)
+ * >>> myob = MyObSubclass(blinder.context.object)
  * >>> myob.test_func()
  * 100
  * \endcode
@@ -8543,8 +8543,8 @@ static void pyrna_subtype_set_rna(PyObject *newclass, StructRNA *srna)
 
   /* NOTE: using `pyrna_struct_CreatePyObject(&ptr)` is close to what is needed,
    * however the it isn't correct because the result of:
-   * `type(bpy.types.Object.bl_rna) == bpy.types.Object`.
-   * In this case the type of `bl_rna` should be `bpy.types.Struct`.
+   * `type(blinder.types.Object.bl_rna) == blinder.types.Object`.
+   * In this case the type of `bl_rna` should be `blinder.types.Struct`.
    * This is passed in explicitly, while #pyrna_struct_CreatePyObject could
    * take this as an argument it's such a corner case that using a lower level
    * function that takes the type is preferable. */
@@ -8695,7 +8695,7 @@ static PyObject *pyrna_srna_Subtype(StructRNA *srna)
      *     some = 'value' # or ...
      * - myClass = type(
      *       name='myClass',
-     *       bases=(myBase,), dict={'__module__': 'bpy.types', '__slots__': ()}
+     *       bases=(myBase,), dict={'__module__': 'blinder.types', '__slots__': ()}
      *   )
      */
 
@@ -9076,7 +9076,7 @@ void BPY_rna_exit()
 #endif
 }
 
-/* 'bpy.data' from Python. */
+/* 'blinder.data' from Python. */
 static PointerRNA *rna_module_ptr = nullptr;
 PyObject *BPY_rna_module()
 {
@@ -9115,11 +9115,11 @@ PyObject *BPY_rna_doc()
 #endif
 
 /* -------------------------------------------------------------------- */
-/** \name RNA Types Module `bpy.types`
+/** \name RNA Types Module `blinder.types`
  * \{ */
 
 /**
- * This could be a static variable as we only have one `bpy.types` module,
+ * This could be a static variable as we only have one `blinder.types` module,
  * it just keeps the data isolated to store in the module itself.
  *
  * This data doesn't change once initialized.
@@ -9127,7 +9127,7 @@ PyObject *BPY_rna_doc()
 struct BPy_TypesModule_State {
   /** `BLR_BlenderRNA`. */
   std::optional<PointerRNA> ptr;
-  /** `BLR_BlenderRNA.structs`, exposed as `bpy.types` */
+  /** `BLR_BlenderRNA.structs`, exposed as `blinder.types` */
   PropertyRNA *prop;
 };
 
@@ -9141,7 +9141,7 @@ static PyObject *bpy_types_module_getattro(PyObject *self, PyObject *pyname)
   const char *name = PyUnicode_AsUTF8(pyname);
 
   if (name == nullptr) {
-    PyErr_SetString(PyExc_AttributeError, "bpy.types: __getattr__ must be a string");
+    PyErr_SetString(PyExc_AttributeError, "blinder.types: __getattr__ must be a string");
     ret = nullptr;
   }
   else if (BLR_property_collection_lookup_string(&state->ptr.value(), state->prop, name, &newptr))
@@ -9149,14 +9149,14 @@ static PyObject *bpy_types_module_getattro(PyObject *self, PyObject *pyname)
     ret = pyrna_struct_Subtype(&newptr);
     if (ret == nullptr) {
       PyErr_Format(PyExc_RuntimeError,
-                   "bpy.types.%.200s subtype could not be generated, this is a bug!",
+                   "blinder.types.%.200s subtype could not be generated, this is a bug!",
                    PyUnicode_AsUTF8(pyname));
     }
   }
   else {
 #if 0
     PyErr_Format(PyExc_AttributeError,
-                 "bpy.types.%.200s BLR_Struct does not exist",
+                 "blinder.types.%.200s BLR_Struct does not exist",
                  PyUnicode_AsUTF8(pyname));
     return nullptr;
 #endif
@@ -9282,8 +9282,8 @@ void BPY_rna_types_finalize_external_types(PyObject *submodule)
    * It's simpler to avoid this altogether as it's a corner case Python developers should
    * not have to concern themselves with as it could cause errors with RNA introspection.
    *
-   * If the classes are accessed via `bpy.types` they will be initialized correctly
-   * however classes can also be accessed via `bpy.types.ID.__subclasses__()`
+   * If the classes are accessed via `blinder.types` they will be initialized correctly
+   * however classes can also be accessed via `blinder.types.ID.__subclasses__()`
    * which doesn't ensure the `bl_rna` is set. See: #127127. */
 
   BPy_TypesModule_State *state = static_cast<BPy_TypesModule_State *>(
@@ -9393,7 +9393,7 @@ const PointerRNA *pyrna_struct_as_ptr(PyObject *py_obj, const StructRNA *srna)
   BPy_StructRNA *bpy_srna = reinterpret_cast<BPy_StructRNA *>(py_obj);
   if (!BPy_StructRNA_Check(py_obj) || !BLR_struct_is_a(bpy_srna->ptr->type, srna)) {
     PyErr_Format(PyExc_TypeError,
-                 "Expected a \"bpy.types.%.200s\" not a \"%.200s\"",
+                 "Expected a \"blinder.types.%.200s\" not a \"%.200s\"",
                  BLR_struct_identifier(srna),
                  Py_TYPE(py_obj)->tp_name);
     return nullptr;
@@ -10497,22 +10497,22 @@ void BPY_free_srna_pytype(StructRNA *srna)
 
 #define BPY_TYPEDEF_REGISTERABLE_DOC \
   "type[" \
-  ":class:`bpy.types.Panel` | " \
-  ":class:`bpy.types.UIList` | " \
-  ":class:`bpy.types.Menu` | " \
-  ":class:`bpy.types.Header` | " \
-  ":class:`bpy.types.Operator` | " \
-  ":class:`bpy.types.KeyingSetInfo` | " \
-  ":class:`bpy.types.RenderEngine` | " \
-  ":class:`bpy.types.AssetShelf` | " \
-  ":class:`bpy.types.FileHandler` | " \
-  ":class:`bpy.types.PropertyGroup` | " \
-  ":class:`bpy.types.AddonPreferences` | " \
-  ":class:`bpy.types.NodeTree` | " \
-  ":class:`bpy.types.Node` | " \
-  ":class:`bpy.types.NodeSocket` | " \
-  ":class:`bpy.types.Gizmo` | " \
-  ":class:`bpy.types.GizmoGroup`" \
+  ":class:`blinder.types.Panel` | " \
+  ":class:`blinder.types.UIList` | " \
+  ":class:`blinder.types.Menu` | " \
+  ":class:`blinder.types.Header` | " \
+  ":class:`blinder.types.Operator` | " \
+  ":class:`blinder.types.KeyingSetInfo` | " \
+  ":class:`blinder.types.RenderEngine` | " \
+  ":class:`blinder.types.AssetShelf` | " \
+  ":class:`blinder.types.FileHandler` | " \
+  ":class:`blinder.types.PropertyGroup` | " \
+  ":class:`blinder.types.AddonPreferences` | " \
+  ":class:`blinder.types.NodeTree` | " \
+  ":class:`blinder.types.Node` | " \
+  ":class:`blinder.types.NodeSocket` | " \
+  ":class:`blinder.types.Gizmo` | " \
+  ":class:`blinder.types.GizmoGroup`" \
   "]"
 
 /**
@@ -10796,7 +10796,7 @@ PyDoc_STRVAR(
     "   Unload the Python class from blender.\n"
     "\n"
     "   :param cls: Blender type class, \n"
-    "      see :func:`bpy.utils.register_class` for classes which can \n"
+    "      see :func:`blinder.utils.register_class` for classes which can \n"
     "      be registered.\n"
     "   :type cls: " BPY_TYPEDEF_REGISTERABLE_DOC
     "\n"

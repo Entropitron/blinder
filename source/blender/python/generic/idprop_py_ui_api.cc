@@ -731,7 +731,7 @@ PyDoc_STRVAR(
     "   :param id_type: Enumerator in :ref:`rna_enum_id_type_items` (ID properties).\n"
     "   :type id_type: str | None\n"
     "   :param items: Enum items (int properties),\n"
-    "      see :func:`bpy.props.EnumProperty` for the item format.\n"
+    "      see :func:`blinder.props.EnumProperty` for the item format.\n"
     "   :type items: Iterable["
     "tuple[str, str, str] | "
     "tuple[str, str, str, int] | "
@@ -1116,7 +1116,7 @@ static PyMethodDef BPy_IDPropertyUIManager_methods[] = {
 static PyObject *BPy_IDPropertyUIManager_repr(BPy_IDPropertyUIManager *self)
 {
   return PyUnicode_FromFormat(
-      "<bpy id prop ui manager: name=\"%s\", address=%p>", self->property->name, self->property);
+      "<blinder id prop ui manager: name=\"%s\", address=%p>", self->property->name, self->property);
 }
 
 static Py_hash_t BPy_IDPropertyUIManager_hash(BPy_IDPropertyUIManager *self)
@@ -1128,7 +1128,7 @@ PyDoc_STRVAR(
     /* Wrap. */
     BPy_IDPropertyUIManager_Type_doc,
     "Manages the UI data of an ID property, "
-    "see :meth:`bpy.types.bpy_struct.id_properties_ui`.");
+    "see :meth:`blinder.types.bpy_struct.id_properties_ui`.");
 
 PyTypeObject BPy_IDPropertyUIManager_Type = {
     /*ob_base*/ PyVarObject_HEAD_INIT(nullptr, 0)

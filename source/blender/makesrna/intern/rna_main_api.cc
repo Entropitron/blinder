@@ -909,8 +909,8 @@ void BLR_api_main(StructRNA *srna)
   PropertyRNA *parm;
 
 #  if 0
-  /* maybe we want to add functions in 'bpy.data' still?
-   * for now they are all in collections bpy.data.images.new(...) */
+  /* maybe we want to add functions in 'blinder.data' still?
+   * for now they are all in collections blinder.data.images.new(...) */
   func = BLR_def_function(srna, "add_image", "rna_Main_add_image");
   BLR_def_function_ui_description(func, "Add a new image");
   parm = BLR_def_string_file_path(

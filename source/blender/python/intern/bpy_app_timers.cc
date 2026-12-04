@@ -28,7 +28,7 @@ static double handle_returned_value(PyObject *function, PyObject *ret)
   double value = PyFloat_AsDouble(ret);
   if (value == -1.0f && PyErr_Occurred()) {
     PyErr_Clear();
-    printf("Error: 'bpy.app.timers' callback ");
+    printf("Error: 'blinder.app.timers' callback ");
     PyObject_Print(function, stdout, Py_PRINT_RAW);
     printf(" did not return None or float.\n");
     return -1;

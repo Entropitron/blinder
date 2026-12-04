@@ -249,7 +249,7 @@ Building Blender with the following configuration:
 In this case you may want to either:
   - Use the system Python's site-packages, see:
     python -c \"import site; print(site.getsitepackages()[0])\"
-  - Set WITH_INSTALL_PORTABLE=ON to create a stand-alone \"bpy\" module
+  - Set WITH_INSTALL_PORTABLE=ON to create a stand-alone \"blinder\" module
     which you will need to ensure is in Python's module search path.
 Proceeding with PYTHON_SITE_PACKAGES install target, you have been warned!"
         )

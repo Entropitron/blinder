@@ -972,7 +972,7 @@ PyDoc_STRVAR(
     "premultiplied or straight alpha matching the image alpha mode.\n"
     "\n"
     "   :param image: The Image data-block.\n"
-    "   :type image: :class:`bpy.types.Image`\n"
+    "   :type image: :class:`blinder.types.Image`\n"
     "   :return: The GPUTexture used by the image.\n"
     "   :rtype: :class:`gpu.types.GPUTexture`\n");
 static PyObject *pygpu_texture_from_image(PyObject * /*self*/, PyObject *arg)

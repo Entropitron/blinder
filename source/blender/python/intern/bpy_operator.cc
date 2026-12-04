@@ -9,7 +9,7 @@
  * the ability to inspect and call operators (defined by C or Python).
  *
  * \note
- * This C module is private, it should only be used by `scripts/modules/bpy/ops.py` which
+ * This C module is private, it should only be used by `scripts/modules/blinder/ops.py` which
  * exposes operators as dynamically defined modules & callable objects to access all operators.
  */
 

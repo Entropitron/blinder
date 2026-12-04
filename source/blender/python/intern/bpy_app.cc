@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file defines a 'PyStructSequence' accessed via 'bpy.app', mostly
+ * This file defines a 'PyStructSequence' accessed via 'blinder.app', mostly
  * exposing static applications variables such as version and buildinfo
  * however some writable variables have been added such as 'debug' and 'tempdir'
  */
@@ -91,7 +91,7 @@ static PyStructSequence_Field app_info_fields[] = {
      "The Blender File version, as a tuple of 3 numbers (major, minor, file sub-version), that "
      "will be used to save a .blend file. The last item in this tuple indicates the file "
      "sub-version, which is different from the release micro version (the last item of the "
-     "``bpy.app.version`` tuple). The file sub-version can be incremented multiple times while a "
+     "``blinder.app.version`` tuple). The file sub-version can be incremented multiple times while a "
      "Blender version is under development. This value is, and should be, used for handling "
      "compatibility changes between Blender versions\n"
      "\n"
@@ -300,7 +300,7 @@ static PyObject *make_app_info()
   return app_info;
 }
 
-/* a few getsets because it makes sense for them to be in bpy.app even though
+/* a few getsets because it makes sense for them to be in blinder.app even though
  * they are not static */
 
 PyDoc_STRVAR(
@@ -322,7 +322,7 @@ static int bpy_app_debug_set(PyObject * /*self*/, PyObject *value, void *closure
   const int param = PyObject_IsTrue(value);
 
   if (param == -1) {
-    PyErr_SetString(PyExc_TypeError, "bpy.app.debug can only be True/False");
+    PyErr_SetString(PyExc_TypeError, "blinder.app.debug can only be True/False");
     return -1;
   }
 
@@ -405,7 +405,7 @@ static int bpy_app_global_flag_set(PyObject * /*self*/, PyObject *value, void *c
   const int param = PyObject_IsTrue(value);
 
   if (param == -1) {
-    PyErr_SetString(PyExc_TypeError, "bpy.app.use_* can only be True/False");
+    PyErr_SetString(PyExc_TypeError, "blinder.app.use_* can only be True/False");
     return -1;
   }
 
@@ -425,7 +425,7 @@ static int bpy_app_global_flag_set__only_disable(PyObject * /*self*/,
 {
   const int param = PyObject_IsTrue(value);
   if (param == 1) {
-    PyErr_SetString(PyExc_ValueError, "This bpy.app.use_* option can only be disabled");
+    PyErr_SetString(PyExc_ValueError, "This blinder.app.use_* option can only be disabled");
     return -1;
   }
   return bpy_app_global_flag_set(nullptr, value, closure);
@@ -448,7 +448,7 @@ static int bpy_app_debug_value_set(PyObject * /*self*/, PyObject *value, void * 
 
   if (param == -1 && PyErr_Occurred()) {
     PyC_Err_SetString_Prefix(PyExc_TypeError,
-                             "bpy.app.debug_value can only be set to a whole number");
+                             "blinder.app.debug_value can only be set to a whole number");
     return -1;
   }
 
@@ -497,7 +497,7 @@ static PyObject *bpy_app_driver_dict_get(PyObject * /*self*/, void * /*closure*/
 {
   if (bpy_pydriver_Dict == nullptr) {
     if (bpy_pydriver_create_dict() != 0) {
-      PyErr_SetString(PyExc_RuntimeError, "bpy.app.driver_namespace failed to create dictionary");
+      PyErr_SetString(PyExc_RuntimeError, "blinder.app.driver_namespace failed to create dictionary");
       return nullptr;
     }
   }
@@ -571,7 +571,7 @@ static int bpy_app_binary_path_set(PyObject * /*self*/, PyObject *value, void * 
 {
 #ifndef WITH_PYTHON_MODULE
   PyErr_SetString(PyExc_AttributeError,
-                  "bpy.app.binary_path is only writable when built as a Python module");
+                  "blinder.app.binary_path is only writable when built as a Python module");
   return -1;
 #endif
   PyObject *value_coerce = nullptr;
@@ -879,14 +879,14 @@ static void py_struct_seq_getset_init()
 static void py_struct_seq_method_init()
 {
   for (PyMethodDef *method = bpy_app_methods; method->ml_name; method++) {
-    BLI_assert_msg(method->ml_flags & METH_STATIC, "Only static methods make sense for 'bpy.app'");
+    BLI_assert_msg(method->ml_flags & METH_STATIC, "Only static methods make sense for 'blinder.app'");
     PyObject *item = PyCFunction_New(method, nullptr);
     PyDict_SetItemString(BlenderAppType.tp_dict, method->ml_name, item);
     Py_DECREF(item);
   }
 }
 
-/* end dynamic bpy.app */
+/* end dynamic blinder.app */
 
 PyObject *BPY_app_struct()
 {

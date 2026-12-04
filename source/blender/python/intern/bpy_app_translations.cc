@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file defines a singleton py object accessed via 'bpy.app.translations',
+ * This file defines a singleton py object accessed via 'blinder.app.translations',
  * which exposes various data and functions useful in i18n work.
  * Most notably, it allows to extend main translations with Python dictionaries.
  */
@@ -324,7 +324,7 @@ static PyObject *app_translations_py_messages_register(BlenderAppTranslations *s
                                    kw,
                                    "O!" /* `module_name` */
                                    "O!" /* `translations_dict` */
-                                   ":bpy.app.translations.register",
+                                   ":blinder.app.translations.register",
                                    (char **)kwlist,
                                    &PyUnicode_Type,
                                    &module_name,
@@ -337,7 +337,7 @@ static PyObject *app_translations_py_messages_register(BlenderAppTranslations *s
   if (PyDict_Contains(self->py_messages, module_name)) {
     PyErr_Format(
         PyExc_ValueError,
-        "bpy.app.translations.register: translations message cache already contains some data for "
+        "blinder.app.translations.register: translations message cache already contains some data for "
         "addon '%s'",
         PyUnicode_AsUTF8(module_name));
     return nullptr;
@@ -381,7 +381,7 @@ static PyObject *app_translations_py_messages_unregister(BlenderAppTranslations 
   if (!PyArg_ParseTupleAndKeywords(args,
                                    kw,
                                    "O!" /* `module_name` */
-                                   ":bpy.app.translations.unregister",
+                                   ":blinder.app.translations.unregister",
                                    (char **)kwlist,
                                    &PyUnicode_Type,
                                    &module_name))
@@ -634,7 +634,7 @@ static PyObject *app_translations_pgettext(BlenderAppTranslations * /*self*/,
                                            PyObject *args,
                                            PyObject *kw)
 {
-  return _py_pgettext(args, kw, PY_PGETTEXT_FORMAT ":bpy.app.translations.pgettext", BLT_pgettext);
+  return _py_pgettext(args, kw, PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext", BLT_pgettext);
 }
 
 PyDoc_STRVAR(
@@ -668,7 +668,7 @@ static PyObject *app_translations_pgettext_n(BlenderAppTranslations * /*self*/,
                                    "O" /* `msgid` */
                                    "|" /* Optional arguments. */
                                    "O" /* `msgctxt` */
-                                   ":bpy.app.translations.pgettext_n",
+                                   ":blinder.app.translations.pgettext_n",
                                    const_cast<char **>(kwlist),
                                    &msgid,
                                    &msgctxt))
@@ -702,7 +702,7 @@ static PyObject *app_translations_pgettext_iface(BlenderAppTranslations * /*self
                                                  PyObject *kw)
 {
   return _py_pgettext(
-      args, kw, PY_PGETTEXT_FORMAT ":bpy.app.translations.pgettext_iface", BLT_translate_do_iface);
+      args, kw, PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext_iface", BLT_translate_do_iface);
 }
 
 PyDoc_STRVAR(
@@ -728,7 +728,7 @@ static PyObject *app_translations_pgettext_tip(BlenderAppTranslations * /*self*/
                                                PyObject *kw)
 {
   return _py_pgettext(
-      args, kw, PY_PGETTEXT_FORMAT ":bpy.app.translations.pgettext_tip", BLT_translate_do_tooltip);
+      args, kw, PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext_tip", BLT_translate_do_tooltip);
 }
 
 PyDoc_STRVAR(
@@ -754,7 +754,7 @@ static PyObject *app_translations_pgettext_rpt(BlenderAppTranslations * /*self*/
                                                PyObject *kw)
 {
   return _py_pgettext(
-      args, kw, PY_PGETTEXT_FORMAT ":bpy.app.translations.pgettext_rpt", BLT_translate_do_report);
+      args, kw, PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext_rpt", BLT_translate_do_report);
 }
 
 PyDoc_STRVAR(
@@ -781,7 +781,7 @@ static PyObject *app_translations_pgettext_data(BlenderAppTranslations * /*self*
 {
   return _py_pgettext(args,
                       kw,
-                      PY_PGETTEXT_FORMAT ":bpy.app.translations.pgettext_data",
+                      PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext_data",
                       BLT_translate_do_new_dataname);
 }
 
@@ -792,7 +792,7 @@ PyDoc_STRVAR(
     "\n"
     "   Return all components and their combinations of the given ISO locale string.\n"
     "\n"
-    "   >>> bpy.app.translations.locale_explode(\"sr_RS@latin\")\n"
+    "   >>> blinder.app.translations.locale_explode(\"sr_RS@latin\")\n"
     "   (\"sr\", \"RS\", \"latin\", \"sr_RS\", \"sr@latin\")\n"
     "\n"
     "   For non-complete locales, missing elements will be None.\n"
@@ -814,7 +814,7 @@ static PyObject *app_translations_locale_explode(BlenderAppTranslations * /*self
   if (!PyArg_ParseTupleAndKeywords(args,
                                    kw,
                                    "s" /* `locale` */
-                                   ":bpy.app.translations.locale_explode",
+                                   ":blinder.app.translations.locale_explode",
                                    const_cast<char **>(kwlist),
                                    &locale))
   {

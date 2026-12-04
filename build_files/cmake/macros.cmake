@@ -1707,7 +1707,7 @@ function(windows_install_shared_manifest)
     # Python module without manifest.
     install(
       FILES ${WINDOWS_INSTALL_FILES}
-      DESTINATION "bpy"
+      DESTINATION "blinder"
       CONFIGURATIONS ${WINDOWS_CONFIGURATIONS}
     )
   endif()

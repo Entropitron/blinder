@@ -50,7 +50,7 @@ bool BPy_errors_to_report(struct ReportList *reports);
 struct bContext *BPY_context_get();
 
 /**
- * Set the global `bpy.context` for Python and make the GIL and environment ready
+ * Set the global `blinder.context` for Python and make the GIL and environment ready
  * to call into Python.
  */
 extern bool bpy_context_set(struct bContext *C, PyGILState_STATE *gilstate) ATTR_NONNULL(1);

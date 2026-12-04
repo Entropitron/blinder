@@ -301,7 +301,7 @@ add_c_and_cxx_flags_custom_test(blinder)
 if(WITH_PYTHON_MODULE)
   add_definitions(-DWITH_PYTHON_MODULE)
 
-  # Creates `./bpy/__init__.so` which can be imported as a Python module.
+  # Creates `./blinder/__init__.so` which can be imported as a Python module.
   #
   # Note that 'SHARED' works on Linux and Windows, but not MACOS which _must_ be 'MODULE'.
   add_library(blinder MODULE ${SRC})
@@ -309,9 +309,9 @@ if(WITH_PYTHON_MODULE)
 
   get_property(GENERATOR_IS_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
   if(GENERATOR_IS_MULTI_CONFIG)
-    set(BPY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>/bpy)
+    set(BPY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>/blinder)
   else()
-    set(BPY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/bpy)
+    set(BPY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/blinder)
   endif()
 
   set_target_properties(
@@ -388,18 +388,18 @@ endif()
 # -----------------------------------------------------------------------------
 # Platform specific target destinations
 #
-# Setup version directory, libraries, `bpy` & text files.
+# Setup version directory, libraries, `blinder` & text files.
 
 if(UNIX AND NOT APPLE)
   if(WITH_PYTHON_MODULE)
     if(WITH_INSTALL_PORTABLE)
-      set(TARGETDIR_BPY "bpy")
-      set(TARGETDIR_VER "bpy/resources")
-      set(TARGETDIR_LIB "bpy/lib")
+      set(TARGETDIR_BPY "blinder")
+      set(TARGETDIR_VER "blinder/resources")
+      set(TARGETDIR_LIB "blinder/lib")
     else()
-      set(TARGETDIR_BPY ${PYTHON_SITE_PACKAGES}/bpy)
-      set(TARGETDIR_VER ${PYTHON_SITE_PACKAGES}/bpy/resources)
-      set(TARGETDIR_LIB ${PYTHON_SITE_PACKAGES}/bpy/lib)
+      set(TARGETDIR_BPY ${PYTHON_SITE_PACKAGES}/blinder)
+      set(TARGETDIR_VER ${PYTHON_SITE_PACKAGES}/blinder/resources)
+      set(TARGETDIR_LIB ${PYTHON_SITE_PACKAGES}/blinder/lib)
     endif()
   else()
     if(WITH_INSTALL_PORTABLE)
@@ -419,11 +419,11 @@ if(UNIX AND NOT APPLE)
   set(TARGETDIR_SITE_PACKAGES "${TARGETDIR_VER}/python/lib/python${PYTHON_VERSION}/site-packages")
 elseif(WIN32)
   if(WITH_PYTHON_MODULE)
-    set(TARGETDIR_BPY ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/bpy)
-    set(TARGETDIR_VER ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/bpy/resources)
+    set(TARGETDIR_BPY ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/blinder)
+    set(TARGETDIR_VER ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/blinder/resources)
     # Important the DLL's are next to `__init__.pyd` otherwise it won't load.
-    set(TARGETDIR_LIB ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/bpy)
-    set(TARGETDIR_EXE ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/bpy)
+    set(TARGETDIR_LIB ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/blinder)
+    set(TARGETDIR_EXE ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/blinder)
   else()
     set(TARGETDIR_VER "resources")
     set(TARGETDIR_TEXT ".")
@@ -434,15 +434,15 @@ elseif(WIN32)
 elseif(APPLE)
   if(WITH_PYTHON_MODULE)
     if(WITH_INSTALL_PORTABLE)
-      set(TARGETDIR_BPY "bpy")
-      set(TARGETDIR_VER "bpy/resources")
-      set(TARGETDIR_LIB "bpy/lib")
+      set(TARGETDIR_BPY "blinder")
+      set(TARGETDIR_VER "blinder/resources")
+      set(TARGETDIR_LIB "blinder/lib")
     else()
       # Paths defined in terms of `site-packages` since the `site-packages`
       # directory can be a symbolic-link (brew for example).
-      set(TARGETDIR_BPY ${PYTHON_SITE_PACKAGES}/bpy)
-      set(TARGETDIR_VER ${PYTHON_SITE_PACKAGES}/bpy/resources)
-      set(TARGETDIR_LIB ${PYTHON_SITE_PACKAGES}/bpy/lib)
+      set(TARGETDIR_BPY ${PYTHON_SITE_PACKAGES}/blinder)
+      set(TARGETDIR_VER ${PYTHON_SITE_PACKAGES}/blinder/resources)
+      set(TARGETDIR_LIB ${PYTHON_SITE_PACKAGES}/blinder/lib)
     endif()
   elseif(WITH_HEADLESS)
     set(TARGETDIR_VER "resources")

@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file extends `bpy.types.Operator` with C/Python API methods and attributes.
+ * This file extends `blinder.types.Operator` with C/Python API methods and attributes.
  */
 
 #include <Python.h>

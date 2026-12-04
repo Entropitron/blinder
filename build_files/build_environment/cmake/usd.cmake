@@ -52,7 +52,7 @@ if(NOT APPLE)
   list(APPEND USD_PLATFORM_FLAGS -DPXR_ENABLE_VULKAN_SUPPORT=ON)
 endif()
 
-# Custom namespace to prevent conflicts when importing both bpy module
+# Custom namespace to prevent conflicts when importing both blinder module
 # and usd-core pip packages with the same version but different libs.
 string(REPLACE "." "_" USD_NAMESPACE "pxrBlender_v${USD_VERSION}")
 

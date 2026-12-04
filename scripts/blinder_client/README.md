@@ -2,7 +2,7 @@
 
 `blinder_client` is a zero-dependency client for a headless Blinder worker
 (`blinder -c serve`). It uses only the Python standard library and does not
-import `bpy`, so it can run in external scripts, agents, pytest, or a web backend.
+import `blinder`, so it can run in external scripts, agents, pytest, or a web backend.
 
 Add the parent of this directory to `sys.path` (in a release bundle that parent
 is `sdk/`):

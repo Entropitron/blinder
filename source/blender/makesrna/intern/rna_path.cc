@@ -1314,7 +1314,7 @@ std::string BLR_path_full_ID_py(ID *id)
   char id_esc[(sizeof(id->name) - 2) * 2];
   BLI_str_escape(id_esc, id->name + 2, sizeof(id_esc));
 
-  return fmt::format("bpy.data.{}[\"{}\"{}]{}{}",
+  return fmt::format("blinder.data.{}[\"{}\"{}]{}{}",
                      BLK_idtype_idcode_to_name_plural(id->id_type()),
                      id_esc,
                      lib_filepath_esc,
@@ -1334,7 +1334,7 @@ std::optional<std::string> BLR_path_full_struct_py(const PointerRNA *ptr)
   std::optional<std::string> data_path = BLR_path_from_ID_to_struct(ptr);
 
   /* XXX data_path may be null (see #36788),
-   * do we want to get the 'bpy.data.foo["bar"].(null)' stuff? */
+   * do we want to get the 'blinder.data.foo["bar"].(null)' stuff? */
   return fmt::format("{}.{}", id_path, data_path.value_or(""));
 }
 

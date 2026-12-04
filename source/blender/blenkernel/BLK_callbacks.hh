@@ -68,7 +68,7 @@ struct PointerRNA;
  * Python Access
  * =============
  *
- * All callbacks here must be exposed via the Python module `bpy.app.handlers`,
+ * All callbacks here must be exposed via the Python module `blinder.app.handlers`,
  * see `bpy_app_handlers.cc`.
  */
 enum eCbEvent {

@@ -1026,7 +1026,7 @@ static void rna_def_node_socket(BlenderRNA *brna)
 
 static void rna_def_node_socket_standard(BlenderRNA *brna)
 {
-  /* XXX Workaround: Registered functions are not exposed in python by bpy,
+  /* XXX Workaround: Registered functions are not exposed in python by blinder,
    * it expects them to be registered from python and use the native implementation.
    * However, the standard socket types below are not registering these functions from python,
    * so in order to call them in py scripts we need to overload and

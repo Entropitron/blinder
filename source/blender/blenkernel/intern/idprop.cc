@@ -1156,7 +1156,7 @@ IDProperty *IDP_New(const char type,
     case IDP_ARRAY: {
       /* FIXME: This seems to be the only place in code allowing `IDP_GROUP` as subtype of an
        * `IDP_ARRAY`. This is most likely a mistake. `IDP_GROUP` array should be of type
-       * `IDP_IDPARRAY`, as done e.g. in #idp_from_PySequence_Buffer in bpy API. */
+       * `IDP_IDPARRAY`, as done e.g. in #idp_from_PySequence_Buffer in blinder API. */
       if (ELEM(val->array.type, IDP_FLOAT, IDP_INT, IDP_DOUBLE, IDP_GROUP, IDP_BOOLEAN)) {
         prop = MEM_new<IDProperty>("IDProperty array");
         prop->subtype = val->array.type;

@@ -270,7 +270,7 @@ bool BPY_string_compile_check(const char *expr)
 }
 
 /**
- * Run `fn` with `bpy.context` set to `C` and the GIL held,
+ * Run `fn` with `blinder.context` set to `C` and the GIL held,
  * restoring the previous context afterwards.
  */
 static void bpy_run_with_context_or_null(bContext *C, FunctionRef<void()> fn)

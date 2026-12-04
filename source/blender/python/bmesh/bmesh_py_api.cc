@@ -78,7 +78,7 @@ PyDoc_STRVAR(
     "   Return a BMesh from this mesh, currently the mesh must already be in editmode.\n"
     "\n"
     "   :param mesh: The editmode mesh.\n"
-    "   :type mesh: :class:`bpy.types.Mesh`\n"
+    "   :type mesh: :class:`blinder.types.Mesh`\n"
     "   :return: the BMesh associated with this mesh.\n"
     "   :rtype: :class:`bmesh.types.BMesh`\n");
 static PyObject *bpy_bm_from_edit_mesh(PyObject * /*self*/, PyObject *value)
@@ -110,7 +110,7 @@ PyDoc_STRVAR(
     "   optionally recalculating n-gon tessellation.\n"
     "\n"
     "   :param mesh: The editmode mesh.\n"
-    "   :type mesh: :class:`bpy.types.Mesh`\n"
+    "   :type mesh: :class:`blinder.types.Mesh`\n"
     "   :param loop_triangles: Option to recalculate n-gon tessellation.\n"
     "   :type loop_triangles: bool\n"
     "   :param destructive: Use when geometry has been added or removed.\n"

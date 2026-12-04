@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file contains the `bpy.types.GeometrySet` Python API which is a wrapper for the internal
+ * This file contains the `blinder.types.GeometrySet` Python API which is a wrapper for the internal
  * `GeometrySet` type.
  *
  * It's not implemented as RNA type because a `GeometrySet` is standalone (i.e. is not necessarily
@@ -92,10 +92,10 @@ PyDoc_STRVAR(
     ".. staticmethod:: from_evaluated_object(evaluated_object)\n"
     "\n"
     "   Create a geometry set from the evaluated geometry of an evaluated object.\n"
-    "   Typically, it's more convenient to use :func:`bpy.types.Object.evaluated_geometry`.\n"
+    "   Typically, it's more convenient to use :func:`blinder.types.Object.evaluated_geometry`.\n"
     "\n"
     "   :param evaluated_object: The evaluated object to create a geometry set from.\n"
-    "   :type evaluated_object: bpy.types.Object\n");
+    "   :type evaluated_object: blinder.types.Object\n");
 static BPy_GeometrySet *BPy_GeometrySet_static_from_evaluated_object(PyObject * /*self*/,
                                                                      PyObject *args,
                                                                      PyObject *kwds)
@@ -187,9 +187,9 @@ PyDoc_STRVAR(
     "   There is a point per instance and per-instance data is stored in point attributes.\n"
     "   The local transforms are stored in the ``instance_transform`` attribute.\n"
     "   The data instanced by each point is referenced by the ``.reference_index`` attribute,\n"
-    "   indexing into the list returned by :func:`bpy.types.GeometrySet.instance_references`.\n"
+    "   indexing into the list returned by :func:`blinder.types.GeometrySet.instance_references`.\n"
     "\n"
-    "   :rtype: bpy.types.PointCloud\n");
+    "   :rtype: blinder.types.PointCloud\n");
 static PyObject *BPy_GeometrySet_get_instances_pointcloud(BPy_GeometrySet *self)
 {
   const bke::Instances *instances = self->geometry.get_instances();
@@ -218,10 +218,10 @@ PyDoc_STRVAR(
     "\n"
     "   This returns a list of geometries that is indexed by the ``.reference_index``\n"
     "   attribute of the pointcloud returned by \n"
-    "   :func:`bpy.types.GeometrySet.instances_pointcloud`.\n"
+    "   :func:`blinder.types.GeometrySet.instances_pointcloud`.\n"
     "   It may contain other geometry sets, objects, collections and None values.\n"
     "\n"
-    "   :rtype: list[None | bpy.types.Object | bpy.types.Collection | bpy.types.GeometrySet]\n");
+    "   :rtype: list[None | blinder.types.Object | blinder.types.Collection | blinder.types.GeometrySet]\n");
 static PyObject *BPy_GeometrySet_get_instance_references(BPy_GeometrySet *self)
 {
   const bke::Instances *instances = self->geometry.get_instances();
@@ -284,7 +284,7 @@ PyDoc_STRVAR(
     bpy_geometry_set_mesh_doc,
     "The mesh data-block in the geometry set.\n"
     "\n"
-    ":type: :class:`bpy.types.Mesh`\n");
+    ":type: :class:`blinder.types.Mesh`\n");
 static PyObject *BPy_GeometrySet_get_mesh(BPy_GeometrySet *self, void * /*closure*/)
 {
   Mesh *base_mesh = self->geometry.get_mesh_for_write();
@@ -300,7 +300,7 @@ PyDoc_STRVAR(
     bpy_geometry_set_mesh_base_doc,
     "The mesh data-block in the geometry set without final subdivision.\n"
     "\n"
-    ":type: :class:`bpy.types.Mesh`\n");
+    ":type: :class:`blinder.types.Mesh`\n");
 static PyObject *BPy_GeometrySet_get_mesh_base(BPy_GeometrySet *self, void * /*closure*/)
 {
   Mesh *base_mesh = self->geometry.get_mesh_for_write();
@@ -312,7 +312,7 @@ PyDoc_STRVAR(
     bpy_geometry_set_pointcloud_doc,
     "The point cloud data-block in the geometry set.\n"
     "\n"
-    ":type: :class:`bpy.types.PointCloud`\n");
+    ":type: :class:`blinder.types.PointCloud`\n");
 static PyObject *BPy_GeometrySet_get_pointcloud(BPy_GeometrySet *self, void * /*closure*/)
 {
   return pyrna_id_CreatePyObject(
@@ -324,7 +324,7 @@ PyDoc_STRVAR(
     bpy_geometry_set_curves_doc,
     "The curves data-block in the geometry set.\n"
     "\n"
-    ":type: :class:`bpy.types.Curves`\n");
+    ":type: :class:`blinder.types.Curves`\n");
 static PyObject *BPy_GeometrySet_get_curves(BPy_GeometrySet *self, void * /*closure*/)
 {
   return pyrna_id_CreatePyObject(reinterpret_cast<ID *>(self->geometry.get_curves_for_write()));
@@ -335,7 +335,7 @@ PyDoc_STRVAR(
     bpy_geometry_set_volume_doc,
     "The volume data-block in the geometry set.\n"
     "\n"
-    ":type: :class:`bpy.types.Volume`\n");
+    ":type: :class:`blinder.types.Volume`\n");
 static PyObject *BPy_GeometrySet_get_volume(BPy_GeometrySet *self, void * /*closure*/)
 {
   return pyrna_id_CreatePyObject(reinterpret_cast<ID *>(self->geometry.get_volume_for_write()));
@@ -346,7 +346,7 @@ PyDoc_STRVAR(
     bpy_geometry_set_grease_pencil_doc,
     "The Grease Pencil data-block in the geometry set.\n"
     "\n"
-    ":type: :class:`bpy.types.GreasePencil`\n");
+    ":type: :class:`blinder.types.GreasePencil`\n");
 static PyObject *BPy_GeometrySet_get_grease_pencil(BPy_GeometrySet *self, void * /*closure*/)
 {
   return pyrna_id_CreatePyObject(

@@ -5,7 +5,7 @@ echo - full ^(same as release minus the cuda kernels^)
 echo - lite
 echo - headless
 echo - cycles
-echo - bpy
+echo - blinder
 echo.
 echo Utilities ^(not associated with building^)
 echo - clean ^(Target must be set^)

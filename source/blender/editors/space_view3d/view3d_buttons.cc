@@ -3489,7 +3489,7 @@ void view3d_buttons_register(ARegionType *art)
 
   pt = MEM_new_zeroed<PanelType>("spacetype view3d panel object");
   STRNCPY_UTF8(pt->idname, "VIEW3D_PT_transform");
-  STRNCPY_UTF8(pt->label, N_("Transform")); /* XXX C panels unavailable through RNA bpy.types! */
+  STRNCPY_UTF8(pt->label, N_("Transform")); /* XXX C panels unavailable through RNA blinder.types! */
   STRNCPY_UTF8(pt->category, "Item");
   STRNCPY_UTF8(pt->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
   pt->draw = view3d_panel_transform;
@@ -3499,7 +3499,7 @@ void view3d_buttons_register(ARegionType *art)
   pt = MEM_new_zeroed<PanelType>("spacetype view3d panel vgroup");
   STRNCPY_UTF8(pt->idname, "VIEW3D_PT_vgroup");
   STRNCPY_UTF8(pt->label,
-               N_("Vertex Weights")); /* XXX C panels unavailable through RNA bpy.types! */
+               N_("Vertex Weights")); /* XXX C panels unavailable through RNA blinder.types! */
   STRNCPY_UTF8(pt->category, "Item");
   STRNCPY_UTF8(pt->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
   pt->draw = view3d_panel_vgroup;
@@ -3508,7 +3508,7 @@ void view3d_buttons_register(ARegionType *art)
 
   pt = MEM_new_zeroed<PanelType>("spacetype view3d panel curves");
   STRNCPY_UTF8(pt->idname, "VIEW3D_PT_curves");
-  STRNCPY_UTF8(pt->label, N_("Curve Data")); /* XXX C panels unavailable through RNA bpy.types! */
+  STRNCPY_UTF8(pt->label, N_("Curve Data")); /* XXX C panels unavailable through RNA blinder.types! */
   STRNCPY_UTF8(pt->category, "Item");
   STRNCPY_UTF8(pt->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
   pt->draw = view3d_panel_curve_data;

@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file extends RNA types from `bpy.types` with C/Python API methods and attributes.
+ * This file extends RNA types from `blinder.types` with C/Python API methods and attributes.
  *
  * We should avoid adding code here, and prefer:
  * - `source/blender/makesrna/intern/rna_context.cc` using the RNA C API.
@@ -161,7 +161,7 @@ PyDoc_STRVAR(
     "   :param args: Arguments that will be passed to the callback.\n"
     "   :type args: tuple[Any, ...]\n"
     "   :param region_type: The region type the callback draws in; usually ``WINDOW``. "
-    "(:class:`bpy.types.Region.type`)\n"
+    "(:class:`blinder.types.Region.type`)\n"
     "   :type region_type: str\n"
     "   :param draw_type: Usually ``POST_PIXEL`` for 2D drawing and ``POST_VIEW`` for 3D drawing. "
     "In some cases ``PRE_VIEW`` can be used. ``BACKDROP`` can be used for backdrops in the node "

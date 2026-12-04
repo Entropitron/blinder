@@ -12,11 +12,11 @@ as other credentials used for publishing releases.
     [distutils]
       index-servers =
         pypi
-        bpy
+        blinder
     [pypi]
       username = __token__
       password = <SECRET_PYPI_TOKEN>
-    [bpy]
+    [blinder]
       repository = https://upload.pypi.org/legacy/
       username = __token__
       password = <SECRET_PYPI_TOKEN>

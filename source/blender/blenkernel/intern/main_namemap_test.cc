@@ -26,7 +26,7 @@
 namespace blinder::bke::tests {
 
 /* TODO: Move here most tests from python `bl_id_management.py`, as some lower-level advanced
- * features are not exposed to RNA/bpy. */
+ * features are not exposed to RNA/blinder. */
 
 class BMainNameMapTest : public bke::BlenderGTestBase {
  public:

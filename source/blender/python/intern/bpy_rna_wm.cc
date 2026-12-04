@@ -100,10 +100,10 @@ PyDoc_STRVAR(
     "   :param args: Arguments that will be passed to the callback.\n"
     "   :type args: tuple[Any, ...]\n"
     "   :param space_type: The space type the callback draws in; for example ``VIEW_3D``. "
-    "(:class:`bpy.types.Space.type`)\n"
+    "(:class:`blinder.types.Space.type`)\n"
     "   :type space_type: str\n"
     "   :param region_type: The region type the callback draws in; usually ``WINDOW``. "
-    "(:class:`bpy.types.Region.type`)\n"
+    "(:class:`blinder.types.Region.type`)\n"
     "   :type region_type: str\n"
     "   :return: Handler that can be removed later on.\n"
     "   :rtype: object\n");

@@ -1058,7 +1058,7 @@ void BLR_api_wm(StructRNA *srna)
 
   func = BLR_def_function(srna, "fileselect_add", "WM_event_add_fileselect");
   /* Note that a full description is located at:
-   * `doc/python_api/examples/bpy.types.WindowManager.fileselect_add.py`. */
+   * `doc/python_api/examples/blinder.types.WindowManager.fileselect_add.py`. */
   BLR_def_function_ui_description(func, "Opens a file selector with an operator.");
   rna_generic_op_invoke(func, 0);
 
@@ -1156,7 +1156,7 @@ void BLR_api_wm(StructRNA *srna)
   BLR_def_function_ui_description(
       func,
       "Operator search popup invoke which "
-      "searches values of the operator's :class:`bpy.types.Operator.bl_property` "
+      "searches values of the operator's :class:`blinder.types.Operator.bl_property` "
       "(which must be an EnumProperty), executing it on confirmation");
   rna_generic_op_invoke(func, 0);
 

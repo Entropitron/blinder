@@ -54,7 +54,7 @@ const EnumPropertyItem rna_enum_property_type_items[] = {
 };
 
 /* Wraps multiple enums onto a single line in a way that is difficult to read.
- * NOTE: these enums are split up based on their use in `bpy.props` Python module. */
+ * NOTE: these enums are split up based on their use in `blinder.props` Python module. */
 
 /* clang-format off */
 #define BLR_ENUM_PROPERTY_SUBTYPE_STRING_ITEMS \
@@ -187,11 +187,11 @@ static constexpr auto PROP_PATH_SUPPORTS_TEMPLATES_DESCR =
 static constexpr auto PROP_ENUM_FLAG_DESCR = "";
 
 const EnumPropertyItem rna_enum_property_flag_items[] = {
-    /* NOTE: This is used only in the `bpy.props` module to define runtime RNA properties.
+    /* NOTE: This is used only in the `blinder.props` module to define runtime RNA properties.
      * The value of this 'READ_ONLY' enum item is logically inverted compared to the
      * `PROP_EDITABLE` used everywhere else in RNA-related code.
      *
-     * This inversion logic is handled by the bpy property definition code (see
+     * This inversion logic is handled by the blinder property definition code (see
      * #bpy_prop_assign_flag), and does not affect any other code area.
      *
      * This special handling is done to allow python property definitions to create by default
@@ -231,11 +231,11 @@ const EnumPropertyItem rna_enum_property_flag_items[] = {
 
 /** Only for enum type properties. */
 const EnumPropertyItem rna_enum_property_flag_enum_items[] = {
-    /* NOTE: This is used only in the `bpy.props` module to define runtime RNA properties.
+    /* NOTE: This is used only in the `blinder.props` module to define runtime RNA properties.
      * The value of this 'READ_ONLY' enum item is logically inverted compared to the
      * `PROP_EDITABLE` used everywhere else in RNA-related code.
      *
-     * This inversion logic is handled by the bpy property definition code (see
+     * This inversion logic is handled by the blinder property definition code (see
      * #bpy_prop_assign_flag), and does not affect any other code area.
      *
      * This special handling is done to allow python property definitions to create by default
@@ -3472,7 +3472,7 @@ static void rna_def_property(BlenderRNA *brna)
 
   prop = BLR_def_property(srna, "deprecated_version", PROP_INT, PROP_NONE);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
-  /* Use 3 values to match `bpy.app.version`. */
+  /* Use 3 values to match `blinder.app.version`. */
   BLR_def_property_array(prop, 3);
   BLR_def_property_ui_text(prop, "Deprecated Version", "The Blender version this was deprecated");
   BLR_def_property_int_funcs(prop, "rna_Property_deprecated_version_get", nullptr, nullptr);

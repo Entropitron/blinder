@@ -120,7 +120,7 @@ struct PointerRNA {
    * Make the pointer invalid.
    *
    * This is especially important for the Python API, as any access to an invalid PointerRNA should
-   * raise an exception in `bpy` code.
+   * raise an exception in `blinder` code.
    */
   void invalidate()
   {
@@ -764,12 +764,12 @@ struct EnumPropertyItem {
 /** Separator for RNA enum that begins a new column in menus (shown in the UI). */
 #define BLR_ENUM_ITEM_SEPR_COLUMN BLR_ENUM_ITEM_HEADING("", NULL)
 
-/* Extended versions with PropertyRNA argument. Used in particular by the bpy code to wrap all the
- * py-defined callbacks when defining a property using `bpy.props` module.
+/* Extended versions with PropertyRNA argument. Used in particular by the blinder code to wrap all the
+ * py-defined callbacks when defining a property using `blinder.props` module.
  *
  * The 'Transform' ones allow to add a transform step (applied after getting, or before setting the
  * value), which only modifies the value, but does not handle actual storage. Currently only used
- * by `bpy`, more details in the documentation of #BPyPropStore.
+ * by `blinder`, more details in the documentation of #BPyPropStore.
  */
 using BooleanPropertyGetFunc = bool (*)(PointerRNA *ptr, PropertyRNA *prop);
 using BooleanPropertySetFunc = void (*)(PointerRNA *ptr, PropertyRNA *prop, bool value);

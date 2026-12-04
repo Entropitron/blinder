@@ -166,7 +166,7 @@ StringRef BLT_translate_do_new_dataname(StringRef msgctxt, StringRef msgid);
 #define BLT_I18NCONTEXT_TIME "Time"
 #define BLT_I18NCONTEXT_UNIT "Unit"
 
-/* Helper for bpy.app.i18n object... */
+/* Helper for blinder.app.i18n object... */
 struct BLT_i18n_contexts_descriptor {
   const char *c_id;
   const char *py_id;

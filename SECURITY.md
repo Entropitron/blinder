@@ -16,7 +16,7 @@ versions or commits, and any suggested mitigation.
 
 ## Threat Model & Agent Execution Boundary
 
-Blinder embeds a full Python runtime (`bpy`) and evaluates `.blend` files,
+Blinder embeds a full Python runtime (`blinder`) and evaluates `.blend` files,
 Python scripts, and procedural node/driver graphs.
 
 - **Untrusted `.blend` files and Python scripts are arbitrary code execution
