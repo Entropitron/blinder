@@ -1587,6 +1587,9 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
     clean_env = {
         "PATH": "/usr/bin:/bin",
         "HOME": "/tmp",
+        # Verification imports the bundled stdlib. Without this, CPython writes
+        # __pycache__ back into the tree that packaging just emptied.
+        "PYTHONDONTWRITEBYTECODE": "1",
     }
     ver_proc = _run([str(blinder_bin), "--version"], env=clean_env, check=False)
     ver_problems = _startup_stderr_problems(ver_proc.stderr)
@@ -1805,6 +1808,9 @@ def main() -> int:
 
     print("[5/6] Running clean-environment self-verification")
     _self_verify_bundle(bundle_dir, blinder_bin)
+    # Self-verify imports the bundled modules. Drop any bytecode it recreated
+    # before the tarball is written.
+    prune_unused_python(bundle_dir / resource_dir / "python")
 
     tarball = out_dir / f"{bundle_name}.tar.gz"
     print(f"[6/6] Archiving {tarball}")
