@@ -528,6 +528,9 @@ jobs:
           test -f "$ocio/luts/AgX_Base_sRGB.cube"
           test -f "$ocio/luts/pbrNeutral.cube"
           test -f "$ocio/config.ocio"
+          test -d "$reloc/lib/materialx/libraries"
+          test ! -e "$reloc/lib/usd/usdMtlx/resources/libraries"
+          test ! -e "$reloc/resources/python/lib/python3.13/site-packages/MaterialX/libraries"
           if find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) | grep -q .; then
             echo "unused Python payload was packaged" >&2
             find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) >&2

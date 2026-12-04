@@ -216,6 +216,22 @@ def main() -> int:
         assert not (site / "PyOpenColorIO").exists()
         assert not (site / "pxr" / "UsdPhysics").exists()
 
+        kept = bundle / "lib" / "materialx" / "libraries"
+        kept.mkdir(parents=True)
+        (kept / "stdlib" / "stdlib_defs.mtlx").parent.mkdir(parents=True)
+        (kept / "stdlib" / "stdlib_defs.mtlx").write_bytes(b"keep")
+        usd_copy = bundle / "lib" / "usd" / "usdMtlx" / "resources" / "libraries"
+        usd_copy.mkdir(parents=True)
+        (usd_copy / "stdlib_defs.mtlx").write_bytes(b"usd-copy")
+        py_copy = site / "MaterialX" / "libraries"
+        py_copy.mkdir(parents=True)
+        (py_copy / "stdlib_defs.mtlx").write_bytes(b"py-copy")
+        dropped = pkg.prune_duplicate_materialx(bundle, "resources")
+        assert dropped > 0
+        assert (kept / "stdlib" / "stdlib_defs.mtlx").is_file()
+        assert not usd_copy.exists()
+        assert not py_copy.exists()
+
     print("[PASS] package_release host-library classification")
     return 0
 
