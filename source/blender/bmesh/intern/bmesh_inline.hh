@@ -10,8 +10,8 @@
 
 #pragma once
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_compiler_compat.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_compiler_compat.hh"
 
 #include "bmesh_class.hh"
 
@@ -31,28 +31,28 @@ namespace blinder {
   _bm_elem_flag_merge_into(&(ele)->head, &(ele_a)->head, &(ele_b)->head)
 
 ATTR_WARN_UNUSED_RESULT
-BLI_INLINE char _bm_elem_flag_test(const BMHeader *head, const char hflag)
+BLD_INLINE char _bm_elem_flag_test(const BMHeader *head, const char hflag)
 {
   return head->hflag & hflag;
 }
 
 ATTR_WARN_UNUSED_RESULT
-BLI_INLINE bool _bm_elem_flag_test_bool(const BMHeader *head, const char hflag)
+BLD_INLINE bool _bm_elem_flag_test_bool(const BMHeader *head, const char hflag)
 {
   return (head->hflag & hflag) != 0;
 }
 
-BLI_INLINE void _bm_elem_flag_enable(BMHeader *head, const char hflag)
+BLD_INLINE void _bm_elem_flag_enable(BMHeader *head, const char hflag)
 {
   head->hflag |= hflag;
 }
 
-BLI_INLINE void _bm_elem_flag_disable(BMHeader *head, const char hflag)
+BLD_INLINE void _bm_elem_flag_disable(BMHeader *head, const char hflag)
 {
   head->hflag &= char(~hflag);
 }
 
-BLI_INLINE void _bm_elem_flag_set(BMHeader *head, const char hflag, const int val)
+BLD_INLINE void _bm_elem_flag_set(BMHeader *head, const char hflag, const int val)
 {
   if (val) {
     _bm_elem_flag_enable(head, hflag);
@@ -62,17 +62,17 @@ BLI_INLINE void _bm_elem_flag_set(BMHeader *head, const char hflag, const int va
   }
 }
 
-BLI_INLINE void _bm_elem_flag_toggle(BMHeader *head, const char hflag)
+BLD_INLINE void _bm_elem_flag_toggle(BMHeader *head, const char hflag)
 {
   head->hflag ^= hflag;
 }
 
-BLI_INLINE void _bm_elem_flag_merge(BMHeader *head_a, BMHeader *head_b)
+BLD_INLINE void _bm_elem_flag_merge(BMHeader *head_a, BMHeader *head_b)
 {
   head_a->hflag = head_b->hflag = head_a->hflag | head_b->hflag;
 }
 
-BLI_INLINE void _bm_elem_flag_merge_ex(BMHeader *head_a, BMHeader *head_b, const char hflag_and)
+BLD_INLINE void _bm_elem_flag_merge_ex(BMHeader *head_a, BMHeader *head_b, const char hflag_and)
 {
   if (((head_a->hflag & head_b->hflag) & hflag_and) == 0) {
     head_a->hflag &= ~hflag_and;
@@ -81,7 +81,7 @@ BLI_INLINE void _bm_elem_flag_merge_ex(BMHeader *head_a, BMHeader *head_b, const
   _bm_elem_flag_merge(head_a, head_b);
 }
 
-BLI_INLINE void _bm_elem_flag_merge_into(BMHeader *head,
+BLD_INLINE void _bm_elem_flag_merge_into(BMHeader *head,
                                          const BMHeader *head_a,
                                          const BMHeader *head_b)
 {
@@ -120,13 +120,13 @@ BLI_INLINE void _bm_elem_flag_merge_into(BMHeader *head,
 #define BM_elem_index_get(ele) _bm_elem_index_get(&(ele)->head)
 #define BM_elem_index_set(ele, index) _bm_elem_index_set(&(ele)->head, index)
 
-BLI_INLINE void _bm_elem_index_set(BMHeader *head, const int index)
+BLD_INLINE void _bm_elem_index_set(BMHeader *head, const int index)
 {
   head->index = index;
 }
 
 ATTR_WARN_UNUSED_RESULT
-BLI_INLINE int _bm_elem_index_get(const BMHeader *head)
+BLD_INLINE int _bm_elem_index_get(const BMHeader *head)
 {
   return head->index;
 }

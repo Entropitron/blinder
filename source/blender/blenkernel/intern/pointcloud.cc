@@ -8,19 +8,19 @@
 
 #include <optional>
 
-#include "BLI_function_ref.hh"
+#include "BLD_function_ref.hh"
 #include "MEM_guardedalloc.h"
 
 #include "BLD_material_types.h"
 #include "BLD_object_types.h"
 #include "BLD_pointcloud_types.h"
 
-#include "BLI_bounds.hh"
-#include "BLI_index_range.hh"
-#include "BLI_resource_scope.hh"
-#include "BLI_span.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_bounds.hh"
+#include "BLD_index_range.hh"
+#include "BLD_resource_scope.hh"
+#include "BLD_span.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_attribute_legacy_convert.hh"
@@ -243,7 +243,7 @@ PointCloud *BLK_pointcloud_new_nomain(const PointCloudType type, const int totpo
 
 void BLK_pointcloud_nomain_to_pointcloud(PointCloud *pointcloud_src, PointCloud *pointcloud_dst)
 {
-  BLI_assert(pointcloud_src->id.tag & ID_TAG_NO_MAIN);
+  BLD_assert(pointcloud_src->id.tag & ID_TAG_NO_MAIN);
 
   pointcloud_dst->type = pointcloud_src->type;
 
@@ -336,7 +336,7 @@ void pointcloud_copy_parameters(const PointCloud &src, PointCloud &dst)
 
 void pointcloud_resize(PointCloud &pointcloud, const int size)
 {
-  BLI_assert(size > 0);
+  BLD_assert(size > 0);
 
   const int old_totpoint = pointcloud.totpoint;
 

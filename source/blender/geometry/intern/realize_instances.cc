@@ -14,9 +14,9 @@
 #include "BLD_object_types.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_noise.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_noise.hh"
 
 #include "PRF_profile.hh"
 
@@ -412,8 +412,8 @@ static bool skip_transform(const float4x4 &transform)
 
 static void threaded_copy(const GVArray &src, GMutableSpan dst)
 {
-  BLI_assert(src.size() == dst.size());
-  BLI_assert(src.type() == dst.type());
+  BLD_assert(src.size() == dst.size());
+  BLD_assert(src.type() == dst.type());
   threading::parallel_for(src.index_range(), 1024, [&](const IndexRange range) {
     src.materialize_compressed_to_uninitialized(range, dst.slice(range).data());
   });
@@ -421,7 +421,7 @@ static void threaded_copy(const GVArray &src, GMutableSpan dst)
 
 static void threaded_fill(const GPointer value, GMutableSpan dst)
 {
-  BLI_assert(*value.type() == dst.type());
+  BLD_assert(*value.type() == dst.type());
   threading::parallel_for(IndexRange(dst.size()), 1024, [&](const IndexRange range) {
     value.type()->fill_construct_n(value.get(), dst.slice(range).data(), range.size());
   });
@@ -1119,7 +1119,7 @@ static void execute_instances_tasks(
     const Span<geometry::AttributeFallbacksArray> attribute_fallback,
     bke::GeometrySet &r_realized_geometry)
 {
-  BLI_assert(src_components.size() == src_base_transforms.size() &&
+  BLD_assert(src_components.size() == src_base_transforms.size() &&
              src_components.size() == attribute_fallback.size());
   if (src_components.is_empty()) {
     return;
@@ -1351,7 +1351,7 @@ static void execute_realize_pointcloud_task(
       task.attribute_fallbacks,
       ordered_attributes,
       [&](const bke::AttrDomain domain) {
-        BLI_assert(domain == bke::AttrDomain::Point);
+        BLD_assert(domain == bke::AttrDomain::Point);
         UNUSED_VARS_NDEBUG(domain);
         return point_slice;
       },
@@ -1649,7 +1649,7 @@ static AllMeshesInfo preprocess_meshes(const bke::GeometrySet &geometry_set,
             mesh_info.custom_normal = VArray<float3>::from_span(mesh->corner_normals());
             break;
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
         }
         break;
       }
@@ -1750,7 +1750,7 @@ static void execute_realize_mesh_task(const RealizeInstancesOptions &options,
       case bke::AttrDomain::Corner:
         return dst_corner_range;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         return IndexRange();
     }
   };
@@ -1836,7 +1836,7 @@ static void copy_vertex_group_name(ListBaseT<bDeformGroup> *dst_deform_group,
   }
   bDeformGroup *dst = MEM_new<bDeformGroup>(__func__);
   src_name.copy_utf8_truncated(dst->name);
-  BLI_addtail(dst_deform_group, dst);
+  BLD_addtail(dst_deform_group, dst);
 }
 
 static void copy_vertex_group_names(Mesh &dst_mesh,
@@ -2058,7 +2058,7 @@ static void execute_realize_mesh_tasks(const RealizeInstancesOptions &options,
   const Mesh &first_mesh = *first_task.mesh_info->mesh;
   BLK_mesh_copy_parameters_for_eval(dst_mesh, &first_mesh);
 
-  BLI_assert(dst_mesh->vertex_group_names.count() == first_mesh.vertex_group_names.count());
+  BLD_assert(dst_mesh->vertex_group_names.count() == first_mesh.vertex_group_names.count());
   copy_vertex_group_names(
       *dst_mesh, ordered_attributes, all_meshes_info.order.as_span().drop_front(1));
   dst_mesh->vertex_group_active_index = first_mesh.vertex_group_active_index;
@@ -2440,7 +2440,7 @@ static void execute_realize_curve_task(const RealizeInstancesOptions &options,
           case bke::AttrDomain::Curve:
             return IndexRange(task.start_indices.curve, curves.curves_num());
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
             return IndexRange();
         }
       },
@@ -2738,7 +2738,7 @@ static void execute_realize_grease_pencil_task(
       task.attribute_fallbacks,
       ordered_attributes,
       [&](const bke::AttrDomain domain) {
-        BLI_assert(domain == bke::AttrDomain::Layer);
+        BLD_assert(domain == bke::AttrDomain::Layer);
         UNUSED_VARS_NDEBUG(domain);
         return dst_layers_slice;
       },

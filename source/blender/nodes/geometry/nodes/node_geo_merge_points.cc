@@ -5,7 +5,7 @@
 #include "BLD_mesh_types.h"
 #include "BLD_pointcloud_types.h"
 
-#include "BLI_map.hh"
+#include "BLD_map.hh"
 
 #include "GEO_foreach_geometry.hh"
 #include "GEO_mesh_merge_verts.hh"

@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "BLI_time.hh"
+#include "BLD_time.hh"
 
 #include <chrono>
 
@@ -27,13 +27,13 @@
 
 namespace blinder {
 
-double BLI_time_now_seconds()
+double BLD_time_now_seconds()
 {
   return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch())
       .count();
 }
 
-int64_t BLI_time_now_seconds_i()
+int64_t BLD_time_now_seconds_i()
 {
   return std::chrono::duration_cast<std::chrono::seconds>(
              std::chrono::steady_clock::now().time_since_epoch())
@@ -42,12 +42,12 @@ int64_t BLI_time_now_seconds_i()
 
 #ifdef WIN32
 
-void BLI_time_sleep_ms(int ms)
+void BLD_time_sleep_ms(int ms)
 {
   Sleep(ms);
 }
 
-void BLI_time_sleep_precise_us(int us)
+void BLD_time_sleep_precise_us(int us)
 {
   /* Prefer thread-safety over caching the timer with a static variable. According to
    * https://github.com/rust-lang/rust/pull/116461/files, this costs only approximately 2000ns. */
@@ -61,7 +61,7 @@ void BLI_time_sleep_precise_us(int us)
     }
     else {
       fprintf(stderr,
-              "BLI_time_sleep_precise_us: CreateWaitableTimerExW failed: %lx\n",
+              "BLD_time_sleep_precise_us: CreateWaitableTimerExW failed: %lx\n",
               GetLastError());
     }
     return;
@@ -71,14 +71,14 @@ void BLI_time_sleep_precise_us(int us)
   LARGE_INTEGER wait_time;
   wait_time.QuadPart = -us * 10;
   if (!SetWaitableTimer(timerHandle, &wait_time, 0, nullptr, nullptr, 0)) {
-    fprintf(stderr, "BLI_time_sleep_precise_us: SetWaitableTimer failed: %lx\n", GetLastError());
+    fprintf(stderr, "BLD_time_sleep_precise_us: SetWaitableTimer failed: %lx\n", GetLastError());
     CloseHandle(timerHandle);
     return;
   }
 
   if (WaitForSingleObject(timerHandle, INFINITE) != WAIT_OBJECT_0) {
     fprintf(
-        stderr, "BLI_time_sleep_precise_us: WaitForSingleObject failed: %lx\n", GetLastError());
+        stderr, "BLD_time_sleep_precise_us: WaitForSingleObject failed: %lx\n", GetLastError());
     CloseHandle(timerHandle);
     return;
   }
@@ -88,7 +88,7 @@ void BLI_time_sleep_precise_us(int us)
 
 #else
 
-void BLI_time_sleep_ms(int ms)
+void BLD_time_sleep_ms(int ms)
 {
   if (ms >= 1000) {
     sleep(ms / 1000);
@@ -98,7 +98,7 @@ void BLI_time_sleep_ms(int ms)
   usleep(ms * 1000);
 }
 
-void BLI_time_sleep_precise_us(int us)
+void BLD_time_sleep_precise_us(int us)
 {
   std::this_thread::sleep_for(std::chrono::microseconds(us));
 }

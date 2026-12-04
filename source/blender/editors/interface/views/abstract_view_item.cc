@@ -8,8 +8,8 @@
 
 #include "BLK_context.hh"
 
-#include "BLI_fnmatch.hh"
-#include "BLI_listbase.hh"
+#include "BLD_fnmatch.hh"
+#include "BLD_listbase.hh"
 
 #include "WM_api.hh"
 
@@ -55,7 +55,7 @@ std::optional<bool> AbstractViewItem::should_be_active() const
 
 bool AbstractViewItem::set_state_active()
 {
-  BLI_assert_msg(get_view().is_reconstructed(),
+  BLD_assert_msg(get_view().is_reconstructed(),
                  "Item activation cannot be done until reconstruction is completed");
 
   if (!is_activatable_) {
@@ -266,7 +266,7 @@ bool AbstractViewItem::should_be_filtered_visible(StringRefNull filter_string) c
 
 bool AbstractViewItem::is_filtered_visible() const
 {
-  BLI_assert(get_view().needs_filtering_ == false);
+  BLD_assert(get_view().needs_filtering_ == false);
   return is_filtered_visible_;
 }
 
@@ -357,21 +357,21 @@ bool AbstractViewItem::is_interactive() const
 
 bool AbstractViewItem::is_hovered() const
 {
-  BLI_assert_msg(this->get_view().is_reconstructed(),
+  BLD_assert_msg(this->get_view().is_reconstructed(),
                  "State cannot be queried until reconstruction is completed");
   return is_hovered_;
 }
 
 bool AbstractViewItem::is_active() const
 {
-  BLI_assert_msg(this->get_view().is_reconstructed(),
+  BLD_assert_msg(this->get_view().is_reconstructed(),
                  "State cannot be queried until reconstruction is completed");
   return is_active_;
 }
 
 bool AbstractViewItem::is_selected() const
 {
-  BLI_assert_msg(this->get_view().is_reconstructed(),
+  BLD_assert_msg(this->get_view().is_reconstructed(),
                  "State can't be queried until reconstruction is completed");
   return is_selected_;
 }

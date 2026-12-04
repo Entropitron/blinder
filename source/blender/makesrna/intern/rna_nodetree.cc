@@ -11,9 +11,9 @@
 #include <cstring>
 #include <type_traits>
 
-#include "BLI_linear_allocator.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string.hh"
+#include "BLD_linear_allocator.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -696,8 +696,8 @@ static const EnumPropertyItem node_cryptomatte_layer_name_items[] = {
 
 #  include <fmt/format.h>
 
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_context.hh"
 #  include "BLK_cryptomatte.hh"
@@ -875,7 +875,7 @@ int rna_node_socket_idname_to_enum(const char *idname)
 
   bke::bNodeSocketType *base_socket_type = bke::node_socket_type_find_static(socket_type->type,
                                                                              PROP_NONE);
-  BLI_assert(base_socket_type != nullptr);
+  BLD_assert(base_socket_type != nullptr);
   return bke::node_socket_types_get().first_index(base_socket_type);
 }
 
@@ -943,14 +943,14 @@ static const char *get_legacy_node_type(const PointerRNA *ptr)
 static int rna_node_type_length(PointerRNA *ptr)
 {
   const char *legacy_type = get_legacy_node_type(ptr);
-  BLI_assert(legacy_type);
+  BLD_assert(legacy_type);
   return strlen(legacy_type);
 }
 
 static void rna_node_type_get(PointerRNA *ptr, char *value)
 {
   const char *legacy_type = get_legacy_node_type(ptr);
-  BLI_assert(legacy_type);
+  BLD_assert(legacy_type);
   strcpy(value, legacy_type);
 }
 
@@ -1382,7 +1382,7 @@ static bNode *rna_NodeTree_node_new(bNodeTree *ntree,
   }
 
   node = bke::node_add_node(C, *ntree, UString(type));
-  BLI_assert(node && node->typeinfo);
+  BLD_assert(node && node->typeinfo);
 
   if (ntree->type == NTREE_TEXTURE) {
     ntreeTexCheckCyclics(ntree);
@@ -1406,7 +1406,7 @@ static void rna_NodeTree_node_remove(bNodeTree *ntree,
     return;
   }
 
-  if (BLI_findindex(&ntree->nodes, node) == -1) {
+  if (BLD_findindex(&ntree->nodes, node) == -1) {
     BLK_reportf(reports, RPT_ERROR, "Unable to locate node '%s' in node tree", node->name);
     return;
   }
@@ -1453,7 +1453,7 @@ static void rna_NodeTree_active_node_set(PointerRNA *ptr,
   bNodeTree *ntree = ptr->data_as<bNodeTree>();
   bNode *node = static_cast<bNode *>(value.data);
 
-  if (node && BLI_findindex(&ntree->nodes, node) != -1) {
+  if (node && BLD_findindex(&ntree->nodes, node) != -1) {
     bke::node_set_active(*ntree, *node);
 
     /* Handle NODE_DO_OUTPUT as well. */
@@ -1602,7 +1602,7 @@ static void rna_NodeTree_link_remove(bNodeTree *ntree,
     return;
   }
 
-  if (BLI_findindex(&ntree->links, link) == -1) {
+  if (BLD_findindex(&ntree->links, link) == -1) {
     BLK_report(reports, RPT_ERROR, "Unable to locate link in node tree");
     return;
   }
@@ -1717,7 +1717,7 @@ static void rna_NodeTree_debug_lazy_function_graph(bNodeTree *tree,
     return;
   }
   std::string dot_str = tree->runtime->geometry_nodes_lazy_function_graph_info->graph.to_dot();
-  *r_str = BLI_strdup(dot_str.c_str());
+  *r_str = BLD_strdup(dot_str.c_str());
   *r_len = dot_str.size();
 }
 
@@ -1741,7 +1741,7 @@ static void rna_NodeTree_debug_zone_body_lazy_function_graph(
     return;
   }
   std::string dot_str = graph->to_dot();
-  *r_str = BLI_strdup(dot_str.c_str());
+  *r_str = BLD_strdup(dot_str.c_str());
   *r_len = dot_str.size();
 }
 
@@ -1759,7 +1759,7 @@ static void rna_NodeTree_debug_zone_lazy_function_graph(
   }
   /* By creating this data we tell the evaluation that we want to log it. */
   tree->runtime->logged_zone_graphs = std::make_unique<bke::LoggedZoneGraphs>();
-  BLI_SCOPED_DEFER([&]() { tree->runtime->logged_zone_graphs.reset(); })
+  BLD_SCOPED_DEFER([&]() { tree->runtime->logged_zone_graphs.reset(); })
 
   /* Make sure that dependencies of this tree will be evaluated. */
   DEG_id_tag_update_for_side_effect_request(depsgraph, &tree->id, ID_RECALC_NTREE_OUTPUT);
@@ -1772,7 +1772,7 @@ static void rna_NodeTree_debug_zone_lazy_function_graph(
   if (!dot_str) {
     return;
   }
-  *r_str = BLI_strdup(dot_str->c_str());
+  *r_str = BLD_strdup(dot_str->c_str());
   *r_len = dot_str->size();
 }
 
@@ -1826,7 +1826,7 @@ static std::optional<std::string> rna_Node_path(const PointerRNA *ptr)
   const bNode *node = ptr->data_as<bNode>();
   char name_esc[sizeof(node->name) * 2];
 
-  BLI_str_escape(name_esc, node->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, node->name, sizeof(name_esc));
   return fmt::format("nodes[\"{}\"]", name_esc);
 }
 
@@ -1858,7 +1858,7 @@ std::optional<std::string> rna_Node_ImageUser_path(const PointerRNA *ptr)
     }
 
     char name_esc[sizeof(node->name) * 2];
-    BLI_str_escape(name_esc, node->name, sizeof(name_esc));
+    BLD_str_escape(name_esc, node->name, sizeof(name_esc));
     return fmt::format("nodes[\"{}\"].image_user", name_esc);
   }
 
@@ -2051,7 +2051,7 @@ static void rna_Node_draw_label(const bNodeTree *ntree,
 
   BLR_parameter_get_lookup(&list, "label", &ret);
   rlabel = static_cast<char *>(ret);
-  BLI_strncpy(label, rlabel != nullptr ? rlabel : "", label_maxncpy);
+  BLD_strncpy(label, rlabel != nullptr ? rlabel : "", label_maxncpy);
 
   BLR_parameter_list_free(&list);
 }
@@ -2063,7 +2063,7 @@ static bool rna_Node_is_registered_node_type(StructRNA *type)
 
 static bool rna_Node_is_builtin(bke::bNodeType *nt)
 {
-  BLI_assert(nt);
+  BLD_assert(nt);
 
   /* `nt->rna_ext.data` is the python object. If it's nullptr then it's a
    * builtin node. */
@@ -2337,7 +2337,7 @@ static void rna_GeometryNodeTree_node_tool_idname_set(PointerRNA *ptr, const cha
     MEM_delete(ntree->geometry_node_asset_traits->node_tool_idname);
   }
   if (value && value[0]) {
-    ntree->geometry_node_asset_traits->node_tool_idname = BLI_strdup(value);
+    ntree->geometry_node_asset_traits->node_tool_idname = BLD_strdup(value);
   }
   else {
     ntree->geometry_node_asset_traits->node_tool_idname = nullptr;
@@ -2932,7 +2932,7 @@ static void rna_Node_socket_remove(
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
 
-  if (BLI_findindex(&node->inputs, sock) == -1 && BLI_findindex(&node->outputs, sock) == -1) {
+  if (BLD_findindex(&node->inputs, sock) == -1 && BLD_findindex(&node->outputs, sock) == -1) {
     BLK_reportf(reports, RPT_ERROR, "Unable to locate socket '%s' in node", sock->identifier);
   }
   else {
@@ -2999,19 +2999,19 @@ static void rna_Node_inputs_move(
     return;
   }
 
-  sock = static_cast<bNodeSocket *>(BLI_findlink(&node->inputs, from_index));
+  sock = static_cast<bNodeSocket *>(BLD_findlink(&node->inputs, from_index));
   if (to_index < from_index) {
-    bNodeSocket *nextsock = static_cast<bNodeSocket *>(BLI_findlink(&node->inputs, to_index));
+    bNodeSocket *nextsock = static_cast<bNodeSocket *>(BLD_findlink(&node->inputs, to_index));
     if (nextsock) {
-      BLI_remlink(&node->inputs, sock);
-      BLI_insertlinkbefore(&node->inputs, nextsock, sock);
+      BLD_remlink(&node->inputs, sock);
+      BLD_insertlinkbefore(&node->inputs, nextsock, sock);
     }
   }
   else {
-    bNodeSocket *prevsock = static_cast<bNodeSocket *>(BLI_findlink(&node->inputs, to_index));
+    bNodeSocket *prevsock = static_cast<bNodeSocket *>(BLD_findlink(&node->inputs, to_index));
     if (prevsock) {
-      BLI_remlink(&node->inputs, sock);
-      BLI_insertlinkafter(&node->inputs, prevsock, sock);
+      BLD_remlink(&node->inputs, sock);
+      BLD_insertlinkafter(&node->inputs, prevsock, sock);
     }
   }
 
@@ -3038,19 +3038,19 @@ static void rna_Node_outputs_move(
     return;
   }
 
-  sock = static_cast<bNodeSocket *>(BLI_findlink(&node->outputs, from_index));
+  sock = static_cast<bNodeSocket *>(BLD_findlink(&node->outputs, from_index));
   if (to_index < from_index) {
-    bNodeSocket *nextsock = static_cast<bNodeSocket *>(BLI_findlink(&node->outputs, to_index));
+    bNodeSocket *nextsock = static_cast<bNodeSocket *>(BLD_findlink(&node->outputs, to_index));
     if (nextsock) {
-      BLI_remlink(&node->outputs, sock);
-      BLI_insertlinkbefore(&node->outputs, nextsock, sock);
+      BLD_remlink(&node->outputs, sock);
+      BLD_insertlinkbefore(&node->outputs, nextsock, sock);
     }
   }
   else {
-    bNodeSocket *prevsock = static_cast<bNodeSocket *>(BLI_findlink(&node->outputs, to_index));
+    bNodeSocket *prevsock = static_cast<bNodeSocket *>(BLD_findlink(&node->outputs, to_index));
     if (prevsock) {
-      BLI_remlink(&node->outputs, sock);
-      BLI_insertlinkafter(&node->outputs, prevsock, sock);
+      BLD_remlink(&node->outputs, sock);
+      BLD_insertlinkafter(&node->outputs, prevsock, sock);
     }
   }
 
@@ -3486,7 +3486,7 @@ static bool rna_Node_image_has_views_get(PointerRNA *ptr)
     return false;
   }
 
-  return BLI_listbase_count_at_most(&ima->rr->views, 2) > 1;
+  return BLD_listbase_count_at_most(&ima->rr->views, 2) > 1;
 }
 
 static const EnumPropertyItem *renderresult_views_add_enum(RenderView *rv)
@@ -3670,7 +3670,7 @@ static void rna_NodeCryptomatte_layer_name_set(PointerRNA *ptr, int new_value)
   NodeCryptomatte *storage = static_cast<NodeCryptomatte *>(node->storage);
 
   CryptomatteLayer *layer = static_cast<CryptomatteLayer *>(
-      BLI_findlink(&storage->runtime.layers, new_value));
+      BLD_findlink(&storage->runtime.layers, new_value));
   if (layer) {
     STRNCPY(storage->layer_name, layer->name);
   }
@@ -3925,7 +3925,7 @@ static void rna_Node_ItemArray_item_update(Main *bmain, Scene * /*scene*/, Point
   bNodeTree &ntree = *reinterpret_cast<bNodeTree *>(ptr->owner_id);
   ItemT &item = *static_cast<ItemT *>(ptr->data);
   bNode *node = nodes::socket_items::find_node_by_item<Accessor>(ntree, item);
-  BLI_assert(node != nullptr);
+  BLD_assert(node != nullptr);
 
   BLK_ntree_update_tag_node_property(&ntree, node);
   BLK_main_ensure_invariants(*bmain, ntree.id);
@@ -3952,7 +3952,7 @@ static void rna_Node_ItemArray_item_name_set(PointerRNA *ptr, const char *value)
   bNodeTree &ntree = *reinterpret_cast<bNodeTree *>(ptr->owner_id);
   ItemT &item = *static_cast<ItemT *>(ptr->data);
   bNode *node = nodes::socket_items::find_node_by_item<Accessor>(ntree, item);
-  BLI_assert(node != nullptr);
+  BLD_assert(node != nullptr);
   nodes::socket_items::set_item_name_and_make_unique<Accessor>(*node, item, value);
 }
 
@@ -4157,8 +4157,8 @@ static void rna_ShaderNodeTexIES_mode_set(PointerRNA *ptr, int value)
 
       if (value == NODE_IES_EXTERNAL && text->filepath) {
         STRNCPY(nss->filepath, text->filepath);
-        BLI_path_abs(nss->filepath, ID_BLEND_PATH_FROM_GLOBAL(&text->id));
-        BLI_path_rel(nss->filepath, ID_BLEND_PATH_FROM_GLOBAL(ptr->owner_id));
+        BLD_path_abs(nss->filepath, ID_BLEND_PATH_FROM_GLOBAL(&text->id));
+        BLD_path_rel(nss->filepath, ID_BLEND_PATH_FROM_GLOBAL(ptr->owner_id));
       }
 
       id_us_min(node->id);
@@ -4183,8 +4183,8 @@ static void rna_ShaderNodeScript_mode_set(PointerRNA *ptr, int value)
 
       if (value == NODE_SCRIPT_EXTERNAL && text->filepath) {
         STRNCPY(nss->filepath, text->filepath);
-        BLI_path_abs(nss->filepath, ID_BLEND_PATH_FROM_GLOBAL(&text->id));
-        BLI_path_rel(nss->filepath, ID_BLEND_PATH_FROM_GLOBAL(ptr->owner_id));
+        BLD_path_abs(nss->filepath, ID_BLEND_PATH_FROM_GLOBAL(&text->id));
+        BLD_path_rel(nss->filepath, ID_BLEND_PATH_FROM_GLOBAL(ptr->owner_id));
       }
 
       id_us_min(node->id);
@@ -4227,7 +4227,7 @@ static void rna_ShaderNodeScript_bytecode_set(PointerRNA *ptr, const char *value
   }
 
   if (value && value[0]) {
-    nss->bytecode = BLI_strdup(value);
+    nss->bytecode = BLD_strdup(value);
   }
   else {
     nss->bytecode = nullptr;

@@ -6,12 +6,12 @@
  * \ingroup modifiers
  */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines_stack.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines_stack.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -551,7 +551,7 @@ static void initSystem(
     STACK_INIT(index_anchors, verts_num);
 
     MOD_get_vgroup(ob, mesh, lmd->anchor_grp_name, &dvert, &defgrp_index);
-    BLI_assert(dvert != nullptr);
+    BLD_assert(dvert != nullptr);
     dv = dvert;
     for (i = 0; i < verts_num; i++) {
       wpaint = invert_vgroup ? 1.0f - BLK_defvert_find_weight(dv, defgrp_index) :
@@ -824,7 +824,7 @@ static void blend_write(BlendWriter *writer, const ID *id_owner, const ModifierD
   if (without_bind_data) {
     /* Modifier coming from linked data cannot be bound from an override, so we can remove all
      * binding data, can save a significant amount of memory. */
-    BLI_assert(!ID_IS_LINKED(id_owner));
+    BLD_assert(!ID_IS_LINKED(id_owner));
     writer->write_struct(lmd, [](BlendStructWriter<LaplacianDeformModifierData> &struct_writer) {
       struct_writer.shallow_data.verts_num = 0;
       struct_writer.shallow_data.vertexco = nullptr;

@@ -87,7 +87,7 @@ static void rna_gizmo_target_set_prop(wmGizmo *gz,
                                                      gz_prop_type->data_type);
     const int prop_type_index = BLR_enum_from_value(rna_enum_property_type_items,
                                                     BLR_property_type(prop));
-    BLI_assert((gizmo_type_index != -1) && (prop_type_index == -1));
+    BLD_assert((gizmo_type_index != -1) && (prop_type_index == -1));
 
     BLK_reportf(reports,
                 RPT_ERROR,

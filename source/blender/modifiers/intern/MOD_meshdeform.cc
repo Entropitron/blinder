@@ -6,13 +6,13 @@
  * \ingroup modifiers
  */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_array.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_simd.hh"
-#include "BLI_task_c.hh"
+#include "BLD_array.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_simd.hh"
+#include "BLD_task_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -148,7 +148,7 @@ static float meshdeform_dynamic_bind(MeshDeformModifierData *mmd, float (*dco)[3
   float gridvec[3], dvec[3], ivec[3], wx, wy, wz;
   float weight, cageweight, totweight, *cageco;
   int i, j, a, x, y, z, size;
-#if BLI_HAVE_SSE2
+#if BLD_HAVE_SSE2
   __m128 co = _mm_setzero_ps();
 #else
   float co[3] = {0.0f, 0.0f, 0.0f};
@@ -203,7 +203,7 @@ static float meshdeform_dynamic_bind(MeshDeformModifierData *mmd, float (*dco)[3
     for (j = 0; j < cell->influences_num; j++, inf++) {
       cageco = dco[inf->vertex];
       cageweight = weight * inf->weight;
-#if BLI_HAVE_SSE2
+#if BLD_HAVE_SSE2
       {
         __m128 cageweight_r = _mm_set1_ps(cageweight);
         /* This will load one extra element, this is ok because
@@ -221,7 +221,7 @@ static float meshdeform_dynamic_bind(MeshDeformModifierData *mmd, float (*dco)[3
     }
   }
 
-#if BLI_HAVE_SSE2
+#if BLD_HAVE_SSE2
   copy_v3_v3(vec, reinterpret_cast<float *>(&co));
 #else
   copy_v3_v3(vec, co);
@@ -408,9 +408,9 @@ static void meshdeformModifier_do(ModifierData *md,
 
   /* Do deformation. */
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.min_iter_per_thread = 16;
-  BLI_task_parallel_range(0, verts_num, &data, meshdeform_vert_task, &settings);
+  BLD_task_parallel_range(0, verts_num, &data, meshdeform_vert_task, &settings);
 }
 
 static void deform_verts(ModifierData *md,
@@ -539,7 +539,7 @@ static void blend_write(BlendWriter *writer, const ID *id_owner, const ModifierD
   if (without_bind_data) {
     /* Modifier coming from linked data cannot be bound from an override, so we can remove all
      * binding data, can save a significant amount of memory. */
-    BLI_assert(!ID_IS_LINKED(id_owner));
+    BLD_assert(!ID_IS_LINKED(id_owner));
     writer->write_struct(mmd, [](BlendStructWriter<MeshDeformModifierData> &struct_writer) {
       auto &shallow_mmd = struct_writer.shallow_data;
       shallow_mmd.influences_num = 0;
@@ -581,7 +581,7 @@ static void blend_write(BlendWriter *writer, const ID *id_owner, const ModifierD
         [&]() { writer->write_int32_array(mmd->verts_num + 1, mmd->bindoffsets); });
   }
   else {
-    BLI_assert(mmd->bindoffsets == nullptr);
+    BLD_assert(mmd->bindoffsets == nullptr);
   }
 
   writer->write_shared(

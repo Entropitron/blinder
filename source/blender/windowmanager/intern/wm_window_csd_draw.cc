@@ -13,9 +13,9 @@
 #include "BLD_vec_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_index_range.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
 
 #include "GHOST_IWindow.hh"
 
@@ -97,14 +97,14 @@ void WM_window_csd_draw_titlebar_ex(const int win_size[2],
     std::swap(elem->bounds[1][0], elem->bounds[1][1]);
   }
 
-  BLI_assert(csd_elems[GHOST_kCSDTypeTitlebar].type == GHOST_kCSDTypeTitlebar);
+  BLD_assert(csd_elems[GHOST_kCSDTypeTitlebar].type == GHOST_kCSDTypeTitlebar);
   const rcti title_rect = {
       /*xmin*/ csd_elems[GHOST_kCSDTypeTitlebar].bounds[0][0],
       /*xmax*/ csd_elems[GHOST_kCSDTypeTitlebar].bounds[0][1],
       /*ymin*/ csd_elems[GHOST_kCSDTypeTitlebar].bounds[1][0],
       /*ymax*/ csd_elems[GHOST_kCSDTypeTitlebar].bounds[1][1],
   };
-  const int rect_size_y = BLI_rcti_size_y(&title_rect);
+  const int rect_size_y = BLD_rcti_size_y(&title_rect);
 
   wmWindowViewportTitle_ex(title_rect, 0.0f);
   if (title) {
@@ -143,7 +143,7 @@ void WM_window_csd_draw_titlebar_ex(const int win_size[2],
     const int offset_y = rect_size_y > title_height_max ? (rect_size_y - title_height_max) / 2 : 0;
 
     BLDF_position(font_id,
-                 float(title_rect.xmin + (BLI_rcti_cent_x(&title_rect) - (title_width / 2))) +
+                 float(title_rect.xmin + (BLD_rcti_cent_x(&title_rect) - (title_width / 2))) +
                      px_offset,
                  float(title_decender + offset_y) + px_offset,
                  0);
@@ -200,10 +200,10 @@ void WM_window_csd_draw_titlebar_ex(const int win_size[2],
             /*ymin*/ csd_elems[ty].bounds[1][0] - title_rect.ymin,
             /*ymax*/ csd_elems[ty].bounds[1][1] - title_rect.ymin,
         };
-        const int but_radius = (BLI_rcti_size_x(&butrect) / 2) - button_margin;
+        const int but_radius = (BLD_rcti_size_x(&butrect) / 2) - button_margin;
         const int center[2] = {
-            BLI_rcti_cent_x(&butrect),
-            BLI_rcti_cent_y(&butrect),
+            BLD_rcti_cent_x(&butrect),
+            BLD_rcti_cent_y(&butrect),
         };
         imm_draw_circle_fill_2d(shdr_pos, UNPACK2(center), but_radius, circle_segments);
       }
@@ -226,8 +226,8 @@ void WM_window_csd_draw_titlebar_ex(const int win_size[2],
       };
 
       const int xy[2] = {
-          BLI_rcti_cent_x(&butrect) - (icon_size / 2),
-          BLI_rcti_cent_y(&butrect) - (icon_size / 2),
+          BLD_rcti_cent_x(&butrect) - (icon_size / 2),
+          BLD_rcti_cent_y(&butrect) - (icon_size / 2),
       };
       BLDF_draw_svg_icon(button_icons[i], UNPACK2(xy), icon_size, button_color, 0, false, nullptr);
     }
@@ -240,7 +240,7 @@ void WM_window_csd_draw_titlebar_ex(const int win_size[2],
 
 void WM_window_csd_draw_titlebar(const wmWindow *win)
 {
-  BLI_assert(WM_window_is_csd(win));
+  BLD_assert(WM_window_is_csd(win));
   const int2 win_size = WM_window_native_pixel_size(win);
   const GHOST_CSD_Layout *csd_layout = WM_window_csd_layout_get();
   GHOST_IWindow *ghost_window = static_cast<GHOST_IWindow *>(win->runtime->ghostwin);
@@ -307,7 +307,7 @@ void WM_window_csd_clear_alpha(const wmWindow *win)
 
 void WM_window_csd_draw_corner_mask(const wmWindow *win)
 {
-  BLI_assert(WM_window_is_csd(win));
+  BLD_assert(WM_window_is_csd(win));
 
   auto *ghost_window = static_cast<GHOST_IWindow *>(win->runtime->ghostwin);
   if (!ghost_window->hasAlpha()) {

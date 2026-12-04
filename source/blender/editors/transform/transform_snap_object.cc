@@ -8,10 +8,10 @@
 
 #include <algorithm>
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLD_screen_types.h"
 
@@ -31,7 +31,7 @@
 #include "transform_snap_object.hh"
 
 #ifdef DEBUG_SNAP_TIME
-#  include "BLI_timeit.hh"
+#  include "BLD_timeit.hh"
 #  include <iostream>
 
 #  if WIN32 and NDEBUG
@@ -306,7 +306,7 @@ void SnapData::register_result(SnapObjectContext *sctx,
                                const float4x4 &obmat,
                                BVHTreeNearest *r_nearest)
 {
-  BLI_assert(r_nearest->index != -2);
+  BLD_assert(r_nearest->index != -2);
 
   copy_v3_v3(sctx->ret.loc, r_nearest->co);
   copy_v3_v3(sctx->ret.no, r_nearest->no);
@@ -534,7 +534,7 @@ static eSnapMode iter_snap_objects(SnapObjectContext *sctx, IterSnapObjsCallback
     if (obj_eval->transflag & OB_DUPLI || bke::object_has_geometry_set_instances(*obj_eval)) {
       object_duplilist(sctx->runtime.depsgraph, obj_eval, nullptr, duplilist);
       for (DupliObject &dupli_ob : duplilist) {
-        BLI_assert(DEG_is_evaluated(dupli_ob.ob));
+        BLD_assert(DEG_is_evaluated(dupli_ob.ob));
         const ID *ob_data = dupli_ob.ob_data ? data_for_snap_dupli(dupli_ob.ob_data) : nullptr;
         if ((tmp = sob_callback(
                  sctx, dupli_ob.ob, ob_data, float4x4(dupli_ob.mat), is_object_active, false)) !=
@@ -600,7 +600,7 @@ void raycast_all_cb(void *userdata, int index, const BVHTreeRay *ray, BVHTreeRay
     depth = (hit->dist + data->len_diff) / data->local_scale;
 
     SnapObjectHitDepth *hit_item = hit_depth_create(depth, location, data->ob_uuid);
-    BLI_addtail(data->hit_list, hit_item);
+    BLD_addtail(data->hit_list, hit_item);
   }
 }
 
@@ -707,7 +707,7 @@ static void nearest_world_tree_co(const BVHTree *tree,
   copy_v3_fl(r_nearest->co, FLT_MAX);
   r_nearest->dist_sq = FLT_MAX;
 
-  BLI_bvhtree_find_nearest(tree, co, r_nearest, nearest_cb, treedata);
+  BLD_bvhtree_find_nearest(tree, co, r_nearest, nearest_cb, treedata);
 }
 
 bool nearest_world_tree(SnapObjectContext *sctx,
@@ -1320,11 +1320,11 @@ bool snap_object_project_ray_all(SnapObjectContext *sctx,
 #endif
   if (raycastObjects(sctx)) {
     if (sort) {
-      BLI_listbase_sort(r_hit_list, hit_depth_cmp);
+      BLD_listbase_sort(r_hit_list, hit_depth_cmp);
     }
     /* Meant to be read-only for 'all' hits, ensure it is. */
 #ifndef NDEBUG
-    BLI_assert(ray_depth_prev == sctx->ret.ray_depth_max);
+    BLD_assert(ray_depth_prev == sctx->ret.ray_depth_max);
 #endif
     return true;
   }
@@ -1445,7 +1445,7 @@ eSnapMode snap_object_project_view3d_ex(SnapObjectContext *sctx,
 
   snap_to_flag = sctx->runtime.snap_to_flag;
 
-  BLI_assert(snap_to_flag & (SCE_SNAP_TO_GEOM | SCE_SNAP_TO_GRID | SCE_SNAP_INDIVIDUAL_NEAREST |
+  BLD_assert(snap_to_flag & (SCE_SNAP_TO_GEOM | SCE_SNAP_TO_GRID | SCE_SNAP_INDIVIDUAL_NEAREST |
                              SCE_SNAP_TO_ORIGIN));
 
   bool has_hit = false;
@@ -1494,7 +1494,7 @@ eSnapMode snap_object_project_view3d_ex(SnapObjectContext *sctx,
 
     if (use_occlusion_plane && has_hit) {
       /* Compute the new clip plane but do not add it yet. */
-      BLI_ASSERT_UNIT_V3(sctx->ret.no);
+      BLD_ASSERT_UNIT_V3(sctx->ret.no);
       sctx->runtime.occlusion_plane = occlusion_plane_create(
           sctx->runtime.ray_start, sctx->runtime.ray_dir, sctx->ret.loc, sctx->ret.no);
 

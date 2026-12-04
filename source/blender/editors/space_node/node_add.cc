@@ -17,11 +17,11 @@
 #include "BLD_sequence_types.h"
 #include "BLD_texture_types.h"
 
-#include "BLI_easing.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_easing.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -93,7 +93,7 @@ bNode *add_node(const bContext &C, const UString idname, const float2 &location)
   node_deselect_all(node_tree);
 
   bNode *node = bke::node_add_node(&C, node_tree, idname);
-  BLI_assert(node && node->typeinfo);
+  BLD_assert(node && node->typeinfo);
 
   position_node_based_on_mouse(*node, location);
 
@@ -113,7 +113,7 @@ bNode *add_static_node(const bContext &C, int type, const float2 &location)
   node_deselect_all(node_tree);
 
   bNode *node = bke::node_add_static_node(&C, node_tree, type);
-  BLI_assert(node && node->typeinfo);
+  BLD_assert(node && node->typeinfo);
 
   position_node_based_on_mouse(*node, location);
 
@@ -275,7 +275,7 @@ static wmOperatorStatus add_reroute_exec(bContext *C, wmOperator *op)
     /* Attach the reroute node to frame nodes behind it. */
     for (const int i : frame_nodes.index_range()) {
       bNode *frame_node = frame_nodes.last(i);
-      if (BLI_rctf_isect_pt_v(&frame_node->runtime->draw_bounds, insert_point)) {
+      if (BLD_rctf_isect_pt_v(&frame_node->runtime->draw_bounds, insert_point)) {
         bke::node_attach_node(ntree, *reroute, *frame_node);
         break;
       }
@@ -544,7 +544,7 @@ static wmOperatorStatus node_add_object_exec(bContext *C, wmOperator *op)
 
   bNodeSocket *sock = bke::node_find_socket(*object_node, SOCK_IN, "Object"_ustr);
   if (!sock) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return OPERATOR_CANCELLED;
   }
 
@@ -733,8 +733,8 @@ static wmOperatorStatus node_add_nodes_modal(bContext *C, wmOperator *op, const 
   const float prev_duration = duration - float(data->anim_timer->time_delta);
   const float clamped_duration = math::min(duration, node_stack_anim_duration);
   const float delta_factor =
-      BLI_easing_cubic_ease_in_out(clamped_duration, 0.0f, 1.0f, node_stack_anim_duration) -
-      BLI_easing_cubic_ease_in_out(prev_duration, 0.0f, 1.0f, node_stack_anim_duration);
+      BLD_easing_cubic_ease_in_out(clamped_duration, 0.0f, 1.0f, node_stack_anim_duration) -
+      BLD_easing_cubic_ease_in_out(prev_duration, 0.0f, 1.0f, node_stack_anim_duration);
 
   bool redraw = false;
   /* Each node is pushed by all previous nodes in the stack. */
@@ -1096,7 +1096,7 @@ static wmOperatorStatus node_add_import_node_exec(bContext *C, wmOperator *op)
 
     if (node) {
       bNodeSocket &path_socket = *node->input_by_identifier("Path"_ustr);
-      BLI_assert(path_socket.type == SOCK_STRING);
+      BLD_assert(path_socket.type == SOCK_STRING);
       auto *socket_data = static_cast<bNodeSocketValueString *>(path_socket.default_value);
       STRNCPY(socket_data->value, path.c_str());
       new_nodes.append(node);
@@ -1656,8 +1656,8 @@ static void initialize_compositor_sequencer_node_group(const bContext *C,
                                                        bool for_effect,
                                                        int effect_input_count)
 {
-  BLI_assert(ntree.type == NTREE_COMPOSIT);
-  BLI_assert(ntree.nodes.count() == 0);
+  BLD_assert(ntree.type == NTREE_COMPOSIT);
+  BLD_assert(ntree.nodes.count() == 0);
 
   if (for_effect) {
     /* Effect: Input 1, Input 2, Fader depending on input count. */

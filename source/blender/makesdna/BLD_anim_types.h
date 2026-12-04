@@ -421,7 +421,7 @@ struct FCurve {
   /**
    * RNA-path to resolve data-access, see: #BLR_path_resolve_property.
    *
-   * \note String look-ups for collection and custom-properties are escaped using #BLI_str_escape.
+   * \note String look-ups for collection and custom-properties are escaped using #BLD_str_escape.
    */
   StringRefNull rna_path() const;
 

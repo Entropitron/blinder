@@ -12,7 +12,7 @@
 
 #include "BLK_colortools.hh"
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 #include "RE_compositor.hh"
 #include "RE_engine.h"
 
@@ -40,8 +40,8 @@ BaseRender::~BaseRender()
   /* Free GPU context after engine, which may need context for cleanup. */
   display.reset();
 
-  BLI_rw_mutex_end(&resultmutex);
-  BLI_mutex_end(&engine_draw_mutex);
+  BLD_rw_mutex_end(&resultmutex);
+  BLD_mutex_end(&engine_draw_mutex);
 }
 
 Render::Render()
@@ -97,7 +97,7 @@ void RenderDisplay::free_gpu_context()
     system_gpu_context = nullptr;
 
     /* If in main thread, reset window context. */
-    if (BLI_thread_is_main()) {
+    if (BLD_thread_is_main()) {
       wm_window_reset_drawable();
     }
   }
@@ -105,7 +105,7 @@ void RenderDisplay::free_gpu_context()
 
 void RenderDisplay::ensure_system_gpu_context()
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   if (system_gpu_context == nullptr) {
     /* Needs to be created in the main thread. */
@@ -121,7 +121,7 @@ void RenderDisplay::ensure_system_gpu_context()
 
 void *RenderDisplay::ensure_blender_gpu_context()
 {
-  BLI_assert(system_gpu_context != nullptr);
+  BLD_assert(system_gpu_context != nullptr);
   if (blender_gpu_context == nullptr) {
     blender_gpu_context = GPU_context_create(nullptr, system_gpu_context);
   }

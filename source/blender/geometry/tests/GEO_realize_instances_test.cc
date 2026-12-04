@@ -26,7 +26,7 @@ class RealizeInstancesTest : public bke::BlenderGTestBase {};
 
 static void create_test_curves(bke::CurvesGeometry &curves, Span<int> offsets)
 {
-  BLI_assert(!offsets.is_empty());
+  BLD_assert(!offsets.is_empty());
   const int curves_num = offsets.size() - 1;
   const int points_num = offsets.last();
 

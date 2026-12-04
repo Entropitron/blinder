@@ -15,14 +15,14 @@
 #include "BLD_scene_types.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_linklist.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_editmesh.hh"
 #include "BLK_editmesh_cache.hh"
@@ -57,9 +57,9 @@ namespace blinder::bke {
 // #define USE_MODIFIER_VALIDATE
 
 #ifdef USE_MODIFIER_VALIDATE
-#  define ASSERT_IS_VALID_MESH_INPUT(mesh) (BLI_assert(mesh_is_valid(*mesh)))
+#  define ASSERT_IS_VALID_MESH_INPUT(mesh) (BLD_assert(mesh_is_valid(*mesh)))
 #  define ASSERT_IS_VALID_MESH_OUTPUT(mesh) \
-    (BLI_assert((mesh == nullptr) || (mesh_is_valid(*mesh))))
+    (BLD_assert((mesh == nullptr) || (mesh_is_valid(*mesh))))
 #else
 #  define ASSERT_IS_VALID_MESH_INPUT(mesh) \
     { \
@@ -265,7 +265,7 @@ static MeshEditHints &geometry_mesh_edit_hints_ensure(GeometrySet &geometry)
 
 static void mesh_eval_assign_key(GeometrySet &geometry, Key *key)
 {
-  BLI_assert(DEG_is_evaluated_id(&key->id));
+  BLD_assert(DEG_is_evaluated_id(&key->id));
   if (const Mesh *mesh = geometry.get_mesh(); mesh && mesh->key != key) {
     geometry.get_mesh_for_write()->key = key;
   }
@@ -543,7 +543,7 @@ static GeometrySet mesh_calc_modifiers(Depsgraph &depsgraph,
         if (mesh_next) {
           /* if the modifier returned a new mesh, release the old one */
           if (mesh_orco != mesh_next) {
-            BLI_assert(mesh_orco != &mesh_input);
+            BLD_assert(mesh_orco != &mesh_input);
             BLK_id_free(nullptr, mesh_orco);
           }
 
@@ -570,7 +570,7 @@ static GeometrySet mesh_calc_modifiers(Depsgraph &depsgraph,
         if (mesh_next) {
           /* if the modifier returned a new mesh, release the old one */
           if (mesh_orco_cloth != mesh_next) {
-            BLI_assert(mesh_orco != &mesh_input);
+            BLD_assert(mesh_orco != &mesh_input);
             BLK_id_free(nullptr, mesh_orco_cloth);
           }
 
@@ -596,7 +596,7 @@ static GeometrySet mesh_calc_modifiers(Depsgraph &depsgraph,
     edit_data.mesh_deform = std::move(mesh_deform);
   }
 
-  BLI_linklist_free(reinterpret_cast<LinkNode *>(datamasks), nullptr);
+  BLD_linklist_free(reinterpret_cast<LinkNode *>(datamasks), nullptr);
 
   for (md = firstmd; md; md = md->next) {
     BLK_modifier_free_temporary_data(md);
@@ -672,7 +672,7 @@ static MutableSpan<float3> mesh_wrapper_vert_coords_ensure_for_write(Mesh *mesh)
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->vert_positions_for_write();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -696,7 +696,7 @@ static GeometryComponentPtr cage_mesh_or_fallback(Object &ob,
         CustomData_has_layer(&mesh->face_data, CD_ORIGINDEX)))
   {
     /* This only occurs with node-groups, assert it doesn't happen with other modifiers. */
-    BLI_assert(BLK_modifiers_findby_type(&ob, eModifierType_Nodes));
+    BLD_assert(BLK_modifiers_findby_type(&ob, eModifierType_Nodes));
     UNUSED_VARS_NDEBUG(ob);
 
     Mesh *mesh_cage = BLK_mesh_wrapper_from_editmesh(
@@ -763,7 +763,7 @@ static GeometrySet editbmesh_calc_modifiers(Depsgraph &depsgraph,
 
   /* The mesh from edit mode should not have any original index layers already, since those
    * are added during evaluation when necessary and are redundant on an original mesh. */
-  BLI_assert(CustomData_get_layer(&bm->pdata, CD_ORIGINDEX) == nullptr &&
+  BLD_assert(CustomData_get_layer(&bm->pdata, CD_ORIGINDEX) == nullptr &&
              CustomData_get_layer(&bm->edata, CD_ORIGINDEX) == nullptr &&
              CustomData_get_layer(&bm->pdata, CD_ORIGINDEX) == nullptr);
 
@@ -876,7 +876,7 @@ static GeometrySet editbmesh_calc_modifiers(Depsgraph &depsgraph,
     }
   }
 
-  BLI_linklist_free(reinterpret_cast<LinkNode *>(datamasks), nullptr);
+  BLD_linklist_free(reinterpret_cast<LinkNode *>(datamasks), nullptr);
 
   /* Add orco coordinates to final and deformed mesh if requested. */
   if (final_datamask.vmask & CD_MASK_ORCO) {
@@ -1033,11 +1033,11 @@ void mesh_data_update(Depsgraph &depsgraph,
                       Object &ob,
                       const CustomData_MeshMasks &dataMask)
 {
-  BLI_assert(ob.type == OB_MESH);
+  BLD_assert(ob.type == OB_MESH);
 
   /* Evaluated meshes aren't supposed to be created on original instances. If you do,
    * they aren't cleaned up properly on mode switch, causing crashes, e.g #58150. */
-  BLI_assert(ob.id.tag & ID_TAG_COPIED_ON_EVAL);
+  BLD_assert(ob.id.tag & ID_TAG_COPIED_ON_EVAL);
 
   BLK_object_free_derived_caches(&ob);
   if (DEG_is_active(&depsgraph)) {
@@ -1072,16 +1072,16 @@ const Mesh *mesh_get_eval_deform(Depsgraph *depsgraph,
     /* There is no such a concept as deformed mesh in edit mode.
      * Explicitly disallow this request so that the evaluated result is not modified with evaluated
      * result from the wrong mode. */
-    BLI_assert_msg(0, "Request of deformed mesh of object which is in edit mode");
+    BLD_assert_msg(0, "Request of deformed mesh of object which is in edit mode");
     return nullptr;
   }
 
   /* This function isn't thread-safe and can't be used during evaluation. */
-  BLI_assert(DEG_is_evaluating(depsgraph) == false);
+  BLD_assert(DEG_is_evaluating(depsgraph) == false);
 
   /* Evaluated meshes aren't supposed to be created on original instances. If you do,
    * they aren't cleaned up properly on mode switch, causing crashes, e.g #58150. */
-  BLI_assert(ob->id.tag & ID_TAG_COPIED_ON_EVAL);
+  BLD_assert(ob->id.tag & ID_TAG_COPIED_ON_EVAL);
 
   /* If there's no evaluated mesh or the last data mask used doesn't include
    * the data we need, rebuild the evaluated mesh. */
@@ -1166,7 +1166,7 @@ const Mesh *editbmesh_get_eval_cage_from_orig(Depsgraph *depsgraph,
                                               Object *obedit,
                                               const CustomData_MeshMasks *dataMask)
 {
-  BLI_assert((obedit->id.tag & ID_TAG_COPIED_ON_EVAL) == 0);
+  BLD_assert((obedit->id.tag & ID_TAG_COPIED_ON_EVAL) == 0);
   const Scene *scene_eval = DEG_get_evaluated(depsgraph, scene);
   Object *obedit_eval = DEG_get_evaluated(depsgraph, obedit);
   return editbmesh_get_eval_cage(depsgraph, scene_eval, obedit_eval, dataMask);

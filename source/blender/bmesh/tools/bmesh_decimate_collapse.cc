@@ -12,17 +12,17 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_heap.hh"
-#include "BLI_linklist.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_polyfill_2d_beautify.hh"
-#include "BLI_quadric.hh"
-#include "BLI_utildefines_stack.hh"
+#include "BLD_array.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_heap.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_polyfill_2d_beautify.hh"
+#include "BLD_quadric.hh"
+#include "BLD_utildefines_stack.hh"
 
 #include "BLK_customdata.hh"
 
@@ -33,7 +33,7 @@
 
 #define USE_SYMMETRY
 #ifdef USE_SYMMETRY
-#  include "BLI_kdtree.hh"
+#  include "BLD_kdtree.hh"
 #endif
 
 namespace blinder {
@@ -44,7 +44,7 @@ namespace blinder {
 /** Has the advantage that flipped faces don't mess up vertex normals. */
 #define USE_VERT_NORMAL_INTERP
 
-/** if the cost from #BLI_quadric_evaluate is 'noise', fallback to topology */
+/** if the cost from #BLD_quadric_evaluate is 'noise', fallback to topology */
 #define USE_TOPOLOGY_FALLBACK
 #ifdef USE_TOPOLOGY_FALLBACK
 /** cost is calculated with double precision, it's ok to use a very small epsilon, see #48154. */
@@ -90,11 +90,11 @@ static void bm_decim_build_quadrics(BMesh *bm, Quadric *vquadrics)
     copy_v3db_v3fl(plane_db, f->no);
     plane_db[3] = -dot_v3db_v3fl(plane_db, center);
 
-    BLI_quadric_from_plane(&q, plane_db);
+    BLD_quadric_from_plane(&q, plane_db);
 
     l_iter = l_first = BM_FACE_FIRST_LOOP(f);
     do {
-      BLI_quadric_add_qu_qu(&vquadrics[BM_elem_index_get(l_iter->v)], &q);
+      BLD_quadric_add_qu_qu(&vquadrics[BM_elem_index_get(l_iter->v)], &q);
     } while ((l_iter = l_iter->next) != l_first);
   }
 
@@ -117,11 +117,11 @@ static void bm_decim_build_quadrics(BMesh *bm, Quadric *vquadrics)
         mid_v3_v3v3(center, e->v1->co, e->v2->co);
 
         edge_plane_db[3] = -dot_v3db_v3fl(edge_plane_db, center);
-        BLI_quadric_from_plane(&q, edge_plane_db);
-        BLI_quadric_mul(&q, BOUNDARY_PRESERVE_WEIGHT);
+        BLD_quadric_from_plane(&q, edge_plane_db);
+        BLD_quadric_mul(&q, BOUNDARY_PRESERVE_WEIGHT);
 
-        BLI_quadric_add_qu_qu(&vquadrics[BM_elem_index_get(e->v1)], &q);
-        BLI_quadric_add_qu_qu(&vquadrics[BM_elem_index_get(e->v2)], &q);
+        BLD_quadric_add_qu_qu(&vquadrics[BM_elem_index_get(e->v1)], &q);
+        BLD_quadric_add_qu_qu(&vquadrics[BM_elem_index_get(e->v2)], &q);
       }
     }
   }
@@ -134,10 +134,10 @@ static void bm_decim_calc_target_co_db(BMEdge *e, double optimize_co[3], const Q
    * optimizing the result. */
   Quadric q;
 
-  BLI_quadric_add_qu_ququ(
+  BLD_quadric_add_qu_ququ(
       &q, &vquadrics[BM_elem_index_get(e->v1)], &vquadrics[BM_elem_index_get(e->v2)]);
 
-  if (BLI_quadric_optimize(&q, optimize_co, OPTIMIZE_EPS)) {
+  if (BLD_quadric_optimize(&q, optimize_co, OPTIMIZE_EPS)) {
     /* all is good */
     return;
   }
@@ -277,7 +277,7 @@ static void bm_decim_build_edge_cost_single(BMEdge *e,
     q1 = &vquadrics[BM_elem_index_get(e->v1)];
     q2 = &vquadrics[BM_elem_index_get(e->v2)];
 
-    cost = (BLI_quadric_evaluate(q1, optimize_co) + BLI_quadric_evaluate(q2, optimize_co));
+    cost = (BLD_quadric_evaluate(q1, optimize_co) + BLD_quadric_evaluate(q2, optimize_co));
   }
 
   /* NOTE: 'cost' shouldn't be negative but happens sometimes with small values.
@@ -304,7 +304,7 @@ static void bm_decim_build_edge_cost_single(BMEdge *e,
         cost *= 1.0f + (e_weight * vweight_factor);
       }
 
-      BLI_assert(cost <= 0.0f);
+      BLD_assert(cost <= 0.0f);
     }
   }
   else
@@ -318,12 +318,12 @@ static void bm_decim_build_edge_cost_single(BMEdge *e,
     }
   }
 
-  BLI_heap_insert_or_update(eheap, &eheap_table[BM_elem_index_get(e)], cost, e);
+  BLD_heap_insert_or_update(eheap, &eheap_table[BM_elem_index_get(e)], cost, e);
   return;
 
 clear:
   if (eheap_table[BM_elem_index_get(e)]) {
-    BLI_heap_remove(eheap, eheap_table[BM_elem_index_get(e)]);
+    BLD_heap_remove(eheap, eheap_table[BM_elem_index_get(e)]);
   }
   eheap_table[BM_elem_index_get(e)] = nullptr;
 }
@@ -332,8 +332,8 @@ clear:
  * this way it may be calculated again if surrounding geometry changes */
 static void bm_decim_invalid_edge_cost_single(BMEdge *e, Heap *eheap, HeapNode **eheap_table)
 {
-  BLI_assert(eheap_table[BM_elem_index_get(e)] == nullptr);
-  eheap_table[BM_elem_index_get(e)] = BLI_heap_insert(eheap, COST_INVALID, e);
+  BLD_assert(eheap_table[BM_elem_index_get(e)] == nullptr);
+  eheap_table[BM_elem_index_get(e)] = BLD_heap_insert(eheap, COST_INVALID, e);
 }
 
 static void bm_decim_build_edge_cost(BMesh *bm,
@@ -537,7 +537,7 @@ static bool bm_decim_triangulate_begin(BMesh *bm, int *r_edges_tri_tot)
   bool has_ngon = false;
   bool has_cut = false;
 
-  BLI_assert((bm->elem_index_dirty & BM_VERT) == 0);
+  BLD_assert((bm->elem_index_dirty & BM_VERT) == 0);
 
   /* first clear loop index values */
   BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
@@ -561,8 +561,8 @@ static bool bm_decim_triangulate_begin(BMesh *bm, int *r_edges_tri_tot)
     LinkNode *faces_double = nullptr;
 
     if (has_ngon) {
-      pf_arena = BLI_memarena_new(BLI_POLYFILL_ARENA_SIZE, __func__);
-      pf_heap = BLI_heap_new_ex(BLI_POLYFILL_ALLOC_NGON_RESERVE);
+      pf_arena = BLD_memarena_new(BLD_POLYFILL_ARENA_SIZE, __func__);
+      pf_heap = BLD_heap_new_ex(BLD_POLYFILL_ALLOC_NGON_RESERVE);
     }
     else {
       pf_arena = nullptr;
@@ -592,11 +592,11 @@ static bool bm_decim_triangulate_begin(BMesh *bm, int *r_edges_tri_tot)
     }
 
     if (has_ngon) {
-      BLI_memarena_free(pf_arena);
-      BLI_heap_free(pf_heap, nullptr);
+      BLD_memarena_free(pf_arena);
+      BLD_heap_free(pf_heap, nullptr);
     }
 
-    BLI_assert((bm->elem_index_dirty & BM_VERT) == 0);
+    BLD_assert((bm->elem_index_dirty & BM_VERT) == 0);
 
     if (has_cut) {
       /* now triangulation is done we need to correct index values */
@@ -646,10 +646,10 @@ static void bm_decim_triangulate_end(BMesh *bm, const int edges_tri_tot)
                   BM_vert_in_edge(e, l_b->next->v) ? l_b->prev->v : l_b->next->v,
               };
 
-              BLI_assert(ELEM(vquad[0], vquad[1], vquad[2], vquad[3]) == false);
-              BLI_assert(ELEM(vquad[1], vquad[0], vquad[2], vquad[3]) == false);
-              BLI_assert(ELEM(vquad[2], vquad[1], vquad[0], vquad[3]) == false);
-              BLI_assert(ELEM(vquad[3], vquad[1], vquad[2], vquad[0]) == false);
+              BLD_assert(ELEM(vquad[0], vquad[1], vquad[2], vquad[3]) == false);
+              BLD_assert(ELEM(vquad[1], vquad[0], vquad[2], vquad[3]) == false);
+              BLD_assert(ELEM(vquad[2], vquad[1], vquad[0], vquad[3]) == false);
+              BLD_assert(ELEM(vquad[3], vquad[1], vquad[2], vquad[0]) == false);
 
               if (!is_quad_convex_v3(vquad[0]->co, vquad[1]->co, vquad[2]->co, vquad[3]->co)) {
                 continue;
@@ -720,8 +720,8 @@ static void bm_edge_collapse_loop_customdata(
     l_other = l;
   }
 
-  BLI_assert(l_clear->v == v_clear);
-  BLI_assert(l_other->v == v_other);
+  BLD_assert(l_clear->v == v_clear);
+  BLD_assert(l_other->v == v_other);
   /* quiet warnings for release */
   (void)v_other;
 
@@ -852,7 +852,7 @@ static bool bm_edge_tag_test(BMEdge *e)
 }
 
 /* takes the edges loop */
-BLI_INLINE int bm_edge_is_manifold_or_boundary(BMLoop *l)
+BLD_INLINE int bm_edge_is_manifold_or_boundary(BMLoop *l)
 {
 #if 0
   /* less optimized version of check below */
@@ -918,14 +918,14 @@ static bool bm_edge_collapse_is_degenerate_topology(BMEdge *e_first)
 
     l_radial = e_first->l;
     l_face = l_radial;
-    BLI_assert(l_face->f->len == 3);
+    BLD_assert(l_face->f->len == 3);
     BM_elem_flag_disable(l_face->f, BM_ELEM_TAG);
     BM_elem_flag_disable((l_face = l_radial)->v, BM_ELEM_TAG);
     BM_elem_flag_disable((l_face = l_face->next)->v, BM_ELEM_TAG);
     BM_elem_flag_disable((l_face->next)->v, BM_ELEM_TAG);
     l_face = l_radial->radial_next;
     if (l_radial != l_face) {
-      BLI_assert(l_face->f->len == 3);
+      BLD_assert(l_face->f->len == 3);
       BM_elem_flag_disable(l_face->f, BM_ELEM_TAG);
       BM_elem_flag_disable((l_face = l_radial->radial_next)->v, BM_ELEM_TAG);
       BM_elem_flag_disable((l_face = l_face->next)->v, BM_ELEM_TAG);
@@ -974,7 +974,7 @@ static bool bm_edge_collapse(BMesh *bm,
   BMVert *v_other;
 
   v_other = BM_edge_other_vert(e_clear, v_clear);
-  BLI_assert(v_other != nullptr);
+  BLD_assert(v_other != nullptr);
 
   if (BM_edge_is_manifold(e_clear)) {
     BMLoop *l_a, *l_b;
@@ -983,9 +983,9 @@ static bool bm_edge_collapse(BMesh *bm,
 
     ok = BM_edge_loop_pair(e_clear, &l_a, &l_b);
 
-    BLI_assert(ok == true);
-    BLI_assert(l_a->f->len == 3);
-    BLI_assert(l_b->f->len == 3);
+    BLD_assert(ok == true);
+    BLD_assert(l_a->f->len == 3);
+    BLD_assert(l_b->f->len == 3);
     UNUSED_VARS_NDEBUG(ok);
 
     /* keep 'v_clear' 0th */
@@ -1009,10 +1009,10 @@ static bool bm_edge_collapse(BMesh *bm,
 
 /* we could assert this case, but better just bail out */
 #if 0
-    BLI_assert(e_a_other[0] != e_b_other[0]);
-    BLI_assert(e_a_other[0] != e_b_other[1]);
-    BLI_assert(e_b_other[0] != e_a_other[0]);
-    BLI_assert(e_b_other[0] != e_a_other[1]);
+    BLD_assert(e_a_other[0] != e_b_other[0]);
+    BLD_assert(e_a_other[0] != e_b_other[1]);
+    BLD_assert(e_b_other[0] != e_a_other[0]);
+    BLD_assert(e_b_other[0] != e_a_other[1]);
 #endif
     /* not totally common but we want to avoid */
     if (ELEM(e_a_other[0], e_b_other[0], e_b_other[1]) ||
@@ -1021,8 +1021,8 @@ static bool bm_edge_collapse(BMesh *bm,
       return false;
     }
 
-    BLI_assert(BM_edge_share_vert(e_a_other[0], e_b_other[0]));
-    BLI_assert(BM_edge_share_vert(e_a_other[1], e_b_other[1]));
+    BLD_assert(BM_edge_share_vert(e_a_other[0], e_b_other[0]));
+    BLD_assert(BM_edge_share_vert(e_a_other[1], e_b_other[1]));
 
     r_e_clear_other[0] = BM_elem_index_get(e_a_other[0]);
     r_e_clear_other[1] = BM_elem_index_get(e_b_other[0]);
@@ -1076,7 +1076,7 @@ static bool bm_edge_collapse(BMesh *bm,
 
     l_a = e_clear->l;
 
-    BLI_assert(l_a->f->len == 3);
+    BLD_assert(l_a->f->len == 3);
 
     /* keep 'v_clear' 0th */
     if (BM_vert_in_edge(l_a->prev->e, v_clear)) {
@@ -1222,13 +1222,13 @@ static bool bm_decim_edge_collapse(BMesh *bm,
     for (i = 0; i < 2; i++) {
       /* highly unlikely 'eheap_table[ke_other[i]]' would be nullptr, but do for sanity sake */
       if ((e_clear_other[i] != -1) && (eheap_table[e_clear_other[i]] != nullptr)) {
-        BLI_heap_remove(eheap, eheap_table[e_clear_other[i]]);
+        BLD_heap_remove(eheap, eheap_table[e_clear_other[i]]);
         eheap_table[e_clear_other[i]] = nullptr;
       }
     }
 
     /* update vertex quadric, add kept vertex from killed vertex */
-    BLI_quadric_add_qu_qu(&vquadrics[v_other_index], &vquadrics[v_clear_index]);
+    BLD_quadric_add_qu_qu(&vquadrics[v_other_index], &vquadrics[v_clear_index]);
 
 /* update connected normals */
 
@@ -1247,7 +1247,7 @@ static bool bm_decim_edge_collapse(BMesh *bm,
       BMEdge *e_first;
       e_iter = e_first = v_other->e;
       do {
-        BLI_assert(BM_edge_find_double(e_iter) == nullptr);
+        BLD_assert(BM_edge_find_double(e_iter) == nullptr);
         bm_decim_build_edge_cost_single(
             e_iter, vquadrics, vweights, vweight_factor, eheap, eheap_table);
       } while ((e_iter = bmesh_disk_edge_next(e_iter, v_other)) != e_first);
@@ -1271,7 +1271,7 @@ static bool bm_decim_edge_collapse(BMesh *bm,
             e_outer = l->prev->e;
           }
 
-          BLI_assert(BM_vert_in_edge(e_outer, l->v) == false);
+          BLD_assert(BM_vert_in_edge(e_outer, l->v) == false);
 
           bm_decim_build_edge_cost_single(
               e_outer, vquadrics, vweights, vweight_factor, eheap, eheap_table);
@@ -1330,7 +1330,7 @@ void BM_mesh_decimate_collapse(BMesh *bm,
   /* Allocate variables. */
   vquadrics = MEM_new_array_zeroed<Quadric>(bm->totvert, __func__);
   /* Since some edges may be degenerate, we might be over allocating a little here. */
-  eheap = BLI_heap_new_ex(bm->totedge);
+  eheap = BLD_heap_new_ex(bm->totedge);
   eheap_table = MEM_new_array_uninitialized<HeapNode *>(bm->totedge, __func__);
   tot_edge_orig = bm->totedge;
 
@@ -1368,14 +1368,14 @@ void BM_mesh_decimate_collapse(BMesh *bm,
 #endif
   {
     /* simple non-mirror case */
-    while ((bm->totface > face_tot_target) && (BLI_heap_is_empty(eheap) == false) &&
-           (BLI_heap_top_value(eheap) != COST_INVALID))
+    while ((bm->totface > face_tot_target) && (BLD_heap_is_empty(eheap) == false) &&
+           (BLD_heap_top_value(eheap) != COST_INVALID))
     {
-      // const float value = BLI_heap_node_value(BLI_heap_top(eheap));
-      BMEdge *e = static_cast<BMEdge *>(BLI_heap_pop_min(eheap));
+      // const float value = BLD_heap_node_value(BLD_heap_top(eheap));
+      BMEdge *e = static_cast<BMEdge *>(BLD_heap_pop_min(eheap));
       float optimize_co[3];
       /* handy to detect corruptions elsewhere */
-      BLI_assert(BM_elem_index_get(e) < tot_edge_orig);
+      BLD_assert(BM_elem_index_get(e) < tot_edge_orig);
 
       /* Under normal conditions won't be accessed again,
        * but nullptr just in case so we don't use freed node. */
@@ -1398,8 +1398,8 @@ void BM_mesh_decimate_collapse(BMesh *bm,
   }
 #ifdef USE_SYMMETRY
   else {
-    while ((bm->totface > face_tot_target) && (BLI_heap_is_empty(eheap) == false) &&
-           (BLI_heap_top_value(eheap) != COST_INVALID))
+    while ((bm->totface > face_tot_target) && (BLD_heap_is_empty(eheap) == false) &&
+           (BLD_heap_top_value(eheap) != COST_INVALID))
     {
       /* NOTE:
        * - `eheap_table[e_index_mirr]` is only removed from the heap at the last moment
@@ -1407,14 +1407,14 @@ void BM_mesh_decimate_collapse(BMesh *bm,
        * - edges sharing a vertex are ignored, so the pivot vertex isn't moved to one side.
        */
 
-      BMEdge *e = static_cast<BMEdge *>(BLI_heap_pop_min(eheap));
+      BMEdge *e = static_cast<BMEdge *>(BLD_heap_pop_min(eheap));
       const int e_index = BM_elem_index_get(e);
       const int e_index_mirr = edge_symmetry_map[e_index];
       BMEdge *e_mirr = nullptr;
       float optimize_co[3];
       char e_invalidate = 0;
 
-      BLI_assert(e_index < tot_edge_orig);
+      BLD_assert(e_index < tot_edge_orig);
 
       eheap_table[e_index] = nullptr;
 
@@ -1423,7 +1423,7 @@ void BM_mesh_decimate_collapse(BMesh *bm,
           /* pass */
         }
         else if (eheap_table[e_index_mirr]) {
-          e_mirr = static_cast<BMEdge *>(BLI_heap_node_ptr(eheap_table[e_index_mirr]));
+          e_mirr = static_cast<BMEdge *>(BLD_heap_node_ptr(eheap_table[e_index_mirr]));
           /* for now ignore edges with a shared vertex */
           if (BM_edge_share_vert_check(e, e_mirr)) {
             /* ignore permanently!
@@ -1480,8 +1480,8 @@ void BM_mesh_decimate_collapse(BMesh *bm,
                                  false))
       {
         if (e_mirr && (eheap_table[e_index_mirr])) {
-          BLI_assert(e_index_mirr != e_index);
-          BLI_heap_remove(eheap, eheap_table[e_index_mirr]);
+          BLD_assert(e_index_mirr != e_index);
+          BLD_heap_remove(eheap, eheap_table[e_index_mirr]);
           eheap_table[e_index_mirr] = nullptr;
           optimize_co[symmetry_axis] *= -1.0f;
           bm_decim_edge_collapse(bm,
@@ -1504,7 +1504,7 @@ void BM_mesh_decimate_collapse(BMesh *bm,
         }
       }
 
-      BLI_assert(e_invalidate == 0);
+      BLD_assert(e_invalidate == 0);
       continue;
 
     invalidate:
@@ -1513,8 +1513,8 @@ void BM_mesh_decimate_collapse(BMesh *bm,
       }
 
       if (e_invalidate & 2) {
-        BLI_assert(eheap_table[e_index_mirr] != nullptr);
-        BLI_heap_remove(eheap, eheap_table[e_index_mirr]);
+        BLD_assert(eheap_table[e_index_mirr] != nullptr);
+        BLD_heap_remove(eheap, eheap_table[e_index_mirr]);
         eheap_table[e_index_mirr] = nullptr;
         bm_decim_invalid_edge_cost_single(e_mirr, eheap, eheap_table);
       }
@@ -1537,7 +1537,7 @@ void BM_mesh_decimate_collapse(BMesh *bm,
   /* free vars */
   MEM_delete(vquadrics);
   MEM_delete(eheap_table);
-  BLI_heap_free(eheap, nullptr);
+  BLD_heap_free(eheap, nullptr);
 
   /* testing only */
   // BM_mesh_is_valid(bm);

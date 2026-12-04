@@ -2,9 +2,9 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_index_mask.hh"
+#include "BLD_index_mask.hh"
 
-#include "BLI_resource_scope.hh"
+#include "BLD_resource_scope.hh"
 #include "FN_field.hh"
 #include "FN_field_evaluation.hh"
 #include "GEO_reorder.hh"

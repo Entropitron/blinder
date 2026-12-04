@@ -11,14 +11,14 @@
 
 #include <fmt/format.h>
 
-#include "BLI_enum_flags.hh"
-#include "BLI_index_range.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base.hh"
-#include "BLI_set.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_index_range.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base.hh"
+#include "BLD_set.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLDT_translation.hh"
 
@@ -199,7 +199,7 @@ bool is_enabled(const Scene &scene, const ExecutionMode mode)
 
 SceneCompositorEffect *get_effect(const Scene &scene, StringRef name)
 {
-  return static_cast<SceneCompositorEffect *>(BLI_findstring(
+  return static_cast<SceneCompositorEffect *>(BLD_findstring(
       &(scene.compositor_effects), name.data(), offsetof(SceneCompositorEffect, name)));
 }
 
@@ -228,7 +228,7 @@ bool is_effect_enabled(const SceneCompositorEffect &effect, const ExecutionMode 
       return flag_is_set(effect.flags, SceneCompositorEffectFlags::EnableForPreview);
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 
@@ -249,7 +249,7 @@ void rename_effect(Scene &scene,
 {
   std::string old_name = effect.name;
   new_name.copy_utf8_truncated(effect.name);
-  BLI_uniquename(&scene.compositor_effects,
+  BLD_uniquename(&scene.compositor_effects,
                  &effect,
                  CTX_DATA_(BLDT_I18NCONTEXT_ID_SCENE, "Scene Effect"),
                  '.',
@@ -273,7 +273,7 @@ SceneCompositorEffect &new_effect(Scene &scene, StringRef name)
 {
   SceneCompositorEffect &effect = *MEM_new<SceneCompositorEffect>("Scene Compositor Effect");
   rename_effect(scene, effect, name, false);
-  BLI_addtail(&scene.compositor_effects, &effect);
+  BLD_addtail(&scene.compositor_effects, &effect);
   set_active_effect(scene, effect);
   return effect;
 }
@@ -287,7 +287,7 @@ SceneCompositorEffect &duplicate_effect(Scene &scene, SceneCompositorEffect &sou
   if (source_effect.system_properties) {
     new_effect.system_properties = IDP_CopyProperty_ex(source_effect.system_properties, 0);
   }
-  BLI_addtail(&scene.compositor_effects, &new_effect);
+  BLD_addtail(&scene.compositor_effects, &new_effect);
   rename_effect(scene, new_effect, source_effect.name, false);
   set_active_effect(scene, new_effect);
   return new_effect;
@@ -308,7 +308,7 @@ static void free_effect(SceneCompositorEffect &effect, const bool decrement_user
 
 void remove_effect(Scene &scene, SceneCompositorEffect &effect)
 {
-  BLI_remlink(&scene.compositor_effects, &effect);
+  BLD_remlink(&scene.compositor_effects, &effect);
 
   const bool was_active = flag_is_set(effect.flags, SceneCompositorEffectFlags::IsActive);
   if (was_active && !scene.compositor_effects.is_empty()) {
@@ -323,7 +323,7 @@ void copy_effects(Scene &target_scene, const Scene &source_scene, const int flag
   target_scene.compositor_effects.clear_no_delete();
   for (const SceneCompositorEffect &source_effect : source_scene.compositor_effects) {
     SceneCompositorEffect &new_effect = *MEM_dupalloc(&source_effect);
-    BLI_addtail(&target_scene.compositor_effects, &new_effect);
+    BLD_addtail(&target_scene.compositor_effects, &new_effect);
     if (source_effect.system_properties) {
       new_effect.system_properties = IDP_CopyProperty_ex(source_effect.system_properties, flags);
     }
@@ -748,7 +748,7 @@ const ComputeContext *get_zone_viewer_compute_context(
       return nullptr;
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
     }
   }

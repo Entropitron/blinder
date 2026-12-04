@@ -6,8 +6,8 @@
  * \ingroup asset_system
  */
 
-#include "BLI_assert.hh"
-#include "BLI_listbase.hh"
+#include "BLD_assert.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_preferences.h"
 
@@ -34,10 +34,10 @@ std::optional<AssetLibraryReference> PreferencesOnDiskAssetLibrary::library_refe
   if (!library_definition) {
     return {};
   }
-  const int index = BLI_findindex(&U.asset_libraries, library_definition);
+  const int index = BLD_findindex(&U.asset_libraries, library_definition);
   if (index == -1) {
     /* Should have been caught by the #user_asset_library() call above already. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return {};
   }
 

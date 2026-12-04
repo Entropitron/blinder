@@ -14,8 +14,8 @@
 #include "BLD_meshdata_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_deform.hh"
 #include "BLK_key.hh"
@@ -105,7 +105,7 @@ void BLK_editlattice_load(Object *obedit)
   lt->dw = editlt->dw;
 
   if (lt->editlatt->shapenr) {
-    actkey = static_cast<KeyBlock *>(BLI_findlink(&lt->key->block, lt->editlatt->shapenr - 1));
+    actkey = static_cast<KeyBlock *>(BLD_findlink(&lt->key->block, lt->editlatt->shapenr - 1));
 
     /* active key: vertices */
     tot = editlt->pntsu * editlt->pntsv * editlt->pntsw;

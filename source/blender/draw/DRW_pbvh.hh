@@ -10,9 +10,9 @@
 
 #include <variant>
 
-#include "BLI_index_mask_fwd.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_index_mask_fwd.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_paint_bvh.hh"
 

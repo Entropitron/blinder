@@ -12,22 +12,22 @@
 #include <cmath>
 #include <cstdio>
 
-#include "BLI_assert.hh"
-#include "BLI_fileops.hh"
-#include "BLI_kdtree.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_mutex.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_task_c.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_assert.hh"
+#include "BLD_fileops.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_mutex.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_task_c.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -135,7 +135,7 @@ struct DynamicPaintRuntime {
 };
 
 /* dissolve inline function */
-BLI_INLINE void value_dissolve(float *r_value,
+BLD_INLINE void value_dissolve(float *r_value,
                                const float time,
                                const float scale,
                                const bool is_log)
@@ -332,7 +332,7 @@ static int dynamicPaint_surfaceNumOfPoints(DynamicPaintSurface *surface)
 
 DynamicPaintSurface *get_activeSurface(DynamicPaintCanvasSettings *canvas)
 {
-  return static_cast<DynamicPaintSurface *>(BLI_findlink(&canvas->surfaces, canvas->active_sur));
+  return static_cast<DynamicPaintSurface *>(BLD_findlink(&canvas->surfaces, canvas->active_sur));
 }
 
 bool dynamicPaint_outputLayerExists(DynamicPaintSurface *surface, Object *ob, int output)
@@ -374,8 +374,8 @@ static bool surface_duplicateOutputExists(DynamicPaintSurface *t_surface, const 
     if (surface != t_surface && surface->type == t_surface->type &&
         surface->format == t_surface->format)
     {
-      if ((surface->output_name[0] != '\0' && !BLI_path_cmp(name.c_str(), surface->output_name)) ||
-          (surface->output_name2[0] != '\0' && !BLI_path_cmp(name.c_str(), surface->output_name2)))
+      if ((surface->output_name[0] != '\0' && !BLD_path_cmp(name.c_str(), surface->output_name)) ||
+          (surface->output_name2[0] != '\0' && !BLD_path_cmp(name.c_str(), surface->output_name2)))
       {
         return true;
       }
@@ -393,10 +393,10 @@ static void surface_setUniqueOutputName(DynamicPaintSurface *surface, char *base
   char name[64];
   STRNCPY(name, basename); /* in case basename is surface->name use a copy */
   if (output == 0) {
-    BLI_uniquename_cb(is_unique_fn, name, '.', surface->output_name, sizeof(surface->output_name));
+    BLD_uniquename_cb(is_unique_fn, name, '.', surface->output_name, sizeof(surface->output_name));
   }
   else if (output == 1) {
-    BLI_uniquename_cb(
+    BLD_uniquename_cb(
         is_unique_fn, name, '.', surface->output_name2, sizeof(surface->output_name2));
   }
 }
@@ -418,7 +418,7 @@ void dynamicPaintSurface_setUniqueName(DynamicPaintSurface *surface, const char 
 {
   char name[64];
   STRNCPY_UTF8(name, basename); /* in case basename is surface->name use a copy */
-  BLI_uniquename_cb(
+  BLD_uniquename_cb(
       [&](const StringRefNull check_name) {
         return surface_duplicateNameExists(surface, check_name);
       },
@@ -768,12 +768,12 @@ static void surfaceGenerateGrid(DynamicPaintSurface *surface)
     boundInsert(&grid->grid_bounds, bData->realCoord[bData->s_pos[0]].v);
     {
       TaskParallelSettings settings;
-      BLI_parallel_range_settings_defaults(&settings);
+      BLD_parallel_range_settings_defaults(&settings);
       settings.use_threading = (sData->total_points > 1000);
       settings.userdata_chunk = &grid->grid_bounds;
       settings.userdata_chunk_size = sizeof(grid->grid_bounds);
       settings.func_reduce = grid_bound_insert_reduce;
-      BLI_task_parallel_range(0, sData->total_points, bData, grid_bound_insert_cb_ex, &settings);
+      BLD_task_parallel_range(0, sData->total_points, bData, grid_bound_insert_cb_ex, &settings);
     }
     /* get dimensions */
     sub_v3_v3v3(dim, grid->grid_bounds.max, grid->grid_bounds.min);
@@ -830,12 +830,12 @@ static void surfaceGenerateGrid(DynamicPaintSurface *surface)
       /* calculate number of points within each cell */
       {
         TaskParallelSettings settings;
-        BLI_parallel_range_settings_defaults(&settings);
+        BLD_parallel_range_settings_defaults(&settings);
         settings.use_threading = (sData->total_points > 1000);
         settings.userdata_chunk = grid->s_num;
         settings.userdata_chunk_size = sizeof(*grid->s_num) * grid_cells;
         settings.func_reduce = grid_cell_points_reduce;
-        BLI_task_parallel_range(0, sData->total_points, bData, grid_cell_points_cb_ex, &settings);
+        BLD_task_parallel_range(0, sData->total_points, bData, grid_cell_points_cb_ex, &settings);
       }
 
       /* calculate grid indexes (not needed for first cell, which is zero). */
@@ -854,9 +854,9 @@ static void surfaceGenerateGrid(DynamicPaintSurface *surface)
       /* calculate cell bounds */
       {
         TaskParallelSettings settings;
-        BLI_parallel_range_settings_defaults(&settings);
+        BLD_parallel_range_settings_defaults(&settings);
         settings.use_threading = (grid_cells > 1000);
-        BLI_task_parallel_range(0, grid->dim[0], bData, grid_cell_bounds_cb, &settings);
+        BLD_task_parallel_range(0, grid->dim[0], bData, grid_cell_bounds_cb, &settings);
       }
     }
 
@@ -1017,7 +1017,7 @@ void dynamicPaint_freeSurface(const DynamicPaintModifierData *pmd, DynamicPaintS
 
   MEM_SAFE_DELETE(surface->effector_weights);
 
-  BLI_remlink(&(surface->canvas->surfaces), surface);
+  BLD_remlink(&(surface->canvas->surfaces), surface);
   dynamicPaint_freeSurfaceData(surface);
   MEM_delete(surface);
 }
@@ -1124,7 +1124,7 @@ DynamicPaintSurface *dynamicPaint_createNewSurface(DynamicPaintCanvasSettings *c
 
   dynamicPaintSurface_updateType(surface);
 
-  BLI_addtail(&canvas->surfaces, surface);
+  BLD_addtail(&canvas->surfaces, surface);
 
   return surface;
 }
@@ -1674,9 +1674,9 @@ static void dynamicPaint_setInitialColor(const Scene * /*scene*/, DynamicPaintSu
       data.pool = pool;
 
       TaskParallelSettings settings;
-      BLI_parallel_range_settings_defaults(&settings);
+      BLD_parallel_range_settings_defaults(&settings);
       settings.use_threading = (corner_tris.size() > 1000);
-      BLI_task_parallel_range(
+      BLD_task_parallel_range(
           0, corner_tris.size(), &data, dynamic_paint_set_init_color_tex_to_vcol_cb, &settings);
       BLK_image_pool_free(pool);
     }
@@ -1687,9 +1687,9 @@ static void dynamicPaint_setInitialColor(const Scene * /*scene*/, DynamicPaintSu
       data.uv_map = uv_map;
 
       TaskParallelSettings settings;
-      BLI_parallel_range_settings_defaults(&settings);
+      BLD_parallel_range_settings_defaults(&settings);
       settings.use_threading = (sData->total_points > 1000);
-      BLI_task_parallel_range(
+      BLD_task_parallel_range(
           0, sData->total_points, &data, dynamic_paint_set_init_color_tex_to_imseq_cb, &settings);
     }
   }
@@ -1723,9 +1723,9 @@ static void dynamicPaint_setInitialColor(const Scene * /*scene*/, DynamicPaintSu
       data.mloopcol = col;
 
       TaskParallelSettings settings;
-      BLI_parallel_range_settings_defaults(&settings);
+      BLD_parallel_range_settings_defaults(&settings);
       settings.use_threading = (sData->total_points > 1000);
-      BLI_task_parallel_range(
+      BLD_task_parallel_range(
           0, sData->total_points, &data, dynamic_paint_set_init_color_vcol_to_imseq_cb, &settings);
     }
   }
@@ -1853,9 +1853,9 @@ static void dynamicPaint_applySurfaceDisplace(DynamicPaintSurface *surface, Mesh
     data.vert_normals = result->vert_normals();
 
     TaskParallelSettings settings;
-    BLI_parallel_range_settings_defaults(&settings);
+    BLD_parallel_range_settings_defaults(&settings);
     settings.use_threading = (sData->total_points > 10000);
-    BLI_task_parallel_range(
+    BLD_task_parallel_range(
         0, sData->total_points, &data, dynamic_paint_apply_surface_displace_cb, &settings);
   }
 }
@@ -1963,9 +1963,9 @@ static Mesh *dynamicPaint_Modifier_apply(DynamicPaintModifierData *pmd, Object *
 
             {
               TaskParallelSettings settings;
-              BLI_parallel_range_settings_defaults(&settings);
+              BLD_parallel_range_settings_defaults(&settings);
               settings.use_threading = (sData->total_points > 1000);
-              BLI_task_parallel_range(0,
+              BLD_task_parallel_range(0,
                                       sData->total_points,
                                       &data,
                                       dynamic_paint_apply_surface_vpaint_blend_cb,
@@ -2008,9 +2008,9 @@ static Mesh *dynamicPaint_Modifier_apply(DynamicPaintModifierData *pmd, Object *
 
             {
               TaskParallelSettings settings;
-              BLI_parallel_range_settings_defaults(&settings);
+              BLD_parallel_range_settings_defaults(&settings);
               settings.use_threading = (faces.size() > 1000);
-              BLI_task_parallel_range(
+              BLD_task_parallel_range(
                   0, faces.size(), &data, dynamic_paint_apply_surface_vpaint_cb, &settings);
             }
 
@@ -2052,9 +2052,9 @@ static Mesh *dynamicPaint_Modifier_apply(DynamicPaintModifierData *pmd, Object *
             data.vert_normals = result->vert_normals();
 
             TaskParallelSettings settings;
-            BLI_parallel_range_settings_defaults(&settings);
+            BLD_parallel_range_settings_defaults(&settings);
             settings.use_threading = (sData->total_points > 1000);
-            BLI_task_parallel_range(
+            BLD_task_parallel_range(
                 0, sData->total_points, &data, dynamic_paint_apply_surface_wave_cb, &settings);
             result->tag_positions_changed();
           }
@@ -2071,7 +2071,7 @@ static Mesh *dynamicPaint_Modifier_apply(DynamicPaintModifierData *pmd, Object *
   /* make a copy of mesh to use as brush data */
   else if (pmd->brush && pmd->type == MOD_DYNAMICPAINT_TYPE_BRUSH) {
     DynamicPaintRuntime *runtime_data = dynamicPaint_Modifier_runtime_ensure(pmd);
-    BLI_assert(runtime_data != nullptr);
+    BLD_assert(runtime_data != nullptr);
     std::lock_guard lock(runtime_data->brush_mutex);
     if (runtime_data->brush_mesh != nullptr) {
       BLK_id_free(nullptr, runtime_data->brush_mesh);
@@ -2433,7 +2433,7 @@ static float dist_squared_to_corner_tris_uv_edges(const Span<int3> corner_tris,
                                                   int tri_index,
                                                   const float point[2])
 {
-  BLI_assert(tri_index >= 0);
+  BLD_assert(tri_index >= 0);
 
   float min_distance = FLT_MAX;
 
@@ -2759,7 +2759,7 @@ static bool dynamicPaint_symmetrizeAdjData(PaintAdjData *ed, int active_points)
       for (int i = 0, idx = ed->n_index[index]; i < ed->n_num[index]; i++) {
         const int target = ed->n_target[idx + i];
 
-        BLI_assert(!(ed->flags[target] & ADJ_BORDER_PIXEL));
+        BLD_assert(!(ed->flags[target] & ADJ_BORDER_PIXEL));
 
         if (!dynamicPaint_pointHasNeighbor(ed, target, index)) {
           new_n_num[target]++;
@@ -2786,7 +2786,7 @@ static bool dynamicPaint_symmetrizeAdjData(PaintAdjData *ed, int active_points)
         new_n_num[index] = ed->n_num[index];
       }
 
-      BLI_assert(n_pos == total_targets);
+      BLD_assert(n_pos == total_targets);
 
       /* Add symmetrized - this loop behavior must exactly match the count pass above */
       for (int index = 0; index < active_points; index++) {
@@ -2954,9 +2954,9 @@ int dynamicPaint_createUVSurface(Scene *scene,
 
     {
       TaskParallelSettings settings;
-      BLI_parallel_range_settings_defaults(&settings);
+      BLD_parallel_range_settings_defaults(&settings);
       settings.use_threading = (h > 64 || corner_tris.size() > 1000);
-      BLI_task_parallel_range(0, h, &data, dynamic_paint_create_uv_surface_direct_cb, &settings);
+      BLD_task_parallel_range(0, h, &data, dynamic_paint_create_uv_surface_direct_cb, &settings);
     }
 
     *progress = 0.04f;
@@ -2971,9 +2971,9 @@ int dynamicPaint_createUVSurface(Scene *scene,
     data.active_points = &active_points;
     {
       TaskParallelSettings settings;
-      BLI_parallel_range_settings_defaults(&settings);
+      BLD_parallel_range_settings_defaults(&settings);
       settings.use_threading = (h > 64);
-      BLI_task_parallel_range(0, h, &data, dynamic_paint_create_uv_surface_neighbor_cb, &settings);
+      BLD_task_parallel_range(0, h, &data, dynamic_paint_create_uv_surface_neighbor_cb, &settings);
     }
 
     *progress = 0.06f;
@@ -3333,8 +3333,8 @@ void dynamicPaint_outputSurfaceImage(DynamicPaintSurface *surface,
   BLK_image_path_ext_from_imtype_ensure(output_file, sizeof(output_file), format);
 
   /* Validate output file path */
-  BLI_path_abs(output_file, BLK_main_blendfile_path_from_global());
-  BLI_file_ensure_parent_dir_exists(output_file);
+  BLD_path_abs(output_file, BLK_main_blendfile_path_from_global());
+  BLD_file_ensure_parent_dir_exists(output_file);
 
   /* Init image buffer */
   ibuf = IMB_allocImBuf(
@@ -3353,9 +3353,9 @@ void dynamicPaint_outputSurfaceImage(DynamicPaintSurface *surface,
       switch (output_layer) {
         case 0: {
           TaskParallelSettings settings;
-          BLI_parallel_range_settings_defaults(&settings);
+          BLD_parallel_range_settings_defaults(&settings);
           settings.use_threading = (sData->total_points > 10000);
-          BLI_task_parallel_range(0,
+          BLD_task_parallel_range(0,
                                   sData->total_points,
                                   &data,
                                   dynamic_paint_output_surface_image_paint_cb,
@@ -3364,9 +3364,9 @@ void dynamicPaint_outputSurfaceImage(DynamicPaintSurface *surface,
         }
         case 1: {
           TaskParallelSettings settings;
-          BLI_parallel_range_settings_defaults(&settings);
+          BLD_parallel_range_settings_defaults(&settings);
           settings.use_threading = (sData->total_points > 10000);
-          BLI_task_parallel_range(0,
+          BLD_task_parallel_range(0,
                                   sData->total_points,
                                   &data,
                                   dynamic_paint_output_surface_image_wetmap_cb,
@@ -3374,7 +3374,7 @@ void dynamicPaint_outputSurfaceImage(DynamicPaintSurface *surface,
           break;
         }
         default:
-          BLI_assert(0);
+          BLD_assert(0);
           break;
       }
       break;
@@ -3382,9 +3382,9 @@ void dynamicPaint_outputSurfaceImage(DynamicPaintSurface *surface,
       switch (output_layer) {
         case 0: {
           TaskParallelSettings settings;
-          BLI_parallel_range_settings_defaults(&settings);
+          BLD_parallel_range_settings_defaults(&settings);
           settings.use_threading = (sData->total_points > 10000);
-          BLI_task_parallel_range(0,
+          BLD_task_parallel_range(0,
                                   sData->total_points,
                                   &data,
                                   dynamic_paint_output_surface_image_displace_cb,
@@ -3394,7 +3394,7 @@ void dynamicPaint_outputSurfaceImage(DynamicPaintSurface *surface,
         case 1:
           break;
         default:
-          BLI_assert(0);
+          BLD_assert(0);
           break;
       }
       break;
@@ -3402,9 +3402,9 @@ void dynamicPaint_outputSurfaceImage(DynamicPaintSurface *surface,
       switch (output_layer) {
         case 0: {
           TaskParallelSettings settings;
-          BLI_parallel_range_settings_defaults(&settings);
+          BLD_parallel_range_settings_defaults(&settings);
           settings.use_threading = (sData->total_points > 10000);
-          BLI_task_parallel_range(0,
+          BLD_task_parallel_range(0,
                                   sData->total_points,
                                   &data,
                                   dynamic_paint_output_surface_image_wave_cb,
@@ -3414,12 +3414,12 @@ void dynamicPaint_outputSurfaceImage(DynamicPaintSurface *surface,
         case 1:
           break;
         default:
-          BLI_assert(0);
+          BLD_assert(0);
           break;
       }
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 
@@ -3562,7 +3562,7 @@ static void dynamicPaint_mixWaveHeight(PaintWavePoint *wPoint,
         }
         break;
       default:
-        BLI_assert(0);
+        BLD_assert(0);
         break;
     }
   }
@@ -3815,9 +3815,9 @@ static void dynamicPaint_brushMeshCalculateVelocity(Depsgraph *depsgraph,
   data.timescale = timescale;
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (numOfVerts_c > 10000);
-  BLI_task_parallel_range(
+  BLD_task_parallel_range(
       0, numOfVerts_c, &data, dynamic_paint_brush_velocity_compute_cb, &settings);
 
   BLK_id_free(nullptr, mesh_p);
@@ -4313,9 +4313,9 @@ static bool dynamicPaint_paintMesh(Depsgraph *depsgraph,
           data.treeData = &const_cast<bke::bvh::Tree &>(tree);
 
           TaskParallelSettings settings;
-          BLI_parallel_range_settings_defaults(&settings);
+          BLD_parallel_range_settings_defaults(&settings);
           settings.use_threading = (grid->s_num[c_index] > 250);
-          BLI_task_parallel_range(0,
+          BLD_task_parallel_range(0,
                                   grid->s_num[c_index],
                                   &data,
                                   dynamic_paint_paint_mesh_cell_point_cb_ex,
@@ -4610,9 +4610,9 @@ static bool dynamicPaint_paintParticles(DynamicPaintSurface *surface,
       data.treeData = tree;
 
       TaskParallelSettings settings;
-      BLI_parallel_range_settings_defaults(&settings);
+      BLD_parallel_range_settings_defaults(&settings);
       settings.use_threading = (grid->s_num[c_index] > 250);
-      BLI_task_parallel_range(0,
+      BLD_task_parallel_range(0,
                               grid->s_num[c_index],
                               &data,
                               dynamic_paint_paint_particle_cell_point_cb_ex,
@@ -4757,9 +4757,9 @@ static bool dynamicPaint_paintSinglePoint(
   data.pointCoord = pointCoord;
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (sData->total_points > 1000);
-  BLI_task_parallel_range(
+  BLD_task_parallel_range(
       0, sData->total_points, &data, dynamic_paint_paint_single_point_cb_ex, &settings);
 
   return true;
@@ -4819,9 +4819,9 @@ static void dynamicPaint_prepareAdjacencyData(DynamicPaintSurface *surface, cons
   }
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (sData->total_points > 1000);
-  BLI_task_parallel_range(
+  BLD_task_parallel_range(
       0, sData->total_points, sData, dynamic_paint_prepare_adjacency_cb, &settings);
 
   /* calculate average values (single thread).
@@ -5116,9 +5116,9 @@ static int dynamicPaint_prepareEffectStep(Depsgraph *depsgraph,
       data.effectors = effectors;
 
       TaskParallelSettings settings;
-      BLI_parallel_range_settings_defaults(&settings);
+      BLD_parallel_range_settings_defaults(&settings);
       settings.use_threading = (sData->total_points > 1000);
-      BLI_task_parallel_range(
+      BLD_task_parallel_range(
           0, sData->total_points, &data, dynamic_paint_prepare_effect_cb, &settings);
 
       /* calculate average values (single thread) */
@@ -5367,7 +5367,7 @@ static void dynamic_paint_effect_drip_cb(void *__restrict userdata,
       {
         uint8_t ret = atomic_fetch_and_and_uint8(&point_locks[epointlock_idx],
                                                  ~epointlock_bitmask);
-        BLI_assert(ret & epointlock_bitmask);
+        BLD_assert(ret & epointlock_bitmask);
       }
 #else
       atomic_fetch_and_and_uint8(&point_locks[epointlock_idx], ~epointlock_bitmask);
@@ -5390,7 +5390,7 @@ static void dynamic_paint_effect_drip_cb(void *__restrict userdata,
 #ifndef NDEBUG
     {
       uint8_t ret = atomic_fetch_and_and_uint8(&point_locks[ppointlock_idx], ~ppointlock_bitmask);
-      BLI_assert(ret & ppointlock_bitmask);
+      BLD_assert(ret & ppointlock_bitmask);
     }
 #else
     atomic_fetch_and_and_uint8(&point_locks[ppointlock_idx], ~ppointlock_bitmask);
@@ -5432,9 +5432,9 @@ static void dynamicPaint_doEffectStep(
     data.eff_scale = eff_scale;
 
     TaskParallelSettings settings;
-    BLI_parallel_range_settings_defaults(&settings);
+    BLD_parallel_range_settings_defaults(&settings);
     settings.use_threading = (sData->total_points > 1000);
-    BLI_task_parallel_range(
+    BLD_task_parallel_range(
         0, sData->total_points, &data, dynamic_paint_effect_spread_cb, &settings);
   }
 
@@ -5454,9 +5454,9 @@ static void dynamicPaint_doEffectStep(
     data.eff_scale = eff_scale;
 
     TaskParallelSettings settings;
-    BLI_parallel_range_settings_defaults(&settings);
+    BLD_parallel_range_settings_defaults(&settings);
     settings.use_threading = (sData->total_points > 1000);
-    BLI_task_parallel_range(
+    BLD_task_parallel_range(
         0, sData->total_points, &data, dynamic_paint_effect_shrink_cb, &settings);
   }
 
@@ -5466,7 +5466,7 @@ static void dynamicPaint_doEffectStep(
   if (surface->effect & MOD_DPAINT_EFFECT_DO_DRIP && force) {
     const float eff_scale = distance_scale * EFF_MOVEMENT_PER_FRAME * timescale / 2.0f;
 
-    /* Same as #BLI_bitmask, but handled atomically as 'ePoint' locks. */
+    /* Same as #BLD_bitmask, but handled atomically as 'ePoint' locks. */
     const size_t point_locks_size = (sData->total_points / 8) + 1;
     uint8_t *point_locks = MEM_new_array_zeroed<uint8_t>(point_locks_size, __func__);
 
@@ -5481,9 +5481,9 @@ static void dynamicPaint_doEffectStep(
     data.point_locks = point_locks;
 
     TaskParallelSettings settings;
-    BLI_parallel_range_settings_defaults(&settings);
+    BLD_parallel_range_settings_defaults(&settings);
     settings.use_threading = (sData->total_points > 1000);
-    BLI_task_parallel_range(
+    BLD_task_parallel_range(
         0, sData->total_points, &data, dynamic_paint_effect_drip_cb, &settings);
 
     MEM_delete(point_locks);
@@ -5518,7 +5518,7 @@ static void dynamic_paint_border_cb(void *__restrict userdata,
 
     PaintPoint *pPoint2 = &(static_cast<PaintPoint *>(sData->type_data))[target];
 
-    BLI_assert(!(sData->adj_data->flags[target] & ADJ_BORDER_PIXEL));
+    BLD_assert(!(sData->adj_data->flags[target] & ADJ_BORDER_PIXEL));
 
     madd_v3_v3fl(mix_color, pPoint2->color, pPoint2->color[3]);
     mix_color[3] += pPoint2->color[3];
@@ -5563,9 +5563,9 @@ static void dynamicPaint_doBorderStep(DynamicPaintSurface *surface)
   data.surface = surface;
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (sData->adj_data->total_border > 1000);
-  BLI_task_parallel_range(
+  BLD_task_parallel_range(
       0, sData->adj_data->total_border, &data, dynamic_paint_border_cb, &settings);
 }
 
@@ -5727,9 +5727,9 @@ static void dynamicPaint_doWaveStep(DynamicPaintSurface *surface, float timescal
     data.reset_wave = (ss == steps - 1);
 
     TaskParallelSettings settings;
-    BLI_parallel_range_settings_defaults(&settings);
+    BLD_parallel_range_settings_defaults(&settings);
     settings.use_threading = (sData->total_points > 1000);
-    BLI_task_parallel_range(0, sData->total_points, &data, dynamic_paint_wave_step_cb, &settings);
+    BLD_task_parallel_range(0, sData->total_points, &data, dynamic_paint_wave_step_cb, &settings);
   }
 
   MEM_delete(prevPoint);
@@ -6119,9 +6119,9 @@ static bool dynamicPaint_generateBakeData(DynamicPaintSurface *surface,
   data.new_bdata = new_bdata;
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (sData->total_points > 1000);
-  BLI_task_parallel_range(
+  BLD_task_parallel_range(
       0, sData->total_points, &data, dynamic_paint_generate_bake_data_cb, &settings);
 
   MEM_delete(canvas_verts);
@@ -6166,9 +6166,9 @@ static int dynamicPaint_doStep(Depsgraph *depsgraph,
     data.timescale = timescale;
 
     TaskParallelSettings settings;
-    BLI_parallel_range_settings_defaults(&settings);
+    BLD_parallel_range_settings_defaults(&settings);
     settings.use_threading = (sData->total_points > 1000);
-    BLI_task_parallel_range(
+    BLD_task_parallel_range(
         0, sData->total_points, &data, dynamic_paint_surface_pre_step_cb, &settings);
   }
 

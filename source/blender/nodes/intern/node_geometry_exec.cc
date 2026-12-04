@@ -20,8 +20,8 @@
 #include "BLK_main.hh"
 #include "BLK_node_runtime.hh"
 
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -115,7 +115,7 @@ void GeoNodeExecParams::check_input_geometry_set(UString identifier,
         break;
       }
       case GeometryComponent::Type::Instance: {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
       case GeometryComponent::Type::Volume: {
@@ -155,7 +155,7 @@ void GeoNodeExecParams::check_output_geometry_set(const GeometrySet &geometry_se
   if (const bke::CurvesEditHints *curve_edit_hints = geometry_set.get_curve_edit_hints()) {
     /* If this is not valid, it's likely that the number of stored deformed points does not match
      * the number of points in the original data. */
-    BLI_assert(curve_edit_hints->is_valid());
+    BLD_assert(curve_edit_hints->is_valid());
   }
 #endif
 }
@@ -185,12 +185,12 @@ void GeoNodeExecParams::check_input_access(const UString identifier) const
       }
     }
     std::cout << "\n";
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
   else if (found_socket->flag & SOCK_UNAVAIL) {
     std::cout << "The socket corresponding to the identifier '" << identifier.ref()
               << "' is disabled.\n";
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 }
 
@@ -214,16 +214,16 @@ void GeoNodeExecParams::check_output_access(const UString identifier) const
       }
     }
     std::cout << "\n";
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
   else if (found_socket->flag & SOCK_UNAVAIL) {
     std::cout << "The socket corresponding to the identifier '" << identifier.ref()
               << "' is disabled.\n";
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
   else if (params_.output_was_set(this->get_output_index(identifier))) {
     std::cout << "The identifier '" << identifier.ref() << "' has been set already.\n";
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 }
 
@@ -246,7 +246,7 @@ std::optional<std::string> GeoNodeExecParams::ensure_absolute_path(const StringR
   if (path.is_empty()) {
     return std::nullopt;
   }
-  if (!BLI_path_is_rel(path.c_str())) {
+  if (!BLD_path_is_rel(path.c_str())) {
     return path;
   }
   const Main &bmain = *this->bmain();
@@ -257,7 +257,7 @@ std::optional<std::string> GeoNodeExecParams::ensure_absolute_path(const StringR
   }
   char absolute_path[FILE_MAX];
   STRNCPY(absolute_path, path.c_str());
-  BLI_path_abs(absolute_path, base_path);
+  BLD_path_abs(absolute_path, base_path);
   return absolute_path;
 }
 

@@ -10,16 +10,16 @@
 // #define USE_WELD_DEBUG_TIME
 
 #include "BLK_attribute_math.hh"
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_kdtree_new.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_ordered_edge.hh"
-#include "BLI_task.hh"
-#include "BLI_vector.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_kdtree_new.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_ordered_edge.hh"
+#include "BLD_task.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_filters.hh"
@@ -33,7 +33,7 @@
 #include "GEO_randomize.hh"
 
 #ifdef USE_WELD_DEBUG_TIME
-#  include "BLI_timeit.hh"
+#  include "BLD_timeit.hh"
 
 #  if WIN32 and NDEBUG
 #    pragma optimize("t", on)
@@ -116,7 +116,7 @@ static void foreach_weld_face_corner(const WeldFace &weld_face,
                                      const Span<int> corner_next,
                                      const Fn &fn)
 {
-  BLI_assert(weld_face.face_dst == OUT_OF_CONTEXT);
+  BLD_assert(weld_face.face_dst == OUT_OF_CONTEXT);
   int corner = weld_face.corner_start;
   do {
     fn(corner);
@@ -138,7 +138,7 @@ static void weld_assert_removed_edges_num(Span<int> edge_src_to_target,
       kills++;
     }
   }
-  BLI_assert(kills == expected_removed_num);
+  BLD_assert(kills == expected_removed_num);
 }
 
 static void weld_assert_removed_faces_and_corners_num(const WeldMesh &weld_mesh,
@@ -161,8 +161,8 @@ static void weld_assert_removed_faces_and_corners_num(const WeldMesh &weld_mesh,
     foreach_weld_face_corner(
         weld_face, weld_mesh.corner_next, [&](const int /*corner*/) { remaining_corners++; });
   }
-  BLI_assert(removed_faces == expected_removed_faces_num);
-  BLI_assert(weld_mesh.corner_verts.size() - remaining_corners == expected_removed_corners_num);
+  BLD_assert(removed_faces == expected_removed_faces_num);
+  BLD_assert(weld_mesh.corner_verts.size() - remaining_corners == expected_removed_corners_num);
 }
 
 static void weld_assert_face_no_vert_repetition(const WeldFace &weld_face,
@@ -175,10 +175,10 @@ static void weld_assert_face_no_vert_repetition(const WeldFace &weld_face,
   foreach_weld_face_corner(weld_face, weld_mesh.corner_next, [&](const int corner) {
     verts.append(weld_mesh.vert_src_to_target[weld_mesh.corner_verts[corner]]);
   });
-  BLI_assert(verts.size() == weld_face.corners_num);
+  BLD_assert(verts.size() == weld_face.corners_num);
   for (const int i : verts.index_range()) {
     for (const int j : verts.index_range().drop_front(i + 1)) {
-      BLI_assert(verts[i] != verts[j]);
+      BLD_assert(verts[i] != verts[j]);
     }
   }
 }
@@ -202,7 +202,7 @@ static Array<bool> find_affected_verts(const Span<int> vert_src_to_target)
     for (const int vert : range) {
       const int vert_target = vert_src_to_target[vert];
       if (vert_target != vert) {
-        BLI_assert(vert_src_to_target[vert_target] == vert_target);
+        BLD_assert(vert_src_to_target[vert_target] == vert_target);
         affected[vert] = true;
         /* All threads will store the same "true" value. */
         affected[vert_target] = true;
@@ -455,9 +455,9 @@ static void weld_face_split_recursive(int face_size,
 
       int dist_b = face_size - dist_a;
 
-      BLI_assert(dist_a != 0 && dist_b != 0);
+      BLD_assert(dist_a != 0 && dist_b != 0);
       if (dist_a == 1 || dist_b == 1) {
-        BLI_assert(dist_a != dist_b);
+        BLD_assert(dist_a != dist_b);
       }
       else if (dist_a == 2 && dist_b == 2) {
         /* All corners are "collapsed". */
@@ -988,7 +988,7 @@ static Mesh *create_merged_mesh(const Mesh &mesh,
 
   IndexMaskMemory mask_memory;
   const IndexMask vert_survivors = merge_survivors(vert_src_to_target, mask_memory);
-  BLI_assert(vert_survivors.size() == dst_verts_num);
+  BLD_assert(vert_survivors.size() == dst_verts_num);
 
   const Array<int> vert_src_to_dst = merge_src_to_dst_map(vert_src_to_target, vert_survivors);
   const MergePropagationMap vert_map = merge_propagation_map(
@@ -1014,7 +1014,7 @@ static Mesh *create_merged_mesh(const Mesh &mesh,
   /* Edges. */
 
   const IndexMask edge_survivors = merge_survivors(weld_mesh.edge_src_to_target, mask_memory);
-  BLI_assert(edge_survivors.size() == dst_edges_num);
+  BLD_assert(edge_survivors.size() == dst_edges_num);
 
   const Array<int> edge_src_to_dst = merge_src_to_dst_map(weld_mesh.edge_src_to_target,
                                                           edge_survivors);
@@ -1062,7 +1062,7 @@ static Mesh *create_merged_mesh(const Mesh &mesh,
       mask_memory,
       [&](const int weld_face) { return weld_faces[weld_face].face_dst == OUT_OF_CONTEXT; },
       exec_mode::grain_size(4096));
-  BLI_assert(kept_src_faces.size() + kept_new_faces.size() == dst_faces_num);
+  BLD_assert(kept_src_faces.size() + kept_new_faces.size() == dst_faces_num);
   const IndexRange dst_new_faces(kept_src_faces.size(), kept_new_faces.size());
 
   kept_src_faces.foreach_index(
@@ -1081,7 +1081,7 @@ static Mesh *create_merged_mesh(const Mesh &mesh,
     offset_indices::accumulate_counts_to_offsets(dst_face_offsets);
   }
   const OffsetIndices dst_faces = result->faces();
-  BLI_assert(dst_faces.total_size() == dst_corners_num);
+  BLD_assert(dst_faces.total_size() == dst_corners_num);
 
   /* The source corners merged into a result corner are the corners of the source face with the
    * same vertex after merging. Only corners with affected vertices can have more than one. */
@@ -1161,7 +1161,7 @@ static Mesh *create_merged_mesh(const Mesh &mesh,
       }
       dst_corner++;
     });
-    BLI_assert(dst_corner == dst_face.one_after_last());
+    BLD_assert(dst_corner == dst_face.one_after_last());
   };
 
   kept_src_faces.foreach_index(
@@ -1400,7 +1400,7 @@ Mesh *mesh_merge_verts(const Mesh &mesh,
                        const int removed_verts_num,
                        const bool do_mix_data)
 {
-  BLI_assert(vert_src_to_target.size() == mesh.verts_num);
+  BLD_assert(vert_src_to_target.size() == mesh.verts_num);
   return create_merged_mesh(mesh,
                             vert_src_to_target,
                             removed_verts_num,

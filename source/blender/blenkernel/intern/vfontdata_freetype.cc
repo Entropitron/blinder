@@ -16,9 +16,9 @@
 
 #include "BLDF_api.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_curve.hh"
 #include "BLK_vfont.hh"
@@ -55,7 +55,7 @@ VFontData *BLK_vfontdata_from_freetypefont(PackedFile *pf)
   /* BLDF_display_name result must be freed. */
   MEM_delete(name);
 
-  BLI_str_utf8_invalid_strip(vfd->name, name_len);
+  BLD_str_utf8_invalid_strip(vfd->name, name_len);
 
   if (!BLDF_get_vfont_metrics(
           fontid, &vfd->metrics.ascend_ratio, &vfd->metrics.em_ratio, &vfd->metrics.scale))

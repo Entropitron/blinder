@@ -176,7 +176,7 @@ static gpu::VertBufPtr extract_normals(const MeshRenderData &mr,
       return vbo;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 

@@ -17,11 +17,11 @@
 #include "BLK_report.hh"
 #include "BLK_volume.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_index_range.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_fileops.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -160,7 +160,7 @@ std::optional<std::string> USDVolumeWriter::construct_vdb_file_path(const Volume
 
   char usd_directory_path[FILE_MAX];
   char usd_file_name[FILE_MAXFILE];
-  BLI_path_split_dir_file(usd_file_path.c_str(),
+  BLD_path_split_dir_file(usd_file_path.c_str(),
                           usd_directory_path,
                           sizeof(usd_directory_path),
                           usd_file_name,
@@ -174,8 +174,8 @@ std::optional<std::string> USDVolumeWriter::construct_vdb_file_path(const Volume
 
   char vdb_directory_path[FILE_MAX];
   STRNCPY(vdb_directory_path, usd_directory_path);
-  BLI_strncat(vdb_directory_path, vdb_directory_name, sizeof(vdb_directory_path));
-  BLI_dir_create_recursive(vdb_directory_path);
+  BLD_strncat(vdb_directory_path, vdb_directory_name, sizeof(vdb_directory_path));
+  BLD_dir_create_recursive(vdb_directory_path);
 
   const Scene *scene = DEG_get_input_scene(usd_export_context_.depsgraph);
   const int max_frame_digits = std::max(2, integer_digits_i(abs(scene->r.efra)));
@@ -185,12 +185,12 @@ std::optional<std::string> USDVolumeWriter::construct_vdb_file_path(const Volume
   const pxr::UsdTimeCode time = get_export_time_code();
   if (!time.IsDefault()) {
     const int frame = int(time.GetValue());
-    BLI_path_frame(vdb_file_name, sizeof(vdb_file_name), frame, max_frame_digits);
+    BLD_path_frame(vdb_file_name, sizeof(vdb_file_name), frame, max_frame_digits);
   }
-  BLI_strncat(vdb_file_name, ".vdb", sizeof(vdb_file_name));
+  BLD_strncat(vdb_file_name, ".vdb", sizeof(vdb_file_name));
 
   char vdb_file_path[FILE_MAX];
-  BLI_path_join(vdb_file_path, sizeof(vdb_file_path), vdb_directory_path, vdb_file_name);
+  BLD_path_join(vdb_file_path, sizeof(vdb_file_path), vdb_directory_path, vdb_file_name);
 
   return vdb_file_path;
 }
@@ -205,8 +205,8 @@ std::optional<std::string> USDVolumeWriter::construct_vdb_relative_file_path(
 
   char relative_path[FILE_MAX];
   STRNCPY(relative_path, vdb_file_path.c_str());
-  BLI_path_rel(relative_path, usd_file_path.c_str());
-  if (!BLI_path_is_rel(relative_path)) {
+  BLD_path_rel(relative_path, usd_file_path.c_str());
+  if (!BLD_path_is_rel(relative_path)) {
     return std::nullopt;
   }
 

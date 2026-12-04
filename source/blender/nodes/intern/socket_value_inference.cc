@@ -27,8 +27,8 @@
 #include "ANIM_action.hh"
 #include "ANIM_action_iterators.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_stack.hh"
+#include "BLD_listbase.hh"
+#include "BLD_stack.hh"
 
 namespace blinder::nodes {
 
@@ -84,7 +84,7 @@ class SocketValueInferencerImpl {
       return InferenceValue::Unknown();
     }
 
-    BLI_assert(value_tasks_.is_empty());
+    BLD_assert(value_tasks_.is_empty());
     value_tasks_.push(socket);
 
     while (!value_tasks_.is_empty()) {
@@ -567,8 +567,8 @@ class SocketValueInferencerImpl {
           is_selected_socket)
   {
     const NodeInContext node = socket.owner_node();
-    BLI_assert(node->input_sockets().size() >= 1);
-    BLI_assert(node->output_sockets().size() >= 1);
+    BLD_assert(node->input_sockets().size() >= 1);
+    BLD_assert(node->output_sockets().size() >= 1);
 
     const SocketInContext condition_socket{socket.context,
                                            get_first_available_bsocket(node->input_sockets())};

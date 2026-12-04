@@ -16,12 +16,12 @@
 #include "BLK_context.hh"
 #include "BLK_lib_id.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_time.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_time.hh"
 
 #include "BLD_camera_types.h"
 
@@ -86,7 +86,7 @@ std::optional<XrLocationScoutingCapture> wm_xr_location_scouting_get_active_capt
 
   PointerRNA scene_ptr = BLR_id_pointer_create(&scene->id);
   PropertyRNA *captures_prop = BLR_struct_find_property(&scene_ptr, "vr_captures");
-  BLI_assert(captures_prop != nullptr);
+  BLD_assert(captures_prop != nullptr);
 
   PropertyRNA *idx_prop = BLR_struct_find_property(&scene_ptr, "vr_captures_selected");
   const int capture_idx = BLR_property_int_get(&scene_ptr, idx_prop);
@@ -153,7 +153,7 @@ static const char *wm_xr_viewfinder_get_hand_user_path(const XrSessionSettings *
     case XR_VIEWFINDER_HAND_RIGHT:
       return "/user/hand/right";
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
   }
 }
@@ -226,7 +226,7 @@ static rctf wm_xr_viewfinder_get_rect(const bContext *C, const XrSessionSettings
   const float viewfinder_height = viewfinder_width * render_aspect_ratio;
 
   rctf viewfinder_rect = {};
-  BLI_rctf_resize(&viewfinder_rect, viewfinder_width, viewfinder_height);
+  BLD_rctf_resize(&viewfinder_rect, viewfinder_width, viewfinder_height);
 
   return viewfinder_rect;
 }
@@ -273,7 +273,7 @@ static void wm_xr_viewfinder_transform_update_smoothed(wmXrSessionState *state,
   float raw_capture_orientation_quat[4];
   mat4_to_loc_quat(raw_capture_position, raw_capture_orientation_quat, raw_capture_mat);
 
-  const double current_time = BLI_time_now_seconds();
+  const double current_time = BLD_time_now_seconds();
   const double delta_t = current_time - state->viewfinder.smoothing_delta_t;
 
   /* Delta-T threshold used to reset smoothing when switching between Playback/Live mode. */
@@ -333,7 +333,7 @@ void wm_xr_viewfinder_render_view(wmXrData *xr_data)
   switch (state->viewfinder.active_mode) {
     case XR_VIEWFINDER_MODE_LIVE: {
       const rctf viewfinder_rect = wm_xr_viewfinder_get_rect(xr_context, settings);
-      const float viewfinder_height = BLI_rctf_size_y(&viewfinder_rect);
+      const float viewfinder_height = BLD_rctf_size_y(&viewfinder_rect);
 
       float raw_capture_mat[4][4];
       if (!wm_xr_viewfinder_get_capture_mat(settings, state, viewfinder_height, raw_capture_mat)) {
@@ -375,7 +375,7 @@ void wm_xr_viewfinder_render_view(wmXrData *xr_data)
       break;
     }
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -389,7 +389,7 @@ void wm_xr_viewfinder_render_view(wmXrData *xr_data)
                                       render_settings->yasp);
   /* In Live mode, scale viewplane by passepartout overscan. */
   if (state->viewfinder.active_mode == XR_VIEWFINDER_MODE_LIVE) {
-    BLI_rctf_mul(&cam_render_params.viewplane, wm_xr_viewfinder_get_pp_overscan(settings));
+    BLD_rctf_mul(&cam_render_params.viewplane, wm_xr_viewfinder_get_pp_overscan(settings));
   }
 
   BLK_camera_params_compute_matrix(&cam_render_params);
@@ -479,7 +479,7 @@ static void wm_xr_viewfinder_ui_block_draw(const bContext *C, ui::Block *block)
    * TODO(@brainzman): Switch to a uniform size, and resize existing XR UI widgets accordingly.
    */
   ARegion region = {};
-  BLI_rcti_init(&region.winrct, 0, 1680, 0, 1760);
+  BLD_rcti_init(&region.winrct, 0, 1680, 0, 1760);
 
   GPU_blend(GPU_BLEND_ALPHA);
   ui::widgetbase_draw_cache_begin();
@@ -595,7 +595,7 @@ static ui::Block *wm_xr_viewfinder_ui_settings_right_label_block(const bContext 
 
   std::string settings_right_side_label;
   switch (state->viewfinder.active_mode) {
-    /* \xe2\x80\x87 corresponds to a Unicode Figure Space (BLI_STR_UTF8_FIGURE_SPACE). */
+    /* \xe2\x80\x87 corresponds to a Unicode Figure Space (BLD_STR_UTF8_FIGURE_SPACE). */
     case XR_VIEWFINDER_MODE_LIVE:
       settings_right_side_label = fmt::format(
           "{:\xe2\x80\x87>3}mm   DoF: {}   d: {:\xe2\x80\x87<4.1f}   f {:\xe2\x80\x87<3.1f}",
@@ -619,7 +619,7 @@ static ui::Block *wm_xr_viewfinder_ui_settings_right_label_block(const bContext 
       }
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
   }
 
@@ -758,7 +758,7 @@ static void wm_xr_viewfinder_ui_draw_widgets(const bContext *C,
       action_enum_x = viewfinder_rect.xmax - 0.8f;
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
   const float action_enum_y = viewfinder_rect.ymin - 0.15f;
@@ -875,11 +875,11 @@ static void wm_xr_viewfinder_ui_draw_background(const rctf &viewfinder_rect)
   ui::theme::get_color_3fv(TH_TAB_ACTIVE, background_col);
 
   rctf background_rect = viewfinder_rect;
-  BLI_rctf_pad(&background_rect, 0.2f, 0.6f);
-  BLI_rctf_translate(&background_rect, 0.0f, -0.1f);
+  BLD_rctf_pad(&background_rect, 0.2f, 0.6f);
+  BLD_rctf_translate(&background_rect, 0.0f, -0.1f);
 
   rctf outline_rect = viewfinder_rect;
-  BLI_rctf_pad(&outline_rect, 0.08f, 0.08f);
+  BLD_rctf_pad(&outline_rect, 0.08f, 0.08f);
 
   rctf tabs_bg_rect = {.xmin = background_rect.xmin,
                        .xmax = background_rect.xmin + 4.55f,
@@ -889,9 +889,9 @@ static void wm_xr_viewfinder_ui_draw_background(const rctf &viewfinder_rect)
   GPU_matrix_push();
   /* Workaround: regain precision on the rect side by a factor of 100. */
   GPU_matrix_scale_1f(0.01f);
-  BLI_rctf_mul(&background_rect, 100);
-  BLI_rctf_mul(&tabs_bg_rect, 100);
-  BLI_rctf_mul(&outline_rect, 100);
+  BLD_rctf_mul(&background_rect, 100);
+  BLD_rctf_mul(&tabs_bg_rect, 100);
+  BLD_rctf_mul(&outline_rect, 100);
 
   GPU_depth_test(GPU_DEPTH_LESS_EQUAL);
 
@@ -956,12 +956,12 @@ static void wm_xr_viewfinder_ui_draw_backside_logo_texture(const wmXrSessionStat
 
   /* Fit logo within viewfinder while maintaining aspect ratio. */
   const float logo_aspect = GPU_texture_width(logo_tex) / GPU_texture_height(logo_tex);
-  const float logo_width = BLI_rctf_size_x(&viewfinder_rect);
-  const float logo_height = BLI_rctf_size_y(&viewfinder_rect);
+  const float logo_width = BLD_rctf_size_x(&viewfinder_rect);
+  const float logo_height = BLD_rctf_size_y(&viewfinder_rect);
   const float width = min_ff(logo_width, logo_height * logo_aspect);
 
   rctf logo_rect = viewfinder_rect;
-  BLI_rctf_resize(&logo_rect, width, width / logo_aspect);
+  BLD_rctf_resize(&logo_rect, width, width / logo_aspect);
 
   /* Flip UV coords for horizontal mirror to draw on the backside of the viewfinder. */
   const rctf tex_uv = {1.0f, 0.0f, 0.0f, 1.0f};
@@ -978,9 +978,9 @@ static void wm_xr_viewfinder_ui_draw_capture_overlays(const XrSessionSettings *s
     return;
   }
   rctf capture_rect = vf_rect;
-  BLI_rctf_resize(&capture_rect,
-                  BLI_rctf_size_x(&vf_rect) / wm_xr_viewfinder_get_pp_overscan(settings),
-                  BLI_rctf_size_y(&vf_rect) / wm_xr_viewfinder_get_pp_overscan(settings));
+  BLD_rctf_resize(&capture_rect,
+                  BLD_rctf_size_x(&vf_rect) / wm_xr_viewfinder_get_pp_overscan(settings),
+                  BLD_rctf_size_y(&vf_rect) / wm_xr_viewfinder_get_pp_overscan(settings));
 
   GPUVertFormat *format = immVertexFormat();
   uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
@@ -1008,9 +1008,9 @@ static void wm_xr_viewfinder_ui_draw_capture_overlays(const XrSessionSettings *s
 
   /* Crosshair. */
   if (settings->viewfinder_crosshair_enabled) {
-    const float center_x = BLI_rctf_cent_x(&capture_rect);
-    const float center_y = BLI_rctf_cent_y(&capture_rect);
-    const float crosshair_size = BLI_rctf_size_y(&capture_rect) * 0.1f;
+    const float center_x = BLD_rctf_cent_x(&capture_rect);
+    const float center_y = BLD_rctf_cent_y(&capture_rect);
+    const float crosshair_size = BLD_rctf_size_y(&capture_rect) * 0.1f;
 
     constexpr float base_col[4] = {1.0f, 1.0f, 0.0f, 0.8f};
     constexpr float focus_hit_col[4] = {0.0f, 1.0f, 1.0f, 0.8f};
@@ -1018,7 +1018,7 @@ static void wm_xr_viewfinder_ui_draw_capture_overlays(const XrSessionSettings *s
 
     /* Interval during which the cursor changes color to indicate focus hit status. */
     constexpr double focus_hit_time = 0.15;
-    const double last_focus_hit_delta = BLI_time_now_seconds() -
+    const double last_focus_hit_delta = BLD_time_now_seconds() -
                                         state->viewfinder.last_focus_hit_time;
 
     const float *crosshair_col = base_col;
@@ -1055,7 +1055,7 @@ static void wm_xr_viewfinder_ui_draw_capture_flash(wmXrSessionState *state,
   constexpr double flash_duration_sec = 0.4;
   constexpr float full_flash_alpha = 0.3f;
 
-  const double last_flash_delta = BLI_time_now_seconds() -
+  const double last_flash_delta = BLD_time_now_seconds() -
                                   state->viewfinder.last_flash_trigger_time;
 
   if (last_flash_delta < flash_duration_sec) {
@@ -1090,7 +1090,7 @@ void wm_xr_viewfinder_draw(const bContext *C,
 
   /* Initial transform setup. */
   float viewfinder_mat[4][4];
-  const float viewfinder_height = BLI_rctf_size_y(&viewfinder_rect);
+  const float viewfinder_height = BLD_rctf_size_y(&viewfinder_rect);
   if (!wm_xr_viewfinder_get_capture_mat(settings, state, viewfinder_height, viewfinder_mat)) {
     return;
   }

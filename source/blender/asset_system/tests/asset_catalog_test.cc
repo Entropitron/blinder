@@ -9,8 +9,8 @@
 
 #include "BLK_preferences.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_fileops.hh"
+#include "BLD_path_utils.hh"
 
 #include "BLD_asset_types.h"
 #include "BLD_userdef_types.h"
@@ -92,23 +92,23 @@ class AssetCatalogTest : public AssetLibraryTestBase {
                                    AssetCatalogService::DEFAULT_CATALOG_FILENAME;
     CatalogFilePath cdf_in_subdir = asset_lib_subdir +
                                     AssetCatalogService::DEFAULT_CATALOG_FILENAME;
-    BLI_path_slash_native(cdf_toplevel.data());
-    BLI_path_slash_native(cdf_in_subdir.data());
+    BLD_path_slash_native(cdf_toplevel.data());
+    BLD_path_slash_native(cdf_in_subdir.data());
 
     /* Set up a temporary asset library for testing. */
     bUserAssetLibrary *asset_lib_pref = BLK_preferences_asset_library_add(
         &U, "Test", registered_asset_lib.c_str());
     ASSERT_NE(nullptr, asset_lib_pref);
-    ASSERT_TRUE(BLI_dir_create_recursive(asset_lib_subdir.c_str()));
+    ASSERT_TRUE(BLD_dir_create_recursive(asset_lib_subdir.c_str()));
 
     if (should_top_level_cdf_exist) {
-      ASSERT_EQ(0, BLI_copy(original_cdf_file.c_str(), cdf_toplevel.c_str()));
+      ASSERT_EQ(0, BLD_copy(original_cdf_file.c_str(), cdf_toplevel.c_str()));
     }
 
     /* Create an empty CDF to add complexity. It should not save to this, but to the top-level
      * one. */
-    ASSERT_TRUE(BLI_file_touch(cdf_in_subdir.c_str()));
-    ASSERT_EQ(0, BLI_file_size(cdf_in_subdir.c_str()));
+    ASSERT_TRUE(BLD_file_touch(cdf_in_subdir.c_str()));
+    ASSERT_EQ(0, BLD_file_size(cdf_in_subdir.c_str()));
 
     /* Create the catalog service without loading the already-existing CDF. */
     TestableAssetCatalogService service;
@@ -119,16 +119,16 @@ class AssetCatalogTest : public AssetLibraryTestBase {
     ASSERT_TRUE(service.write_to_disk(blendfilename));
 
     /* Test that the CDF still exists in the expected location. */
-    EXPECT_TRUE(BLI_exists(cdf_toplevel.c_str()));
+    EXPECT_TRUE(BLD_exists(cdf_toplevel.c_str()));
     const CatalogFilePath backup_filename = cdf_toplevel + "~";
-    const bool backup_exists = BLI_exists(backup_filename.c_str());
+    const bool backup_exists = BLD_exists(backup_filename.c_str());
     EXPECT_EQ(should_top_level_cdf_exist, backup_exists)
         << "Overwritten CDF should have been backed up.";
 
     /* Test that the in-memory CDF has the expected file path. */
     const AssetCatalogDefinitionFile *cdf = service.get_catalog_definition_file();
     std::string native_cdf_path = cdf->file_path;
-    BLI_path_slash_native(native_cdf_path.data());
+    BLD_path_slash_native(native_cdf_path.data());
     EXPECT_EQ(cdf_toplevel, native_cdf_path);
 
     /* Test that the in-memory catalogs have been merged with the on-disk one. */
@@ -147,7 +147,7 @@ class AssetCatalogTest : public AssetLibraryTestBase {
     }
 
     /* Test that the "red herring" CDF has not been touched. */
-    EXPECT_EQ(0, BLI_file_size(cdf_in_subdir.c_str()));
+    EXPECT_EQ(0, BLD_file_size(cdf_in_subdir.c_str()));
 
     BLK_preferences_asset_library_remove(&U, asset_lib_pref);
   }
@@ -159,7 +159,7 @@ TEST_F(AssetCatalogTest, load_single_file)
   service.load_from_disk(asset_library_root_ + SEP_STR + "blender_assets.cats.txt");
 
   /* Test getting a non-existent catalog ID. */
-  EXPECT_EQ(nullptr, service.find_catalog(BLI_uuid_generate_random()));
+  EXPECT_EQ(nullptr, service.find_catalog(BLD_uuid_generate_random()));
 
   /* Test getting an invalid catalog (without path definition). */
   AssetCatalog *cat_without_path = service.find_catalog(UUID_ID_WITHOUT_PATH);
@@ -320,7 +320,7 @@ TEST_F(AssetCatalogTest, no_writing_empty_files)
 
   const CatalogFilePath default_cdf_path = temp_lib_root +
                                            AssetCatalogService::DEFAULT_CATALOG_FILENAME;
-  EXPECT_FALSE(BLI_exists(default_cdf_path.c_str()));
+  EXPECT_FALSE(BLD_exists(default_cdf_path.c_str()));
 }
 
 /* Already loaded a CDF, saving to some unrelated directory. */
@@ -333,8 +333,8 @@ TEST_F(AssetCatalogTest, on_blendfile_save__with_existing_cdf)
                                             "blender_assets.cats.txt";
   const CatalogFilePath cdf_dirname = top_level_dir + "other_dir" + SEP_STR;
   const CatalogFilePath cdf_filename = cdf_dirname + AssetCatalogService::DEFAULT_CATALOG_FILENAME;
-  ASSERT_TRUE(BLI_dir_create_recursive(cdf_dirname.c_str()));
-  ASSERT_EQ(0, BLI_copy(original_cdf_file.c_str(), cdf_filename.c_str()))
+  ASSERT_TRUE(BLD_dir_create_recursive(cdf_dirname.c_str()));
+  ASSERT_EQ(0, BLD_copy(original_cdf_file.c_str(), cdf_filename.c_str()))
       << "Unable to copy " << original_cdf_file << " to " << cdf_filename;
 
   /* Load the CDF, add a catalog, and trigger a write. This should write to the loaded CDF. */
@@ -349,8 +349,8 @@ TEST_F(AssetCatalogTest, on_blendfile_save__with_existing_cdf)
 
   /* Test that the CDF was created in the expected location. */
   const CatalogFilePath backup_filename = cdf_filename + "~";
-  EXPECT_TRUE(BLI_exists(cdf_filename.c_str()));
-  EXPECT_TRUE(BLI_exists(backup_filename.c_str()))
+  EXPECT_TRUE(BLD_exists(cdf_filename.c_str()));
+  EXPECT_TRUE(BLD_exists(backup_filename.c_str()))
       << "Overwritten CDF should have been backed up.";
 
   /* Test that the on-disk CDF contains the expected catalogs. */
@@ -376,7 +376,7 @@ TEST_F(AssetCatalogTest, on_blendfile_save__from_memory_into_empty_directory)
   /* Test that the CDF was created in the expected location. */
   const CatalogFilePath expected_cdf_path = target_dir +
                                             AssetCatalogService::DEFAULT_CATALOG_FILENAME;
-  EXPECT_TRUE(BLI_exists(expected_cdf_path.c_str()));
+  EXPECT_TRUE(BLD_exists(expected_cdf_path.c_str()));
 
   /* Test that the in-memory CDF has been created, and contains the expected catalog. */
   const AssetCatalogDefinitionFile *cdf = service.get_catalog_definition_file();
@@ -396,8 +396,8 @@ TEST_F(AssetCatalogTest, on_blendfile_save__from_memory_into_existing_cdf_and_me
   const CatalogFilePath original_cdf_file = asset_library_root_ + SEP_STR +
                                             "blender_assets.cats.txt";
   CatalogFilePath writable_cdf_file = target_dir + AssetCatalogService::DEFAULT_CATALOG_FILENAME;
-  BLI_path_slash_native(writable_cdf_file.data());
-  ASSERT_EQ(0, BLI_copy(original_cdf_file.c_str(), writable_cdf_file.c_str()));
+  BLD_path_slash_native(writable_cdf_file.data());
+  ASSERT_EQ(0, BLD_copy(original_cdf_file.c_str(), writable_cdf_file.c_str()));
 
   /* Create the catalog service without loading the already-existing CDF. */
   TestableAssetCatalogService service;
@@ -409,8 +409,8 @@ TEST_F(AssetCatalogTest, on_blendfile_save__from_memory_into_existing_cdf_and_me
 
   /* Test that the CDF still exists in the expected location. */
   const CatalogFilePath backup_filename = writable_cdf_file + "~";
-  EXPECT_TRUE(BLI_exists(writable_cdf_file.c_str()));
-  EXPECT_TRUE(BLI_exists(backup_filename.c_str()))
+  EXPECT_TRUE(BLD_exists(writable_cdf_file.c_str()));
+  EXPECT_TRUE(BLD_exists(backup_filename.c_str()))
       << "Overwritten CDF should have been backed up.";
 
   /* Test that the in-memory CDF has the expected file path. */
@@ -449,7 +449,7 @@ TEST_F(AssetCatalogTest, create_first_catalog_from_scratch)
   AssetCatalogService service;
 
   /* Just creating the service should NOT create the path. */
-  EXPECT_FALSE(BLI_exists(temp_lib_root.c_str()));
+  EXPECT_FALSE(BLD_exists(temp_lib_root.c_str()));
 
   AssetCatalog *cat = service.create_catalog("some/catalog/path");
   ASSERT_NE(nullptr, cat);
@@ -457,7 +457,7 @@ TEST_F(AssetCatalogTest, create_first_catalog_from_scratch)
   EXPECT_EQ(cat->simple_name, "some-catalog-path");
 
   /* Creating a new catalog should not save anything to disk yet. */
-  EXPECT_FALSE(BLI_exists(temp_lib_root.c_str()));
+  EXPECT_FALSE(BLD_exists(temp_lib_root.c_str()));
 
   /* Creating a new catalog should not mark the asset service as 'dirty'; that's
    * the caller's responsibility. */
@@ -465,11 +465,11 @@ TEST_F(AssetCatalogTest, create_first_catalog_from_scratch)
 
   /* Writing to disk should create the directory + the default file. */
   service.write_to_disk(temp_lib_root + "phony.blend");
-  EXPECT_TRUE(BLI_is_dir(temp_lib_root.c_str()));
+  EXPECT_TRUE(BLD_is_dir(temp_lib_root.c_str()));
 
   const CatalogFilePath definition_file_path = temp_lib_root + SEP_STR +
                                                AssetCatalogService::DEFAULT_CATALOG_FILENAME;
-  EXPECT_TRUE(BLI_is_file(definition_file_path.c_str()));
+  EXPECT_TRUE(BLD_is_file(definition_file_path.c_str()));
 
   AssetCatalogService loaded_service(temp_lib_root);
   loaded_service.load_from_disk();
@@ -491,9 +491,9 @@ TEST_F(AssetCatalogTest, create_catalog_after_loading_file)
                                                AssetCatalogService::DEFAULT_CATALOG_FILENAME;
   const CatalogFilePath writable_catalog_path = temp_lib_root +
                                                 AssetCatalogService::DEFAULT_CATALOG_FILENAME;
-  ASSERT_EQ(0, BLI_copy(default_catalog_path.c_str(), writable_catalog_path.c_str()));
-  EXPECT_TRUE(BLI_is_dir(temp_lib_root.c_str()));
-  EXPECT_TRUE(BLI_is_file(writable_catalog_path.c_str()));
+  ASSERT_EQ(0, BLD_copy(default_catalog_path.c_str(), writable_catalog_path.c_str()));
+  EXPECT_TRUE(BLD_is_dir(temp_lib_root.c_str()));
+  EXPECT_TRUE(BLD_is_file(writable_catalog_path.c_str()));
 
   TestableAssetCatalogService service(temp_lib_root);
   service.load_from_disk();
@@ -530,7 +530,7 @@ TEST_F(AssetCatalogTest, create_catalog_path_cleanup)
   AssetCatalogService service;
   AssetCatalog *cat = service.create_catalog(" /some/path  /  ");
 
-  EXPECT_FALSE(BLI_uuid_is_nil(cat->catalog_id));
+  EXPECT_FALSE(BLD_uuid_is_nil(cat->catalog_id));
   EXPECT_EQ("some/path", cat->path.str());
   EXPECT_EQ("some-path", cat->simple_name);
 }
@@ -541,7 +541,7 @@ TEST_F(AssetCatalogTest, create_catalog_simple_name)
   AssetCatalog *cat = service.create_catalog(
       "production/Spite Fright/Characters/Victora/Pose Library/Approved/Body Parts/Hands");
 
-  EXPECT_FALSE(BLI_uuid_is_nil(cat->catalog_id));
+  EXPECT_FALSE(BLD_uuid_is_nil(cat->catalog_id));
   EXPECT_EQ("production/Spite Fright/Characters/Victora/Pose Library/Approved/Body Parts/Hands",
             cat->path.str());
   EXPECT_EQ("...ht-Characters-Victora-Pose Library-Approved-Body Parts-Hands", cat->simple_name);
@@ -773,7 +773,7 @@ TEST_F(AssetCatalogTest, merge_catalog_files)
   const CatalogFilePath modified_cdf_file = asset_library_root_ + SEP_STR +
                                             "modified_assets.cats.txt";
   const CatalogFilePath temp_cdf_file = cdf_dir + "blender_assets.cats.txt";
-  ASSERT_EQ(0, BLI_copy(original_cdf_file.c_str(), temp_cdf_file.c_str()));
+  ASSERT_EQ(0, BLD_copy(original_cdf_file.c_str(), temp_cdf_file.c_str()));
 
   /* Load the unmodified, original CDF. */
   TestableAssetCatalogService service(asset_library_root_);
@@ -781,7 +781,7 @@ TEST_F(AssetCatalogTest, merge_catalog_files)
 
   /* Copy a modified file, to mimic a situation where someone changed the
    * CDF after we loaded it. */
-  ASSERT_EQ(0, BLI_copy(modified_cdf_file.c_str(), temp_cdf_file.c_str()));
+  ASSERT_EQ(0, BLD_copy(modified_cdf_file.c_str(), temp_cdf_file.c_str()));
 
   /* Overwrite the modified file. This should merge the on-disk file with our catalogs.
    * No catalog was marked as "has unsaved changes", so effectively this should not
@@ -815,7 +815,7 @@ TEST_F(AssetCatalogTest, refresh_catalogs_with_modification)
   const CatalogFilePath modified_cdf_file = asset_library_root_ + SEP_STR +
                                             "catalog_reload_test.cats.txt";
   const CatalogFilePath temp_cdf_file = cdf_dir + "blender_assets.cats.txt";
-  ASSERT_EQ(0, BLI_copy(original_cdf_file.c_str(), temp_cdf_file.c_str()));
+  ASSERT_EQ(0, BLD_copy(original_cdf_file.c_str(), temp_cdf_file.c_str()));
 
   /* Load the unmodified, original CDF. */
   TestableAssetCatalogService service(asset_library_root_);
@@ -831,7 +831,7 @@ TEST_F(AssetCatalogTest, refresh_catalogs_with_modification)
 
   /* Copy a modified file, to mimic a situation where someone changed the
    * CDF after we loaded it. */
-  ASSERT_EQ(0, BLI_copy(modified_cdf_file.c_str(), temp_cdf_file.c_str()));
+  ASSERT_EQ(0, BLD_copy(modified_cdf_file.c_str(), temp_cdf_file.c_str()));
 
   AssetCatalog *const ellie_whitespace_before_reload = service.find_catalog(
       UUID_POSES_ELLIE_WHITESPACE);
@@ -887,7 +887,7 @@ TEST_F(AssetCatalogTest, backups)
   const CatalogFilePath original_cdf_file = asset_library_root_ + SEP_STR +
                                             "blender_assets.cats.txt";
   const CatalogFilePath writable_cdf_file = cdf_dir + SEP_STR + "blender_assets.cats.txt";
-  ASSERT_EQ(0, BLI_copy(original_cdf_file.c_str(), writable_cdf_file.c_str()));
+  ASSERT_EQ(0, BLD_copy(original_cdf_file.c_str(), writable_cdf_file.c_str()));
 
   /* Read a CDF, modify, and write it. */
   TestableAssetCatalogService service(cdf_dir);
@@ -897,7 +897,7 @@ TEST_F(AssetCatalogTest, backups)
   service.write_to_disk(cdf_dir + "phony.blend");
 
   const CatalogFilePath backup_path = writable_cdf_file + "~";
-  ASSERT_TRUE(BLI_is_file(backup_path.c_str()));
+  ASSERT_TRUE(BLD_is_file(backup_path.c_str()));
 
   AssetCatalogService loaded_service;
   loaded_service.load_from_disk(backup_path);
@@ -916,9 +916,9 @@ TEST_F(AssetCatalogTest, order_by_path)
 {
   const UUID cat2_uuid("22222222-b847-44d9-bdca-ff04db1c24f5");
   const UUID cat4_uuid("11111111-b847-44d9-bdca-ff04db1c24f5"); /* Sorts earlier than above. */
-  const AssetCatalog cat1(BLI_uuid_generate_random(), "simple/path/child", "");
+  const AssetCatalog cat1(BLD_uuid_generate_random(), "simple/path/child", "");
   const AssetCatalog cat2(cat2_uuid, "simple/path", "");
-  const AssetCatalog cat3(BLI_uuid_generate_random(), "complex/path/...or/is/it?", "");
+  const AssetCatalog cat3(BLD_uuid_generate_random(), "complex/path/...or/is/it?", "");
   const AssetCatalog cat4(
       cat4_uuid, "simple/path", "different ID, same path");                /* should be kept */
   const AssetCatalog cat5(cat4_uuid, "simple/path", "same ID, same path"); /* disappears */
@@ -1073,7 +1073,7 @@ TEST_F(AssetCatalogTest, create_catalog_filter)
       << "Alias of sub-catalog should be included in the filter.";
 
   /* Negative test for unrelated catalogs. */
-  EXPECT_FALSE(filter.contains(BLI_uuid_nil())) << "Nil catalog should not be included.";
+  EXPECT_FALSE(filter.contains(BLD_uuid_nil())) << "Nil catalog should not be included.";
   EXPECT_FALSE(filter.contains(UUID_ID_WITHOUT_PATH));
   EXPECT_FALSE(filter.contains(UUID_POSES_ELLIE));
   EXPECT_FALSE(filter.contains(UUID_POSES_ELLIE_WHITESPACE));
@@ -1084,12 +1084,12 @@ TEST_F(AssetCatalogTest, create_catalog_filter)
 TEST_F(AssetCatalogTest, create_catalog_filter_for_unknown_uuid)
 {
   AssetCatalogService service;
-  const UUID unknown_uuid = BLI_uuid_generate_random();
+  const UUID unknown_uuid = BLD_uuid_generate_random();
 
   AssetCatalogFilter filter = service.create_catalog_filter(unknown_uuid);
   EXPECT_TRUE(filter.contains(unknown_uuid));
 
-  EXPECT_FALSE(filter.contains(BLI_uuid_nil())) << "Nil catalog should not be included.";
+  EXPECT_FALSE(filter.contains(BLD_uuid_nil())) << "Nil catalog should not be included.";
   EXPECT_FALSE(filter.contains(UUID_POSES_ELLIE));
 }
 
@@ -1097,8 +1097,8 @@ TEST_F(AssetCatalogTest, create_catalog_filter_for_unassigned_assets)
 {
   AssetCatalogService service;
 
-  AssetCatalogFilter filter = service.create_catalog_filter(BLI_uuid_nil());
-  EXPECT_TRUE(filter.contains(BLI_uuid_nil()));
+  AssetCatalogFilter filter = service.create_catalog_filter(BLD_uuid_nil());
+  EXPECT_TRUE(filter.contains(BLD_uuid_nil()));
   EXPECT_FALSE(filter.contains(UUID_POSES_ELLIE));
 }
 

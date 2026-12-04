@@ -8,7 +8,7 @@
 
 #include <climits>
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "GPU_attribute_convert.hh"
 
@@ -170,7 +170,7 @@ gpu::VertBufPtr extract_tangents(const MeshRenderData &mr,
         vbo_index++;
       }
     }
-    BLI_assert(vbo_index == tan_data.size());
+    BLD_assert(vbo_index == tan_data.size());
   }
   else {
     MutableSpan tan_data = vbo->data<int1010102_norm>();
@@ -183,7 +183,7 @@ gpu::VertBufPtr extract_tangents(const MeshRenderData &mr,
         vbo_index++;
       }
     }
-    BLI_assert(vbo_index == tan_data.size());
+    BLD_assert(vbo_index == tan_data.size());
   }
 
   return vbo;

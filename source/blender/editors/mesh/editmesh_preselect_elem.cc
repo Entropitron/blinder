@@ -8,8 +8,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"
@@ -388,7 +388,7 @@ void EDBM_preselect_elem_update_from_single(EditMesh_PreSelElem *psel,
           psel, bm, reinterpret_cast<BMFace *>(ele), vert_positions);
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
 }
 
@@ -413,7 +413,7 @@ void EDBM_preselect_elem_update_preview(
           psel, vc, bm, reinterpret_cast<BMFace *>(ele), mval);
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
 }
 

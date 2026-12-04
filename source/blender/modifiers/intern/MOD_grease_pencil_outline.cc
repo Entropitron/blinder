@@ -9,12 +9,12 @@
 #include "BLK_attribute.hh"
 #include "BLK_material.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_index_range.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_span.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_span.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLD_modifier_types.h"
 #include "BLD_scene_types.h"
@@ -109,7 +109,7 @@ static bke::CurvesGeometry reorder_cyclic_curve_points(const bke::CurvesGeometry
                                                        const IndexMask &curve_selection,
                                                        const Span<int> curve_offsets)
 {
-  BLI_assert(curve_offsets.size() == src_curves.curves_num());
+  BLD_assert(curve_offsets.size() == src_curves.curves_num());
 
   OffsetIndices<int> src_offsets = src_curves.points_by_curve();
   bke::AttributeAccessor src_attributes = src_curves.attributes();
@@ -130,7 +130,7 @@ static bke::CurvesGeometry reorder_cyclic_curve_points(const bke::CurvesGeometry
         const int offset_raw = curve_offsets[curve_i];
         const int offset = offset_raw >= 0 ? offset_raw % points.size() :
                                              points.size() - ((-offset_raw) % points.size());
-        BLI_assert(0 <= offset && offset < points.size());
+        BLD_assert(0 <= offset && offset < points.size());
         if (offset == 0) {
           array_utils::fill_index_range(point_indices, point_start);
           return;

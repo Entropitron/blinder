@@ -16,10 +16,10 @@
 #include "BLD_modifier_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task_c.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_customdata.hh"
@@ -112,8 +112,8 @@ static void context_init_grid_pointers(MultiresReshapeContext *reshape_context)
 static void context_init_common(MultiresReshapeContext *reshape_context,
                                 const bool need_ptex_lookup = true)
 {
-  BLI_assert(reshape_context->subdiv != nullptr);
-  BLI_assert(reshape_context->base_mesh != nullptr);
+  BLD_assert(reshape_context->subdiv != nullptr);
+  BLD_assert(reshape_context->base_mesh != nullptr);
 
   reshape_context->face_ptex_offset = bke::subdiv::face_ptex_offset_get(reshape_context->subdiv);
 
@@ -362,16 +362,16 @@ void multires_reshape_context_free(MultiresReshapeContext *reshape_context)
 int multires_reshape_grid_to_face_index(const MultiresReshapeContext *reshape_context,
                                         int grid_index)
 {
-  BLI_assert(grid_index >= 0);
-  BLI_assert(grid_index < reshape_context->num_grids);
+  BLD_assert(grid_index >= 0);
+  BLD_assert(grid_index < reshape_context->num_grids);
 
   return reshape_context->base_corner_to_face[grid_index];
 }
 
 int multires_reshape_grid_to_corner(const MultiresReshapeContext *reshape_context, int grid_index)
 {
-  BLI_assert(grid_index >= 0);
-  BLI_assert(grid_index < reshape_context->num_grids);
+  BLD_assert(grid_index >= 0);
+  BLD_assert(grid_index < reshape_context->num_grids);
 
   const int face_index = multires_reshape_grid_to_face_index(reshape_context, grid_index);
   return grid_index - reshape_context->base_faces[face_index].start();
@@ -425,7 +425,7 @@ GridCoord multires_reshape_ptex_coord_to_grid(const MultiresReshapeContext *resh
 
   /* The context must have been created knowing that ptex coordinates need to be mapped back to
    * grid coordinates. */
-  BLI_assert(!reshape_context->ptex_start_grid_index.is_empty());
+  BLD_assert(!reshape_context->ptex_start_grid_index.is_empty());
 
   const int start_grid_index = reshape_context->ptex_start_grid_index[ptex_coord->ptex_face_index];
   const int face_index = reshape_context->base_corner_to_face[start_grid_index];
@@ -716,12 +716,12 @@ static void foreach_grid_coordinate(const MultiresReshapeContext *reshape_contex
   data.callback_userdata_v = userdata_v;
 
   TaskParallelSettings parallel_range_settings;
-  BLI_parallel_range_settings_defaults(&parallel_range_settings);
+  BLD_parallel_range_settings_defaults(&parallel_range_settings);
   parallel_range_settings.min_iter_per_thread = 1;
 
   const Mesh *base_mesh = reshape_context->base_mesh;
   const int num_faces = base_mesh->faces_num;
-  BLI_task_parallel_range(
+  BLD_task_parallel_range(
       0, num_faces, &data, foreach_grid_face_coordinate_task, &parallel_range_settings);
 }
 
@@ -785,7 +785,7 @@ void multires_reshape_assign_final_coords_from_mdisps(
     const MultiresReshapeContext *reshape_context)
 {
   /* The final coordinates are calculated from the original grids. */
-  BLI_assert(reshape_context->orig.mdisps != nullptr);
+  BLD_assert(reshape_context->orig.mdisps != nullptr);
 
   foreach_grid_coordinate(
       reshape_context, reshape_context->top.level, assign_final_coords_from_mdisps, nullptr);
@@ -818,7 +818,7 @@ void multires_reshape_assign_final_elements_from_orig_mdisps(
     const MultiresReshapeContext *reshape_context)
 {
   /* The final elements are calculated from the original grids. */
-  BLI_assert(reshape_context->orig.mdisps != nullptr);
+  BLD_assert(reshape_context->orig.mdisps != nullptr);
 
   foreach_grid_coordinate(reshape_context,
                           reshape_context->top.level,

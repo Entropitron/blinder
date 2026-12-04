@@ -13,10 +13,10 @@
 #include "BLK_compositor.hh"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_bits.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_bits.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_layer_types.h"
 #include "BLD_object_types.h"
@@ -84,7 +84,7 @@ void RE_engines_exit()
   for (type = R_engines.first(); type; type = next) {
     next = type->next;
 
-    BLI_remlink(&R_engines, type);
+    BLD_remlink(&R_engines, type);
 
     if (!(type->flag & RE_INTERNAL)) {
       if (type->rna_ext.free) {
@@ -98,16 +98,16 @@ void RE_engines_exit()
 
 void RE_engines_register(RenderEngineType *render_type)
 {
-  BLI_addtail(&R_engines, render_type);
+  BLD_addtail(&R_engines, render_type);
 }
 
 RenderEngineType *RE_engines_find(const char *idname)
 {
   RenderEngineType *type = static_cast<RenderEngineType *>(
-      BLI_findstring(&R_engines, idname, offsetof(RenderEngineType, idname)));
+      BLD_findstring(&R_engines, idname, offsetof(RenderEngineType, idname)));
   if (!type) {
     type = static_cast<RenderEngineType *>(
-        BLI_findstring(&R_engines, "BLENDER_EEVEE", offsetof(RenderEngineType, idname)));
+        BLD_findstring(&R_engines, "BLENDER_EEVEE", offsetof(RenderEngineType, idname)));
   }
 
   return type;
@@ -115,7 +115,7 @@ RenderEngineType *RE_engines_find(const char *idname)
 
 bool RE_engines_is_registered(const char *idname)
 {
-  return BLI_findstring(&R_engines, idname, offsetof(RenderEngineType, idname)) != nullptr;
+  return BLD_findstring(&R_engines, idname, offsetof(RenderEngineType, idname)) != nullptr;
 }
 
 bool RE_engine_is_external(const Render *re)
@@ -130,8 +130,8 @@ RenderEngine *RE_engine_create(RenderEngineType *type)
   RenderEngine *engine = MEM_new_zeroed<RenderEngine>("RenderEngine");
   engine->type = type;
 
-  BLI_mutex_init(&engine->update_render_passes_mutex);
-  BLI_mutex_init(&engine->blender_gpu_context_mutex);
+  BLD_mutex_init(&engine->update_render_passes_mutex);
+  BLD_mutex_init(&engine->blender_gpu_context_mutex);
 
   return engine;
 }
@@ -145,7 +145,7 @@ static void engine_depsgraph_free(RenderEngine *engine)
       /* This function can be called on the main thread before RenderEngine is destroyed.
        * In this case, just bind the main draw context to gather the deleted GPU buffers.
        * Binding the same GPU context as the render engine is not needed (see #129019). */
-      if (BLI_thread_is_main()) {
+      if (BLD_thread_is_main()) {
         DRW_gpu_context_enable();
       }
       else {
@@ -157,7 +157,7 @@ static void engine_depsgraph_free(RenderEngine *engine)
     engine->depsgraph = nullptr;
 
     if (use_gpu_context) {
-      if (BLI_thread_is_main()) {
+      if (BLD_thread_is_main()) {
         DRW_gpu_context_disable();
       }
       else {
@@ -177,8 +177,8 @@ void RE_engine_free(RenderEngine *engine)
 
   engine_depsgraph_free(engine);
 
-  BLI_mutex_end(&engine->blender_gpu_context_mutex);
-  BLI_mutex_end(&engine->update_render_passes_mutex);
+  BLD_mutex_end(&engine->blender_gpu_context_mutex);
+  BLD_mutex_end(&engine->update_render_passes_mutex);
 
   MEM_delete(engine);
 }
@@ -214,7 +214,7 @@ static RenderResult *render_result_from_bake(
   STRNCPY(rl->name, layername);
   rl->rectx = w;
   rl->recty = h;
-  BLI_addtail(&rr->layers, rl);
+  BLD_addtail(&rr->layers, rl);
 
   /* Add render passes. */
   render_layer_add_pass(rr, rl, channels_num, RE_PASSNAME_COMBINED, "", "RGBA", true);
@@ -331,7 +331,7 @@ RenderResult *RE_engine_begin_result(
 {
   if (engine->bake.targets) {
     RenderResult *result = render_result_from_bake(engine, x, y, w, h, layername);
-    BLI_addtail(&engine->fullresult, result);
+    BLD_addtail(&engine->fullresult, result);
     return result;
   }
 
@@ -367,7 +367,7 @@ RenderResult *RE_engine_begin_result(
     render_result_clone_passes(re, result, viewname);
     render_result_passes_allocated_ensure(result);
 
-    BLI_addtail(&engine->fullresult, result);
+    BLD_addtail(&engine->fullresult, result);
 
     result->tilerect.xmin += re->disprect.xmin;
     result->tilerect.xmax += re->disprect.xmin;
@@ -381,11 +381,11 @@ RenderResult *RE_engine_begin_result(
 static void re_ensure_passes_allocated_thread_safe(Render *re)
 {
   if (!re->result->passes_allocated) {
-    BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+    BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
     if (!re->result->passes_allocated) {
       render_result_passes_allocated_ensure(re->result);
     }
-    BLI_rw_mutex_unlock(&re->resultmutex);
+    BLD_rw_mutex_unlock(&re->resultmutex);
   }
 }
 
@@ -435,7 +435,7 @@ void RE_engine_end_result(
     if (!cancel || merge_results) {
       render_result_to_bake(engine, result);
     }
-    BLI_remlink(&engine->fullresult, result);
+    BLD_remlink(&engine->fullresult, result);
     render_result_free(result);
     return;
   }
@@ -468,7 +468,7 @@ void RE_engine_end_result(
   }
 
   /* free */
-  BLI_remlink(&engine->fullresult, result);
+  BLD_remlink(&engine->fullresult, result);
   render_result_free(result);
 }
 
@@ -560,7 +560,7 @@ void RE_engine_set_error_message(RenderEngine *engine, const char *msg)
       if (rr->error != nullptr) {
         MEM_delete(rr->error);
       }
-      rr->error = BLI_strdup(msg);
+      rr->error = BLD_strdup(msg);
     }
     RE_ReleaseResult(re);
   }
@@ -579,7 +579,7 @@ RenderPass *RE_engine_pass_by_index_get(RenderEngine *engine, const char *layer_
   if (rr != nullptr) {
     const RenderLayer *layer = RE_GetRenderLayer(rr, layer_name);
     if (layer != nullptr) {
-      pass = static_cast<RenderPass *>(BLI_findlink(&layer->passes, index));
+      pass = static_cast<RenderPass *>(BLD_findlink(&layer->passes, index));
     }
   }
   RE_ReleaseResult(re);
@@ -884,7 +884,7 @@ static void engine_render_view_layer(Render *re,
 
   /* Create depsgraph with scene evaluated at render resolution. */
   ViewLayer *view_layer = static_cast<ViewLayer *>(
-      BLI_findstring(&re->scene->view_layers, view_layer_iter->name, offsetof(ViewLayer, name)));
+      BLD_findstring(&re->scene->view_layers, view_layer_iter->name, offsetof(ViewLayer, name)));
   if (!re->prepare_viewlayer(view_layer, engine->depsgraph)) {
     re->display->draw_unlock();
     return;
@@ -938,15 +938,15 @@ static void engine_render_view_layer(Render *re,
       DRW_render_context_enable(engine->re);
     }
 
-    BLI_mutex_lock(&engine->re->engine_draw_mutex);
+    BLD_mutex_lock(&engine->re->engine_draw_mutex);
     re->engine->flag |= RE_ENGINE_CAN_DRAW;
-    BLI_mutex_unlock(&engine->re->engine_draw_mutex);
+    BLD_mutex_unlock(&engine->re->engine_draw_mutex);
 
     engine->type->render(engine, engine->depsgraph);
 
-    BLI_mutex_lock(&engine->re->engine_draw_mutex);
+    BLD_mutex_lock(&engine->re->engine_draw_mutex);
     re->engine->flag &= ~RE_ENGINE_CAN_DRAW;
-    BLI_mutex_unlock(&engine->re->engine_draw_mutex);
+    BLD_mutex_unlock(&engine->re->engine_draw_mutex);
 
     if (use_gpu_context) {
       DRW_render_context_disable(engine->re);
@@ -1037,7 +1037,7 @@ bool RE_engine_render(Render *re, bool do_all)
   const bool create_new_result = (re->result == nullptr || !(re->r.scemode & R_BUTS_PREVIEW));
   RenderResult *new_result = (create_new_result) ? engine_render_create_result(re) : nullptr;
 
-  BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+  BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
   if (create_new_result) {
     if (re->result) {
       render_result_free(re->result);
@@ -1045,7 +1045,7 @@ bool RE_engine_render(Render *re, bool do_all)
 
     re->result = new_result;
   }
-  BLI_rw_mutex_unlock(&re->resultmutex);
+  BLD_rw_mutex_unlock(&re->resultmutex);
 
   if (re->result == nullptr) {
     /* Clear UI drawing locks. */
@@ -1140,9 +1140,9 @@ bool RE_engine_render(Render *re, bool do_all)
   }
 
   if (re->r.scemode & R_EXR_CACHE_FILE) {
-    BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+    BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
     render_result_exr_file_cache_write(re);
-    BLI_rw_mutex_unlock(&re->resultmutex);
+    BLD_rw_mutex_unlock(&re->resultmutex);
   }
 
   if (BLK_reports_contain(re->reports, RPT_ERROR)) {
@@ -1169,7 +1169,7 @@ void RE_engine_update_render_passes(RenderEngine *engine,
     return;
   }
 
-  BLI_mutex_lock(&engine->update_render_passes_mutex);
+  BLD_mutex_lock(&engine->update_render_passes_mutex);
 
   engine->update_render_passes_cb = callback;
   engine->update_render_passes_data = callback_data;
@@ -1177,7 +1177,7 @@ void RE_engine_update_render_passes(RenderEngine *engine,
   engine->update_render_passes_cb = nullptr;
   engine->update_render_passes_data = nullptr;
 
-  BLI_mutex_unlock(&engine->update_render_passes_mutex);
+  BLD_mutex_unlock(&engine->update_render_passes_mutex);
 }
 
 void RE_engine_register_pass(RenderEngine *engine,
@@ -1233,7 +1233,7 @@ bool RE_engine_draw_acquire(Render *re)
   }
 
   /* Lock before checking the flag, to avoid possible conflicts with the render thread. */
-  BLI_mutex_lock(&re->engine_draw_mutex);
+  BLD_mutex_lock(&re->engine_draw_mutex);
 
   if ((engine->flag & RE_ENGINE_CAN_DRAW) == 0) {
     /* The rendering is not started yet, or has finished.
@@ -1241,7 +1241,7 @@ bool RE_engine_draw_acquire(Render *re)
      * In the former case there will nothing to be drawn, so can simply use RenderResult drawing
      * pipeline. In the latter case the engine has destroyed its display-only resources (textures,
      * graphics interops, etc..) so need to use the #RenderResult drawing pipeline. */
-    BLI_mutex_unlock(&re->engine_draw_mutex);
+    BLD_mutex_unlock(&re->engine_draw_mutex);
     return false;
   }
 
@@ -1250,7 +1250,7 @@ bool RE_engine_draw_acquire(Render *re)
 
 void RE_engine_draw_release(Render *re)
 {
-  BLI_mutex_unlock(&re->engine_draw_mutex);
+  BLD_mutex_unlock(&re->engine_draw_mutex);
 }
 
 void RE_engine_tile_highlight_set(
@@ -1322,7 +1322,7 @@ bool RE_engine_gpu_context_create(RenderEngine *engine)
 
   /* Viewport render case where no render context is available. We are expected to be on
    * the main thread here to safely create a context. */
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   const bool drw_state = DRW_gpu_context_release();
   engine->system_gpu_context = WM_system_gpu_context_create();
@@ -1378,7 +1378,7 @@ bool RE_engine_gpu_context_enable(RenderEngine *engine)
     return true;
   }
   if (engine->system_gpu_context) {
-    BLI_mutex_lock(&engine->blender_gpu_context_mutex);
+    BLD_mutex_lock(&engine->blender_gpu_context_mutex);
     /* If a previous GPU/GPUContext was active (DST.blender_gpu_context), we should later
      * restore this when disabling the RenderEngine context. */
     engine->gpu_restore_context = DRW_gpu_context_release();
@@ -1408,7 +1408,7 @@ void RE_engine_gpu_context_disable(RenderEngine *engine)
       WM_system_gpu_context_release(engine->system_gpu_context);
       /* Restore DRW state context if previously active. */
       DRW_gpu_context_activate(engine->gpu_restore_context);
-      BLI_mutex_unlock(&engine->blender_gpu_context_mutex);
+      BLD_mutex_unlock(&engine->blender_gpu_context_mutex);
     }
   }
 }
@@ -1420,7 +1420,7 @@ void RE_engine_gpu_context_lock(RenderEngine *engine)
   }
   else {
     if (engine->system_gpu_context) {
-      BLI_mutex_lock(&engine->blender_gpu_context_mutex);
+      BLD_mutex_lock(&engine->blender_gpu_context_mutex);
     }
   }
 }
@@ -1432,7 +1432,7 @@ void RE_engine_gpu_context_unlock(RenderEngine *engine)
   }
   else {
     if (engine->system_gpu_context) {
-      BLI_mutex_unlock(&engine->blender_gpu_context_mutex);
+      BLD_mutex_unlock(&engine->blender_gpu_context_mutex);
     }
   }
 }

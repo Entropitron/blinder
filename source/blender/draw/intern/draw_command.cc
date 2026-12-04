@@ -34,7 +34,7 @@ static gpu::Batch *procedural_batch_get(GPUPrimType primitive)
       return GPU_batch_procedural_triangle_strips_get();
     default:
       /* Add new one as needed. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
   }
 }
@@ -139,7 +139,7 @@ void PushConstant::execute(RecordingState &state) const
 void SpecializeConstant::execute(command::RecordingState &state) const
 {
   /* All specialization constants should exist as they are not optimized out like uniforms. */
-  BLI_assert(location != -1);
+  BLD_assert(location != -1);
 
   if (state.specialization_constants_in_use == false) {
     state.specialization_constants = GPU_shader_get_default_constant_state(this->shader);
@@ -370,7 +370,7 @@ void TextureCopy::execute() const
   /* WORKAROUND: There are some issues with copies involving texture views.
    * Needed for the EEVEE Prepass depth copy. */
   /* TODO(@pragma37): This path should be removed in 5.3 once #158607 lands. */
-  BLI_assert(GPU_texture_has_depth_format(exec_src));
+  BLD_assert(GPU_texture_has_depth_format(exec_src));
   gpu::FrameBuffer *src_fb = GPU_framebuffer_create("TextureCopy-tmp-src");
   gpu::FrameBuffer *dst_fb = GPU_framebuffer_create("TextureCopy-tmp-dst");
   GPU_framebuffer_ensure_config(&src_fb, {GPU_ATTACHMENT_TEXTURE(exec_src)});
@@ -445,7 +445,7 @@ std::string ResourceBind::serialize() const
       return std::string(".bind_indexbuf_as_ssbo") + (is_reference ? "_ref" : "") + "(" +
              std::to_string(slot) + ")";
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return "";
   }
 }
@@ -523,7 +523,7 @@ std::string PushConstant::serialize() const
         switch (type) {
           case Type::IntValue:
           case Type::IntReference:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
             break;
           case Type::FloatValue:
             ss << float4x4(
@@ -618,9 +618,9 @@ std::string DrawMulti::serialize(const std::string &line_prefix) const
 
     if (grp.back_facing_counter > 0) {
       for (DrawPrototype &proto : prototypes.slice_safe({offset, grp.back_facing_counter})) {
-        BLI_assert(proto.group_id == group_index);
+        BLD_assert(proto.group_id == group_index);
         ResourceID res_id(proto.res_id);
-        BLI_assert(res_id.has_inverted_handedness());
+        BLD_assert(res_id.has_inverted_handedness());
         ss << std::endl
            << line_prefix << "    .proto(instance_len=" << std::to_string(proto.instance_len)
            << ", resource_id=" << std::to_string(res_id.index()) << ", back_face)";
@@ -630,9 +630,9 @@ std::string DrawMulti::serialize(const std::string &line_prefix) const
 
     if (grp.front_facing_counter > 0) {
       for (DrawPrototype &proto : prototypes.slice_safe({offset, grp.front_facing_counter})) {
-        BLI_assert(proto.group_id == group_index);
+        BLD_assert(proto.group_id == group_index);
         ResourceID res_id(proto.res_id);
-        BLI_assert(!res_id.has_inverted_handedness());
+        BLD_assert(!res_id.has_inverted_handedness());
         ss << std::endl
            << line_prefix << "    .proto(instance_len=" << std::to_string(proto.instance_len)
            << ", resource_id=" << std::to_string(res_id.index()) << ", front_face)";
@@ -752,7 +752,7 @@ void DrawCommandBuf::finalize_commands(Vector<Header, 0> &headers,
         cmd.batch, &batch_vert_len, &batch_vert_first, &batch_base_index, &batch_inst_len);
     /* Instancing attributes are not supported using the new pipeline since we use the base
      * instance to set the correct resource_id. Workaround is a storage_buf + gpu_InstanceIndex. */
-    BLI_assert(batch_inst_len == 1);
+    BLD_assert(batch_inst_len == 1);
 
     if (cmd.vertex_len == uint(-1)) {
       cmd.vertex_len = batch_vert_len;
@@ -825,7 +825,7 @@ void DrawMultiBuf::generate_commands(Vector<Header, 0> & /*headers*/,
     group.base_index = batch_base_index;
     /* Instancing attributes are not supported using the new pipeline since we use the base
      * instance to set the correct resource_id. Workaround is a storage_buf + gpu_InstanceIndex. */
-    BLI_assert(batch_inst_len == 1);
+    BLD_assert(batch_inst_len == 1);
     UNUSED_VARS_NDEBUG(batch_inst_len);
 
     if (group.desc.expand_prim_type != GPU_PRIM_NONE) {

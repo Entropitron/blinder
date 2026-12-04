@@ -6,9 +6,9 @@
  * \ingroup bli
  */
 
-#include "BLI_lazy_threading.hh"
-#include "BLI_stack.hh"
-#include "BLI_vector.hh"
+#include "BLD_lazy_threading.hh"
+#include "BLD_stack.hh"
+#include "BLD_vector.hh"
 
 namespace blinder::lazy_threading {
 
@@ -49,7 +49,7 @@ ReceiverIsolation::ReceiverIsolation()
 
 ReceiverIsolation::~ReceiverIsolation()
 {
-  BLI_assert(hint_receivers.peek().is_empty());
+  BLD_assert(hint_receivers.peek().is_empty());
   hint_receivers.pop();
 }
 

@@ -8,7 +8,7 @@
 
 #include "BLDT_translation.hh"
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
 #include "BLK_context.hh"
 #include "BLK_lib_query.hh"

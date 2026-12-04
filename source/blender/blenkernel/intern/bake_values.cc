@@ -80,7 +80,7 @@ static void restore_materials(Material ***materials,
   if (!materials_list) {
     return;
   }
-  BLI_assert(*materials == nullptr);
+  BLD_assert(*materials == nullptr);
   *materials_num = materials_list->size();
   *materials = MEM_new_array_zeroed<Material *>(materials_list->size(), __func__);
   if (!data_block_map) {

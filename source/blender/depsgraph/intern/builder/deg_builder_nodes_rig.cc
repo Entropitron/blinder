@@ -17,7 +17,7 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -72,8 +72,8 @@ void DepsgraphNodeBuilder::build_ik_pose(Object *object, bPoseChannel *pchan, bC
     return;
   }
 
-  int rootchan_index = BLI_findindex(&object->pose->chanbase, rootchan);
-  BLI_assert(rootchan_index != -1);
+  int rootchan_index = BLD_findindex(&object->pose->chanbase, rootchan);
+  BLD_assert(rootchan_index != -1);
 
   /* Operation node for evaluating/running IK Solver. */
   Scene *scene_cow = get_cow_datablock(scene_);
@@ -105,8 +105,8 @@ void DepsgraphNodeBuilder::build_splineik_pose(Object *object,
   /* Operation node for evaluating/running Spline IK Solver.
    * Store the "root bone" of this chain in the solver, so it knows where to
    * start. */
-  int rootchan_index = BLI_findindex(&object->pose->chanbase, rootchan);
-  BLI_assert(rootchan_index != -1);
+  int rootchan_index = BLD_findindex(&object->pose->chanbase, rootchan);
+  BLD_assert(rootchan_index != -1);
 
   Scene *scene_cow = get_cow_datablock(scene_);
   Object *object_cow = get_cow_datablock(object);

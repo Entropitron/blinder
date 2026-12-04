@@ -10,11 +10,11 @@
 
 #include <cstring>
 
-#include "BLI_dynstr.hh"
-#include "BLI_fileops.hh"
-#include "BLI_linklist.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_dynstr.hh"
+#include "BLD_fileops.hh"
+#include "BLD_linklist.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -47,8 +47,8 @@ static bool wm_platform_support_check_approval(const char *platform_support_key,
 
   bool result = false;
   char filepath[FILE_MAX];
-  BLI_path_join(filepath, sizeof(filepath), cfgdir->c_str(), BLENDER_PLATFORM_SUPPORT_FILE);
-  LinkNode *lines = BLI_file_read_as_lines(filepath);
+  BLD_path_join(filepath, sizeof(filepath), cfgdir->c_str(), BLENDER_PLATFORM_SUPPORT_FILE);
+  LinkNode *lines = BLD_file_read_as_lines(filepath);
   for (LinkNode *line_node = lines; line_node; line_node = line_node->next) {
     const char *line = static_cast<char *>(line_node->link);
     if (STREQ(line, platform_support_key)) {
@@ -58,46 +58,46 @@ static bool wm_platform_support_check_approval(const char *platform_support_key,
   }
 
   if (!result && update) {
-    FILE *fp = BLI_fopen(filepath, "a");
+    FILE *fp = BLD_fopen(filepath, "a");
     if (fp) {
       fprintf(fp, "%s\n", platform_support_key);
       fclose(fp);
     }
   }
 
-  BLI_file_free_lines(lines);
+  BLD_file_free_lines(lines);
   return result;
 }
 
 static void wm_platform_support_create_link(char *link)
 {
-  DynStr *ds = BLI_dynstr_new();
+  DynStr *ds = BLD_dynstr_new();
 
-  BLI_dynstr_append(ds, "https://docs.blender.org/manual/en/dev/troubleshooting/gpu/");
+  BLD_dynstr_append(ds, "https://docs.blender.org/manual/en/dev/troubleshooting/gpu/");
 #if defined(_WIN32)
-  BLI_dynstr_append(ds, "windows/");
+  BLD_dynstr_append(ds, "windows/");
 #elif defined(__APPLE__)
-  BLI_dynstr_append(ds, "apple/");
+  BLD_dynstr_append(ds, "apple/");
 #else /* UNIX. */
-  BLI_dynstr_append(ds, "linux/");
+  BLD_dynstr_append(ds, "linux/");
 #endif
 
   if (GPU_type_matches(GPU_DEVICE_INTEL, GPU_OS_ANY, GPU_DRIVER_ANY)) {
-    BLI_dynstr_append(ds, "intel.html");
+    BLD_dynstr_append(ds, "intel.html");
   }
   else if (GPU_type_matches(GPU_DEVICE_NVIDIA, GPU_OS_ANY, GPU_DRIVER_ANY)) {
-    BLI_dynstr_append(ds, "nvidia.html");
+    BLD_dynstr_append(ds, "nvidia.html");
   }
   else if (GPU_type_matches(GPU_DEVICE_ATI, GPU_OS_ANY, GPU_DRIVER_ANY)) {
-    BLI_dynstr_append(ds, "amd.html");
+    BLD_dynstr_append(ds, "amd.html");
   }
   else {
-    BLI_dynstr_append(ds, "unknown.html");
+    BLD_dynstr_append(ds, "unknown.html");
   }
 
-  BLI_assert(BLI_dynstr_get_len(ds) < WM_PLATFORM_SUPPORT_TEXT_SIZE);
-  BLI_dynstr_get_cstring_ex(ds, link);
-  BLI_dynstr_free(ds);
+  BLD_assert(BLD_dynstr_get_len(ds) < WM_PLATFORM_SUPPORT_TEXT_SIZE);
+  BLD_dynstr_get_cstring_ex(ds, link);
+  BLD_dynstr_free(ds);
 }
 
 bool WM_platform_support_perform_checks()

@@ -151,7 +151,7 @@ class SampleSoundFunction : public mf::MultiFunction {
       return signature;
     }();
     this->set_signature(&signature);
-    BLI_assert(is_power_of_2(fft_size_));
+    BLD_assert(is_power_of_2(fft_size_));
   }
 
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override

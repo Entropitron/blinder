@@ -6,9 +6,9 @@
  * \ingroup bke
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_task.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_task.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_curve_types.h"
 #include "BLD_curves_types.h"
@@ -31,7 +31,7 @@ static CurveType curve_type_from_legacy(const short type)
     case CU_NURBS:
       return CURVE_TYPE_NURBS;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return CURVE_TYPE_POLY;
 }
 
@@ -51,7 +51,7 @@ static HandleType handle_type_from_legacy(const uint8_t handle_type_legacy)
     case HD_ALIGN_DOUBLESIDE:
       return BEZIER_HANDLE_ALIGN;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return BEZIER_HANDLE_AUTO;
 }
 
@@ -64,7 +64,7 @@ static NormalMode normal_mode_from_legacy(const short twist_mode)
     case CU_TWIST_MINIMUM:
       return NORMAL_MODE_MINIMUM_TWIST;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return NORMAL_MODE_MINIMUM_TWIST;
 }
 
@@ -83,7 +83,7 @@ KnotsMode knots_mode_from_legacy(const short flag)
     case 0:
       return NURBS_KNOT_MODE_NORMAL;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return NURBS_KNOT_MODE_NORMAL;
 }
 
@@ -223,7 +223,7 @@ Curves *curve_legacy_to_curves(const Curve &curve_legacy, const ListBaseT<Nurb> 
       curves.curve_types(),
       curves.curve_type_counts(),
       curves.curves_range(),
-      [&](const IndexMask & /*selection*/) { BLI_assert_unreachable(); },
+      [&](const IndexMask & /*selection*/) { BLD_assert_unreachable(); },
       create_poly,
       create_bezier,
       create_nurbs);

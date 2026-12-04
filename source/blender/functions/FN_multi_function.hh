@@ -32,7 +32,7 @@
  * 3. Override the `call` function.
  */
 
-#include "BLI_unique_hash.hh"
+#include "BLD_unique_hash.hh"
 #include "FN_multi_function_context.hh"
 #include "FN_multi_function_params.hh"
 
@@ -88,7 +88,7 @@ class MultiFunction : NonCopyable, NonMovable {
 
   const Signature &signature() const
   {
-    BLI_assert(signature_ref_ != nullptr);
+    BLD_assert(signature_ref_ != nullptr);
     return *signature_ref_;
   }
 
@@ -133,7 +133,7 @@ class MultiFunction : NonCopyable, NonMovable {
   void set_signature(const Signature *signature)
   {
     /* Take a pointer as argument, so that it is more obvious that no copy is created. */
-    BLI_assert(signature != nullptr);
+    BLD_assert(signature != nullptr);
     signature_ref_ = signature;
   }
 

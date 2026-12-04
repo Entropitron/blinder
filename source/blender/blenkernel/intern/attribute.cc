@@ -20,9 +20,9 @@
 #include "BLD_mesh_types.h"
 #include "BLD_pointcloud_types.h"
 
-#include "BLI_index_range.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_index_range.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLDT_translation.hh"
 
@@ -72,36 +72,36 @@ bool AttributeOwner::is_valid() const
 
 Mesh *AttributeOwner::get_mesh() const
 {
-  BLI_assert(this->is_valid());
-  BLI_assert(type_ == AttributeOwnerType::Mesh);
+  BLD_assert(this->is_valid());
+  BLD_assert(type_ == AttributeOwnerType::Mesh);
   return reinterpret_cast<Mesh *>(ptr_);
 }
 
 PointCloud *AttributeOwner::get_pointcloud() const
 {
-  BLI_assert(this->is_valid());
-  BLI_assert(type_ == AttributeOwnerType::PointCloud);
+  BLD_assert(this->is_valid());
+  BLD_assert(type_ == AttributeOwnerType::PointCloud);
   return reinterpret_cast<PointCloud *>(ptr_);
 }
 
 Curves *AttributeOwner::get_curves() const
 {
-  BLI_assert(this->is_valid());
-  BLI_assert(type_ == AttributeOwnerType::Curves);
+  BLD_assert(this->is_valid());
+  BLD_assert(type_ == AttributeOwnerType::Curves);
   return reinterpret_cast<Curves *>(ptr_);
 }
 
 GreasePencil *AttributeOwner::get_grease_pencil() const
 {
-  BLI_assert(this->is_valid());
-  BLI_assert(type_ == AttributeOwnerType::GreasePencil);
+  BLD_assert(this->is_valid());
+  BLD_assert(type_ == AttributeOwnerType::GreasePencil);
   return reinterpret_cast<GreasePencil *>(ptr_);
 }
 
 GreasePencilDrawing *AttributeOwner::get_grease_pencil_drawing() const
 {
-  BLI_assert(this->is_valid());
-  BLI_assert(type_ == AttributeOwnerType::GreasePencilDrawing);
+  BLD_assert(this->is_valid());
+  BLD_assert(type_ == AttributeOwnerType::GreasePencilDrawing);
   return reinterpret_cast<GreasePencilDrawing *>(ptr_);
 }
 
@@ -119,7 +119,7 @@ bke::AttributeStorage *AttributeOwner::get_storage() const
     case AttributeOwnerType::GreasePencilDrawing:
       return &this->get_grease_pencil_drawing()->geometry.attribute_storage.wrap();
   }
-  BLI_assert(false);
+  BLD_assert(false);
   return nullptr;
 }
 
@@ -128,7 +128,7 @@ std::optional<bke::MutableAttributeAccessor> AttributeOwner::get_accessor() cons
   switch (type_) {
     case AttributeOwnerType::Mesh:
       /* The attribute API isn't implemented for BMesh, so edit mode meshes are not supported. */
-      BLI_assert(this->get_mesh()->runtime->edit_mesh == nullptr);
+      BLD_assert(this->get_mesh()->runtime->edit_mesh == nullptr);
       return this->get_mesh()->attributes_for_write();
     case AttributeOwnerType::PointCloud:
       return this->get_pointcloud()->attributes_for_write();
@@ -139,7 +139,7 @@ std::optional<bke::MutableAttributeAccessor> AttributeOwner::get_accessor() cons
     case AttributeOwnerType::GreasePencilDrawing:
       return this->get_grease_pencil_drawing()->wrap().strokes_for_write().attributes_for_write();
   }
-  BLI_assert(false);
+  BLD_assert(false);
   return std::nullopt;
 }
 
@@ -235,7 +235,7 @@ bool BLK_attribute_rename(AttributeOwner &owner,
                           ReportList *reports)
 {
   if (BLK_attribute_required(owner, old_name)) {
-    BLI_assert_msg(0, "Required attribute name is not editable");
+    BLD_assert_msg(0, "Required attribute name is not editable");
     return false;
   }
   if (new_name.is_empty()) {
@@ -374,8 +374,8 @@ std::string BLK_attribute_calc_unique_name(const AttributeOwner &owner, const St
       const int name_maxncpy = CustomData_name_maxncpy_calc(name_final);
       char name_buffer[MAX_CUSTOMDATA_LAYER_NAME];
       name_final.copy_utf8_truncated(name_buffer, name_maxncpy);
-      BLI_assert(!name_final.is_empty());
-      BLI_uniquename_cb(
+      BLD_assert(!name_final.is_empty());
+      BLD_uniquename_cb(
           [&](const StringRefNull new_name) {
             return names.contains(new_name) || BM_attribute_stored_in_bmesh_builtin(new_name) ||
                    is_used_vertex_group(new_name);
@@ -388,7 +388,7 @@ std::string BLK_attribute_calc_unique_name(const AttributeOwner &owner, const St
       return name_buffer;
     }
     const bke::AttributeStorage &storage = *owner.get_storage();
-    return BLI_uniquename_cb(
+    return BLD_uniquename_cb(
         [&](const StringRef check_name) {
           return storage.lookup(check_name) != nullptr || is_used_vertex_group(check_name);
         },
@@ -408,7 +408,7 @@ CustomDataLayer *BLK_attribute_new(Mesh &mesh,
                                    ReportList *reports)
 {
   using namespace blinder::bke;
-  BLI_assert(mesh.runtime->edit_mesh->bm == &bm);
+  BLD_assert(mesh.runtime->edit_mesh->bm == &bm);
   const std::array<DomainInfo, ATTR_DOMAIN_NUM> info = get_domains(&bm);
 
   CustomData *customdata = info[int(domain)].customdata;
@@ -502,7 +502,7 @@ bool BLK_attribute_remove(AttributeOwner &owner, const StringRef name, ReportLis
           const int default_uv_index = uv_name_to_index(owner, mesh->default_uv_map_name());
 
           if (!BM_data_layer_free_named(bm, data, name_copy.c_str())) {
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
           }
 
           if (is_active_color_attribute) {
@@ -558,7 +558,7 @@ bool BLK_attribute_remove(AttributeOwner &owner, const StringRef name, ReportLis
     const int default_uv_index = uv_name_to_index(owner, mesh->default_uv_map_name());
 
     if (!attributes->remove(name_copy)) {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
 
     if (is_active_color_attribute) {
@@ -638,7 +638,7 @@ int BLK_attributes_length(const AttributeOwner &owner,
 
 AttrDomain BLK_attribute_domain(const Mesh &mesh, const BMesh &bm, const CustomDataLayer *layer)
 {
-  BLI_assert(mesh.runtime->edit_mesh->bm == &bm);
+  BLD_assert(mesh.runtime->edit_mesh->bm == &bm);
   UNUSED_VARS_NDEBUG(mesh);
   const std::array<DomainInfo, ATTR_DOMAIN_NUM> info = get_domains(&const_cast<BMesh &>(bm));
 
@@ -652,7 +652,7 @@ AttrDomain BLK_attribute_domain(const Mesh &mesh, const BMesh &bm, const CustomD
     }
   }
 
-  BLI_assert_msg(0, "Custom data layer not found in geometry");
+  BLD_assert_msg(0, "Custom data layer not found in geometry");
   return AttrDomain(AttrDomain::Point);
 }
 
@@ -732,7 +732,7 @@ std::optional<StringRefNull> BLK_attributes_active_name_get(AttributeOwner &owne
 
 void BLK_attributes_active_set(AttributeOwner &owner, const StringRef name)
 {
-  BLI_assert(bke::allow_procedural_attribute_access(name));
+  BLD_assert(bke::allow_procedural_attribute_access(name));
   if (owner.type() == AttributeOwnerType::Mesh) {
     const Mesh *mesh = owner.get_mesh();
     if (mesh->runtime->edit_mesh) {
@@ -960,7 +960,7 @@ void BLK_id_attributes_active_color_set(ID *id, const std::optional<StringRef> n
       Mesh *mesh = reinterpret_cast<Mesh *>(id);
       MEM_SAFE_DELETE(mesh->active_color_attribute);
       if (name) {
-        mesh->active_color_attribute = BLI_strdupn(name->data(), name->size());
+        mesh->active_color_attribute = BLD_strdupn(name->data(), name->size());
       }
       break;
     }
@@ -989,7 +989,7 @@ void BLK_id_attributes_default_color_set(ID *id, const std::optional<StringRef> 
       Mesh *mesh = reinterpret_cast<Mesh *>(id);
       MEM_SAFE_DELETE(mesh->default_color_attribute);
       if (name) {
-        mesh->default_color_attribute = BLI_strdupn(name->data(), name->size());
+        mesh->default_color_attribute = BLD_strdupn(name->data(), name->size());
       }
       break;
     }

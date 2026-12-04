@@ -12,12 +12,12 @@
  * - Review weight and vertex color interpolation.;
  */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_array.hh"
-#include "BLI_index_range.hh"
-#include "BLI_span.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_index_range.hh"
+#include "BLD_span.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -103,7 +103,7 @@ static std::optional<Mesh *> calculate_weld(const Mesh &mesh, const WeldModifier
         mesh, selection, wmd.merge_dist, only_loose_edges);
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 

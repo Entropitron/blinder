@@ -7,7 +7,7 @@
  */
 
 #include "BLDF_api.hh"
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 #include "BLR_access.hh"
 

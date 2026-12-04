@@ -28,7 +28,7 @@ using ushort = unsigned short;
 
 #ifndef NDEBUG
 #  define MATRIX_ITEM_ASSERT(_mat, _row, _col) \
-    (BLI_assert(_row < (_mat)->row_num && _col < (_mat)->col_num))
+    (BLD_assert(_row < (_mat)->row_num && _col < (_mat)->col_num))
 #else
 #  define MATRIX_ITEM_ASSERT(_mat, _row, _col) (void)0
 #endif

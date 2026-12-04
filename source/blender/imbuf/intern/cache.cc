@@ -15,9 +15,9 @@
 #include "MEM_CacheLimiterC-Api.h"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_mempool.hh"
-#include "BLI_string.hh"
+#include "BLD_ghash.hh"
+#include "BLD_mempool.hh"
+#include "BLD_string.hh"
 
 #include "IMB_cache.hh"
 
@@ -56,9 +56,9 @@ struct ImBufCache {
   ImBufCacheGetItemPriorityFP getitempriorityfp;
   ImBufCachePriorityDeleterFP prioritydeleterfp;
 
-  BLI_mempool *keys_pool;
-  BLI_mempool *items_pool;
-  BLI_mempool *userkeys_pool;
+  BLD_mempool *keys_pool;
+  BLD_mempool *items_pool;
+  BLD_mempool *userkeys_pool;
 
   int keysize;
 
@@ -101,9 +101,9 @@ static void imbufcache_keyfree(void *val)
 {
   ImBufCacheKey *key = static_cast<ImBufCacheKey *>(val);
 
-  BLI_mempool_free(key->cache_owner->userkeys_pool, key->userkey);
+  BLD_mempool_free(key->cache_owner->userkeys_pool, key->userkey);
 
-  BLI_mempool_free(key->cache_owner->keys_pool, key);
+  BLD_mempool_free(key->cache_owner->keys_pool, key);
 }
 
 static void imbufcache_valfree(void *val)
@@ -127,22 +127,22 @@ static void imbufcache_valfree(void *val)
     cache->prioritydeleterfp(item->priority_data);
   }
 
-  BLI_mempool_free(item->cache_owner->items_pool, item);
+  BLD_mempool_free(item->cache_owner->items_pool, item);
 }
 
 static void check_unused_keys(ImBufCache *cache)
 {
   GHashIterator gh_iter;
 
-  BLI_ghashIterator_init(&gh_iter, cache->hash);
+  BLD_ghashIterator_init(&gh_iter, cache->hash);
 
-  while (!BLI_ghashIterator_done(&gh_iter)) {
+  while (!BLD_ghashIterator_done(&gh_iter)) {
     const ImBufCacheKey *key = static_cast<const ImBufCacheKey *>(
-        BLI_ghashIterator_getKey(&gh_iter));
+        BLD_ghashIterator_getKey(&gh_iter));
     const ImBufCacheItem *item = static_cast<const ImBufCacheItem *>(
-        BLI_ghashIterator_getValue(&gh_iter));
+        BLD_ghashIterator_getValue(&gh_iter));
 
-    BLI_ghashIterator_step(&gh_iter);
+    BLD_ghashIterator_step(&gh_iter);
 
     if (item->added_empty) {
       /* Don't remove entries that have been added empty. Those indicate that the image couldn't be
@@ -157,7 +157,7 @@ static void check_unused_keys(ImBufCache *cache)
     }
 
     if (remove) {
-      BLI_ghash_remove(cache->hash, key, imbufcache_keyfree, imbufcache_valfree);
+      BLD_ghash_remove(cache->hash, key, imbufcache_keyfree, imbufcache_valfree);
     }
   }
 }
@@ -277,10 +277,10 @@ ImBufCache *IMB_cache_create(const char *name, int keysize, GHashHashFP hashfp, 
 
   STRNCPY(cache->name, name);
 
-  cache->keys_pool = BLI_mempool_create(sizeof(ImBufCacheKey), 0, 64, BLI_MEMPOOL_NOP);
-  cache->items_pool = BLI_mempool_create(sizeof(ImBufCacheItem), 0, 64, BLI_MEMPOOL_NOP);
-  cache->userkeys_pool = BLI_mempool_create(keysize, 0, 64, BLI_MEMPOOL_NOP);
-  cache->hash = BLI_ghash_new(
+  cache->keys_pool = BLD_mempool_create(sizeof(ImBufCacheKey), 0, 64, BLD_MEMPOOL_NOP);
+  cache->items_pool = BLD_mempool_create(sizeof(ImBufCacheItem), 0, 64, BLD_MEMPOOL_NOP);
+  cache->userkeys_pool = BLD_mempool_create(keysize, 0, 64, BLD_MEMPOOL_NOP);
+  cache->hash = BLD_ghash_new(
       imbufcache_hashhash, imbufcache_hashcmp, "MovieClip ImBuf cache hash");
 
   cache->keysize = keysize;
@@ -321,12 +321,12 @@ static void do_imbufcache_put(ImBufCache *cache, void *userkey, ImBuf *ibuf, boo
     IMB_refImBuf(ibuf);
   }
 
-  key = static_cast<ImBufCacheKey *>(BLI_mempool_alloc(cache->keys_pool));
+  key = static_cast<ImBufCacheKey *>(BLD_mempool_alloc(cache->keys_pool));
   key->cache_owner = cache;
-  key->userkey = BLI_mempool_alloc(cache->userkeys_pool);
+  key->userkey = BLD_mempool_alloc(cache->userkeys_pool);
   memcpy(key->userkey, userkey, cache->keysize);
 
-  item = static_cast<ImBufCacheItem *>(BLI_mempool_alloc(cache->items_pool));
+  item = static_cast<ImBufCacheItem *>(BLD_mempool_alloc(cache->items_pool));
 
   PRINT("%s: cache '%s' put %p, item %p\n", __func__, cache->name, ibuf, item);
 
@@ -340,7 +340,7 @@ static void do_imbufcache_put(ImBufCache *cache, void *userkey, ImBuf *ibuf, boo
     item->priority_data = cache->getprioritydatafp(userkey);
   }
 
-  BLI_ghash_reinsert(cache->hash, key, item, imbufcache_keyfree, imbufcache_valfree);
+  BLD_ghash_reinsert(cache->hash, key, item, imbufcache_keyfree, imbufcache_valfree);
 
   if (cache->last_userkey) {
     memcpy(cache->last_userkey, userkey, cache->keysize);
@@ -397,7 +397,7 @@ void IMB_cache_remove(ImBufCache *cache, void *userkey)
   ImBufCacheKey key;
   key.cache_owner = cache;
   key.userkey = userkey;
-  BLI_ghash_remove(cache->hash, &key, imbufcache_keyfree, imbufcache_valfree);
+  BLD_ghash_remove(cache->hash, &key, imbufcache_keyfree, imbufcache_valfree);
 }
 
 ImBuf *IMB_cache_get(ImBufCache *cache, void *userkey, bool *r_is_cached_empty)
@@ -407,7 +407,7 @@ ImBuf *IMB_cache_get(ImBufCache *cache, void *userkey, bool *r_is_cached_empty)
 
   key.cache_owner = cache;
   key.userkey = userkey;
-  item = static_cast<ImBufCacheItem *>(BLI_ghash_lookup(cache->hash, &key));
+  item = static_cast<ImBufCacheItem *>(BLD_ghash_lookup(cache->hash, &key));
 
   if (r_is_cached_empty) {
     *r_is_cached_empty = false;
@@ -438,7 +438,7 @@ bool IMB_cache_has_frame(ImBufCache *cache, void *userkey)
 
   key.cache_owner = cache;
   key.userkey = userkey;
-  item = static_cast<ImBufCacheItem *>(BLI_ghash_lookup(cache->hash, &key));
+  item = static_cast<ImBufCacheItem *>(BLD_ghash_lookup(cache->hash, &key));
 
   return item != nullptr;
 }
@@ -447,11 +447,11 @@ void IMB_cache_free(ImBufCache *cache)
 {
   PRINT("%s: cache '%s' free\n", __func__, cache->name);
 
-  BLI_ghash_free(cache->hash, imbufcache_keyfree, imbufcache_valfree);
+  BLD_ghash_free(cache->hash, imbufcache_keyfree, imbufcache_valfree);
 
-  BLI_mempool_destroy(cache->keys_pool);
-  BLI_mempool_destroy(cache->items_pool);
-  BLI_mempool_destroy(cache->userkeys_pool);
+  BLD_mempool_destroy(cache->keys_pool);
+  BLD_mempool_destroy(cache->items_pool);
+  BLD_mempool_destroy(cache->userkeys_pool);
 
   if (cache->points) {
     MEM_delete(cache->points);
@@ -472,18 +472,18 @@ void IMB_cache_cleanup(ImBufCache *cache,
 
   check_unused_keys(cache);
 
-  BLI_ghashIterator_init(&gh_iter, cache->hash);
+  BLD_ghashIterator_init(&gh_iter, cache->hash);
 
-  while (!BLI_ghashIterator_done(&gh_iter)) {
-    ImBufCacheKey *key = static_cast<ImBufCacheKey *>(BLI_ghashIterator_getKey(&gh_iter));
-    ImBufCacheItem *item = static_cast<ImBufCacheItem *>(BLI_ghashIterator_getValue(&gh_iter));
+  while (!BLD_ghashIterator_done(&gh_iter)) {
+    ImBufCacheKey *key = static_cast<ImBufCacheKey *>(BLD_ghashIterator_getKey(&gh_iter));
+    ImBufCacheItem *item = static_cast<ImBufCacheItem *>(BLD_ghashIterator_getValue(&gh_iter));
 
-    BLI_ghashIterator_step(&gh_iter);
+    BLD_ghashIterator_step(&gh_iter);
 
     if (cleanup_check_cb(item->ibuf, key->userkey, userdata)) {
       PRINT("%s: cache '%s' remove item %p\n", __func__, cache->name, item);
 
-      BLI_ghash_remove(cache->hash, key, imbufcache_keyfree, imbufcache_valfree);
+      BLD_ghash_remove(cache->hash, key, imbufcache_keyfree, imbufcache_valfree);
     }
   }
 }
@@ -507,15 +507,15 @@ void IMB_cache_get_cache_segments(
     *r_points = cache->points;
   }
   else {
-    int totframe = BLI_ghash_len(cache->hash);
+    int totframe = BLD_ghash_len(cache->hash);
     int *frames = MEM_new_array_zeroed<int>(totframe, "movieclip cache frames");
     int a, totseg = 0;
     GHashIterator gh_iter;
 
     a = 0;
     GHASH_ITER (gh_iter, cache->hash) {
-      ImBufCacheKey *key = static_cast<ImBufCacheKey *>(BLI_ghashIterator_getKey(&gh_iter));
-      ImBufCacheItem *item = static_cast<ImBufCacheItem *>(BLI_ghashIterator_getValue(&gh_iter));
+      ImBufCacheKey *key = static_cast<ImBufCacheKey *>(BLD_ghashIterator_getKey(&gh_iter));
+      ImBufCacheItem *item = static_cast<ImBufCacheItem *>(BLD_ghashIterator_getValue(&gh_iter));
       int framenr, curproxy, curflags;
 
       if (item->ibuf) {
@@ -579,37 +579,37 @@ ImBufCacheIter *IMB_cacheIter_new(ImBufCache *cache)
   GHashIterator *iter;
 
   check_unused_keys(cache);
-  iter = BLI_ghashIterator_new(cache->hash);
+  iter = BLD_ghashIterator_new(cache->hash);
 
   return reinterpret_cast<ImBufCacheIter *>(iter);
 }
 
 void IMB_cacheIter_free(ImBufCacheIter *iter)
 {
-  BLI_ghashIterator_free(reinterpret_cast<GHashIterator *>(iter));
+  BLD_ghashIterator_free(reinterpret_cast<GHashIterator *>(iter));
 }
 
 bool IMB_cacheIter_done(ImBufCacheIter *iter)
 {
-  return BLI_ghashIterator_done(reinterpret_cast<GHashIterator *>(iter));
+  return BLD_ghashIterator_done(reinterpret_cast<GHashIterator *>(iter));
 }
 
 void IMB_cacheIter_step(ImBufCacheIter *iter)
 {
-  BLI_ghashIterator_step(reinterpret_cast<GHashIterator *>(iter));
+  BLD_ghashIterator_step(reinterpret_cast<GHashIterator *>(iter));
 }
 
 ImBuf *IMB_cacheIter_getImBuf(ImBufCacheIter *iter)
 {
   ImBufCacheItem *item = static_cast<ImBufCacheItem *>(
-      BLI_ghashIterator_getValue(reinterpret_cast<GHashIterator *>(iter)));
+      BLD_ghashIterator_getValue(reinterpret_cast<GHashIterator *>(iter)));
   return item->ibuf;
 }
 
 void *IMB_cacheIter_getUserKey(ImBufCacheIter *iter)
 {
   ImBufCacheKey *key = static_cast<ImBufCacheKey *>(
-      BLI_ghashIterator_getKey(reinterpret_cast<GHashIterator *>(iter)));
+      BLD_ghashIterator_getKey(reinterpret_cast<GHashIterator *>(iter)));
   return key->userkey;
 }
 

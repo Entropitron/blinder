@@ -4,8 +4,8 @@
 
 #include "testing/testing.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_serialize.hh"
+#include "BLD_listbase.hh"
+#include "BLD_serialize.hh"
 
 #include "BLK_gtest_base.hh"
 

@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BLI_array_utils.hh"
-#include "BLI_noise.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_span.hh"
-#include "BLI_task.hh"
+#include "BLD_noise.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_span.hh"
+#include "BLD_task.hh"
 
 #include "BLD_pointcloud_types.h"
 
@@ -105,7 +105,7 @@ static void threaded_id_offset_copy(const OffsetIndices<int> offsets,
                                     const Span<int> src,
                                     MutableSpan<int> all_dst)
 {
-  BLI_assert(offsets.total_size() == all_dst.size());
+  BLD_assert(offsets.total_size() == all_dst.size());
   threading::parallel_for(offsets.index_range(), 512, [&](IndexRange range) {
     for (const int i : range) {
       MutableSpan<int> dst = all_dst.slice(offsets[i]);
@@ -210,7 +210,7 @@ static void copy_curve_attributes_without_id(const bke::CurvesGeometry &src_curv
         });
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
     attribute.dst.finish();
@@ -429,7 +429,7 @@ static void copy_face_attributes_without_id(const Span<int> edge_mapping,
         bke::attribute_math::gather(attribute.src, loop_mapping, attribute.dst.span);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
     attribute.dst.finish();
@@ -658,7 +658,7 @@ static void copy_edge_attributes_without_id(const Span<int> point_mapping,
         bke::attribute_math::gather(attribute.src, point_mapping, attribute.dst.span);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
     attribute.dst.finish();
@@ -1386,7 +1386,7 @@ static void node_geo_exec(GeoNodeExecParams params)
               geometry_set, count_field, selection_field, attribute_outputs, attribute_filter);
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           break;
       }
     });

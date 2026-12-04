@@ -79,9 +79,9 @@ const EnumPropertyItem rna_enum_nla_mode_extend_items[] = {
 #  include <math.h>
 #  include <stdio.h>
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 /* needed for some of the validation stuff... */
 #  include "BLK_anim_data.hh"
@@ -130,8 +130,8 @@ static std::optional<std::string> rna_NlaStrip_path(const PointerRNA *ptr)
           char name_esc_nlt[sizeof(nlt->name) * 2];
           char name_esc_strip[sizeof(strip->name) * 2];
 
-          BLI_str_escape(name_esc_nlt, nlt->name, sizeof(name_esc_nlt));
-          BLI_str_escape(name_esc_strip, strip->name, sizeof(name_esc_strip));
+          BLD_str_escape(name_esc_nlt, nlt->name, sizeof(name_esc_nlt));
+          BLD_str_escape(name_esc_strip, strip->name, sizeof(name_esc_strip));
           return fmt::format(
               "animation_data.nla_tracks[\"{}\"].strips[\"{}\"]", name_esc_nlt, name_esc_strip);
         }
@@ -444,8 +444,8 @@ static void rna_NlaStrip_use_auto_blend_set(PointerRNA *ptr, bool value)
 static void rna_NlaStrip_action_set(PointerRNA *ptr, PointerRNA value, ReportList *reports)
 {
   using namespace animrig;
-  BLI_assert(ptr->owner_id);
-  BLI_assert(*ptr);
+  BLD_assert(ptr->owner_id);
+  BLD_assert(*ptr);
 
   ID &animated_id = *ptr->owner_id;
   NlaStrip &strip = *static_cast<NlaStrip *>(ptr->data);
@@ -615,7 +615,7 @@ static NlaStrip *rna_NlaStrip_new(ID *id,
                                   int start,
                                   bAction *action)
 {
-  BLI_assert(id);
+  BLD_assert(id);
   NlaStrip *strip = BLK_nlastrip_new(action, *id);
 
   if (strip == nullptr) {
@@ -676,7 +676,7 @@ static void rna_NlaStrip_remove(
     ID *id, NlaTrack *track, Main *bmain, bContext *C, ReportList *reports, PointerRNA *strip_ptr)
 {
   NlaStrip *strip = static_cast<NlaStrip *>(strip_ptr->data);
-  if (BLI_findindex(&track->strips, strip) == -1) {
+  if (BLD_findindex(&track->strips, strip) == -1) {
     BLK_reportf(
         reports, RPT_ERROR, "NLA strip '%s' not found in track '%s'", strip->name, track->name);
     return;
@@ -701,7 +701,7 @@ static std::optional<std::string> rna_NlaTrack_path(const PointerRNA *ptr)
   }
 
   char name_esc[sizeof(nlt->name) * 2];
-  BLI_str_escape(name_esc, nlt->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, nlt->name, sizeof(name_esc));
   return fmt::format("animation_data.nla_tracks[\"{}\"]", name_esc);
 }
 

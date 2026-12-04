@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#include "BLI_math_matrix_c.hh"
+#include "BLD_math_matrix_c.hh"
 
 #include "BLDT_translation.hh"
 

@@ -13,15 +13,15 @@
  * based on the cumulative length of the edge loop and are interpolated
  * either smoothly via a natural cubic spline or linearly.
  */
-#include "BLI_math_vector.hh"
+#include "BLD_math_vector.hh"
 
-#include "BLI_binary_search.hh"
-#include "BLI_length_parameterize.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_solvers.hh"
-#include "BLI_span.hh"
-#include "BLI_vector.hh"
+#include "BLD_binary_search.hh"
+#include "BLD_length_parameterize.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_solvers.hh"
+#include "BLD_span.hh"
+#include "BLD_vector.hh"
 
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh" /* own include */
@@ -157,9 +157,9 @@ static void calculate_splines_axis(Span<float> distances,
    * condition defines the first and last points as zero. */
   Array<float> c_vals(verts_num, 0.0f);
 
-  /* The Thomas algorithm used in `BLI_tridiagonal_solve` can't properly solve
+  /* The Thomas algorithm used in `BLD_tridiagonal_solve` can't properly solve
    * a cyclic tridiagonal system so in this case, we use the Sherman-Morrison formula
-   * via `BLI_tridiagonal_solve_cyclic`. */
+   * via `BLD_tridiagonal_solve_cyclic`. */
   if (is_closed) {
     Array<float> lower_diag(verts_num);
     Array<float> diag(verts_num);
@@ -174,7 +174,7 @@ static void calculate_splines_axis(Span<float> distances,
       rhs[i] = 3.0f * (((coords[i_next] - coords[i]) / segment_length[i]) -
                        ((coords[i] - coords[i_prev]) / segment_length[i_prev]));
     }
-    BLI_tridiagonal_solve_cyclic(
+    BLD_tridiagonal_solve_cyclic(
         lower_diag.data(), diag.data(), upper_diag.data(), rhs.data(), c_vals.data(), verts_num);
   }
   else {
@@ -194,7 +194,7 @@ static void calculate_splines_axis(Span<float> distances,
       rhs[i_curr] = 3.0f * (((coords[i_next + 1] - coords[i_next]) / segment_length[i_next]) -
                             ((coords[i_next] - coords[i_curr]) / segment_length[i_curr]));
     }
-    BLI_tridiagonal_solve(lower_diag.data(),
+    BLD_tridiagonal_solve(lower_diag.data(),
                           diag.data(),
                           upper_diag.data(),
                           rhs.data(),

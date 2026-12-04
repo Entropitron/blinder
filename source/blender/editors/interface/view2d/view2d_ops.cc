@@ -13,10 +13,10 @@
 #include "BLD_userdef_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_time.hh" /* USER_ZOOM_CONTINUE */
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_time.hh" /* USER_ZOOM_CONTINUE */
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 
@@ -140,7 +140,7 @@ static bool view_pan_poll(bContext *C)
 static void view_pan_init(bContext *C, wmOperator *op)
 {
   /* Should've been checked before. */
-  BLI_assert(view_pan_poll(C));
+  BLD_assert(view_pan_poll(C));
 
   /* set custom-data for operator */
   v2dViewPanData *vpd = MEM_new_zeroed<v2dViewPanData>(__func__);
@@ -153,10 +153,10 @@ static void view_pan_init(bContext *C, wmOperator *op)
   vpd->v2d = &vpd->region->v2d;
 
   /* calculate translation factor - based on size of view */
-  const float winx = float(BLI_rcti_size_x(&vpd->region->winrct) + 1);
-  const float winy = float(BLI_rcti_size_y(&vpd->region->winrct) + 1);
-  vpd->facx = BLI_rctf_size_x(&vpd->v2d->cur) / winx;
-  vpd->facy = BLI_rctf_size_y(&vpd->v2d->cur) / winy;
+  const float winx = float(BLD_rcti_size_x(&vpd->region->winrct) + 1);
+  const float winy = float(BLD_rcti_size_y(&vpd->region->winrct) + 1);
+  vpd->facx = BLD_rctf_size_x(&vpd->v2d->cur) / winx;
+  vpd->facy = BLD_rctf_size_y(&vpd->v2d->cur) / winy;
 
   vpd->v2d->flag |= V2D_IS_NAVIGATING;
 
@@ -737,7 +737,7 @@ static bool view_zoom_poll(bContext *C)
 static void view_zoomdrag_init(bContext *C, wmOperator *op)
 {
   /* Should've been checked before. */
-  BLI_assert(view_zoom_poll(C));
+  BLD_assert(view_zoom_poll(C));
 
   /* set custom-data for operator */
   v2dViewZoomData *vzd = MEM_new_zeroed<v2dViewZoomData>(__func__);
@@ -769,12 +769,12 @@ static void view_zoomstep_apply_ex(bContext *C,
    */
   float dx, dy;
   if (facx >= 0.0f) {
-    dx = BLI_rctf_size_x(&v2d->cur) * facx;
-    dy = BLI_rctf_size_y(&v2d->cur) * facy;
+    dx = BLD_rctf_size_x(&v2d->cur) * facx;
+    dy = BLD_rctf_size_y(&v2d->cur) * facy;
   }
   else {
-    dx = (BLI_rctf_size_x(&v2d->cur) / (1.0f + 2.0f * facx)) * facx;
-    dy = (BLI_rctf_size_y(&v2d->cur) / (1.0f + 2.0f * facy)) * facy;
+    dx = (BLD_rctf_size_x(&v2d->cur) / (1.0f + 2.0f * facx)) * facx;
+    dy = (BLD_rctf_size_y(&v2d->cur) / (1.0f + 2.0f * facy)) * facy;
   }
 
   /* Only resize view on an axis if change is allowed. */
@@ -798,13 +798,13 @@ static void view_zoomstep_apply_ex(bContext *C,
       if (vzd->zoom_to_mouse_pos) {
         /* get zoom fac the same way as in
          * ui_view2d_curRect_validate_resize - better keep in sync! */
-        const float zoomx = float(BLI_rcti_size_x(&v2d->mask) + 1) / BLI_rctf_size_x(&v2d->cur);
+        const float zoomx = float(BLD_rcti_size_x(&v2d->mask) + 1) / BLD_rctf_size_x(&v2d->cur);
 
         /* only move view to mouse if zoom fac is inside minzoom/maxzoom */
         if (((v2d->keepzoom & V2D_LIMITZOOM) == 0) ||
             IN_RANGE_INCL(zoomx, v2d->minzoom, v2d->maxzoom))
         {
-          const float mval_fac = (vzd->mx_2d - cur_old.xmin) / BLI_rctf_size_x(&cur_old);
+          const float mval_fac = (vzd->mx_2d - cur_old.xmin) / BLD_rctf_size_x(&cur_old);
           const float mval_faci = 1.0f - mval_fac;
           const float ofs = (mval_fac * dx) - (mval_faci * dx);
 
@@ -834,13 +834,13 @@ static void view_zoomstep_apply_ex(bContext *C,
       if (vzd->zoom_to_mouse_pos) {
         /* get zoom fac the same way as in
          * ui_view2d_curRect_validate_resize - better keep in sync! */
-        const float zoomy = float(BLI_rcti_size_y(&v2d->mask) + 1) / BLI_rctf_size_y(&v2d->cur);
+        const float zoomy = float(BLD_rcti_size_y(&v2d->mask) + 1) / BLD_rctf_size_y(&v2d->cur);
 
         /* only move view to mouse if zoom fac is inside minzoom/maxzoom */
         if (((v2d->keepzoom & V2D_LIMITZOOM) == 0) ||
             IN_RANGE_INCL(zoomy, v2d->minzoom, v2d->maxzoom))
         {
-          const float mval_fac = (vzd->my_2d - cur_old.ymin) / BLI_rctf_size_y(&cur_old);
+          const float mval_fac = (vzd->my_2d - cur_old.ymin) / BLD_rctf_size_y(&cur_old);
           const float mval_faci = 1.0f - mval_fac;
           const float ofs = (mval_fac * dy) - (mval_faci * dy);
 
@@ -1061,7 +1061,7 @@ static void view_zoomdrag_apply(bContext *C, wmOperator *op)
   /* Check if the 'timer' is initialized, as zooming with the trackpad
    * never uses the "Continuous" zoom method, and the 'timer' is not initialized. */
   if ((U.viewzoom == USER_ZOOM_CONTINUE) && vzd->timer) { /* XXX store this setting as RNA prop? */
-    const double time = BLI_time_now_seconds();
+    const double time = BLD_time_now_seconds();
     const float time_step = float(time - vzd->timer_lastdraw);
 
     dx *= time_step * 5.0f;
@@ -1077,7 +1077,7 @@ static void view_zoomdrag_apply(bContext *C, wmOperator *op)
     }
     else {
       if (zoom_to_pos) {
-        const float mval_fac = (vzd->mx_2d - v2d->cur.xmin) / BLI_rctf_size_x(&v2d->cur);
+        const float mval_fac = (vzd->mx_2d - v2d->cur.xmin) / BLD_rctf_size_x(&v2d->cur);
         const float mval_faci = 1.0f - mval_fac;
         const float ofs = (mval_fac * dx) - (mval_faci * dx);
 
@@ -1096,7 +1096,7 @@ static void view_zoomdrag_apply(bContext *C, wmOperator *op)
     }
     else {
       if (zoom_to_pos) {
-        const float mval_fac = (vzd->my_2d - v2d->cur.ymin) / BLI_rctf_size_y(&v2d->cur);
+        const float mval_fac = (vzd->my_2d - v2d->cur.ymin) / BLD_rctf_size_y(&v2d->cur);
         const float mval_faci = 1.0f - mval_fac;
         const float ofs = (mval_fac * dy) - (mval_faci * dy);
 
@@ -1224,8 +1224,8 @@ static wmOperatorStatus view_zoomdrag_invoke(bContext *C, wmOperator *op, const 
       }
     }
 
-    const float dx = facx * BLI_rctf_size_x(&v2d->cur);
-    const float dy = facy * BLI_rctf_size_y(&v2d->cur);
+    const float dx = facx * BLD_rctf_size_x(&v2d->cur);
+    const float dy = facy * BLD_rctf_size_y(&v2d->cur);
 
     BLR_float_set(op->ptr, "deltax", dx);
     BLR_float_set(op->ptr, "deltay", dy);
@@ -1263,7 +1263,7 @@ static wmOperatorStatus view_zoomdrag_invoke(bContext *C, wmOperator *op, const 
   if (U.viewzoom == USER_ZOOM_CONTINUE) {
     /* needs a timer to continue redrawing */
     vzd->timer = WM_event_timer_add(CTX_wm_manager(C), window, TIMER, 0.01f);
-    vzd->timer_lastdraw = BLI_time_now_seconds();
+    vzd->timer_lastdraw = BLD_time_now_seconds();
   }
 
   return OPERATOR_RUNNING_MODAL;
@@ -1297,12 +1297,12 @@ static wmOperatorStatus view_zoomdrag_modal(bContext *C, wmOperator *op, const w
       float len_new[2];
 
       /* x-axis transform */
-      dist = BLI_rcti_size_x(&v2d->mask) / 2.0f;
+      dist = BLD_rcti_size_x(&v2d->mask) / 2.0f;
       len_old[0] = zoomfac * fabsf(vzd->lastx - vzd->region->winrct.xmin - dist);
       len_new[0] = zoomfac * fabsf(event->xy[0] - vzd->region->winrct.xmin - dist);
 
       /* y-axis transform */
-      dist = BLI_rcti_size_y(&v2d->mask) / 2.0f;
+      dist = BLD_rcti_size_y(&v2d->mask) / 2.0f;
       len_old[1] = zoomfac * fabsf(vzd->lasty - vzd->region->winrct.ymin - dist);
       len_new[1] = zoomfac * fabsf(event->xy[1] - vzd->region->winrct.ymin - dist);
 
@@ -1316,8 +1316,8 @@ static wmOperatorStatus view_zoomdrag_modal(bContext *C, wmOperator *op, const w
         dy = len_new[1] - len_old[1];
       }
 
-      dx *= BLI_rctf_size_x(&v2d->cur);
-      dy *= BLI_rctf_size_y(&v2d->cur);
+      dx *= BLD_rctf_size_x(&v2d->cur);
+      dy *= BLD_rctf_size_y(&v2d->cur);
     }
     else { /* USER_ZOOM_CONTINUE or USER_ZOOM_DOLLY */
       float facx = zoomfac * (event->xy[0] - vzd->lastx);
@@ -1347,8 +1347,8 @@ static wmOperatorStatus view_zoomdrag_modal(bContext *C, wmOperator *op, const w
         }
       }
 
-      dx = facx * BLI_rctf_size_x(&v2d->cur);
-      dy = facy * BLI_rctf_size_y(&v2d->cur);
+      dx = facx * BLD_rctf_size_x(&v2d->cur);
+      dy = facy * BLD_rctf_size_y(&v2d->cur);
     }
 
     if (U.uiflag & USER_ZOOM_INVERT) {
@@ -1491,17 +1491,17 @@ static wmOperatorStatus view_borderzoom_exec(bContext *C, wmOperator *op)
     /* TODO: is this zoom factor calculation valid?
      * It seems to produce same results every time... */
     if ((v2d->keepzoom & V2D_LOCKZOOM_X) == 0) {
-      size = BLI_rctf_size_x(&cur_new);
-      zoom = size / BLI_rctf_size_x(&rect);
-      center = BLI_rctf_cent_x(&cur_new);
+      size = BLD_rctf_size_x(&cur_new);
+      zoom = size / BLD_rctf_size_x(&rect);
+      center = BLD_rctf_cent_x(&cur_new);
 
       cur_new.xmin = center - (size * zoom);
       cur_new.xmax = center + (size * zoom);
     }
     if ((v2d->keepzoom & V2D_LOCKZOOM_Y) == 0) {
-      size = BLI_rctf_size_y(&cur_new);
-      zoom = size / BLI_rctf_size_y(&rect);
-      center = BLI_rctf_cent_y(&cur_new);
+      size = BLD_rctf_size_y(&cur_new);
+      zoom = size / BLD_rctf_size_y(&rect);
+      center = BLD_rctf_cent_y(&cur_new);
 
       cur_new.ymin = center - (size * zoom);
       cur_new.ymax = center + (size * zoom);
@@ -1621,10 +1621,10 @@ struct SmoothView2DStore {
  */
 static float smooth_view_rect_to_fac(const rctf *rect_a, const rctf *rect_b)
 {
-  const float size_a[2] = {BLI_rctf_size_x(rect_a), BLI_rctf_size_y(rect_a)};
-  const float size_b[2] = {BLI_rctf_size_x(rect_b), BLI_rctf_size_y(rect_b)};
-  const float cent_a[2] = {BLI_rctf_cent_x(rect_a), BLI_rctf_cent_y(rect_a)};
-  const float cent_b[2] = {BLI_rctf_cent_x(rect_b), BLI_rctf_cent_y(rect_b)};
+  const float size_a[2] = {BLD_rctf_size_x(rect_a), BLD_rctf_size_y(rect_a)};
+  const float size_b[2] = {BLD_rctf_size_x(rect_b), BLD_rctf_size_y(rect_b)};
+  const float cent_a[2] = {BLD_rctf_cent_x(rect_a), BLD_rctf_cent_y(rect_a)};
+  const float cent_b[2] = {BLD_rctf_cent_x(rect_b), BLD_rctf_cent_y(rect_b)};
 
   float fac_max = 0.0f;
 
@@ -1674,7 +1674,7 @@ void view2d_smooth_view(const bContext *C,
   if (smooth_viewtx && fac > FLT_EPSILON) {
     bool changed = false;
 
-    if (BLI_rctf_compare(&sms.new_cur, &v2d->cur, FLT_EPSILON) == false) {
+    if (BLD_rctf_compare(&sms.new_cur, &v2d->cur, FLT_EPSILON) == false) {
       changed = true;
     }
 
@@ -1753,7 +1753,7 @@ static wmOperatorStatus view2d_smoothview_invoke(bContext *C,
     /* ease in/out */
     step = (3.0f * step * step - 2.0f * step * step * step);
 
-    BLI_rctf_interp(&v2d->cur, &sms->orig_cur, &sms->new_cur, step);
+    BLD_rctf_interp(&v2d->cur, &sms->orig_cur, &sms->new_cur, step);
   }
 
   view2d_curRect_changed(C, v2d);
@@ -1928,22 +1928,22 @@ static void scroller_activate_init(bContext *C,
    * #View2D.
    */
   rcti scroller_mask = v2d->hor;
-  BLI_rcti_union(&scroller_mask, &v2d->vert);
+  BLD_rcti_union(&scroller_mask, &v2d->vert);
 
   view2d_scrollers_calc(v2d, &scroller_mask, &scrollers);
 
   /* Use a union of 'cur' & 'tot' in case the current view is far outside 'tot'. In this cases
    * moving the scroll bars has far too little effect and the view can get stuck #31476. */
   rctf tot_cur_union = v2d->tot;
-  BLI_rctf_union(&tot_cur_union, &v2d->cur);
+  BLD_rctf_union(&tot_cur_union, &v2d->cur);
 
   if (in_scroller == 'h') {
     /* horizontal scroller - calculate adjustment factor first */
-    const float mask_size = float(BLI_rcti_size_x(&v2d->hor));
-    vsm->fac = BLI_rctf_size_x(&tot_cur_union) / mask_size;
+    const float mask_size = float(BLD_rcti_size_x(&v2d->hor));
+    vsm->fac = BLD_rctf_size_x(&tot_cur_union) / mask_size;
 
     /* pixel rounding */
-    vsm->fac_round = BLI_rctf_size_x(&v2d->cur) / float(BLI_rcti_size_x(&region->winrct) + 1);
+    vsm->fac_round = BLD_rctf_size_x(&v2d->cur) / float(BLD_rcti_size_x(&region->winrct) + 1);
 
     /* get 'zone' (i.e. which part of scroller is activated) */
     vsm->zone = scrollbar_zone_get(event->mval[0], scrollers.hor_min, scrollers.hor_max);
@@ -1958,11 +1958,11 @@ static void scroller_activate_init(bContext *C,
   }
   else {
     /* vertical scroller - calculate adjustment factor first */
-    const float mask_size = float(BLI_rcti_size_y(&v2d->vert));
-    vsm->fac = BLI_rctf_size_y(&tot_cur_union) / mask_size;
+    const float mask_size = float(BLD_rcti_size_y(&v2d->vert));
+    vsm->fac = BLD_rctf_size_y(&tot_cur_union) / mask_size;
 
     /* pixel rounding */
-    vsm->fac_round = BLI_rctf_size_y(&v2d->cur) / float(BLI_rcti_size_y(&region->winrct) + 1);
+    vsm->fac_round = BLD_rctf_size_y(&v2d->cur) / float(BLD_rcti_size_y(&region->winrct) + 1);
 
     /* Get `zone` (i.e. which part of scroller is activated). */
     vsm->zone = scrollbar_zone_get(event->mval[1], scrollers.vert_min, scrollers.vert_max);
@@ -2275,8 +2275,8 @@ static wmOperatorStatus reset_exec(bContext *C, wmOperator * /*op*/)
   region->category_scroll = 0;
 
   /* zoom 1.0 */
-  const int winx = float(BLI_rcti_size_x(&v2d->mask) + 1);
-  const int winy = float(BLI_rcti_size_y(&v2d->mask) + 1);
+  const int winx = float(BLD_rcti_size_x(&v2d->mask) + 1);
+  const int winy = float(BLD_rcti_size_y(&v2d->mask) + 1);
 
   v2d->cur.xmax = v2d->cur.xmin + winx;
   v2d->cur.ymax = v2d->cur.ymin + winy;

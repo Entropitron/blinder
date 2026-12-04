@@ -7,7 +7,7 @@
  */
 
 #include "BLK_global.hh"
-#include "BLI_bit_vector.hh"
+#include "BLD_bit_vector.hh"
 
 #include "shader_tool/expression.hh"
 
@@ -57,7 +57,7 @@ struct TokenPastingBuffer : lexit::TokenBuffer {
   /**
    * tok_str is the final token string with the optional added space at the end.
    */
-  BLI_INLINE_METHOD TokenMut paste_token(const std::string &tok_str,
+  BLD_INLINE_METHOD TokenMut paste_token(const std::string &tok_str,
                                          const TokenType type,
                                          const bool followed_by_space)
   {
@@ -110,14 +110,14 @@ struct AtomicLexer : lexit::TokenBuffer {
   Line line(int index) const;
   Directive directive(int index) const;
 
-  BLI_INLINE_METHOD TokenAtom hash(StringRef tok_str)
+  BLD_INLINE_METHOD TokenAtom hash(StringRef tok_str)
   {
     return identifier_map.lookup_or_add(tok_str);
   }
 
   TokenPastingBuffer pasting_buf;
 
-  BLI_INLINE_METHOD Token paste_token(const std::string &tok_str,
+  BLD_INLINE_METHOD Token paste_token(const std::string &tok_str,
                                       const TokenType type,
                                       const bool followed_by_space)
   {
@@ -151,7 +151,7 @@ struct AtomicLexer : lexit::TokenBuffer {
    * - Identifiers atomization.
    * - Line structure building.
    */
-  BLI_NOINLINE void lex_pass()
+  BLD_NOINLINE void lex_pass()
   {
     identifier_map.reserve(size());
 
@@ -239,7 +239,7 @@ class Line {
 
   Line(const AtomicLexer *lex, int index) : lex_(lex), index_(index)
   {
-    BLI_assert(is_valid());
+    BLD_assert(is_valid());
 #ifdef DEBUG_ID_STRING
     debug_str_ = str();
 #endif
@@ -340,7 +340,7 @@ class Directive {
   Directive() : lex_(nullptr), index_(-1) {};
   Directive(const AtomicLexer *lex, int index) : lex_(lex), index_(index)
   {
-    BLI_assert(is_valid());
+    BLD_assert(is_valid());
 #ifdef DEBUG_ID_STRING
     debug_str_ = str();
 #endif
@@ -382,7 +382,7 @@ class Directive {
   {
     Line line = first();
     Token hash_tok = line.first();
-    BLI_assert(hash_tok == Hash);
+    BLD_assert(hash_tok == Hash);
     Token dir_tok = hash_tok.next();
     return dir_tok;
   }
@@ -455,7 +455,7 @@ static DirectiveType increment_to_next_conditional(Directive &dir)
   }
   /* Missing matching #endif. */
   // TODO exception?
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return DirectiveType::Other;
 }
 
@@ -478,7 +478,7 @@ static Directive find_next_matching_conditional(Directive dir)
       return dir;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return Directive::invalid();
 }
 
@@ -1038,7 +1038,7 @@ struct Preprocessor {
   TokenAtom off_atom = lex_.hash("off");
   TokenAtom on_atom = lex_.hash("on");
 
-  BLI_NOINLINE void process_pragma(Directive dir)
+  BLD_NOINLINE void process_pragma(Directive dir)
   {
     Token tok = dir.identifier().next();
     if (tok.atom() == blender_atom) {
@@ -1052,7 +1052,7 @@ struct Preprocessor {
           out_stream_.set_enabled_parsing(true);
         }
         else {
-          BLI_assert_msg(false, "Invalid dead_code_elimination pragma. Expecting on or off.");
+          BLD_assert_msg(false, "Invalid dead_code_elimination pragma. Expecting on or off.");
         }
       }
     }
@@ -1065,7 +1065,7 @@ struct Preprocessor {
   /**
    * Parse macro parameters and advance the token cursor.
    */
-  BLI_NOINLINE Vector<TokenAtom> parse_macro_params(Token &tok)
+  BLD_NOINLINE Vector<TokenAtom> parse_macro_params(Token &tok)
   {
     Vector<TokenAtom> macro_parameters;
     while (true) {
@@ -1097,7 +1097,7 @@ struct Preprocessor {
     return macro_parameters;
   }
 
-  BLI_NOINLINE TokenStreamPtr parse_macro_definition(Token definition_start_tok,
+  BLD_NOINLINE TokenStreamPtr parse_macro_definition(Token definition_start_tok,
                                                      bool &contains_concat)
   {
     TokenStreamPtr definition = stream_pool.alloc();
@@ -1122,23 +1122,23 @@ struct Preprocessor {
         tok = tok.next(2);
         continue;
       }
-      BLI_assert_msg(tok != Hash, "Stringify operator is not supported");
+      BLD_assert_msg(tok != Hash, "Stringify operator is not supported");
       *definition << tok;
       tok = tok_next;
     }
     return definition;
   }
 
-  BLI_NOINLINE void define_macro(Directive dir)
+  BLD_NOINLINE void define_macro(Directive dir)
   {
     const Token name = dir.identifier().next();
-    BLI_assert(name == Word);
+    BLD_assert(name == Word);
     defines.add_overwrite(name.atom(), dir);
     enabled_macros[name.atom()].set(true);
     erase_lines(dir.first(), dir.last());
   }
 
-  BLI_NOINLINE Macro &get_macro(Directive dir)
+  BLD_NOINLINE Macro &get_macro(Directive dir)
   {
     if (parsed_macro[int(dir)] == nullptr) {
       const Token name = dir.identifier().next();
@@ -1160,7 +1160,7 @@ struct Preprocessor {
   void undefine_macro(Directive dir)
   {
     const Token name = dir.identifier().next();
-    BLI_assert(name == Word);
+    BLD_assert(name == Word);
     enabled_macros[name.atom()].set(false);
     defines.remove(name.atom());
     erase_lines(dir.first(), dir.last());
@@ -1170,7 +1170,7 @@ struct Preprocessor {
    * Condition directives.
    */
 
-  BLI_NOINLINE void process_conditional(const Directive dir, const DirectiveType dir_type)
+  BLD_NOINLINE void process_conditional(const Directive dir, const DirectiveType dir_type)
   {
     /* If this is part of an already evaluated statement. */
     if (!jump_stack.is_empty() && jump_stack.last() == dir) {
@@ -1246,7 +1246,7 @@ struct Preprocessor {
       case DirectiveType::Elif:
         return evaluate_expression(start, end);
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         return true;
     }
   }
@@ -1285,7 +1285,7 @@ struct Preprocessor {
    * Macro Expansion.
    */
 
-  BLI_NOINLINE void expand_macros_in_range(const Line start_line, const Line end_line)
+  BLD_NOINLINE void expand_macros_in_range(const Line start_line, const Line end_line)
   {
     int start = int(start_line.first());
     int end = int(end_line.end());
@@ -1334,7 +1334,7 @@ struct Preprocessor {
   /* Perform coarse check using small cache table of defined macros.
    * Returns a vector of token index that can potentially expand.
    * This avoid costly hash table lookups for every token. */
-  BLI_NOINLINE const Vector<int> &gather_candidate_in_range(int start, int end)
+  BLD_NOINLINE const Vector<int> &gather_candidate_in_range(int start, int end)
   {
     expand_candidates_.clear();
     expand_candidates_.resize(end - start + 1);
@@ -1350,7 +1350,7 @@ struct Preprocessor {
     return expand_candidates_;
   }
 
-  BLI_NOINLINE Token expand_and_replace(const Token tok, const Directive macro_id)
+  BLD_NOINLINE Token expand_and_replace(const Token tok, const Directive macro_id)
   {
     auto [replacement, end] = expand_macro(tok, get_macro(macro_id));
     out_stream_ << *replacement;
@@ -1358,7 +1358,7 @@ struct Preprocessor {
   }
 
   /* Parse and expand with the current set of macro identifier. */
-  BLI_NOINLINE TokenStreamPtr parse_and_expand(const TokenStream &tok_stream)
+  BLD_NOINLINE TokenStreamPtr parse_and_expand(const TokenStream &tok_stream)
   {
     auto result = stream_pool.alloc();
 
@@ -1390,7 +1390,7 @@ struct Preprocessor {
    * \arg tok : Opening parenthesis token of the argument list.
    */
   template<typename IToken>
-  BLI_NOINLINE Vector<TokenRange<IToken>> parse_macro_args(const Vector<TokenAtom> &params,
+  BLD_NOINLINE Vector<TokenRange<IToken>> parse_macro_args(const Vector<TokenAtom> &params,
                                                            IToken &tok)
   {
     Vector<TokenRange<IToken>> args;
@@ -1429,7 +1429,7 @@ struct Preprocessor {
   }
 
   template<typename IToken>
-  BLI_NOINLINE TokenStreamPtr expand_macro_args(const Macro &macro,
+  BLD_NOINLINE TokenStreamPtr expand_macro_args(const Macro &macro,
                                                 const Vector<TokenRange<IToken>> &macro_args)
   {
     TokenStreamPtr ts = stream_pool.alloc();
@@ -1468,7 +1468,7 @@ struct Preprocessor {
   }
 
   template<typename IToken>
-  BLI_NOINLINE ExpandedResult<IToken> expand_macro(const IToken expanded_tok, const Macro &macro)
+  BLD_NOINLINE ExpandedResult<IToken> expand_macro(const IToken expanded_tok, const Macro &macro)
   {
     if (visited_macros.contains(macro.id)) {
       /* Recursion. Do not expand. */
@@ -1535,7 +1535,7 @@ struct Preprocessor {
 
     Token tok = start;
     while (true) {
-      BLI_assert(tok.is_valid());
+      BLD_assert(tok.is_valid());
       TokenAtom tok_atom = tok == Word ? tok.atom() : TokenAtom(0);
 
       Directive macro_id = defines.lookup_default(tok.atom(), Directive::invalid());
@@ -1559,7 +1559,7 @@ struct Preprocessor {
           tok = tok.next();
         }
         else {
-          BLI_assert(tok == Word);
+          BLD_assert(tok == Word);
         }
         if (defines.contains(tok.atom())) {
           *result << TokenStream::True{};
@@ -1653,7 +1653,7 @@ struct Preprocessor {
 
 std::string Shader::run_preprocessor(StringRef source, bool no_dead_code_elimination)
 {
-  BLI_assert_msg(source.find("//") == std::string::npos && source.find("/*") == std::string::npos,
+  BLD_assert_msg(source.find("//") == std::string::npos && source.find("/*") == std::string::npos,
                  "Input source to the preprocessor should have no comments.");
 
   if (G.debug & G_DEBUG_GPU_SHADER_NO_PREPROCESSOR) {

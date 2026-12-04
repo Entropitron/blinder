@@ -14,11 +14,11 @@
 #pragma once
 
 #if !defined(GPU_SHADER)
-#  include "BLI_enum_flags.hh"
-#  include "BLI_hash.hh"
-#  include "BLI_string_ref.hh"
-#  include "BLI_utildefines_variadic.hh"
-#  include "BLI_vector.hh"
+#  include "BLD_enum_flags.hh"
+#  include "BLD_hash.hh"
+#  include "BLD_string_ref.hh"
+#  include "BLD_utildefines_variadic.hh"
+#  include "BLD_vector.hh"
 #  include "GPU_common_types.hh"
 #  include "GPU_material.hh"
 #  include "GPU_texture.hh"
@@ -378,7 +378,7 @@ static inline Type to_type(const GPUType type)
       break;
   }
 
-  BLI_assert_msg(0, "Error: Cannot convert GPUType to shader::Type.");
+  BLD_assert_msg(0, "Error: Cannot convert GPUType to shader::Type.");
   return Type::float_t;
 }
 
@@ -450,7 +450,7 @@ static inline std::ostream &operator<<(std::ostream &stream, const Type type)
     case Type::bool_t:
       return stream << "bool";
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       return stream;
   }
 }
@@ -1093,7 +1093,7 @@ struct ShaderCreateInfo {
       case Frequency::GEOMETRY:
         return geometry_resources_;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return pass_resources_;
   }
 
@@ -1321,7 +1321,7 @@ struct ShaderCreateInfo {
         constant.value.u = uint(default_value);
         break;
       default:
-        BLI_assert_msg(0, "Only scalar integer and bool types can be used as constants");
+        BLD_assert_msg(0, "Only scalar integer and bool types can be used as constants");
         break;
     }
     compilation_constants_.append(constant);
@@ -1374,7 +1374,7 @@ struct ShaderCreateInfo {
         constant.value.f = float(default_value);
         break;
       default:
-        BLI_assert_msg(0, "Only scalar types can be used as constants");
+        BLD_assert_msg(0, "Only scalar types can be used as constants");
         break;
     }
     specialization_constants_.append(constant);
@@ -1536,8 +1536,8 @@ struct ShaderCreateInfo {
                       ConditionFn cond = nullptr)
   {
     /* We don't have support for UINT push constants yet, use INT instead. */
-    BLI_assert(type != Type::uint_t);
-    BLI_assert_msg(name.find("[") == -1,
+    BLD_assert(type != Type::uint_t);
+    BLD_assert_msg(name.find("[") == -1,
                    "Array syntax is forbidden for push constants."
                    "Use the array_size parameter instead.");
     push_constants_.append_as(type, name, array_size, cond ? Conditions(cond) : Conditions());

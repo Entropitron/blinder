@@ -6,11 +6,11 @@
  * \ingroup render
  */
 
-#include "BLI_assert.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_vector.hh"
+#include "BLD_assert.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_customdata.hh"
@@ -90,8 +90,8 @@ class TextureMarginMap {
 
   void set_pixel(int x, int y, uint32_t value)
   {
-    BLI_assert(x < w_);
-    BLI_assert(x >= 0);
+    BLD_assert(x < w_);
+    BLD_assert(x >= 0);
     pixel_data_[y * w_ + x] = value;
   }
 
@@ -211,7 +211,7 @@ class TextureMarginMap {
           if (x >= 0 && x < w_ && y >= 0 && y < h_) {
             uint32_t dp = get_pixel(x, y);
             if (IsDijkstraPixel(dp) && (DijkstraPixelGetDistance(dp) > dist + distances[i])) {
-              BLI_assert(DijkstraPixelGetDirection(dp) != i);
+              BLD_assert(DijkstraPixelGetDirection(dp) != i);
               set_pixel(x, y, PackDijkstraPixel(dist + distances[i], i));
               active_pixels.append(DijkstraActivePixel(dist + distances[i], x, y));
               std::push_heap(active_pixels.begin(), active_pixels.end(), cmp_dijkstrapixel_fun);
@@ -248,13 +248,13 @@ class TextureMarginMap {
             yy -= directions[direction][1];
             dp = get_pixel(xx, yy);
             dist -= distances[direction];
-            BLI_assert(!dist || (dist == DijkstraPixelGetDistance(dp)));
+            BLD_assert(!dist || (dist == DijkstraPixelGetDistance(dp)));
             direction = DijkstraPixelGetDirection(dp);
           }
 
           uint32_t face = get_pixel(xx, yy);
 
-          BLI_assert(!IsDijkstraPixel(face));
+          BLD_assert(!IsDijkstraPixel(face));
 
           float destX, destY;
 
@@ -330,7 +330,7 @@ class TextureMarginMap {
         tmpmap[edge] = i;
       }
       else {
-        BLI_assert(tmpmap[edge] >= 0);
+        BLD_assert(tmpmap[edge] >= 0);
         loop_adjacency_map_[i] = tmpmap[edge];
         loop_adjacency_map_[tmpmap[edge]] = i;
       }
@@ -547,7 +547,7 @@ static void generate_margin(ImBuf *ibuf,
       }
 
       /* NOTE: we need the top bit for the dijkstra distance map. */
-      BLI_assert(tri_faces[i] < 0x80000000);
+      BLD_assert(tri_faces[i] < 0x80000000);
 
       map.rasterize_tri(vec[0], vec[1], vec[2], tri_faces[i], mask, draw_new_mask, fill);
     }

@@ -23,13 +23,13 @@
 #include "draw_shader_shared.hh"
 
 /* random */
-#include "BLI_hash_c.hh"
+#include "BLD_hash_c.hh"
 
 /* find_rgba_attribute */
 #include "GPU_material.hh"
 
 /* particles_matrix */
-#include "BLI_math_matrix.hh"
+#include "BLD_math_matrix.hh"
 #include "BLD_collection_types.h"
 
 /* parent_is_in_edit_paint_mode */
@@ -101,8 +101,8 @@ struct ResourceIDRange {
 
   IndexRange id_range() const
   {
-    BLI_assert(count > 0);
-    BLI_assert(first.raw != 0 || count == 1);
+    BLD_assert(count > 0);
+    BLD_assert(first.raw != 0 || count == 1);
     return {first.raw, count};
   }
 };
@@ -148,7 +148,7 @@ class ResourceHandle {
 
   operator ResourceID() const
   {
-    BLI_assert(is_valid());
+    BLD_assert(is_valid());
     return id_;
   }
 };
@@ -186,7 +186,7 @@ class ResourceHandleRange {
 
   operator ResourceIDRange() const
   {
-    BLI_assert(is_valid());
+    BLD_assert(is_valid());
     return id_;
   }
 
@@ -195,25 +195,25 @@ class ResourceHandleRange {
    * so their drawing can't be batched into a single draw call. */
   ResourceHandle sub_handle(int index) const
   {
-    BLI_assert(index < id_.count);
+    BLD_assert(index < id_.count);
     return ResourceHandle(id_.first.index() + index, id_.first.has_inverted_handedness());
   }
 
   operator ResourceHandle() const
   {
-    BLI_assert(id_.count == 1);
+    BLD_assert(id_.count == 1);
     return ResourceHandle(id_.first.raw);
   }
 
   uint raw() const
   {
-    BLI_assert(id_.count == 1);
+    BLD_assert(id_.count == 1);
     return id_.first.raw;
   }
 
   uint index() const
   {
-    BLI_assert(id_.count == 1);
+    BLD_assert(id_.count == 1);
     return id_.first.index();
   }
 };
@@ -282,28 +282,28 @@ class ObjectRef {
       return float4x4((*duplis_)[instance_index]->mat);
     }
     else {
-      BLI_assert(instance_index == 0);
+      BLD_assert(instance_index == 0);
       return object->object_to_world();
     }
   }
 
   float4x4 object_to_world() const
   {
-    BLI_assert(!is_range());
+    BLD_assert(!is_range());
     return object_to_world(0);
   }
 
   float random(int instance_index) const
   {
     if (instance_index != 0) {
-      BLI_assert(is_range());
+      BLD_assert(is_range());
       return (*duplis_)[instance_index]->random_id * (1.0f / float(0xFFFFFFFF));
     }
 
     if (dupli_parent_ == nullptr) {
       /* TODO(fclem): this is rather costly to do at draw time. Maybe we can
        * put it in ob->runtime and make depsgraph ensure it is up to date. */
-      return BLI_hash_int_2d(BLI_hash_string(object->id.name + 2), 0) * (1.0f / float(0xFFFFFFFF));
+      return BLD_hash_int_2d(BLD_hash_string(object->id.name + 2), 0) * (1.0f / float(0xFFFFFFFF));
     }
     return dupli_object_->random_id * (1.0f / float(0xFFFFFFFF));
   }
@@ -314,7 +314,7 @@ class ObjectRef {
                            float r_value[4]) const
   {
     if (instance_index != 0) {
-      BLI_assert(is_range());
+      BLD_assert(is_range());
       if (use_dupli) {
         /* If requesting instance data, check the parent particle system and object. */
         return BLK_object_dupli_find_rgba_attribute(
@@ -397,7 +397,7 @@ class ObjectRef {
   float4x4 particles_matrix() const
   {
     /* Objects with particles don't support instancing optimizations yet. */
-    BLI_assert(!is_range());
+    BLD_assert(!is_range());
 
     /* TODO: Pass particle systems as a separate ObRef? */
     float4x4 dupli_mat = float4x4::identity();
@@ -536,7 +536,7 @@ class ObjectKey {
 
   ObjectKey(const ObjectRef &ob_ref) : ObjectKey(ob_ref, 0)
   {
-    BLI_assert(!ob_ref.is_range());
+    BLD_assert(!ob_ref.is_range());
   }
 
   /* Special handles that will have nullptr object.

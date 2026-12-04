@@ -8,8 +8,8 @@
 
 #include <algorithm>
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -44,7 +44,7 @@
 
 // #define DEBUG_TIME
 #ifdef DEBUG_TIME
-#  include "BLI_timeit.hh"
+#  include "BLD_timeit.hh"
 #endif
 
 namespace blinder {
@@ -269,7 +269,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   result = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
 
   /* Make sure we never allocated these. */
-  BLI_assert(bm->vtoolflagpool == nullptr && bm->etoolflagpool == nullptr &&
+  BLD_assert(bm->vtoolflagpool == nullptr && bm->etoolflagpool == nullptr &&
              bm->ftoolflagpool == nullptr);
 
   BM_mesh_free(bm);

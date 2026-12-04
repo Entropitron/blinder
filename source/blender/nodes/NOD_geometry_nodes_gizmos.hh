@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "BLI_compute_context.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_multi_value_map.hh"
+#include "BLD_compute_context.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_multi_value_map.hh"
 
 #include "NOD_inverse_eval_path.hh"
 #include "NOD_inverse_eval_run.hh"

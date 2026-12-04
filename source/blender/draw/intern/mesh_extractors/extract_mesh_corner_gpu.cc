@@ -6,7 +6,7 @@
  * \ingroup draw
  */
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
 #include "GPU_capabilities.hh"
 #include "GPU_compute.hh"
@@ -105,7 +105,7 @@ static void dispatch_batched(gpu::Shader *shader, const int size)
 static int element_size(const gpu::VertBuf &src, const gpu::VertBuf &dst)
 {
   const int size = GPU_vertbuf_get_format(&dst)->stride;
-  BLI_assert(GPU_vertbuf_get_format(&src)->stride == size);
+  BLD_assert(GPU_vertbuf_get_format(&src)->stride == size);
   UNUSED_VARS_NDEBUG(src);
   return size;
 }
@@ -115,7 +115,7 @@ static void gather_to_corner_gpu(const MeshRenderData &mr,
                                  gpu::VertBuf &indices,
                                  gpu::VertBuf &dst)
 {
-  BLI_assert(GPU_vertbuf_get_vertex_len(&dst) >= mr.corners_num);
+  BLD_assert(GPU_vertbuf_get_vertex_len(&dst) >= mr.corners_num);
   gpu::Shader *shader = DRW_shader_mesh_gather_get(element_size(src, dst));
   GPU_shader_bind(shader);
   GPU_vertbuf_bind_as_ssbo(&src, 0);
@@ -134,7 +134,7 @@ void gather_vert_to_corner_gpu(const MeshRenderData &mr,
   if (mr.corners_num == 0) {
     return;
   }
-  BLI_assert(GPU_vertbuf_get_vertex_len(&src) == mr.verts_num);
+  BLD_assert(GPU_vertbuf_get_vertex_len(&src) == mr.verts_num);
   gather_to_corner_gpu(mr, src, corner_verts_ensure(mr, cache), dst);
 }
 
@@ -146,7 +146,7 @@ void gather_edge_to_corner_gpu(const MeshRenderData &mr,
   if (mr.corners_num == 0) {
     return;
   }
-  BLI_assert(GPU_vertbuf_get_vertex_len(&src) == mr.edges_num);
+  BLD_assert(GPU_vertbuf_get_vertex_len(&src) == mr.edges_num);
   gather_to_corner_gpu(mr, src, corner_edges_ensure(mr, cache), dst);
 }
 
@@ -158,8 +158,8 @@ void scatter_face_to_corner_gpu(const MeshRenderData &mr,
   if (mr.corners_num == 0) {
     return;
   }
-  BLI_assert(GPU_vertbuf_get_vertex_len(&src) == mr.faces_num);
-  BLI_assert(GPU_vertbuf_get_vertex_len(&dst) >= mr.corners_num);
+  BLD_assert(GPU_vertbuf_get_vertex_len(&src) == mr.faces_num);
+  BLD_assert(GPU_vertbuf_get_vertex_len(&dst) >= mr.corners_num);
   gpu::Shader *shader = DRW_shader_mesh_scatter_faces_get(element_size(src, dst));
   GPU_shader_bind(shader);
   GPU_vertbuf_bind_as_ssbo(&src, 0);

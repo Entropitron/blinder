@@ -16,10 +16,10 @@
 #include "BLK_scene.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_bounds.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_bounds.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -49,7 +49,7 @@ static bool view3d_object_skip_minmax(const View3D *v3d,
                                       const bool skip_camera,
                                       bool *r_only_center)
 {
-  BLI_assert(ob->id.orig_id == nullptr);
+  BLD_assert(ob->id.orig_id == nullptr);
   *r_only_center = false;
 
   if (skip_camera && (ob == v3d->camera)) {
@@ -210,7 +210,7 @@ std::optional<Bounds<float3>> view3d_calc_minmax_visible(Depsgraph *depsgraph,
 
   /* Evaluated view layers should always be in sync with the evaluated scene and its collections.
    */
-  BLI_assert(BLK_view_layer_is_synced(*view_layer_eval));
+  BLD_assert(BLK_view_layer_is_synced(*view_layer_eval));
   for (Base &base_eval : *BLK_view_layer_object_bases_get(view_layer_eval)) {
     if (BASE_VISIBLE(v3d, &base_eval)) {
       bool only_center = false;
@@ -256,7 +256,7 @@ std::optional<Bounds<float3>> view3d_calc_minmax_selected(Depsgraph *depsgraph,
   ViewLayer *view_layer_eval = DEG_get_evaluated_view_layer(depsgraph);
 
   /* NOTE: evaluated data is _always_ expected to have up-to-date view-layers/collections data. */
-  BLI_assert(BLK_view_layer_is_synced(*view_layer_eval));
+  BLD_assert(BLK_view_layer_is_synced(*view_layer_eval));
   Object *ob_eval = BLK_view_layer_active_object_get(view_layer_eval);
   Object *obedit = OBEDIT_FROM_OBACT(ob_eval);
   const bool is_face_map = (region->runtime->gizmo_map &&
@@ -402,7 +402,7 @@ bool view3d_calc_point_in_selected_bounds(Depsgraph *depsgraph,
       continue;
     }
     Object *ob = base.object;
-    BLI_assert(!DEG_is_original(ob));
+    BLD_assert(!DEG_is_original(ob));
 
     float3 min, max;
     view3d_object_calc_minmax(depsgraph, ob, false, min, max);

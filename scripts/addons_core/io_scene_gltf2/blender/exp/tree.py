@@ -17,7 +17,7 @@ from . import accessors as gltf2_blender_gather_accessors
 
 
 def _natural_sort_key(name):
-    """Mirror Blender's BLI_strcasecmp_natural: case-insensitive natural sort.
+    """Mirror Blender's BLD_strcasecmp_natural: case-insensitive natural sort.
     Splits name into text/number chunks so that numeric parts sort numerically.
     E.g. Object2 < Object10, matching the Outliner's display order.
     """

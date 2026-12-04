@@ -15,10 +15,10 @@
 #include "BLD_screen_types.h"
 #include "BLD_userdef_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_screen.hh"
@@ -61,7 +61,7 @@ static int area_calc_region_type_index(const ScrArea *area, const ARegion *regio
 
   /* Bad input as the `region` was not found in the `area`,
    * -1 causes the first to be returned. */
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 
@@ -138,7 +138,7 @@ static void hud_region_hide(ARegion *region)
   region->flag |= RGN_FLAG_HIDDEN;
   /* Avoids setting 'AREA_FLAG_REGION_SIZE_UPDATE'
    * since other regions don't depend on this. */
-  BLI_rcti_init(&region->winrct, 0, 0, 0, 0);
+  BLD_rcti_init(&region->winrct, 0, 0, 0, 0);
 }
 
 /** \} */
@@ -195,7 +195,7 @@ static void hud_panels_register(ARegionType *art, int space_type, int region_typ
   pt->space_type = space_type;
   pt->region_type = region_type;
   pt->flag |= PANEL_TYPE_DEFAULT_CLOSED;
-  BLI_addtail(&art->paneltypes, pt);
+  BLD_addtail(&art->paneltypes, pt);
 }
 
 /** \} */
@@ -326,10 +326,10 @@ static ARegion *hud_region_add(ScrArea *area)
   ARegion *region = BLK_area_region_new();
   ARegion *region_win = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   if (region_win) {
-    BLI_insertlinkbefore(&area->regionbase, region_win, region);
+    BLD_insertlinkbefore(&area->regionbase, region_win, region);
   }
   else {
-    BLI_addtail(&area->regionbase, region);
+    BLD_addtail(&area->regionbase, region);
   }
   region->regiontype = RGN_TYPE_HUD;
   region->alignment = RGN_ALIGN_FLOAT;
@@ -380,7 +380,7 @@ void ED_area_type_hud_ensure(bContext *C, ScrArea *area)
   bool init = false;
   const bool was_hidden = region == nullptr || region->runtime->visible == false;
   ARegion *region_op = CTX_wm_region(C);
-  BLI_assert((region_op == nullptr) || (region_op->regiontype != RGN_TYPE_HUD));
+  BLD_assert((region_op == nullptr) || (region_op->regiontype != RGN_TYPE_HUD));
   const int region_index_hint = region_op ? area_calc_region_type_index(area, region_op) : -1;
   if (!last_redo_poll(C, region_op ? region_op->regiontype : -1, region_index_hint)) {
     if (region) {
@@ -474,7 +474,7 @@ void ED_area_type_hud_ensure(bContext *C, ScrArea *area)
 
 ARegion *ED_area_type_hud_redo_region_find(const ScrArea *area, const ARegion *hud_region)
 {
-  BLI_assert(hud_region->regiontype == RGN_TYPE_HUD);
+  BLD_assert(hud_region->regiontype == RGN_TYPE_HUD);
   HudRegionData *hrd = static_cast<HudRegionData *>(hud_region->regiondata);
 
   if (hrd->regionid == -1) {

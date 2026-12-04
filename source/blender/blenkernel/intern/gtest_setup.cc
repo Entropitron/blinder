@@ -21,9 +21,9 @@
 #include "BLK_sound.hh"
 #include "BLK_volume.hh"
 
-#include "BLI_fftw.hh"
-#include "BLI_task_c.hh"
-#include "BLI_threads.hh"
+#include "BLD_fftw.hh"
+#include "BLD_task_c.hh"
+#include "BLD_threads.hh"
 
 #include "CLG_log.h"
 
@@ -52,7 +52,7 @@ namespace blinder::bke {
 void gtest_setup()
 {
   CLG_init();
-  BLI_threadapi_init();
+  BLD_threadapi_init();
   BLK_cpp_types_init();
   fn::multi_function::register_common_functions();
   BLK_idtype_init();
@@ -65,7 +65,7 @@ void gtest_setup()
   DEG_register_node_types();
   BLK_callback_global_init();
   BLK_appdir_init();
-  BLI_task_scheduler_init();
+  BLD_task_scheduler_init();
   fftw::initialize_float();
   IMB_init();
   MOV_init();
@@ -89,10 +89,10 @@ void gtest_teardown()
   BLK_materials_exit();
   bke::node_system_exit();
   BLR_exit();
-  BLI_threadapi_exit();
+  BLD_threadapi_exit();
   RE_texture_rng_exit();
   RE_engines_exit();
-  BLI_task_scheduler_exit();
+  BLD_task_scheduler_exit();
   BLK_brush_system_exit();
   BLK_sound_exit_once();
   BLK_callback_global_finalize();

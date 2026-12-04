@@ -13,7 +13,7 @@
 #include "BLD_defs.h"
 #include "BLD_scene_enums.h"
 
-#include "BLI_enum_flags.hh"
+#include "BLD_enum_flags.hh"
 
 namespace blinder {
 

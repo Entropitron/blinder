@@ -8,8 +8,8 @@
 
 #include "BLD_node_types.h"
 
-#include "BLI_rect.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_rect.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_image.hh"
@@ -78,19 +78,19 @@ static bool space_node_composite_active_view_poll(bContext *C)
 bool space_node_view_flag(
     bContext &C, SpaceNode &snode, ARegion &region, const int node_flag, const int smooth_viewtx)
 {
-  const float oldwidth = BLI_rctf_size_x(&region.v2d.cur);
-  const float oldheight = BLI_rctf_size_y(&region.v2d.cur);
+  const float oldwidth = BLD_rctf_size_x(&region.v2d.cur);
+  const float oldheight = BLD_rctf_size_y(&region.v2d.cur);
 
   const float old_aspect = oldwidth / oldheight;
 
   rctf cur_new;
-  BLI_rctf_init_minmax(&cur_new);
+  BLD_rctf_init_minmax(&cur_new);
 
   int tot = 0;
   if (snode.edittree) {
     for (const bNode *node : snode.edittree->all_nodes()) {
       if ((node->flag & node_flag) == node_flag) {
-        BLI_rctf_union(&cur_new, &node->runtime->draw_bounds);
+        BLD_rctf_union(&cur_new, &node->runtime->draw_bounds);
         tot++;
       }
     }
@@ -100,8 +100,8 @@ bool space_node_view_flag(
     return false;
   }
 
-  const float width = BLI_rctf_size_x(&cur_new);
-  const float height = BLI_rctf_size_y(&cur_new);
+  const float width = BLD_rctf_size_x(&cur_new);
+  const float height = BLD_rctf_size_y(&cur_new);
   const float new_aspect = width / height;
 
   if (old_aspect < new_aspect) {
@@ -116,7 +116,7 @@ bool space_node_view_flag(
   }
 
   /* add some padding */
-  BLI_rctf_scale(&cur_new, 1.1f);
+  BLD_rctf_scale(&cur_new, 1.1f);
 
   ui::view2d_smooth_view(&C, &region, &cur_new, smooth_viewtx);
 
@@ -331,7 +331,7 @@ struct backImageZoomData {
 
 static void backimage_zoom_init(bContext *C, wmOperator *op)
 {
-  BLI_assert(space_node_composite_active_view_poll(C));
+  BLD_assert(space_node_composite_active_view_poll(C));
 
   SpaceNode *snode = CTX_wm_space_node(C);
 

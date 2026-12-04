@@ -12,10 +12,10 @@
 
 #include "GEO_transform.hh"
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_task.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_task.hh"
 
 #include "BLD_grease_pencil_types.h"
 #include "BLD_mesh_types.h"

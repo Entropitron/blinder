@@ -4,7 +4,7 @@
 
 #include "node_function_util.hh"
 
-#include "BLI_math_color_c.hh"
+#include "BLD_math_color_c.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -116,7 +116,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
       return &hsla_fn;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 

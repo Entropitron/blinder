@@ -12,10 +12,10 @@
 
 #include "BLDF_api.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_listbase_iterator.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_listbase_iterator.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
 
 #include "BLD_screen_types.h"
 
@@ -214,7 +214,7 @@ Vector<StringRef> textbox_wrap_lines(ButtonTextBox *textbox)
 {
   uiFontStyle fstyle = style_get()->widget;
   const float aspect = textbox->block->aspect;
-  const int width = std::max<int>(std::ceil(BLI_rctf_size_x(&textbox->rect) -
+  const int width = std::max<int>(std::ceil(BLD_rctf_size_x(&textbox->rect) -
                                             2.0f * UI_TEXT_MARGIN_X * float(U.widget_unit) - 2.0f),
                                   0) /
                     aspect;
@@ -276,10 +276,10 @@ Vector<StringRef> textbox_wrap_lines(ButtonTextBox *textbox)
 
 Vector<StringRef> textbox_wrap_placeholder(ButtonTextBox *textbox)
 {
-  BLI_assert(textbox->placeholder);
+  BLD_assert(textbox->placeholder);
   uiFontStyle fstyle = style_get()->widget;
   const float aspect = textbox->block->aspect;
-  const int width = std::max<int>(std::ceil(BLI_rctf_size_x(&textbox->rect) -
+  const int width = std::max<int>(std::ceil(BLD_rctf_size_x(&textbox->rect) -
                                             2.0f * UI_TEXT_MARGIN_X * float(U.widget_unit) - 2.0f),
                                   0) /
                     aspect;
@@ -333,9 +333,9 @@ TextboxState *textbox_ensure_state(ARegion *region,
     }
   }
   uiTextboxStateLink *link = MEM_new<uiTextboxStateLink>(__func__);
-  link->idname = BLI_strdupn(idname.data(), idname.size());
+  link->idname = BLD_strdupn(idname.data(), idname.size());
   link->state.visible_lines = std::max(initial_visible_lines, textbox_minimum_visible_lines);
-  BLI_addtail(&region->textbox_states, link);
+  BLD_addtail(&region->textbox_states, link);
   return &link->state;
 }
 
@@ -366,7 +366,7 @@ Button *uiDefButTextBoxR(Block *block,
                          const int y,
                          const short width)
 {
-  BLI_assert(state);
+  BLD_assert(state);
 
   PropertyRNA *prop = BLR_struct_find_property_check(*ptr, propname.c_str(), PROP_STRING);
   if (!prop) {

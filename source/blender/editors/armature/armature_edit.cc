@@ -15,10 +15,10 @@
 
 #include "BLDT_translation.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -194,7 +194,7 @@ float ED_armature_ebone_roll_to_vector(const EditBone *bone,
   float mat[3][3], nor[3];
   float vec[3], align_axis_proj[3], roll = 0.0f;
 
-  BLI_ASSERT_UNIT_V3(align_axis);
+  BLD_ASSERT_UNIT_V3(align_axis);
 
   sub_v3_v3v3(nor, bone->tail, bone->head);
 
@@ -420,7 +420,7 @@ static wmOperatorStatus armature_calc_roll_exec(bContext *C, wmOperator *op)
       }
       else {
         /* The previous block should handle all remaining cases. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
 
       if (axis_flip) {
@@ -622,7 +622,7 @@ static void chains_find_tips(ListBaseT<EditBone> *edbo, ListBaseT<LinkData> *lis
     /* add current bone to a new chain */
     ld = MEM_new_zeroed<LinkData>("BoneChain");
     ld->data = &curBone;
-    BLI_addtail(list, ld);
+    BLD_addtail(list, ld);
   }
 }
 
@@ -679,7 +679,7 @@ static void fill_add_joint(EditBone *ebo, short eb_tail, ListBaseT<EditBonePoint
       ebp->head_owner = ebo;
     }
 
-    BLI_addtail(points, ebp);
+    BLD_addtail(points, ebp);
   }
 }
 
@@ -744,7 +744,7 @@ static wmOperatorStatus armature_fill_bones_exec(bContext *C, wmOperator *op)
     }
     FOREACH_OBJECT_IN_EDIT_MODE_END;
   }
-  BLI_assert(obedit != nullptr);
+  BLD_assert(obedit != nullptr);
 
   if (count == 1) {
     EditBonePoint *ebp;

@@ -6,8 +6,8 @@
  * \ingroup bli
  */
 
-#include "BLI_cache_mutex.hh"
-#include "BLI_task.hh"
+#include "BLD_cache_mutex.hh"
+#include "BLD_task.hh"
 
 namespace blinder {
 

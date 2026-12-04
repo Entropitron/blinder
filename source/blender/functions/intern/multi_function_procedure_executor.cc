@@ -8,7 +8,7 @@
 
 #include "FN_multi_function_procedure_executor.hh"
 
-#include "BLI_stack.hh"
+#include "BLD_stack.hh"
 
 namespace blinder::fn::multi_function {
 
@@ -54,7 +54,7 @@ struct VariableValue_GVArray : public VariableValue {
 
   VariableValue_GVArray(const GVArray &data) : VariableValue(static_type), data(data)
   {
-    BLI_assert(data);
+    BLD_assert(data);
   }
 };
 
@@ -342,7 +342,7 @@ class VariableState : NonCopyable, NonMovable {
       case ValueType::OneVector:
         return true;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return false;
   }
 
@@ -360,8 +360,8 @@ class VariableState : NonCopyable, NonMovable {
   void add_as_input(ParamsBuilder &params, const IndexMask &mask, const DataType &data_type) const
   {
     /* Sanity check to make sure that enough values are initialized. */
-    BLI_assert(mask.size() <= tot_initialized_);
-    BLI_assert(value_ != nullptr);
+    BLD_assert(mask.size() <= tot_initialized_);
+    BLD_assert(value_ != nullptr);
 
     switch (value_->type) {
       case ValueType::GVArray: {
@@ -384,7 +384,7 @@ class VariableState : NonCopyable, NonMovable {
       }
       case ValueType::OneSingle: {
         const auto *value_typed = this->value_as<VariableValue_OneSingle>();
-        BLI_assert(value_typed->is_initialized);
+        BLD_assert(value_typed->is_initialized);
         const GPointer gpointer{data_type.single_type(), value_typed->data};
         params.add_readonly_single_input(gpointer);
         break;
@@ -431,7 +431,7 @@ class VariableState : NonCopyable, NonMovable {
             }
           }
           else {
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
           }
           value_allocator.release_value(value_, data_type);
         }
@@ -459,7 +459,7 @@ class VariableState : NonCopyable, NonMovable {
             new_value->data.extend(full_mask, GVVectorArray_For_SingleGSpan{vector, array_size});
           }
           else {
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
           }
           value_allocator.release_value(value_, data_type);
         }
@@ -476,10 +476,10 @@ class VariableState : NonCopyable, NonMovable {
                       ValueAllocator &value_allocator)
   {
     /* Sanity check to make sure that enough values are initialized. */
-    BLI_assert(mask.size() <= tot_initialized_);
+    BLD_assert(mask.size() <= tot_initialized_);
 
     this->ensure_is_mutable(full_mask, data_type, value_allocator);
-    BLI_assert(value_ != nullptr);
+    BLD_assert(value_ != nullptr);
 
     switch (value_->type) {
       case ValueType::Span: {
@@ -496,7 +496,7 @@ class VariableState : NonCopyable, NonMovable {
       case ValueType::GVVectorArray:
       case ValueType::OneSingle:
       case ValueType::OneVector: {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
     }
@@ -509,9 +509,9 @@ class VariableState : NonCopyable, NonMovable {
                      ValueAllocator &value_allocator)
   {
     /* Sanity check to make sure that enough values are not initialized. */
-    BLI_assert(mask.size() <= full_mask.size() - tot_initialized_);
+    BLD_assert(mask.size() <= full_mask.size() - tot_initialized_);
     this->ensure_is_mutable(full_mask, data_type, value_allocator);
-    BLI_assert(value_ != nullptr);
+    BLD_assert(value_ != nullptr);
 
     switch (value_->type) {
       case ValueType::Span: {
@@ -528,7 +528,7 @@ class VariableState : NonCopyable, NonMovable {
       case ValueType::GVVectorArray:
       case ValueType::OneSingle:
       case ValueType::OneVector: {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
     }
@@ -538,8 +538,8 @@ class VariableState : NonCopyable, NonMovable {
 
   void add_as_input__one(ParamsBuilder &params, const DataType &data_type) const
   {
-    BLI_assert(this->is_one());
-    BLI_assert(value_ != nullptr);
+    BLD_assert(this->is_one());
+    BLD_assert(value_ != nullptr);
 
     switch (value_->type) {
       case ValueType::GVArray: {
@@ -552,7 +552,7 @@ class VariableState : NonCopyable, NonMovable {
       }
       case ValueType::OneSingle: {
         const auto *value_typed = this->value_as<VariableValue_OneSingle>();
-        BLI_assert(value_typed->is_initialized);
+        BLD_assert(value_typed->is_initialized);
         GPointer ptr{data_type.single_type(), value_typed->data};
         params.add_readonly_single_input(ptr);
         break;
@@ -563,7 +563,7 @@ class VariableState : NonCopyable, NonMovable {
       }
       case ValueType::Span:
       case ValueType::GVectorArray: {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
     }
@@ -571,7 +571,7 @@ class VariableState : NonCopyable, NonMovable {
 
   void ensure_is_mutable__one(const DataType &data_type, ValueAllocator &value_allocator)
   {
-    BLI_assert(this->is_one());
+    BLD_assert(this->is_one());
     if (value_ != nullptr && ELEM(value_->type, ValueType::OneSingle, ValueType::OneVector)) {
       return;
     }
@@ -587,11 +587,11 @@ class VariableState : NonCopyable, NonMovable {
             new_value->is_initialized = true;
           }
           else if (value_->type == ValueType::Span) {
-            BLI_assert(tot_initialized_ == 0);
+            BLD_assert(tot_initialized_ == 0);
             /* Nothing to do, the single value is uninitialized already. */
           }
           else {
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
           }
           value_allocator.release_value(value_, data_type);
         }
@@ -608,11 +608,11 @@ class VariableState : NonCopyable, NonMovable {
             new_value->data.extend(IndexRange(1), old_vector_array);
           }
           else if (value_->type == ValueType::GVectorArray) {
-            BLI_assert(tot_initialized_ == 0);
+            BLD_assert(tot_initialized_ == 0);
             /* Nothing to do. */
           }
           else {
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
           }
           value_allocator.release_value(value_, data_type);
         }
@@ -626,14 +626,14 @@ class VariableState : NonCopyable, NonMovable {
                            const DataType &data_type,
                            ValueAllocator &value_allocator)
   {
-    BLI_assert(this->is_one());
+    BLD_assert(this->is_one());
     this->ensure_is_mutable__one(data_type, value_allocator);
-    BLI_assert(value_ != nullptr);
+    BLD_assert(value_ != nullptr);
 
     switch (value_->type) {
       case ValueType::OneSingle: {
         auto *value_typed = this->value_as<VariableValue_OneSingle>();
-        BLI_assert(value_typed->is_initialized);
+        BLD_assert(value_typed->is_initialized);
         params.add_single_mutable(GMutableSpan{data_type.single_type(), value_typed->data, 1});
         break;
       }
@@ -645,7 +645,7 @@ class VariableState : NonCopyable, NonMovable {
       case ValueType::Span:
       case ValueType::GVVectorArray:
       case ValueType::GVectorArray: {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
     }
@@ -656,14 +656,14 @@ class VariableState : NonCopyable, NonMovable {
                           const DataType &data_type,
                           ValueAllocator &value_allocator)
   {
-    BLI_assert(this->is_one());
+    BLD_assert(this->is_one());
     this->ensure_is_mutable__one(data_type, value_allocator);
-    BLI_assert(value_ != nullptr);
+    BLD_assert(value_ != nullptr);
 
     switch (value_->type) {
       case ValueType::OneSingle: {
         auto *value_typed = this->value_as<VariableValue_OneSingle>();
-        BLI_assert(!value_typed->is_initialized);
+        BLD_assert(!value_typed->is_initialized);
         params.add_uninitialized_single_output(
             GMutableSpan{data_type.single_type(), value_typed->data, 1});
         /* It becomes initialized when the multi-function is called. */
@@ -672,7 +672,7 @@ class VariableState : NonCopyable, NonMovable {
       }
       case ValueType::OneVector: {
         auto *value_typed = this->value_as<VariableValue_OneVector>();
-        BLI_assert(value_typed->data[0].is_empty());
+        BLD_assert(value_typed->data[0].is_empty());
         params.add_vector_output(value_typed->data);
         break;
       }
@@ -680,7 +680,7 @@ class VariableState : NonCopyable, NonMovable {
       case ValueType::Span:
       case ValueType::GVVectorArray:
       case ValueType::GVectorArray: {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
     }
@@ -698,11 +698,11 @@ class VariableState : NonCopyable, NonMovable {
                 const DataType &data_type,
                 ValueAllocator &value_allocator)
   {
-    BLI_assert(value_ != nullptr);
+    BLD_assert(value_ != nullptr);
     int new_tot_initialized = tot_initialized_ - mask.size();
 
     /* Sanity check to make sure that enough indices can be destructed. */
-    BLI_assert(new_tot_initialized >= 0);
+    BLD_assert(new_tot_initialized >= 0);
 
     switch (value_->type) {
       case ValueType::GVArray: {
@@ -710,7 +710,7 @@ class VariableState : NonCopyable, NonMovable {
           /* Not all elements are destructed. Since we can't work on the original array, we have to
            * create a copy first. */
           this->ensure_is_mutable(full_mask, data_type, value_allocator);
-          BLI_assert(value_->type == ValueType::Span);
+          BLD_assert(value_->type == ValueType::Span);
           const CPPType &type = data_type.single_type();
           type.destruct_indices(this->value_as<VariableValue_Span>()->data, mask);
         }
@@ -727,7 +727,7 @@ class VariableState : NonCopyable, NonMovable {
            * have to create a copy first. A possible future optimization is to create the partial
            * copy directly. */
           this->ensure_is_mutable(full_mask, data_type, value_allocator);
-          BLI_assert(value_->type == ValueType::GVectorArray);
+          BLD_assert(value_->type == ValueType::GVectorArray);
           this->value_as<VariableValue_GVectorArray>()->data.clear(mask);
         }
         break;
@@ -738,7 +738,7 @@ class VariableState : NonCopyable, NonMovable {
       }
       case ValueType::OneSingle: {
         auto *value_typed = this->value_as<VariableValue_OneSingle>();
-        BLI_assert(value_typed->is_initialized);
+        BLD_assert(value_typed->is_initialized);
         UNUSED_VARS_NDEBUG(value_typed);
         if (mask.size() == tot_initialized_) {
           const CPPType &type = data_type.single_type();
@@ -765,8 +765,8 @@ class VariableState : NonCopyable, NonMovable {
 
   void indices_split(const IndexMask &mask, IndicesSplitVectors &r_indices)
   {
-    BLI_assert(mask.size() <= tot_initialized_);
-    BLI_assert(value_ != nullptr);
+    BLD_assert(mask.size() <= tot_initialized_);
+    BLD_assert(value_ != nullptr);
 
     switch (value_->type) {
       case ValueType::GVArray: {
@@ -783,7 +783,7 @@ class VariableState : NonCopyable, NonMovable {
       }
       case ValueType::OneSingle: {
         auto *value_typed = this->value_as<VariableValue_OneSingle>();
-        BLI_assert(value_typed->is_initialized);
+        BLD_assert(value_typed->is_initialized);
         const bool condition = *static_cast<const bool *>(value_typed->data);
         Vector<int64_t> &indices = r_indices[condition];
         indices.reserve(indices.size() + mask.size());
@@ -793,7 +793,7 @@ class VariableState : NonCopyable, NonMovable {
       case ValueType::GVVectorArray:
       case ValueType::GVectorArray:
       case ValueType::OneVector: {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
     }
@@ -801,15 +801,15 @@ class VariableState : NonCopyable, NonMovable {
 
   template<typename T> T *value_as()
   {
-    BLI_assert(value_ != nullptr);
-    BLI_assert(value_->type == T::static_type);
+    BLD_assert(value_ != nullptr);
+    BLD_assert(value_->type == T::static_type);
     return static_cast<T *>(value_);
   }
 
   template<typename T> const T *value_as() const
   {
-    BLI_assert(value_ != nullptr);
-    BLI_assert(value_->type == T::static_type);
+    BLD_assert(value_ != nullptr);
+    BLD_assert(value_->type == T::static_type);
     return static_cast<T *>(value_);
   }
 };
@@ -869,7 +869,7 @@ class VariableStates {
         const int tot_initialized = input_is_initialized ? full_mask_.size() : 0;
         const int variable_i = variable->index_in_procedure();
         VariableState &variable_state = variable_states_[variable_i];
-        BLI_assert(variable_state.value_ == nullptr);
+        BLD_assert(variable_state.value_ == nullptr);
         variable_state.value_ = value;
         variable_state.tot_initialized_ = tot_initialized;
         variable_state.caller_provided_storage_ = caller_provided_storage;
@@ -1061,7 +1061,7 @@ static void execute_call_instruction(const CallInstruction &instruction,
     }
     catch (...) {
       /* Multi-functions must not throw exceptions. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
   else {
@@ -1073,7 +1073,7 @@ static void execute_call_instruction(const CallInstruction &instruction,
     }
     catch (...) {
       /* Multi-functions must not throw exceptions. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 }
@@ -1146,7 +1146,7 @@ class InstructionScheduler {
 
   const NextInstructionInfo &peek() const
   {
-    BLI_assert(!this->is_done());
+    BLD_assert(!this->is_done());
     return next_instructions_.peek();
   }
 
@@ -1163,7 +1163,7 @@ class InstructionScheduler {
 
 void ProcedureExecutor::call(const IndexMask &full_mask, Params params, Context context) const
 {
-  BLI_assert(procedure_.validate());
+  BLD_assert(procedure_.validate());
 
   AlignedBuffer<512, 64> local_buffer;
   LinearAllocator<> linear_allocator;
@@ -1229,13 +1229,13 @@ void ProcedureExecutor::call(const IndexMask &full_mask, Params params, Context 
     switch (param_type.interface_type()) {
       case ParamType::Input: {
         /* Input variables must be destructed in the end. */
-        BLI_assert(variable_state.is_fully_uninitialized(full_mask));
+        BLD_assert(variable_state.is_fully_uninitialized(full_mask));
         break;
       }
       case ParamType::Mutable:
       case ParamType::Output: {
         /* Mutable and output variables must be initialized in the end. */
-        BLI_assert(variable_state.is_fully_initialized(full_mask));
+        BLD_assert(variable_state.is_fully_initialized(full_mask));
         /* Make sure that the data is in the memory provided by the caller. */
         variable_state.ensure_is_mutable(
             full_mask, param_type.data_type(), variable_states.value_allocator());

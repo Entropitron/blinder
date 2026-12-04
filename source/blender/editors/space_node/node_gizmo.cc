@@ -8,14 +8,14 @@
 
 #include <cmath>
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_image.hh"

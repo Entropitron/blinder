@@ -14,11 +14,11 @@
 #include "BLK_node_tree_zones.hh"
 #include "BLK_type_conversions.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_stack.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_stack.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "NOD_menu_value.hh"
 #include "NOD_multi_function.hh"
@@ -81,7 +81,7 @@ struct PrimitiveSocketValue {
     if (type.is<std::string>()) {
       return {*static_cast<const std::string *>(value.get())};
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return {};
   }
 };
@@ -130,7 +130,7 @@ struct SocketValue {
     }
     if (const auto *input_socket_value = std::get_if<InputSocketValue>(&this->value)) {
       const bNodeSocket &socket = *input_socket_value->socket;
-      BLI_assert(socket.type == type.type);
+      BLD_assert(socket.type == type.type);
       if (!socket.runtime->declaration) {
         return std::nullopt;
       }
@@ -316,7 +316,7 @@ class ShaderNodesInliner {
       if (scheduled_sockets_stack_.size() == old_stack_size) {
         /* No additional dependencies were pushed, so this socket is fully handled and can be
          * popped from the stack. */
-        BLI_assert(socket == scheduled_sockets_stack_.peek());
+        BLD_assert(socket == scheduled_sockets_stack_.peek());
         scheduled_sockets_stack_.pop();
       }
     }
@@ -337,7 +337,7 @@ class ShaderNodesInliner {
         return copied_node;
       });
       bNodeSocket *copied_socket = static_cast<bNodeSocket *>(
-          BLI_findlink(&copied_node->inputs, socket.socket->index()));
+          BLD_findlink(&copied_node->inputs, socket.socket->index()));
       this->set_input_socket_value(
           src_node, *copied_node, *copied_socket, value_by_socket_.lookup(socket));
     }
@@ -405,7 +405,7 @@ class ShaderNodesInliner {
         add_output_type("ShaderNodeOutputLineStyle"_ustr);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
 
     return output_sockets;
@@ -550,7 +550,7 @@ class ShaderNodesInliner {
    */
   bool input_socket_may_have_dangling_value(const SocketInContext &socket)
   {
-    BLI_assert(socket->is_input());
+    BLD_assert(socket->is_input());
     const NodeInContext node = socket.owner_node();
     return node->is_reroute() || node->is_muted();
   }
@@ -759,7 +759,7 @@ class ShaderNodesInliner {
        * node. */
       const ComputeContext *parent_compute_context = group_node_compute_context->parent();
       const bNode *group_node = group_node_compute_context->node();
-      BLI_assert(group_node);
+      BLD_assert(group_node);
       const bNodeSocket &group_node_input = group_node->input_socket(socket->index());
       const SocketInContext group_input_socket_ctx = {parent_compute_context, &group_node_input};
       this->forward_value_or_schedule(socket, group_input_socket_ctx);
@@ -778,7 +778,7 @@ class ShaderNodesInliner {
   bool should_preserve_repeat_zone_node(const ComputeContext *outer_ctx,
                                         const bNode &repeat_zone_node) const
   {
-    BLI_assert(repeat_zone_node.is_type("GeometryNodeRepeatOutput"_ustr) ||
+    BLD_assert(repeat_zone_node.is_type("GeometryNodeRepeatOutput"_ustr) ||
                repeat_zone_node.is_type("GeometryNodeRepeatInput"_ustr));
     if (!params_.allow_preserving_repeat_zones) {
       return false;
@@ -897,7 +897,7 @@ class ShaderNodesInliner {
      * zone in case e.g. the warning node is used. Otherwise, the side effect nodes may only be
      * evaluated when the repeat zone is completely done, at which point it is too late to
      * back-track. */
-    BLI_SCOPED_DEFER(
+    BLD_SCOPED_DEFER(
         [&]() { this->schedule_side_effect_nodes_in_context(tree, &zone, &in_context); });
 
     const EnsureInputsResult ensured_inputs = this->ensure_node_inputs(
@@ -920,7 +920,7 @@ class ShaderNodesInliner {
   {
     const ComputeContext &out_context = *socket.context;
     const ComputeContext *in_context = out_context.parent();
-    BLI_assert(dynamic_cast<const bke::RepeatZoneComputeContext &>(out_context).iteration() ==
+    BLD_assert(dynamic_cast<const bke::RepeatZoneComputeContext &>(out_context).iteration() ==
                preserved_repeat_zone_iteration);
 
     const EnsureInputsResult ensured_inputs = this->ensure_node_inputs(
@@ -1278,7 +1278,7 @@ class ShaderNodesInliner {
               }
             }
           }
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           return nullptr;
         };
 
@@ -1305,7 +1305,7 @@ class ShaderNodesInliner {
         break;
       }
       default: {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
     }
     return mix;
@@ -2236,7 +2236,7 @@ class ShaderNodesInliner {
                               bNodeSocket &dst_socket,
                               const SocketValue &value)
   {
-    BLI_assert(dst_socket.is_input());
+    BLD_assert(dst_socket.is_input());
     if (dst_socket.flag & SOCK_HIDE_VALUE) {
       if (const auto *input_socket_value = std::get_if<InputSocketValue>(&value.value)) {
         if (input_socket_value->socket->flag & SOCK_HIDE_VALUE) {
@@ -2289,22 +2289,22 @@ class ShaderNodesInliner {
     if (std::get_if<DanglingValue>(&value.value)) {
       /* Input sockets should never have a dangling value, because they are replaced by the socket
        * value in #handle_input_socket. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return;
     }
     if (std::get_if<BundleSocketValuePtr>(&value.value)) {
       /* This type can't be assigned to a socket. The bundle has to be separated first. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return;
     }
     if (std::get_if<ClosureZoneValue>(&value.value)) {
       /* This type can't be assigned to a socket. One has to evaluate a closure. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return;
     }
     if (std::get_if<MultiInputValue>(&value.value)) {
       /* This type can't be assigned to a socket. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return;
     }
     if (const auto *src_socket_value = std::get_if<LinkedSocketValue>(&value.value)) {
@@ -2316,7 +2316,7 @@ class ShaderNodesInliner {
       }
       return;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   NodeAndSocket try_primitive_value_to_output_socket(const PrimitiveSocketValue &value)
@@ -2358,7 +2358,7 @@ class ShaderNodesInliner {
       /* There is no node that outputs these values in the destination tree. */
       return {};
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return {};
   }
 
@@ -2408,7 +2408,7 @@ class ShaderNodesInliner {
         break;
       }
       default: {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
     }
@@ -2547,7 +2547,7 @@ bool inline_shader_node_tree(const bNodeTree &src_tree,
     }
     for (bNodeLink &link : dst_tree.links) {
       link.tosock->link = &link;
-      BLI_assert(dst_tree.typeinfo->validate_link(link.fromsock->typeinfo->type,
+      BLD_assert(dst_tree.typeinfo->validate_link(link.fromsock->typeinfo->type,
                                                   link.tosock->typeinfo->type));
       link.flag |= NODE_LINK_VALID;
     }

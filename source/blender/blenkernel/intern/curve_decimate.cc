@@ -8,8 +8,8 @@
 
 #include "BLD_curve_types.h"
 
-#include "BLI_heap.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_heap.hh"
+#include "BLD_math_vector_c.hh"
 #include "MEM_guardedalloc.h"
 
 #include "BLK_curve.hh"
@@ -22,7 +22,7 @@ extern "C" {
 
 #include <cstring>
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 struct Knot {
   Knot *next, *prev;
@@ -79,12 +79,12 @@ static float knot_remove_error_value(const float tan_l[3],
 static void knot_remove_error_recalculate(
     Heap *heap, const float (*points)[3], const uint points_len, Knot *k, const float error_sq_max)
 {
-  BLI_assert(k->can_remove);
+  BLD_assert(k->can_remove);
   float handles[2];
 
 #ifndef NDEBUG
-  BLI_assert(equals_v3v3(points[k->prev->point_index], k->prev->co));
-  BLI_assert(equals_v3v3(points[k->next->point_index], k->next->co));
+  BLD_assert(equals_v3v3(points[k->prev->point_index], k->prev->co));
+  BLD_assert(equals_v3v3(points[k->next->point_index], k->next->co));
 #endif
 
   const float (*points_offset)[3];
@@ -104,11 +104,11 @@ static void knot_remove_error_recalculate(
 
   if (cost_sq < error_sq_max) {
     copy_v2_v2(k->removal_handles, handles);
-    BLI_heap_insert_or_update(heap, &k->heap_node, cost_sq, k);
+    BLD_heap_insert_or_update(heap, &k->heap_node, cost_sq, k);
   }
   else {
     if (k->heap_node) {
-      BLI_heap_remove(heap, k->heap_node);
+      BLD_heap_remove(heap, k->heap_node);
       k->heap_node = nullptr;
     }
   }
@@ -121,7 +121,7 @@ static void curve_decimate(const float (*points)[3],
                            float error_sq_max,
                            const uint error_target_len)
 {
-  Heap *heap = BLI_heap_new_ex(knots_len);
+  Heap *heap = BLD_heap_new_ex(knots_len);
   for (uint i = 0; i < knots_len; i++) {
     Knot *k = &knots[i];
     if (k->can_remove) {
@@ -131,8 +131,8 @@ static void curve_decimate(const float (*points)[3],
 
   uint knots_len_remaining = knots_len;
 
-  while ((knots_len_remaining > error_target_len) && (BLI_heap_is_empty(heap) == false)) {
-    Knot *k = static_cast<Knot *>(BLI_heap_pop_min(heap));
+  while ((knots_len_remaining > error_target_len) && (BLD_heap_is_empty(heap) == false)) {
+    Knot *k = static_cast<Knot *>(BLD_heap_pop_min(heap));
     k->heap_node = nullptr;
     k->prev->handles[1] = k->removal_handles[0];
     k->next->handles[0] = k->removal_handles[1];
@@ -159,7 +159,7 @@ static void curve_decimate(const float (*points)[3],
     knots_len_remaining -= 1;
   }
 
-  BLI_heap_free(heap, nullptr);
+  BLD_heap_free(heap, nullptr);
 }
 
 uint BLK_curve_decimate_bezt_array(BezTriple *bezt_array,
@@ -208,7 +208,7 @@ uint BLK_curve_decimate_bezt_array(BezTriple *bezt_array,
 
 #ifndef NDEBUG
     knots[i].co = bezt_array[i].vec[1];
-    BLI_assert(equals_v3v3(knots[i].co, points[knots[i].point_index]));
+    BLD_assert(equals_v3v3(knots[i].co, points[knots[i].point_index]));
 #endif
   }
 

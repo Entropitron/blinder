@@ -20,10 +20,10 @@
 #include "BLK_report.hh"
 #include "BLK_workspace.hh"
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLR_access.hh"
 #include "BLR_define.hh"
@@ -548,7 +548,7 @@ static void gizmo_bisect_prop_depth_get(const wmGizmo *gz, wmGizmoProperty *gz_p
   wmOperator *op = ggd->data.op;
   float *value = static_cast<float *>(value_p);
 
-  BLI_assert(gz_prop->type->array_length == 1);
+  BLD_assert(gz_prop->type->array_length == 1);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_co[3], plane_no[3];
@@ -566,7 +566,7 @@ static void gizmo_bisect_prop_depth_set(const wmGizmo *gz,
   wmOperator *op = ggd->data.op;
   const float *value = static_cast<const float *>(value_p);
 
-  BLI_assert(gz_prop->type->array_length == 1);
+  BLD_assert(gz_prop->type->array_length == 1);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_co[3], plane[4];
@@ -592,7 +592,7 @@ static void gizmo_bisect_prop_translate_get(const wmGizmo *gz,
   GizmoGroup *ggd = static_cast<GizmoGroup *>(gz->parent_gzgroup->customdata);
   wmOperator *op = ggd->data.op;
 
-  BLI_assert(gz_prop->type->array_length == 3);
+  BLD_assert(gz_prop->type->array_length == 3);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   BLR_property_float_get_array(op->ptr, ggd->data.prop_plane_co, static_cast<float *>(value_p));
@@ -605,7 +605,7 @@ static void gizmo_bisect_prop_translate_set(const wmGizmo *gz,
   GizmoGroup *ggd = static_cast<GizmoGroup *>(gz->parent_gzgroup->customdata);
   wmOperator *op = ggd->data.op;
 
-  BLI_assert(gz_prop->type->array_length == 3);
+  BLD_assert(gz_prop->type->array_length == 3);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   BLR_property_float_set_array(
@@ -621,7 +621,7 @@ static void gizmo_bisect_prop_angle_get(const wmGizmo *gz, wmGizmoProperty *gz_p
   wmOperator *op = ggd->data.op;
   float *value = static_cast<float *>(value_p);
 
-  BLI_assert(gz_prop->type->array_length == 1);
+  BLD_assert(gz_prop->type->array_length == 1);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_no[4];
@@ -649,7 +649,7 @@ static void gizmo_bisect_prop_angle_set(const wmGizmo *gz,
   wmOperator *op = ggd->data.op;
   const float *value = static_cast<const float *>(value_p);
 
-  BLI_assert(gz_prop->type->array_length == 1);
+  BLD_assert(gz_prop->type->array_length == 1);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_no[4];

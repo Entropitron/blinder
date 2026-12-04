@@ -10,7 +10,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "gpu_texture_private.hh"
 
@@ -152,7 +152,7 @@ inline GLenum to_gl_internal_format(TextureFormat format)
       break;
   }
 #undef CASE
-  BLI_assert_msg(0, "Texture format incorrect or unsupported");
+  BLD_assert_msg(0, "Texture format incorrect or unsupported");
   return 0;
 }
 
@@ -176,7 +176,7 @@ inline GLenum to_gl_target(GPUTextureType type)
     case GPU_TEXTURE_BUFFER:
       return GL_TEXTURE_BUFFER;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       return GL_TEXTURE_1D;
   }
 }
@@ -200,7 +200,7 @@ inline GLenum to_gl_proxy(GPUTextureType type)
       return GL_PROXY_TEXTURE_CUBE_MAP_ARRAY_ARB;
     case GPU_TEXTURE_BUFFER:
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       return GL_TEXTURE_1D;
   }
 }
@@ -248,7 +248,7 @@ inline GLenum to_gl(eGPUDataFormat format)
     case GPU_DATA_HALF_FLOAT:
       return GL_HALF_FLOAT;
     default:
-      BLI_assert_msg(0, "Unhandled data format");
+      BLD_assert_msg(0, "Unhandled data format");
       return GL_FLOAT;
   }
 }
@@ -348,7 +348,7 @@ inline GLenum to_gl_data_format(TextureFormat format)
     case TextureFormat::Invalid:
       break;
   }
-  BLI_assert_msg(0, "Texture format incorrect or unsupported\n");
+  BLD_assert_msg(0, "Texture format incorrect or unsupported\n");
   return 0;
 }
 
@@ -367,17 +367,17 @@ inline GLenum channel_len_to_gl(int channel_len)
     case 4:
       return GL_RGBA;
     default:
-      BLI_assert_msg(0, "Wrong number of texture channels");
+      BLD_assert_msg(0, "Wrong number of texture channels");
       return GL_RED;
   }
 }
 
-BLI_INLINE GLTexture *unwrap(Texture *tex)
+BLD_INLINE GLTexture *unwrap(Texture *tex)
 {
   return static_cast<GLTexture *>(tex);
 }
 
-BLI_INLINE Texture *wrap(GLTexture *texture)
+BLD_INLINE Texture *wrap(GLTexture *texture)
 {
   return static_cast<Texture *>(texture);
 }

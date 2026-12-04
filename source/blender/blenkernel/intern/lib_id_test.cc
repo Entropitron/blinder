@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "testing/testing.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLK_gtest_base.hh"
 #include "BLK_idtype.hh"
@@ -174,14 +174,14 @@ TEST_F(LibIDMainUniqueNameTest, local_ids_rename_existing_never)
       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
-  BLI_STATIC_ASSERT(std::string::traits_type::length(long_name) == MAX_ID_NAME - 2 - 1,
+  BLD_STATIC_ASSERT(std::string::traits_type::length(long_name) == MAX_ID_NAME - 2 - 1,
                     "Wrong 'max length' name");
   constexpr char long_name_shorten[] =
       "OB_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
-  BLI_STATIC_ASSERT(std::string::traits_type::length(long_name_shorten) == MAX_ID_NAME - 2 - 2,
+  BLD_STATIC_ASSERT(std::string::traits_type::length(long_name_shorten) == MAX_ID_NAME - 2 - 2,
                     "Wrong 'max length' name");
   /* Name too long, needs to be truncated. */
   STRNCPY(future_name, long_name);
@@ -323,7 +323,7 @@ TEST_F(LibIDMainUniqueNameTest, linked_ids_1)
 static void change_name_global(Main *bmain, ID *id, const char *name)
 {
   BLK_main_namemap_remove_id(*bmain, *id);
-  BLI_strncpy(id->name + 2, name, MAX_ID_NAME - 2);
+  BLD_strncpy(id->name + 2, name, MAX_ID_NAME - 2);
 
   BLK_main_global_namemap_get_unique_name(*bmain, *id, id->name + 2);
 
@@ -442,31 +442,31 @@ TEST_F(LibIDMainUniqueNameTest, name_too_long_handling)
       "Long_Name_That_Does_Not_Fit_Into_Max_Name_Limit_And_Should_Get_Truncated_"
       "Long_Name_That_Does_Not_Fit_Into_Max_Name_Limit_And_Should_Get_Truncated_"
       "Long_Name_That_Does_Not_Fit_Into_Max_Name_Limit_And_Should_Get_Truncated";
-  BLI_STATIC_ASSERT(std::string::traits_type::length(name_a) > MAX_ID_NAME - 2,
+  BLD_STATIC_ASSERT(std::string::traits_type::length(name_a) > MAX_ID_NAME - 2,
                     "Wrong 'max length' name");
   constexpr char name_a_shorten[] =
       "Long_Name_That_Does_Not_Fit_Into_Max_Name_Limit_And_Should_Get_Truncated_"
       "Long_Name_That_Does_Not_Fit_Into_Max_Name_Limit_And_Should_Get_Truncated_"
       "Long_Name_That_Does_Not_Fit_Into_Max_Name_Limit_And_Should_Get_Truncated_"
       "Long_Name_That_Does_Not_Fit_Into_Max";
-  BLI_STATIC_ASSERT(std::string::traits_type::length(name_a_shorten) == MAX_ID_NAME - 2 - 1,
+  BLD_STATIC_ASSERT(std::string::traits_type::length(name_a_shorten) == MAX_ID_NAME - 2 - 1,
                     "Wrong 'max length' name");
   constexpr char name_b[] =
       "Another_Long_Name_That_Does_Not_Fit_And_Has_A_Number_Suffix_____"
       "Another_Long_Name_That_Does_Not_Fit_And_Has_A_Number_Suffix_____"
       "Another_Long_Name_That_Does_Not_Fit_And_Has_A_Number_Suffix_____"
       "Another_Long_Name_That_Does_Not_Fit_And_Has_A_Number_Suffix.123456";
-  BLI_STATIC_ASSERT(std::string::traits_type::length(name_b) > MAX_ID_NAME - 2,
+  BLD_STATIC_ASSERT(std::string::traits_type::length(name_b) > MAX_ID_NAME - 2,
                     "Wrong 'max length' name");
   constexpr char name_b_shorten[] =
       "Another_Long_Name_That_Does_Not_Fit_And_Has_A_Number_Suffix_____"
       "Another_Long_Name_That_Does_Not_Fit_And_Has_A_Number_Suffix_____"
       "Another_Long_Name_That_Does_Not_Fit_And_Has_A_Number_Suffix_____"
       "Another_Long_Name_That_Does_Not_Fit_And_Has_A_Number_Suffix.123";
-  BLI_STATIC_ASSERT(std::string::traits_type::length(name_b_shorten) == MAX_ID_NAME - 2 - 1,
+  BLD_STATIC_ASSERT(std::string::traits_type::length(name_b_shorten) == MAX_ID_NAME - 2 - 1,
                     "Wrong 'max length' name");
   constexpr char name_c[] = "Name_That_Has_Too_Long_Number_Suffix.1234567890";
-  BLI_STATIC_ASSERT(std::string::traits_type::length(name_c) < MAX_ID_NAME - 2,
+  BLD_STATIC_ASSERT(std::string::traits_type::length(name_c) < MAX_ID_NAME - 2,
                     "Wrong 'max length' name");
 
   ID *id_a = static_cast<ID *>(BLK_id_new(ctx.bmain, ID_OB, name_a));

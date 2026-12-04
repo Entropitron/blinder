@@ -6,11 +6,11 @@
  * \ingroup modifiers
  */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -310,9 +310,9 @@ static void displaceModifier_do(DisplaceModifierData *dmd,
     BLK_texture_fetch_images_for_pool(tex_target, data.pool);
   }
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (positions.size() > 512);
-  BLI_task_parallel_range(0, positions.size(), &data, displaceModifier_do_task, &settings);
+  BLD_task_parallel_range(0, positions.size(), &data, displaceModifier_do_task, &settings);
 
   if (data.pool != nullptr) {
     BLK_image_pool_free(data.pool);

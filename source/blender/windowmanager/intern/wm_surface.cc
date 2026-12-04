@@ -6,9 +6,9 @@
  * \ingroup wm
  */
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 #ifndef NDEBUG
-#  include "BLI_threads.hh"
+#  include "BLD_threads.hh"
 #endif
 
 #include "BLK_global.hh"
@@ -83,7 +83,7 @@ void wm_surface_clear_drawable()
 
 void wm_surface_set_drawable(wmSurface *surface, bool activate)
 {
-  BLI_assert(ELEM(g_drawable, nullptr, surface));
+  BLD_assert(ELEM(g_drawable, nullptr, surface));
 
   g_drawable = surface;
   if (activate) {
@@ -98,7 +98,7 @@ void wm_surface_set_drawable(wmSurface *surface, bool activate)
 
 void wm_surface_make_drawable(wmSurface *surface)
 {
-  BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
+  BLD_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
 
   if (surface != g_drawable) {
     wm_surface_clear_drawable();
@@ -109,8 +109,8 @@ void wm_surface_make_drawable(wmSurface *surface)
 
 void wm_surface_reset_drawable()
 {
-  BLI_assert(BLI_thread_is_main());
-  BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
+  BLD_assert(BLD_thread_is_main());
+  BLD_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
 
   if (g_drawable) {
     wm_surface_clear_drawable();
@@ -120,12 +120,12 @@ void wm_surface_reset_drawable()
 
 void wm_surface_add(wmSurface *surface)
 {
-  BLI_addtail(&global_surface_list, surface);
+  BLD_addtail(&global_surface_list, surface);
 }
 
 void wm_surface_remove(wmSurface *surface)
 {
-  BLI_remlink(&global_surface_list, surface);
+  BLD_remlink(&global_surface_list, surface);
   /* Ensure GPU context is bound to free GPU resources. */
   wm_surface_make_drawable(surface);
   surface->free_data(surface);
@@ -139,7 +139,7 @@ void wm_surfaces_free()
     wm_surface_remove(&surf);
   }
 
-  BLI_assert(global_surface_list.is_empty());
+  BLD_assert(global_surface_list.is_empty());
 }
 
 }  // namespace blinder

@@ -13,10 +13,10 @@
 #include "BLD_userdef_types.h"
 #include "BLD_view3d_types.h"
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "GPU_matrix.hh"
 
@@ -106,7 +106,7 @@ static eV3DProjStatus ed_view3d_project__internal(const ARegion *region,
   float vec4[4];
 
   /* check for bad flags */
-  BLI_assert((flag & V3D_PROJ_TEST_ALL) == flag);
+  BLD_assert((flag & V3D_PROJ_TEST_ALL) == flag);
 
   if (flag & V3D_PROJ_TEST_CLIP_BB) {
     const RegionView3D *rv3d = static_cast<const RegionView3D *>(region->regiondata);

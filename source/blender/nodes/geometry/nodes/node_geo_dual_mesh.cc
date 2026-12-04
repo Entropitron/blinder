@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-#include "BLI_task.hh"
+#include "BLD_task.hh"
 
 #include "BLK_attribute_math.hh"
 #include "BLK_mesh.hh"
@@ -49,7 +49,7 @@ static EdgeType get_edge_type_with_added_neighbor(EdgeType old_type)
     case EdgeType::NonManifold:
       return EdgeType::NonManifold;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return EdgeType::Loose;
 }
 
@@ -71,7 +71,7 @@ static VertexType get_vertex_type_with_added_neighbor(VertexType old_type)
     case VertexType::NonManifold:
       return VertexType::NonManifold;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return VertexType::Loose;
 }
 
@@ -216,7 +216,7 @@ static void transfer_attributes(
         bke::attribute_math::gather(*src, new_to_old_face_corners_map, dst.span);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
     dst.finish();
   }
@@ -232,8 +232,8 @@ static void calc_boundaries(const Mesh &mesh,
                             MutableSpan<VertexType> r_vertex_types,
                             MutableSpan<EdgeType> r_edge_types)
 {
-  BLI_assert(r_vertex_types.size() == mesh.verts_num);
-  BLI_assert(r_edge_types.size() == mesh.edges_num);
+  BLD_assert(r_vertex_types.size() == mesh.verts_num);
+  BLD_assert(r_edge_types.size() == mesh.edges_num);
   const Span<int2> edges = mesh.edges();
   const OffsetIndices faces = mesh.faces();
   const Span<int> corner_edges = mesh.corner_edges();
@@ -433,7 +433,7 @@ static bool sort_vertex_faces(const Span<int2> edges,
       shared_edge_i = corner_edges[corner_1];
     }
   }
-  BLI_assert(shared_edge_i != -1);
+  BLD_assert(shared_edge_i != -1);
 
   for (const int i : IndexRange(connected_faces.size() - 1)) {
     r_shared_edges[i] = shared_edge_i;

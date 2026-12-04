@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "BLK_context.hh"
 
@@ -37,7 +37,7 @@ static char *pyop_poll_message_get_fn(bContext * /*C*/, void *user_data)
   if (PyUnicode_Check(py_func_or_msg)) {
     Py_ssize_t msg_len;
     const char *msg_src = PyUnicode_AsUTF8AndSize(py_func_or_msg, &msg_len);
-    msg = BLI_strdupn(msg_src, msg_len);
+    msg = BLD_strdupn(msg_src, msg_len);
   }
   else {
     PyObject *py_args_after_first = PyTuple_GetSlice(py_args, 1, PY_SSIZE_T_MAX);
@@ -57,7 +57,7 @@ static char *pyop_poll_message_get_fn(bContext * /*C*/, void *user_data)
       else if (PyUnicode_Check(py_msg)) {
         Py_ssize_t msg_src_len;
         const char *msg_src = PyUnicode_AsUTF8AndSize(py_msg, &msg_src_len);
-        msg = BLI_strdupn(msg_src, msg_src_len);
+        msg = BLD_strdupn(msg_src, msg_src_len);
       }
       else {
         PyErr_Format(PyExc_TypeError,

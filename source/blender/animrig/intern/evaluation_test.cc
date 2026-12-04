@@ -21,7 +21,7 @@
 #include "BLR_access.hh"
 #include "BLR_prototypes.hh"
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
 #include <optional>
 

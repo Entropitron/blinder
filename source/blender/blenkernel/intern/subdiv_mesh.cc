@@ -11,12 +11,12 @@
 #include "BLD_meshdata_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_listbase_iterator.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_listbase_iterator.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_math.hh"
@@ -1042,7 +1042,7 @@ static void subdiv_mesh_vert_corner(const ForeachContext *foreach_context,
                                     const int /*coarse_corner*/,
                                     const int subdiv_vert_index)
 {
-  BLI_assert(coarse_vert_index != ORIGINDEX_NONE);
+  BLD_assert(coarse_vert_index != ORIGINDEX_NONE);
   SubdivMeshContext *ctx = static_cast<SubdivMeshContext *>(foreach_context->user_data);
   evaluate_vert_and_apply_displacement_copy(
       ctx, ptex_face_index, u, v, coarse_vert_index, subdiv_vert_index);
@@ -1378,8 +1378,8 @@ static void subdiv_mesh_vert_of_loose_edge_interpolate(SubdivMeshContext *ctx,
                                                        const int subdiv_vert_index)
 {
   /* This is never used for end-points (which are copied from the original). */
-  BLI_assert(u > 0.0f);
-  BLI_assert(u < 1.0f);
+  BLD_assert(u > 0.0f);
+  BLD_assert(u < 1.0f);
   const std::array<int, 2> coarse_vert_indices{coarse_edge[0], coarse_edge[1]};
   mix_attrs(ctx->coarse_vert_attr_spans,
             coarse_vert_indices,
@@ -1566,7 +1566,7 @@ Mesh *subdiv_to_mesh(Subdiv *subdiv, const ToMeshSettings *settings, const Mesh 
 
 void calculate_limit_positions(Mesh *mesh, MutableSpan<float3> limit_positions)
 {
-  BLI_assert(mesh->verts_num == limit_positions.size());
+  BLD_assert(mesh->verts_num == limit_positions.size());
 
   limit_positions.copy_from(mesh->vert_positions());
 

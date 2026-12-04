@@ -8,7 +8,7 @@
  * \note This isn't fully complete,
  * possible there are other useful functions to add here.
  *
- * \note follow BLI_math naming convention here.
+ * \note follow BLD_math naming convention here.
  *
  * \note this uses doubles for internal calculations,
  * even though input/output are floats in some cases.
@@ -19,18 +19,18 @@
 
 #include <cstring>
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_quadric.hh" /* own include */
+#include "BLD_math_base_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_quadric.hh" /* own include */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
 #define QUADRIC_FLT_TOT (sizeof(Quadric) / sizeof(double))
 
-void BLI_quadric_from_plane(Quadric *q, const double v[4])
+void BLD_quadric_from_plane(Quadric *q, const double v[4])
 {
   q->a2 = v[0] * v[0];
   q->b2 = v[1] * v[1];
@@ -102,26 +102,26 @@ static bool quadric_to_tensor_m3_inverse(const Quadric *q, double m[3][3], doubl
   return false;
 }
 
-void BLI_quadric_to_vector_v3(const Quadric *q, double v[3])
+void BLD_quadric_to_vector_v3(const Quadric *q, double v[3])
 {
   v[0] = q->ad;
   v[1] = q->bd;
   v[2] = q->cd;
 }
 
-void BLI_quadric_clear(Quadric *q)
+void BLD_quadric_clear(Quadric *q)
 {
   memset(q, 0, sizeof(*q));
 }
 
-void BLI_quadric_add_qu_qu(Quadric *a, const Quadric *b)
+void BLD_quadric_add_qu_qu(Quadric *a, const Quadric *b)
 {
   add_vn_vn_d(reinterpret_cast<double *>(a),
               reinterpret_cast<double *>(const_cast<Quadric *>(b)),
               QUADRIC_FLT_TOT);
 }
 
-void BLI_quadric_add_qu_ququ(Quadric *r, const Quadric *a, const Quadric *b)
+void BLD_quadric_add_qu_ququ(Quadric *r, const Quadric *a, const Quadric *b)
 {
   add_vn_vnvn_d(reinterpret_cast<double *>(r),
                 reinterpret_cast<const double *>(a),
@@ -129,12 +129,12 @@ void BLI_quadric_add_qu_ququ(Quadric *r, const Quadric *a, const Quadric *b)
                 QUADRIC_FLT_TOT);
 }
 
-void BLI_quadric_mul(Quadric *a, const double scalar)
+void BLD_quadric_mul(Quadric *a, const double scalar)
 {
   mul_vn_db(reinterpret_cast<double *>(a), QUADRIC_FLT_TOT, scalar);
 }
 
-double BLI_quadric_evaluate(const Quadric *q, const double v[3])
+double BLD_quadric_evaluate(const Quadric *q, const double v[3])
 {
   const double v00 = v[0] * v[0], v01 = v[0] * v[1], v02 = v[0] * v[2];
   const double v11 = v[1] * v[1], v12 = v[1] * v[2];
@@ -146,12 +146,12 @@ double BLI_quadric_evaluate(const Quadric *q, const double v[3])
   );
 }
 
-bool BLI_quadric_optimize(const Quadric *q, double v[3], const double epsilon)
+bool BLD_quadric_optimize(const Quadric *q, double v[3], const double epsilon)
 {
   double m[3][3];
 
   if (quadric_to_tensor_m3_inverse(q, m, epsilon)) {
-    BLI_quadric_to_vector_v3(q, v);
+    BLD_quadric_to_vector_v3(q, v);
     mul_m3_v3_db(m, v);
     negate_v3_db(v);
     return true;

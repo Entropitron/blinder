@@ -133,7 +133,7 @@ static void node_geo_exec(GeoNodeExecParams params)
               *mesh, merge_distance, selection, attribute_filter);
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
       }
       if (result) {
         geometry_set.replace_mesh(*result);

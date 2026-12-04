@@ -28,7 +28,7 @@ const char *nodeClassAsString(NodeClass node_class)
     case NodeClass::OPERATION:
       return "OPERATION";
   }
-  BLI_assert_msg(0, "Unhandled node class, should never happen.");
+  BLD_assert_msg(0, "Unhandled node class, should never happen.");
   return "UNKNOWN";
 }
 
@@ -107,7 +107,7 @@ const char *nodeTypeAsString(NodeType type)
     case NodeType::NUM_TYPES:
       return "SpecialCase";
   }
-  BLI_assert_msg(0, "Unhandled node type, should never happen.");
+  BLD_assert_msg(0, "Unhandled node type, should never happen.");
   return "UNKNOWN";
 }
 
@@ -169,10 +169,10 @@ eDepsSceneComponentType nodeTypeToSceneComponent(NodeType type)
       return DEG_SCENE_COMP_PARAMETERS;
 
     case NodeType::VISIBILITY:
-      BLI_assert_msg(0, "Visibility component is supposed to be only used internally.");
+      BLD_assert_msg(0, "Visibility component is supposed to be only used internally.");
       return DEG_SCENE_COMP_PARAMETERS;
   }
-  BLI_assert_msg(0, "Unhandled node type, not supposed to happen.");
+  BLD_assert_msg(0, "Unhandled node type, not supposed to happen.");
   return DEG_SCENE_COMP_PARAMETERS;
 }
 
@@ -248,10 +248,10 @@ eDepsObjectComponentType nodeTypeToObjectComponent(NodeType type)
       return DEG_OB_COMP_PARAMETERS;
 
     case NodeType::VISIBILITY:
-      BLI_assert_msg(0, "Visibility component is supposed to be only used internally.");
+      BLD_assert_msg(0, "Visibility component is supposed to be only used internally.");
       return DEG_OB_COMP_PARAMETERS;
   }
-  BLI_assert_msg(0, "Unhandled node type, not supposed to happen.");
+  BLD_assert_msg(0, "Unhandled node type, not supposed to happen.");
   return DEG_OB_COMP_PARAMETERS;
 }
 

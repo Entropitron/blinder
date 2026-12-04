@@ -46,8 +46,8 @@ struct MenuSwitchItemsAccessor : public socket_items::SocketItemsAccessorDefault
   static void copy_item(const NodeEnumItem &src, NodeEnumItem &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
-    dst.description = BLI_strdup_null(dst.description);
+    dst.name = BLD_strdup_null(dst.name);
+    dst.description = BLD_strdup_null(dst.description);
   }
 
   static void destruct_item(NodeEnumItem *item)

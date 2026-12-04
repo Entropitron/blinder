@@ -20,11 +20,11 @@
 
 #include "AS_remote_library.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_context.hh"
 #include "BLK_movieclip.hh"
@@ -174,9 +174,9 @@ bUserAssetLibrary *ED_userpref_asset_library_new(const bContext *C,
     case bUserAssetLibraryAddType::Local: {
       char final_dirpath[FILE_MAX];
       STRNCPY(final_dirpath, dirpath);
-      BLI_path_slash_rstrip(final_dirpath);
+      BLD_path_slash_rstrip(final_dirpath);
       if (!final_name[0] && !STREQ(final_dirpath, "{project_root}")) {
-        BLI_path_split_file_part(final_dirpath, final_name, sizeof(final_name));
+        BLD_path_split_file_part(final_dirpath, final_name, sizeof(final_name));
       }
       if (!final_name[0]) {
         STRNCPY(final_name, "Local Asset Library");
@@ -218,8 +218,8 @@ bUserAssetLibrary *ED_userpref_asset_library_new(const bContext *C,
       }
     }
     if (first_project_library) {
-      BLI_remlink(&U.asset_libraries, new_library);
-      BLI_insertlinkbefore(&U.asset_libraries, first_project_library, new_library);
+      BLD_remlink(&U.asset_libraries, new_library);
+      BLD_insertlinkbefore(&U.asset_libraries, first_project_library, new_library);
     }
   }
 
@@ -353,10 +353,10 @@ void ED_space_clip_get_zoom(const SpaceClip *sc,
   ED_space_clip_get_size(sc, &width, &height);
   width = std::max(width, 1);
   height = std::max(height, 1);
-  *r_zoomx = float(BLI_rcti_size_x(&region->winrct) + 1) /
-             (BLI_rctf_size_x(&region->v2d.cur) * width);
-  *r_zoomy = float(BLI_rcti_size_y(&region->winrct) + 1) /
-             (BLI_rctf_size_y(&region->v2d.cur) * height);
+  *r_zoomx = float(BLD_rcti_size_x(&region->winrct) + 1) /
+             (BLD_rctf_size_x(&region->v2d.cur) * width);
+  *r_zoomy = float(BLD_rcti_size_y(&region->winrct) + 1) /
+             (BLD_rctf_size_y(&region->v2d.cur) * height);
 }
 
 void ED_space_clip_get_aspect(const SpaceClip *sc, float *r_aspx, float *r_aspy)
@@ -522,7 +522,7 @@ struct SpaceUserPref_Runtime {
 static void add_region(ListBaseT<ARegion> *regions, eRegion_Type region_type, eRegion_Alignment alignment)
 {
   ARegion *region = BLK_area_region_new();
-  BLI_addtail(regions, region);
+  BLD_addtail(regions, region);
   region->regiontype = region_type;
   region->alignment = alignment;
 }
@@ -531,7 +531,7 @@ static void add_region_type(SpaceType *st, int regionid)
 {
   ARegionType *art = MEM_new_zeroed<ARegionType>("removed editor region");
   art->regionid = regionid;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 }
 
 static SpaceLink *buttons_create(const ScrArea * /*area*/, const Scene * /*scene*/)

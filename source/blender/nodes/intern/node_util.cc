@@ -11,11 +11,11 @@
 
 #include "BLD_node_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -87,8 +87,8 @@ void node_sock_label_clear(bNodeSocket *sock)
 
 void node_math_update(bNodeTree *ntree, bNode *node)
 {
-  bNodeSocket *sock2 = static_cast<bNodeSocket *>(BLI_findlink(&node->inputs, 1));
-  bNodeSocket *sock3 = static_cast<bNodeSocket *>(BLI_findlink(&node->inputs, 2));
+  bNodeSocket *sock2 = static_cast<bNodeSocket *>(BLD_findlink(&node->inputs, 1));
+  bNodeSocket *sock3 = static_cast<bNodeSocket *>(BLD_findlink(&node->inputs, 2));
   bke::node_set_socket_availability(*ntree,
                                     *sock2,
                                     !ELEM(node->custom1,
@@ -140,7 +140,7 @@ void node_blend_label(const bNodeTree * /*ntree*/,
   if (!enum_label) {
     name = CTX_N_(BLDT_I18NCONTEXT_COLOR, "Unknown");
   }
-  BLI_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, name), label_maxncpy);
+  BLD_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, name), label_maxncpy);
 }
 
 void node_image_label(const bNodeTree * /*ntree*/,
@@ -149,10 +149,10 @@ void node_image_label(const bNodeTree * /*ntree*/,
                       int label_maxncpy)
 {
   if (node->id == nullptr) {
-    BLI_strncpy(label, IFACE_(node->typeinfo->ui_name.c_str()), label_maxncpy);
+    BLD_strncpy(label, IFACE_(node->typeinfo->ui_name.c_str()), label_maxncpy);
     return;
   }
-  BLI_strncpy(label, node->id->name + 2, label_maxncpy);
+  BLD_strncpy(label, node->id->name + 2, label_maxncpy);
 }
 
 void node_math_label(const bNodeTree * /*ntree*/,
@@ -165,7 +165,7 @@ void node_math_label(const bNodeTree * /*ntree*/,
   if (!enum_label) {
     name = CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Unknown");
   }
-  BLI_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, name), label_maxncpy);
+  BLD_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, name), label_maxncpy);
 }
 
 void node_vector_math_label(const bNodeTree * /*ntree*/,
@@ -178,7 +178,7 @@ void node_vector_math_label(const bNodeTree * /*ntree*/,
   if (!enum_label) {
     name = CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Unknown");
   }
-  BLI_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, name), label_maxncpy);
+  BLD_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, name), label_maxncpy);
 }
 
 void node_combsep_color_label(const ListBaseT<bNodeSocket> *sockets, NodeCombSepColorMode mode)
@@ -208,7 +208,7 @@ void node_combsep_color_label(const ListBaseT<bNodeSocket> *sockets, NodeCombSep
       node_sock_label(sock3, "Value");
       break;
     default: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
     }
   }

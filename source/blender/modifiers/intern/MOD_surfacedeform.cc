@@ -7,9 +7,9 @@
  */
 
 #include "BLK_bvh.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_task_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_task_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -322,7 +322,7 @@ static int buildAdjacencyMap(const OffsetIndices<int> polys,
   return MOD_SDEF_BIND_RESULT_SUCCESS;
 }
 
-BLI_INLINE void sortPolyVertsEdge(uint *indices,
+BLD_INLINE void sortPolyVertsEdge(uint *indices,
                                   const int *const corner_verts,
                                   const int *const corner_edges,
                                   const uint edge,
@@ -347,7 +347,7 @@ BLI_INLINE void sortPolyVertsEdge(uint *indices,
   }
 }
 
-BLI_INLINE void sortPolyVertsTri(uint *indices,
+BLD_INLINE void sortPolyVertsTri(uint *indices,
                                  const int *const corner_verts,
                                  const uint loopstart,
                                  const uint num)
@@ -363,7 +363,7 @@ BLI_INLINE void sortPolyVertsTri(uint *indices,
   }
 }
 
-BLI_INLINE uint nearestVert(SDefBindCalcData *const data, const float point_co[3])
+BLD_INLINE uint nearestVert(SDefBindCalcData *const data, const float point_co[3])
 {
   float t_point[3];
   float max_dist = FLT_MAX;
@@ -374,7 +374,7 @@ BLI_INLINE uint nearestVert(SDefBindCalcData *const data, const float point_co[3
 
   const std::optional<bke::bvh::ClosestPointResult> nearest = data->treeData->closest_point(
       t_point);
-  BLI_assert(nearest.has_value());
+  BLD_assert(nearest.has_value());
 
   const IndexRange face = data->polys[data->tri_faces[nearest->index]];
 
@@ -400,7 +400,7 @@ BLI_INLINE uint nearestVert(SDefBindCalcData *const data, const float point_co[3
   return edge[1];
 }
 
-BLI_INLINE int isPolyValid(const float coords[][2], const uint nr)
+BLD_INLINE int isPolyValid(const float coords[][2], const uint nr)
 {
   float prev_co[2], prev_prev_co[2];
   float curr_vec[2], prev_vec[2];
@@ -457,12 +457,12 @@ static void freeBindData(SDefBindWeightData *const bwdata)
   MEM_delete(bwdata);
 }
 
-BLI_INLINE float computeAngularWeight(const float point_angle, const float edgemid_angle)
+BLD_INLINE float computeAngularWeight(const float point_angle, const float edgemid_angle)
 {
   return sinf(min_ff(point_angle / edgemid_angle, 1) * M_PI_2);
 }
 
-BLI_INLINE SDefBindWeightData *computeBindWeights(SDefBindCalcData *const data,
+BLD_INLINE SDefBindWeightData *computeBindWeights(SDefBindCalcData *const data,
                                                   const float point_co[3])
 {
   const uint nearest = nearestVert(data, point_co);
@@ -812,7 +812,7 @@ BLI_INLINE SDefBindWeightData *computeBindWeights(SDefBindCalcData *const data,
       inv_sqr *= inv_sqr;
       scale_weight = sqr / (sqr + inv_sqr);
 
-      BLI_assert(scale_weight >= 0 && scale_weight <= 1);
+      BLD_assert(scale_weight >= 0 && scale_weight <= 1);
 
       /* Compute interpolated scale (no longer need the individual scales,
        * so simply storing the result over the scale in index zero) */
@@ -914,7 +914,7 @@ BLI_INLINE SDefBindWeightData *computeBindWeights(SDefBindCalcData *const data,
   return bwdata;
 }
 
-BLI_INLINE float computeNormalDisplacement(const float point_co[3],
+BLD_INLINE float computeNormalDisplacement(const float point_co[3],
                                            const float point_co_proj[3],
                                            const float normal[3])
 {
@@ -1071,7 +1071,7 @@ static void bindVert(void *__restrict userdata,
           /* We are sure the line is not parallel to the plane.
            * Checking return value just to avoid warning... */
           if (!isect_line_plane_v3(point_co_proj, point_co, tmp_vec, cent, norm)) {
-            BLI_assert(false);
+            BLD_assert(false);
           }
 
           interp_weights_tri_v3(sdbind->vert_weights, v1, v2, v3, point_co_proj);
@@ -1117,7 +1117,7 @@ static void bindVert(void *__restrict userdata,
           /* We are sure the line is not parallel to the plane.
            * Checking return value just to avoid warning... */
           if (!isect_line_plane_v3(point_co_proj, point_co, tmp_vec, cent, norm)) {
-            BLI_assert(false);
+            BLD_assert(false);
           }
 
           interp_weights_tri_v3(sdbind->vert_weights, v1, v2, v3, point_co_proj);
@@ -1148,7 +1148,7 @@ static void compactSparseBinds(SurfaceDeformModifierData *smd)
   SDefVert *new_verts = MEM_new_array<SDefVert>(size_t(smd->bind_verts_num), __func__);
 
   /* Move data to new_verts. */
-  BLI_assert(smd->verts_sharing_info->is_mutable());
+  BLD_assert(smd->verts_sharing_info->is_mutable());
   int dst_index = 0;
   for (uint i = 0; i < smd->mesh_verts_num; i++) {
     if (smd->verts[i].binds_num > 0) {
@@ -1275,9 +1275,9 @@ static bool surfacedeformBind(Object *ob,
   }
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (verts_num > 10000);
-  BLI_task_parallel_range(0, verts_num, &data, bindVert, &settings);
+  BLD_task_parallel_range(0, verts_num, &data, bindVert, &settings);
 
   MEM_delete(data.targetCos);
 
@@ -1554,9 +1554,9 @@ static void surfacedeformModifier_do(ModifierData *md,
         target, data.targetCos, target_verts_num, smd->mat);
 
     TaskParallelSettings settings;
-    BLI_parallel_range_settings_defaults(&settings);
+    BLD_parallel_range_settings_defaults(&settings);
     settings.use_threading = (smd->bind_verts_num > 10000);
-    BLI_task_parallel_range(0, smd->bind_verts_num, &data, deformVert, &settings);
+    BLD_task_parallel_range(0, smd->bind_verts_num, &data, deformVert, &settings);
 
     MEM_delete(data.targetCos);
   }
@@ -1642,7 +1642,7 @@ static void blend_write(BlendWriter *writer, const ID *id_owner, const ModifierD
   if (without_bind_data) {
     /* Modifier coming from linked data cannot be bound from an override, so we can remove all
      * binding data, can save a significant amount of memory. */
-    BLI_assert(!ID_IS_LINKED(id_owner));
+    BLD_assert(!ID_IS_LINKED(id_owner));
     writer->write_struct(smd, [](BlendStructWriter<SurfaceDeformModifierData> &struct_writer) {
       struct_writer.shallow_data.bind_verts_num = 0;
       struct_writer.shallow_data.verts = nullptr;

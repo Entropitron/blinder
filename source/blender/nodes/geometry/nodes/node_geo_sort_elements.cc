@@ -7,7 +7,7 @@
 #include "BLK_attribute.hh"
 #include "BLK_instances.hh"
 
-#include "BLI_index_mask.hh"
+#include "BLD_index_mask.hh"
 
 #include "GEO_foreach_geometry.hh"
 #include "GEO_reorder.hh"

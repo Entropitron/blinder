@@ -15,7 +15,7 @@
 #include <Python.h>
 #include <frameobject.h>
 
-#include "BLI_utildefines.hh" /* for bool */
+#include "BLD_utildefines.hh" /* for bool */
 
 #include "BLD_vec_types.h" /* for rcti */
 
@@ -26,11 +26,11 @@
 #ifndef MATH_STANDALONE
 #  include "MEM_guardedalloc.h"
 
-#  include "BLI_string_utf8.hh"
+#  include "BLD_string_utf8.hh"
 #endif
 
 #ifdef _WIN32
-#  include "BLI_math_base_c.hh" /* isfinite() */
+#  include "BLD_math_base_c.hh" /* isfinite() */
 #endif
 
 namespace blinder {
@@ -50,7 +50,7 @@ int PyC_AsArray_FAST(void *array,
   PyObject **value_fast_items = PySequence_Fast_ITEMS(value_fast);
   Py_ssize_t i;
 
-  BLI_assert(PyList_Check(value_fast) || PyTuple_Check(value_fast));
+  BLD_assert(PyList_Check(value_fast) || PyTuple_Check(value_fast));
 
   if (value_len != length) {
     PyErr_Format(PyExc_TypeError,
@@ -80,7 +80,7 @@ int PyC_AsArray_FAST(void *array,
       }
       default: {
         /* Internal error. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
     }
   }
@@ -116,7 +116,7 @@ int PyC_AsArray_FAST(void *array,
       }
       default: {
         /* Internal error. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
     }
   }
@@ -152,7 +152,7 @@ int PyC_AsArray_FAST(void *array,
       }
       default: {
         /* Internal error. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
     }
   }
@@ -720,7 +720,7 @@ void PyC_ObSpitStr(char *result, size_t result_maxncpy, PyObject *var)
   /* No name, creator of string can manage that. */
   const char *null_str = "<null>";
   if (var == nullptr) {
-    BLI_strncpy_utf8(result, null_str, result_maxncpy);
+    BLD_strncpy_utf8(result, null_str, result_maxncpy);
   }
   else {
     const PyTypeObject *type = Py_TYPE(var);
@@ -730,7 +730,7 @@ void PyC_ObSpitStr(char *result, size_t result_maxncpy, PyObject *var)
        * but this may be used for generating errors - so don't for now. */
       PyErr_Clear();
     }
-    BLI_snprintf_utf8(result,
+    BLD_snprintf_utf8(result,
                       result_maxncpy,
                       " ref=%d, ptr=%p, type=%s, value=%.200s",
                       int(var->ob_refcnt),
@@ -1017,7 +1017,7 @@ static void pyc_exception_buffer_handle_system_exit()
 
 PyObject *PyC_ExceptionBuffer()
 {
-  BLI_assert(PyErr_Occurred());
+  BLD_assert(PyErr_Occurred());
 
   pyc_exception_buffer_handle_system_exit();
 
@@ -1077,7 +1077,7 @@ PyObject *PyC_ExceptionBuffer()
 
 PyObject *PyC_ExceptionBuffer_Simple()
 {
-  BLI_assert(PyErr_Occurred());
+  BLD_assert(PyErr_Occurred());
 
   pyc_exception_buffer_handle_system_exit();
 
@@ -1204,7 +1204,7 @@ int PyC_ParseUnicodeAsBytesAndSize(PyObject *o, void *p)
     return 1;
   }
   /* The value must be cleared. */
-  BLI_assert(!(data->value_coerce || data->value || data->value_len));
+  BLD_assert(!(data->value_coerce || data->value || data->value_len));
   data->value = PyC_UnicodeAsBytesAndSize(o, &data->value_len, &data->value_coerce);
   if (data->value == nullptr) {
     /* Leave the error as-is. */
@@ -1218,7 +1218,7 @@ int PyC_ParseUnicodeAsBytesAndSize_OrNone(PyObject *o, void *p)
 {
   if (o == Py_None) {
     PyC_UnicodeAsBytesAndSize_Data *data = static_cast<PyC_UnicodeAsBytesAndSize_Data *>(p);
-    BLI_assert(!(data->value_coerce || data->value || data->value_len));
+    BLD_assert(!(data->value_coerce || data->value || data->value_len));
     UNUSED_VARS_NDEBUG(data);
     return 1;
   }
@@ -1297,7 +1297,7 @@ int PyC_Module_AddToSysModules(PyObject *sys_modules, PyObject *module)
 {
   /* It would be OK to remove this assert if we ever wanted to add to a non-standard module dict.
    * Currently it's only ever expected that they match, hence the assert. */
-  BLI_assert(sys_modules == PyImport_GetModuleDict());
+  BLD_assert(sys_modules == PyImport_GetModuleDict());
   PyObject *name = PyModule_GetNameObject(module);
   if (name == nullptr) {
     return -1;
@@ -1700,7 +1700,7 @@ bool PyC_RunString_AsNumber(const char *imports[],
   else {
     ok = false;
   }
-  BLI_assert(ok != -1);
+  BLD_assert(ok != -1);
   return bool(ok);
 }
 
@@ -1725,7 +1725,7 @@ bool PyC_RunString_AsIntPtr(const char *imports[],
   else {
     ok = false;
   }
-  BLI_assert(ok != -1);
+  BLD_assert(ok != -1);
   return ok;
 }
 
@@ -1754,7 +1754,7 @@ bool PyC_RunString_AsStringAndSize(const char *imports[],
   else {
     ok = false;
   }
-  BLI_assert(ok != -1);
+  BLD_assert(ok != -1);
   return ok;
 }
 
@@ -1799,7 +1799,7 @@ bool PyC_RunString_AsStringAndSizeOrNone(const char *imports[],
   else {
     ok = false;
   }
-  BLI_assert(ok != -1);
+  BLD_assert(ok != -1);
   return bool(ok);
 }
 
@@ -1836,7 +1836,7 @@ void PyC_StdFilesFlush()
    * \endcode
    */
   PyObject *py_flush = PyUnicode_FromString("flush");
-  BLI_assert(py_flush);
+  BLD_assert(py_flush);
   for (const char *name : {"stdout", "stderr"}) {
     PyObject *py_file = PySys_GetObject(name);
     if (!py_file) {
@@ -2197,12 +2197,12 @@ static PyTypeObject BPyMemoryViewOwned_Type = {
 
 PyObject *PyC_MemoryView_FromBufferOwned(const Py_buffer *info)
 {
-  BLI_assert(info->buf != nullptr);
-  BLI_assert(info->ndim >= 1);
-  BLI_assert(info->itemsize > 0);
-  BLI_assert(info->format != nullptr);
-  BLI_assert(info->shape != nullptr);
-  BLI_assert(info->strides != nullptr);
+  BLD_assert(info->buf != nullptr);
+  BLD_assert(info->ndim >= 1);
+  BLD_assert(info->itemsize > 0);
+  BLD_assert(info->format != nullptr);
+  BLD_assert(info->shape != nullptr);
+  BLD_assert(info->strides != nullptr);
 
   if (PyType_Ready(&BPyMemoryViewOwned_Type) < 0) [[unlikely]] {
     MEM_delete_void(info->buf);

@@ -12,9 +12,9 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -523,7 +523,7 @@ static wmOperatorStatus transform_modal(bContext *C, wmOperator *op, const wmEve
         item++;
       }
 
-      BLI_assert(ot_new != nullptr);
+      BLD_assert(ot_new != nullptr);
       if (ot_new) {
         WM_operator_type_set(op, ot_new);
         t->keymap = WM_keymap_active(CTX_wm_manager(C), op->type->modalkeymap);

@@ -25,11 +25,11 @@
 
 #include "BLK_customdata.hh"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_deform.hh"
 
@@ -117,7 +117,7 @@ static int bpy_bmloopuv_pin_uv_set(BLPy_BMLoopUV *self, PyObject *value, void * 
    * This isn't easy to do currently as adding CustomData layers to a BMesh invalidates
    * existing python objects. So for now lazy allocation isn't done and self->pin should
    * never be nullptr. */
-  BLI_assert(self->pin);
+  BLD_assert(self->pin);
   if (!bpy_bmloopuv_pin_uv_ok_or_error(self)) [[unlikely]] {
     return -1;
   }

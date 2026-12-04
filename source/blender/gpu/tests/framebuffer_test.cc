@@ -15,7 +15,7 @@
 
 #include "gpu_testing.hh"
 
-#include "BLI_math_vector.hh"
+#include "BLD_math_vector.hh"
 
 #include "gpu_shader_create_info.hh"
 

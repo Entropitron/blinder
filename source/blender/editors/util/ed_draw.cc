@@ -12,11 +12,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -562,7 +562,7 @@ void ED_slider_status_string_get(const tSlider *slider,
     increments_str[0] = '\0';
   }
 
-  BLI_snprintf_utf8(status_string,
+  BLD_snprintf_utf8(status_string,
                     size_of_status_string,
                     "%s | %s%s",
                     overshoot_str,
@@ -617,7 +617,7 @@ void ED_slider_increment_step_set(tSlider *slider, const float increment_step)
 {
   if (increment_step == 0) {
     /* Because this value is used as a divisor, it cannot be 0. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
   slider->increment_step = increment_step;
@@ -717,7 +717,7 @@ static const char *meta_data_list[] = {
     "Scene",
 };
 
-BLI_INLINE bool metadata_is_valid(const ImBuf *ibuf, char *r_str, short index, int offset)
+BLD_INLINE bool metadata_is_valid(const ImBuf *ibuf, char *r_str, short index, int offset)
 {
   return (
       IMB_metadata_get_field(
@@ -725,7 +725,7 @@ BLI_INLINE bool metadata_is_valid(const ImBuf *ibuf, char *r_str, short index, i
       r_str[0]);
 }
 
-BLI_INLINE bool metadata_is_custom_drawable(const char *field)
+BLD_INLINE bool metadata_is_custom_drawable(const char *field)
 {
   /* Metadata field stored by Blender for multi-layer EXR images. Is rather
    * useless to be viewed all the time. Can still be seen in the Metadata
@@ -994,8 +994,8 @@ void ED_region_render_region_draw(
   GPU_matrix_push();
 
   /* Offset and zoom using GPU viewport. */
-  const auto frame_width = BLI_rcti_size_x(frame);
-  const auto frame_height = BLI_rcti_size_y(frame);
+  const auto frame_width = BLD_rcti_size_x(frame);
+  const auto frame_height = BLD_rcti_size_y(frame);
   GPU_matrix_translate_2f(x, y);
   GPU_matrix_scale_2f(zoomx, zoomy);
 
@@ -1062,7 +1062,7 @@ void ED_region_image_metadata_draw(
   if (box_y) {
     /* set up rect */
     rctf rect;
-    BLI_rctf_init(&rect, frame->xmin, frame->xmax, frame->ymax, frame->ymax + box_y);
+    BLD_rctf_init(&rect, frame->xmin, frame->xmax, frame->ymax, frame->ymax + box_y);
     /* draw top box */
     GPUVertFormat *format = immVertexFormat();
     uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
@@ -1087,7 +1087,7 @@ void ED_region_image_metadata_draw(
   if (box_y) {
     /* set up box rect */
     rctf rect;
-    BLI_rctf_init(&rect, frame->xmin, frame->xmax, frame->ymin - box_y, frame->ymin);
+    BLD_rctf_init(&rect, frame->xmin, frame->xmax, frame->ymin - box_y, frame->ymin);
     /* draw top box */
     GPUVertFormat *format = immVertexFormat();
     uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);

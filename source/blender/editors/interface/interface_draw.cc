@@ -16,12 +16,12 @@
 #include "BLD_scene_types.h"
 #include "BLD_screen_types.h"
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -339,8 +339,8 @@ void draw_but_IMAGE(ARegion * /*region*/,
     return;
   }
 
-  const int w = BLI_rcti_size_x(rect);
-  const int h = BLI_rcti_size_y(rect);
+  const int w = BLD_rcti_size_x(rect);
+  const int h = BLD_rcti_size_y(rect);
 
   /* scissor doesn't seem to be doing the right thing...? */
 #  if 0
@@ -508,8 +508,8 @@ void draw_but_HISTOGRAM(ARegion *region,
   rect.ymin = float(recti->ymin + 1);
   rect.ymax = float(recti->ymax - 1);
 
-  const float w = BLI_rctf_size_x(&rect);
-  const float h = BLI_rctf_size_y(&rect) * hist->ymax;
+  const float w = BLD_rctf_size_x(&rect);
+  const float h = BLD_rctf_size_y(&rect) * hist->ymax;
 
   GPU_blend(GPU_BLEND_ALPHA);
 
@@ -532,11 +532,11 @@ void draw_but_HISTOGRAM(ARegion *region,
   scissor_new.xmax = rect.xmax;
   scissor_new.ymax = rect.ymax;
   const rcti scissor_region = {0, region->winx, 0, region->winy};
-  BLI_rcti_isect(&scissor_new, &scissor_region, &scissor_new);
+  BLD_rcti_isect(&scissor_new, &scissor_region, &scissor_new);
   GPU_scissor(scissor_new.xmin,
               scissor_new.ymin,
-              BLI_rcti_size_x(&scissor_new),
-              BLI_rcti_size_y(&scissor_new));
+              BLD_rcti_size_x(&scissor_new),
+              BLD_rcti_size_y(&scissor_new));
 
   GPUVertFormat *format = immVertexFormat();
   GPU_scissor_test(true);
@@ -602,7 +602,7 @@ void draw_but_HISTOGRAM(ARegion *region,
 
 static void waveform_draw_one(const float *waveform, int waveform_num, const float col[3])
 {
-  BLI_assert_msg(
+  BLD_assert_msg(
       !immIsShaderBound(),
       "It is not allowed to draw a batch when immediate mode has a shader bound. It will "
       "use the incorrect shader and is hard to discover.");
@@ -708,9 +708,9 @@ void draw_but_WAVEFORM(const bContext *C,
   if (scopes->wavefrm_yfac < 0.5f) {
     scopes->wavefrm_yfac = 0.98f;
   }
-  const float w = BLI_rctf_size_x(&rect) - 7;
-  const float h = BLI_rctf_size_y(&rect) * scopes->wavefrm_yfac;
-  const float yofs = rect.ymin + (BLI_rctf_size_y(&rect) - h) * 0.5f;
+  const float w = BLD_rctf_size_x(&rect) - 7;
+  const float h = BLD_rctf_size_y(&rect) * scopes->wavefrm_yfac;
+  const float yofs = rect.ymin + (BLD_rctf_size_y(&rect) - h) * 0.5f;
   const float w3 = w / 3.0f;
 
   /* log scale for alpha */
@@ -747,11 +747,11 @@ void draw_but_WAVEFORM(const bContext *C,
   scissor_new.xmax = rect.xmax;
   scissor_new.ymax = rect.ymax;
   const rcti scissor_region = {0, region->winx, 0, region->winy};
-  BLI_rcti_isect(&scissor_new, &scissor_region, &scissor_new);
+  BLD_rcti_isect(&scissor_new, &scissor_region, &scissor_new);
   GPU_scissor(scissor_new.xmin,
               scissor_new.ymin,
-              BLI_rcti_size_x(&scissor_new),
-              BLI_rcti_size_y(&scissor_new));
+              BLD_rcti_size_x(&scissor_new),
+              BLD_rcti_size_y(&scissor_new));
 
   /* Get scope info for the current display/view. */
   const Scene *scene = CTX_data_scene(C);
@@ -1053,8 +1053,8 @@ void draw_but_VECTORSCOPE(const bContext *C,
   rect.ymin = float(recti->ymin + 1);
   rect.ymax = float(recti->ymax - 1);
 
-  const float w = BLI_rctf_size_x(&rect);
-  const float h = BLI_rctf_size_y(&rect);
+  const float w = BLD_rctf_size_x(&rect);
+  const float h = BLD_rctf_size_y(&rect);
   const float centerx = rect.xmin + w * 0.5f;
   const float centery = rect.ymin + h * 0.5f;
   const float diam = ((w < h) ? w : h) * 0.9f;
@@ -1082,11 +1082,11 @@ void draw_but_VECTORSCOPE(const bContext *C,
   scissor_new.xmax = rect.xmax;
   scissor_new.ymax = rect.ymax;
   const rcti scissor_region = {0, region->winx, 0, region->winy};
-  BLI_rcti_isect(&scissor_new, &scissor_region, &scissor_new);
+  BLD_rcti_isect(&scissor_new, &scissor_region, &scissor_new);
   GPU_scissor(scissor_new.xmin,
               scissor_new.ymin,
-              BLI_rcti_size_x(&scissor_new),
-              BLI_rcti_size_y(&scissor_new));
+              BLD_rcti_size_x(&scissor_new),
+              BLD_rcti_size_y(&scissor_new));
 
   GPUVertFormat *format = immVertexFormat();
   GPU_scissor_test(true);
@@ -1289,7 +1289,7 @@ static void draw_colorband_handle(uint shdr_pos,
                                   const ColorManagedDisplay *display,
                                   bool active)
 {
-  const float sizey = BLI_rcti_size_y(rect);
+  const float sizey = BLD_rcti_size_y(rect);
   float colf[3] = {UNPACK3(rgb)};
 
   const float half_width = sizey / 3.5f;
@@ -1514,7 +1514,7 @@ void draw_but_UNITVEC(Button *but,
   /* sphere color */
   const float diffuse[3] = {1.0f, 1.0f, 1.0f};
   float light[3];
-  const float size = 0.5f * min_ff(BLI_rcti_size_x(rect), BLI_rcti_size_y(rect));
+  const float size = 0.5f * min_ff(BLD_rcti_size_x(rect), BLD_rcti_size_y(rect));
 
   /* backdrop */
   draw_roundbox_corner_set(CNR_ALL);
@@ -1539,8 +1539,8 @@ void draw_but_UNITVEC(Button *but,
     GPU_matrix_ortho_set_z(-size, size);
   }
 
-  GPU_matrix_translate_2f(rect->xmin + 0.5f * BLI_rcti_size_x(rect),
-                          rect->ymin + 0.5f * BLI_rcti_size_y(rect));
+  GPU_matrix_translate_2f(rect->xmin + 0.5f * BLD_rcti_size_x(rect),
+                          rect->ymin + 0.5f * BLD_rcti_size_y(rect));
   GPU_matrix_scale_1f(size);
 
   gpu::Batch *sphere = GPU_batch_preset_sphere(2);
@@ -1623,8 +1623,8 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
   const float fade_factor_float = inactive ? 0.33f : 1.0f;
   const uchar fade_factor_uchar = inactive ? 3 : 1;
 
-  const float clip_size_x = BLI_rctf_size_x(&cumap->curr);
-  const float clip_size_y = BLI_rctf_size_y(&cumap->curr);
+  const float clip_size_x = BLD_rctf_size_x(&cumap->curr);
+  const float clip_size_y = BLD_rctf_size_y(&cumap->curr);
 
   /* zero-sized curve */
   if (clip_size_x == 0.0f || clip_size_y == 0.0f) {
@@ -1632,8 +1632,8 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
   }
 
   /* calculate offset and zoom */
-  const float zoomx = (BLI_rcti_size_x(rect) - 1.0f) / clip_size_x;
-  const float zoomy = (BLI_rcti_size_y(rect) - 1.0f) / clip_size_y;
+  const float zoomx = (BLD_rcti_size_x(rect) - 1.0f) / clip_size_x;
+  const float zoomy = (BLD_rcti_size_y(rect) - 1.0f) / clip_size_y;
   const float offsx = cumap->curr.xmin - (1.0f / zoomx);
   const float offsy = cumap->curr.ymin - (1.0f / zoomy);
 
@@ -1664,11 +1664,11 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
   scissor_new.xmax = rect->xmax;
   scissor_new.ymax = rect->ymax;
   const rcti scissor_region = {0, region->winx, 0, region->winy};
-  BLI_rcti_isect(&scissor_new, &scissor_region, &scissor_new);
+  BLD_rcti_isect(&scissor_new, &scissor_region, &scissor_new);
   GPU_scissor(scissor_new.xmin,
               scissor_new.ymin,
-              BLI_rcti_size_x(&scissor_new),
-              BLI_rcti_size_y(&scissor_new));
+              BLD_rcti_size_x(&scissor_new),
+              BLD_rcti_size_y(&scissor_new));
   GPU_scissor_test(true);
 
   /* Do this first to not mess imm context */
@@ -1907,8 +1907,8 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
 
   GPU_scissor(scissor_for_points.xmin,
               scissor_for_points.ymin,
-              BLI_rcti_size_x(&scissor_for_points),
-              BLI_rcti_size_y(&scissor_for_points));
+              BLD_rcti_size_x(&scissor_for_points),
+              BLD_rcti_size_y(&scissor_for_points));
 
   /* Curve widgets using a gradient background (such as Hue Correct), draw
    * an additional point in the back, forming an outline so they stand out. */
@@ -1989,8 +1989,8 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
 
   GPU_scissor(scissor_new.xmin,
               scissor_new.ymin,
-              BLI_rcti_size_x(&scissor_new),
-              BLI_rcti_size_y(&scissor_new));
+              BLD_rcti_size_x(&scissor_new),
+              BLD_rcti_size_y(&scissor_new));
 
   immUnbindProgram();
   GPU_blend(GPU_BLEND_NONE);
@@ -2023,8 +2023,8 @@ void draw_but_CURVEPROFILE(ARegion *region,
                               but_profile->edit_profile;
 
   /* Calculate offset and zoom. */
-  const float zoomx = (BLI_rcti_size_x(rect) - 1.0f) / BLI_rctf_size_x(&profile->view_rect);
-  const float zoomy = (BLI_rcti_size_y(rect) - 1.0f) / BLI_rctf_size_y(&profile->view_rect);
+  const float zoomx = (BLD_rcti_size_x(rect) - 1.0f) / BLD_rctf_size_x(&profile->view_rect);
+  const float zoomy = (BLD_rcti_size_y(rect) - 1.0f) / BLD_rctf_size_y(&profile->view_rect);
   const float offsx = profile->view_rect.xmin - (1.0f / zoomx);
   const float offsy = profile->view_rect.ymin - (1.0f / zoomy);
 
@@ -2052,11 +2052,11 @@ void draw_but_CURVEPROFILE(ARegion *region,
   scissor_new.ymax = rect->ymax;
 
   const rcti scissor_region = {0, region->winx, 0, region->winy};
-  BLI_rcti_isect(&scissor_new, &scissor_region, &scissor_new);
+  BLD_rcti_isect(&scissor_new, &scissor_region, &scissor_new);
   GPU_scissor(scissor_new.xmin,
               scissor_new.ymin,
-              BLI_rcti_size_x(&scissor_new),
-              BLI_rcti_size_y(&scissor_new));
+              BLD_rcti_size_x(&scissor_new),
+              BLD_rcti_size_y(&scissor_new));
 
   GPU_line_width(1.0f);
   GPU_scissor_test(true);
@@ -2141,7 +2141,7 @@ void draw_but_CURVEPROFILE(ARegion *region,
   /* Calculate the table point indices of the triangles for the profile's fill. */
   if (tot_triangles > 0) {
     uint(*tri_indices)[3] = MEM_new_array_uninitialized<uint[3]>(tot_triangles, __func__);
-    BLI_polyfill_calc(table_coords, tot_points, -1, tri_indices);
+    BLD_polyfill_calc(table_coords, tot_points, -1, tri_indices);
 
     /* Draw the triangles for the profile fill. */
     immUniformColor4ubv(wcol->item);
@@ -2269,8 +2269,8 @@ void draw_but_CURVEPROFILE(ARegion *region,
 
   GPU_scissor(scissor_for_points.xmin,
               scissor_for_points.ymin,
-              BLI_rcti_size_x(&scissor_for_points),
-              BLI_rcti_size_y(&scissor_for_points));
+              BLD_rcti_size_x(&scissor_for_points),
+              BLD_rcti_size_y(&scissor_for_points));
 
   GPU_line_smooth(false);
   GPU_blend(GPU_BLEND_ALPHA);
@@ -2403,8 +2403,8 @@ void draw_but_CURVEPROFILE(ARegion *region,
 
   GPU_scissor(scissor_new.xmin,
               scissor_new.ymin,
-              BLI_rcti_size_x(&scissor_new),
-              BLI_rcti_size_y(&scissor_new));
+              BLD_rcti_size_x(&scissor_new),
+              BLD_rcti_size_y(&scissor_new));
 
   /* Restore scissor-test. */
   GPU_scissor_test(false);
@@ -2427,8 +2427,8 @@ void draw_but_TRACKPREVIEW(ARegion *region,
   rect.ymin = float(recti->ymin + 1);
   rect.ymax = float(recti->ymax - 1);
 
-  const int width = BLI_rctf_size_x(&rect) + 1;
-  const int height = BLI_rctf_size_y(&rect);
+  const int width = BLD_rctf_size_x(&rect) + 1;
+  const int height = BLD_rctf_size_y(&rect);
 
   GPU_blend(GPU_BLEND_ALPHA);
 
@@ -2441,11 +2441,11 @@ void draw_but_TRACKPREVIEW(ARegion *region,
   scissor_new.xmax = rect.xmax;
   scissor_new.ymax = rect.ymax;
   const rcti scissor_region = {0, region->winx, 0, region->winy};
-  BLI_rcti_isect(&scissor_new, &scissor_region, &scissor_new);
+  BLD_rcti_isect(&scissor_new, &scissor_region, &scissor_new);
   GPU_scissor(scissor_new.xmin,
               scissor_new.ymin,
-              BLI_rcti_size_x(&scissor_new),
-              BLI_rcti_size_y(&scissor_new));
+              BLD_rcti_size_x(&scissor_new),
+              BLD_rcti_size_y(&scissor_new));
   GPU_scissor_test(true);
 
   if (scopes->track_disabled) {
@@ -2527,7 +2527,7 @@ void draw_but_TRACKPREVIEW(ARegion *region,
 
       /* draw cross for pixel position */
       GPU_matrix_translate_2f(rect.xmin + scopes->track_pos[0], rect.ymin + scopes->track_pos[1]);
-      GPU_scissor(rect.xmin, rect.ymin, BLI_rctf_size_x(&rect), BLI_rctf_size_y(&rect));
+      GPU_scissor(rect.xmin, rect.ymin, BLD_rctf_size_x(&rect), BLD_rctf_size_y(&rect));
 
       GPUVertFormat *format = immVertexFormat();
       const uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
@@ -2601,7 +2601,7 @@ void draw_dropshadow(
   /* This undoes the scale of the view for higher zoom factors to clamp the shadow size. */
   const float clamped_aspect = smoothminf(aspect, 1.0f, 0.5f);
   const float shadow_width = width * clamped_aspect;
-  const float shadow_offset = min_ff(shadow_width, BLI_rctf_size_y(rct) - 2.0f * radius);
+  const float shadow_offset = min_ff(shadow_width, BLD_rctf_size_y(rct) - 2.0f * radius);
 
   const float inner_radius = max_ff(radius - U.pixelsize, 0.0);
   const float shadow_radius = radius + shadow_width - U.pixelsize;

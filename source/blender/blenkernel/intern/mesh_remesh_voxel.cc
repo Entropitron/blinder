@@ -13,13 +13,13 @@
 #include <cstring>
 #include <ctime>
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_index_range.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_span.hh"
-#include "BLI_task.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_span.hh"
+#include "BLD_task.hh"
 
 #include "BLK_attribute.h"
 #include "BLK_attribute.hh"
@@ -333,7 +333,7 @@ static void find_nearest_tris(const Span<float3> positions,
 {
   for (const int i : positions.index_range()) {
     const std::optional<bvh::ClosestPointResult> nearest = bvhtree.closest_point(positions[i]);
-    BLI_assert(nearest.has_value());
+    BLD_assert(nearest.has_value());
     tris[i] = nearest->index;
     if (!bary_coords.is_empty()) {
       bary_coords[i] = nearest->bary_coord;
@@ -503,7 +503,7 @@ static void sample_corner_attributes(const Span<StringRef> names,
 
 void mesh_remesh_reproject_attributes(const Mesh &src, Mesh &dst)
 {
-  BLI_assert(src.faces_num > 0);
+  BLD_assert(src.faces_num > 0);
   MutableAttributeAccessor dst_attributes = dst.attributes_for_write();
 
   /* Gather attributes to transfer for each domain. This makes it possible to skip
@@ -541,7 +541,7 @@ void mesh_remesh_reproject_attributes(const Mesh &src, Mesh &dst)
         corner_ids.append(iter.name);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   });

@@ -17,8 +17,8 @@
 #include "BLK_gtest_base.hh"
 #include "BLK_main.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_fileops.hh"
+#include "BLD_path_utils.hh"
 
 #include "testing/testing.h"
 
@@ -64,7 +64,7 @@ class AssetLibraryTestBase : public bke::BlenderGTestBase {
     AssetLibraryService::destroy();
 
     if (!temp_library_path_.empty()) {
-      BLI_delete(temp_library_path_.c_str(), true, true);
+      BLD_delete(temp_library_path_.c_str(), true, true);
       temp_library_path_ = "";
     }
 
@@ -85,7 +85,7 @@ class AssetLibraryTestBase : public bke::BlenderGTestBase {
   std::string create_temp_path()
   {
     std::string path = use_temp_path();
-    BLI_dir_create_recursive(path.c_str());
+    BLD_dir_create_recursive(path.c_str());
     return path;
   }
 };

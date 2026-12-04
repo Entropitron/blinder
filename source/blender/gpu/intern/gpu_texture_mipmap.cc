@@ -6,12 +6,12 @@
  * \ingroup gpu
  */
 
-#include "BLI_bit_span.hh"
-#include "BLI_bit_span_ops.hh"
-#include "BLI_index_range.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_vector.hh"
+#include "BLD_bit_span.hh"
+#include "BLD_bit_span_ops.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_vector.hh"
 
 #include "GPU_capabilities.hh"
 #include "GPU_compute.hh"
@@ -113,7 +113,7 @@ static void update_mipmaps_layers(Texture &texture,
   const int2 chunks_size(
       divide_ceil_u(texture.width_get(), GPU_TEXTURE_MIPMAP_UPDATE_CHUNK_SIZE),
       divide_ceil_u(texture.height_get(), GPU_TEXTURE_MIPMAP_UPDATE_CHUNK_SIZE));
-  BLI_assert(modified_chunks.is_empty() ||
+  BLD_assert(modified_chunks.is_empty() ||
              modified_chunks.size() == chunks_size.x * chunks_size.y);
 
   /* Turn bitmask into chunk coordinates. */
@@ -328,7 +328,7 @@ static void texture_update_mipmap_chain(Texture *tex,
                                         const int partial_layer,
                                         const BitSpan modified_chunks)
 {
-  BLI_assert(tex);
+  BLD_assert(tex);
 
   const int num_mipmaps = tex->mip_count();
   /* Early exit - nothing to generate as texture only contains 1 mipmap level. */

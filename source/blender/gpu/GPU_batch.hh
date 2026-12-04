@@ -18,8 +18,8 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
-#include "BLI_index_range.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_index_range.hh"
 
 #include "GPU_index_buffer.hh"
 #include "GPU_shader.hh"
@@ -57,7 +57,7 @@ enum GPUBatchFlag {
 
 #define GPU_BATCH_OWNS_NONE GPU_BATCH_INVALID
 
-BLI_STATIC_ASSERT(GPU_BATCH_OWNS_INDEX < GPU_BATCH_INIT,
+BLD_STATIC_ASSERT(GPU_BATCH_OWNS_INDEX < GPU_BATCH_INIT,
                   "GPUBatchFlag: Error: status flags are shadowed by the ownership bits!")
 
 ENUM_OPERATORS(GPUBatchFlag)

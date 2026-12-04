@@ -30,8 +30,8 @@ wmOperatorStatus join_objects_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   Object *active_object = CTX_data_active_object(C);
-  BLI_assert(active_object);
-  BLI_assert(active_object->type == OB_CURVES);
+  BLD_assert(active_object);
+  BLD_assert(active_object->type == OB_CURVES);
   Curves &active_curves = *id_cast<Curves *>(active_object->data);
   const float4x4 &world_to_active = active_object->world_to_object();
 

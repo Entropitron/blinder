@@ -6,7 +6,7 @@
 
 #include "GPU_state.hh"
 
-#include "BLI_enum_flags.hh"
+#include "BLD_enum_flags.hh"
 
 namespace blinder {
 

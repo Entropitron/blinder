@@ -11,10 +11,10 @@
 #include <optional>
 #include <string>
 
-#include "BLI_sys_types.hh"
+#include "BLD_sys_types.hh"
 
 #ifdef WITH_INTERNATIONAL
-#  include "BLI_string_ref.hh"
+#  include "BLD_string_ref.hh"
 #endif
 
 namespace blinder {

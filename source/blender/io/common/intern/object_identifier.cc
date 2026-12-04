@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "IO_abstract_hierarchy_iterator.h"
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "BLK_duplilist.hh"
 
@@ -17,7 +17,7 @@ ObjectIdentifier::ObjectIdentifier(Object *object,
   /* Class invariants:
    *   If duplicated_by is null, persistent_id must be default.
    *   If duplicated_by is not null, persistent_id must not be default. */
-  BLI_assert(duplicated_by == nullptr ? persistent_id == PersistentID() :
+  BLD_assert(duplicated_by == nullptr ? persistent_id == PersistentID() :
                                         !(persistent_id == PersistentID()));
 }
 

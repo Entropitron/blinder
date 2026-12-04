@@ -8,10 +8,10 @@
 
 #pragma once
 
-#include "BLI_array.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_index_mask_fwd.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_array.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_index_mask_fwd.hh"
+#include "BLD_math_vector_types.hh"
 
 #include <limits>
 #include <optional>
@@ -66,7 +66,7 @@ struct ClosestPointResult {
 };
 
 /**
- * A wrapper around Embree's BVH tree and #BLI_kdopbvh.hh. Besides a simpler and more friendly API
+ * A wrapper around Embree's BVH tree and #BLD_kdopbvh.hh. Besides a simpler and more friendly API
  * compared to Embree, this provides storage for index mapping for trees created from subsets of a
  * geometry.
  */

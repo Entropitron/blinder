@@ -6,13 +6,13 @@
 
 #include "BLK_main.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_generic_key_string.hh"
-#include "BLI_memory_cache_file_load.hh"
-#include "BLI_memory_counter.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_fileops.hh"
+#include "BLD_generic_key_string.hh"
+#include "BLD_memory_cache_file_load.hh"
+#include "BLD_memory_counter.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
@@ -52,14 +52,14 @@ static std::shared_ptr<const LoadTextCache> get_cached_text(const StringRefNull 
     auto cached_value = std::make_unique<LoadTextCache>();
 
     size_t buffer_len;
-    char *buffer = BLI_file_read_text_as_mem(path.c_str(), 0, &buffer_len);
+    char *buffer = BLD_file_read_text_as_mem(path.c_str(), 0, &buffer_len);
     if (!buffer) {
       const std::string message = fmt::format(fmt::runtime(TIP_("Cannot open file: {}")), path);
       cached_value->warnings.append({NodeWarningType::Error, message});
       return cached_value;
     }
-    BLI_SCOPED_DEFER([&]() { MEM_delete(buffer); });
-    if (BLI_str_utf8_invalid_byte(buffer, buffer_len) != -1) {
+    BLD_SCOPED_DEFER([&]() { MEM_delete(buffer); });
+    if (BLD_str_utf8_invalid_byte(buffer, buffer_len) != -1) {
       cached_value->warnings.append(
           {NodeWarningType::Error, TIP_("File contains invalid UTF-8 characters")});
       return cached_value;
@@ -126,7 +126,7 @@ class ImportTextOperation : public compositor::NodeOperation {
     if (path.is_empty()) {
       return std::nullopt;
     }
-    if (!BLI_path_is_rel(path.c_str())) {
+    if (!BLD_path_is_rel(path.c_str())) {
       return std::string(path);
     }
     const Main &bmain = this->context().get_main();
@@ -137,7 +137,7 @@ class ImportTextOperation : public compositor::NodeOperation {
     }
     char absolute_path[FILE_MAX];
     STRNCPY(absolute_path, path.c_str());
-    BLI_path_abs(absolute_path, base_path);
+    BLD_path_abs(absolute_path, base_path);
     return absolute_path;
   }
 };

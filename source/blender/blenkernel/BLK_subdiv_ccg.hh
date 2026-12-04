@@ -10,16 +10,16 @@
 
 #include <memory>
 
-#include "BLI_array.hh"
-#include "BLI_bit_group_vector.hh"
-#include "BLI_bit_span_ops.hh"
-#include "BLI_index_mask_fwd.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_ordered_edge.hh"
-#include "BLI_set.hh"
-#include "BLI_span.hh"
-#include "BLI_utility_mixins.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_bit_group_vector.hh"
+#include "BLD_bit_span_ops.hh"
+#include "BLD_index_mask_fwd.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_ordered_edge.hh"
+#include "BLD_set.hh"
+#include "BLD_span.hh"
+#include "BLD_utility_mixins.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_ccg.hh"
 

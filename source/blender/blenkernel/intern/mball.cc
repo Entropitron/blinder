@@ -29,12 +29,12 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -74,7 +74,7 @@ static void metaball_copy_data(Main * /*bmain*/,
   MetaBall *metaball_dst = id_cast<MetaBall *>(id_dst);
   const MetaBall *metaball_src = id_cast<const MetaBall *>(id_src);
 
-  BLI_duplicatelist(&metaball_dst->elems, &metaball_src->elems);
+  BLD_duplicatelist(&metaball_dst->elems, &metaball_src->elems);
 
   metaball_dst->mat = MEM_dupalloc(metaball_src->mat);
 
@@ -218,7 +218,7 @@ MetaElem *BLK_mball_element_add(MetaBall *mb, const int type)
       break;
   }
 
-  BLI_addtail(&mb->elems, ml);
+  BLD_addtail(&mb->elems, ml);
 
   return ml;
 }
@@ -285,8 +285,8 @@ bool BLK_mball_is_same_group(const Object *ob1, const Object *ob2)
     return false;
   }
 
-  BLI_string_split_name_number(ob1->id.name + 2, '.', basis1name, &basis1nr);
-  BLI_string_split_name_number(ob2->id.name + 2, '.', basis2name, &basis2nr);
+  BLD_string_split_name_number(ob1->id.name + 2, '.', basis1name, &basis1nr);
+  BLD_string_split_name_number(ob2->id.name + 2, '.', basis2name, &basis2nr);
 
   return STREQ(basis1name, basis2name);
 }
@@ -374,7 +374,7 @@ void BLK_mball_properties_copy(Main *bmain, MetaBall *metaball_src)
     Object *ob_iter = nullptr;
     int obactive_nr, ob_nr;
     char obactive_name[MAX_ID_NAME], ob_name[MAX_ID_NAME];
-    BLI_string_split_name_number(ob_src->id.name + 2, '.', obactive_name, &obactive_nr);
+    BLD_string_split_name_number(ob_src->id.name + 2, '.', obactive_name, &obactive_nr);
 
     for (ob_iter = static_cast<Object *>(ob_src->id.prev); ob_iter != nullptr;
          ob_iter = static_cast<Object *>(ob_iter->id.prev))
@@ -385,7 +385,7 @@ void BLK_mball_properties_copy(Main *bmain, MetaBall *metaball_src)
       if (ob_iter->type != OB_MBALL || ob_iter->data == id_cast<const ID *>(metaball_src)) {
         continue;
       }
-      BLI_string_split_name_number(ob_iter->id.name + 2, '.', ob_name, &ob_nr);
+      BLD_string_split_name_number(ob_iter->id.name + 2, '.', ob_name, &ob_nr);
       if (!STREQ(obactive_name, ob_name)) {
         break;
       }
@@ -402,7 +402,7 @@ void BLK_mball_properties_copy(Main *bmain, MetaBall *metaball_src)
       if (ob_iter->type != OB_MBALL || ob_iter->data == id_cast<const ID *>(metaball_src)) {
         continue;
       }
-      BLI_string_split_name_number(ob_iter->id.name + 2, '.', ob_name, &ob_nr);
+      BLD_string_split_name_number(ob_iter->id.name + 2, '.', ob_name, &ob_nr);
       if (!STREQ(obactive_name, ob_name)) {
         break;
       }
@@ -420,7 +420,7 @@ Object *BLK_mball_basis_find(const Main &bmain, Scene *scene, Object *object)
   int basisnr, obnr;
   char basisname[MAX_ID_NAME], obname[MAX_ID_NAME];
 
-  BLI_string_split_name_number(object->id.name + 2, '.', basisname, &basisnr);
+  BLD_string_split_name_number(object->id.name + 2, '.', basisname, &basisnr);
 
   for (ViewLayer &view_layer : scene->view_layers) {
     BLK_view_layer_synced_ensure(bmain, scene, &view_layer);
@@ -428,7 +428,7 @@ Object *BLK_mball_basis_find(const Main &bmain, Scene *scene, Object *object)
       Object *ob = base.object;
       if ((ob->type == OB_MBALL) && !(base.flag & BASE_FROM_DUPLI)) {
         if (ob != bob) {
-          BLI_string_split_name_number(ob->id.name + 2, '.', obname, &obnr);
+          BLD_string_split_name_number(ob->id.name + 2, '.', obname, &obnr);
 
           /* Object ob has to be in same "group" ... it means,
            * that it has to have same base of its name. */
@@ -648,7 +648,7 @@ bool BLK_mball_select_swap_multi_ex(const Span<Base *> bases)
 void BLK_mball_data_update(Depsgraph *depsgraph, Scene *scene, Object *ob)
 {
   using namespace blinder::bke;
-  BLI_assert(ob->type == OB_MBALL);
+  BLD_assert(ob->type == OB_MBALL);
 
   BLK_object_free_derived_caches(ob);
 

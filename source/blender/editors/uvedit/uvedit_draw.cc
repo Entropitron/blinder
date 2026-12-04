@@ -6,7 +6,7 @@
  * \ingroup eduv
  */
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLD_screen_types.h"
 #include "BLD_userdef_types.h"

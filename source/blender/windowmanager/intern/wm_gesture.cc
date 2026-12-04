@@ -15,12 +15,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bitmap_draw_2d.hh"
-#include "BLI_lasso_2d.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_bitmap_draw_2d.hh"
+#include "BLD_lasso_2d.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_utildefines.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -41,7 +41,7 @@ wmGesture *WM_gesture_new(wmWindow *window, const ARegion *region, const wmEvent
 {
   wmGesture *gesture = MEM_new<wmGesture>("new gesture");
 
-  BLI_addtail(&window->runtime->gesture, gesture);
+  BLD_addtail(&window->runtime->gesture, gesture);
 
   gesture->type = type;
   gesture->event_type = event->type;
@@ -100,7 +100,7 @@ wmGesture *WM_gesture_new(wmWindow *window, const ARegion *region, const wmEvent
 
 void WM_gesture_end(wmWindow *win, wmGesture *gesture)
 {
-  BLI_remlink(&win->runtime->gesture, gesture);
+  BLD_remlink(&win->runtime->gesture, gesture);
   MEM_delete_void(gesture->customdata);
   WM_generic_user_data_free(&gesture->user_data);
   MEM_delete(gesture->edge_pan_data);
@@ -330,20 +330,20 @@ static void draw_filled_lasso(wmGesture *gt, const int2 *lasso_pt_extra)
     mcoords[mcoords_len - 1][1] = lasso_pt_extra->y;
   }
 
-  BLI_lasso_boundbox(&rect, mcoords);
+  BLD_lasso_boundbox(&rect, mcoords);
 
-  BLI_rcti_translate(&rect, gt->winrct.xmin, gt->winrct.ymin);
-  BLI_rcti_isect(&gt->winrct, &rect, &rect);
-  BLI_rcti_translate(&rect, -gt->winrct.xmin, -gt->winrct.ymin);
+  BLD_rcti_translate(&rect, gt->winrct.xmin, gt->winrct.ymin);
+  BLD_rcti_isect(&gt->winrct, &rect, &rect);
+  BLD_rcti_translate(&rect, -gt->winrct.xmin, -gt->winrct.ymin);
 
   /* Highly unlikely this will fail, but could crash if (mcoords_len == 0). */
-  if (BLI_rcti_is_empty(&rect) == false) {
-    const int w = BLI_rcti_size_x(&rect);
-    const int h = BLI_rcti_size_y(&rect);
+  if (BLD_rcti_is_empty(&rect) == false) {
+    const int w = BLD_rcti_size_x(&rect);
+    const int h = BLD_rcti_size_y(&rect);
     uchar *pixel_buf = MEM_new_array_zeroed<uchar>(size_t(w) * size_t(h), __func__);
     LassoFillData lasso_fill_data = {pixel_buf, w};
 
-    BLI_bitmap_draw_2d_poly_v2i_n(rect.xmin,
+    BLD_bitmap_draw_2d_poly_v2i_n(rect.xmin,
                                   rect.ymin,
                                   rect.xmax,
                                   rect.ymax,

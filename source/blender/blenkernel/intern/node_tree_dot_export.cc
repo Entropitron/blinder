@@ -9,7 +9,7 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_node_tree_dot_export.hh"
 
-#include "BLI_dot_export.hh"
+#include "BLD_dot_export.hh"
 
 namespace blinder::bke {
 

@@ -10,10 +10,10 @@
 
 #include <variant>
 
-#include "BLI_generic_pointer.hh"
-#include "BLI_generic_virtual_array.hh"
-#include "BLI_implicit_sharing_ptr.hh"
-#include "BLI_memory_counter_fwd.hh"
+#include "BLD_generic_pointer.hh"
+#include "BLD_generic_virtual_array.hh"
+#include "BLD_implicit_sharing_ptr.hh"
+#include "BLD_memory_counter_fwd.hh"
 
 #include "NOD_geometry_nodes_list_fwd.hh"
 
@@ -228,14 +228,14 @@ inline int64_t GList::size() const
 template<typename T> inline const List<T> &GList::typed() const
 {
   static_assert(sizeof(GList) == sizeof(List<T>));
-  BLI_assert(this->cpp_type().is<T>());
+  BLD_assert(this->cpp_type().is<T>());
   return reinterpret_cast<const List<T> &>(*this);
 }
 
 template<typename T> inline List<T> &GList::typed()
 {
   static_assert(sizeof(GList) == sizeof(List<T>));
-  BLI_assert(this->cpp_type().is<T>());
+  BLD_assert(this->cpp_type().is<T>());
   return reinterpret_cast<List<T> &>(*this);
 }
 
@@ -275,7 +275,7 @@ template<typename T> inline std::variant<Span<T>, const T *> List<T>::values() c
   if (const auto *single_value = std::get_if<GPointer>(&values)) {
     return single_value->get<T>();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -288,7 +288,7 @@ template<typename T> inline std::variant<MutableSpan<T>, T *> List<T>::values_fo
   if (const auto *single_value = std::get_if<GMutablePointer>(&values)) {
     return single_value->get<T>();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -346,11 +346,11 @@ inline const GList *GListPtr::get() const
 
 inline GList &GListPtr::get_for_write()
 {
-  BLI_assert(data_);
+  BLD_assert(data_);
   if (!data_->is_mutable()) {
     *this = data_->copy();
   }
-  BLI_assert(data_->is_mutable());
+  BLD_assert(data_->is_mutable());
   data_->tag_ensured_mutable();
   return const_cast<GList &>(*data_);
 }
@@ -358,14 +358,14 @@ inline GList &GListPtr::get_for_write()
 template<typename T> inline const ListPtr<T> &GListPtr::typed() const
 {
   static_assert(sizeof(GList) == sizeof(List<T>));
-  BLI_assert(!data_ || data_->cpp_type().is<T>());
+  BLD_assert(!data_ || data_->cpp_type().is<T>());
   return reinterpret_cast<const ListPtr<T> &>(*this);
 }
 
 template<typename T> inline ListPtr<T> &GListPtr::typed()
 {
   static_assert(sizeof(GList) == sizeof(List<T>));
-  BLI_assert(!data_ || data_->cpp_type().is<T>());
+  BLD_assert(!data_ || data_->cpp_type().is<T>());
   return reinterpret_cast<ListPtr<T> &>(*this);
 }
 

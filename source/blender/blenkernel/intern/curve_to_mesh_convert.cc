@@ -9,10 +9,10 @@
 #include <limits>
 #include <numbers>
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_task.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_task.hh"
 
 #include "BLK_attribute_math.hh"
 #include "BLK_curves.hh"
@@ -552,7 +552,7 @@ static void build_mesh_positions(const CurvesInfo &curves_info,
                                  Vector<std::byte> &eval_buffer,
                                  Mesh &mesh)
 {
-  BLI_assert(!mesh.attributes().contains("position"));
+  BLD_assert(!mesh.attributes().contains("position"));
   const Span<float3> profile_positions = curves_info.profile.evaluated_positions();
   const bool ignore_profile_position = profile_positions.size() == 1 &&
                                        math::is_equal(profile_positions.first(), float3(0.0f));
@@ -720,7 +720,7 @@ static void copy_main_point_domain_attribute_to_mesh(const CurvesInfo &curves_in
         /* Unsupported for now, since there are no builtin attributes to convert into. */
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   });
@@ -799,7 +799,7 @@ static void copy_profile_point_domain_attribute_to_mesh(const CurvesInfo &curves
         /* Unsupported for now, since there are no builtin attributes to convert into. */
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   });
@@ -844,7 +844,7 @@ static void copy_curve_domain_attribute_to_mesh(const ResultOffsets &mesh_offset
       offsets = mesh_offsets.loop;
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return;
   }
   attribute_math::to_static_type(src.type(), [&]<typename T>() {

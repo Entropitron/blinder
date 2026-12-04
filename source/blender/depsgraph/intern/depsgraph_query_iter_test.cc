@@ -12,8 +12,8 @@
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_memory_utils.hh"
+#include "BLD_listbase.hh"
+#include "BLD_memory_utils.hh"
 
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
@@ -27,22 +27,22 @@ class DepsgraphObjectIteratorTest : public bke::BlenderGTestBase {};
 TEST_F(DepsgraphObjectIteratorTest, ObjectOnlyViewerPath)
 {
   Main *bmain = BLK_main_new();
-  BLI_SCOPED_DEFER([&]() { BLK_main_free(bmain); });
+  BLD_SCOPED_DEFER([&]() { BLK_main_free(bmain); });
   Scene *scene = BLK_scene_add(bmain, "Scene");
   ViewLayer *view_layer = scene->view_layers.first();
   Object *object_a = BLK_object_add(bmain, scene, view_layer, OB_EMPTY, "Object A");
   Object *object_b = BLK_object_add(bmain, scene, view_layer, OB_EMPTY, "Object B");
 
   Depsgraph *depsgraph = DEG_graph_new(bmain, scene, view_layer, DAG_EVAL_VIEWPORT);
-  BLI_SCOPED_DEFER([&]() { DEG_graph_free(depsgraph); });
+  BLD_SCOPED_DEFER([&]() { DEG_graph_free(depsgraph); });
   DEG_graph_build_from_view_layer(depsgraph);
   BLK_scene_graph_update_tagged(depsgraph, bmain);
 
   ViewerPath viewer_path{};
-  BLI_SCOPED_DEFER([&]() { BLK_viewer_path_clear(&viewer_path); });
+  BLD_SCOPED_DEFER([&]() { BLK_viewer_path_clear(&viewer_path); });
   IDViewerPathElem *id_elem = BLK_viewer_path_elem_new_id();
   id_elem->id = &object_a->id;
-  BLI_addtail(&viewer_path.path, id_elem);
+  BLD_addtail(&viewer_path.path, id_elem);
 
   ASSERT_EQ(viewer_path.path.count(), 1);
   ASSERT_EQ(id_elem->base.next, nullptr);

@@ -14,22 +14,22 @@
 
 #include "BLDF_api.hh"
 
-#include "BLI_array.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_geom.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_array.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_geom.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_types.hh"
 
-#include "BLI_memarena.hh"
-#include "BLI_set.hh"
-#include "BLI_stack_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_vector.hh"
+#include "BLD_memarena.hh"
+#include "BLD_set.hh"
+#include "BLD_stack_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -250,12 +250,12 @@ struct KnifeTool_OpData {
 
   KnifeBVH bvh;
 
-  BLI_mempool *kverts;
-  BLI_mempool *kedges;
+  BLD_mempool *kverts;
+  BLD_mempool *kedges;
   bool no_cuts; /* A cut has not been made yet. */
 
-  BLI_Stack *undostack;
-  BLI_Stack *splitstack; /* Store edge splits by #knife_split_edge. */
+  BLD_Stack *undostack;
+  BLD_Stack *splitstack; /* Store edge splits by #knife_split_edge. */
 
   float vthresh;
   float ethresh;
@@ -273,7 +273,7 @@ struct KnifeTool_OpData {
   /* Number of knife vertices, `kverts`. */
   int totkvert;
 
-  BLI_mempool *refs;
+  BLD_mempool *refs;
 
   KnifeColors colors;
 
@@ -582,7 +582,7 @@ static void knifetool_draw_angle(const KnifeTool_OpData *kcd,
 
   const UnitSettings &unit = kcd->scene->unit;
   if (unit.system == USER_UNIT_NONE) {
-    SNPRINTF_UTF8(numstr, "%.*f" BLI_STR_UTF8_DEGREE_SIGN, angle_precision, RAD2DEGF(angle));
+    SNPRINTF_UTF8(numstr, "%.*f" BLD_STR_UTF8_DEGREE_SIGN, angle_precision, RAD2DEGF(angle));
   }
   else {
     BLK_unit_value_as_string(numstr,
@@ -893,17 +893,17 @@ static void knifetool_draw(const bContext * /*C*/, ARegion * /*region*/, void *a
   }
 
   if (kcd->totkvert > 0) {
-    BLI_mempool_iter iter;
+    BLD_mempool_iter iter;
     KnifeVert *kfv;
 
     immUniformColor3ubv(kcd->colors.point);
     immUniform1f("size", 5.0 * UI_SCALE_FAC);
 
-    gpu::Batch *batch = immBeginBatchAtMost(GPU_PRIM_POINTS, BLI_mempool_len(kcd->kverts));
+    gpu::Batch *batch = immBeginBatchAtMost(GPU_PRIM_POINTS, BLD_mempool_len(kcd->kverts));
 
-    BLI_mempool_iternew(kcd->kverts, &iter);
-    for (kfv = static_cast<KnifeVert *>(BLI_mempool_iterstep(&iter)); kfv;
-         kfv = static_cast<KnifeVert *>(BLI_mempool_iterstep(&iter)))
+    BLD_mempool_iternew(kcd->kverts, &iter);
+    for (kfv = static_cast<KnifeVert *>(BLD_mempool_iterstep(&iter)); kfv;
+         kfv = static_cast<KnifeVert *>(BLD_mempool_iterstep(&iter)))
     {
       if (!kfv->is_cut || kfv->is_invalid) {
         continue;
@@ -949,17 +949,17 @@ static void knifetool_draw(const bContext * /*C*/, ARegion * /*region*/, void *a
   }
 
   if (kcd->totkedge > 0) {
-    BLI_mempool_iter iter;
+    BLD_mempool_iter iter;
     KnifeEdge *kfe;
 
     immUniformColor3ubv(kcd->colors.line);
     GPU_line_width(1.0);
 
-    gpu::Batch *batch = immBeginBatchAtMost(GPU_PRIM_LINES, BLI_mempool_len(kcd->kedges) * 2);
+    gpu::Batch *batch = immBeginBatchAtMost(GPU_PRIM_LINES, BLD_mempool_len(kcd->kedges) * 2);
 
-    BLI_mempool_iternew(kcd->kedges, &iter);
-    for (kfe = static_cast<KnifeEdge *>(BLI_mempool_iterstep(&iter)); kfe;
-         kfe = static_cast<KnifeEdge *>(BLI_mempool_iterstep(&iter)))
+    BLD_mempool_iternew(kcd->kedges, &iter);
+    for (kfe = static_cast<KnifeEdge *>(BLD_mempool_iterstep(&iter)); kfe;
+         kfe = static_cast<KnifeEdge *>(BLD_mempool_iterstep(&iter)))
     {
       if (!kfe->is_cut || kfe->is_invalid) {
         continue;
@@ -1213,7 +1213,7 @@ static void knife_bvh_init(KnifeTool_OpData *kcd)
     tottri += ob_tottri;
   }
 
-  kcd->bvh.tree = BLI_bvhtree_new(tottri, epsilon, 8, 8);
+  kcd->bvh.tree = BLD_bvhtree_new(tottri, epsilon, 8, 8);
 
   f_test_prev = nullptr;
   test_fn_ret = false;
@@ -1243,20 +1243,20 @@ static void knife_bvh_init(KnifeTool_OpData *kcd)
 
       float tri_cos[3][3];
       knife_bm_tri_cagecos_get_worldspace(kcd, ob_index, i, tri_cos);
-      BLI_bvhtree_insert(kcd->bvh.tree, i + tottri, &tri_cos[0][0], 3);
+      BLD_bvhtree_insert(kcd->bvh.tree, i + tottri, &tri_cos[0][0], 3);
     }
 
     tottri += em->looptris.size();
   }
 
-  BLI_bvhtree_balance(kcd->bvh.tree);
+  BLD_bvhtree_balance(kcd->bvh.tree);
 }
 
-/* Wrapper for #BLI_bvhtree_free. */
+/* Wrapper for #BLD_bvhtree_free. */
 static void knife_bvh_free(KnifeTool_OpData *kcd)
 {
   if (kcd->bvh.tree) {
-    BLI_bvhtree_free(kcd->bvh.tree);
+    BLD_bvhtree_free(kcd->bvh.tree);
     kcd->bvh.tree = nullptr;
   }
 }
@@ -1291,7 +1291,7 @@ static void knife_bvh_raycast_cb(void *userdata,
       break;
     }
   }
-  BLI_assert(ltri != nullptr);
+  BLD_assert(ltri != nullptr);
 
   if (kcd->bvh.filter_cb) {
     if (!kcd->bvh.filter_cb(ltri[0]->f, kcd->bvh.filter_data)) {
@@ -1346,7 +1346,7 @@ static BMFace *knife_bvh_raycast(KnifeTool_OpData *kcd,
   hit.dist = dist;
   hit.index = -1;
 
-  BLI_bvhtree_ray_cast(kcd->bvh.tree, co, dir, radius, &hit, knife_bvh_raycast_cb, kcd);
+  BLD_bvhtree_ray_cast(kcd->bvh.tree, co, dir, radius, &hit, knife_bvh_raycast_cb, kcd);
 
   /* Handle Hit */
   if (hit.index != -1 && hit.dist != dist) {
@@ -1548,7 +1548,7 @@ static ListBaseT<LinkData> *knife_empty_list(KnifeTool_OpData *kcd)
   ListBaseT<LinkData> *list;
 
   list = static_cast<ListBaseT<LinkData> *>(
-      BLI_memarena_alloc(kcd->arena, sizeof(ListBaseT<LinkData>)));
+      BLD_memarena_alloc(kcd->arena, sizeof(ListBaseT<LinkData>)));
   list->clear_no_delete();
   return list;
 }
@@ -1557,9 +1557,9 @@ static void knife_append_list(KnifeTool_OpData *kcd, ListBaseT<LinkData> *lst, v
 {
   LinkData *ref;
 
-  ref = static_cast<LinkData *>(BLI_mempool_calloc(kcd->refs));
+  ref = static_cast<LinkData *>(BLD_mempool_calloc(kcd->refs));
   ref->data = elem;
-  BLI_addtail(lst, ref);
+  BLD_addtail(lst, ref);
 }
 
 static LinkData *find_ref(ListBaseT<LinkData> *lb, void *ref)
@@ -1619,7 +1619,7 @@ static BMFace *knife_find_common_face(ListBaseT<LinkData> *faces1, ListBaseT<Lin
 
 static KnifeVert *new_knife_vert(KnifeTool_OpData *kcd, const float co[3], const float cageco[3])
 {
-  KnifeVert *kfv = static_cast<KnifeVert *>(BLI_mempool_calloc(kcd->kverts));
+  KnifeVert *kfv = static_cast<KnifeVert *>(BLD_mempool_calloc(kcd->kverts));
 
   kcd->totkvert++;
 
@@ -1631,7 +1631,7 @@ static KnifeVert *new_knife_vert(KnifeTool_OpData *kcd, const float co[3], const
 
 static KnifeEdge *new_knife_edge(KnifeTool_OpData *kcd)
 {
-  KnifeEdge *kfe = static_cast<KnifeEdge *>(BLI_mempool_calloc(kcd->kedges));
+  KnifeEdge *kfe = static_cast<KnifeEdge *>(BLD_mempool_calloc(kcd->kedges));
   kcd->totkedge++;
   return kfe;
 }
@@ -1750,11 +1750,11 @@ static KnifeVert *knife_split_edge(KnifeTool_OpData *kcd,
   newkfe->basef = kfe->basef;
 
   ref = find_ref(&kfe->v1->edges, kfe);
-  BLI_remlink(&kfe->v1->edges, ref);
+  BLD_remlink(&kfe->v1->edges, ref);
 
   kfe->v1 = newkfe->v2;
   kfe->v1->is_splitting = true;
-  BLI_addtail(&kfe->v1->edges, ref);
+  BLD_addtail(&kfe->v1->edges, ref);
 
   for (LinkData &ref : kfe->faces) {
     knife_edge_append_face(kcd, newkfe, static_cast<BMFace *>(ref.data));
@@ -1770,8 +1770,8 @@ static KnifeVert *knife_split_edge(KnifeTool_OpData *kcd,
 
   kcd->undo->splits++;
 
-  BLI_stack_push(kcd->splitstack, static_cast<void *>(&kfe));
-  BLI_stack_push(kcd->splitstack, static_cast<void *>(&newkfe));
+  BLD_stack_push(kcd->splitstack, static_cast<void *>(&kfe));
+  BLD_stack_push(kcd->splitstack, static_cast<void *>(&newkfe));
 
   *r_kfe = newkfe;
 
@@ -2025,7 +2025,7 @@ static void knife_add_single_cut(KnifeTool_OpData *kcd,
     lh1->v = kfe->v1; /* Record the #KnifeVert for this hit. */
   }
   else {
-    BLI_assert(lh1->f);
+    BLD_assert(lh1->f);
     kfe->v1 = new_knife_vert(kcd, lh1->hit, lh1->cagehit);
     kfe->v1->ob_index = lh1->ob_index;
     kfe->v1->is_cut = true;
@@ -2041,7 +2041,7 @@ static void knife_add_single_cut(KnifeTool_OpData *kcd,
     lh2->v = kfe->v2; /* Future uses of lh2 won't split again. */
   }
   else {
-    BLI_assert(lh2->f);
+    BLD_assert(lh2->f);
     kfe->v2 = new_knife_vert(kcd, lh2->hit, lh2->cagehit);
     kfe->v2->ob_index = lh2->ob_index;
     kfe->v2->is_cut = true;
@@ -2067,7 +2067,7 @@ static void knife_cut_face(KnifeTool_OpData *kcd, BMFace *f, ListBaseT<LinkData>
 {
   LinkData *r;
 
-  if (BLI_listbase_count_at_most(hits, 2) != 2) {
+  if (BLD_listbase_count_at_most(hits, 2) != 2) {
     return;
   }
 
@@ -2093,7 +2093,7 @@ static void knife_make_face_cuts(KnifeTool_OpData *kcd,
   blinder::Array<KnifeEdge *, BM_DEFAULT_TOPOLOGY_STACK_SIZE> kfe_array_buf(edge_array_len);
   KnifeEdge **kfe_array = kfe_array_buf.data();
 
-  BLI_assert(kcd->edgenet.edge_visit->is_empty());
+  BLD_assert(kcd->edgenet.edge_visit->is_empty());
 
   i = 0;
   for (LinkData &ref : *kfedges) {
@@ -2123,7 +2123,7 @@ static void knife_make_face_cuts(KnifeTool_OpData *kcd,
       if (kfe->v2->v == nullptr) {
         kfe->v2->v = BM_vert_create(bm, kfe->v2->co, nullptr, eBMCreateFlag(0));
       }
-      BLI_assert(kfe->e == nullptr);
+      BLD_assert(kfe->e == nullptr);
       kfe->e = BM_edge_create(bm, kfe->v1->v, kfe->v2->v, nullptr, eBMCreateFlag(0));
       if (kfe->e) {
         if (kcd->select_result || BM_elem_flag_test(f, BM_ELEM_SELECT)) {
@@ -2133,7 +2133,7 @@ static void knife_make_face_cuts(KnifeTool_OpData *kcd,
       }
     }
 
-    BLI_assert(kfe->e);
+    BLD_assert(kfe->e);
 
     if (kcd->edgenet.edge_visit->add(kfe->e)) {
       kfe_array[i] = is_new_edge ? kfe : nullptr;
@@ -2185,7 +2185,7 @@ static void knife_make_face_cuts(KnifeTool_OpData *kcd,
     }
 
 #ifdef USE_NET_ISLAND_CONNECT
-    BLI_memarena_clear(kcd->edgenet.arena);
+    BLD_memarena_clear(kcd->edgenet.arena);
 #endif
   }
 
@@ -2221,14 +2221,14 @@ static void knife_make_cuts(KnifeTool_OpData *kcd, int ob_index)
   BMEdge *enew;
   ListBaseT<LinkData> *list;
   float pct;
-  BLI_mempool_iter iter;
+  BLD_mempool_iter iter;
   Map<BMFace *, ListBaseT<LinkData> *> fhash;
   Map<BMEdge *, ListBaseT<LinkData> *> ehash;
 
   /* Put list of cutting edges for a face into fhash, keyed by face. */
-  BLI_mempool_iternew(kcd->kedges, &iter);
-  for (kfe = static_cast<KnifeEdge *>(BLI_mempool_iterstep(&iter)); kfe;
-       kfe = static_cast<KnifeEdge *>(BLI_mempool_iterstep(&iter)))
+  BLD_mempool_iternew(kcd->kedges, &iter);
+  for (kfe = static_cast<KnifeEdge *>(BLD_mempool_iterstep(&iter)); kfe;
+       kfe = static_cast<KnifeEdge *>(BLD_mempool_iterstep(&iter)))
   {
     if (kfe->is_invalid || kfe->v1->ob_index != ob_index) {
       continue;
@@ -2254,9 +2254,9 @@ static void knife_make_cuts(KnifeTool_OpData *kcd, int ob_index)
   }
 
   /* Put list of splitting vertices for an edge into ehash, keyed by edge. */
-  BLI_mempool_iternew(kcd->kverts, &iter);
-  for (kfv = static_cast<KnifeVert *>(BLI_mempool_iterstep(&iter)); kfv;
-       kfv = static_cast<KnifeVert *>(BLI_mempool_iterstep(&iter)))
+  BLD_mempool_iternew(kcd->kverts, &iter);
+  for (kfv = static_cast<KnifeVert *>(BLD_mempool_iterstep(&iter)); kfv;
+       kfv = static_cast<KnifeVert *>(BLD_mempool_iterstep(&iter)))
   {
     if (kfv->v || kfv->is_invalid || kfv->ob_index != ob_index) {
       continue; /* Already have a BMVert. */
@@ -2281,7 +2281,7 @@ static void knife_make_cuts(KnifeTool_OpData *kcd, int ob_index)
 
   /* Split bmesh edges where needed. */
   for (auto [e, list] : ehash.items()) {
-    BLI_listbase_sort_r(list, sort_verts_by_dist_cb, e->v1->co);
+    BLD_listbase_sort_r(list, sort_verts_by_dist_cb, e->v1->co);
 
     for (LinkData &ref : *list) {
       kfv = static_cast<KnifeVert *>(ref.data);
@@ -2310,7 +2310,7 @@ static void knife_add_cut(KnifeTool_OpData *kcd)
 
   /* Allocate new undo frame on stack, unless cut is being dragged. */
   if (!kcd->is_drag_undo) {
-    kcd->undo = static_cast<KnifeUndoFrame *>(BLI_stack_push_r(kcd->undostack));
+    kcd->undo = static_cast<KnifeUndoFrame *>(BLD_stack_push_r(kcd->undostack));
     kcd->undo->pos = kcd->prev;
     kcd->undo->cuts = 0;
     kcd->undo->splits = 0;
@@ -2410,8 +2410,8 @@ static void set_lowest_face_tri(KnifeTool_OpData *kcd, BMEditMesh *em, BMFace *f
     return;
   }
 
-  BLI_assert(index >= 0 && index < em->looptris.size());
-  BLI_assert(em->looptris[index][0]->f == f);
+  BLD_assert(index >= 0 && index < em->looptris.size());
+  BLD_assert(em->looptris[index][0]->f == f);
   for (i = index - 1; i >= 0; i--) {
     if (em->looptris[i][0]->f != f) {
       i++;
@@ -2432,7 +2432,7 @@ static int get_lowest_face_tri(KnifeTool_OpData *kcd, BMFace *f)
   int ans;
 
   ans = kcd->facetrimap->lookup(f);
-  BLI_assert(ans != 0);
+  BLD_assert(ans != 0);
   return ans - 1;
 }
 
@@ -2469,7 +2469,7 @@ static bool knife_ray_intersect_face(KnifeTool_OpData *kcd,
   normalize_v3(raydir);
   tri_i = get_lowest_face_tri(kcd, f);
   tottri = em->looptris.size();
-  BLI_assert(tri_i >= 0 && tri_i < tottri);
+  BLD_assert(tri_i >= 0 && tri_i < tottri);
 
   for (; tri_i < tottri; tri_i++) {
     float tri_cos[3][3];
@@ -2827,7 +2827,7 @@ static void knife_find_line_hits(KnifeTool_OpData *kcd)
    * intersect the cut plane with rays v1-v3 and v2-v4.
    * This de-duplicates the candidates before doing more expensive intersection tests. */
 
-  results = BLI_bvhtree_intersect_plane(kcd->bvh.tree, plane, &tot);
+  results = BLD_bvhtree_intersect_plane(kcd->bvh.tree, plane, &tot);
   if (!results) {
     return;
   }
@@ -2852,7 +2852,7 @@ static void knife_find_line_hits(KnifeTool_OpData *kcd)
       }
       *result -= em->looptris.size();
     }
-    BLI_assert(ltri != nullptr);
+    BLD_assert(ltri != nullptr);
     BMFace *f = ltri[0]->f;
     set_lowest_face_tri(kcd, em, f, *result);
 
@@ -3123,7 +3123,7 @@ static bool knife_find_closest_face(KnifeTool_OpData *kcd,
         cage = ray_orig + ray_dir;
 
         ob_index = 0;
-        BLI_assert(ob_index == kcd->objects.first_index_of_try(vc.obact));
+        BLD_assert(ob_index == kcd->objects.first_index_of_try(vc.obact));
       }
     }
   }
@@ -3200,7 +3200,7 @@ static int knife_sample_screen_density_from_closest_face(
  */
 static float knife_snap_size(KnifeTool_OpData *kcd, float maxsize)
 {
-  BLI_assert(kcd->is_interactive == true);
+  BLD_assert(kcd->is_interactive == true);
   int density = 0;
 
   if (!kcd->curr.is_space()) {
@@ -3698,7 +3698,7 @@ static void knife_snap_curr(KnifeTool_OpData *kcd,
   {
     /* Should never fail! */
     kcd->curr.cage = kcd->prev.cage;
-    BLI_assert(0);
+    BLD_assert(0);
   }
 }
 
@@ -3759,7 +3759,7 @@ static void knife_snap_update_from_mval(KnifeTool_OpData *kcd, const float2 &mva
       if (!isect_line_plane_v3(ray_orig, l1, kcd->curr.cage, ray_orig, ray_dir)) {
         /* Should never fail! */
         ray_orig = l1;
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
     }
     else {
@@ -3790,22 +3790,22 @@ static void knifetool_undo(KnifeTool_OpData *kcd)
   KnifeEdge *lastkfe = nullptr;
   KnifeVert *v1, *v2;
   KnifeUndoFrame *undo;
-  BLI_mempool_iter iterkfe;
+  BLD_mempool_iter iterkfe;
 
-  undo = static_cast<KnifeUndoFrame *>(BLI_stack_peek(kcd->undostack));
+  undo = static_cast<KnifeUndoFrame *>(BLD_stack_peek(kcd->undostack));
 
   /* Undo edge splitting. */
   for (int i = 0; i < undo->splits; i++) {
-    BLI_stack_pop(kcd->splitstack, &newkfe);
-    BLI_stack_pop(kcd->splitstack, &kfe);
+    BLD_stack_pop(kcd->splitstack, &newkfe);
+    BLD_stack_pop(kcd->splitstack, &kfe);
     knife_join_edge(newkfe, kfe);
   }
 
   for (int i = 0; i < undo->cuts; i++) {
 
-    BLI_mempool_iternew(kcd->kedges, &iterkfe);
-    for (kfe = static_cast<KnifeEdge *>(BLI_mempool_iterstep(&iterkfe)); kfe;
-         kfe = static_cast<KnifeEdge *>(BLI_mempool_iterstep(&iterkfe)))
+    BLD_mempool_iternew(kcd->kedges, &iterkfe);
+    for (kfe = static_cast<KnifeEdge *>(BLD_mempool_iterstep(&iterkfe)); kfe;
+         kfe = static_cast<KnifeEdge *>(BLD_mempool_iterstep(&iterkfe)))
     {
       if (!kfe->is_cut || kfe->is_invalid || kfe->splits) {
         continue;
@@ -3856,7 +3856,7 @@ static void knifetool_undo(KnifeTool_OpData *kcd)
   /* Restore data for distance and angle measurements. */
   kcd->mdata = undo->mdata;
 
-  BLI_stack_discard(kcd->undostack);
+  BLD_stack_discard(kcd->undostack);
 }
 
 /** \} */
@@ -3982,9 +3982,9 @@ static void knifetool_init(ViewContext *vc,
   kcd->angle_snapping = (kcd->angle_snapping_mode != KNF_CONSTRAIN_ANGLE_MODE_NONE);
   kcd->angle_snapping_increment = angle_snapping_increment;
 
-  kcd->arena = BLI_memarena_new(MEM_SIZE_OPTIMAL(1 << 15), "knife");
+  kcd->arena = BLD_memarena_new(MEM_SIZE_OPTIMAL(1 << 15), "knife");
 #ifdef USE_NET_ISLAND_CONNECT
-  kcd->edgenet.arena = BLI_memarena_new(MEM_SIZE_OPTIMAL(1 << 15), __func__);
+  kcd->edgenet.arena = BLD_memarena_new(MEM_SIZE_OPTIMAL(1 << 15), __func__);
 #endif
   kcd->edgenet.edge_visit = MEM_new<Set<BMEdge *>>(__func__);
 
@@ -3995,12 +3995,12 @@ static void knifetool_init(ViewContext *vc,
 
   ED_region_tag_redraw(kcd->region);
 
-  kcd->refs = BLI_mempool_create(sizeof(LinkData), 0, 2048, 0);
-  kcd->kverts = BLI_mempool_create(sizeof(KnifeVert), 0, 512, BLI_MEMPOOL_ALLOW_ITER);
-  kcd->kedges = BLI_mempool_create(sizeof(KnifeEdge), 0, 512, BLI_MEMPOOL_ALLOW_ITER);
+  kcd->refs = BLD_mempool_create(sizeof(LinkData), 0, 2048, 0);
+  kcd->kverts = BLD_mempool_create(sizeof(KnifeVert), 0, 512, BLD_MEMPOOL_ALLOW_ITER);
+  kcd->kedges = BLD_mempool_create(sizeof(KnifeEdge), 0, 512, BLD_MEMPOOL_ALLOW_ITER);
 
-  kcd->undostack = BLI_stack_new(sizeof(KnifeUndoFrame), "knife undostack");
-  kcd->splitstack = BLI_stack_new(sizeof(KnifeEdge *), "knife splitstack");
+  kcd->undostack = BLD_stack_new(sizeof(KnifeUndoFrame), "knife undostack");
+  kcd->splitstack = BLD_stack_new(sizeof(KnifeEdge *), "knife splitstack");
 
   kcd->origedgemap = MEM_new<Map<BMEdge *, KnifeEdge *>>("knife origedgemap");
   kcd->origvertmap = MEM_new<Map<BMVert *, KnifeVert *>>("knife origvertmap");
@@ -4045,21 +4045,21 @@ static void knifetool_exit_ex(KnifeTool_OpData *kcd)
   }
 
   /* Free the custom data. */
-  BLI_mempool_destroy(kcd->refs);
-  BLI_mempool_destroy(kcd->kverts);
-  BLI_mempool_destroy(kcd->kedges);
+  BLD_mempool_destroy(kcd->refs);
+  BLD_mempool_destroy(kcd->kverts);
+  BLD_mempool_destroy(kcd->kedges);
 
-  BLI_stack_free(kcd->undostack);
-  BLI_stack_free(kcd->splitstack);
+  BLD_stack_free(kcd->undostack);
+  BLD_stack_free(kcd->splitstack);
 
   MEM_delete(kcd->origedgemap);
   MEM_delete(kcd->origvertmap);
   MEM_delete(kcd->kedgefacemap);
   MEM_delete(kcd->facetrimap);
 
-  BLI_memarena_free(kcd->arena);
+  BLD_memarena_free(kcd->arena);
 #ifdef USE_NET_ISLAND_CONNECT
-  BLI_memarena_free(kcd->edgenet.arena);
+  BLD_memarena_free(kcd->edgenet.arena);
 #endif
   MEM_delete(kcd->edgenet.edge_visit);
 
@@ -4305,7 +4305,7 @@ static wmOperatorStatus knifetool_modal(bContext *C, wmOperator *op, const wmEve
         return OPERATOR_FINISHED;
       }
       case KNF_MODAL_UNDO:
-        if (BLI_stack_is_empty(kcd->undostack)) {
+        if (BLD_stack_is_empty(kcd->undostack)) {
           ED_region_tag_redraw(kcd->region);
           knifetool_exit(op);
           ED_workspace_status_text(C, nullptr);
@@ -4650,7 +4650,7 @@ static wmOperatorStatus knifetool_invoke(bContext *C, wmOperator *op, const wmEv
 
     wmOperatorStatus retval = knifetool_modal(C, op, &event_modal);
     OPERATOR_RETVAL_CHECK(retval);
-    BLI_assert(retval == OPERATOR_RUNNING_MODAL);
+    BLD_assert(retval == OPERATOR_RUNNING_MODAL);
     UNUSED_VARS_NDEBUG(retval);
   }
 

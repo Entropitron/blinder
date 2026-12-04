@@ -10,10 +10,10 @@
 
 #pragma once
 
-#include "BLI_hash_mm2a.hh"
-#include "BLI_listbase.hh"
-#include "BLI_set.hh"
-#include "BLI_vector.hh"
+#include "BLD_hash_mm2a.hh"
+#include "BLD_listbase.hh"
+#include "BLD_set.hh"
+#include "BLD_vector.hh"
 
 #include "GPU_material.hh"
 #include "GPU_vertex_format.hh"
@@ -60,7 +60,7 @@ class GPUCodegen {
 
  private:
   uint32_t hash_ = 0;
-  BLI_HashMurmur2A hm2a_;
+  BLD_HashMurmur2A hm2a_;
   ListBaseT<LinkData> ubo_inputs_ = {nullptr, nullptr};
   GPUInput *cryptomatte_input_ = nullptr;
   GPUInput *thickness_input_ = nullptr;

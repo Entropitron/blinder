@@ -8,14 +8,14 @@
 
 #include <fmt/format.h>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_array.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_vector.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_array.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_vector.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLDT_translation.hh"
 
@@ -53,7 +53,7 @@
 // #define DEBUG_TIME
 
 #ifdef DEBUG_TIME
-#  include "BLI_timeit.hh"
+#  include "BLD_timeit.hh"
 #endif
 
 namespace blinder {

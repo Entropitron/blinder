@@ -80,7 +80,7 @@ void BMO_error_clear(BMesh *bm);
 #endif
 
 /**
- * This is meant to be higher level than BLI_assert(),
+ * This is meant to be higher level than BLD_assert(),
  * its enabled even when in Release mode.
  */
 #define BMESH_ASSERT(a) \

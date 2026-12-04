@@ -6,8 +6,8 @@
  * \ingroup geo
  */
 
-#include "BLI_math_matrix.hh"
-#include "BLI_task.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_task.hh"
 
 #include "BLD_mesh_types.h"
 
@@ -29,7 +29,7 @@ void compute_segment_lengths(const OffsetIndices<int> points_by_curve,
                              const IndexMask &curve_selection,
                              MutableSpan<float> r_segment_lengths)
 {
-  BLI_assert(r_segment_lengths.size() == points_by_curve.total_size());
+  BLD_assert(r_segment_lengths.size() == points_by_curve.total_size());
 
   curve_selection.foreach_segment(
       [&](const IndexMaskSegment segment) {
@@ -51,7 +51,7 @@ void solve_length_constraints(const OffsetIndices<int> points_by_curve,
                               const Span<float> segment_lenghts,
                               MutableSpan<float3> positions)
 {
-  BLI_assert(segment_lenghts.size() == points_by_curve.total_size());
+  BLD_assert(segment_lenghts.size() == points_by_curve.total_size());
 
   curve_selection.foreach_segment(
       [&](const IndexMaskSegment segment) {

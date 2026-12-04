@@ -8,15 +8,15 @@
 
 #pragma once
 
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
 #include "intern/eval/deg_eval_copy_on_write.h"
 #include "intern/node/deg_node.hh"
 #include "intern/node/deg_node_id.hh"
 #include "intern/node/deg_node_operation.hh"
 
-#include "BLI_map.hh"
-#include "BLI_vector.hh"
+#include "BLD_map.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 
@@ -237,7 +237,7 @@ struct ParametersComponentNode : public ComponentNode {
   {
     if (ID_TYPE_SUPPORTS_PARAMS_WITHOUT_COW(owner->id_type)) {
       /* Disabled as this is not true for newly added objects, needs investigation. */
-      // BLI_assert(deg_eval_copy_is_expanded(owner->id_cow));
+      // BLD_assert(deg_eval_copy_is_expanded(owner->id_cow));
       return false;
     }
     return true;

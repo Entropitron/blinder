@@ -13,8 +13,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_alloca.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_alloca.hh"
+#include "BLD_utildefines.hh"
 
 #include "WM_types.hh"
 
@@ -50,8 +50,8 @@ struct BPyGizmoWithTargetType {
 static int py_rna_gizmo_parse(PyObject *o, void *p)
 {
   /* No type checking (this is `self` not a user defined argument). */
-  BLI_assert(BLPy_StructRNA_Check(o));
-  BLI_assert(BLR_struct_is_a(((const BLPy_StructRNA *)o)->ptr->type, BLR_Gizmo));
+  BLD_assert(BLPy_StructRNA_Check(o));
+  BLD_assert(BLR_struct_is_a(((const BLPy_StructRNA *)o)->ptr->type, BLR_Gizmo));
 
   wmGizmo **gz_p = static_cast<wmGizmo **>(p);
   *gz_p = static_cast<wmGizmo *>((reinterpret_cast<const BLPy_StructRNA *>(o))->ptr->data);
@@ -63,7 +63,7 @@ static int py_rna_gizmo_target_id_parse(PyObject *o, void *p)
   BPyGizmoWithTarget *gizmo_with_target = static_cast<BPyGizmoWithTarget *>(p);
   /* Must be set by `py_rna_gizmo_parse`. */
   wmGizmo *gz = gizmo_with_target->gz;
-  BLI_assert(gz != nullptr);
+  BLD_assert(gz != nullptr);
 
   if (!PyUnicode_Check(o)) {
     PyErr_Format(PyExc_TypeError, "expected a string (got %.200s)", Py_TYPE(o)->tp_name);
@@ -107,7 +107,7 @@ static int py_rna_gizmo_target_type_id_parse(PyObject *o, void *p)
   BPyGizmoWithTargetType *gizmo_with_target = static_cast<BPyGizmoWithTargetType *>(p);
   /* Must be set first. */
   wmGizmo *gz = gizmo_with_target->gz;
-  BLI_assert(gz != nullptr);
+  BLD_assert(gz != nullptr);
 
   if (!PyUnicode_Check(o)) {
     PyErr_Format(PyExc_TypeError, "expected a string (got %.200s)", Py_TYPE(o)->tp_name);
@@ -483,7 +483,7 @@ static PyObject *bpy_gizmo_target_get_value(PyObject * /*self*/, PyObject *args,
   switch (gz_prop->type->data_type) {
     case PROP_FLOAT: {
       if (array_len != 0) {
-        float *value = static_cast<float *>(BLI_array_alloca(value, array_len));
+        float *value = static_cast<float *>(BLD_array_alloca(value, array_len));
         WM_gizmo_target_property_float_get_array(gz, gz_prop, value);
         return PyC_Tuple_PackArray_F32(value, array_len);
       }
@@ -556,7 +556,7 @@ static PyObject *bpy_gizmo_target_set_value(PyObject * /*self*/, PyObject *args,
   switch (gz_prop->type->data_type) {
     case PROP_FLOAT: {
       if (array_len != 0) {
-        float *value = static_cast<float *>(BLI_array_alloca(value, array_len));
+        float *value = static_cast<float *>(BLD_array_alloca(value, array_len));
         if (PyC_AsArray(value,
                         sizeof(*value),
                         params.value,

@@ -4,9 +4,9 @@
 
 #include "BLK_attribute_math.hh"
 
-#include "BLI_array.hh"
-#include "BLI_generic_virtual_array.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_array.hh"
+#include "BLD_generic_virtual_array.hh"
+#include "BLD_virtual_array.hh"
 
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"

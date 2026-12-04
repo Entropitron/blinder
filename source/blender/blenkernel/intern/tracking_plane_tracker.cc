@@ -12,8 +12,8 @@
 
 #include "BLD_tracking_types.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_tracking.hh"
 
@@ -203,7 +203,7 @@ void BLK_tracking_retrack_plane_from_existing_motion_at_segment(
   }
 }
 
-BLI_INLINE void float_corners_to_double(/*const*/ float corners[4][2], double double_corners[4][2])
+BLD_INLINE void float_corners_to_double(/*const*/ float corners[4][2], double double_corners[4][2])
 {
   copy_v2db_v2fl(double_corners[0], corners[0]);
   copy_v2db_v2fl(double_corners[1], corners[1]);

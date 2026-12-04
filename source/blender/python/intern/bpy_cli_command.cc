@@ -9,7 +9,7 @@
  */
 #include <Python.h>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "bpy_capi_utils.hh"
 
@@ -43,7 +43,7 @@ static PyObject *py_argv_from_bytes(const int argc, const char **argv)
     PyErr_Format(PyExc_ValueError, "%s", status.err_msg);
   }
   else {
-    BLI_assert(argc == config.argv.length);
+    BLD_assert(argc == config.argv.length);
     py_argv = PyList_New(config.argv.length);
     for (Py_ssize_t i = 0; i < config.argv.length; i++) {
       PyList_SET_ITEM(py_argv, i, PyUnicode_FromWideChar(config.argv.items[i], -1));

@@ -5,7 +5,7 @@
 /** \file
  * \ingroup blf
  *
- * Workaround for win32 which needs to use BLI_fopen to access files.
+ * Workaround for win32 which needs to use BLD_fopen to access files.
  *
  * defines #FT_New_Face__win32_compat, a drop-in replacement for \a #FT_New_Face.
  */
@@ -19,8 +19,8 @@
 
 #  include "MEM_guardedalloc.h"
 
-#  include "BLI_fileops.hh"
-#  include "BLI_utildefines.hh"
+#  include "BLD_fileops.hh"
+#  include "BLD_utildefines.hh"
 
 #  include "blf_internal.hh"
 
@@ -53,7 +53,7 @@ static ulong ft_ansi_stream_io(FT_Stream stream, ulong offset, uchar *buffer, ul
   FILE *file = STREAM_FILE(stream);
 
   if (stream->pos != offset) {
-    BLI_fseek(file, offset, SEEK_SET);
+    BLD_fseek(file, offset, SEEK_SET);
   }
 
   return fread(buffer, 1, count, file);
@@ -61,7 +61,7 @@ static ulong ft_ansi_stream_io(FT_Stream stream, ulong offset, uchar *buffer, ul
 
 static FT_Error FT_Stream_Open__win32_compat(FT_Stream stream, const char *filepathname)
 {
-  BLI_assert(stream);
+  BLD_assert(stream);
 
   stream->descriptor.pointer = nullptr;
   stream->pathname.pointer = (char *)filepathname;
@@ -70,7 +70,7 @@ static FT_Error FT_Stream_Open__win32_compat(FT_Stream stream, const char *filep
   stream->read = nullptr;
   stream->close = nullptr;
 
-  FILE *file = BLI_fopen(filepathname, "rb");
+  FILE *file = BLD_fopen(filepathname, "rb");
   if (!file) {
     fprintf(stderr,
             "FT_Stream_Open: "
@@ -79,7 +79,7 @@ static FT_Error FT_Stream_Open__win32_compat(FT_Stream stream, const char *filep
     return FT_THROW(Cannot_Open_Resource);
   }
 
-  BLI_fseek(file, 0LL, SEEK_END);
+  BLD_fseek(file, 0LL, SEEK_END);
   stream->size = ftell(file);
   if (!stream->size) {
     fprintf(stderr,
@@ -90,7 +90,7 @@ static FT_Error FT_Stream_Open__win32_compat(FT_Stream stream, const char *filep
     return FT_THROW(Cannot_Open_Stream);
   }
 
-  BLI_fseek(file, 0LL, SEEK_SET);
+  BLD_fseek(file, 0LL, SEEK_SET);
 
   stream->descriptor.pointer = file;
   stream->read = ft_ansi_stream_io;

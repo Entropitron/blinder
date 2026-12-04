@@ -10,8 +10,8 @@
 
 #include <cmath>
 
-#include "BLI_array.hh"
-#include "BLI_string.hh"
+#include "BLD_array.hh"
+#include "BLD_string.hh"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -41,7 +41,7 @@ wmOperatorStatus WM_operator_flag_only_pass_through_on_press(wmOperatorStatus re
     if (retval & OPERATOR_PASS_THROUGH) {
       /* Operators that use this function should either finish or cancel,
        * otherwise non-press events will be passed through to other key-map items. */
-      BLI_assert((retval & ~OPERATOR_PASS_THROUGH) != 0);
+      BLD_assert((retval & ~OPERATOR_PASS_THROUGH) != 0);
       if (retval & (OPERATOR_FINISHED | OPERATOR_CANCELLED)) {
         retval &= ~OPERATOR_PASS_THROUGH;
       }
@@ -324,10 +324,10 @@ void WM_operator_type_modal_from_exec_for_object_edit_coords(wmOperatorType *ot)
 {
   PropertyRNA *prop;
 
-  BLI_assert(ot->modal == nullptr);
-  BLI_assert(ot->invoke == nullptr);
-  BLI_assert(ot->cancel == nullptr);
-  BLI_assert(ot->prop != nullptr);
+  BLD_assert(ot->modal == nullptr);
+  BLD_assert(ot->invoke == nullptr);
+  BLD_assert(ot->cancel == nullptr);
+  BLD_assert(ot->prop != nullptr);
 
   ot->invoke = op_generic_value_invoke;
   ot->modal = op_generic_value_modal;

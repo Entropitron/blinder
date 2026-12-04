@@ -6,14 +6,14 @@
  * \ingroup geo
  */
 
-#include "BLI_math_vector.hh"
+#include "BLD_math_vector.hh"
 
-#include "BLI_kdtree_new.hh"
-#include "BLI_length_parameterize.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_task.hh"
+#include "BLD_kdtree_new.hh"
+#include "BLD_length_parameterize.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_task.hh"
 
 #include "BLK_attribute_math.hh"
 #include "BLK_mesh.hh"
@@ -365,7 +365,7 @@ AddCurvesOnMeshOutputs add_curves_on_mesh(CurvesGeometry &curves,
   Vector<int> curve_neighbor_index_data;
   Vector<float> curve_neighbor_weight_data;
   if (use_interpolation) {
-    BLI_assert(inputs.old_roots_kdtree != nullptr);
+    BLD_assert(inputs.old_roots_kdtree != nullptr);
     find_curve_neighbors(root_positions_cu,
                          *inputs.old_roots_kdtree,
                          curve_neighbor_offset_data,

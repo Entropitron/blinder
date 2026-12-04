@@ -20,7 +20,7 @@ struct SkinRootData {
 gpu::VertBufPtr extract_skin_roots(const MeshRenderData &mr)
 {
   /* Exclusively for edit mode. */
-  BLI_assert(mr.bm);
+  BLD_assert(mr.bm);
 
   static const GPUVertFormat format = []() {
     GPUVertFormat format{};

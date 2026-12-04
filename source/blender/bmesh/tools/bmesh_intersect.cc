@@ -23,17 +23,17 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_linklist.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_set.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_set.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
-#include "BLI_utildefines_stack.hh"
+#include "BLD_utildefines_stack.hh"
 
-#include "BLI_kdopbvh.hh"
+#include "BLD_kdopbvh.hh"
 
 #include "bmesh.hh"
 #include "intern/bmesh_private.hh"
@@ -42,7 +42,7 @@
 
 #include "tools/bmesh_edgesplit.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -83,8 +83,8 @@ static void tri_v3_scale(float v1[3], float v2[3], float v3[3], const float t)
 /* other edge when a vert only has 2 edges */
 static BMEdge *bm_vert_other_edge(BMVert *v, BMEdge *e)
 {
-  BLI_assert(BM_vert_is_edge_pair(v));
-  BLI_assert(BM_vert_in_edge(e, v));
+  BLD_assert(BM_vert_is_edge_pair(v));
+  BLD_assert(BM_vert_in_edge(e, v));
 
   if (v->e != e) {
     return v->e;
@@ -136,20 +136,20 @@ static bool ghash_insert_link(GHash *gh, void *key, void *val, bool use_test, Me
   LinkBase *ls_base;
   LinkNode *ls;
 
-  if (!BLI_ghash_ensure_p(gh, key, &ls_base_p)) {
-    ls_base = static_cast<LinkBase *>(*ls_base_p = BLI_memarena_alloc(mem_arena,
+  if (!BLD_ghash_ensure_p(gh, key, &ls_base_p)) {
+    ls_base = static_cast<LinkBase *>(*ls_base_p = BLD_memarena_alloc(mem_arena,
                                                                       sizeof(*ls_base)));
     ls_base->list = nullptr;
     ls_base->list_len = 0;
   }
   else {
     ls_base = static_cast<LinkBase *>(*ls_base_p);
-    if (use_test && (BLI_linklist_index(ls_base->list, val) != -1)) {
+    if (use_test && (BLD_linklist_index(ls_base->list, val) != -1)) {
       return false;
     }
   }
 
-  ls = static_cast<LinkNode *>(BLI_memarena_alloc(mem_arena, sizeof(*ls)));
+  ls = static_cast<LinkNode *>(BLD_memarena_alloc(mem_arena, sizeof(*ls)));
   ls->next = ls_base->list;
   ls->link = val;
   ls_base->list = ls;
@@ -171,11 +171,11 @@ static void edge_verts_sort(const float co[3], LinkBase *v_ls_base)
   Array<VertSort, BM_DEFAULT_TOPOLOGY_STACK_SIZE> vert_sort(v_ls_base->list_len);
   LinkNode *node;
 
-  BLI_assert(v_ls_base->list_len > 1);
+  BLD_assert(v_ls_base->list_len > 1);
 
   for (i = 0, node = v_ls_base->list; i < v_ls_base->list_len; i++, node = node->next) {
     BMVert *v = static_cast<BMVert *>(node->link);
-    BLI_assert(v->head.htype == BM_VERT);
+    BLD_assert(v->head.htype == BM_VERT);
     vert_sort[i].val = len_squared_v3v3(co, v->co);
     vert_sort[i].v = v;
   }
@@ -190,17 +190,17 @@ static void edge_verts_sort(const float co[3], LinkBase *v_ls_base)
 
 static void edge_verts_add(ISectState *s, BMEdge *e, BMVert *v, const bool use_test)
 {
-  BLI_assert(e->head.htype == BM_EDGE);
-  BLI_assert(v->head.htype == BM_VERT);
+  BLD_assert(e->head.htype == BM_EDGE);
+  BLD_assert(v->head.htype == BM_VERT);
   ghash_insert_link(s->edge_verts, static_cast<void *>(e), v, use_test, s->mem_arena);
 }
 
 static void face_edges_add(ISectState *s, const int f_index, BMEdge *e, const bool use_test)
 {
   void *f_index_key = POINTER_FROM_INT(f_index);
-  BLI_assert(e->head.htype == BM_EDGE);
-  BLI_assert(BM_edge_in_face(e, s->bm->ftable[f_index]) == false);
-  BLI_assert(BM_elem_index_get(s->bm->ftable[f_index]) == f_index);
+  BLD_assert(e->head.htype == BM_EDGE);
+  BLD_assert(BM_edge_in_face(e, s->bm->ftable[f_index]) == false);
+  BLD_assert(BM_elem_index_get(s->bm->ftable[f_index]) == f_index);
 
   ghash_insert_link(s->face_edges, f_index_key, e, use_test, s->mem_arena);
 }
@@ -219,12 +219,12 @@ static void face_edges_split(BMesh *bm,
   Array<BMEdge *, BM_DEFAULT_TOPOLOGY_STACK_SIZE> edge_arr_buf(edge_arr_len);
   BMEdge **edge_arr = edge_arr_buf.data();
   LinkNode *node;
-  BLI_assert(f->head.htype == BM_FACE);
+  BLD_assert(f->head.htype == BM_FACE);
 
   for (i = 0, node = e_ls_base->list; i < e_ls_base->list_len; i++, node = node->next) {
     edge_arr[i] = static_cast<BMEdge *>(node->link);
   }
-  BLI_assert(node == nullptr);
+  BLD_assert(node == nullptr);
 
 #  ifdef USE_DUMP
   printf("# %s: %d %u\n", __func__, BM_elem_index_get(f), e_ls_base->list_len);
@@ -258,12 +258,12 @@ static void face_edges_split(BMesh *bm,
 #ifdef USE_DISSOLVE
 static void vert_dissolve_add(ISectState *s, BMVert *v)
 {
-  BLI_assert(v->head.htype == BM_VERT);
-  BLI_assert(!BM_elem_flag_test(v, BM_ELEM_TAG));
-  BLI_assert(BLI_linklist_index(s->vert_dissolve, v) == -1);
+  BLD_assert(v->head.htype == BM_VERT);
+  BLD_assert(!BM_elem_flag_test(v, BM_ELEM_TAG));
+  BLD_assert(BLD_linklist_index(s->vert_dissolve, v) == -1);
 
   BM_elem_flag_enable(v, BM_ELEM_TAG);
-  BLI_linklist_prepend_arena(&s->vert_dissolve, v, s->mem_arena);
+  BLD_linklist_prepend_arena(&s->vert_dissolve, v, s->mem_arena);
 }
 #endif
 
@@ -358,12 +358,12 @@ static BMVert *bm_isect_edge_tri(ISectState *s,
   }
 
 #ifdef USE_PARANOID
-  BLI_assert(len_squared_v3v3(e_v0->co, t[0]->co) >= s->epsilon.eps_sq);
-  BLI_assert(len_squared_v3v3(e_v0->co, t[1]->co) >= s->epsilon.eps_sq);
-  BLI_assert(len_squared_v3v3(e_v0->co, t[2]->co) >= s->epsilon.eps_sq);
-  BLI_assert(len_squared_v3v3(e_v1->co, t[0]->co) >= s->epsilon.eps_sq);
-  BLI_assert(len_squared_v3v3(e_v1->co, t[1]->co) >= s->epsilon.eps_sq);
-  BLI_assert(len_squared_v3v3(e_v1->co, t[2]->co) >= s->epsilon.eps_sq);
+  BLD_assert(len_squared_v3v3(e_v0->co, t[0]->co) >= s->epsilon.eps_sq);
+  BLD_assert(len_squared_v3v3(e_v0->co, t[1]->co) >= s->epsilon.eps_sq);
+  BLD_assert(len_squared_v3v3(e_v0->co, t[2]->co) >= s->epsilon.eps_sq);
+  BLD_assert(len_squared_v3v3(e_v1->co, t[0]->co) >= s->epsilon.eps_sq);
+  BLD_assert(len_squared_v3v3(e_v1->co, t[1]->co) >= s->epsilon.eps_sq);
+  BLD_assert(len_squared_v3v3(e_v1->co, t[2]->co) >= s->epsilon.eps_sq);
 #endif
 
 #define KEY_SET(k, i0, i1, i2, i3) \
@@ -407,7 +407,7 @@ static BMVert *bm_isect_edge_tri(ISectState *s,
   for (i = 0; i < ARRAY_SIZE(k_arr); i++) {
     BMVert *iv;
 
-    iv = static_cast<BMVert *>(BLI_ghash_lookup(s->edgetri_cache, k_arr[i]));
+    iv = static_cast<BMVert *>(BLD_ghash_lookup(s->edgetri_cache, k_arr[i]));
 
     if (iv) {
 #ifdef USE_DUMP
@@ -427,11 +427,11 @@ static BMVert *bm_isect_edge_tri(ISectState *s,
 #endif
 
 #ifdef USE_PARANOID
-    BLI_assert(len_squared_v3v3(ix, e_v0->co) > s->epsilon.eps_sq);
-    BLI_assert(len_squared_v3v3(ix, e_v1->co) > s->epsilon.eps_sq);
-    BLI_assert(len_squared_v3v3(ix, t[0]->co) > s->epsilon.eps_sq);
-    BLI_assert(len_squared_v3v3(ix, t[1]->co) > s->epsilon.eps_sq);
-    BLI_assert(len_squared_v3v3(ix, t[2]->co) > s->epsilon.eps_sq);
+    BLD_assert(len_squared_v3v3(ix, e_v0->co) > s->epsilon.eps_sq);
+    BLD_assert(len_squared_v3v3(ix, e_v1->co) > s->epsilon.eps_sq);
+    BLD_assert(len_squared_v3v3(ix, t[0]->co) > s->epsilon.eps_sq);
+    BLD_assert(len_squared_v3v3(ix, t[1]->co) > s->epsilon.eps_sq);
+    BLD_assert(len_squared_v3v3(ix, t[2]->co) > s->epsilon.eps_sq);
 #endif
     iv = BM_vert_create(bm, ix, nullptr, eBMCreateFlag(0));
 
@@ -457,9 +457,9 @@ static BMVert *bm_isect_edge_tri(ISectState *s,
     }
 
     {
-      int *k = static_cast<int *>(BLI_memarena_alloc(s->mem_arena, sizeof(int[4])));
+      int *k = static_cast<int *>(BLD_memarena_alloc(s->mem_arena, sizeof(int[4])));
       memcpy(k, k_arr[*r_side], sizeof(int[4]));
-      BLI_ghash_insert(s->edgetri_cache, k, iv);
+      BLD_ghash_insert(s->edgetri_cache, k, iv);
     }
 
     return iv;
@@ -832,7 +832,7 @@ static void bm_isect_tri_tri(ISectState *s,
       }
 
       face_edges_add(s, BM_elem_index_get(f), ie, ie_exists);
-      // BLI_assert(len(ie_vs) <= 2)
+      // BLD_assert(len(ie_vs) <= 2)
     }
   }
 
@@ -914,7 +914,7 @@ static int isect_bvhtree_point_v3(BVHTree *tree, const float **looptris, const f
   hit.index = -1;
   hit.dist = BVH_RAYCAST_DIST_MAX;
 
-  BLI_bvhtree_ray_cast(tree, co, dir, 0.0f, &hit, raycast_callback, &raycast_data);
+  BLD_bvhtree_ray_cast(tree, co, dir, 0.0f, &hit, raycast_callback, &raycast_data);
 
 #  ifdef USE_DUMP
   printf("%s: Total intersections: %zu\n", __func__, z_buffer.count);
@@ -984,15 +984,15 @@ bool BM_mesh_intersect(BMesh *bm,
 
   s.bm = bm;
 
-  s.edgetri_cache = BLI_ghash_new(
-      BLI_ghashutil_inthash_v4_p, BLI_ghashutil_inthash_v4_cmp, __func__);
+  s.edgetri_cache = BLD_ghash_new(
+      BLD_ghashutil_inthash_v4_p, BLD_ghashutil_inthash_v4_cmp, __func__);
 
-  s.edge_verts = BLI_ghash_ptr_new(__func__);
-  s.face_edges = BLI_ghash_int_new(__func__);
+  s.edge_verts = BLD_ghash_ptr_new(__func__);
+  s.face_edges = BLD_ghash_int_new(__func__);
   s.wire_edges = MEM_new<Set<BMEdge *>>(__func__);
   s.vert_dissolve = nullptr;
 
-  s.mem_arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+  s.mem_arena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
 
   /* setup epsilon from base */
   s.epsilon.eps = eps;
@@ -1048,7 +1048,7 @@ bool BM_mesh_intersect(BMesh *bm,
 #ifdef USE_BVH
   {
     int i;
-    tree_a = BLI_bvhtree_new(int(looptris.size()), s.epsilon.eps_margin, 8, 8);
+    tree_a = BLD_bvhtree_new(int(looptris.size()), s.epsilon.eps_margin, 8, 8);
     for (i = 0; i < int(looptris.size()); i++) {
       if (test_fn(looptris[i][0]->f, user_data) == 0) {
         const float t_cos[3][3] = {
@@ -1057,15 +1057,15 @@ bool BM_mesh_intersect(BMesh *bm,
             {UNPACK3(looptris[i][2]->v->co)},
         };
 
-        BLI_bvhtree_insert(tree_a, i, reinterpret_cast<const float *>(t_cos), 3);
+        BLD_bvhtree_insert(tree_a, i, reinterpret_cast<const float *>(t_cos), 3);
       }
     }
-    BLI_bvhtree_balance(tree_a);
+    BLD_bvhtree_balance(tree_a);
   }
 
   if (use_self == false) {
     int i;
-    tree_b = BLI_bvhtree_new(int(looptris.size()), s.epsilon.eps_margin, 8, 8);
+    tree_b = BLD_bvhtree_new(int(looptris.size()), s.epsilon.eps_margin, 8, 8);
     for (i = 0; i < int(looptris.size()); i++) {
       if (test_fn(looptris[i][0]->f, user_data) == 1) {
         const float t_cos[3][3] = {
@@ -1074,10 +1074,10 @@ bool BM_mesh_intersect(BMesh *bm,
             {UNPACK3(looptris[i][2]->v->co)},
         };
 
-        BLI_bvhtree_insert(tree_b, i, reinterpret_cast<const float *>(t_cos), 3);
+        BLD_bvhtree_insert(tree_b, i, reinterpret_cast<const float *>(t_cos), 3);
       }
     }
-    BLI_bvhtree_balance(tree_b);
+    BLD_bvhtree_balance(tree_b);
   }
   else {
     tree_b = tree_a;
@@ -1097,7 +1097,7 @@ bool BM_mesh_intersect(BMesh *bm,
     flag &= ~BVH_OVERLAP_USE_THREADING;
   }
 #  endif
-  overlap = BLI_bvhtree_overlap_ex(tree_b, tree_a, &tree_overlap_tot, nullptr, nullptr, 0, flag);
+  overlap = BLD_bvhtree_overlap_ex(tree_b, tree_a, &tree_overlap_tot, nullptr, nullptr, 0, flag);
 
   if (overlap) {
     uint i;
@@ -1121,9 +1121,9 @@ bool BM_mesh_intersect(BMesh *bm,
 
   if (boolean_mode == BMESH_ISECT_BOOLEAN_NONE) {
     /* no booleans, just free immediate */
-    BLI_bvhtree_free(tree_a);
+    BLD_bvhtree_free(tree_a);
     if (tree_a != tree_b) {
-      BLI_bvhtree_free(tree_b);
+      BLD_bvhtree_free(tree_b);
     }
   }
 
@@ -1168,8 +1168,8 @@ bool BM_mesh_intersect(BMesh *bm,
     GHashIterator gh_iter;
 
     GHASH_ITER (gh_iter, s.edge_verts) {
-      BMEdge *e = static_cast<BMEdge *>(BLI_ghashIterator_getKey(&gh_iter));
-      LinkBase *v_ls_base = static_cast<LinkBase *>(BLI_ghashIterator_getValue(&gh_iter));
+      BMEdge *e = static_cast<BMEdge *>(BLD_ghashIterator_getKey(&gh_iter));
+      LinkBase *v_ls_base = static_cast<LinkBase *>(BLD_ghashIterator_getValue(&gh_iter));
 
       BMVert *v_start;
       BMVert *v_end;
@@ -1195,8 +1195,8 @@ bool BM_mesh_intersect(BMesh *bm,
 #  ifdef USE_PARANOID
       for (node = v_ls_base->list; node; node = node->next) {
         BMVert *_v = node->link;
-        BLI_assert(len_squared_v3v3(_v->co, e->v1->co) > s.epsilon.eps_sq);
-        BLI_assert(len_squared_v3v3(_v->co, e->v2->co) > s.epsilon.eps_sq);
+        BLD_assert(len_squared_v3v3(_v->co, e->v1->co) > s.epsilon.eps_sq);
+        BLD_assert(len_squared_v3v3(_v->co, e->v2->co) > s.epsilon.eps_sq);
       }
 #  endif
 
@@ -1209,7 +1209,7 @@ bool BM_mesh_intersect(BMesh *bm,
         if (BM_vert_in_edge(e, v_prev)) {
           BMEdge *e_split;
           v_prev = BM_edge_split(bm, e, v_prev, &e_split, clamp_f(fac, 0.0f, 1.0f));
-          BLI_assert(BM_vert_in_edge(e, v_end));
+          BLD_assert(BM_vert_in_edge(e, v_end));
 
           if (!BM_edge_exists(v_prev, vi) && !BM_vert_pair_share_face_check(v_prev, vi) &&
               !BM_vert_splice_check_double_edge(v_prev, vi) &&
@@ -1330,7 +1330,7 @@ bool BM_mesh_intersect(BMesh *bm,
           if (!BM_elem_flag_test(v_next, BM_ELEM_TAG)) {
             BMVert **splice_pair;
 #  ifdef USE_PARANOID
-            BLI_assert(e_step != e_keep);
+            BLD_assert(e_step != e_keep);
 #  endif
             splice_pair = STACK_PUSH_RET(splice_ls);
             splice_pair[0] = v;
@@ -1343,14 +1343,14 @@ bool BM_mesh_intersect(BMesh *bm,
           v_step = v_next;
           BM_elem_flag_enable(e_step, BM_ELEM_TAG);
 #  ifdef USE_PARANOID
-          BLI_assert(e_step != e_keep);
+          BLD_assert(e_step != e_keep);
 #  endif
 #  ifdef USE_DUMP
           printf("# walk step %p %p\n", e_next, v_next);
 #  endif
         }
 #  ifdef USE_PARANOID
-        BLI_assert(BM_elem_flag_test(e_keep, BM_ELEM_TAG) == 0);
+        BLD_assert(BM_elem_flag_test(e_keep, BM_ELEM_TAG) == 0);
 #  endif
       }
     }
@@ -1360,7 +1360,7 @@ bool BM_mesh_intersect(BMesh *bm,
       GHashIterator gh_iter;
 
       GHASH_ITER (gh_iter, s.face_edges) {
-        LinkBase *e_ls_base = static_cast<LinkBase *>(BLI_ghashIterator_getValue(&gh_iter));
+        LinkBase *e_ls_base = static_cast<LinkBase *>(BLD_ghashIterator_getValue(&gh_iter));
         LinkNode **node_prev_p;
 
         node_prev_p = &e_ls_base->list;
@@ -1397,7 +1397,7 @@ bool BM_mesh_intersect(BMesh *bm,
             do {
               const int f_index = BM_elem_index_get(l_iter->f);
               if (f_index >= 0) {
-                BLI_assert(f_index < totface_orig);
+                BLD_assert(f_index < totface_orig);
                 /* we could check if these are in: 's.face_edges', but easier just to remove */
                 faces[f_index] = nullptr;
               }
@@ -1451,31 +1451,31 @@ bool BM_mesh_intersect(BMesh *bm,
     GHashIterator gh_iter;
     BMFace **faces;
 
-    MemArena *mem_arena_edgenet = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+    MemArena *mem_arena_edgenet = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
 
     faces = bm->ftable;
 
     GHASH_ITER (gh_iter, s.face_edges) {
-      const int f_index = POINTER_AS_INT(BLI_ghashIterator_getKey(&gh_iter));
+      const int f_index = POINTER_AS_INT(BLD_ghashIterator_getKey(&gh_iter));
       BMFace *f;
-      LinkBase *e_ls_base = static_cast<LinkBase *>(BLI_ghashIterator_getValue(&gh_iter));
+      LinkBase *e_ls_base = static_cast<LinkBase *>(BLD_ghashIterator_getValue(&gh_iter));
 
-      BLI_assert(f_index >= 0 && f_index < totface_orig);
+      BLD_assert(f_index >= 0 && f_index < totface_orig);
 
       f = faces[f_index];
       if (f == nullptr) [[unlikely]] {
         continue;
       }
 
-      BLI_assert(BM_elem_index_get(f) == f_index);
+      BLD_assert(BM_elem_index_get(f) == f_index);
 
       face_edges_split(
           bm, f, e_ls_base, use_island_connect, use_partial_connect, mem_arena_edgenet);
 
-      BLI_memarena_clear(mem_arena_edgenet);
+      BLD_memarena_clear(mem_arena_edgenet);
     }
 
-    BLI_memarena_free(mem_arena_edgenet);
+    BLD_memarena_free(mem_arena_edgenet);
   }
 #else
   UNUSED_VARS(use_island_connect);
@@ -1544,7 +1544,7 @@ bool BM_mesh_intersect(BMesh *bm,
         if (side == -1) {
           continue;
         }
-        BLI_assert(ELEM(side, 0, 1));
+        BLD_assert(ELEM(side, 0, 1));
         side = !side;
 
         // BM_face_calc_center_median(f, co);
@@ -1643,22 +1643,22 @@ bool BM_mesh_intersect(BMesh *bm,
     MEM_delete(looptri_coords);
 
     /* no booleans, just free immediate */
-    BLI_bvhtree_free(tree_a);
+    BLD_bvhtree_free(tree_a);
     if (tree_a != tree_b) {
-      BLI_bvhtree_free(tree_b);
+      BLD_bvhtree_free(tree_b);
     }
   }
 
-  has_edit_isect = (BLI_ghash_len(s.face_edges) != 0);
+  has_edit_isect = (BLD_ghash_len(s.face_edges) != 0);
 
   /* cleanup */
-  BLI_ghash_free(s.edgetri_cache, nullptr, nullptr);
+  BLD_ghash_free(s.edgetri_cache, nullptr, nullptr);
 
-  BLI_ghash_free(s.edge_verts, nullptr, nullptr);
-  BLI_ghash_free(s.face_edges, nullptr, nullptr);
+  BLD_ghash_free(s.edge_verts, nullptr, nullptr);
+  BLD_ghash_free(s.face_edges, nullptr, nullptr);
   MEM_delete(s.wire_edges);
 
-  BLI_memarena_free(s.mem_arena);
+  BLD_memarena_free(s.mem_arena);
 
   /* It's unlikely the selection history is useful at this point,
    * if this is not called this array would need to be validated, see: #86799. */

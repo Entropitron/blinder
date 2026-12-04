@@ -21,7 +21,7 @@
 #   all of the following tests reference paths within a newly creating temporary directory
 #   instead of referencing root paths to avoid risks for developers who run tests.
 #
-# - A related test exists `BLI_tempfile_test.cc` however this doesn't deal with
+# - A related test exists `BLD_tempfile_test.cc` however this doesn't deal with
 #   Blender's user preferences and fallbacks used in Blender.
 #
 

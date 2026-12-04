@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
+#include "BLD_enum_flags.hh"
 
 #include "BLD_defs.h"
 #include "BLD_listBase.h"
@@ -153,7 +153,7 @@ enum ePFieldType : short {
   PFIELD_LENNARDJ = 9,
   /** Defines predator / goal for boids. */
   PFIELD_BOID = 10,
-  /** Force defined by BLI_noise_generic_turbulence. */
+  /** Force defined by BLD_noise_generic_turbulence. */
   PFIELD_TURBULENCE = 11,
   /** Linear & quadratic drag. */
   PFIELD_DRAG = 12,

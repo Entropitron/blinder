@@ -8,7 +8,7 @@
  * Asset shelf popovers. The asset editor that drew them was removed.
  */
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_c.hh"

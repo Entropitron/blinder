@@ -20,10 +20,10 @@
 #include FT_FREETYPE_H
 #include FT_GLYPH_H
 
-#include "BLI_fileops.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_fileops.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLDF_api.hh"
 
@@ -131,7 +131,7 @@ static int blf_search_by_filepath(const char *filepath)
     if ((font == nullptr) || (font->filepath == nullptr)) {
       continue;
     }
-    if (BLI_path_cmp(font->filepath, filepath) == 0) {
+    if (BLD_path_cmp(font->filepath, filepath) == 0) {
       return i;
     }
   }
@@ -198,7 +198,7 @@ int BLDF_load_unique(const char *filepath)
 
   /* This isn't essential, it will just cause confusing behavior to load a font
    * that appears to succeed, then doesn't show up. */
-  if (!BLI_exists(filepath)) {
+  if (!BLD_exists(filepath)) {
     printf("Can't find font: %s\n", filepath);
     return -1;
   }
@@ -267,8 +267,8 @@ void BLDF_unload(const char *filepath)
       continue;
     }
 
-    if (BLI_path_cmp(font->filepath, filepath) == 0) {
-      BLI_assert(font->reference_count > 0);
+    if (BLD_path_cmp(font->filepath, filepath) == 0) {
+      BLD_assert(font->reference_count > 0);
       font->reference_count--;
 
       if (font->reference_count == 0) {
@@ -284,7 +284,7 @@ bool BLDF_unload_id(int fontid)
   std::lock_guard lock(g_blf_load_mutex);
   FontBLF *font = blf_get(fontid);
   if (font) {
-    BLI_assert(font->reference_count > 0);
+    BLD_assert(font->reference_count > 0);
     font->reference_count--;
 
     if (font->reference_count == 0) {
@@ -535,7 +535,7 @@ void BLDF_color3f(int fontid, float r, float g, float b)
 
 void BLDF_batch_draw_begin()
 {
-  BLI_assert(g_batch.enabled == false);
+  BLD_assert(g_batch.enabled == false);
   g_batch.enabled = true;
 }
 
@@ -548,7 +548,7 @@ void BLDF_batch_draw_flush()
 
 void BLDF_batch_draw_end()
 {
-  BLI_assert(g_batch.enabled == true);
+  BLD_assert(g_batch.enabled == true);
   blf_batch_draw(); /* Draw remaining glyphs */
   g_batch.enabled = false;
 }
@@ -690,7 +690,7 @@ void BLDF_boundbox_foreach_glyph(
   if (font) {
     if (font->flags & BLDF_WORD_WRAP) {
       /* TODO: word-wrap support. */
-      BLI_assert(0);
+      BLD_assert(0);
     }
     else {
       blf_font_boundbox_foreach_glyph(font, str, str_len, user_fn, user_data);
@@ -994,7 +994,7 @@ void BLDF_buffer(int fontid,
                 int channel_count,
                 const ColorSpace *colorspace)
 {
-  BLI_assert(channel_count == 1 || channel_count == 4);
+  BLD_assert(channel_count == 1 || channel_count == 4);
 
   FontBLF *font = blf_get(fontid);
 
@@ -1123,7 +1123,7 @@ char *BLDF_display_name_from_file(const char *filepath)
     FT_Face face;
     if (FT_New_Face(ft_library, filepath, 0, &face) == FT_Err_Ok) {
       if (face->family_name) {
-        name = BLI_sprintfN("%s %s", face->family_name, face->style_name);
+        name = BLD_sprintfN("%s %s", face->family_name, face->style_name);
       }
       FT_Done_Face(face);
     }

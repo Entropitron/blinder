@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_generic_virtual_array.hh"
-#include "BLI_vector.hh"
+#include "BLD_generic_virtual_array.hh"
+#include "BLD_vector.hh"
 
 #include "FN_field.hh"
 
@@ -55,7 +55,7 @@ class FieldEvaluator : NonMovable, NonCopyable {
   {
     /* While this assert isn't strictly necessary, and could be replaced with a warning,
      * it will catch cases where someone forgets to call #evaluate(). */
-    BLI_assert(is_evaluated_);
+    BLD_assert(is_evaluated_);
   }
 
   /**
@@ -143,7 +143,7 @@ class FieldEvaluator : NonMovable, NonCopyable {
 
   const GVArray &get_evaluated(const int field_index) const
   {
-    BLI_assert(is_evaluated_);
+    BLD_assert(is_evaluated_);
     return evaluated_varrays_[field_index];
   }
 

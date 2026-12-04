@@ -70,21 +70,21 @@ struct PipelineState {
 
   Self &depth_format(TextureTargetFormat depth_format)
   {
-    BLI_assert(bool(to_format_flag(to_texture_format(depth_format)) & GPU_FORMAT_DEPTH));
+    BLD_assert(bool(to_format_flag(to_texture_format(depth_format)) & GPU_FORMAT_DEPTH));
     depth_format_ = depth_format;
     return *this;
   }
 
   Self &stencil_format(TextureTargetFormat stencil_format)
   {
-    BLI_assert(bool(to_format_flag(to_texture_format(stencil_format)) & GPU_FORMAT_STENCIL));
+    BLD_assert(bool(to_format_flag(to_texture_format(stencil_format)) & GPU_FORMAT_STENCIL));
     stencil_format_ = stencil_format;
     return *this;
   }
 
   Self &color_format(TextureTargetFormat color_format)
   {
-    BLI_assert(bool(to_format_flag(to_texture_format(color_format)) &
+    BLD_assert(bool(to_format_flag(to_texture_format(color_format)) &
                     (GPU_FORMAT_STENCIL | GPU_FORMAT_DEPTH)) == false);
     color_formats_.append(color_format);
     return *this;

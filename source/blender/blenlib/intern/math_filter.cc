@@ -8,9 +8,9 @@
 
 #include <cmath>
 
-#include "BLI_assert.hh"
-#include "BLI_math_constants.hh"
-#include "BLI_math_filter.hh"
+#include "BLD_assert.hh"
+#include "BLD_math_constants.hh"
+#include "BLD_math_filter.hh"
 
 namespace blinder::math {
 
@@ -121,7 +121,7 @@ float filter_kernel_value(FilterKernel kernel, float x)
     case FilterKernel::Mitch:
       return filt_mitchell(x * scale);
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
   return 0.0f;
 }

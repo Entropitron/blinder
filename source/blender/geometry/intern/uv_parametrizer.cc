@@ -11,19 +11,19 @@
 
 #include "GEO_uv_parametrizer.hh"
 
-#include "BLI_array.hh"
-#include "BLI_bounds.hh"
-#include "BLI_convexhull_2d.hh"
-#include "BLI_ghash.hh"
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_polyfill_2d_beautify.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_bounds.hh"
+#include "BLD_convexhull_2d.hh"
+#include "BLD_ghash.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_polyfill_2d_beautify.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_vector.hh"
 
 #ifdef WITH_UV_SLIM
 #  include "slim_matrix_transfer.h"
@@ -745,7 +745,7 @@ static void p_face_restore_uvs(PFace *f)
 static PVert *p_vert_add(
     ParamHandle *handle, PHashKey key, const float co[3], const float weight, PEdge *e)
 {
-  PVert *v = static_cast<PVert *>(BLI_memarena_alloc(handle->arena, sizeof(*v)));
+  PVert *v = static_cast<PVert *>(BLD_memarena_alloc(handle->arena, sizeof(*v)));
   copy_v3_v3(v->co, co);
   v->weight = weight;
 
@@ -784,7 +784,7 @@ static PVert *p_vert_lookup(
 
 static PVert *p_vert_copy(ParamHandle *handle, PVert *v)
 {
-  PVert *nv = static_cast<PVert *>(BLI_memarena_alloc(handle->arena, sizeof(*nv)));
+  PVert *nv = static_cast<PVert *>(BLD_memarena_alloc(handle->arena, sizeof(*nv)));
 
   copy_v3_v3(nv->co, v->co);
   nv->uv[0] = v->uv[0];
@@ -1104,12 +1104,12 @@ static PFace *p_face_add(ParamHandle *handle)
   PFace *f;
 
   /* allocate */
-  f = static_cast<PFace *>(BLI_memarena_alloc(handle->arena, sizeof(*f)));
+  f = static_cast<PFace *>(BLD_memarena_alloc(handle->arena, sizeof(*f)));
   f->flag = 0;
 
-  PEdge *e1 = static_cast<PEdge *>(BLI_memarena_calloc(handle->arena, sizeof(*e1)));
-  PEdge *e2 = static_cast<PEdge *>(BLI_memarena_calloc(handle->arena, sizeof(*e2)));
-  PEdge *e3 = static_cast<PEdge *>(BLI_memarena_calloc(handle->arena, sizeof(*e3)));
+  PEdge *e1 = static_cast<PEdge *>(BLD_memarena_calloc(handle->arena, sizeof(*e1)));
+  PEdge *e2 = static_cast<PEdge *>(BLD_memarena_calloc(handle->arena, sizeof(*e2)));
+  PEdge *e3 = static_cast<PEdge *>(BLD_memarena_calloc(handle->arena, sizeof(*e3)));
 
   /* set up edges */
   f->edge = e1;
@@ -1267,15 +1267,15 @@ static void p_polygon_calc_tris(ParamHandle *handle,
 {
   /**
    * Allocate memory for polyfill.
-   * NOTE: Call `BLI_memarena_clear(handle->polyfill_arena)` after use.
+   * NOTE: Call `BLD_memarena_clear(handle->polyfill_arena)` after use.
    */
   MemArena *arena = handle->polyfill_arena;
   Heap *heap = handle->polyfill_heap;
   uint nfilltri = nverts - 2;
   *r_tris = static_cast<uint(*)[3]>(
-      BLI_memarena_alloc(arena, sizeof(**r_tris) * size_t(nfilltri)));
+      BLD_memarena_alloc(arena, sizeof(**r_tris) * size_t(nfilltri)));
   float (*projverts)[2] = static_cast<float (*)[2]>(
-      BLI_memarena_alloc(arena, sizeof(*projverts) * size_t(nverts)));
+      BLD_memarena_alloc(arena, sizeof(*projverts) * size_t(nverts)));
 
   /* Calc normal, flipped: to get a positive 2d cross product. */
   float normal[3];
@@ -1297,10 +1297,10 @@ static void p_polygon_calc_tris(ParamHandle *handle,
     mul_v2_m3v3(projverts[j], axis_mat, co[j]);
   }
 
-  BLI_polyfill_calc_arena(projverts, nverts, 1, *r_tris, arena);
+  BLD_polyfill_calc_arena(projverts, nverts, 1, *r_tris, arena);
 
   /* Beautify helps avoid thin triangles that give numerical problems. */
-  BLI_polyfill_beautify(projverts, nverts, *r_tris, arena, heap);
+  BLD_polyfill_beautify(projverts, nverts, *r_tris, arena, heap);
 }
 
 static void p_chart_fill_boundary(ParamHandle *handle,
@@ -1376,7 +1376,7 @@ static void p_chart_fill_boundary(ParamHandle *handle,
       }
     }
   }
-  BLI_memarena_clear(handle->polyfill_arena);
+  BLD_memarena_clear(handle->polyfill_arena);
 }
 static void p_chart_fill_boundaries(ParamHandle *handle, PChart *chart, const PEdge *outer)
 {
@@ -2243,7 +2243,7 @@ static void p_chart_simplify_compute(PChart *chart,
    * collapsed may then be view as stacks, where the next collapse/split
    * is at the top of the respective lists. */
 
-  Heap *heap = BLI_heap_new();
+  Heap *heap = BLD_heap_new();
   PEdge *collapsededges = nullptr;
   int ncollapsed = 0;
   Vector<PVert *> wheelverts;
@@ -2257,7 +2257,7 @@ static void p_chart_simplify_compute(PChart *chart,
     p_collapse_cost_vertex(v, &cost, &e, collapse_cost_fn, collapse_allowed_fn);
 
     if (e) {
-      v->u.heaplink = BLI_heap_insert(heap, cost, e);
+      v->u.heaplink = BLD_heap_insert(heap, cost, e);
     }
     else {
       v->u.heaplink = nullptr;
@@ -2269,13 +2269,13 @@ static void p_chart_simplify_compute(PChart *chart,
   }
 
   /* pop edge collapse out of heap one by one */
-  while (!BLI_heap_is_empty(heap)) {
+  while (!BLD_heap_is_empty(heap)) {
     if (ncollapsed == MAX_SIMPLIFY) {
       break;
     }
 
-    HeapNode *link = BLI_heap_top(heap);
-    PEdge *edge = static_cast<PEdge *>(BLI_heap_pop_min(heap)), *pair = edge->pair;
+    HeapNode *link = BLD_heap_top(heap);
+    PEdge *edge = static_cast<PEdge *>(BLD_heap_pop_min(heap)), *pair = edge->pair;
     PVert *oldv, *keepv;
     PEdge *wheele, *nexte;
 
@@ -2318,21 +2318,21 @@ static void p_chart_simplify_compute(PChart *chart,
       PEdge *collapse = nullptr;
 
       if (v->u.heaplink) {
-        BLI_heap_remove(heap, v->u.heaplink);
+        BLD_heap_remove(heap, v->u.heaplink);
         v->u.heaplink = nullptr;
       }
 
       p_collapse_cost_vertex(v, &cost, &collapse, collapse_cost_fn, collapse_allowed_fn);
 
       if (collapse) {
-        v->u.heaplink = BLI_heap_insert(heap, cost, collapse);
+        v->u.heaplink = BLD_heap_insert(heap, cost, collapse);
       }
     }
 
     ncollapsed++;
   }
 
-  BLI_heap_free(heap, nullptr);
+  BLD_heap_free(heap, nullptr);
 
   p_chart_post_collapse_flush(chart, collapsededges);
 }
@@ -3124,7 +3124,7 @@ static void p_chart_orig_bounds_init(PChart *chart)
 
 static void p_chart_lscm_begin(PChart *chart, bool live, bool abf, const bool use_original_bounds)
 {
-  BLI_assert(chart->context == nullptr);
+  BLD_assert(chart->context == nullptr);
 
   bool select = false;
   bool deselect = false;
@@ -3488,7 +3488,7 @@ static void p_chart_stretch_minimize(PChart *chart, RNG *rng)
 
     trusted_radius /= 2 * nedges;
 
-    random_angle = BLI_rng_get_float(rng) * 2.0f * float(M_PI);
+    random_angle = BLD_rng_get_float(rng) * 2.0f * float(M_PI);
     dir[0] = trusted_radius * cosf(random_angle);
     dir[1] = trusted_radius * sinf(random_angle);
 
@@ -3784,7 +3784,7 @@ static void p_chart_rotate_fit_aabb(PChart *chart)
 
   p_chart_uv_to_array(chart, points);
 
-  const float2 sincos = BLI_convexhull_aabb_fit_points_2d_as_sincos(points);
+  const float2 sincos = BLD_convexhull_aabb_fit_points_2d_as_sincos(points);
 
   if (sincos != float2(0.0f, 1.0f)) {
     /* Equivalent to #angle_to_mat2. */
@@ -3795,9 +3795,9 @@ static void p_chart_rotate_fit_aabb(PChart *chart)
 
 ParamHandle::ParamHandle()
 {
-  arena = BLI_memarena_new(MEM_SIZE_OPTIMAL(1 << 16), "param construct arena");
-  polyfill_arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, "param polyfill arena");
-  polyfill_heap = BLI_heap_new_ex(BLI_POLYFILL_ALLOC_NGON_RESERVE);
+  arena = BLD_memarena_new(MEM_SIZE_OPTIMAL(1 << 16), "param construct arena");
+  polyfill_arena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, "param polyfill arena");
+  polyfill_heap = BLD_heap_new_ex(BLD_POLYFILL_ALLOC_NGON_RESERVE);
 
   construction_chart = MEM_new_zeroed<PChart>("PChart");
 
@@ -3808,11 +3808,11 @@ ParamHandle::ParamHandle()
 
 ParamHandle::~ParamHandle()
 {
-  BLI_memarena_free(arena);
+  BLD_memarena_free(arena);
   arena = nullptr;
-  BLI_memarena_free(polyfill_arena);
+  BLD_memarena_free(polyfill_arena);
   polyfill_arena = nullptr;
-  BLI_heap_free(polyfill_heap, nullptr);
+  BLD_heap_free(polyfill_heap, nullptr);
   polyfill_heap = nullptr;
 
   MEM_SAFE_DELETE(construction_chart);
@@ -3822,7 +3822,7 @@ ParamHandle::~ParamHandle()
   phash_safe_delete(&hash_faces);
 
   if (pin_hash) {
-    BLI_ghash_free(pin_hash, nullptr, nullptr);
+    BLD_ghash_free(pin_hash, nullptr, nullptr);
     pin_hash = nullptr;
   }
 
@@ -3833,14 +3833,14 @@ ParamHandle::~ParamHandle()
   MEM_SAFE_DELETE(charts);
 
   if (rng) {
-    BLI_rng_free(rng);
+    BLD_rng_free(rng);
     rng = nullptr;
   }
 }
 
 void uv_parametrizer_aspect_ratio(ParamHandle *phandle, const float aspect_y)
 {
-  BLI_assert(aspect_y > 0.0f);
+  BLD_assert(aspect_y > 0.0f);
   phandle->aspect_y = aspect_y;
 }
 
@@ -3857,7 +3857,7 @@ ParamKey uv_find_pin_index(ParamHandle *handle, const int bmvertindex, const flo
   }
 
   const GeoUVPinIndex *pinuvlist = static_cast<const GeoUVPinIndex *>(
-      BLI_ghash_lookup(handle->pin_hash, POINTER_FROM_INT(bmvertindex)));
+      BLD_ghash_lookup(handle->pin_hash, POINTER_FROM_INT(bmvertindex)));
   if (!pinuvlist) {
     return bmvertindex; /* Vert not pinned. */
   }
@@ -3880,7 +3880,7 @@ ParamKey uv_find_pin_index(ParamHandle *handle, const int bmvertindex, const flo
 static GeoUVPinIndex *new_geo_uv_pinindex(ParamHandle *handle, const float uv[2])
 {
   GeoUVPinIndex *pinuv = static_cast<GeoUVPinIndex *>(
-      BLI_memarena_alloc(handle->arena, sizeof(*pinuv)));
+      BLD_memarena_alloc(handle->arena, sizeof(*pinuv)));
   pinuv->next = nullptr;
   copy_v2_v2(pinuv->uv, uv);
   pinuv->reindex = PARAM_KEY_MAX - (handle->unique_pin_count++);
@@ -3890,13 +3890,13 @@ static GeoUVPinIndex *new_geo_uv_pinindex(ParamHandle *handle, const float uv[2]
 void uv_prepare_pin_index(ParamHandle *handle, const int bmvertindex, const float uv[2])
 {
   if (!handle->pin_hash) {
-    handle->pin_hash = BLI_ghash_int_new("uv pin reindex");
+    handle->pin_hash = BLD_ghash_int_new("uv pin reindex");
   }
 
   GeoUVPinIndex *pinuvlist = static_cast<GeoUVPinIndex *>(
-      BLI_ghash_lookup(handle->pin_hash, POINTER_FROM_INT(bmvertindex)));
+      BLD_ghash_lookup(handle->pin_hash, POINTER_FROM_INT(bmvertindex)));
   if (!pinuvlist) {
-    BLI_ghash_insert(
+    BLD_ghash_insert(
         handle->pin_hash, POINTER_FROM_INT(bmvertindex), new_geo_uv_pinindex(handle, uv));
     return;
   }
@@ -3956,7 +3956,7 @@ static void p_add_ngon(ParamHandle *handle,
         handle, key, 3, tri_vkeys, tri_co, tri_uv, tri_weight, tri_pin, tri_select);
   }
 
-  BLI_memarena_clear(handle->polyfill_arena);
+  BLD_memarena_clear(handle->polyfill_arena);
 }
 
 void uv_parametrizer_face_add(ParamHandle *phandle,
@@ -3969,8 +3969,8 @@ void uv_parametrizer_face_add(ParamHandle *phandle,
                               const bool *pin,
                               const bool *select)
 {
-  BLI_assert(nverts >= 3);
-  BLI_assert(phandle->state == PHANDLE_STATE_ALLOCATED);
+  BLD_assert(nverts >= 3);
+  BLD_assert(phandle->state == PHANDLE_STATE_ALLOCATED);
 
   if (nverts > 3) {
     /* Protect against (manifold) geometry which has a non-manifold triangulation.
@@ -3988,7 +3988,7 @@ void uv_parametrizer_face_add(ParamHandle *phandle,
        * For pentagons and higher, we might miss internal duplicate triangles, but note
        * that such cases are rare if the source geometry is manifold and non-intersecting. */
       const int pm = int(permute.size());
-      BLI_assert(pm > 3);
+      BLD_assert(pm > 3);
       int i0 = permute[i];
       int i1 = permute[(i + 1) % pm];
       int i2 = permute[(i + 2) % pm];
@@ -4055,7 +4055,7 @@ void uv_parametrizer_face_add(ParamHandle *phandle,
 
 void uv_parametrizer_edge_set_seam(ParamHandle *phandle, const ParamKey *vkeys)
 {
-  BLI_assert(phandle->state == PHANDLE_STATE_ALLOCATED);
+  BLD_assert(phandle->state == PHANDLE_STATE_ALLOCATED);
 
   PEdge *e = p_edge_lookup(phandle, vkeys);
   if (e) {
@@ -4070,7 +4070,7 @@ void uv_parametrizer_construct_end(ParamHandle *phandle,
 {
   int i, j;
 
-  BLI_assert(phandle->state == PHANDLE_STATE_ALLOCATED);
+  BLD_assert(phandle->state == PHANDLE_STATE_ALLOCATED);
 
   phandle->ncharts = p_connect_pairs(phandle, topology_from_uvs);
   phandle->charts = p_split_charts(phandle, phandle->construction_chart, phandle->ncharts);
@@ -4117,7 +4117,7 @@ void uv_parametrizer_lscm_begin(ParamHandle *phandle,
                                 bool abf,
                                 const bool use_original_bounds)
 {
-  BLI_assert(phandle->state == PHANDLE_STATE_CONSTRUCTED);
+  BLD_assert(phandle->state == PHANDLE_STATE_CONSTRUCTED);
   phandle->state = PHANDLE_STATE_LSCM;
 
   for (int i = 0; i < phandle->ncharts; i++) {
@@ -4130,7 +4130,7 @@ void uv_parametrizer_lscm_begin(ParamHandle *phandle,
 
 void uv_parametrizer_lscm_solve(ParamHandle *phandle, int *count_changed, int *count_failed)
 {
-  BLI_assert(phandle->state == PHANDLE_STATE_LSCM);
+  BLD_assert(phandle->state == PHANDLE_STATE_LSCM);
 
   for (int i = 0; i < phandle->ncharts; i++) {
     PChart *chart = phandle->charts[i];
@@ -4168,7 +4168,7 @@ void uv_parametrizer_lscm_solve(ParamHandle *phandle, int *count_changed, int *c
 
 void uv_parametrizer_lscm_end(ParamHandle *phandle)
 {
-  BLI_assert(phandle->state == PHANDLE_STATE_LSCM);
+  BLD_assert(phandle->state == PHANDLE_STATE_LSCM);
 
   for (int i = 0; i < phandle->ncharts; i++) {
     p_chart_lscm_end(phandle->charts[i]);
@@ -4182,10 +4182,10 @@ void uv_parametrizer_lscm_end(ParamHandle *phandle)
 
 void uv_parametrizer_stretch_begin(ParamHandle *phandle)
 {
-  BLI_assert(phandle->state == PHANDLE_STATE_CONSTRUCTED);
+  BLD_assert(phandle->state == PHANDLE_STATE_CONSTRUCTED);
   phandle->state = PHANDLE_STATE_STRETCH;
 
-  phandle->rng = BLI_rng_new(31415926);
+  phandle->rng = BLD_rng_new(31415926);
   phandle->blend = 0.0f;
 
   for (int i = 0; i < phandle->ncharts; i++) {
@@ -4206,13 +4206,13 @@ void uv_parametrizer_stretch_begin(ParamHandle *phandle)
 
 void uv_parametrizer_stretch_blend(ParamHandle *phandle, float blend)
 {
-  BLI_assert(phandle->state == PHANDLE_STATE_STRETCH);
+  BLD_assert(phandle->state == PHANDLE_STATE_STRETCH);
   phandle->blend = blend;
 }
 
 void uv_parametrizer_stretch_iter(ParamHandle *phandle)
 {
-  BLI_assert(phandle->state == PHANDLE_STATE_STRETCH);
+  BLD_assert(phandle->state == PHANDLE_STATE_STRETCH);
   for (int i = 0; i < phandle->ncharts; i++) {
     p_chart_stretch_minimize(phandle->charts[i], phandle->rng);
   }
@@ -4220,7 +4220,7 @@ void uv_parametrizer_stretch_iter(ParamHandle *phandle)
 
 void uv_parametrizer_stretch_end(ParamHandle *phandle)
 {
-  BLI_assert(phandle->state == PHANDLE_STATE_STRETCH);
+  BLD_assert(phandle->state == PHANDLE_STATE_STRETCH);
   phandle->state = PHANDLE_STATE_CONSTRUCTED;
 }
 
@@ -4294,7 +4294,7 @@ void uv_parametrizer_original_bounds(ParamHandle *phandle)
       continue;
     }
     /* Allocated when unwrapping with `use_original_bounds`. */
-    BLI_assert(chart->orig_bounds != nullptr);
+    BLD_assert(chart->orig_bounds != nullptr);
     float new_angle = p_chart_minimum_area_angle(chart);
     p_chart_uv_rotate(chart, chart->orig_bounds->angle - new_angle);
 
@@ -4822,9 +4822,9 @@ static bool p_chart_correct_degenerate_triangles2(PChart *chart, float min_area,
       e = e->next;
     } while (e != f->edge);
 
-    BLI_assert(max_edge);
-    BLI_assert(min_edge);
-    BLI_assert(middle_edge);
+    BLD_assert(max_edge);
+    BLD_assert(min_edge);
+    BLD_assert(middle_edge);
 
     bool small_uniside_tri = (face_area <= min_area) && (min_edge == max_edge);
 
@@ -4834,13 +4834,13 @@ static bool p_chart_correct_degenerate_triangles2(PChart *chart, float min_area,
     }
 
     if (min_edge == max_edge) {
-      BLI_assert(face_area > min_area);
+      BLD_assert(face_area > min_area);
       f->flag |= PFACE_DONE;
       continue;
     }
 
-    BLI_assert(middle_edge != max_edge);
-    BLI_assert(middle_edge != min_edge);
+    BLD_assert(middle_edge != max_edge);
+    BLD_assert(middle_edge != min_edge);
 
     float M[3][3];
     if (!p_edge_matrix(M, max_edge)) {
@@ -4953,13 +4953,13 @@ static bool UNUSED_FUNCTION_NO_SLIM(p_chart_correct_degenerate_triangles)(PChart
     else {
 #ifndef NDEBUG
       float f_area = p_face_area(f);
-      BLI_assert(f_area > (min_area - CORR_ZERO_AREA_EPS));
+      BLD_assert(f_area > (min_area - CORR_ZERO_AREA_EPS));
 
       PVert *vert1 = f->edge->vert;
       PVert *vert2 = f->edge->next->vert;
       PVert *vert3 = f->edge->next->next->vert;
 
-      BLI_assert(p_validate_triangle_angles(vert1, vert2, vert3, min_angle_cos));
+      BLD_assert(p_validate_triangle_angles(vert1, vert2, vert3, min_angle_cos));
 #endif
     }
 

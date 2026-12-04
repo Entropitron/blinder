@@ -19,7 +19,7 @@
 
 #include "../../blenfont/BLDF_api.hh"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "../../imbuf/IMB_colormanagement.hh"
 #include "../../imbuf/IMB_imbuf.hh"

@@ -6,10 +6,10 @@
  * \ingroup modifiers
  */
 
-#include "BLI_color_types.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_task_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_color_types.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_task_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -251,14 +251,14 @@ static Mesh *generate_ocean_geometry(OceanModifierData *omd, Mesh *mesh_orig, co
   gogd.corner_verts = result->corner_verts_for_write();
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = use_threading;
 
   /* create vertices */
-  BLI_task_parallel_range(0, gogd.res_y + 1, &gogd, generate_ocean_geometry_verts, &settings);
+  BLD_task_parallel_range(0, gogd.res_y + 1, &gogd, generate_ocean_geometry_verts, &settings);
 
   /* create faces */
-  BLI_task_parallel_range(0, gogd.res_y, &gogd, generate_ocean_geometry_faces, &settings);
+  BLD_task_parallel_range(0, gogd.res_y, &gogd, generate_ocean_geometry_faces, &settings);
 
   bke::mesh_calc_edges(*result, false, false);
 
@@ -275,7 +275,7 @@ static Mesh *generate_ocean_geometry(OceanModifierData *omd, Mesh *mesh_orig, co
       gogd.ix = 1.0 / gogd.rx;
       gogd.iy = 1.0 / gogd.ry;
 
-      BLI_task_parallel_range(0, gogd.res_y, &gogd, generate_ocean_geometry_uvs, &settings);
+      BLD_task_parallel_range(0, gogd.res_y, &gogd, generate_ocean_geometry_uvs, &settings);
     }
 
     uv_map.finish();

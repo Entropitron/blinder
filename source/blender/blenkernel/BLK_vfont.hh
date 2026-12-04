@@ -5,8 +5,8 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_math_vector_types.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_sys_types.hh"
 
 namespace blinder {
 

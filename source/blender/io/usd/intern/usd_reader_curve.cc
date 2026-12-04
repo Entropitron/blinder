@@ -14,8 +14,8 @@
 #include "BLK_object.hh"
 #include "BLK_report.hh"
 
-#include "BLI_index_range.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLD_curves_types.h"
 #include "BLD_object_types.h"

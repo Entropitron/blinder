@@ -107,10 +107,10 @@ static const EnumPropertyItem rna_enum_mesh_remesh_mode_items[] = {
 #  include "BLD_scene_types.h"
 #  include "BLD_world_types.h"
 
-#  include "BLI_math_geom_c.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_math_geom_c.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_anonymous_attribute_id.hh"
 #  include "BLK_attribute.hh"
@@ -277,8 +277,8 @@ static int rna_MeshVertex_index_get(PointerRNA *ptr)
   const Mesh *mesh = rna_mesh(ptr);
   const float3 *position = static_cast<const float3 *>(ptr->data);
   const int index = int(position - mesh->vert_positions().data());
-  BLI_assert(index >= 0);
-  BLI_assert(index < mesh->verts_num);
+  BLD_assert(index >= 0);
+  BLD_assert(index < mesh->verts_num);
   return index;
 }
 
@@ -288,8 +288,8 @@ static int rna_MeshEdge_index_get(PointerRNA *ptr)
   const int2 *edge = static_cast<const int2 *>(ptr->data);
   const int2 *edges = mesh->edges().data();
   const int index = int(edge - edges);
-  BLI_assert(index >= 0);
-  BLI_assert(index < mesh->edges_num);
+  BLD_assert(index >= 0);
+  BLD_assert(index < mesh->edges_num);
   return index;
 }
 
@@ -298,8 +298,8 @@ static int rna_MeshPolygon_index_get(PointerRNA *ptr)
   const Mesh *mesh = rna_mesh(ptr);
   const int *face_offset = static_cast<const int *>(ptr->data);
   const int index = int(face_offset - mesh->face_offsets().data());
-  BLI_assert(index >= 0);
-  BLI_assert(index < mesh->faces_num);
+  BLD_assert(index >= 0);
+  BLD_assert(index < mesh->faces_num);
   return index;
 }
 
@@ -308,8 +308,8 @@ static int rna_MeshLoop_index_get(PointerRNA *ptr)
   const Mesh *mesh = rna_mesh(ptr);
   const int *corner_vert = static_cast<const int *>(ptr->data);
   const int index = int(corner_vert - mesh->corner_verts().data());
-  BLI_assert(index >= 0);
-  BLI_assert(index < mesh->corners_num);
+  BLD_assert(index >= 0);
+  BLD_assert(index < mesh->corners_num);
   return index;
 }
 
@@ -318,8 +318,8 @@ static int rna_MeshLoopTriangle_index_get(PointerRNA *ptr)
   const Mesh *mesh = rna_mesh(ptr);
   const int3 *tri = static_cast<const int3 *>(ptr->data);
   const int index = int(tri - mesh->corner_tris().data());
-  BLI_assert(index >= 0);
-  BLI_assert(index < BLK_mesh_runtime_corner_tris_len(mesh));
+  BLD_assert(index >= 0);
+  BLD_assert(index < BLK_mesh_runtime_corner_tris_len(mesh));
   return index;
 }
 
@@ -888,7 +888,7 @@ static void rna_Mesh_uv_layer_clone_set(PointerRNA *ptr, PointerRNA value, Repor
   if (name.is_empty()) {
     return;
   }
-  mesh->clone_uv_map_attribute = BLI_strdupn(name.c_str(), name.size());
+  mesh->clone_uv_map_attribute = BLD_strdupn(name.c_str(), name.size());
   BLK_mesh_tessface_clear(mesh);
 }
 
@@ -910,7 +910,7 @@ static void rna_Mesh_uv_layer_clone_index_set(PointerRNA *ptr, int value)
   if (!names.index_range().contains(value)) {
     return;
   }
-  mesh->clone_uv_map_attribute = BLI_strdupn(names[value].c_str(), names[value].size());
+  mesh->clone_uv_map_attribute = BLD_strdupn(names[value].c_str(), names[value].size());
   BLK_mesh_tessface_clear(mesh);
 }
 
@@ -930,7 +930,7 @@ static void rna_Mesh_uv_layer_stencil_set(PointerRNA *ptr, PointerRNA value, Rep
   if (name.is_empty()) {
     return;
   }
-  mesh->stencil_uv_map_attribute = BLI_strdupn(name.c_str(), name.size());
+  mesh->stencil_uv_map_attribute = BLD_strdupn(name.c_str(), name.size());
   BLK_mesh_tessface_clear(mesh);
 }
 
@@ -952,7 +952,7 @@ static void rna_Mesh_uv_layer_stencil_index_set(PointerRNA *ptr, int value)
   if (!names.index_range().contains(value)) {
     return;
   }
-  mesh->stencil_uv_map_attribute = BLI_strdupn(names[value].c_str(), names[value].size());
+  mesh->stencil_uv_map_attribute = BLD_strdupn(names[value].c_str(), names[value].size());
   BLK_mesh_tessface_clear(mesh);
 }
 
@@ -961,7 +961,7 @@ static void rna_Mesh_uv_layer_stencil_index_set(PointerRNA *ptr, int value)
 static std::optional<std::string> rna_MeshUVLoopLayer_path(const PointerRNA *ptr)
 {
   const StringRefNull name = rna_Attribute_name_get(*ptr);
-  return fmt::format("uv_layers[\"{}\"]", BLI_str_escape(name.c_str()));
+  return fmt::format("uv_layers[\"{}\"]", BLD_str_escape(name.c_str()));
 }
 
 static void bool_layer_begin(CollectionPropertyIterator *iter,
@@ -1080,7 +1080,7 @@ static void rna_MeshUVLoopLayer_clone_set(PointerRNA *ptr, bool value)
   if (name.is_empty()) {
     return;
   }
-  mesh->clone_uv_map_attribute = BLI_strdupn(name.c_str(), name.size());
+  mesh->clone_uv_map_attribute = BLD_strdupn(name.c_str(), name.size());
   BLK_mesh_tessface_clear(mesh);
 }
 
@@ -1458,7 +1458,7 @@ static std::optional<AttrReverseLookup> find_attr_from_data_ptr(const PointerRNA
     if (!data.is_span()) {
       /* All these attributes should be spans currently. If not, this pointer comparison contains
        * test needs to be updated. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return;
     }
     index_in_group++;
@@ -1489,7 +1489,7 @@ static std::optional<std::string> rna_LoopCustomData_data_path(const PointerRNA 
     return std::nullopt;
   }
   return fmt::format(
-      "{}[\"{}\"].data[{}]", collection, BLI_str_escape(lookup->name), lookup->elem_index);
+      "{}[\"{}\"].data[{}]", collection, BLD_str_escape(lookup->name), lookup->elem_index);
 }
 
 static void rna_Mesh_vertices_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
@@ -1857,7 +1857,7 @@ static bool rna_MeshSkinVertexLayer_data_lookup_int(PointerRNA *ptr, int index, 
 
 static std::optional<std::string> rna_MeshLoopColorLayer_path(const PointerRNA *ptr)
 {
-  return fmt::format("vertex_colors[\"{}\"]", BLI_str_escape(rna_Attribute_name_get(*ptr)));
+  return fmt::format("vertex_colors[\"{}\"]", BLD_str_escape(rna_Attribute_name_get(*ptr)));
 }
 
 static std::optional<std::string> rna_MeshColor_path(const PointerRNA *ptr)
@@ -1898,10 +1898,10 @@ static PointerRNA rna_Mesh_vertex_color_new(Mesh *mesh,
   }
 
   if (!mesh->active_color_attribute) {
-    mesh->active_color_attribute = BLI_strdup(new_name->c_str());
+    mesh->active_color_attribute = BLD_strdup(new_name->c_str());
   }
   if (!mesh->default_color_attribute) {
-    mesh->default_color_attribute = BLI_strdup(new_name->c_str());
+    mesh->default_color_attribute = BLD_strdup(new_name->c_str());
   }
 
   PointerRNA attr_ptr = rna_AttributeGroup_lookup_string(BLR_id_pointer_create(&mesh->id),
@@ -1975,14 +1975,14 @@ static bool rna_Mesh_materials_override_apply(Main *bmain,
   PointerRNA *ptr_item_src = &rnaapply_ctx.ptr_item_src;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert_msg(opop->operation == LIBOVERRIDE_OP_REPLACE,
+  BLD_assert_msg(opop->operation == LIBOVERRIDE_OP_REPLACE,
                  "Unsupported RNA override operation on collections' objects");
   UNUSED_VARS_NDEBUG(opop);
 
   Mesh *mesh_dst = id_cast<Mesh *>(ptr_dst->owner_id);
 
   if (!ptr_item_dst->has_type() || !ptr_item_src->has_type()) {
-    // BLI_assert_msg(0, "invalid source or destination material.");
+    // BLD_assert_msg(0, "invalid source or destination material.");
     return false;
   }
 

@@ -10,8 +10,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "bmesh.hh"
 
@@ -88,11 +88,11 @@ void BM_mesh_edgesplit(BMesh *bm,
             /* first value is always in 'v' */
             if (vtar_len > 1) {
               BMEditSelection *ese = ese_gh.lookup_default(reinterpret_cast<BMElem *>(v), nullptr);
-              BLI_assert(v == vtar[0]);
+              BLD_assert(v == vtar[0]);
               if (ese) [[unlikely]] {
                 int j;
                 for (j = 1; j < vtar_len; j++) {
-                  BLI_assert(v != vtar[j]);
+                  BLD_assert(v != vtar[j]);
                   BM_select_history_store_after_notest(bm, ese, vtar[j]);
                 }
               }
@@ -111,7 +111,7 @@ void BM_mesh_edgesplit(BMesh *bm,
   /* ensure we don't have any double edges! */
   BM_ITER_MESH (e, &iter, bm, BM_EDGES_OF_MESH) {
     if (BM_elem_flag_test(e, BM_ELEM_TAG)) {
-      BLI_assert(BM_edge_find_double(e) == nullptr);
+      BLD_assert(BM_edge_find_double(e) == nullptr);
     }
   }
 #endif

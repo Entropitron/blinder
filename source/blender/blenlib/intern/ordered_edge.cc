@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "BLI_ordered_edge.hh"
+#include "BLD_ordered_edge.hh"
 
 namespace blinder {
 

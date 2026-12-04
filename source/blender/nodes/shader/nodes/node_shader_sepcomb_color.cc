@@ -106,7 +106,7 @@ NODE_SHADER_MATERIALX_BEGIN
       convert = create_node("rgbtohsv", NodeItem::Type::Color3, {{"in", color}});
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 
   int index = STREQ(socket_out_->identifier, "Red")   ? 0 :
@@ -251,7 +251,7 @@ NODE_SHADER_MATERIALX_BEGIN
       res.set_input("in", combine);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
   return res;
 }

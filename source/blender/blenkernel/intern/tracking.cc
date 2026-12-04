@@ -22,21 +22,21 @@
 #include "BLD_object_types.h" /* SELECT */
 #include "BLD_scene_types.h"
 
-#include "BLI_bitmap_draw_2d.hh"
-#include "BLI_ghash.hh"
-#include "BLI_hash.hh"
-#include "BLI_index_range.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_bitmap_draw_2d.hh"
+#include "BLD_ghash.hh"
+#include "BLD_hash.hh"
+#include "BLD_index_range.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -204,7 +204,7 @@ static void tracking_tracks_copy(TrackingCopyContext *ctx,
     if ((flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0) {
       id_us_plus(&track_dst->gpd->id);
     }
-    BLI_addtail(tracks_dst, track_dst);
+    BLD_addtail(tracks_dst, track_dst);
 
     ctx->old_to_new_track_map->add(&track_src, track_dst);
   }
@@ -233,12 +233,12 @@ static void tracking_plane_tracks_copy(
     for (int i = 0; i < plane_track_dst->point_tracksnr; i++) {
       plane_track_dst->point_tracks[i] = ctx->old_to_new_track_map->lookup(
           plane_track_src.point_tracks[i]);
-      BLI_assert(plane_track_dst->point_tracks[i] != nullptr);
+      BLD_assert(plane_track_dst->point_tracks[i] != nullptr);
     }
     if ((flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0) {
       id_us_plus(&plane_track_dst->image->id);
     }
-    BLI_addtail(plane_tracks_list_dst, plane_track_dst);
+    BLD_addtail(plane_tracks_list_dst, plane_track_dst);
 
     ctx->old_to_new_plane_track_map->add(&plane_track_src, plane_track_dst);
   }
@@ -283,12 +283,12 @@ static void tracking_object_copy(MovieTrackingObject *tracking_object_dst,
   if (tracking_object_src->active_track) {
     tracking_object_dst->active_track = ctx.old_to_new_track_map->lookup(
         tracking_object_src->active_track);
-    BLI_assert(tracking_object_dst->active_track != nullptr);
+    BLD_assert(tracking_object_dst->active_track != nullptr);
   }
   if (tracking_object_src->active_plane_track) {
     tracking_object_dst->active_plane_track = ctx.old_to_new_plane_track_map->lookup(
         tracking_object_src->active_plane_track);
-    BLI_assert(tracking_object_dst->active_plane_track != nullptr);
+    BLD_assert(tracking_object_dst->active_plane_track != nullptr);
   }
 
   tracking_copy_context_delete(&ctx);
@@ -304,7 +304,7 @@ static void tracking_objects_copy(ListBaseT<MovieTrackingObject> *tracking_objec
   for (MovieTrackingObject &tracking_object_src : *tracking_objects_src) {
     MovieTrackingObject *tracking_object_dst = MEM_new<MovieTrackingObject>(__func__);
     tracking_object_copy(tracking_object_dst, &tracking_object_src, flag);
-    BLI_addtail(tracking_objects_dst, tracking_object_dst);
+    BLD_addtail(tracking_objects_dst, tracking_object_dst);
   }
 }
 
@@ -371,7 +371,7 @@ void BLK_tracking_settings_init(MovieTracking *tracking)
 
 void BLK_tracking_get_camera_object_matrix(const Object *camera_object, float mat[4][4])
 {
-  BLI_assert(camera_object != nullptr);
+  BLD_assert(camera_object != nullptr);
   /* NOTE: Construct matrix from scratch rather than using obmat because the camera object here
    * will have camera solver constraint taken into account. But here we do not want or need it:
    * object is solved in camera space (as in, camera is stationary and object is moving).
@@ -469,7 +469,7 @@ void BLK_tracking_clipboard_copy_tracks(MovieTracking * /*tracking*/,
     if (TRACK_SELECTED(&track) && (track.flag & TRACK_HIDDEN) == 0) {
       MovieTrackingTrack *new_track = BLK_tracking_track_duplicate(&track);
 
-      BLI_addtail(&tracking_clipboard.tracks, new_track);
+      BLD_addtail(&tracking_clipboard.tracks, new_track);
     }
   }
 }
@@ -490,7 +490,7 @@ void BLK_tracking_clipboard_paste_tracks(MovieTracking * /*tracking*/,
       tracking_object->active_track = new_track;
     }
 
-    BLI_addtail(&tracking_object->tracks, new_track);
+    BLD_addtail(&tracking_object->tracks, new_track);
     BLK_tracking_track_unique_name(&tracking_object->tracks, new_track);
   }
 }
@@ -518,7 +518,7 @@ MovieTrackingTrack *BLK_tracking_track_add_empty(MovieTracking *tracking,
   track->weight = settings->default_weight;
   track->weight_stab = settings->default_weight;
 
-  BLI_addtail(tracks_list, track);
+  BLD_addtail(tracks_list, track);
   BLK_tracking_track_unique_name(tracks_list, track);
 
   return track;
@@ -587,7 +587,7 @@ MovieTrackingTrack *BLK_tracking_track_duplicate(MovieTrackingTrack *track)
 void BLK_tracking_track_unique_name(ListBaseT<MovieTrackingTrack> *tracksbase,
                                     MovieTrackingTrack *track)
 {
-  BLI_uniquename(tracksbase,
+  BLD_uniquename(tracksbase,
                  track,
                  CTX_DATA_(BLDT_I18NCONTEXT_ID_MOVIECLIP, "Track"),
                  '.',
@@ -606,7 +606,7 @@ void BLK_tracking_track_first_last_frame_get(const MovieTrackingTrack *track,
                                              int *r_first_frame,
                                              int *r_last_frame)
 {
-  BLI_assert(track->markersnr > 0);
+  BLD_assert(track->markersnr > 0);
   const int last_marker_index = track->markersnr - 1;
   *r_first_frame = track->markers[0].framenr;
   *r_last_frame = track->markers[last_marker_index].framenr;
@@ -913,7 +913,7 @@ void BLK_tracking_tracks_join(MovieTracking *tracking,
 static void accumulate_marker(MovieTrackingMarker *dst_marker,
                               const MovieTrackingMarker *src_marker)
 {
-  BLI_assert(dst_marker->framenr == src_marker->framenr);
+  BLD_assert(dst_marker->framenr == src_marker->framenr);
 
   if (src_marker->flag & MARKER_DISABLED) {
     return;
@@ -926,8 +926,8 @@ static void accumulate_marker(MovieTrackingMarker *dst_marker,
   add_v2_v2(dst_marker->search_min, src_marker->search_min);
   add_v2_v2(dst_marker->search_max, src_marker->search_max);
 
-  BLI_assert(is_finite_v2(src_marker->search_min));
-  BLI_assert(is_finite_v2(src_marker->search_max));
+  BLD_assert(is_finite_v2(src_marker->search_min));
+  BLD_assert(is_finite_v2(src_marker->search_max));
 
   dst_marker->flag &= ~MARKER_DISABLED;
   if ((src_marker->flag & MARKER_TRACKED) == 0) {
@@ -1129,7 +1129,7 @@ static void track_mask_gpencil_layer_rasterize(const int frame_width,
           mask_points[i][1] = stroke_points[i].y * frame_height - region_min[1];
         }
         /* TODO: add an option to control whether AA is enabled or not */
-        BLI_bitmap_draw_2d_poly_v2i_n(
+        BLD_bitmap_draw_2d_poly_v2i_n(
             0, 0, mask_width, mask_height, mask_points, track_mask_set_pixel_cb, &data);
       }
       stroke = stroke->next;
@@ -1365,7 +1365,7 @@ MovieTrackingMarker *BLK_tracking_marker_get(MovieTrackingTrack *track, int fram
   const int num_markers = track->markersnr;
 
   if (num_markers == 0) {
-    BLI_assert_msg(0, "Detected degenerated track, should never happen.");
+    BLD_assert_msg(0, "Detected degenerated track, should never happen.");
     return nullptr;
   }
 
@@ -1383,7 +1383,7 @@ MovieTrackingMarker *BLK_tracking_marker_get(MovieTrackingTrack *track, int fram
       left_boundary = median_index + 1;
     }
     else {
-      BLI_assert(marker->framenr > framenr);
+      BLD_assert(marker->framenr > framenr);
       right_boundary = median_index - 1;
     }
   }
@@ -1424,7 +1424,7 @@ MovieTrackingMarker *BLK_tracking_marker_ensure(MovieTrackingTrack *track, int f
 static const MovieTrackingMarker *get_usable_marker_for_interpolation(
     MovieTrackingTrack *track, const MovieTrackingMarker *anchor_marker, const int direction)
 {
-  BLI_assert(ELEM(direction, -1, 1));
+  BLD_assert(ELEM(direction, -1, 1));
 
   const MovieTrackingMarker *last_marker = track->markers + track->markersnr - 1;
   const MovieTrackingMarker *current_marker = anchor_marker;
@@ -1611,7 +1611,7 @@ MovieTrackingPlaneTrack *BLK_tracking_plane_track_add(
   BLK_tracking_plane_marker_insert(plane_track, &plane_marker);
 
   /* Put new plane track to the list, ensure its name is unique. */
-  BLI_addtail(plane_tracks_base, plane_track);
+  BLD_addtail(plane_tracks_base, plane_track);
   BLK_tracking_plane_track_unique_name(plane_tracks_base, plane_track);
 
   return plane_track;
@@ -1620,7 +1620,7 @@ MovieTrackingPlaneTrack *BLK_tracking_plane_track_add(
 void BLK_tracking_plane_track_unique_name(ListBaseT<MovieTrackingPlaneTrack> *plane_tracks_base,
                                           MovieTrackingPlaneTrack *plane_track)
 {
-  BLI_uniquename(plane_tracks_base,
+  BLD_uniquename(plane_tracks_base,
                  plane_track,
                  CTX_DATA_(BLDT_I18NCONTEXT_ID_MOVIECLIP, "Plane Track"),
                  '.',
@@ -1687,7 +1687,7 @@ void BLK_tracking_plane_tracks_remove_point_track(MovieTracking *tracking,
       if (!BLK_tracking_plane_track_remove_point_track(&plane_track, track)) {
         /* Delete planes with less than 3 point tracks in it. */
         BLK_tracking_plane_track_free(&plane_track);
-        BLI_freelinkN(&tracking_object->plane_tracks, &plane_track);
+        BLD_freelinkN(&tracking_object->plane_tracks, &plane_track);
       }
     }
   }
@@ -1913,7 +1913,7 @@ MovieTrackingObject *BLK_tracking_object_add(MovieTracking *tracking, const char
     STRNCPY_UTF8(tracking_object->name, name);
   }
 
-  BLI_addtail(&tracking->objects, tracking_object);
+  BLD_addtail(&tracking->objects, tracking_object);
 
   tracking->tot_object++;
   tracking->objectnr = tracking->objects.count() - 1;
@@ -1930,7 +1930,7 @@ MovieTrackingObject *BLK_tracking_object_add(MovieTracking *tracking, const char
 
 bool BLK_tracking_object_delete(MovieTracking *tracking, MovieTrackingObject *tracking_object)
 {
-  const int index = BLI_findindex(&tracking->objects, tracking_object);
+  const int index = BLD_findindex(&tracking->objects, tracking_object);
 
   if (index == -1) {
     return false;
@@ -1942,7 +1942,7 @@ bool BLK_tracking_object_delete(MovieTracking *tracking, MovieTrackingObject *tr
   }
 
   tracking_object_free(tracking_object);
-  BLI_freelinkN(&tracking->objects, tracking_object);
+  BLD_freelinkN(&tracking->objects, tracking_object);
 
   tracking->tot_object--;
 
@@ -1960,7 +1960,7 @@ bool BLK_tracking_object_delete(MovieTracking *tracking, MovieTrackingObject *tr
 
 void BLK_tracking_object_unique_name(MovieTracking *tracking, MovieTrackingObject *tracking_object)
 {
-  BLI_uniquename(&tracking->objects,
+  BLD_uniquename(&tracking->objects,
                  tracking_object,
                  DATA_("Object"),
                  '.',
@@ -1981,7 +1981,7 @@ MovieTrackingObject *BLK_tracking_object_get_named(MovieTracking *tracking, cons
 
 MovieTrackingObject *BLK_tracking_object_get_active(const MovieTracking *tracking)
 {
-  return static_cast<MovieTrackingObject *>(BLI_findlink(&tracking->objects, tracking->objectnr));
+  return static_cast<MovieTrackingObject *>(BLD_findlink(&tracking->objects, tracking->objectnr));
 }
 
 MovieTrackingObject *BLK_tracking_object_get_camera(const MovieTracking *tracking)
@@ -2227,7 +2227,7 @@ bool BLK_tracking_camera_distortion_equal(const MovieTrackingCamera *a,
              a->brown_p1 == b->brown_p1 && a->brown_p2 == b->brown_p2;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 
@@ -2258,7 +2258,7 @@ uint64_t BLK_tracking_camera_distortion_hash(const MovieTrackingCamera *camera)
           float2(camera->brown_p1, camera->brown_p2));
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0;
 }
 /* --------------------------------------------------------------------
@@ -2725,7 +2725,7 @@ ImBuf *BLK_tracking_get_search_imbuf(const ImBuf *ibuf,
   return searchibuf;
 }
 
-BLI_INLINE int plane_marker_size_len_in_pixels(const float a[2],
+BLD_INLINE int plane_marker_size_len_in_pixels(const float a[2],
                                                const float b[2],
                                                const int frame_width,
                                                const int frame_height)
@@ -2887,7 +2887,7 @@ static int channels_alpha_sort(const void *a, const void *b)
   const MovieTrackingDopesheetChannel *channel_b =
       static_cast<const MovieTrackingDopesheetChannel *>(b);
 
-  if (BLI_strcasecmp(channel_a->track->name, channel_b->track->name) > 0) {
+  if (BLD_strcasecmp(channel_a->track->name, channel_b->track->name) > 0) {
     return 1;
   }
 
@@ -3201,7 +3201,7 @@ static void tracking_dopesheet_channels_calc(MovieTracking *tracking)
 
     tracking_dopesheet_channels_segments_calc(channel);
 
-    BLI_addtail(&dopesheet->channels, channel);
+    BLD_addtail(&dopesheet->channels, channel);
     dopesheet->tot_channel++;
   }
 }
@@ -3217,42 +3217,42 @@ static void tracking_dopesheet_channels_sort(MovieTracking *tracking,
 
   if (inverse) {
     if (sort_method == TRACKING_DOPE_SORT_NAME) {
-      BLI_listbase_sort(&dopesheet->channels, channels_alpha_inverse_sort);
+      BLD_listbase_sort(&dopesheet->channels, channels_alpha_inverse_sort);
     }
     else if (sort_method == TRACKING_DOPE_SORT_LONGEST) {
-      BLI_listbase_sort(&dopesheet->channels, channels_longest_segment_inverse_sort);
+      BLD_listbase_sort(&dopesheet->channels, channels_longest_segment_inverse_sort);
     }
     else if (sort_method == TRACKING_DOPE_SORT_TOTAL) {
-      BLI_listbase_sort(&dopesheet->channels, channels_total_track_inverse_sort);
+      BLD_listbase_sort(&dopesheet->channels, channels_total_track_inverse_sort);
     }
     else if (sort_method == TRACKING_DOPE_SORT_AVERAGE_ERROR) {
-      BLI_listbase_sort(&dopesheet->channels, channels_average_error_inverse_sort);
+      BLD_listbase_sort(&dopesheet->channels, channels_average_error_inverse_sort);
     }
     else if (sort_method == TRACKING_DOPE_SORT_START) {
-      BLI_listbase_sort(&dopesheet->channels, channels_start_inverse_sort);
+      BLD_listbase_sort(&dopesheet->channels, channels_start_inverse_sort);
     }
     else if (sort_method == TRACKING_DOPE_SORT_END) {
-      BLI_listbase_sort(&dopesheet->channels, channels_end_inverse_sort);
+      BLD_listbase_sort(&dopesheet->channels, channels_end_inverse_sort);
     }
   }
   else {
     if (sort_method == TRACKING_DOPE_SORT_NAME) {
-      BLI_listbase_sort(&dopesheet->channels, channels_alpha_sort);
+      BLD_listbase_sort(&dopesheet->channels, channels_alpha_sort);
     }
     else if (sort_method == TRACKING_DOPE_SORT_LONGEST) {
-      BLI_listbase_sort(&dopesheet->channels, channels_longest_segment_sort);
+      BLD_listbase_sort(&dopesheet->channels, channels_longest_segment_sort);
     }
     else if (sort_method == TRACKING_DOPE_SORT_TOTAL) {
-      BLI_listbase_sort(&dopesheet->channels, channels_total_track_sort);
+      BLD_listbase_sort(&dopesheet->channels, channels_total_track_sort);
     }
     else if (sort_method == TRACKING_DOPE_SORT_AVERAGE_ERROR) {
-      BLI_listbase_sort(&dopesheet->channels, channels_average_error_sort);
+      BLD_listbase_sort(&dopesheet->channels, channels_average_error_sort);
     }
     else if (sort_method == TRACKING_DOPE_SORT_START) {
-      BLI_listbase_sort(&dopesheet->channels, channels_start_sort);
+      BLD_listbase_sort(&dopesheet->channels, channels_start_sort);
     }
     else if (sort_method == TRACKING_DOPE_SORT_END) {
-      BLI_listbase_sort(&dopesheet->channels, channels_end_sort);
+      BLD_listbase_sort(&dopesheet->channels, channels_end_sort);
     }
   }
 }
@@ -3341,7 +3341,7 @@ static void tracking_dopesheet_calc_coverage(MovieTracking *tracking)
       coverage_segment->start_frame = last_segment_frame;
       coverage_segment->end_frame = end_segment_frame;
 
-      BLI_addtail(&dopesheet->coverage_segments, coverage_segment);
+      BLD_addtail(&dopesheet->coverage_segments, coverage_segment);
 
       last_segment_frame = end_segment_frame;
     }
@@ -3386,7 +3386,7 @@ MovieTrackingObject *BLK_tracking_find_object_for_track(const MovieTracking *tra
                                                         const MovieTrackingTrack *track)
 {
   for (MovieTrackingObject &tracking_object : tracking->objects) {
-    if (BLI_findindex(&tracking_object.tracks, track) != -1) {
+    if (BLD_findindex(&tracking_object.tracks, track) != -1) {
       return &tracking_object;
     }
   }
@@ -3397,7 +3397,7 @@ MovieTrackingObject *BLK_tracking_find_object_for_plane_track(
     const MovieTracking *tracking, const MovieTrackingPlaneTrack *plane_track)
 {
   for (MovieTrackingObject &tracking_object : tracking->objects) {
-    if (BLI_findindex(&tracking_object.plane_tracks, plane_track) != -1) {
+    if (BLD_findindex(&tracking_object.plane_tracks, plane_track) != -1) {
       return &tracking_object;
     }
   }
@@ -3411,14 +3411,14 @@ void BLK_tracking_get_rna_path_for_track(const MovieTracking *tracking,
 {
   MovieTrackingObject *tracking_object = BLK_tracking_find_object_for_track(tracking, track);
   char track_name_esc[MAX_NAME * 2];
-  BLI_str_escape(track_name_esc, track->name, sizeof(track_name_esc));
+  BLD_str_escape(track_name_esc, track->name, sizeof(track_name_esc));
   if (tracking_object == nullptr) {
-    BLI_snprintf_utf8(rna_path, rna_path_maxncpy, "tracking.tracks[\"%s\"]", track_name_esc);
+    BLD_snprintf_utf8(rna_path, rna_path_maxncpy, "tracking.tracks[\"%s\"]", track_name_esc);
   }
   else {
     char object_name_esc[MAX_NAME * 2];
-    BLI_str_escape(object_name_esc, tracking_object->name, sizeof(object_name_esc));
-    BLI_snprintf_utf8(rna_path,
+    BLD_str_escape(object_name_esc, tracking_object->name, sizeof(object_name_esc));
+    BLD_snprintf_utf8(rna_path,
                       rna_path_maxncpy,
                       "tracking.objects[\"%s\"].tracks[\"%s\"]",
                       object_name_esc,
@@ -3433,12 +3433,12 @@ void BLK_tracking_get_rna_path_prefix_for_track(const MovieTracking *tracking,
 {
   MovieTrackingObject *tracking_object = BLK_tracking_find_object_for_track(tracking, track);
   if (tracking_object == nullptr) {
-    BLI_strncpy_utf8(rna_path, "tracking.tracks", rna_path_maxncpy);
+    BLD_strncpy_utf8(rna_path, "tracking.tracks", rna_path_maxncpy);
   }
   else {
     char object_name_esc[MAX_NAME * 2];
-    BLI_str_escape(object_name_esc, tracking_object->name, sizeof(object_name_esc));
-    BLI_snprintf_utf8(rna_path, rna_path_maxncpy, "tracking.objects[\"%s\"]", object_name_esc);
+    BLD_str_escape(object_name_esc, tracking_object->name, sizeof(object_name_esc));
+    BLD_snprintf_utf8(rna_path, rna_path_maxncpy, "tracking.objects[\"%s\"]", object_name_esc);
   }
 }
 
@@ -3450,14 +3450,14 @@ void BLK_tracking_get_rna_path_for_plane_track(const MovieTracking *tracking,
   MovieTrackingObject *tracking_object = BLK_tracking_find_object_for_plane_track(tracking,
                                                                                   plane_track);
   char track_name_esc[MAX_NAME * 2];
-  BLI_str_escape(track_name_esc, plane_track->name, sizeof(track_name_esc));
+  BLD_str_escape(track_name_esc, plane_track->name, sizeof(track_name_esc));
   if (tracking_object == nullptr) {
-    BLI_snprintf_utf8(rna_path, rna_path_maxncpy, "tracking.plane_tracks[\"%s\"]", track_name_esc);
+    BLD_snprintf_utf8(rna_path, rna_path_maxncpy, "tracking.plane_tracks[\"%s\"]", track_name_esc);
   }
   else {
     char object_name_esc[MAX_NAME * 2];
-    BLI_str_escape(object_name_esc, tracking_object->name, sizeof(object_name_esc));
-    BLI_snprintf_utf8(rna_path,
+    BLD_str_escape(object_name_esc, tracking_object->name, sizeof(object_name_esc));
+    BLD_snprintf_utf8(rna_path,
                       rna_path_maxncpy,
                       "tracking.objects[\"%s\"].plane_tracks[\"%s\"]",
                       object_name_esc,
@@ -3473,12 +3473,12 @@ void BLK_tracking_get_rna_path_prefix_for_plane_track(const MovieTracking *track
   MovieTrackingObject *tracking_object = BLK_tracking_find_object_for_plane_track(tracking,
                                                                                   plane_track);
   if (tracking_object == nullptr) {
-    BLI_strncpy_utf8(rna_path, "tracking.plane_tracks", rna_path_maxncpy);
+    BLD_strncpy_utf8(rna_path, "tracking.plane_tracks", rna_path_maxncpy);
   }
   else {
     char object_name_esc[MAX_NAME * 2];
-    BLI_str_escape(object_name_esc, tracking_object->name, sizeof(object_name_esc));
-    BLI_snprintf_utf8(
+    BLD_str_escape(object_name_esc, tracking_object->name, sizeof(object_name_esc));
+    BLD_snprintf_utf8(
         rna_path, rna_path_maxncpy, "tracking.objects[\"%s\"].plane_tracks", object_name_esc);
   }
 }

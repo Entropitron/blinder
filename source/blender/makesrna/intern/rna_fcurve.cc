@@ -191,9 +191,9 @@ static const EnumPropertyItem rna_enum_driver_target_context_property_items[] = 
 
 #  include "BLD_scene_types.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "ANIM_action.hh"
 #  include "ANIM_fcurve.hh"
@@ -245,13 +245,13 @@ static StructRNA *rna_FModifierType_refine(PointerRNA *ptr)
 static FCurve *rna_FCurve_find_driver_by_variable(ID *owner_id, DriverVar *dvar)
 {
   AnimData *adt = BLK_animdata_from_id(owner_id);
-  BLI_assert(adt != nullptr);
+  BLD_assert(adt != nullptr);
   for (FCurve &fcu : adt->drivers) {
     ChannelDriver *driver = fcu.driver;
     if (driver == nullptr) {
       continue;
     }
-    if (BLI_findindex(&driver->variables, dvar) != -1) {
+    if (BLD_findindex(&driver->variables, dvar) != -1) {
       return &fcu;
     }
   }
@@ -265,7 +265,7 @@ static FCurve *rna_FCurve_find_driver_by_variable(ID *owner_id, DriverVar *dvar)
 static FCurve *rna_FCurve_find_driver_by_target(ID *owner_id, DriverTarget *dtar)
 {
   AnimData *adt = BLK_animdata_from_id(owner_id);
-  BLI_assert(adt != nullptr);
+  BLD_assert(adt != nullptr);
   for (FCurve &fcu : adt->drivers) {
     ChannelDriver *driver = fcu.driver;
     if (driver == nullptr) {
@@ -326,7 +326,7 @@ static void rna_DriverTarget_update_data(Main *bmain, Scene *scene, PointerRNA *
 {
   DriverTarget *dtar = static_cast<DriverTarget *>(ptr->data);
   FCurve *fcu = rna_FCurve_find_driver_by_target(ptr->owner_id, dtar);
-  BLI_assert(fcu); /* This hints at an internal error, data may be corrupt. */
+  BLD_assert(fcu); /* This hints at an internal error, data may be corrupt. */
   if (fcu == nullptr) [[unlikely]] {
     return;
   }
@@ -340,7 +340,7 @@ static void rna_DriverVariable_update_name(Main *bmain, Scene *scene, PointerRNA
 {
   DriverVar *dvar = static_cast<DriverVar *>(ptr->data);
   FCurve *fcu = rna_FCurve_find_driver_by_variable(ptr->owner_id, dvar);
-  BLI_assert(fcu); /* This hints at an internal error, data may be corrupt. */
+  BLD_assert(fcu); /* This hints at an internal error, data may be corrupt. */
   if (fcu == nullptr) [[unlikely]] {
     return;
   }
@@ -355,7 +355,7 @@ static void rna_DriverVariable_update_data(Main *bmain, Scene *scene, PointerRNA
 {
   DriverVar *dvar = static_cast<DriverVar *>(ptr->data);
   FCurve *fcu = rna_FCurve_find_driver_by_variable(ptr->owner_id, dvar);
-  BLI_assert(fcu); /* This hints at an internal error, data may be corrupt. */
+  BLD_assert(fcu); /* This hints at an internal error, data may be corrupt. */
   if (fcu == nullptr) [[unlikely]] {
     return;
   }
@@ -468,7 +468,7 @@ static void rna_DriverTarget_RnaPath_set(PointerRNA *ptr, const char *value)
   }
 
   if (value[0]) {
-    dtar->rna_path = BLI_strdup(value);
+    dtar->rna_path = BLD_strdup(value);
   }
   else {
     dtar->rna_path = nullptr;
@@ -505,7 +505,7 @@ static void rna_Driver_remove_variable(ChannelDriver *driver,
                                        PointerRNA *dvar_ptr)
 {
   DriverVar *dvar = static_cast<DriverVar *>(dvar_ptr->data);
-  if (BLI_findindex(&driver->variables, dvar) == -1) {
+  if (BLD_findindex(&driver->variables, dvar) == -1) {
     BLK_report(reports, RPT_ERROR, "Variable does not exist in this driver");
     return;
   }
@@ -606,11 +606,11 @@ static std::optional<std::string> rna_FCurve_path(const PointerRNA *ptr)
      * rna_Channelbag_path() direct access to the containing ActionLayer. */
     const PointerRNA channelbag_ptr = {
         &action.id, channelbag_ancestor_ptr->type, channelbag_ancestor_ptr->data, ptr->ancestors};
-    BLI_assert_msg(channelbag_ptr.has_data(), "PointerRNA ancestors should not be nullptr");
+    BLD_assert_msg(channelbag_ptr.has_data(), "PointerRNA ancestors should not be nullptr");
 
     const animrig::Channelbag *channelbag = channelbag_ptr.data_as<animrig::Channelbag>();
     std::optional<std::string> channelbag_path = rna_Channelbag_path(&channelbag_ptr);
-    BLI_assert_msg(channelbag_path, "ActionChannelbag instances should have an RNA path");
+    BLD_assert_msg(channelbag_path, "ActionChannelbag instances should have an RNA path");
 
     /* Find the F-Curve index. */
     const int64_t index = channelbag->fcurves().first_index(fcurve);
@@ -720,7 +720,7 @@ static void rna_FCurve_group_set(PointerRNA *ptr, PointerRNA value, ReportList *
 
   bActionGroup *group = static_cast<bActionGroup *>(value.data);
 
-  BLI_assert(group->channelbag != nullptr);
+  BLD_assert(group->channelbag != nullptr);
   animrig::Channelbag &channelbag = group->channelbag->wrap();
 
   if (!channelbag.fcurve_assign_to_channel_group(*fcu, *group)) {
@@ -771,7 +771,7 @@ static void rna_FCurve_update_data_ex(ID *id, FCurve *fcu, Main *bmain)
 /* RNA update callback for F-Curves after curve shape changes */
 static void rna_FCurve_update_data(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
-  BLI_assert(ptr->type == BLR_FCurve);
+  BLD_assert(ptr->type == BLR_FCurve);
   rna_FCurve_update_data_ex(ptr->owner_id, static_cast<FCurve *>(ptr->data), bmain);
 }
 
@@ -811,7 +811,7 @@ static FModifier *rna_FCurve_modifiers_new(FCurve *fcu, int type)
 static void rna_FCurve_modifiers_remove(FCurve *fcu, ReportList *reports, PointerRNA *fcm_ptr)
 {
   FModifier *fcm = static_cast<FModifier *>(fcm_ptr->data);
-  if (BLI_findindex(&fcu->modifiers, fcm) == -1) {
+  if (BLD_findindex(&fcu->modifiers, fcm) == -1) {
     BLK_reportf(reports, RPT_ERROR, "F-Curve modifier '%s' not found in F-Curve", fcm->name);
     return;
   }

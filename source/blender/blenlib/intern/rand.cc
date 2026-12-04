@@ -14,20 +14,20 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bitmap.hh"
-#include "BLI_compiler_compat.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_noise_c.hh"
-#include "BLI_rand.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_sys_types.hh"
-#include "BLI_threads.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_compiler_compat.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_noise_c.hh"
+#include "BLD_rand.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_sys_types.hh"
+#include "BLD_threads.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
-#define hash BLI_noise_hash_uchar_512
+#define hash BLD_noise_hash_uchar_512
 
 /**
  * Random Number Generator.
@@ -38,67 +38,67 @@ struct RNG {
   MEM_CXX_CLASS_ALLOC_FUNCS("RNG")
 };
 
-RNG *BLI_rng_new(uint seed)
+RNG *BLD_rng_new(uint seed)
 {
   RNG *rng = new RNG();
   rng->rng.seed(seed);
   return rng;
 }
 
-RNG *BLI_rng_new_srandom(uint seed)
+RNG *BLD_rng_new_srandom(uint seed)
 {
   RNG *rng = new RNG();
   rng->rng.seed_random(seed);
   return rng;
 }
 
-void BLI_rng_free(RNG *rng)
+void BLD_rng_free(RNG *rng)
 {
   delete rng;
 }
 
-void BLI_rng_seed(RNG *rng, uint seed)
+void BLD_rng_seed(RNG *rng, uint seed)
 {
   rng->rng.seed(seed);
 }
 
-void BLI_rng_srandom(RNG *rng, uint seed)
+void BLD_rng_srandom(RNG *rng, uint seed)
 {
   rng->rng.seed_random(seed);
 }
 
-void BLI_rng_get_char_n(RNG *rng, char *bytes, size_t bytes_len)
+void BLD_rng_get_char_n(RNG *rng, char *bytes, size_t bytes_len)
 {
   rng->rng.get_bytes(MutableSpan(bytes, int64_t(bytes_len)));
 }
 
-int BLI_rng_get_int(RNG *rng)
+int BLD_rng_get_int(RNG *rng)
 {
   return rng->rng.get_int32();
 }
 
-uint BLI_rng_get_uint(RNG *rng)
+uint BLD_rng_get_uint(RNG *rng)
 {
   return rng->rng.get_uint32();
 }
 
-double BLI_rng_get_double(RNG *rng)
+double BLD_rng_get_double(RNG *rng)
 {
   return rng->rng.get_double();
 }
 
-float BLI_rng_get_float(RNG *rng)
+float BLD_rng_get_float(RNG *rng)
 {
   return rng->rng.get_float();
 }
 
-void BLI_rng_get_tri_sample_float_v2(
+void BLD_rng_get_tri_sample_float_v2(
     RNG *rng, const float v1[2], const float v2[2], const float v3[2], float r_pt[2])
 {
   copy_v2_v2(r_pt, rng->rng.get_triangle_sample(v1, v2, v3));
 }
 
-void BLI_rng_shuffle_array(RNG *rng, void *data, uint elem_size_i, uint elem_num)
+void BLD_rng_shuffle_array(RNG *rng, void *data, uint elem_size_i, uint elem_num)
 {
   if (elem_num <= 1) {
     return;
@@ -109,7 +109,7 @@ void BLI_rng_shuffle_array(RNG *rng, void *data, uint elem_size_i, uint elem_num
   void *temp = malloc(elem_size);
 
   while (i--) {
-    const uint j = BLI_rng_get_uint(rng) % elem_num;
+    const uint j = BLD_rng_get_uint(rng) % elem_num;
     if (i != j) {
       void *iElem = static_cast<uchar *>(data) + i * elem_size_i;
       void *jElem = static_cast<uchar *>(data) + j * elem_size_i;
@@ -122,7 +122,7 @@ void BLI_rng_shuffle_array(RNG *rng, void *data, uint elem_size_i, uint elem_num
   free(temp);
 }
 
-void BLI_rng_shuffle_bitmap(RNG *rng, BLI_bitmap *bitmap, uint bits_num)
+void BLD_rng_shuffle_bitmap(RNG *rng, BLD_bitmap *bitmap, uint bits_num)
 {
   if (bits_num <= 1) {
     return;
@@ -130,45 +130,45 @@ void BLI_rng_shuffle_bitmap(RNG *rng, BLI_bitmap *bitmap, uint bits_num)
 
   uint i = bits_num;
   while (i--) {
-    const uint j = BLI_rng_get_uint(rng) % bits_num;
+    const uint j = BLD_rng_get_uint(rng) % bits_num;
     if (i != j) {
-      const bool i_bit = BLI_BITMAP_TEST(bitmap, i);
-      const bool j_bit = BLI_BITMAP_TEST(bitmap, j);
-      BLI_BITMAP_SET(bitmap, i, j_bit);
-      BLI_BITMAP_SET(bitmap, j, i_bit);
+      const bool i_bit = BLD_BITMAP_TEST(bitmap, i);
+      const bool j_bit = BLD_BITMAP_TEST(bitmap, j);
+      BLD_BITMAP_SET(bitmap, i, j_bit);
+      BLD_BITMAP_SET(bitmap, j, i_bit);
     }
   }
 }
 
-void BLI_rng_skip(RNG *rng, int n)
+void BLD_rng_skip(RNG *rng, int n)
 {
   rng->rng.skip(uint(n));
 }
 
 /***/
 
-float BLI_hash_frand(uint seed)
+float BLD_hash_frand(uint seed)
 {
   RNG rng;
 
-  BLI_rng_srandom(&rng, seed);
-  return BLI_rng_get_float(&rng);
+  BLD_rng_srandom(&rng, seed);
+  return BLD_rng_get_float(&rng);
 }
 
-void BLI_array_randomize(void *data, uint elem_size, uint elem_num, uint seed)
+void BLD_array_randomize(void *data, uint elem_size, uint elem_num, uint seed)
 {
   RNG rng;
 
-  BLI_rng_seed(&rng, seed);
-  BLI_rng_shuffle_array(&rng, data, elem_size, elem_num);
+  BLD_rng_seed(&rng, seed);
+  BLD_rng_shuffle_array(&rng, data, elem_size, elem_num);
 }
 
-void BLI_bitmap_randomize(BLI_bitmap *bitmap, uint bits_num, uint seed)
+void BLD_bitmap_randomize(BLD_bitmap *bitmap, uint bits_num, uint seed)
 {
   RNG rng;
 
-  BLI_rng_seed(&rng, seed);
-  BLI_rng_shuffle_bitmap(&rng, bitmap, bits_num);
+  BLD_rng_seed(&rng, seed);
+  BLD_rng_shuffle_bitmap(&rng, bitmap, bits_num);
 }
 
 /* ********* for threaded random ************** */
@@ -177,33 +177,33 @@ struct RNG_THREAD_ARRAY {
   std::array<RNG, BLENDER_MAX_THREADS> rng_tab;
 };
 
-RNG_THREAD_ARRAY *BLI_rng_threaded_new()
+RNG_THREAD_ARRAY *BLD_rng_threaded_new()
 {
   uint i;
   RNG_THREAD_ARRAY *rngarr = MEM_new<RNG_THREAD_ARRAY>("random_array");
 
   for (i = 0; i < BLENDER_MAX_THREADS; i++) {
-    BLI_rng_srandom(&rngarr->rng_tab[i], uint(clock()));
+    BLD_rng_srandom(&rngarr->rng_tab[i], uint(clock()));
   }
 
   return rngarr;
 }
 
-void BLI_rng_threaded_free(RNG_THREAD_ARRAY *rngarr)
+void BLD_rng_threaded_free(RNG_THREAD_ARRAY *rngarr)
 {
   MEM_delete(rngarr);
 }
 
-int BLI_rng_thread_rand(RNG_THREAD_ARRAY *rngarr, int thread)
+int BLD_rng_thread_rand(RNG_THREAD_ARRAY *rngarr, int thread)
 {
-  return BLI_rng_get_int(&rngarr->rng_tab[size_t(thread)]);
+  return BLD_rng_get_int(&rngarr->rng_tab[size_t(thread)]);
 }
 
 /* ********* Low-discrepancy sequences ************** */
 
 /* incremental halton sequence generator, from:
  * "Instant Radiosity", Keller A. */
-BLI_INLINE double halton_ex(double invprimes, double *offset)
+BLD_INLINE double halton_ex(double invprimes, double *offset)
 {
   double e = fabs((1.0 - *offset) - 1e-10);
 
@@ -225,7 +225,7 @@ BLI_INLINE double halton_ex(double invprimes, double *offset)
   return *offset;
 }
 
-void BLI_halton_1d(uint prime, double offset, int n, double *r)
+void BLD_halton_1d(uint prime, double offset, int n, double *r)
 {
   const double invprime = 1.0 / double(prime);
 
@@ -236,7 +236,7 @@ void BLI_halton_1d(uint prime, double offset, int n, double *r)
   }
 }
 
-void BLI_halton_2d(const uint prime[2], double offset[2], int n, double *r)
+void BLD_halton_2d(const uint prime[2], double offset[2], int n, double *r)
 {
   const double invprimes[2] = {1.0 / double(prime[0]), 1.0 / double(prime[1])};
 
@@ -249,7 +249,7 @@ void BLI_halton_2d(const uint prime[2], double offset[2], int n, double *r)
   }
 }
 
-void BLI_halton_3d(const uint prime[3], double offset[3], int n, double *r)
+void BLD_halton_3d(const uint prime[3], double offset[3], int n, double *r)
 {
   const double invprimes[3] = {
       1.0 / double(prime[0]), 1.0 / double(prime[1]), 1.0 / double(prime[2])};
@@ -265,7 +265,7 @@ void BLI_halton_3d(const uint prime[3], double offset[3], int n, double *r)
 
 /* From "Sampling with Hammersley and Halton Points" TT Wong
  * Appendix: Source Code 1 */
-BLI_INLINE double radical_inverse(uint n)
+BLD_INLINE double radical_inverse(uint n)
 {
   double u = 0;
 
@@ -280,7 +280,7 @@ BLI_INLINE double radical_inverse(uint n)
   return u;
 }
 
-void BLI_hammersley_1d(uint n, double *r)
+void BLD_hammersley_1d(uint n, double *r)
 {
   *r = radical_inverse(n);
 }
@@ -306,7 +306,7 @@ void RandomNumberGenerator::seed_random(uint32_t seed)
 int RandomNumberGenerator::round_probabilistic(float x)
 {
   /* Support for negative values can be added when necessary. */
-  BLI_assert(x >= 0.0f);
+  BLD_assert(x >= 0.0f);
   const float round_up_probability = fractf(x);
   const bool round_up = round_up_probability > this->get_float();
   return int(x) + int(round_up);
@@ -390,7 +390,7 @@ void RandomNumberGenerator::get_bytes(MutableSpan<char> r_bytes)
   const char *data_src = reinterpret_cast<const char *>(&x_);
   int64_t i = 0;
   while (i != trim_len) {
-    BLI_assert(i < trim_len);
+    BLD_assert(i < trim_len);
     /* NOTE: this is endianness-sensitive.
      * Big Endian needs to iterate in reverse, with a `mask_bytes - 1` offset. */
     for (int64_t j = 0; j != rand_stride; j++) {

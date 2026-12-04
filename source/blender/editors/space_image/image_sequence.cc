@@ -10,10 +10,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_windowmanager_types.h"
 
@@ -49,11 +49,11 @@ static void image_sequence_get_frame_ranges(StringRefNull blendfile_path,
 
   BLR_string_get(op->ptr, "directory", dir);
   /* Make absolute so we can be sure a relative path is always `root_path` relative. */
-  BLI_path_abs(dir, blendfile_path.c_str());
+  BLD_path_abs(dir, blendfile_path.c_str());
   /* Operators using `ED_image_filesel_detect_sequences` should have a `relative_path` option. */
-  BLI_assert(BLR_struct_find_property(op->ptr, "relative_path"));
+  BLD_assert(BLR_struct_find_property(op->ptr, "relative_path"));
   if (BLR_boolean_get(op->ptr, "relative_path")) {
-    BLI_path_rel(dir, root_path.c_str());
+    BLD_path_rel(dir, root_path.c_str());
   }
 
   BLR_BEGIN (op->ptr, itemptr, "files") {
@@ -63,7 +63,7 @@ static void image_sequence_get_frame_ranges(StringRefNull blendfile_path,
     ImageFrame *frame = MEM_new_zeroed<ImageFrame>("image_frame");
 
     /* use the first file in the list as base filename */
-    frame->framenr = BLI_path_sequence_decode(
+    frame->framenr = BLD_path_sequence_decode(
         filename, head, sizeof(head), tail, sizeof(tail), &digits);
 
     /* still in the same sequence */
@@ -72,15 +72,15 @@ static void image_sequence_get_frame_ranges(StringRefNull blendfile_path,
     {
       /* Set filepath to first frame in the range. */
       if (frame->framenr < range_first_frame) {
-        BLI_path_join(range->filepath, sizeof(range->filepath), dir, filename);
+        BLD_path_join(range->filepath, sizeof(range->filepath), dir, filename);
         range_first_frame = frame->framenr;
       }
     }
     else {
       /* start a new frame range */
       range = MEM_new_zeroed<ImageFrameRange>(__func__);
-      BLI_path_join(range->filepath, sizeof(range->filepath), dir, filename);
-      BLI_addtail(ranges, range);
+      BLD_path_join(range->filepath, sizeof(range->filepath), dir, filename);
+      BLD_addtail(ranges, range);
 
       STRNCPY(base_head, head);
       STRNCPY(base_tail, tail);
@@ -88,12 +88,12 @@ static void image_sequence_get_frame_ranges(StringRefNull blendfile_path,
       range_first_frame = frame->framenr;
     }
 
-    BLI_addtail(&range->frames, frame);
+    BLD_addtail(&range->frames, frame);
     MEM_delete(filename);
   }
   BLR_END;
 
-  *r_was_relative = BLI_path_is_rel(dir);
+  *r_was_relative = BLD_path_is_rel(dir);
 }
 
 static int image_cmp_frame(const void *a, const void *b)
@@ -117,7 +117,7 @@ static int image_cmp_frame(const void *a, const void *b)
 static void image_detect_frame_range(ImageFrameRange *range, const bool detect_udim)
 {
   /* UDIM detection relies on the paths resolving on the file-system (being absolute). */
-  BLI_assert(!BLI_path_is_rel(range->filepath));
+  BLD_assert(!BLD_path_is_rel(range->filepath));
 
   /* UDIM */
   if (detect_udim) {
@@ -133,7 +133,7 @@ static void image_detect_frame_range(ImageFrameRange *range, const bool detect_u
   }
 
   /* Image Sequence */
-  BLI_listbase_sort(&range->frames, image_cmp_frame);
+  BLD_listbase_sort(&range->frames, image_cmp_frame);
 
   ImageFrame *frame = range->frames.first();
   if (frame != nullptr) {
@@ -183,10 +183,10 @@ ListBaseT<ImageFrameRange> ED_image_filesel_detect_sequences(StringRefNull blend
     BLR_string_get(op->ptr, "filepath", filepath);
 
     /* Treat the file-path as a single selected file, equivalent to the `directory` & `files`. */
-    const char *filename = BLI_path_basename(filepath);
+    const char *filename = BLD_path_basename(filepath);
     if (filename[0]) {
       ImageFrameRange *range = MEM_new_zeroed<ImageFrameRange>(__func__);
-      BLI_addtail(&ranges, range);
+      BLD_addtail(&ranges, range);
 
       STRNCPY(range->filepath, filepath);
 
@@ -195,22 +195,22 @@ ListBaseT<ImageFrameRange> ED_image_filesel_detect_sequences(StringRefNull blend
       char head[FILE_MAX], tail[FILE_MAX];
       ushort digits;
       ImageFrame *frame = MEM_new_zeroed<ImageFrame>("image_frame");
-      frame->framenr = BLI_path_sequence_decode(
+      frame->framenr = BLD_path_sequence_decode(
           filename, head, sizeof(head), tail, sizeof(tail), &digits);
-      BLI_addtail(&range->frames, frame);
+      BLD_addtail(&range->frames, frame);
 
-      was_relative = BLI_path_is_rel(filepath);
+      was_relative = BLD_path_is_rel(filepath);
     }
   }
 
   for (ImageFrameRange &range : ranges) {
     /* Expand the path if necessary so UDIM files can be resolved. */
     if (was_relative) {
-      BLI_path_abs(range.filepath, base_path.c_str());
+      BLD_path_abs(range.filepath, base_path.c_str());
     }
     image_detect_frame_range(&range, detect_udim);
     if (was_relative) {
-      BLI_path_rel(range.filepath, root_path.c_str());
+      BLD_path_rel(range.filepath, root_path.c_str());
     }
   }
 

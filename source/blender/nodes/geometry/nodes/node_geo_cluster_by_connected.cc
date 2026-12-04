@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BLI_array_utils.hh"
-#include "BLI_disjoint_set.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_task.hh"
+#include "BLD_disjoint_set.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_task.hh"
 
 #include "BLK_geometry_fields.hh"
 #include "BLK_mesh.hh"

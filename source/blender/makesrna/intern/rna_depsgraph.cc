@@ -8,7 +8,7 @@
 
 #include <cstdlib>
 
-#include "BLI_path_utils.hh"
+#include "BLD_path_utils.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -27,10 +27,10 @@
 #    include "BPY_extern.hh"
 #  endif
 
-#  include "BLI_iterator.hh"
-#  include "BLI_math_matrix_c.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_string.hh"
+#  include "BLD_iterator.hh"
+#  include "BLD_math_matrix_c.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_string.hh"
 
 #  include "BLD_scene_types.h"
 
@@ -51,7 +51,7 @@ namespace blinder {
 /* **************** Object Instance **************** */
 
 struct BLR_DepsgraphIterator {
-  BLI_Iterator iter;
+  BLD_Iterator iter;
 #  ifdef WITH_PYTHON
   /**
    * Store the Python instance so the #BLPy_StructRNA can be set as invalid iteration is completed.
@@ -251,7 +251,7 @@ static void rna_Depsgraph_debug_relations_graphviz(Depsgraph *depsgraph,
 {
   const std::string dot_str = DEG_debug_graph_to_dot(*depsgraph, "Depsgraph");
   *r_len = dot_str.size();
-  *r_str = BLI_strdup(dot_str.c_str());
+  *r_str = BLD_strdup(dot_str.c_str());
 
   if (filepath) {
     FILE *f = fopen(filepath, "w");
@@ -284,7 +284,7 @@ static void rna_Depsgraph_debug_stats(Depsgraph *depsgraph, char *result)
 {
   size_t outer, ops, rels;
   DEG_stats_simple(depsgraph, &outer, &ops, &rels);
-  BLI_snprintf(result,
+  BLD_snprintf(result,
                STATS_MAX_SIZE,
                "Approx %zu Operations, %zu Relations, %zu Outer Nodes",
                ops,
@@ -315,7 +315,7 @@ static void rna_Depsgraph_update(Depsgraph *depsgraph, Main *bmain, ReportList *
 
 static void rna_Depsgraph_objects_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
-  iter->internal.custom = MEM_new_zeroed<BLI_Iterator>(__func__);
+  iter->internal.custom = MEM_new_zeroed<BLD_Iterator>(__func__);
   DEGObjectIterData *data = MEM_new<DEGObjectIterData>(__func__);
   DEGObjectIterSettings *deg_iter_settings = MEM_new_zeroed<DEGObjectIterSettings>(__func__);
   deg_iter_settings->depsgraph = static_cast<Depsgraph *>(ptr->data);
@@ -326,20 +326,20 @@ static void rna_Depsgraph_objects_begin(CollectionPropertyIterator *iter, Pointe
   data->graph = deg_iter_settings->depsgraph;
   data->flag = deg_iter_settings->flags;
 
-  (static_cast<BLI_Iterator *>(iter->internal.custom))->valid = true;
-  DEG_iterator_objects_begin(static_cast<BLI_Iterator *>(iter->internal.custom), data);
-  iter->valid = (static_cast<BLI_Iterator *>(iter->internal.custom))->valid;
+  (static_cast<BLD_Iterator *>(iter->internal.custom))->valid = true;
+  DEG_iterator_objects_begin(static_cast<BLD_Iterator *>(iter->internal.custom), data);
+  iter->valid = (static_cast<BLD_Iterator *>(iter->internal.custom))->valid;
 }
 
 static void rna_Depsgraph_objects_next(CollectionPropertyIterator *iter)
 {
-  DEG_iterator_objects_next(static_cast<BLI_Iterator *>(iter->internal.custom));
-  iter->valid = (static_cast<BLI_Iterator *>(iter->internal.custom))->valid;
+  DEG_iterator_objects_next(static_cast<BLD_Iterator *>(iter->internal.custom));
+  iter->valid = (static_cast<BLD_Iterator *>(iter->internal.custom))->valid;
 }
 
 static void rna_Depsgraph_objects_end(CollectionPropertyIterator *iter)
 {
-  BLI_Iterator *bli_iter = static_cast<BLI_Iterator *>(iter->internal.custom);
+  BLD_Iterator *bli_iter = static_cast<BLD_Iterator *>(iter->internal.custom);
   DEGObjectIterData *data = static_cast<DEGObjectIterData *>(bli_iter->data);
   DEG_iterator_objects_end(bli_iter);
   MEM_delete(data->settings);
@@ -350,7 +350,7 @@ static void rna_Depsgraph_objects_end(CollectionPropertyIterator *iter)
 static PointerRNA rna_Depsgraph_objects_get(CollectionPropertyIterator *iter)
 {
   Object *ob = static_cast<Object *>(
-      (static_cast<BLI_Iterator *>(iter->internal.custom))->current);
+      (static_cast<BLD_Iterator *>(iter->internal.custom))->current);
   return BLR_id_pointer_create(reinterpret_cast<ID *>(ob));
 }
 
@@ -451,25 +451,25 @@ static PointerRNA rna_Depsgraph_object_instances_get(CollectionPropertyIterator 
 
 static void rna_Depsgraph_ids_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
-  iter->internal.custom = MEM_new_zeroed<BLI_Iterator>(__func__);
+  iter->internal.custom = MEM_new_zeroed<BLD_Iterator>(__func__);
   DEGIDIterData *data = MEM_new_zeroed<DEGIDIterData>(__func__);
 
   data->graph = static_cast<Depsgraph *>(ptr->data);
 
-  (static_cast<BLI_Iterator *>(iter->internal.custom))->valid = true;
-  DEG_iterator_ids_begin(static_cast<BLI_Iterator *>(iter->internal.custom), data);
-  iter->valid = (static_cast<BLI_Iterator *>(iter->internal.custom))->valid;
+  (static_cast<BLD_Iterator *>(iter->internal.custom))->valid = true;
+  DEG_iterator_ids_begin(static_cast<BLD_Iterator *>(iter->internal.custom), data);
+  iter->valid = (static_cast<BLD_Iterator *>(iter->internal.custom))->valid;
 }
 
 static void rna_Depsgraph_ids_next(CollectionPropertyIterator *iter)
 {
-  DEG_iterator_ids_next(static_cast<BLI_Iterator *>(iter->internal.custom));
-  iter->valid = (static_cast<BLI_Iterator *>(iter->internal.custom))->valid;
+  DEG_iterator_ids_next(static_cast<BLD_Iterator *>(iter->internal.custom));
+  iter->valid = (static_cast<BLD_Iterator *>(iter->internal.custom))->valid;
 }
 
 static void rna_Depsgraph_ids_end(CollectionPropertyIterator *iter)
 {
-  BLI_Iterator *bli_iter = static_cast<BLI_Iterator *>(iter->internal.custom);
+  BLD_Iterator *bli_iter = static_cast<BLD_Iterator *>(iter->internal.custom);
   DEG_iterator_ids_end(bli_iter);
   MEM_delete(static_cast<DEGIDIterData *>(bli_iter->data));
   MEM_delete(bli_iter);
@@ -477,26 +477,26 @@ static void rna_Depsgraph_ids_end(CollectionPropertyIterator *iter)
 
 static PointerRNA rna_Depsgraph_ids_get(CollectionPropertyIterator *iter)
 {
-  ID *id = static_cast<ID *>((static_cast<BLI_Iterator *>(iter->internal.custom))->current);
+  ID *id = static_cast<ID *>((static_cast<BLD_Iterator *>(iter->internal.custom))->current);
   return BLR_id_pointer_create(id);
 }
 
 static void rna_Depsgraph_updates_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
-  iter->internal.custom = MEM_new_zeroed<BLI_Iterator>(__func__);
+  iter->internal.custom = MEM_new_zeroed<BLD_Iterator>(__func__);
   DEGIDIterData *data = MEM_new_zeroed<DEGIDIterData>(__func__);
 
   data->graph = static_cast<Depsgraph *>(ptr->data);
   data->only_updated = true;
 
-  (static_cast<BLI_Iterator *>(iter->internal.custom))->valid = true;
-  DEG_iterator_ids_begin(static_cast<BLI_Iterator *>(iter->internal.custom), data);
-  iter->valid = (static_cast<BLI_Iterator *>(iter->internal.custom))->valid;
+  (static_cast<BLD_Iterator *>(iter->internal.custom))->valid = true;
+  DEG_iterator_ids_begin(static_cast<BLD_Iterator *>(iter->internal.custom), data);
+  iter->valid = (static_cast<BLD_Iterator *>(iter->internal.custom))->valid;
 }
 
 static PointerRNA rna_Depsgraph_updates_get(CollectionPropertyIterator *iter)
 {
-  ID *id = static_cast<ID *>((static_cast<BLI_Iterator *>(iter->internal.custom))->current);
+  ID *id = static_cast<ID *>((static_cast<BLD_Iterator *>(iter->internal.custom))->current);
   return BLR_pointer_create_with_parent(iter->parent, BLR_DepsgraphUpdate, id);
 }
 

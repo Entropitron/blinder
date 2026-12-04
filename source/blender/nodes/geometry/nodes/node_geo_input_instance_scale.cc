@@ -4,7 +4,7 @@
 
 #include "node_geometry_util.hh"
 
-#include "BLI_math_matrix.hh"
+#include "BLD_math_matrix.hh"
 
 #include "BLK_instances.hh"
 

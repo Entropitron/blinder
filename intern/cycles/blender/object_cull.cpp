@@ -6,7 +6,7 @@
 
 #include "scene/camera.h"
 
-#include "BLI_bounds.hh"
+#include "BLD_bounds.hh"
 
 #include "blender/object_cull.h"
 #include "blender/util.h"

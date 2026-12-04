@@ -12,9 +12,9 @@
 #include <filesystem>
 #include <optional>
 
-#include "BLI_function_ref.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "AS_asset_file_status.hh"
 

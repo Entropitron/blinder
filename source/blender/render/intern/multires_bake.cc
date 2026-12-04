@@ -72,15 +72,15 @@
 #include "BLD_mesh_types.h"
 #include "BLD_modifier_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_span.hh"
-#include "BLI_task.hh"
-#include "BLI_threads.hh"
+#include "BLD_array.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_span.hh"
+#include "BLD_task.hh"
+#include "BLD_threads.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_customdata.hh"
@@ -159,7 +159,7 @@ template<class T> class Grid {
  public:
   Grid(const Span<T> data, const int side_size) : data_(data), side_size_(side_size)
   {
-    BLI_assert(data.size() == side_size_ * side_size_);
+    BLD_assert(data.size() == side_size_ * side_size_);
   }
 
   T sample(const float2 uv) const
@@ -436,7 +436,7 @@ class MultiresBaker {
 
     if (ibuf.float_data()) {
       /* TODO(sergey): Properly tackle ibuf.channels. */
-      BLI_assert(ibuf.channels == 4);
+      BLD_assert(ibuf.channels == 4);
       float *rrgbf = ibuf.float_data_for_write() + pixel * 4;
       rrgbf[0] = value[0];
       rrgbf[1] = value[1];
@@ -862,7 +862,7 @@ static std::unique_ptr<MultiresBaker> create_baker(const MultiresBakeRender &bak
       /* Not implemented, should not be used. */
       break;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -987,7 +987,7 @@ static void bake_single_image_to_base_mesh(MultiresBakeRender &bake,
   tile.uv_offset = get_tile_uv(image, image_tile);
 
   SpinLock spin_lock;
-  BLI_spin_init(&spin_lock);
+  BLD_spin_init(&spin_lock);
   std::atomic<int> num_baked_faces = 0;
   threading::parallel_for(mesh_arrays.faces.index_range(), 1, [&](const IndexRange range) {
     for (const int64_t face_index : range) {
@@ -1006,7 +1006,7 @@ static void bake_single_image_to_base_mesh(MultiresBakeRender &bake,
       rasterize_base_face(*baker, tile, mesh_arrays, uv_tangents, face_index, rasterize_result);
 
       ++num_baked_faces;
-      BLI_spin_lock(&spin_lock);
+      BLD_spin_lock(&spin_lock);
       result.height_min = std::min(result.height_min, rasterize_result.height_min);
       result.height_max = std::max(result.height_max, rasterize_result.height_max);
       if (bake.do_update) {
@@ -1017,10 +1017,10 @@ static void bake_single_image_to_base_mesh(MultiresBakeRender &bake,
                           float(num_baked_faces) / mesh_arrays.faces.size()) /
                          bake.num_total_objects;
       }
-      BLI_spin_unlock(&spin_lock);
+      BLD_spin_unlock(&spin_lock);
     }
   });
-  BLI_spin_end(&spin_lock);
+  BLD_spin_end(&spin_lock);
 }
 
 /** \} */
@@ -1110,7 +1110,7 @@ static void rasterize_subdivided_face(const MultiresBaker &baker,
 
   /* This code operates with mesh with at least one subdivision level applied. Such mesh only has
    * quad faces as per how subdivision works. */
-  BLI_assert(face.size() == 4);
+  BLD_assert(face.size() == 4);
 
   RasterizeQuad quad;
 
@@ -1124,7 +1124,7 @@ static void rasterize_subdivided_face(const MultiresBaker &baker,
     const int corner = face[i];
     const int vert = mesh_arrays.corner_verts[corner];
 
-    BLI_assert(corner_grid_coords[corner].grid_index == quad.grid_index);
+    BLD_assert(corner_grid_coords[corner].grid_index == quad.grid_index);
     quad.grid_uvs[i] = corner_grid_coords[corner].uv;
 
     quad.tex_uvs[i] = mesh_arrays.uv_map[corner] - tile.uv_offset;
@@ -1177,7 +1177,7 @@ static void bake_single_image_to_subdivided_mesh(MultiresBakeRender &bake,
       *subdiv_ccg.subdiv, *bake.base_mesh, bake.multires_modifier->lvl);
 
   SpinLock spin_lock;
-  BLI_spin_init(&spin_lock);
+  BLD_spin_init(&spin_lock);
   std::atomic<int> num_baked_faces = 0;
   threading::parallel_for(mesh_arrays.faces.index_range(), 1, [&](const IndexRange range) {
     for (const int64_t face_index : range) {
@@ -1202,7 +1202,7 @@ static void bake_single_image_to_subdivided_mesh(MultiresBakeRender &bake,
                                 rasterize_result);
 
       ++num_baked_faces;
-      BLI_spin_lock(&spin_lock);
+      BLD_spin_lock(&spin_lock);
       result.height_min = std::min(result.height_min, rasterize_result.height_min);
       result.height_max = std::max(result.height_max, rasterize_result.height_max);
       if (bake.do_update) {
@@ -1213,10 +1213,10 @@ static void bake_single_image_to_subdivided_mesh(MultiresBakeRender &bake,
                           float(num_baked_faces) / mesh_arrays.faces.size()) /
                          bake.num_total_objects;
       }
-      BLI_spin_unlock(&spin_lock);
+      BLD_spin_unlock(&spin_lock);
     }
   });
-  BLI_spin_end(&spin_lock);
+  BLD_spin_end(&spin_lock);
 }
 
 /** \} */
@@ -1337,7 +1337,7 @@ static Array<GridCoord> get_highres_mesh_loop_grid_coords(
     const Span<GridCoord> bake_level_corner_grid_coords = data->bake_level_corner_grid_coords;
 
     const IndexRange bake_level_face = data->bake_level_mesh_arrays.faces[bake_level_face_index];
-    BLI_assert(bake_level_face.size() == 4);
+    BLD_assert(bake_level_face.size() == 4);
 
     const int bake_level_face_start = bake_level_face.start();
 
@@ -1352,17 +1352,17 @@ static Array<GridCoord> get_highres_mesh_loop_grid_coords(
         bake_level_corner_grid_coords[bake_level_face_start + 3].uv);
 
     /* Loops of the bake level mesh are supposed to be in the same grid. */
-    BLI_assert(corner_grid_coord.grid_index ==
+    BLD_assert(corner_grid_coord.grid_index ==
                bake_level_corner_grid_coords[bake_level_face_start + 1].grid_index);
-    BLI_assert(corner_grid_coord.grid_index ==
+    BLD_assert(corner_grid_coord.grid_index ==
                bake_level_corner_grid_coords[bake_level_face_start + 2].grid_index);
-    BLI_assert(corner_grid_coord.grid_index ==
+    BLD_assert(corner_grid_coord.grid_index ==
                bake_level_corner_grid_coords[bake_level_face_start + 3].grid_index);
   };
 
   foreach_subdiv_geometry(&subdiv, &foreach_context, &mesh_settings, &bake_level_mesh);
 
-  BLI_assert(data.corner_grid_coords.size() == highres_bake_mesh.corners_num);
+  BLD_assert(data.corner_grid_coords.size() == highres_bake_mesh.corners_num);
   return data.corner_grid_coords;
 }
 
@@ -1405,7 +1405,7 @@ static void bake_single_image_displacement(MultiresBakeRender &bake,
   tile.uv_offset = get_tile_uv(image, image_tile);
 
   SpinLock spin_lock;
-  BLI_spin_init(&spin_lock);
+  BLD_spin_init(&spin_lock);
   std::atomic<int> num_baked_faces = 0;
   threading::parallel_for(mesh_arrays.faces.index_range(), 1, [&](const IndexRange range) {
     for (const int64_t face_index : range) {
@@ -1430,7 +1430,7 @@ static void bake_single_image_displacement(MultiresBakeRender &bake,
                                 rasterize_result);
 
       ++num_baked_faces;
-      BLI_spin_lock(&spin_lock);
+      BLD_spin_lock(&spin_lock);
       result.height_min = std::min(result.height_min, rasterize_result.height_min);
       result.height_max = std::max(result.height_max, rasterize_result.height_max);
       if (bake.do_update) {
@@ -1441,10 +1441,10 @@ static void bake_single_image_displacement(MultiresBakeRender &bake,
                           float(num_baked_faces) / mesh_arrays.faces.size()) /
                          bake.num_total_objects;
       }
-      BLI_spin_unlock(&spin_lock);
+      BLD_spin_unlock(&spin_lock);
     }
   });
-  BLI_spin_end(&spin_lock);
+  BLD_spin_end(&spin_lock);
 }
 
 /** \} */
@@ -1545,7 +1545,7 @@ static void bake_ibuf_normalize_displacement(ImBuf &ibuf,
 
       if (float_data) {
         /* TODO(sergey): Properly tackle ibuf.channels. */
-        BLI_assert(ibuf.channels == 4);
+        BLD_assert(ibuf.channels == 4);
         float *fp = float_data + int64_t(i) * 4;
         fp[0] = fp[1] = fp[2] = normalized_displacement;
         fp[3] = 1.0f;

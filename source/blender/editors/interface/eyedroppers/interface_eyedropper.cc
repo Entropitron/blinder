@@ -9,8 +9,8 @@
 #include "BLD_screen_types.h"
 #include "BLD_space_types.h"
 
-#include "BLI_math_color_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 #include "BLK_screen.hh"

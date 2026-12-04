@@ -10,13 +10,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_jitter_2d.hh"
-#include "BLI_map.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_ordered_edge.hh"
+#include "BLD_jitter_2d.hh"
+#include "BLD_map.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_ordered_edge.hh"
 
 #include "BLK_bvh.hh"
 #include "BLK_bvhutils.hh"
@@ -39,7 +39,7 @@ static void axis_from_enum_v3(float v[3], const char axis)
   }
 }
 
-BLI_INLINE float overhang_remap(float fac, float min, float max, float minmax_irange)
+BLD_INLINE float overhang_remap(float fac, float min, float max, float minmax_irange)
 {
   if (fac < min) {
     fac = 1.0f;
@@ -66,7 +66,7 @@ static void statvis_calc_overhang(const MeshRenderData &mr,
   float dir[3];
   const float minmax_irange = 1.0f / (max - min);
 
-  BLI_assert(min <= max);
+  BLD_assert(min <= max);
 
   axis_from_enum_v3(dir, axis);
 
@@ -113,7 +113,7 @@ static void uv_from_jitter_v2(float uv[2])
   clamp_v2(uv, 0.0f, 1.0f);
 }
 
-BLI_INLINE float thickness_remap(float fac, float min, float max, float minmax_irange)
+BLD_INLINE float thickness_remap(float fac, float min, float max, float minmax_irange)
 {
   /* important not '<=' */
   if (fac < max) {
@@ -141,12 +141,12 @@ static void statvis_calc_thickness(const MeshRenderData &mr,
   const float minmax_irange = 1.0f / (max - min);
   const int samples = statvis->thickness_samples;
   float jit_ofs[32][2];
-  BLI_assert(samples <= 32);
-  BLI_assert(min <= max);
+  BLD_assert(samples <= 32);
+  BLD_assert(min <= max);
 
   std::fill_n(face_dists, mr.faces_num, max);
 
-  BLI_jitter_init(jit_ofs, samples);
+  BLD_jitter_init(jit_ofs, samples);
   for (int j = 0; j < samples; j++) {
     uv_from_jitter_v2(jit_ofs[j]);
   }
@@ -334,9 +334,9 @@ static void statvis_calc_intersect(const MeshRenderData &mr, MutableSpan<float> 
     data.corner_verts = mr.corner_verts;
     data.corner_tris = mr.mesh->corner_tris();
     data.tri_faces = mr.mesh->corner_tri_faces();
-    data.epsilon = BLI_bvhtree_get_epsilon(tree);
+    data.epsilon = BLD_bvhtree_get_epsilon(tree);
 
-    BVHTreeOverlap *overlap = BLI_bvhtree_overlap_self(tree, &overlap_len, bvh_overlap_cb, &data);
+    BVHTreeOverlap *overlap = BLD_bvhtree_overlap_self(tree, &overlap_len, bvh_overlap_cb, &data);
     if (overlap) {
       for (int i = 0; i < overlap_len; i++) {
 
@@ -354,7 +354,7 @@ static void statvis_calc_intersect(const MeshRenderData &mr, MutableSpan<float> 
   }
 }
 
-BLI_INLINE float distort_remap(float fac, float min, float /*max*/, float minmax_irange)
+BLD_INLINE float distort_remap(float fac, float min, float /*max*/, float minmax_irange)
 {
   if (fac >= min) {
     fac = (fac - min) * minmax_irange;
@@ -455,7 +455,7 @@ static void statvis_calc_distort(const MeshRenderData &mr, MutableSpan<float> r_
   }
 }
 
-BLI_INLINE float sharp_remap(float fac, float min, float /*max*/, float minmax_irange)
+BLD_INLINE float sharp_remap(float fac, float min, float /*max*/, float minmax_irange)
 {
   /* important not '>=' */
   if (fac > min) {

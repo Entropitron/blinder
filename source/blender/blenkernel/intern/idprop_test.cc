@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_gtest_base.hh"
 #include "BLK_idprop.hh"
@@ -19,7 +19,7 @@ static const char *idp_utf8_4byte =
 
 static bool idp_string_is_valid_utf8(const IDProperty *prop)
 {
-  return BLI_str_utf8_invalid_byte(IDP_string_get(prop), size_t(prop->len - 1)) == -1;
+  return BLD_str_utf8_invalid_byte(IDP_string_get(prop), size_t(prop->len - 1)) == -1;
 }
 
 TEST_F(IDPropertyTest, NewStringMaxSizeUtf8Truncate)
@@ -61,7 +61,7 @@ TEST_F(IDPropertyTest, AssignStringMaxSizeBytesIgnoreUtf8)
 
   IDP_AssignStringMaxSize(prop, idp_utf8_4byte, 4);
   EXPECT_EQ(prop->len, 3);
-  EXPECT_NE(BLI_str_utf8_invalid_byte(IDP_string_get(prop), size_t(prop->len)), -1);
+  EXPECT_NE(BLD_str_utf8_invalid_byte(IDP_string_get(prop), size_t(prop->len)), -1);
 
   IDP_FreeProperty(prop);
 }

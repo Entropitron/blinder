@@ -10,7 +10,7 @@
 #include "BLK_attribute_storage.hh"
 #include "BLK_deform.hh"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLD_object_types.h"
 
@@ -37,7 +37,7 @@ GAttributeReader attribute_to_reader(const Attribute &attribute,
                               data.sharing_info.get()};
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -50,7 +50,7 @@ GAttributeWriter attribute_to_writer(void *owner,
   switch (attribute.storage_type()) {
     case AttrStorageType::Array: {
       auto &data = std::get<Attribute::ArrayData>(attribute.data_for_write());
-      BLI_assert(data.size == domain_size);
+      BLD_assert(data.size == domain_size);
 
       std::function<void()> tag_modified_fn;
       if (const AttrUpdateOnChange update_fn = changed_tags.lookup_default(attribute.name(),
@@ -73,7 +73,7 @@ GAttributeWriter attribute_to_writer(void *owner,
       return attribute_to_writer(owner, changed_tags, domain_size, attribute);
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -89,7 +89,7 @@ Attribute::DataVariant attribute_init_to_data(const bke::AttrType data_type,
     }
     case AttributeInit::Type::Value: {
       const auto &init = static_cast<const AttributeInitValue &>(initializer);
-      BLI_assert(*init.value.type() == bke::attribute_type_to_cpp_type(data_type));
+      BLD_assert(*init.value.type() == bke::attribute_type_to_cpp_type(data_type));
       if (require_array_data) {
         return Attribute::ArrayData::from_value(init.value, domain_size);
       }
@@ -102,7 +102,7 @@ Attribute::DataVariant attribute_init_to_data(const bke::AttrType data_type,
     case AttributeInit::Type::VArray: {
       const auto &init = static_cast<const AttributeInitVArray &>(initializer);
       const GVArray &varray = init.varray;
-      BLI_assert(varray.size() == domain_size);
+      BLD_assert(varray.size() == domain_size);
       if (!require_array_data) {
         const CommonVArrayInfo &info = varray.common_info();
         if (info.type == CommonVArrayInfo::Type::Single) {
@@ -124,7 +124,7 @@ Attribute::DataVariant attribute_init_to_data(const bke::AttrType data_type,
       return data;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -178,7 +178,7 @@ std::optional<GSpan> get_span_attribute(const AttributeStorage &storage,
     return {};
   }
   if (const auto *array_data = std::get_if<bke::Attribute::ArrayData>(&attr->data())) {
-    BLI_assert(array_data->size == domain_size);
+    BLD_assert(array_data->size == domain_size);
     UNUSED_VARS_NDEBUG(domain_size);
     return GSpan(cpp_type, array_data->data, array_data->size);
   }
@@ -218,7 +218,7 @@ GMutableSpan get_mutable_attribute(AttributeStorage &storage,
       type,
       bke::Attribute::ArrayData::from_value({cpp_type, default_value}, domain_size));
   auto &array_data = std::get<bke::Attribute::ArrayData>(attr.data_for_write());
-  BLI_assert(array_data.size == domain_size);
+  BLD_assert(array_data.size == domain_size);
   return GMutableSpan(cpp_type, array_data.data, domain_size);
 }
 
@@ -231,7 +231,7 @@ bool try_delete_vertex_group(ListBaseT<bDeformGroup> &vertex_groups,
   if (!BLK_defgroup_listbase_name_find(&vertex_groups, name, &index, &group)) {
     return false;
   }
-  BLI_remlink(&vertex_groups, group);
+  BLD_remlink(&vertex_groups, group);
   MEM_delete(group);
   MutableSpan<MDeformVert> dverts = get_mutable_dverts();
   if (dverts.is_empty()) {

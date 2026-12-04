@@ -8,12 +8,12 @@
 
 #include <algorithm>
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_bitmap.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_utildefines_stack.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_utildefines_stack.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_meshdata_types.h"
@@ -47,7 +47,7 @@ struct EdgeFaceRef {
   int p2;
 };
 
-BLI_INLINE bool edgeref_is_init(const EdgeFaceRef *edge_ref)
+BLD_INLINE bool edgeref_is_init(const EdgeFaceRef *edge_ref)
 {
   return !((edge_ref->p1 == 0) && (edge_ref->p2 == 0));
 }
@@ -61,7 +61,7 @@ static void mesh_calc_hq_normal(Mesh *mesh,
                                 const Span<float3> face_normals,
                                 float (*r_vert_nors)[3],
 #ifdef USE_NONMANIFOLD_WORKAROUND
-                                BLI_bitmap *edge_tmp_tag
+                                BLD_bitmap *edge_tmp_tag
 #endif
 )
 {
@@ -91,7 +91,7 @@ static void mesh_calc_hq_normal(Mesh *mesh,
           /* 3+ faces using an edge, we can't handle this usefully */
           edge_ref->p1 = edge_ref->p2 = -1;
 #ifdef USE_NONMANIFOLD_WORKAROUND
-          BLI_BITMAP_ENABLE(edge_tmp_tag, edge_i);
+          BLD_BITMAP_ENABLE(edge_tmp_tag, edge_i);
 #endif
         }
         /* --- done --- */
@@ -226,7 +226,7 @@ Mesh *MOD_solidify_extrude_modifyMesh(ModifierData *md, const ModifierEvalContex
   STACK_INIT(new_edge_arr, edges_num * 2);
 
   if (do_rim) {
-    BLI_bitmap *orig_mvert_tag = BLI_BITMAP_NEW(verts_num, __func__);
+    BLD_bitmap *orig_mvert_tag = BLD_BITMAP_NEW(verts_num, __func__);
     uint eidx;
     uint i;
 
@@ -262,7 +262,7 @@ Mesh *MOD_solidify_extrude_modifyMesh(ModifierData *md, const ModifierEvalContex
         eidx = int(orig_corner_edges[corner_i_prev]);
         if (edge_users[eidx] == INVALID_UNUSED) {
           const int2 &edge = orig_edges[eidx];
-          BLI_assert(ELEM(prev_vert_i, edge[0], edge[1]) && ELEM(vert_i, edge[0], edge[1]));
+          BLD_assert(ELEM(prev_vert_i, edge[0], edge[1]) && ELEM(vert_i, edge[0], edge[1]));
           edge_users[eidx] = (prev_vert_i > vert_i) == (edge[0] < edge[1]) ? uint(i) :
                                                                              (uint(i) + faces_num);
           edge_order[eidx] = j;
@@ -276,8 +276,8 @@ Mesh *MOD_solidify_extrude_modifyMesh(ModifierData *md, const ModifierEvalContex
 
     for (eidx = 0; eidx < edges_num; eidx++) {
       if (!ELEM(edge_users[eidx], INVALID_UNUSED, INVALID_PAIR)) {
-        BLI_BITMAP_ENABLE(orig_mvert_tag, orig_edges[eidx][0]);
-        BLI_BITMAP_ENABLE(orig_mvert_tag, orig_edges[eidx][1]);
+        BLD_BITMAP_ENABLE(orig_mvert_tag, orig_edges[eidx][0]);
+        BLD_BITMAP_ENABLE(orig_mvert_tag, orig_edges[eidx][1]);
         STACK_PUSH(new_edge_arr, eidx);
         newPolys++;
         newLoops += 4;
@@ -285,7 +285,7 @@ Mesh *MOD_solidify_extrude_modifyMesh(ModifierData *md, const ModifierEvalContex
     }
 
     for (i = 0; i < verts_num; i++) {
-      if (BLI_BITMAP_TEST(orig_mvert_tag, i)) {
+      if (BLD_BITMAP_TEST(orig_mvert_tag, i)) {
         old_vert_arr[i] = STACK_SIZE(new_vert_arr);
         STACK_PUSH(new_vert_arr, i);
         rimVerts++;
@@ -306,12 +306,12 @@ Mesh *MOD_solidify_extrude_modifyMesh(ModifierData *md, const ModifierEvalContex
   }
   else {
     /* (stride == 2) in this case, so no need to add newVerts/newEdges */
-    BLI_assert(newVerts == 0);
-    BLI_assert(newEdges == 0);
+    BLD_assert(newVerts == 0);
+    BLD_assert(newEdges == 0);
   }
 
 #ifdef USE_NONMANIFOLD_WORKAROUND
-  BLI_bitmap *edge_tmp_tag = BLI_BITMAP_NEW(mesh->edges_num, __func__);
+  BLD_bitmap *edge_tmp_tag = BLD_BITMAP_NEW(mesh->edges_num, __func__);
 #endif
 
   if (smd->flag & MOD_SOLIDIFY_NORMAL_CALC) {
@@ -529,7 +529,7 @@ Mesh *MOD_solidify_extrude_modifyMesh(ModifierData *md, const ModifierEvalContex
           /* add edge user */
           eidx = orig_corner_edges[prev_corner_i];
           const int2 &ed = orig_edges[eidx];
-          BLI_assert(ELEM(prev_vert_i, ed[0], ed[1]) && ELEM(vert_i, ed[0], ed[1]));
+          BLD_assert(ELEM(prev_vert_i, ed[0], ed[1]) && ELEM(vert_i, ed[0], ed[1]));
           char flip = char((prev_vert_i > vert_i) == (ed[0] < ed[1]));
           if (edge_user_pairs[eidx][flip] == INVALID_UNUSED) {
             edge_user_pairs[eidx][flip] = uint(i);
@@ -750,8 +750,8 @@ Mesh *MOD_solidify_extrude_modifyMesh(ModifierData *md, const ModifierEvalContex
 #ifdef USE_NONMANIFOLD_WORKAROUND
         /* skip 3+ face user edges */
         if ((check_non_manifold == false) ||
-            LIKELY(!BLI_BITMAP_TEST(edge_tmp_tag, face_edges[i_curr]) &&
-                   !BLI_BITMAP_TEST(edge_tmp_tag, face_edges[i_next])))
+            LIKELY(!BLD_BITMAP_TEST(edge_tmp_tag, face_edges[i_curr]) &&
+                   !BLD_BITMAP_TEST(edge_tmp_tag, face_edges[i_next])))
         {
           vert_angles[vidx] += shell_v3v3_normalized_to_dist(vert_nors[vidx], face_normals[i]) *
                                angle;
@@ -827,7 +827,7 @@ Mesh *MOD_solidify_extrude_modifyMesh(ModifierData *md, const ModifierEvalContex
           /* add edge user */
           eidx = orig_corner_edges[prev_corner_i];
           const int2 &edge = orig_edges[eidx];
-          BLI_assert(ELEM(prev_vert_i, edge[0], edge[1]) && ELEM(vert_i, edge[0], edge[1]));
+          BLD_assert(ELEM(prev_vert_i, edge[0], edge[1]) && ELEM(vert_i, edge[0], edge[1]));
           char flip = char((prev_vert_i > vert_i) == (edge[0] < edge[1]));
           if (edge_user_pairs[eidx][flip] == INVALID_UNUSED) {
             edge_user_pairs[eidx][flip] = uint(i);

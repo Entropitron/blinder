@@ -10,9 +10,9 @@
 
 #include <cstdint>
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_listBase.h"
 

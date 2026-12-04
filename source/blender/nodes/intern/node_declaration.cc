@@ -12,9 +12,9 @@
 #include "NOD_socket_declarations_geometry.hh"
 #include "NOD_socket_usage_inference.hh"
 
-#include "BLI_assert.hh"
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_assert.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_geometry_fields.hh"
 #include "BLK_node.hh"
@@ -128,7 +128,7 @@ NodeDeclarationBuilder::NodeDeclarationBuilder(const bke::bNodeType &typeinfo,
       ntree_(ntree),
       node_(node)
 {
-  /* Unused in release builds, but used for BLI_assert() in debug builds. */
+  /* Unused in release builds, but used for BLD_assert() in debug builds. */
   UNUSED_VARS(typeinfo_);
 }
 
@@ -139,7 +139,7 @@ void NodeDeclarationBuilder::use_custom_socket_order(bool enable)
 
 void NodeDeclarationBuilder::allow_any_socket_order(bool enable)
 {
-  BLI_assert(declaration_.use_custom_socket_order);
+  BLD_assert(declaration_.use_custom_socket_order);
   declaration_.allow_any_socket_order = enable;
 }
 
@@ -193,7 +193,7 @@ static void assert_valid_panels_recursive(const NodeDeclaration &node_decl,
   for (const ItemDeclaration *item_decl : items) {
     if (const auto *socket_decl = dynamic_cast<const SocketDeclaration *>(item_decl)) {
       if (socket_decl->in_out == SOCK_IN) {
-        BLI_assert(node_decl.allow_any_socket_order || !found_panel);
+        BLD_assert(node_decl.allow_any_socket_order || !found_panel);
         /* Panel toggles are always the first socket, breaking expected outputs-inputs ordering. */
         if (!socket_decl->is_panel_toggle) {
           found_input = true;
@@ -201,7 +201,7 @@ static void assert_valid_panels_recursive(const NodeDeclaration &node_decl,
         r_flat_inputs.append(socket_decl);
       }
       else {
-        BLI_assert(node_decl.allow_any_socket_order || (!found_input && !found_panel));
+        BLD_assert(node_decl.allow_any_socket_order || (!found_input && !found_panel));
         r_flat_outputs.append(socket_decl);
       }
     }
@@ -224,8 +224,8 @@ void NodeDeclaration::assert_valid() const
   Vector<const SocketDeclaration *> flat_outputs;
   assert_valid_panels_recursive(*this, this->root_items, flat_inputs, flat_outputs);
 
-  BLI_assert(this->inputs.as_span() == flat_inputs);
-  BLI_assert(this->outputs.as_span() == flat_outputs);
+  BLD_assert(this->inputs.as_span() == flat_inputs);
+  BLD_assert(this->outputs.as_span() == flat_outputs);
 }
 
 bool NodeDeclaration::matches(const bNode &node) const
@@ -268,7 +268,7 @@ bool NodeDeclaration::matches(const bNode &node) const
     }
     else {
       /* Unknown item type. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
   /* If items are left over, some were removed from the declaration. */
@@ -285,7 +285,7 @@ bNodeSocket &SocketDeclaration::update_or_build(bNodeTree &ntree,
                                                 bNodeSocket &socket) const
 {
   /* By default just rebuild. */
-  BLI_assert(socket.in_out == this->in_out);
+  BLD_assert(socket.in_out == this->in_out);
   UNUSED_VARS_NDEBUG(socket);
   return this->build(ntree, node);
 }
@@ -413,7 +413,7 @@ BaseSocketDeclarationBuilder &DeclarationListBuilder::add_input(
     decl = &this->add_input<DeclT>(name, identifier);
   });
   if (!decl) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     decl = &this->add_input<decl::Float>(""_ustr, ""_ustr);
   }
   return *decl;
@@ -434,7 +434,7 @@ BaseSocketDeclarationBuilder &DeclarationListBuilder::add_output(
     decl = &this->add_output<DeclT>(name, identifier);
   });
   if (!decl) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     decl = &this->add_output<decl::Float>(""_ustr, ""_ustr);
   }
   return *decl;
@@ -457,7 +457,7 @@ void DeclarationListBuilder::add_separator()
 
 void DeclarationListBuilder::add_default_layout()
 {
-  BLI_assert(this->node_decl_builder.typeinfo_.draw_buttons);
+  BLD_assert(this->node_decl_builder.typeinfo_.draw_buttons);
   this->add_layout([](ui::Layout &layout, bContext *C, PointerRNA *ptr) {
     const bNode &node = *static_cast<bNode *>(ptr->data);
     node.typeinfo->draw_buttons(layout, C, ptr);
@@ -547,7 +547,7 @@ const nodes::SocketDeclaration *PanelDeclaration::panel_input_decl() const
 
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::inferred_structure_type()
 {
-  BLI_assert(this->is_output());
+  BLD_assert(this->is_output());
   decl_base_->structure_type = StructureType::Dynamic;
   decl_base_->structure_type_output_dependency.variant = OutputStructureTypeDependency::All{};
   return *this;
@@ -556,7 +556,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::inferred_structure_t
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::inferred_structure_type(
     const Span<int> input_indices)
 {
-  BLI_assert(this->is_output());
+  BLD_assert(this->is_output());
   decl_base_->structure_type = StructureType::Dynamic;
   decl_base_->structure_type_output_dependency.variant = OutputStructureTypeDependency::Partial{
       input_indices};
@@ -565,7 +565,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::inferred_structure_t
 
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::propagate_references()
 {
-  BLI_assert(this->is_output());
+  BLD_assert(this->is_output());
   /* The #ReferencePropagation relations are build after all sockets are known. */
   propagate_all_input_references_ = true;
   return *this;
@@ -574,7 +574,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::propagate_references
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::propagate_references(
     const Span<int> input_indices)
 {
-  BLI_assert(this->is_output());
+  BLD_assert(this->is_output());
   rl::RelationsInNode &relations = node_decl_builder_->get_reference_lifetime_relations();
   for (const int from_input : input_indices) {
     rl::ReferencePropagation relation;
@@ -587,7 +587,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::propagate_references
 
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::propagate_all()
 {
-  BLI_assert(this->is_output());
+  BLD_assert(this->is_output());
   /* The #ReferencePropagation and #DataPropagation relations are build after all sockets are
    * known. */
   propagate_all_input_references_ = true;
@@ -637,7 +637,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::hide_value(bool valu
 
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::multi_input(bool value)
 {
-  BLI_assert(this->is_input());
+  BLD_assert(this->is_input());
   decl_base_->is_multi_input = value;
   return *this;
 }
@@ -709,7 +709,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::default_input_type(
 
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::evaluated_geometry_field()
 {
-  BLI_assert(this->is_input());
+  BLD_assert(this->is_input());
   /* The corresponding relations are build after all socket declarations are known. */
   input_reference_used_on_all_data_ = true;
   decl_base_->structure_type = StructureType::Field;
@@ -719,7 +719,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::evaluated_geometry_f
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::evaluated_geometry_field(
     const Span<int> geometry_input_indices)
 {
-  BLI_assert(this->is_input());
+  BLD_assert(this->is_input());
   rl::RelationsInNode &relations = node_decl_builder_->get_reference_lifetime_relations();
   for (const int index : geometry_input_indices) {
     rl::UseRelation relation;
@@ -733,7 +733,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::evaluated_geometry_f
 
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::anonymous_attribute_output()
 {
-  BLI_assert(this->is_output());
+  BLD_assert(this->is_output());
   decl_base_->is_anonymous_attribute_output = true;
   this->references_other_outputs();
   decl_base_->structure_type = StructureType::Field;
@@ -743,7 +743,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::anonymous_attribute_
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::anonymous_attribute_output(
     const Span<int> geometry_output_indices)
 {
-  BLI_assert(this->is_output());
+  BLD_assert(this->is_output());
   decl_base_->is_anonymous_attribute_output = true;
   this->references_other_outputs(geometry_output_indices);
   decl_base_->structure_type = StructureType::Field;
@@ -752,7 +752,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::anonymous_attribute_
 
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::references_other_outputs()
 {
-  BLI_assert(this->is_output());
+  BLD_assert(this->is_output());
   /* The corresponding relations are build after all socket declarations are known. */
   output_reference_available_on_all_data_ = true;
   return *this;
@@ -761,7 +761,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::references_other_out
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::references_other_outputs(
     const Span<int> output_indices)
 {
-  BLI_assert(this->is_output());
+  BLD_assert(this->is_output());
   rl::RelationsInNode &relations = node_decl_builder_->get_reference_lifetime_relations();
   for (const int index : output_indices) {
     rl::AvailableRelation relation;
@@ -782,7 +782,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::compositor_realizati
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::compositor_domain_priority(
     int priority)
 {
-  BLI_assert(priority >= 0);
+  BLD_assert(priority >= 0);
   decl_base_->compositor_domain_priority_ = priority;
   return *this;
 }
@@ -818,7 +818,7 @@ static const bNodeSocket &find_single_menu_input(const bNode &node)
       menu_input_count++;
     }
   }
-  BLI_assert(menu_input_count == 1);
+  BLD_assert(menu_input_count == 1);
 #endif
 
   for (bNodeSocket &socket : node.inputs) {
@@ -830,7 +830,7 @@ static const bNodeSocket &find_single_menu_input(const bNode &node)
     }
     return socket;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return node.input_socket(0);
 }
 
@@ -987,7 +987,7 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::align_with_previous(
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::structure_type(
     const StructureType structure_type)
 {
-  BLI_assert(NodeSocketInterfaceStructureType(structure_type) !=
+  BLD_assert(NodeSocketInterfaceStructureType(structure_type) !=
              NodeSocketInterfaceStructureType::Auto);
   decl_base_->structure_type = structure_type;
   return *this;

@@ -14,8 +14,8 @@
 
 #include <optional>
 
-#include "BLI_array.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 

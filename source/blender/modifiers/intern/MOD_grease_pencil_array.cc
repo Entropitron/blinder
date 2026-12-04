@@ -26,10 +26,10 @@
 
 #include "BLDT_translation.hh"
 
-#include "BLI_bounds_types.hh"
-#include "BLI_hash_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_rand_c.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_hash_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_rand_c.hh"
 
 #include "WM_types.hh"
 
@@ -115,16 +115,16 @@ static float4x4 get_rand_matrix(const GreasePencilArrayModifierData &mmd,
                                 const int elem_id)
 {
   int seed = mmd.seed;
-  seed += BLI_hash_string(ob.id.name + 2);
-  seed += BLI_hash_string(mmd.modifier.name);
-  const float rand_offset = BLI_hash_int_01(seed);
+  seed += BLD_hash_string(ob.id.name + 2);
+  seed += BLD_hash_string(mmd.modifier.name);
+  const float rand_offset = BLD_hash_int_01(seed);
   float3x3 rand;
   for (int j = 0; j < 3; j++) {
     const uint3 primes(2, 3, 7);
     double3 offset(0.0);
     double3 r;
     /* To ensure a nice distribution, we use halton sequence and offset using the seed. */
-    BLI_halton_3d(primes, offset, elem_id, r);
+    BLD_halton_3d(primes, offset, elem_id, r);
 
     if ((mmd.flag & MOD_GREASE_PENCIL_ARRAY_UNIFORM_RANDOM_SCALE) && j == 2) {
       float rand_value;

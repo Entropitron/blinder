@@ -17,11 +17,11 @@
 #include "BLD_texture_types.h"
 #include "BLD_vec_types.h" /* for #rctf */
 
-#include "BLI_enum_flags.hh"
-#include "BLI_ustring.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_ustring.hh"
 
 /** Workaround to forward-declare C++ type in C header. */
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 
@@ -1331,7 +1331,7 @@ enum GeometryNodeCurveFillMode : uint8_t {
   GEO_NODE_CURVE_FILL_MODE_NGONS = 1,
 };
 
-/** See #CDT_output_type in BLI_delaunay_2d.hh for winding rule details. */
+/** See #CDT_output_type in BLD_delaunay_2d.hh for winding rule details. */
 enum GeometryNodeCurveFillRule : uint8_t {
   /** Even-odd winding rule for hole detection. */
   GEO_NODE_CURVE_FILL_RULE_EVEN_ODD = 0,

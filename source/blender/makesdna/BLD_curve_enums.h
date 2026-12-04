@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
+#include "BLD_enum_flags.hh"
 
 namespace blinder {
 
@@ -103,7 +103,7 @@ enum eCurveTaperRadiusMode : char {
 enum CurveFillSolverType : char {
   /**
    * Fast filling without support for self-intersections.
-   * Uses `BLI_scanfill`.
+   * Uses `BLD_scanfill`.
    */
   CU_FILL_SOLVER_SWEEP_LINE = 0,
   /**

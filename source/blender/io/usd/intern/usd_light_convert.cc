@@ -28,13 +28,13 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_node_tree_update.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_image_types.h"
 #include "BLD_node_types.h"
@@ -111,8 +111,8 @@ static Image *load_image(std::string tex_path, Main *bmain, const USDImportParam
       !BLK_image_has_packedfile(image))
   {
     BLK_image_packfiles(nullptr, image, ID_BLEND_PATH(bmain, &image->id));
-    if (BLI_is_dir(temp_textures_dir())) {
-      BLI_delete(temp_textures_dir(), true, true);
+    if (BLD_is_dir(temp_textures_dir())) {
+      BLD_delete(temp_textures_dir(), true, true);
     }
   }
 
@@ -200,21 +200,21 @@ void world_material_to_dome_light(const USDExportParams &params,
     const std::string base_path = stage->GetRootLayer()->GetRealPath();
 
     char file_name[FILE_MAX];
-    BLI_path_split_file_part(source_path.c_str(), file_name, FILE_MAX);
+    BLD_path_split_file_part(source_path.c_str(), file_name, FILE_MAX);
     char dest_path[FILE_MAX];
-    BLI_path_split_dir_part(base_path.c_str(), dest_path, FILE_MAX);
+    BLD_path_split_dir_part(base_path.c_str(), dest_path, FILE_MAX);
 
-    BLI_path_append_dir(dest_path, FILE_MAX, "textures");
-    BLI_dir_create_recursive(dest_path);
+    BLD_path_append_dir(dest_path, FILE_MAX, "textures");
+    BLD_dir_create_recursive(dest_path);
 
-    BLI_path_append(dest_path, FILE_MAX, file_name);
+    BLD_path_append(dest_path, FILE_MAX, file_name);
 
-    if (BLI_copy(source_path.c_str(), dest_path) != 0) {
+    if (BLD_copy(source_path.c_str(), dest_path) != 0) {
       CLOG_WARN(&LOG, "USD Export: Couldn't write world color image to %s", dest_path);
     }
     else {
-      BLI_path_join(dest_path, FILE_MAX, ".", "textures", file_name);
-      BLI_string_replace_char(dest_path, '\\', '/');
+      BLD_path_join(dest_path, FILE_MAX, ".", "textures", file_name);
+      BLD_string_replace_char(dest_path, '\\', '/');
       dome_light.CreateTextureFileAttr().Set(pxr::SdfAssetPath(dest_path));
     }
   }
@@ -234,7 +234,7 @@ void dome_light_to_world_material(const USDImportParams &params,
   }
 
   bNodeTree *ntree = scene->world->nodetree;
-  BLI_assert(ntree != nullptr);
+  BLD_assert(ntree != nullptr);
   bNode *output = nullptr;
   bNode *bgshader = nullptr;
 

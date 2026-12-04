@@ -13,10 +13,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_gsqueue.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_gsqueue.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -61,7 +61,7 @@ static size_t queue_chunk_elem_max_calc(const size_t elem_size, size_t chunk_siz
   /* get at least this number of elems per chunk */
   const size_t elem_size_min = elem_size * CHUNK_ELEM_MIN;
 
-  BLI_assert((elem_size != 0) && (chunk_size != 0));
+  BLD_assert((elem_size != 0) && (chunk_size != 0));
 
   while (chunk_size <= elem_size_min) [[unlikely]] {
     chunk_size <<= 1;
@@ -73,9 +73,9 @@ static size_t queue_chunk_elem_max_calc(const size_t elem_size, size_t chunk_siz
   return chunk_size / elem_size;
 }
 
-GSQueue *BLI_gsqueue_new(const size_t elem_size)
+GSQueue *BLD_gsqueue_new(const size_t elem_size)
 {
-  GSQueue *queue = MEM_new_zeroed<GSQueue>("BLI_gsqueue_new");
+  GSQueue *queue = MEM_new_zeroed<GSQueue>("BLD_gsqueue_new");
 
   queue->chunk_elem_max = queue_chunk_elem_max_calc(elem_size, CHUNK_SIZE_DEFAULT);
   queue->elem_size = elem_size;
@@ -94,14 +94,14 @@ static void queue_free_chunk(QueueChunk *data)
   }
 }
 
-void BLI_gsqueue_free(GSQueue *queue)
+void BLD_gsqueue_free(GSQueue *queue)
 {
   queue_free_chunk(queue->chunk_first);
   queue_free_chunk(queue->chunk_free);
   MEM_delete(queue);
 }
 
-void BLI_gsqueue_push(GSQueue *queue, const void *item)
+void BLD_gsqueue_push(GSQueue *queue, const void *item)
 {
   queue->chunk_last_index++;
   queue->elem_num++;
@@ -130,15 +130,15 @@ void BLI_gsqueue_push(GSQueue *queue, const void *item)
     queue->chunk_last_index = 0;
   }
 
-  BLI_assert(queue->chunk_last_index < queue->chunk_elem_max);
+  BLD_assert(queue->chunk_last_index < queue->chunk_elem_max);
 
   /* Return last of queue */
   memcpy(queue_get_last_elem(queue), item, queue->elem_size);
 }
 
-void BLI_gsqueue_pop(GSQueue *queue, void *r_item)
+void BLD_gsqueue_pop(GSQueue *queue, void *r_item)
 {
-  BLI_assert(BLI_gsqueue_is_empty(queue) == false);
+  BLD_assert(BLD_gsqueue_is_empty(queue) == false);
 
   memcpy(r_item, queue_get_first_elem(queue), queue->elem_size);
   queue->chunk_first_index++;
@@ -159,12 +159,12 @@ void BLI_gsqueue_pop(GSQueue *queue, void *r_item)
   }
 }
 
-size_t BLI_gsqueue_len(const GSQueue *queue)
+size_t BLD_gsqueue_len(const GSQueue *queue)
 {
   return queue->elem_num;
 }
 
-bool BLI_gsqueue_is_empty(const GSQueue *queue)
+bool BLD_gsqueue_is_empty(const GSQueue *queue)
 {
   return (queue->chunk_first == nullptr);
 }

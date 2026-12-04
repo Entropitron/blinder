@@ -13,8 +13,8 @@
 #include "BLK_paint.hh"
 #include "BLK_paint_bvh.hh"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_task.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_task.hh"
 
 #include "GPU_compute.hh"
 #include "GPU_shader.hh"
@@ -240,7 +240,7 @@ void Manager::compute_visibility(View &view)
   bool freeze_culling = (USER_DEVELOPER_TOOL_TEST(&U, use_viewport_debug) && drw_get().v3d &&
                          (drw_get().v3d->debug_flag & V3D_DEBUG_FREEZE_CULLING) != 0);
 
-  BLI_assert_msg(view.manager_fingerprint_ != this->fingerprint_get(),
+  BLD_assert_msg(view.manager_fingerprint_ != this->fingerprint_get(),
                  "Resources did not changed, no need to update");
 
   view.manager_fingerprint_ = this->fingerprint_get();
@@ -263,10 +263,10 @@ void Manager::generate_commands(PassMain &pass, View &view)
     return;
   }
 
-  BLI_assert_msg((pass.manager_fingerprint_ != this->fingerprint_get()) ||
+  BLD_assert_msg((pass.manager_fingerprint_ != this->fingerprint_get()) ||
                      (pass.view_fingerprint_ != view.fingerprint_get()),
                  "Resources and view did not changed no need to update");
-  BLI_assert_msg((view.manager_fingerprint_ == this->fingerprint_get()) &&
+  BLD_assert_msg((view.manager_fingerprint_ == this->fingerprint_get()) &&
                      (view.fingerprint_get() != 0),
                  "Resources or view changed, but compute_visibility was not called");
 
@@ -297,7 +297,7 @@ void Manager::generate_commands(PassSimple &pass)
     return;
   }
 
-  BLI_assert_msg(pass.manager_fingerprint_ != this->fingerprint_get(),
+  BLD_assert_msg(pass.manager_fingerprint_ != this->fingerprint_get(),
                  "Resources did not changed since last generate_command, no need to update");
   pass.manager_fingerprint_ = this->fingerprint_get();
 
@@ -328,15 +328,15 @@ void Manager::submit_only(PassMain &pass, View &view)
     return;
   }
 
-  BLI_assert_msg(view.manager_fingerprint_ != 0, "compute_visibility was not called on this view");
-  BLI_assert_msg(view.manager_fingerprint_ == this->fingerprint_get(),
+  BLD_assert_msg(view.manager_fingerprint_ != 0, "compute_visibility was not called on this view");
+  BLD_assert_msg(view.manager_fingerprint_ == this->fingerprint_get(),
                  "Resources changed since last compute_visibility");
-  BLI_assert_msg(pass.manager_fingerprint_ != 0, "generate_command was not called on this pass");
-  BLI_assert_msg(pass.manager_fingerprint_ == this->fingerprint_get(),
+  BLD_assert_msg(pass.manager_fingerprint_ != 0, "generate_command was not called on this pass");
+  BLD_assert_msg(pass.manager_fingerprint_ == this->fingerprint_get(),
                  "Resources changed since last generate_command");
   /* The function generate_commands needs to be called for each view this pass is going to be
    * submitted with. This is because the commands are stored inside the pass and not per view. */
-  BLI_assert_msg(pass.view_fingerprint_ == view.fingerprint_get(),
+  BLD_assert_msg(pass.view_fingerprint_ == view.fingerprint_get(),
                  "View have changed since last generate_commands or "
                  "submitting with a different view");
 

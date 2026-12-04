@@ -11,7 +11,7 @@
 #include "BLK_action.hh"
 #include "BLK_pose.hh"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLD_object_types.h"
 
@@ -36,7 +36,7 @@ void pose_bone_descendent_iterator(Object &pose_ob,
       bPoseChannel *child_pose_bone = BLK_pose_channel_find_name(pose_ob.pose, child_bone.name);
       if (!child_pose_bone) {
         /* Can happen if the pose is not rebuilt. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         continue;
       }
       descendants.append(child_pose_bone);
@@ -55,7 +55,7 @@ static bool pose_depth_iterator_recursive(Object &pose_ob,
   for (Bone &child_bone : pchanbone.bone->childbase) {
     bPoseChannel *child_pose_bone = BLK_pose_channel_find_name(pose_ob.pose, child_bone.name);
     if (!child_pose_bone) {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       success = false;
       continue;
     }

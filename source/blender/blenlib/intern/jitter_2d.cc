@@ -11,14 +11,14 @@
 #include <cmath>
 #include <cstring>
 
-#include "BLI_jitter_2d.hh"
-#include "BLI_rand_c.hh"
+#include "BLD_jitter_2d.hh"
+#include "BLD_rand_c.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
-void BLI_jitterate1(float (*jit1)[2], float (*jit2)[2], int num, float radius1)
+void BLD_jitterate1(float (*jit1)[2], float (*jit2)[2], int num, float radius1)
 {
   int i, j, k;
   float vecx, vecy, dvecx, dvecy, x, y, len;
@@ -76,7 +76,7 @@ void BLI_jitterate1(float (*jit1)[2], float (*jit2)[2], int num, float radius1)
   memcpy(jit1, jit2, 2 * uint(num) * sizeof(float));
 }
 
-void BLI_jitterate2(float (*jit1)[2], float (*jit2)[2], int num, float radius2)
+void BLD_jitterate2(float (*jit1)[2], float (*jit2)[2], int num, float radius2)
 {
   int i, j;
   float vecx, vecy, dvecx, dvecy, x, y;
@@ -126,7 +126,7 @@ void BLI_jitterate2(float (*jit1)[2], float (*jit2)[2], int num, float radius2)
   memcpy(jit1, jit2, uint(num) * sizeof(float[2]));
 }
 
-void BLI_jitter_init(float (*jitarr)[2], int num)
+void BLD_jitter_init(float (*jitarr)[2], int num)
 {
   float (*jit2)[2];
   float number_fl, number_fl_sqrt;
@@ -146,22 +146,22 @@ void BLI_jitter_init(float (*jitarr)[2], int num)
   rad2 = 1.0f / number_fl;
   rad3 = number_fl_sqrt / number_fl;
 
-  rng = BLI_rng_new(31415926 + uint(num));
+  rng = BLD_rng_new(31415926 + uint(num));
 
   x = 0;
   for (i = 0; i < num; i++) {
-    jitarr[i][0] = x + rad1 * float(0.5 - BLI_rng_get_double(rng));
-    jitarr[i][1] = float(i) / number_fl + rad1 * float(0.5 - BLI_rng_get_double(rng));
+    jitarr[i][0] = x + rad1 * float(0.5 - BLD_rng_get_double(rng));
+    jitarr[i][1] = float(i) / number_fl + rad1 * float(0.5 - BLD_rng_get_double(rng));
     x += rad3;
     x -= floorf(x);
   }
 
-  BLI_rng_free(rng);
+  BLD_rng_free(rng);
 
   for (i = 0; i < 24; i++) {
-    BLI_jitterate1(jitarr, jit2, num, rad1);
-    BLI_jitterate1(jitarr, jit2, num, rad1);
-    BLI_jitterate2(jitarr, jit2, num, rad2);
+    BLD_jitterate1(jitarr, jit2, num, rad1);
+    BLD_jitterate1(jitarr, jit2, num, rad1);
+    BLD_jitterate2(jitarr, jit2, num, rad2);
   }
 
   MEM_delete(jit2);

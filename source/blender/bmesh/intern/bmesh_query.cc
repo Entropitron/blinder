@@ -17,14 +17,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_linklist.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines_stack.hh"
+#include "BLD_array.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines_stack.hh"
 
 #include "BLK_customdata.hh"
 
@@ -36,13 +36,13 @@ namespace blinder {
 BMLoop *BM_face_other_edge_loop(BMFace *f, BMEdge *e, BMVert *v)
 {
   BMLoop *l = BM_face_edge_share_loop(f, e);
-  BLI_assert(l != nullptr);
+  BLD_assert(l != nullptr);
   return BM_loop_other_edge_loop(l, v);
 }
 
 BMLoop *BM_loop_other_edge_loop(BMLoop *l, BMVert *v)
 {
-  BLI_assert(BM_vert_in_edge(l->e, v));
+  BLD_assert(BM_vert_in_edge(l->e, v));
   return l->v == v ? l->prev : l->next;
 }
 
@@ -50,7 +50,7 @@ BMLoop *BM_face_other_vert_loop(BMFace *f, BMVert *v_prev, BMVert *v)
 {
   BMLoop *l_iter = BM_face_vert_share_loop(f, v);
 
-  BLI_assert(BM_edge_exists(v_prev, v) != nullptr);
+  BLD_assert(BM_edge_exists(v_prev, v) != nullptr);
 
   if (l_iter) {
     if (l_iter->prev->v == v_prev) {
@@ -60,11 +60,11 @@ BMLoop *BM_face_other_vert_loop(BMFace *f, BMVert *v_prev, BMVert *v)
       return l_iter->prev;
     }
     /* invalid args */
-    BLI_assert(0);
+    BLD_assert(0);
     return nullptr;
   }
   /* invalid args */
-  BLI_assert(0);
+  BLD_assert(0);
   return nullptr;
 }
 
@@ -79,23 +79,23 @@ BMLoop *BM_loop_other_vert_loop(BMLoop *l, BMVert *v)
     if (l->prev->v == v_prev) {
       return l->next;
     }
-    BLI_assert(l->next->v == v_prev);
+    BLD_assert(l->next->v == v_prev);
 
     return l->prev;
   }
-  BLI_assert(l->v == v_prev);
+  BLD_assert(l->v == v_prev);
 
   if (l->prev->v == v) {
     return l->prev->prev;
   }
-  BLI_assert(l->next->v == v);
+  BLD_assert(l->next->v == v);
   return l->next->next;
 #endif
 }
 
 BMLoop *BM_loop_other_vert_loop_by_edge(BMLoop *l, BMEdge *e)
 {
-  BLI_assert(BM_vert_in_edge(e, l->v));
+  BLD_assert(BM_vert_in_edge(e, l->v));
   if (l->e == e) {
     return l->next;
   }
@@ -103,7 +103,7 @@ BMLoop *BM_loop_other_vert_loop_by_edge(BMLoop *l, BMEdge *e)
     return l->prev;
   }
 
-  BLI_assert(0);
+  BLD_assert(0);
   return nullptr;
 }
 
@@ -449,13 +449,13 @@ BMLoop *BM_edge_other_loop(BMEdge *e, BMLoop *l)
 {
   BMLoop *l_other;
 
-  // BLI_assert(BM_edge_is_manifold(e)); /* Too strict, just check there is another radial face. */
-  BLI_assert(e->l && e->l->radial_next != e->l);
-  BLI_assert(BM_vert_in_edge(e, l->v));
+  // BLD_assert(BM_edge_is_manifold(e)); /* Too strict, just check there is another radial face. */
+  BLD_assert(e->l && e->l->radial_next != e->l);
+  BLD_assert(BM_vert_in_edge(e, l->v));
 
   l_other = (l->e == e) ? l : l->prev;
   l_other = l_other->radial_next;
-  BLI_assert(l_other->e == e);
+  BLD_assert(l_other->e == e);
 
   if (l_other->v == l->v) {
     /* pass */
@@ -464,7 +464,7 @@ BMLoop *BM_edge_other_loop(BMEdge *e, BMLoop *l)
     l_other = l_other->next;
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
 
   return l_other;
@@ -481,7 +481,7 @@ BMLoop *BM_vert_step_fan_loop(BMLoop *l, BMEdge **e_step)
     e_next = l->e;
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
     return nullptr;
   }
 
@@ -497,7 +497,7 @@ BMEdge *BM_vert_other_disk_edge(BMVert *v, BMEdge *e_first)
   int tot = 0;
   int i;
 
-  BLI_assert(BM_vert_in_edge(e_first, v));
+  BLD_assert(BM_vert_in_edge(e_first, v));
 
   l_a = e_first->l;
   do {
@@ -761,7 +761,7 @@ bool BM_vert_is_manifold(const BMVert *v)
 
   e_first = l_first->e;
   l_first = (l_first->v == v) ? l_first : l_first->next;
-  BLI_assert(l_first->v == v);
+  BLD_assert(l_first->v == v);
 
   l_iter = l_first;
   e_prev = e_first;
@@ -781,7 +781,7 @@ static int bm_loop_region_count__recursive(BMEdge *e, BMVert *v)
   BMLoop *l_iter, *l_first;
   int count = 0;
 
-  BLI_assert(!BM_ELEM_API_FLAG_TEST(e, EDGE_VISIT));
+  BLD_assert(!BM_ELEM_API_FLAG_TEST(e, EDGE_VISIT));
   BM_ELEM_API_FLAG_ENABLE(e, EDGE_VISIT);
 
   l_iter = l_first = e->l;
@@ -807,7 +807,7 @@ static int bm_loop_region_count__recursive(BMEdge *e, BMVert *v)
       }
     }
     else {
-      BLI_assert(0);
+      BLD_assert(0);
     }
   } while ((l_iter = l_iter->radial_next) != l_first);
 
@@ -888,7 +888,7 @@ bool BM_edge_is_contiguous_loop_cd(const BMEdge *e,
                                    const int cd_loop_type,
                                    const int cd_loop_offset)
 {
-  BLI_assert(cd_loop_offset != -1);
+  BLD_assert(cd_loop_offset != -1);
 
   if (e->l && e->l->radial_next != e->l) {
     const BMLoop *l_base_v1 = e->l;
@@ -910,7 +910,7 @@ bool BM_edge_is_contiguous_loop_cd(const BMEdge *e,
         l_iter_v1 = l_iter->next;
         l_iter_v2 = l_iter;
       }
-      BLI_assert((l_iter_v1->v == l_base_v1->v) && (l_iter_v2->v == l_base_v2->v));
+      BLD_assert((l_iter_v1->v == l_base_v1->v) && (l_iter_v2->v == l_base_v2->v));
 
       l_iter_cd_v1 = BM_ELEM_CD_GET_VOID_P(l_iter_v1, cd_loop_offset);
       l_iter_cd_v2 = BM_ELEM_CD_GET_VOID_P(l_iter_v2, cd_loop_offset);
@@ -1043,7 +1043,7 @@ bool BM_face_share_vert_check(BMFace *f_a, BMFace *f_b)
 
 bool BM_loop_share_edge_check(BMLoop *l_a, BMLoop *l_b)
 {
-  BLI_assert(l_a->v == l_b->v);
+  BLD_assert(l_a->v == l_b->v);
   return (ELEM(l_a->e, l_b->e, l_b->prev->e) || ELEM(l_b->e, l_a->e, l_a->prev->e));
 }
 
@@ -1092,7 +1092,7 @@ bool BM_edge_share_vert_check(BMEdge *e1, BMEdge *e2)
 
 BMVert *BM_edge_share_vert(BMEdge *e1, BMEdge *e2)
 {
-  BLI_assert(e1 != e2);
+  BLD_assert(e1 != e2);
   if (BM_vert_in_edge(e2, e1->v1)) {
     return e1->v1;
   }
@@ -1104,7 +1104,7 @@ BMVert *BM_edge_share_vert(BMEdge *e1, BMEdge *e2)
 
 BMLoop *BM_edge_vert_share_loop(BMLoop *l, BMVert *v)
 {
-  BLI_assert(BM_vert_in_edge(l->e, v));
+  BLD_assert(BM_vert_in_edge(l->e, v));
   if (l->v == v) {
     return l;
   }
@@ -1146,7 +1146,7 @@ void BM_edge_ordered_verts_ex(const BMEdge *edge,
                               BMVert **r_v2,
                               const BMLoop *edge_loop)
 {
-  BLI_assert(edge_loop->e == edge);
+  BLD_assert(edge_loop->e == edge);
   (void)edge; /* quiet warning in release build */
   *r_v1 = edge_loop->v;
   *r_v2 = edge_loop->next->v;
@@ -1161,11 +1161,11 @@ BMLoop *BM_loop_find_prev_nodouble(BMLoop *l, BMLoop *l_stop, const float eps_sq
 {
   BMLoop *l_step = l->prev;
 
-  BLI_assert(!ELEM(l_stop, nullptr, l));
+  BLD_assert(!ELEM(l_stop, nullptr, l));
 
   while (len_squared_v3v3(l->v->co, l_step->v->co) < eps_sq) [[unlikely]] {
     l_step = l_step->prev;
-    BLI_assert(l_step != l);
+    BLD_assert(l_step != l);
     if (l_step == l_stop) [[unlikely]] {
       return nullptr;
     }
@@ -1178,11 +1178,11 @@ BMLoop *BM_loop_find_next_nodouble(BMLoop *l, BMLoop *l_stop, const float eps_sq
 {
   BMLoop *l_step = l->next;
 
-  BLI_assert(!ELEM(l_stop, nullptr, l));
+  BLD_assert(!ELEM(l_stop, nullptr, l));
 
   while (len_squared_v3v3(l->v->co, l_step->v->co) < eps_sq) [[unlikely]] {
     l_step = l_step->next;
-    BLI_assert(l_step != l);
+    BLD_assert(l_step != l);
     if (l_step == l_stop) [[unlikely]] {
       return nullptr;
     }
@@ -1553,8 +1553,8 @@ BMEdge *BM_edge_exists(BMVert *v_a, BMVert *v_b)
   BMIter iter;
   BMEdge *e;
 
-  BLI_assert(v_a != v_b);
-  BLI_assert(v_a->head.htype == BM_VERT && v_b->head.htype == BM_VERT);
+  BLD_assert(v_a != v_b);
+  BLD_assert(v_a->head.htype == BM_VERT && v_b->head.htype == BM_VERT);
 
   BM_ITER_ELEM (e, &iter, v_a, BM_EDGES_OF_VERT) {
     if (e->v1 == v_b || e->v2 == v_b) {
@@ -1572,8 +1572,8 @@ BMEdge *BM_edge_exists(BMVert *v_a, BMVert *v_b)
 
   BMEdge *e_a, *e_b;
 
-  BLI_assert(v_a != v_b);
-  BLI_assert(v_a->head.htype == BM_VERT && v_b->head.htype == BM_VERT);
+  BLD_assert(v_a != v_b);
+  BLD_assert(v_a->head.htype == BM_VERT && v_b->head.htype == BM_VERT);
 
   if ((e_a = v_a->e) && (e_b = v_b->e)) {
     BMEdge *e_a_iter = e_a, *e_b_iter = e_b;
@@ -1674,15 +1674,15 @@ BMFace *BM_face_exists(BMVert *const *varr, int len)
 
 BMFace *BM_face_exists_subset_from_face(BMLoop *l_a, BMLoop *l_b, const int f_len)
 {
-  BLI_assert(l_a->f == l_b->f);
-  BLI_assert(l_a != l_b);
+  BLD_assert(l_a->f == l_b->f);
+  BLD_assert(l_a != l_b);
 #ifndef NDEBUG
   {
     BMLoop *l_test = l_a;
     for (int i = 1; i < f_len; i++) {
       l_test = l_test->next;
     }
-    BLI_assert(l_test == l_b);
+    BLD_assert(l_test == l_b);
   }
 #endif
 
@@ -1707,8 +1707,8 @@ BMFace *BM_face_exists_subset_from_face(BMLoop *l_a, BMLoop *l_b, const int f_le
       l_other_beg = l_radial_iter->next;
       l_other_end = l_radial_iter;
     }
-    BLI_assert(l_a->v == l_other_beg->v);
-    BLI_assert(l_b->v == l_other_end->v);
+    BLD_assert(l_a->v == l_other_beg->v);
+    BLD_assert(l_b->v == l_other_end->v);
 
     if (swap_winding) {
       if (BM_face_pair_overlap_check_subset_swap_winding(
@@ -1918,7 +1918,7 @@ BMFace *BM_face_exists_overlap(BMVert **varr, const int len)
   /* check flag isn't already set */
   for (i = 0; i < len; i++) {
     BM_ITER_ELEM (f, &viter, varr[i], BM_FACES_OF_VERT) {
-      BLI_assert(BM_ELEM_API_FLAG_TEST(f, _FLAG_OVERLAP) == 0);
+      BLD_assert(BM_ELEM_API_FLAG_TEST(f, _FLAG_OVERLAP) == 0);
     }
   }
 #endif
@@ -1932,7 +1932,7 @@ BMFace *BM_face_exists_overlap(BMVert **varr, const int len)
         }
 
         BM_ELEM_API_FLAG_ENABLE(f, _FLAG_OVERLAP);
-        BLI_linklist_prepend_alloca(&f_lnk, f);
+        BLD_linklist_prepend_alloca(&f_lnk, f);
       }
     }
   }
@@ -1955,9 +1955,9 @@ bool BM_face_exists_overlap_subset(BMVert **varr, const int len)
 #ifndef NDEBUG
   /* check flag isn't already set */
   for (int i = 0; i < len; i++) {
-    BLI_assert(BM_ELEM_API_FLAG_TEST(varr[i], _FLAG_OVERLAP) == 0);
+    BLD_assert(BM_ELEM_API_FLAG_TEST(varr[i], _FLAG_OVERLAP) == 0);
     BM_ITER_ELEM (f, &viter, varr[i], BM_FACES_OF_VERT) {
-      BLI_assert(BM_ELEM_API_FLAG_TEST(f, _FLAG_OVERLAP) == 0);
+      BLD_assert(BM_ELEM_API_FLAG_TEST(f, _FLAG_OVERLAP) == 0);
     }
   }
 #endif
@@ -1989,7 +1989,7 @@ bool BM_face_exists_overlap_subset(BMVert **varr, const int len)
         }
 
         BM_ELEM_API_FLAG_ENABLE(f, _FLAG_OVERLAP);
-        BLI_linklist_prepend_alloca(&f_lnk, f);
+        BLD_linklist_prepend_alloca(&f_lnk, f);
       }
     }
   }
@@ -2224,7 +2224,7 @@ int BM_mesh_calc_face_groups(BMesh *bm,
 
   STACK_INIT(group_array, bm->totface);
 
-  BLI_assert(((htype_step & ~(BM_VERT | BM_EDGE)) == 0) && (htype_step != 0));
+  BLD_assert(((htype_step & ~(BM_VERT | BM_EDGE)) == 0) && (htype_step != 0));
 
   /* init the array */
   BM_ITER_MESH_INDEX (f, &iter, bm, BM_FACES_OF_MESH, i) {
@@ -2250,7 +2250,7 @@ int BM_mesh_calc_face_groups(BMesh *bm,
     int *group_item;
     bool ok = false;
 
-    BLI_assert(tot_touch < tot_faces);
+    BLD_assert(tot_touch < tot_faces);
 
     STACK_INIT(stack, tot_faces);
 
@@ -2263,7 +2263,7 @@ int BM_mesh_calc_face_groups(BMesh *bm,
       }
     }
 
-    BLI_assert(ok == true);
+    BLD_assert(ok == true);
     UNUSED_VARS_NDEBUG(ok);
 
     /* manage arrays */
@@ -2401,7 +2401,7 @@ int BM_mesh_calc_edge_groups(BMesh *bm,
     int *group_item;
     bool ok = false;
 
-    BLI_assert(tot_touch < tot_edges);
+    BLD_assert(tot_touch < tot_edges);
 
     STACK_INIT(stack, tot_edges);
 
@@ -2414,7 +2414,7 @@ int BM_mesh_calc_edge_groups(BMesh *bm,
       }
     }
 
-    BLI_assert(ok == true);
+    BLD_assert(ok == true);
     UNUSED_VARS_NDEBUG(ok);
 
     /* manage arrays */
@@ -2575,7 +2575,7 @@ float bmesh_subd_falloff_calc(const int falloff, float val)
       val = val * (2.0f - val);
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 

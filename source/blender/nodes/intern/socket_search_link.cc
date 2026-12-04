@@ -8,8 +8,8 @@
 
 #include <fmt/format.h>
 
-#include "BLI_listbase.hh"
-#include "BLI_set.hh"
+#include "BLD_listbase.hh"
+#include "BLD_set.hh"
 
 #include "BLK_context.hh"
 #include "BLK_node.hh"
@@ -75,7 +75,7 @@ void LinkSearchOpParams::connect_available_socket(bNode &new_node, UString socke
   if (new_node_socket == nullptr) {
     /* If the socket isn't found, some node's search gather functions probably aren't configured
      * properly. It's likely enough that it's worth avoiding a crash in a release build though. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
   this->connect_socket(new_node, *new_node_socket);
@@ -86,7 +86,7 @@ void LinkSearchOpParams::connect_available_socket_by_identifier(bNode &new_node,
 {
   const eNodeSocketInOut in_out = this->socket.in_out == SOCK_IN ? SOCK_OUT : SOCK_IN;
   bNodeSocket *new_node_socket = bke::node_find_socket(new_node, in_out, socket_identifier);
-  BLI_assert(new_node_socket);
+  BLD_assert(new_node_socket);
   this->connect_socket(new_node, *new_node_socket);
 }
 
@@ -104,7 +104,7 @@ void LinkSearchOpParams::connect_socket(bNode &new_node, bNodeSocket &new_socket
 bNode &LinkSearchOpParams::add_node(UString idname)
 {
   bNode *node = bke::node_add_node(&C, node_tree, idname);
-  BLI_assert(node != nullptr);
+  BLD_assert(node != nullptr);
   added_nodes_.append(node);
   return *node;
 }

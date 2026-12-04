@@ -6,7 +6,7 @@
  * \ingroup fn
  */
 
-#include "BLI_concurrent_map.hh"
+#include "BLD_concurrent_map.hh"
 
 #include "FN_multi_function_registry.hh"
 
@@ -39,7 +39,7 @@ void add_new(const MultiFunction &fn)
   else {
     /* A function can only be registered once. */
     CLOG_ERROR(&LOG, "Multi-function already registered: '%s'", id.c_str());
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 }
 
@@ -52,7 +52,7 @@ const MultiFunction &lookup(UString id)
   }
   /* The function is expected to exist when using the #lookup function. */
   CLOG_ERROR(&LOG, "Multi-function does not exist: '%s'", id.c_str());
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return *accessor->second;
 }
 

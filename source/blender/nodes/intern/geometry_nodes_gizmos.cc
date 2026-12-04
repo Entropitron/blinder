@@ -6,7 +6,7 @@
  * \ingroup nodes
  */
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_compute_context_cache.hh"
 #include "BLK_compute_contexts.hh"
@@ -73,13 +73,13 @@ static ie::ElemVariant get_gizmo_socket_elem(const bNode &node, const bNodeSocke
     elem->set_all();
     return *elem;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
 static TreeGizmoPropagation build_tree_gizmo_propagation(bNodeTree &tree)
 {
-  BLI_assert(!tree.has_available_link_cycle());
+  BLD_assert(!tree.has_available_link_cycle());
 
   TreeGizmoPropagation gizmo_propagation;
 
@@ -441,8 +441,8 @@ void foreach_active_gizmo_in_modifier(const Object &object,
                                            const ComputeContext &compute_context,
                                            const bNode &gizmo_node,
                                            const bNodeSocket &gizmo_socket) {
-                                         BLI_assert(&object == &object_with_gizmo);
-                                         BLI_assert(&nmd == &nmd_with_gizmo);
+                                         BLD_assert(&object == &object_with_gizmo);
+                                         BLD_assert(&nmd == &nmd_with_gizmo);
                                          UNUSED_VARS_NDEBUG(object_with_gizmo, nmd_with_gizmo);
                                          fn(compute_context, gizmo_node, gizmo_socket);
                                        });
@@ -512,7 +512,7 @@ ie::ElemVariant get_editable_gizmo_elem(const ComputeContext &gizmo_context,
 {
   std::optional<ie::ElemVariant> found_elem = ie::get_elem_variant_for_socket_type(
       gizmo_socket.type);
-  BLI_assert(found_elem.has_value());
+  BLD_assert(found_elem.has_value());
 
   ie::foreach_element_on_inverse_eval_path(
       gizmo_context,
@@ -572,7 +572,7 @@ void apply_gizmo_change(
 
 bool value_node_has_gizmo(const bNodeTree &tree, const bNode &node)
 {
-  BLI_assert(partial_eval::is_supported_value_node(node));
+  BLD_assert(partial_eval::is_supported_value_node(node));
   if (!tree.runtime->gizmo_propagation) {
     return false;
   }

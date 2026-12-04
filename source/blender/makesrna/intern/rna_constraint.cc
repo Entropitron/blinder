@@ -8,7 +8,7 @@
 
 #include <cstdlib>
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -278,9 +278,9 @@ static const EnumPropertyItem euler_order_items[] = {
 
 #  include "BLD_cachefile_types.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_action.hh"
 #  include "BLK_animsys.hh"
@@ -465,12 +465,12 @@ static std::optional<std::string> rna_Constraint_do_compute_path(Object *ob, bCo
   if (pchan) {
     char name_esc_pchan[sizeof(pchan->name) * 2];
     char name_esc_const[sizeof(con->name) * 2];
-    BLI_str_escape(name_esc_pchan, pchan->name, sizeof(name_esc_pchan));
-    BLI_str_escape(name_esc_const, con->name, sizeof(name_esc_const));
+    BLD_str_escape(name_esc_pchan, pchan->name, sizeof(name_esc_pchan));
+    BLD_str_escape(name_esc_const, con->name, sizeof(name_esc_const));
     return fmt::format("pose.bones[\"{}\"].constraints[\"{}\"]", name_esc_pchan, name_esc_const);
   }
   char name_esc_const[sizeof(con->name) * 2];
-  BLI_str_escape(name_esc_const, con->name, sizeof(name_esc_const));
+  BLD_str_escape(name_esc_const, con->name, sizeof(name_esc_const));
   return fmt::format("constraints[\"{}\"]", name_esc_const);
 }
 
@@ -500,7 +500,7 @@ static std::optional<std::string> rna_ConstraintTarget_path(const PointerRNA *pt
   if (con != nullptr) {
     if (con->type == CONSTRAINT_TYPE_ARMATURE) {
       bArmatureConstraint *acon = static_cast<bArmatureConstraint *>(con->data);
-      index = BLI_findindex(&acon->targets, tgt);
+      index = BLD_findindex(&acon->targets, tgt);
     }
   }
 
@@ -595,7 +595,7 @@ static const EnumPropertyItem *rna_Constraint_owner_space_itemf(bContext * /*C*/
   Object *ob = id_cast<Object *>(ptr->owner_id);
   bConstraint *con = static_cast<bConstraint *>(ptr->data);
 
-  if (BLI_findindex(&ob->constraints, con) == -1) {
+  if (BLD_findindex(&ob->constraints, con) == -1) {
     return owner_space_pchan_items;
   }
   else {
@@ -636,7 +636,7 @@ static bConstraintTarget *rna_ArmatureConstraint_target_new(ID *id, bConstraint 
   bConstraintTarget *tgt = MEM_new<bConstraintTarget>("Constraint Target");
 
   tgt->weight = 1.0f;
-  BLI_addtail(&acon->targets, tgt);
+  BLD_addtail(&acon->targets, tgt);
 
   ed::object::constraint_dependency_tag_update(bmain, id_cast<Object *>(id), con);
   return tgt;
@@ -648,12 +648,12 @@ static void rna_ArmatureConstraint_target_remove(
   bArmatureConstraint *acon = static_cast<bArmatureConstraint *>(con->data);
   bConstraintTarget *tgt = static_cast<bConstraintTarget *>(target_ptr->data);
 
-  if (BLI_findindex(&acon->targets, tgt) == -1) {
+  if (BLD_findindex(&acon->targets, tgt) == -1) {
     BLK_report(reports, RPT_ERROR, "Target is not in the constraint target list");
     return;
   }
 
-  BLI_freelinkN(&acon->targets, tgt);
+  BLD_freelinkN(&acon->targets, tgt);
 
   ed::object::constraint_dependency_tag_update(bmain, id_cast<Object *>(id), con);
 }
@@ -704,8 +704,8 @@ static void rna_ActionConstraint_minmax_range(
 static void rna_ActionConstraint_action_set(PointerRNA *ptr, PointerRNA value, ReportList *reports)
 {
   using namespace animrig;
-  BLI_assert(ptr->owner_id);
-  BLI_assert(*ptr);
+  BLD_assert(ptr->owner_id);
+  BLD_assert(*ptr);
 
   ID &animated_id = *ptr->owner_id;
   bConstraint *con = static_cast<bConstraint *>(ptr->data);
@@ -716,7 +716,7 @@ static void rna_ActionConstraint_action_set(PointerRNA *ptr, PointerRNA value, R
   if (!action) {
     const bool ok = generic_assign_action(
         animated_id, nullptr, acon->act, acon->action_slot_handle, acon->last_slot_identifier);
-    BLI_assert_msg(ok, "Un-assigning an Action from an Action Constraint should always work.");
+    BLD_assert_msg(ok, "Un-assigning an Action from an Action Constraint should always work.");
     UNUSED_VARS_NDEBUG(ok);
     return;
   }
@@ -760,7 +760,7 @@ static void rna_ActionConstraint_action_set(PointerRNA *ptr, PointerRNA value, R
           acon->act,
           acon->action_slot_handle,
           acon->last_slot_identifier);
-      BLI_assert(result == ActionSlotAssignmentResult::OK);
+      BLD_assert(result == ActionSlotAssignmentResult::OK);
       UNUSED_VARS_NDEBUG(result);
     }
   }

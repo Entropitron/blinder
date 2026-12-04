@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 
@@ -95,7 +95,7 @@ class BuilderStack {
     {
       /* Stack will become nullptr when the entry was moved somewhere else. */
       if (stack_ != nullptr) {
-        BLI_assert(!stack_->is_empty());
+        BLD_assert(!stack_->is_empty());
         stack_->pop_last();
       }
     }

@@ -13,11 +13,11 @@
 #include "BLD_array_utils.hh"
 #include "BLD_node_types.h"
 
-#include "BLI_easing.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_stack.hh"
-#include "BLI_vector.hh"
+#include "BLD_easing.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_stack.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_context.hh"
 #include "BLK_main_invariants.hh"
@@ -100,7 +100,7 @@ static void pick_link(bNodeLinkDrag &nldrag,
   nldrag.links.append(link);
   bke::node_remove_link(snode.edittree, link_to_pick);
   snode.edittree->ensure_topology_cache();
-  BLI_assert(nldrag.last_node_hovered_while_dragging_a_link != nullptr);
+  BLD_assert(nldrag.last_node_hovered_while_dragging_a_link != nullptr);
   update_multi_input_indices_for_removed_links(*nldrag.last_node_hovered_while_dragging_a_link);
 
   /* Send changed event to original link->tonode. */
@@ -469,7 +469,7 @@ static void ensure_geometry_nodes_viewer_starts_with_geometry_socket(bNodeTree &
     }
   }
   if (existing_geometry_index) {
-    BLI_assert(*existing_geometry_index >= 1);
+    BLD_assert(*existing_geometry_index >= 1);
     dna::array::move_index(storage.items, storage.items_num, *existing_geometry_index, 0);
     return;
   }
@@ -513,12 +513,12 @@ static int ensure_geometry_nodes_viewer_has_non_geometry_socket(
     dna::array::move_index(storage.items, storage.items_num, *existing_geometry_index, 0);
     storage.items[1].socket_type = socket_type;
     MEM_SAFE_DELETE(storage.items[1].name);
-    storage.items[1].name = BLI_strdup(IFACE_("Value"));
+    storage.items[1].name = BLD_strdup(IFACE_("Value"));
     return 1;
   }
   storage.items[0].socket_type = socket_type;
   MEM_SAFE_DELETE(storage.items[0].name);
-  storage.items[0].name = BLI_strdup(IFACE_("Value"));
+  storage.items[0].name = BLD_strdup(IFACE_("Value"));
   return 0;
 }
 
@@ -569,7 +569,7 @@ static bNodeSocket *node_link_viewer_get_socket(bNodeTree &ntree,
       viewer_node, item, name.c_str());
   item.flag |= NODE_GEO_VIEWER_ITEM_FLAG_AUTO_REMOVE;
   nodes::update_node_declaration_and_sockets(ntree, viewer_node);
-  return static_cast<bNodeSocket *>(BLI_findlink(&viewer_node.inputs, item_index));
+  return static_cast<bNodeSocket *>(BLD_findlink(&viewer_node.inputs, item_index));
 }
 
 static bool is_viewer_node(const bNode &node)
@@ -580,7 +580,7 @@ static bool is_viewer_node(const bNode &node)
 static bool is_viewer_socket_in_viewer(const bNodeSocket &socket)
 {
   const bNode &node = socket.owner_node();
-  BLI_assert(is_viewer_node(node));
+  BLD_assert(is_viewer_node(node));
   if (node.typeinfo->type_legacy == GEO_NODE_VIEWER) {
     return true;
   }
@@ -706,7 +706,7 @@ static void finalize_viewer_link(const bContext &C,
     const NodeGeometryViewerItem *item =
         nodes::socket_items::find_item_by_identifier<nodes::GeoViewerItemsAccessor>(
             viewer_node, viewer_link.tosock->identifier);
-    BLI_assert(item);
+    BLD_assert(item);
     if (item) {
       item_identifier = item->identifier;
     }
@@ -735,7 +735,7 @@ static const bNode *find_overlapping_node(const bNodeTree &tree,
     if (ignored_nodes.contains(node)) {
       continue;
     }
-    if (BLI_rctf_isect(&rect, &node->runtime->draw_bounds, nullptr)) {
+    if (BLD_rctf_isect(&rect, &node->runtime->draw_bounds, nullptr)) {
       return node;
     }
   }
@@ -800,9 +800,9 @@ static void position_viewer_node(const bContext &C,
   viewer_node.ui_order = tree.all_nodes().size();
   tree_draw_order_update(tree);
 
-  const bool is_new_viewer_node = BLI_rctf_size_x(&viewer_node.runtime->draw_bounds) == 0;
+  const bool is_new_viewer_node = BLD_rctf_size_x(&viewer_node.runtime->draw_bounds) == 0;
   if (!is_new_viewer_node &&
-      BLI_rctf_inside_rctf(&region_bounds, &viewer_node.runtime->draw_bounds) &&
+      BLD_rctf_inside_rctf(&region_bounds, &viewer_node.runtime->draw_bounds) &&
       viewer_node.runtime->draw_bounds.xmin > node_to_view.runtime->draw_bounds.xmax)
   {
     /* Stay at the old viewer position when the viewer node is still in view and on the right side
@@ -814,10 +814,10 @@ static void position_viewer_node(const bContext &C,
   const float default_padding_y = 10;
   const float viewer_width = is_new_viewer_node ?
                                  viewer_node.width * UI_SCALE_FAC :
-                                 BLI_rctf_size_x(&viewer_node.runtime->draw_bounds);
+                                 BLD_rctf_size_x(&viewer_node.runtime->draw_bounds);
   const float viewer_height = is_new_viewer_node ?
                                   100 * UI_SCALE_FAC :
-                                  BLI_rctf_size_y(&viewer_node.runtime->draw_bounds);
+                                  BLD_rctf_size_y(&viewer_node.runtime->draw_bounds);
 
   const float2 main_candidate{node_to_view.runtime->draw_bounds.xmax + default_padding_x,
                               node_to_view.runtime->draw_bounds.ymax + viewer_height +
@@ -834,13 +834,13 @@ static void position_viewer_node(const bContext &C,
     candidate.ymin = candidate_pos.y - viewer_height;
     candidate.ymax = candidate_pos.y;
 
-    if (!BLI_rctf_inside_rctf(&region_bounds, &candidate)) {
+    if (!BLD_rctf_inside_rctf(&region_bounds, &candidate)) {
       /* Avoid moving viewer outside of visible region. */
       continue;
     }
 
     rctf padded_candidate = candidate;
-    BLI_rctf_pad(&padded_candidate, default_padding_x - 1, default_padding_y - 1);
+    BLD_rctf_pad(&padded_candidate, default_padding_x - 1, default_padding_y - 1);
 
     const bNode *overlapping_node = find_overlapping_node(
         tree, padded_candidate, {&viewer_node, &node_to_view});
@@ -1167,7 +1167,7 @@ static void displace_links(bNodeTree *ntree, const bNode *node, bNodeLink *inser
   bNodeSocket *replacement_socket = node_find_linkable_socket(*ntree, node, linked_socket);
 
   if (linked_socket->is_input()) {
-    BLI_assert(!linked_socket->is_multi_input());
+    BLD_assert(!linked_socket->is_multi_input());
     ntree->ensure_topology_cache();
 
     if (linked_socket->directly_linked_links().is_empty()) {
@@ -1360,7 +1360,7 @@ static void add_dragged_links_to_tree(bContext &C, bNodeLinkDrag &nldrag)
       }
     }
 
-    BLI_addtail(&ntree.links, new_link);
+    BLD_addtail(&ntree.links, new_link);
     BLK_ntree_update_tag_link_added(&ntree, new_link);
   }
 
@@ -2428,7 +2428,7 @@ static bNode *node_find_frame_to_attach(ARegion &region, bNodeTree &ntree, const
     if (!frame->is_frame() || frame->is_selected()) {
       continue;
     }
-    if (BLI_rctf_isect_pt_v(&frame->runtime->draw_bounds, cursor)) {
+    if (BLD_rctf_isect_pt_v(&frame->runtime->draw_bounds, cursor)) {
       return frame;
     }
   }
@@ -2684,7 +2684,7 @@ void node_insert_on_link_flags_set(SpaceNode &snode,
      * segment. */
     for (int i = 0; i < NODE_LINK_RESOL; i++) {
       /* Check if the node rectangle intersects the line from this point to next one. */
-      if (BLI_rctf_isect_segment(&node_to_insert->runtime->draw_bounds, coords[i], coords[i + 1]))
+      if (BLD_rctf_isect_segment(&node_to_insert->runtime->draw_bounds, coords[i], coords[i + 1]))
       {
         /* Store the shortest distance to the upper left edge of all intersections found so far. */
         const float node_xy[] = {node_to_insert->runtime->draw_bounds.xmin,
@@ -2837,7 +2837,7 @@ void node_insert_on_link_flags(Main &bmain, SpaceNode &snode, bool is_new_node)
 
   /* Set up insert offset data, it needs stuff from here. */
   if (U.uiflag & USER_NODE_AUTO_OFFSET) {
-    BLI_assert(snode.runtime->iofsd == nullptr);
+    BLD_assert(snode.runtime->iofsd == nullptr);
     auto iofsd = std::make_unique<NodeInsertOfsData>();
 
     iofsd->insert = node_to_insert;
@@ -2910,7 +2910,7 @@ bNodeSocket *get_main_socket(bNodeTree &ntree, bNode &node, eNodeSocketInOut in_
       if (!socket_decl->is_default_link_socket) {
         continue;
       }
-      bNodeSocket *socket = static_cast<bNodeSocket *>(BLI_findlink(sockets, socket_decl->index));
+      bNodeSocket *socket = static_cast<bNodeSocket *>(BLD_findlink(sockets, socket_decl->index));
       if (socket && socket->is_visible()) {
         return socket;
       }
@@ -3066,9 +3066,9 @@ static wmOperatorStatus node_insert_offset_modal(bContext *C, wmOperator *op, co
       const float clamped_duration = math::min(duration, NODE_INSOFS_ANIM_DURATION);
       if (prev_duration < clamped_duration) {
         const float offset_step = node->runtime->anim_ofsx *
-                                  (BLI_easing_cubic_ease_in_out(
+                                  (BLD_easing_cubic_ease_in_out(
                                        clamped_duration, 0.0f, 1.0f, NODE_INSOFS_ANIM_DURATION) -
-                                   BLI_easing_cubic_ease_in_out(
+                                   BLD_easing_cubic_ease_in_out(
                                        prev_duration, 0.0f, 1.0f, NODE_INSOFS_ANIM_DURATION));
         node->location[0] += offset_step;
         redraw = true;
@@ -3109,7 +3109,7 @@ static wmOperatorStatus node_insert_offset_invoke(bContext *C,
     return OPERATOR_CANCELLED;
   }
 
-  BLI_assert(U.uiflag & USER_NODE_AUTO_OFFSET);
+  BLD_assert(U.uiflag & USER_NODE_AUTO_OFFSET);
 
   iofsd->ntree = snode->edittree;
 

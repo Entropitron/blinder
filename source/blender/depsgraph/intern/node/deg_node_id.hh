@@ -12,9 +12,9 @@
 
 #include "BLD_ID.h"
 
-#include "BLI_map.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_map.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_sys_types.hh"
 
 namespace blinder::deg {
 

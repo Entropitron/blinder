@@ -11,17 +11,17 @@
 #include <utility>
 
 #include "BLI_array_utils.hh"
-#include "BLI_bit_span_ops.hh"
-#include "BLI_bounds.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_stack.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_bit_span_ops.hh"
+#include "BLD_bounds.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_stack.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLD_object_types.h"
 
@@ -78,7 +78,7 @@ int partition_material_indices(const Span<int> material_indices, MutableSpan<int
   return split - faces.begin();
 }
 
-BLI_NOINLINE static void build_mesh_leaf_nodes(const int verts_num,
+BLD_NOINLINE static void build_mesh_leaf_nodes(const int verts_num,
                                                const OffsetIndices<int> faces,
                                                const Span<int> corner_verts,
                                                MutableSpan<MeshNode> nodes)
@@ -150,7 +150,7 @@ static void build_nodes_recursive_mesh(const Span<int> material_indices,
                                        Vector<MeshNode> &nodes)
 {
   PRF_scope(ProfileCategory::Core);
-  BLI_assert(parent_index >= -1);
+  BLD_assert(parent_index >= -1);
 
   MeshNode &node = nodes[node_index];
   node.parent_ = parent_index;
@@ -380,7 +380,7 @@ static void build_nodes_recursive_grids(const Span<int> material_indices,
                                         Vector<GridsNode> &nodes)
 {
   PRF_scope(ProfileCategory::Core);
-  BLI_assert(parent_index >= -1);
+  BLD_assert(parent_index >= -1);
 
   GridsNode &node = nodes[node_index];
   node.parent_ = parent_index;
@@ -666,7 +666,7 @@ static bool tree_is_empty(const Tree &pbvh)
 
 static Node &first_node(Tree &pbvh)
 {
-  BLI_assert(!tree_is_empty(pbvh));
+  BLD_assert(!tree_is_empty(pbvh));
   return std::visit([](auto &nodes) -> Node & { return nodes.first(); }, pbvh.nodes_);
 }
 
@@ -811,7 +811,7 @@ static PositionSourceResult cache_source_get(const Object &object_orig, const Ob
 {
   const SculptSession &ss = *object_orig.runtime->sculpt_session;
   const Mesh &mesh_orig = *id_cast<const Mesh *>(object_orig.data);
-  BLI_assert(bke::object::pbvh_get(object_orig)->type() == Type::Mesh);
+  BLD_assert(bke::object::pbvh_get(object_orig)->type() == Type::Mesh);
   if (object_orig.mode & (OB_MODE_VERTEX_PAINT | OB_MODE_WEIGHT_PAINT)) {
     if (const Mesh *mesh_eval = BLK_object_get_evaluated_mesh_no_subsurf(&object_eval)) {
       if (mesh_topology_count_matches(*mesh_eval, mesh_orig)) {
@@ -819,7 +819,7 @@ static PositionSourceResult cache_source_get(const Object &object_orig, const Ob
       }
     }
     if (!ss.deform_cos.is_empty()) {
-      BLI_assert(ss.deform_cos.size() == mesh_orig.verts_num);
+      BLD_assert(ss.deform_cos.size() == mesh_orig.verts_num);
       return {PositionSource::RuntimeDeform, nullptr};
     }
     if (const Mesh *mesh_eval = BLK_object_get_mesh_deform_eval(&object_eval)) {
@@ -828,7 +828,7 @@ static PositionSourceResult cache_source_get(const Object &object_orig, const Ob
   }
 
   if (!ss.deform_cos.is_empty()) {
-    BLI_assert(ss.deform_cos.size() == mesh_orig.verts_num);
+    BLD_assert(ss.deform_cos.size() == mesh_orig.verts_num);
     return {PositionSource::RuntimeDeform, nullptr};
   }
 
@@ -840,7 +840,7 @@ static const SharedCache<Vector<float3>> &vert_normals_cache_eval(const Object &
 {
   const SculptSession &ss = *object_orig.runtime->sculpt_session;
   const Mesh &mesh_orig = *id_cast<const Mesh *>(object_orig.data);
-  BLI_assert(bke::object::pbvh_get(object_orig)->type() == Type::Mesh);
+  BLD_assert(bke::object::pbvh_get(object_orig)->type() == Type::Mesh);
 
   const PositionSourceResult result = cache_source_get(object_orig, object_eval);
   switch (result.cache_source) {
@@ -853,7 +853,7 @@ static const SharedCache<Vector<float3>> &vert_normals_cache_eval(const Object &
     case PositionSource::Orig:
       return mesh_orig.runtime->vert_normals_true_cache;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return mesh_orig.runtime->vert_normals_true_cache;
 }
 static SharedCache<Vector<float3>> &vert_normals_cache_eval_for_write(Object &object_orig,
@@ -868,7 +868,7 @@ static const SharedCache<Vector<float3>> &face_normals_cache_eval(const Object &
 {
   const SculptSession &ss = *object_orig.runtime->sculpt_session;
   const Mesh &mesh_orig = *id_cast<const Mesh *>(object_orig.data);
-  BLI_assert(bke::object::pbvh_get(object_orig)->type() == Type::Mesh);
+  BLD_assert(bke::object::pbvh_get(object_orig)->type() == Type::Mesh);
   const PositionSourceResult result = cache_source_get(object_orig, object_eval);
   switch (result.cache_source) {
     case PositionSource::EvalDeform:
@@ -880,7 +880,7 @@ static const SharedCache<Vector<float3>> &face_normals_cache_eval(const Object &
     case PositionSource::Orig:
       return mesh_orig.runtime->face_normals_true_cache;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return mesh_orig.runtime->face_normals_true_cache;
 }
 static SharedCache<Vector<float3>> &face_normals_cache_eval_for_write(Object &object_orig,
@@ -894,7 +894,7 @@ static Span<float3> vert_positions_eval(const Object &object_orig, const Object 
 {
   const SculptSession &ss = *object_orig.runtime->sculpt_session;
   const Mesh &mesh_orig = *id_cast<const Mesh *>(object_orig.data);
-  BLI_assert(bke::object::pbvh_get(object_orig)->type() == Type::Mesh);
+  BLD_assert(bke::object::pbvh_get(object_orig)->type() == Type::Mesh);
   const PositionSourceResult result = cache_source_get(object_orig, object_eval);
   switch (result.cache_source) {
     case PositionSource::EvalDeform:
@@ -906,7 +906,7 @@ static Span<float3> vert_positions_eval(const Object &object_orig, const Object 
     case PositionSource::Orig:
       return mesh_orig.vert_positions();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return mesh_orig.vert_positions();
 }
 
@@ -914,7 +914,7 @@ static MutableSpan<float3> vert_positions_eval_for_write(Object &object_orig, Ob
 {
   SculptSession &ss = *object_orig.runtime->sculpt_session;
   Mesh &mesh_orig = *id_cast<Mesh *>(object_orig.data);
-  BLI_assert(bke::object::pbvh_get(object_orig)->type() == Type::Mesh);
+  BLD_assert(bke::object::pbvh_get(object_orig)->type() == Type::Mesh);
   const PositionSourceResult result = cache_source_get(object_orig, object_eval);
   switch (result.cache_source) {
     case PositionSource::EvalDeform:
@@ -926,7 +926,7 @@ static MutableSpan<float3> vert_positions_eval_for_write(Object &object_orig, Ob
     case PositionSource::Orig:
       return mesh_orig.vert_positions_for_write();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return mesh_orig.vert_positions_for_write();
 }
 
@@ -938,7 +938,7 @@ Span<float3> vert_positions_eval(const Depsgraph &depsgraph, const Object &objec
 
 Span<float3> vert_positions_eval_from_eval(const Object &object_eval)
 {
-  BLI_assert(!DEG_is_original(&object_eval));
+  BLD_assert(!DEG_is_original(&object_eval));
   const Object &object_orig = *DEG_get_original(&object_eval);
   return vert_positions_eval(object_orig, object_eval);
 }
@@ -957,14 +957,14 @@ Span<float3> vert_normals_eval(const Depsgraph &depsgraph, const Object &object_
 
 Span<float3> vert_normals_eval_from_eval(const Object &object_eval)
 {
-  BLI_assert(!DEG_is_original(&object_eval));
+  BLD_assert(!DEG_is_original(&object_eval));
   const Object &object_orig = *DEG_get_original(&object_eval);
   return vert_normals_cache_eval(object_orig, object_eval).data();
 }
 
 Span<float3> face_normals_eval_from_eval(const Object &object_eval)
 {
-  BLI_assert(!DEG_is_original(&object_eval));
+  BLD_assert(!DEG_is_original(&object_eval));
   const Object &object_orig = *DEG_get_original(&object_eval);
   return face_normals_cache_eval(object_orig, object_eval).data();
 }
@@ -1178,7 +1178,7 @@ void Tree::update_normals(Object &object_orig, Object &object_eval)
 
 void update_normals(const Depsgraph &depsgraph, Object &object_orig, Tree &pbvh)
 {
-  BLI_assert(DEG_is_original(&object_orig));
+  BLD_assert(DEG_is_original(&object_orig));
   Object &object_eval = *DEG_get_evaluated(&depsgraph, &object_orig);
   pbvh.update_normals(object_orig, object_eval);
 }
@@ -1403,7 +1403,7 @@ void update_mask_grids(const SubdivCCG &subdiv_ccg, const IndexMask &node_mask, 
 
 void node_update_mask_bmesh(const int mask_offset, BMeshNode &node)
 {
-  BLI_assert(mask_offset != -1);
+  BLD_assert(mask_offset != -1);
   bool fully_masked = true;
   bool fully_unmasked = true;
   for (const BMVert *vert : node.bm_unique_verts_) {
@@ -1436,7 +1436,7 @@ void update_mask_bmesh(const BMesh &bm, const IndexMask &node_mask, Tree &pbvh)
 
 void node_update_visibility_mesh(const Span<bool> hide_vert, MeshNode &node)
 {
-  BLI_assert(!hide_vert.is_empty());
+  BLD_assert(!hide_vert.is_empty());
   const Span<int> verts = node.all_verts();
   const bool fully_hidden = std::all_of(
       verts.begin(), verts.end(), [&](const int vert) { return hide_vert[vert]; });
@@ -1460,7 +1460,7 @@ static void update_visibility_faces(const Mesh &mesh,
 
 void node_update_visibility_grids(const BitGroupVector<> &grid_hidden, GridsNode &node)
 {
-  BLI_assert(!grid_hidden.is_empty());
+  BLD_assert(!grid_hidden.is_empty());
   const bool fully_hidden = std::none_of(
       node.prim_indices_.begin(), node.prim_indices_.end(), [&](const int grid) {
         return bits::any_bit_unset(grid_hidden[grid]);
@@ -1612,7 +1612,7 @@ void BLK_pbvh_mark_rebuild_pixels(bke::pbvh::Tree &pbvh)
 
 void BLK_pbvh_node_fully_hidden_set(bke::pbvh::Node &node, int fully_hidden)
 {
-  BLI_assert(node.flag_ & bke::pbvh::Node::Leaf);
+  BLD_assert(node.flag_ & bke::pbvh::Node::Leaf);
 
   if (fully_hidden) {
     node.flag_ |= bke::pbvh::Node::FullyHidden;
@@ -1629,7 +1629,7 @@ bool BLK_pbvh_node_fully_hidden_get(const bke::pbvh::Node &node)
 
 void BLK_pbvh_node_fully_masked_set(bke::pbvh::Node &node, int fully_masked)
 {
-  BLI_assert(node.flag_ & bke::pbvh::Node::Leaf);
+  BLD_assert(node.flag_ & bke::pbvh::Node::Leaf);
 
   if (fully_masked) {
     node.flag_ |= bke::pbvh::Node::FullyMasked;
@@ -1646,7 +1646,7 @@ bool BLK_pbvh_node_fully_masked_get(const bke::pbvh::Node &node)
 
 void BLK_pbvh_node_fully_unmasked_set(bke::pbvh::Node &node, int fully_masked)
 {
-  BLI_assert(node.flag_ & bke::pbvh::Node::Leaf);
+  BLD_assert(node.flag_ & bke::pbvh::Node::Leaf);
 
   if (fully_masked) {
     node.flag_ |= bke::pbvh::Node::FullyUnmasked;
@@ -2368,7 +2368,7 @@ bool find_nearest_to_ray_node(Tree &pbvh,
       return bmesh_node_nearest_to_ray(
           static_cast<BMeshNode &>(node), ray_start, ray_normal, depth, dist_sq, use_origco);
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 

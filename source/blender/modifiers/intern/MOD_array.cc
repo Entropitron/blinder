@@ -12,11 +12,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_span.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_span.hh"
 
 #include "BLDT_translation.hh"
 
@@ -99,7 +99,7 @@ static void update_depsgraph(ModifierData *md, const ModifierUpdateDepsgraphCont
   }
 }
 
-BLI_INLINE float sum_v3(const float v[3])
+BLD_INLINE float sum_v3(const float v[3])
 {
   return v[0] + v[1] + v[2];
 }

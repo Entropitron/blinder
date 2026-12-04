@@ -18,8 +18,8 @@
 #include "BLD_pointcloud_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_armature.hh"
 #include "BLK_context.hh"
@@ -46,7 +46,7 @@ void ED_transverts_update_obedit(TransVertStore *tvs, Object *obedit)
   /* NOTE: copied from  `editobject.c`, now uses (almost) proper depsgraph. */
 
   const int mode = tvs->mode;
-  BLI_assert(ED_transverts_check_obedit(obedit) == true);
+  BLD_assert(ED_transverts_check_obedit(obedit) == true);
 
   DEG_id_tag_update(obedit->data, ID_RECALC_GEOMETRY);
 
@@ -77,7 +77,7 @@ void ED_transverts_update_obedit(TransVertStore *tvs, Object *obedit)
             }
 
             if ((bezt->f1 & SELECT) && !skip_handle) {
-              BLI_assert(tv->loc == bezt->vec[0]);
+              BLD_assert(tv->loc == bezt->vec[0]);
               tv++;
             }
 
@@ -94,12 +94,12 @@ void ED_transverts_update_obedit(TransVertStore *tvs, Object *obedit)
                 add_v3_v3(bezt->vec[2], v);
               }
 
-              BLI_assert(tv->loc == bezt->vec[1]);
+              BLD_assert(tv->loc == bezt->vec[1]);
               tv++;
             }
 
             if ((bezt->f3 & SELECT) && !skip_handle) {
-              BLI_assert(tv->loc == bezt->vec[2]);
+              BLD_assert(tv->loc == bezt->vec[2]);
               tv++;
             }
           }
@@ -228,7 +228,7 @@ bool ED_transverts_check_obedit(const Object *obedit)
 
 void ED_transverts_create_from_obedit(TransVertStore *tvs, const Object *obedit, const int mode)
 {
-  BLI_assert(DEG_is_evaluated(obedit));
+  BLD_assert(DEG_is_evaluated(obedit));
 
   Nurb *nu;
   BezTriple *bezt;

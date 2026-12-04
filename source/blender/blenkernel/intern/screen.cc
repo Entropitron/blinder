@@ -10,7 +10,7 @@
 #define BLD_DEPRECATED_ALLOW
 
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
 
 #include <fmt/format.h>
@@ -27,14 +27,14 @@
 #include "BLD_userdef_types.h"
 #include "BLD_view3d_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -107,7 +107,7 @@ static void screen_copy_data(Main * /*bmain*/,
                              int flag)
 {
   /* Workspaces should always be local data currently. */
-  BLI_assert(!owner_library || owner_library == nullptr);
+  BLD_assert(!owner_library || owner_library == nullptr);
   UNUSED_VARS_NDEBUG(owner_library);
 
   bScreen *screen_dst = id_cast<bScreen *>(id_dst);
@@ -121,9 +121,9 @@ static void screen_copy_data(Main * /*bmain*/,
 
   screen_dst->flag = screen_src->flag;
 
-  BLI_duplicatelist(&screen_dst->vertbase, &screen_src->vertbase);
-  BLI_duplicatelist(&screen_dst->edgebase, &screen_src->edgebase);
-  BLI_duplicatelist(&screen_dst->areabase, &screen_src->areabase);
+  BLD_duplicatelist(&screen_dst->vertbase, &screen_src->vertbase);
+  BLD_duplicatelist(&screen_dst->edgebase, &screen_src->edgebase);
+  BLD_duplicatelist(&screen_dst->areabase, &screen_src->areabase);
   screen_dst->regionbase.clear_no_delete();
 
   {
@@ -377,7 +377,7 @@ Span<std::unique_ptr<SpaceType>> BLK_spacetypes_list()
 
 void BLK_spacetype_register(std::unique_ptr<SpaceType> st)
 {
-  BLI_assert(st->struct_size >= int(sizeof(SpaceLink)));
+  BLD_assert(st->struct_size >= int(sizeof(SpaceLink)));
 
   /* sanity check */
   SpaceType *stype = BLK_spacetype_from_id(st->spaceid);
@@ -466,11 +466,11 @@ static void panel_list_copy(ListBaseT<Panel> *newlb, const ListBaseT<Panel> *lb)
     new_panel->layout_panel_states_clock = old_panel.layout_panel_states_clock;
     for (LayoutPanelState &src_state : old_panel.layout_panel_states) {
       LayoutPanelState *new_state = MEM_new<LayoutPanelState>(__func__, src_state);
-      new_state->idname = BLI_strdup(src_state.idname);
-      BLI_addtail(&new_panel->layout_panel_states, new_state);
+      new_state->idname = BLD_strdup(src_state.idname);
+      BLD_addtail(&new_panel->layout_panel_states, new_state);
     }
 
-    BLI_addtail(newlb, new_panel);
+    BLD_addtail(newlb, new_panel);
     panel_list_copy(&new_panel->children, &old_panel.children);
   }
 }
@@ -505,14 +505,14 @@ ARegion *BLK_area_region_copy(const SpaceType *st, const ARegion *region)
   panel_list_copy(&dst->panels, &region->panels);
 
   dst->ui_previews.clear_no_delete();
-  BLI_duplicatelist(&dst->ui_previews, &region->ui_previews);
+  BLD_duplicatelist(&dst->ui_previews, &region->ui_previews);
   dst->view_states.clear_no_delete();
-  BLI_duplicatelist(&dst->view_states, &region->view_states);
+  BLD_duplicatelist(&dst->view_states, &region->view_states);
   dst->textbox_states.clear_no_delete();
   for (const uiTextboxStateLink &textbox_state : region->textbox_states) {
     uiTextboxStateLink *copy = MEM_new<uiTextboxStateLink>("uiTextboxStateLink", textbox_state);
-    copy->idname = BLI_strdup(textbox_state.idname);
-    BLI_addtail(&dst->textbox_states, copy);
+    copy->idname = BLD_strdup(textbox_state.idname);
+    BLD_addtail(&dst->textbox_states, copy);
   }
 
   return dst;
@@ -533,7 +533,7 @@ static void region_copylist(SpaceType *st, ListBaseT<ARegion> *lb_dst, ListBaseT
 
   for (ARegion &region : *lb_src) {
     ARegion *region_new = BLK_area_region_copy(st, &region);
-    BLI_addtail(lb_dst, region_new);
+    BLD_addtail(lb_dst, region_new);
   }
 }
 
@@ -547,7 +547,7 @@ void BLK_spacedata_copylist(ListBaseT<SpaceLink> *lb_dst, ListBaseT<SpaceLink> *
     if (st && st->duplicate) {
       SpaceLink *slnew = st->duplicate(&sl);
 
-      BLI_addtail(lb_dst, slnew);
+      BLD_addtail(lb_dst, slnew);
 
       region_copylist(st, &slnew->regionbase, &sl.regionbase);
     }
@@ -577,7 +577,7 @@ ARegion *BLK_spacedata_find_region_type(const SpaceLink *slink,
                                                              &slink->regionbase;
   ARegion *region = nullptr;
 
-  BLI_assert(BLI_findindex(&area->spacedata, slink) != -1);
+  BLD_assert(BLD_findindex(&area->spacedata, slink) != -1);
 
   for (ARegion &region_iter : *regionbase) {
     if (region_iter.regiontype == region_type) {
@@ -587,7 +587,7 @@ ARegion *BLK_spacedata_find_region_type(const SpaceLink *slink,
   }
 
   /* Should really unit test this instead. */
-  BLI_assert(!is_slink_active || region == BLK_area_find_region_type(area, region_type));
+  BLD_assert(!is_slink_active || region == BLK_area_find_region_type(area, region_type));
 
   return region;
 }
@@ -674,10 +674,10 @@ LayoutPanelState *BLK_panel_layout_panel_state_ensure(Panel *panel,
     }
   }
   LayoutPanelState *state = MEM_new<LayoutPanelState>(__func__);
-  state->idname = BLI_strdupn(idname.data(), idname.size());
+  state->idname = BLD_strdupn(idname.data(), idname.size());
   SET_FLAG_FROM_TEST(state->flag, !default_closed, LAYOUT_PANEL_STATE_FLAG_OPEN);
   state->last_used = logical_time;
-  BLI_addtail(&layout_panel_states, state);
+  BLD_addtail(&layout_panel_states, state);
   return state;
 }
 
@@ -704,7 +704,7 @@ void BLK_panel_free(Panel *panel)
   MEM_SAFE_DELETE(panel->drawname);
 
   for (LayoutPanelState &state : panel->layout_panel_states.items_mutable()) {
-    BLI_remlink(&panel->layout_panel_states, &state);
+    BLD_remlink(&panel->layout_panel_states, &state);
     layout_panel_state_delete(&state);
   }
 
@@ -771,7 +771,7 @@ void BLK_area_region_free(SpaceType *st, ARegion *region)
   region->panels_category_active.free_no_destruct();
   region->view_states.free_no_destruct();
   for (uiTextboxStateLink &textbox_state : region->textbox_states.items_mutable()) {
-    BLI_remlink(&region->textbox_states, &textbox_state);
+    BLD_remlink(&region->textbox_states, &textbox_state);
     MEM_delete(textbox_state.idname);
     MEM_delete(&textbox_state);
   }
@@ -891,7 +891,7 @@ void BLK_screen_remove_double_scrverts(bScreen *screen)
   /* remove */
   for (ScrVert &verg : screen->vertbase.items_mutable()) {
     if (verg.newv) {
-      BLI_remlink(&screen->vertbase, &verg);
+      BLD_remlink(&screen->vertbase, &verg);
       MEM_delete(&verg);
     }
   }
@@ -905,7 +905,7 @@ void BLK_screen_remove_double_scredges(bScreen *screen)
     while (se) {
       ScrEdge *sn = se->next;
       if (BLK_screen_scredge_equals(verg.v1, verg.v2, se->v1, se->v2)) {
-        BLI_remlink(&screen->edgebase, se);
+        BLD_remlink(&screen->edgebase, se);
         MEM_delete(se);
       }
       se = sn;
@@ -949,7 +949,7 @@ void BLK_screen_remove_unused_scredges(bScreen *screen)
   }
   for (ScrEdge &se : screen->edgebase.items_mutable()) {
     if (se.flag == 0) {
-      BLI_remlink(&screen->edgebase, &se);
+      BLD_remlink(&screen->edgebase, &se);
       MEM_delete(&se);
     }
     else {
@@ -968,7 +968,7 @@ void BLK_screen_remove_unused_scrverts(bScreen *screen)
 
   for (ScrVert &sv : screen->vertbase.items_mutable()) {
     if (sv.flag == 0) {
-      BLI_remlink(&screen->vertbase, &sv);
+      BLD_remlink(&screen->vertbase, &sv);
       MEM_delete(&sv);
     }
     else {
@@ -1016,7 +1016,7 @@ void BLK_area_copy(ScrArea *area_dst, ScrArea *area_src)
   SpaceType *st = BLK_spacetype_from_id(area_src->spacetype);
   for (ARegion &region_src : area_src->regionbase) {
     ARegion *region_dst = BLK_area_region_copy(st, &region_src);
-    BLI_addtail(&area_dst->regionbase, region_dst);
+    BLD_addtail(&area_dst->regionbase, region_dst);
   }
 }
 
@@ -1040,7 +1040,7 @@ ARegion *BLK_area_find_region_active_win(const ScrArea *area)
   }
 
   ARegion *region = static_cast<ARegion *>(
-      BLI_findlink(&area->regionbase, area->region_active_win));
+      BLD_findlink(&area->regionbase, area->region_active_win));
   if (region && (region->regiontype == RGN_TYPE_WINDOW)) {
     return region;
   }
@@ -1057,7 +1057,7 @@ ARegion *BLK_area_find_region_xy(const ScrArea *area, const int regiontype, cons
 
   for (ARegion &region : area->regionbase) {
     if (ELEM(regiontype, RGN_TYPE_ANY, region.regiontype)) {
-      if (BLI_rcti_isect_pt_v(&region.winrct, xy)) {
+      if (BLD_rcti_isect_pt_v(&region.winrct, xy)) {
         return &region;
       }
     }
@@ -1079,7 +1079,7 @@ ARegion *BLK_screen_find_region_xy(const bScreen *screen, const int regiontype, 
 {
   for (ARegion &region : screen->regionbase) {
     if (ELEM(regiontype, RGN_TYPE_ANY, region.regiontype)) {
-      if (BLI_rcti_isect_pt_v(&region.winrct, xy)) {
+      if (BLD_rcti_isect_pt_v(&region.winrct, xy)) {
         return &region;
       }
     }
@@ -1090,7 +1090,7 @@ ARegion *BLK_screen_find_region_xy(const bScreen *screen, const int regiontype, 
 ScrArea *BLK_screen_find_area_from_space(const bScreen *screen, const SpaceLink *sl)
 {
   for (ScrArea &area : screen->areabase) {
-    if (BLI_findindex(&area.spacedata, sl) != -1) {
+    if (BLD_findindex(&area.spacedata, sl) != -1) {
       return &area;
     }
   }
@@ -1123,7 +1123,7 @@ std::optional<std::string> BLK_screen_path_to_space(const PointerRNA *ptr)
       const bScreen *screen = id_cast<const bScreen *>(ptr->owner_id);
 
       for (const auto [area_index, area] : screen->areabase.enumerate()) {
-        const int space_index = BLI_findindex(&area.spacedata, link);
+        const int space_index = BLD_findindex(&area.spacedata, link);
         if (space_index != -1) {
           return fmt::format("areas[{}].spaces[{}]", area_index, space_index);
         }
@@ -1135,7 +1135,7 @@ std::optional<std::string> BLK_screen_path_to_space(const PointerRNA *ptr)
 
       for (const auto [win_index, win] : wm->windows.enumerate()) {
         for (const auto [area_index, area] : win.global_areas.areabase.enumerate()) {
-          const int space_index = BLI_findindex(&area.spacedata, link);
+          const int space_index = BLD_findindex(&area.spacedata, link);
           if (space_index != -1) {
             return fmt::format(
                 "windows[{}].global_areas[{}].spaces[{}]", win_index, area_index, space_index);
@@ -1148,7 +1148,7 @@ std::optional<std::string> BLK_screen_path_to_space(const PointerRNA *ptr)
       break;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return std::nullopt;
 }
 
@@ -1159,7 +1159,7 @@ std::optional<std::string> BLK_screen_path_to_area(const PointerRNA *ptr)
   switch (ptr->owner_id->id_type()) {
     case ID_SCR: {
       const bScreen *screen = id_cast<const bScreen *>(ptr->owner_id);
-      const int area_index = BLI_findindex(&screen->areabase, area);
+      const int area_index = BLD_findindex(&screen->areabase, area);
       if (area_index == -1) {
         return std::nullopt;
       }
@@ -1170,7 +1170,7 @@ std::optional<std::string> BLK_screen_path_to_area(const PointerRNA *ptr)
       const wmWindowManager *wm = id_cast<const wmWindowManager *>(ptr->owner_id);
 
       for (const auto [win_index, win] : wm->windows.enumerate()) {
-        const int area_index = BLI_findindex(&win.global_areas.areabase, area);
+        const int area_index = BLD_findindex(&win.global_areas.areabase, area);
         if (area_index != -1) {
           return fmt::format("windows[{}].global_areas[{}]", win_index, area_index);
         }
@@ -1181,7 +1181,7 @@ std::optional<std::string> BLK_screen_path_to_area(const PointerRNA *ptr)
       break;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return std::nullopt;
 }
 
@@ -1551,7 +1551,7 @@ static void remove_least_recently_used_panel_states(Panel &panel, const int64_t 
     return a->last_used < b->last_used;
   });
   for (LayoutPanelState *state : all_states.as_span().drop_back(max_kept)) {
-    BLI_remlink(&panel.layout_panel_states, state);
+    BLD_remlink(&panel.layout_panel_states, state);
     layout_panel_state_delete(state);
   }
 }
@@ -1730,7 +1730,7 @@ static void direct_link_area(BlendDataReader *reader, ScrArea *area)
   if (area->spacedata.first() == nullptr) {
     SpaceInfo *sinfo = MEM_new<SpaceInfo>("spaceinfo");
     area->spacetype = sinfo->spacetype = SPACE_INFO;
-    BLI_addtail(&area->spacedata, sinfo);
+    BLD_addtail(&area->spacedata, sinfo);
   }
   /* add local view3d too */
   else if (area->spacetype == SPACE_VIEW3D) {
@@ -1779,7 +1779,7 @@ bool BLK_screen_area_map_blend_read_data(BlendDataReader *reader, ScrAreaMap *ar
     BLO_read_struct(reader, ScrVert, &se.v2);
 
     if (se.v1 == nullptr || se.v2 == nullptr) {
-      BLI_freelinkN(&area_map->edgebase, &se);
+      BLD_freelinkN(&area_map->edgebase, &se);
 
       return false;
     }
@@ -1806,7 +1806,7 @@ static void regions_remove_invalid(SpaceType *space_type, ListBaseT<ARegion> *re
               space_type->spaceid);
 
     BLK_area_region_free(space_type, &region);
-    BLI_freelinkN(regionbase, &region);
+    BLD_freelinkN(regionbase, &region);
   }
 }
 
@@ -1823,7 +1823,7 @@ void BLK_screen_area_blend_read_after_liblink(BlendLibReader *reader, ID *parent
     if (!space_type) {
       for (ARegion &region : regionbase->items_mutable()) {
         BLK_area_region_free(nullptr, &region);
-        BLI_freelinkN(regionbase, &region);
+        BLD_freelinkN(regionbase, &region);
       }
 
       continue;

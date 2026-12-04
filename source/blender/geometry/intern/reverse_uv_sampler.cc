@@ -11,15 +11,15 @@
 
 #include "GEO_reverse_uv_sampler.hh"
 
-#include "BLI_bounds.hh"
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_linear_allocator_chunked_list.hh"
-#include "BLI_map.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_task.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_bounds.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_linear_allocator_chunked_list.hh"
+#include "BLD_map.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_task.hh"
+#include "BLD_vector_set.hh"
 #include "PRF_profile.hh"
 
 namespace blinder::geometry {
@@ -309,7 +309,7 @@ void ReverseUVSampler::sample_many(const Span<float2> query_uvs,
                                    MutableSpan<Result> r_results) const
 {
   PRF_scope_with_name("ReverseUVSampler::sample_many", ProfileCategory::Default);
-  BLI_assert(query_uvs.size() == r_results.size());
+  BLD_assert(query_uvs.size() == r_results.size());
   threading::parallel_for(query_uvs.index_range(), 256, [&](const IndexRange range) {
     for (const int i : range) {
       r_results[i] = this->sample(query_uvs[i]);

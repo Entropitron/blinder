@@ -7,12 +7,12 @@
 #include "BLD_listBase.h"
 #include "BLD_meshdata_types.h"
 
-#include "BLI_math_vector_types.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector_set.hh"
-#include "BLI_virtual_array_fwd.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector_set.hh"
+#include "BLD_virtual_array_fwd.hh"
 
 namespace blinder {
 

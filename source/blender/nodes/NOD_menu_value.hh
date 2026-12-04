@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_hash.hh"
-#include "BLI_unique_hash.hh"
+#include "BLD_hash.hh"
+#include "BLD_unique_hash.hh"
 
 namespace blinder::nodes {
 

@@ -10,18 +10,18 @@
 
 #include "BLK_global.hh"
 
-#include "BLI_array.hh"
-#include "BLI_bounds.hh"
-#include "BLI_boxpack_2d.hh"
-#include "BLI_convexhull_2d.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_polyfill_2d_beautify.hh"
-#include "BLI_rect.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_bounds.hh"
+#include "BLD_boxpack_2d.hh"
+#include "BLD_convexhull_2d.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_polyfill_2d_beautify.hh"
+#include "BLD_rect.hh"
+#include "BLD_vector.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -91,8 +91,8 @@ static float dist_signed_squared_to_edge(const float2 probe, const float2 uva, c
  */
 static float get_aspect_scaled_extent(const rctf &extent, const UVPackIsland_Params &params)
 {
-  const float width = BLI_rctf_size_x(&extent);
-  const float height = BLI_rctf_size_y(&extent);
+  const float width = BLD_rctf_size_x(&extent);
+  const float height = BLD_rctf_size_y(&extent);
   return std::max(width / params.target_aspect_y, height);
 }
 
@@ -101,8 +101,8 @@ static float get_aspect_scaled_extent(const rctf &extent, const UVPackIsland_Par
  */
 static float get_aspect_scaled_area(const rctf &extent, const UVPackIsland_Params &params)
 {
-  const float width = BLI_rctf_size_x(&extent);
-  const float height = BLI_rctf_size_y(&extent);
+  const float width = BLD_rctf_size_x(&extent);
+  const float height = BLD_rctf_size_y(&extent);
   return (width / params.target_aspect_y) * height;
 }
 
@@ -157,7 +157,7 @@ void PackIsland::add_polygon(const Span<float2> uvs, MemArena *arena, Heap *heap
   /* Internally, PackIsland uses triangles as the primitive, so we have to triangulate. */
 
   int vert_count = int(uvs.size());
-  BLI_assert(vert_count >= 3);
+  BLD_assert(vert_count >= 3);
   int nfilltri = vert_count - 2;
   if (nfilltri == 1) {
     /* Trivial case, just one triangle. */
@@ -167,17 +167,17 @@ void PackIsland::add_polygon(const Span<float2> uvs, MemArena *arena, Heap *heap
 
   /* Storage. */
   uint(*tris)[3] = static_cast<uint(*)[3]>(
-      BLI_memarena_alloc(arena, sizeof(*tris) * size_t(nfilltri)));
+      BLD_memarena_alloc(arena, sizeof(*tris) * size_t(nfilltri)));
   const float (*source)[2] = reinterpret_cast<const float (*)[2]>(uvs.data());
 
   /* Triangulate. */
-  BLI_polyfill_calc_arena(source, vert_count, 0, tris, arena);
+  BLD_polyfill_calc_arena(source, vert_count, 0, tris, arena);
 
   /* Beautify improves performance of packer. (Optional)
    * Long thin triangles, especially at 45 degree angles,
    * can trigger worst-case performance in #trace_triangle.
    * Using `Beautify` brings more inputs into average-case. */
-  BLI_polyfill_beautify(source, vert_count, tris, arena, heap);
+  BLD_polyfill_beautify(source, vert_count, tris, arena, heap);
 
   /* Add as triangles. */
   for (int j = 0; j < nfilltri; j++) {
@@ -185,7 +185,7 @@ void PackIsland::add_polygon(const Span<float2> uvs, MemArena *arena, Heap *heap
     add_triangle(source[tri[0]], source[tri[1]], source[tri[2]]);
   }
 
-  BLI_heap_clear(heap, nullptr);
+  BLD_heap_clear(heap, nullptr);
 }
 
 static bool can_rotate(const Span<PackIsland *> islands, const UVPackIsland_Params &params)
@@ -269,7 +269,7 @@ void PackIsland::calculate_pre_rotation_(const UVPackIsland_Params &params)
     return; /* Nothing to do. */
   }
 
-  BLI_assert(ELEM(params.rotate_method,
+  BLD_assert(ELEM(params.rotate_method,
                   ED_UVPACK_ROTATION_ANY,
                   ED_UVPACK_ROTATION_AXIS_ALIGNED,
                   ED_UVPACK_ROTATION_AXIS_ALIGNED_X,
@@ -294,7 +294,7 @@ void PackIsland::calculate_pre_rotation_(const UVPackIsland_Params &params)
     }
 
     /* Using sin-cos directly because MACOS `atan2f` result differs currently, see: #163873. */
-    const float2 fit_sincos = BLI_convexhull_aabb_fit_points_2d_as_sincos(coords);
+    const float2 fit_sincos = BLD_convexhull_aabb_fit_points_2d_as_sincos(coords);
     /* Negate the fitting angle. */
     float2 sincos = {-fit_sincos.x, fit_sincos.y};
 
@@ -349,7 +349,7 @@ void PackIsland::calculate_pre_rotation_(const UVPackIsland_Params &params)
 
 void PackIsland::finalize_geometry_(const UVPackIsland_Params &params, MemArena *arena, Heap *heap)
 {
-  BLI_assert(BLI_heap_len(heap) == 0);
+  BLD_assert(BLD_heap_len(heap) == 0);
 
   /* After all the triangles and polygons have been added to a #PackIsland, but before we can start
    * running packing algorithms, there is a one-time finalization process where we can
@@ -358,7 +358,7 @@ void PackIsland::finalize_geometry_(const UVPackIsland_Params &params, MemArena 
    * In the future, we might also detect special-cases for speed or efficiency, such as
    * rectangle approximation, circle approximation, detecting if the shape has any holes,
    * analyzing the shape for rotational symmetry or removing overlaps. */
-  BLI_assert(triangle_vertices_.size() >= 3);
+  BLD_assert(triangle_vertices_.size() >= 3);
 
   calculate_pre_rotation_(params);
 
@@ -374,14 +374,14 @@ void PackIsland::finalize_geometry_(const UVPackIsland_Params &params, MemArena 
 
     /* Allocate storage. */
     int *index_map = static_cast<int *>(
-        BLI_memarena_alloc(arena, sizeof(*index_map) * vert_count));
+        BLD_memarena_alloc(arena, sizeof(*index_map) * vert_count));
 
     /* Compute convex hull. */
-    int convex_len = BLI_convexhull_2d(triangle_vertices_, index_map);
+    int convex_len = BLD_convexhull_2d(triangle_vertices_, index_map);
     if (convex_len >= 3) {
       /* Write back. */
       float2 *convex_verts = static_cast<float2 *>(
-          BLI_memarena_alloc(arena, sizeof(*convex_verts) * convex_len));
+          BLD_memarena_alloc(arena, sizeof(*convex_verts) * convex_len));
       for (int i = 0; i < convex_len; i++) {
         convex_verts[i] = triangle_vertices_[index_map[i]];
       }
@@ -417,8 +417,8 @@ void PackIsland::calculate_pivot_()
   Bounds<float2> triangle_bounds = *bounds::min_max(triangle_vertices_.as_span());
   pivot_ = (triangle_bounds.min + triangle_bounds.max) * 0.5f;
   half_diagonal_ = (triangle_bounds.max - triangle_bounds.min) * 0.5f;
-  BLI_assert(half_diagonal_.x >= 0.0f);
-  BLI_assert(half_diagonal_.y >= 0.0f);
+  BLD_assert(half_diagonal_.x >= 0.0f);
+  BLD_assert(half_diagonal_.y >= 0.0f);
 }
 
 void PackIsland::place_(const float scale, const UVPhi phi)
@@ -557,7 +557,7 @@ static void update_hole_rotate(float2 &hole,
                                const float u1,
                                const float v1)
 {
-  BLI_assert(hole_diagonal.x <= hole_diagonal.y); /* Confirm invariants. */
+  BLD_assert(hole_diagonal.x <= hole_diagonal.y); /* Confirm invariants. */
 
   const float hole_area = hole_diagonal.x * hole_diagonal.y;
   const float quad_area = (u1 - u0) * (v1 - v0);
@@ -577,10 +577,10 @@ static void update_hole_rotate(float2 &hole,
   }
 
   const float updated_area = hole_diagonal.x * hole_diagonal.y;
-  BLI_assert(hole_area < updated_area); /* Confirm hole grew in size. */
+  BLD_assert(hole_area < updated_area); /* Confirm hole grew in size. */
   UNUSED_VARS(updated_area);
 
-  BLI_assert(hole_diagonal.x <= hole_diagonal.y); /* Confirm invariants. */
+  BLD_assert(hole_diagonal.x <= hole_diagonal.y); /* Confirm invariants. */
 }
 
 /**
@@ -1112,7 +1112,7 @@ static void pack_islands_optimal_pack(const Span<std::unique_ptr<UVAABBIsland>> 
   }
 }
 
-/* Wrapper around #BLI_box_pack_2d. */
+/* Wrapper around #BLD_box_pack_2d. */
 static void pack_island_box_pack_2d(const Span<std::unique_ptr<UVAABBIsland>> aabbs,
                                     const UVPackIsland_Params &params,
                                     MutableSpan<UVPhi> r_phis,
@@ -1132,7 +1132,7 @@ static void pack_island_box_pack_2d(const Span<std::unique_ptr<UVAABBIsland>> aa
 
   float box_max_u = 0.0f;
   float box_max_v = 0.0f;
-  BLI_box_pack_2d(box_array, int(aabbs.size()), sort_boxes, &box_max_u, &box_max_v);
+  BLD_box_pack_2d(box_array, int(aabbs.size()), sort_boxes, &box_max_u, &box_max_v);
   box_max_u *= params.target_aspect_y;
   rctf extent = {0.0f, box_max_u, 0.0f, box_max_v};
 
@@ -1142,7 +1142,7 @@ static void pack_island_box_pack_2d(const Span<std::unique_ptr<UVAABBIsland>> aa
     for (const int64_t i : aabbs.index_range()) {
       BoxPack *box = box_array + i;
       UVPhi &phi = *static_cast<UVPhi *>(&r_phis[aabbs[i]->index]);
-      phi.rotation = 0.0f; /* #BLI_box_pack_2d never rotates. */
+      phi.rotation = 0.0f; /* #BLD_box_pack_2d never rotates. */
       phi.translation.x = (box->x + box->w * 0.5f) * params.target_aspect_y;
       phi.translation.y = (box->y + box->h * 0.5f);
     }
@@ -1200,7 +1200,7 @@ Occupancy::Occupancy(const float initial_scale) : bitmap_(bitmap_radix * bitmap_
 
 void Occupancy::increase_scale()
 {
-  BLI_assert(bitmap_scale_reciprocal > 0.0f); /* TODO: Packing has failed, report error. */
+  BLD_assert(bitmap_scale_reciprocal > 0.0f); /* TODO: Packing has failed, report error. */
 
   bitmap_scale_reciprocal *= 0.5f;
   clear();
@@ -1230,11 +1230,11 @@ static float signed_distance_fat_triangle(const float2 probe,
   if (result_ssq < 0.0f) {
     return -sqrtf(-result_ssq);
   }
-  BLI_assert(result_ssq >= 0.0f);
+  BLD_assert(result_ssq >= 0.0f);
   result_ssq = std::min(result_ssq, math::length_squared(probe - uv0));
   result_ssq = std::min(result_ssq, math::length_squared(probe - uv1));
   result_ssq = std::min(result_ssq, math::length_squared(probe - uv2));
-  BLI_assert(result_ssq >= 0.0f);
+  BLD_assert(result_ssq >= 0.0f);
   return sqrtf(result_ssq);
 }
 
@@ -1489,11 +1489,11 @@ class UVMinimumEnclosingSquareFinder {
 
     /* TODO: Once convexhull_2d bugs are fixed, we can use "rotating calipers" to go faster. */
     rctf bounds;
-    BLI_rctf_init_minmax(&bounds);
+    BLD_rctf_init_minmax(&bounds);
     for (const int64_t i : indices.index_range()) {
       const float2 &p = points[indices[i]];
       const float uv[2] = {p.x * dir.x + p.y * dir.y, -p.x * dir.y + p.y * dir.x};
-      BLI_rctf_do_minmax_v(&bounds, uv);
+      BLD_rctf_do_minmax_v(&bounds, uv);
     }
     bounds.xmin -= margin_;
     bounds.ymin -= margin_;
@@ -1591,7 +1591,7 @@ static bool rotate_inside_square(const Span<std::unique_ptr<UVAABBIsland>> islan
 
   /* Now we have all the points in the correct space, compute the 2D convex hull. */
   square_finder.indices.resize(square_finder.points.size()); /* Allocate worst-case. */
-  int convex_size = BLI_convexhull_2d(square_finder.points, square_finder.indices.data());
+  int convex_size = BLD_convexhull_2d(square_finder.points, square_finder.indices.data());
   square_finder.indices.resize(convex_size); /* Resize to actual size. */
 
   /* Run the computation to find the best angle. (Slow!) */
@@ -1617,8 +1617,8 @@ static bool rotate_inside_square(const Span<std::unique_ptr<UVAABBIsland>> islan
   /* Write back new extent, translated to the origin. */
   r_extent->xmin = 0.0f;
   r_extent->ymin = 0.0f;
-  r_extent->xmax = BLI_rctf_size_x(&square_finder.best_bounds);
-  r_extent->ymax = BLI_rctf_size_y(&square_finder.best_bounds);
+  r_extent->xmax = BLD_rctf_size_x(&square_finder.best_bounds);
+  r_extent->ymax = BLD_rctf_size_y(&square_finder.best_bounds);
   return true; /* `r_phis` and `r_extent` were modified. */
 }
 
@@ -1842,7 +1842,7 @@ static float pack_islands_scale_margin(const Span<PackIsland *> islands,
                                        const UVPackIsland_Params &params,
                                        MutableSpan<UVPhi> r_phis)
 {
-  /* #BLI_box_pack_2d produces layouts with high packing efficiency, but has `O(n^3)`
+  /* #BLD_box_pack_2d produces layouts with high packing efficiency, but has `O(n^3)`
    * time complexity, causing poor performance if there are lots of islands. See: #102843.
    * #pack_islands_alpaca_turbo is designed to be the fastest packing method, `O(nlogn)`,
    * but has poor packing efficiency if the AABBs have a spread of sizes and aspect ratios.
@@ -1855,7 +1855,7 @@ static float pack_islands_scale_margin(const Span<PackIsland *> islands,
    * - Sort islands in size order.
    * - Try #pack_island_optimal_pack packer first
    * - Call #pack_island_xatlas on the first `alpaca_cutoff` islands.
-   * - Also call #BLI_box_pack_2d on the first `alpaca_cutoff` islands.
+   * - Also call #BLD_box_pack_2d on the first `alpaca_cutoff` islands.
    * - Choose the best layout so far.
    * - Rotate into the minimum bounding square.
    * - Call #pack_islands_alpaca_* on the remaining islands.
@@ -1946,8 +1946,8 @@ static float pack_islands_scale_margin(const Span<PackIsland *> islands,
       locked_bounds.ymax = top_right.y;
     }
     else {
-      BLI_rctf_do_minmax_v(&locked_bounds, bottom_left);
-      BLI_rctf_do_minmax_v(&locked_bounds, top_right);
+      BLD_rctf_do_minmax_v(&locked_bounds, bottom_left);
+      BLD_rctf_do_minmax_v(&locked_bounds, top_right);
     }
 
     UVPhi &phi = r_phis[aabbs[i]->index]; /* Lock in place. */
@@ -2010,7 +2010,7 @@ static float pack_islands_scale_margin(const Span<PackIsland *> islands,
     rotate_inside_square(slow_aabbs, islands, params, scale, margin, r_phis, &extent);
   }
 
-  if (BLI_rctf_compare(&extent, &fast_extent, 0.0f)) {
+  if (BLD_rctf_compare(&extent, &fast_extent, 0.0f)) {
     /* The fast packer was the best so far. Lets just use the fast packer for everything. */
     slow_aabbs = slow_aabbs.take_front(locked_island_count);
     extent = locked_bounds;
@@ -2065,27 +2065,27 @@ static float pack_islands_margin_fraction(const Span<PackIsland *> islands,
     float scale = 1.0f;
 
     if (iteration == 0) {
-      BLI_assert(iteration == 0);
-      BLI_assert(scale == 1.0f);
-      BLI_assert(scale_low == 0.0f);
-      BLI_assert(scale_high == 0.0f);
+      BLD_assert(iteration == 0);
+      BLD_assert(scale == 1.0f);
+      BLD_assert(scale_low == 0.0f);
+      BLD_assert(scale_high == 0.0f);
     }
     else if (scale_low == 0.0f) {
-      BLI_assert(scale_high > 0.0f);
+      BLD_assert(scale_high > 0.0f);
       /* Search mode, shrink layout until we can find a scale that fits. */
       scale = scale_high * 0.1f;
     }
     else if (scale_high == 0.0f) {
-      BLI_assert(scale_low > 0.0f);
+      BLD_assert(scale_low > 0.0f);
       /* Search mode, grow layout until we can find a scale that doesn't fit. */
       scale = scale_low * 10.0f;
     }
     else {
       /* Bracket mode, use modified secant method to find root. */
-      BLI_assert(scale_low > 0.0f);
-      BLI_assert(scale_high > 0.0f);
-      BLI_assert(value_low <= 0.0f);
-      BLI_assert(value_high >= 0.0f);
+      BLD_assert(scale_low > 0.0f);
+      BLD_assert(scale_high > 0.0f);
+      BLD_assert(value_low <= 0.0f);
+      BLD_assert(value_high >= 0.0f);
       if (scale_high < scale_low * 1.0001f) {
         /* Convergence. */
         break;
@@ -2101,8 +2101,8 @@ static float pack_islands_margin_fraction(const Span<PackIsland *> islands,
         scale = sqrtf(scale * sqrtf(scale_low * scale_high));
       }
 
-      BLI_assert(scale_low < scale);
-      BLI_assert(scale < scale_high);
+      BLD_assert(scale_low < scale);
+      BLD_assert(scale < scale_high);
     }
 
     scale = std::max(scale, min_scale_roundoff);
@@ -2298,21 +2298,21 @@ class OverlapMerger {
 
 static void finalize_geometry(const Span<PackIsland *> islands, const UVPackIsland_Params &params)
 {
-  MemArena *arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
-  Heap *heap = BLI_heap_new();
+  MemArena *arena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
+  Heap *heap = BLD_heap_new();
   for (const int64_t i : islands.index_range()) {
     islands[i]->finalize_geometry_(params, arena, heap);
-    BLI_memarena_clear(arena);
+    BLD_memarena_clear(arena);
   }
 
-  BLI_heap_free(heap, nullptr);
-  BLI_memarena_free(arena);
+  BLD_heap_free(heap, nullptr);
+  BLD_memarena_free(arena);
 }
 
 float pack_islands(const Span<PackIsland *> islands, const UVPackIsland_Params &params)
 {
-  BLI_assert(0.0f <= params.margin);
-  BLI_assert(0.0f <= params.target_aspect_y);
+  BLD_assert(0.0f <= params.margin);
+  BLD_assert(0.0f <= params.target_aspect_y);
 
   if (islands.is_empty()) {
     return 1.0f; /* Nothing to do, just create a safe default. */
@@ -2358,7 +2358,7 @@ float pack_islands(const Span<PackIsland *> islands, const UVPackIsland_Params &
       /* Most other cases are handled above, unless pinning is involved. */
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 
   if (can_scale_count > 0 && can_scale_count != islands.size()) {
@@ -2373,7 +2373,7 @@ float pack_islands(const Span<PackIsland *> islands, const UVPackIsland_Params &
   const float max_uv = pack_islands_scale_margin(islands, scale, margin, params, phis);
   const float result = can_scale_count && max_uv > 1e-14f ? params.target_extent / max_uv : 1.0f;
   for (const int64_t i : islands.index_range()) {
-    BLI_assert(result == 1.0f || islands[i]->can_scale_(params));
+    BLD_assert(result == 1.0f || islands[i]->can_scale_(params));
     islands[i]->place_(scale, phis[i]);
   }
   return result;

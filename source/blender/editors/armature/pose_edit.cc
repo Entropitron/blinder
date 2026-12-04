@@ -7,9 +7,9 @@
  * Pose Mode API's and Operators for Pose Mode armatures.
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -53,7 +53,7 @@ namespace blinder {
 #undef DEBUG_TIME
 
 #ifdef DEBUG_TIME
-#  include "BLI_time_utildefines.hh"
+#  include "BLD_time_utildefines.hh"
 #endif
 /* -------------------------------------------------------------------- */
 /** \name Pose Mode Enter/Exit
@@ -80,7 +80,7 @@ Object *ED_pose_object_from_context(bContext *C)
 
 bool ED_object_posemode_enter_ex(Main *bmain, Object *ob)
 {
-  BLI_assert(BLK_id_is_editable(bmain, &ob->id));
+  BLD_assert(BLK_id_is_editable(bmain, &ob->id));
   bool ok = false;
 
   switch (ob->type) {
@@ -493,7 +493,7 @@ static wmOperatorStatus pose_flip_names_exec(bContext *C, wmOperator *op)
     ListBaseT<LinkData> bones_names = {nullptr};
 
     FOREACH_PCHAN_SELECTED_IN_OBJECT_BEGIN (ob, pchan) {
-      BLI_addtail(&bones_names, BLI_genericNodeN(pchan->name));
+      BLD_addtail(&bones_names, BLD_genericNodeN(pchan->name));
     }
     FOREACH_PCHAN_SELECTED_IN_OBJECT_END;
 

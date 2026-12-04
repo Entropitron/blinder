@@ -10,12 +10,12 @@
 
 #include <string>
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_listBase.h"
 #include "BLD_object_enums.h"

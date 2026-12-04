@@ -13,8 +13,8 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_idtype.hh"
@@ -27,8 +27,8 @@
 #include "BLK_paint_types.hh"
 #include "BLK_report.hh"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -225,7 +225,7 @@ bool mode_set_ex(bContext *C, eObjectMode mode, bool use_undo, ReportList *repor
       char obdata_idtype_name_lower[MAX_ID_NAME];
       const size_t obdata_idtype_name_lower_len = STRNCPY_RLEN(
           obdata_idtype_name_lower, BLK_idtype_idcode_to_name(GS(obdata_id.name)));
-      BLI_str_tolower_ascii(obdata_idtype_name_lower, obdata_idtype_name_lower_len);
+      BLD_str_tolower_ascii(obdata_idtype_name_lower, obdata_idtype_name_lower_len);
 
       if (ID_IS_PACKED(ob->data)) {
         BLK_reportf(reports,
@@ -270,7 +270,7 @@ static bool ed_object_mode_generic_exit_ex(
 #  ifndef WITH_SCULPT_PAINT
   (void)depsgraph;
 #  endif
-  BLI_assert((bmain == nullptr) == only_test);
+  BLD_assert((bmain == nullptr) == only_test);
   if (ob->mode & OB_MODE_EDIT) {
     if (BLK_object_is_in_editmode(ob)) {
       if (only_test) {
@@ -337,7 +337,7 @@ static bool ed_object_mode_generic_exit_ex(
     ob->mode &= ~OB_MODE_PARTICLE_EDIT;
   }
   else if (ob->type == OB_GREASE_PENCIL) {
-    BLI_assert((ob->mode & OB_MODE_OBJECT) == 0);
+    BLD_assert((ob->mode & OB_MODE_OBJECT) == 0);
     if (only_test) {
       return true;
     }
@@ -352,7 +352,7 @@ static bool ed_object_mode_generic_exit_ex(
     if (only_test) {
       return false;
     }
-    BLI_assert((ob->mode & OB_MODE_ALL_MODE_DATA) == 0);
+    BLD_assert((ob->mode & OB_MODE_ALL_MODE_DATA) == 0);
   }
 
   return false;
@@ -477,7 +477,7 @@ static float alpha_from_time_get(const float anim_time)
 
 Map<std::string, float, 1> mode_transfer_overlay_current_state()
 {
-  const double now = BLI_time_now_seconds();
+  const double now = BLD_time_now_seconds();
 
   /* Protect against possible concurrent access from multiple renderers or viewports. */
   static Mutex mutex;
@@ -502,7 +502,7 @@ static void object_overlay_mode_transfer_animation_start(bContext *C, Object *ob
 {
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
   Object *ob_dst_eval = DEG_get_evaluated(depsgraph, ob_dst);
-  mode_transfer_overlay_start_times().add_as(ob_dst_eval->id.name, BLI_time_now_seconds());
+  mode_transfer_overlay_start_times().add_as(ob_dst_eval->id.name, BLD_time_now_seconds());
 }
 
 static bool object_transfer_mode_to_base(bContext *C,
@@ -568,7 +568,7 @@ static wmOperatorStatus object_transfer_mode_invoke(bContext *C,
     return OPERATOR_CANCELLED;
   }
 
-  BLI_assert(ob_dst->id.orig_id == nullptr);
+  BLD_assert(ob_dst->id.orig_id == nullptr);
   if (!ID_IS_EDITABLE(ob_dst) || !ID_IS_EDITABLE(ob_src)) {
     BLK_reportf(op->reports,
                 RPT_ERROR,

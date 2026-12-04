@@ -14,9 +14,9 @@
 #include <string>
 #include <string_view>
 
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "GHOST_Types.hh"
 #include "GHOST_XrException.hh"

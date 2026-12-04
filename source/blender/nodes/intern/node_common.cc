@@ -13,18 +13,18 @@
 #include "BLD_node_types.h"
 #include "BLD_space_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_disjoint_set.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_multi_value_map.hh"
-#include "BLI_set.hh"
-#include "BLI_span.hh"
-#include "BLI_stack.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_array.hh"
+#include "BLD_disjoint_set.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_multi_value_map.hh"
+#include "BLD_set.hh"
+#include "BLD_span.hh"
+#include "BLD_stack.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLDT_translation.hh"
 
@@ -99,7 +99,7 @@ void node_group_label(const bNodeTree * /*ntree*/,
                       char *label,
                       int label_maxncpy)
 {
-  BLI_strncpy(
+  BLD_strncpy(
       label, (node->id) ? node->id->name + 2 : IFACE_("Missing Data-Block"), label_maxncpy);
 }
 
@@ -219,7 +219,7 @@ static std::function<ID *(const bNode &node)> get_default_id_getter(
     const bNodeTreeInterface &tree_interface, const bNodeTreeInterfaceSocket &io_socket)
 {
   const int item_index = tree_interface.find_item_index(io_socket.item);
-  BLI_assert(item_index >= 0);
+  BLD_assert(item_index >= 0);
 
   /* Avoid capturing pointers that can become dangling. */
   return [item_index](const bNode &node) -> ID * {
@@ -245,7 +245,7 @@ get_init_socket_fn(const bNodeTreeInterface &tree_interface,
                    const bNodeTreeInterfaceSocket &io_socket)
 {
   const int item_index = tree_interface.find_item_index(io_socket.item);
-  BLI_assert(item_index >= 0);
+  BLD_assert(item_index >= 0);
 
   /* Avoid capturing pointers that can become dangling. */
   return [item_index](bNode &node, bNodeSocket &socket, const char *data_path) {
@@ -759,7 +759,7 @@ void ntree_update_reroute_nodes(bNodeTree *ntree)
       continue;
     }
 
-    BLI_assert(!src_node->is_reroute());
+    BLD_assert(!src_node->is_reroute());
     const int dst_reroute_i = reroute_nodes.index_of(dst_node->index());
     const int dst_reroute_root_i = reroutes_groups.find_root(dst_reroute_i);
     const int dst_reroute_group_i = reroute_groups.index_of(dst_reroute_root_i);
@@ -863,18 +863,18 @@ static void node_implicit_conversion_label(const bNodeTree * /*ntree*/,
   const auto &data = *static_cast<NodeImplicitConversion *>(node->storage);
   const bke::bNodeSocketType *socket_type = bke::node_socket_type_find(data.type_idname);
   if (!socket_type) {
-    BLI_strncpy(label, IFACE_(node->typeinfo->ui_name.c_str()), label_maxncpy);
+    BLD_strncpy(label, IFACE_(node->typeinfo->ui_name.c_str()), label_maxncpy);
     return;
   }
 
   const char *name;
   bool enum_label = BLR_enum_name(rna_enum_node_socket_data_type_items, socket_type->type, &name);
   if (!enum_label) {
-    BLI_strncpy(label, IFACE_(node->typeinfo->ui_name.c_str()), label_maxncpy);
+    BLD_strncpy(label, IFACE_(node->typeinfo->ui_name.c_str()), label_maxncpy);
     return;
   }
 
-  BLI_snprintf_utf8(label, label_maxncpy, IFACE_("To %s"), IFACE_(name));
+  BLD_snprintf_utf8(label, label_maxncpy, IFACE_("To %s"), IFACE_(name));
 }
 
 static void node_implicit_conversion_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
@@ -1042,8 +1042,8 @@ static void group_output_declare(NodeDeclarationBuilder &b)
 
 static bool group_input_insert_link(bke::NodeInsertLinkParams &params)
 {
-  BLI_assert(params.link.tonode != &params.node);
-  BLI_assert(params.link.tosock->in_out == SOCK_IN);
+  BLD_assert(params.link.tonode != &params.node);
+  BLD_assert(params.link.tosock->in_out == SOCK_IN);
   if (!StringRef(params.link.fromsock->identifier).startswith("__extend__")) {
     return true;
   }
@@ -1070,8 +1070,8 @@ static bool group_input_insert_link(bke::NodeInsertLinkParams &params)
 
 static bool group_output_insert_link(bke::NodeInsertLinkParams &params)
 {
-  BLI_assert(params.link.fromnode != &params.node);
-  BLI_assert(params.link.fromsock->in_out == SOCK_OUT);
+  BLD_assert(params.link.fromnode != &params.node);
+  BLD_assert(params.link.fromsock->in_out == SOCK_OUT);
   if (!StringRef(params.link.tosock->identifier).startswith("__extend__")) {
     return true;
   }
@@ -1214,7 +1214,7 @@ void register_node_type_group_output()
 static void node_comment_init(bNodeTree * /*tree*/, bNode *node)
 {
   NodeComment *data = MEM_new<NodeComment>(__func__);
-  data->text = BLI_strdup("## Comment");
+  data->text = BLD_strdup("## Comment");
   data->textbox_state_node.visible_lines = 5;
   data->textbox_state_panel.visible_lines = 5;
   node->storage = data;
@@ -1231,7 +1231,7 @@ static void node_comment_copy(bNodeTree * /*dest_ntree*/, bNode *dst_node, const
 {
   const NodeComment &src_data = *static_cast<NodeComment *>(src_node->storage);
   NodeComment *dst_data = MEM_new<NodeComment>(__func__, src_data);
-  dst_data->text = BLI_strdup_null(src_data.text);
+  dst_data->text = BLD_strdup_null(src_data.text);
   dst_node->storage = dst_data;
 }
 

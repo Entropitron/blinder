@@ -13,12 +13,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_fileops.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLK_context.hh"
 #include "BLK_idprop.hh"
@@ -65,7 +65,7 @@ static void bpy_text_filepath_get(char *filepath,
                                   const Main *bmain,
                                   const Text *text)
 {
-  BLI_string_join_by_sep_char(
+  BLD_string_join_by_sep_char(
       filepath, filepath_maxncpy, SEP, ID_BLEND_PATH(bmain, &text->id), text->id.name + 2);
 }
 
@@ -96,7 +96,7 @@ static PyObject *python_compat_wrapper_PyRun_FileExFlags(FILE *fp,
 
   PyObject *py_result = nullptr;
   size_t buf_len;
-  char *buf = static_cast<char *>(BLI_file_read_data_as_mem_from_handle(fp, false, 1, &buf_len));
+  char *buf = static_cast<char *>(BLD_file_read_data_as_mem_from_handle(fp, false, 1, &buf_len));
   if (closeit) {
     fclose(fp);
   }
@@ -113,7 +113,7 @@ static PyObject *python_compat_wrapper_PyRun_FileExFlags(FILE *fp,
 
     if (compiled == nullptr) {
       /* Based on Python's internal usage, an error must always be set. */
-      BLI_assert(PyErr_Occurred());
+      BLD_assert(PyErr_Occurred());
     }
     else {
       py_result = PyEval_EvalCode(compiled, globals, locals);
@@ -134,7 +134,7 @@ static PyObject *python_compat_wrapper_PyRun_FileExFlags(FILE *fp,
 static bool python_script_exec(
     bContext *C, const char *filepath, Text *text, ReportList *reports, const bool do_jump)
 {
-  BLI_assert(filepath || text);
+  BLD_assert(filepath || text);
   if (filepath == nullptr && text == nullptr) {
     return false;
   }
@@ -170,16 +170,16 @@ static bool python_script_exec(
     }
   }
   else {
-    FILE *fp = BLI_fopen(filepath, "rb");
+    FILE *fp = BLD_fopen(filepath, "rb");
     filepath_namespace = filepath;
 
     if (fp) {
       /* Matches behavior of running Python with a directory argument.
        * Without the `fstat`, the directory will execute & return None. */
-      BLI_stat_t st;
-      if (BLI_fstat(fileno(fp), &st) == 0 && S_ISDIR(st.st_mode)) {
+      BLD_stat_t st;
+      if (BLD_fstat(fileno(fp), &st) == 0 && S_ISDIR(st.st_mode)) {
         PyErr_Format(PyExc_IsADirectoryError, "Python file \"%s\" is a directory", filepath);
-        BLI_assert(py_result == nullptr);
+        BLD_assert(py_result == nullptr);
         fclose(fp);
       }
       else {
@@ -193,7 +193,7 @@ static bool python_script_exec(
     else {
       PyErr_Format(
           PyExc_IOError, "Python file \"%s\" could not be opened: %s", filepath, strerror(errno));
-      BLI_assert(py_result == nullptr);
+      BLD_assert(py_result == nullptr);
     }
   }
 
@@ -208,7 +208,7 @@ static bool python_script_exec(
       if (do_jump) {
         /* ensure text is valid before use, the script may have freed itself */
         Main *bmain_new = CTX_data_main(C);
-        if ((bmain_old == bmain_new) && (BLI_findindex(&bmain_new->texts, text) != -1)) {
+        if ((bmain_old == bmain_new) && (BLD_findindex(&bmain_new->texts, text) != -1)) {
           python_script_error_jump_text(text, filepath_namespace);
         }
       }
@@ -297,7 +297,7 @@ static bool bpy_run_string_impl(bContext *C,
                                 const char *expr,
                                 const int mode)
 {
-  BLI_assert(expr);
+  BLD_assert(expr);
   bool ok = true;
 
   if (expr[0] == '\0') {
@@ -378,7 +378,7 @@ static bool bpy_run_string_exec_with_locals_assume_gil(
     FunctionRef<void(PyObject *py_locals)> on_exec_ok)
 {
   /* Set up locals & globals. */
-  BLI_assert(locals.type == IDP_GROUP);
+  BLD_assert(locals.type == IDP_GROUP);
   PyObject *py_locals = BLPy_IDGroup_MapDataToPy(&locals);
   if (!py_locals) {
     /* Leave the printing of the exception to the caller. */
@@ -386,7 +386,7 @@ static bool bpy_run_string_exec_with_locals_assume_gil(
   }
 
   PyObject *py_globals = PyC_DefaultNameSpace("<BPY_run_string_exec_with_locals>");
-  BLI_assert(py_globals);
+  BLD_assert(py_globals);
 
   /* Run the script. The result object itself is not used, but its existence
    * indicates that the script ran without uncaught exceptions. The printing of
@@ -445,7 +445,7 @@ std::optional<IDProperty *> BPY_run_string_exec_with_locals_return_idprop(
     IDProperty &locals,
     const StringRefNull result_var_name)
 {
-  BLI_assert(!result_var_name.is_empty());
+  BLD_assert(!result_var_name.is_empty());
 
   std::optional<IDProperty *> result_idprop;
 
@@ -470,7 +470,7 @@ std::optional<IDProperty *> BPY_run_string_exec_with_locals_return_idprop(
 
   const bool exec_ok = bpy_run_string_exec_with_locals_acquire_gil(C, script, locals, on_exec_ok);
   if (!exec_ok) {
-    BLI_assert(!result_idprop.has_value());
+    BLD_assert(!result_idprop.has_value());
     return std::nullopt;
   }
 
@@ -488,7 +488,7 @@ std::optional<IDProperty *> BPY_run_string_exec_with_locals_return_idprop(
 
 static void run_string_handle_error(BLPy_RunErrInfo *err_info)
 {
-  BLI_assert(PyErr_Occurred());
+  BLD_assert(PyErr_Occurred());
 
   if (err_info == nullptr) {
     PyErr_Print();
@@ -524,7 +524,7 @@ static void run_string_handle_error(BLPy_RunErrInfo *err_info)
   }
 
   if (err_info->r_string != nullptr) {
-    *err_info->r_string = BLI_strdup(err_str);
+    *err_info->r_string = BLD_strdup(err_str);
   }
 
   Py_XDECREF(py_err_str);

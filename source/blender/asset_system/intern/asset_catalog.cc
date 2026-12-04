@@ -16,12 +16,12 @@
 #include "asset_catalog_collection.hh"
 #include "asset_catalog_definition_file.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_fileops.hh"
+#include "BLD_path_utils.hh"
 
 /* For S_ISREG() and S_ISDIR() on Windows. */
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
 
 #include "asset_library_service.hh"
@@ -53,18 +53,18 @@ AssetCatalogService::~AssetCatalogService() = default;
 
 void AssetCatalogService::tag_has_unsaved_changes(AssetCatalog *edited_catalog)
 {
-  BLI_assert(!is_read_only_);
+  BLD_assert(!is_read_only_);
 
   if (edited_catalog) {
     edited_catalog->flags.has_unsaved_changes = true;
   }
-  BLI_assert(catalog_collection_);
+  BLD_assert(catalog_collection_);
   catalog_collection_->has_unsaved_changes_ = true;
 }
 
 void AssetCatalogService::untag_has_unsaved_changes()
 {
-  BLI_assert(catalog_collection_);
+  BLD_assert(catalog_collection_);
   catalog_collection_->has_unsaved_changes_ = false;
 
   /* TODO(Sybren): refactor; this is more like "post-write cleanup" than "remove a tag" code. */
@@ -85,7 +85,7 @@ void AssetCatalogService::untag_has_unsaved_changes()
 
 bool AssetCatalogService::has_unsaved_changes() const
 {
-  BLI_assert(catalog_collection_);
+  BLD_assert(catalog_collection_);
   return catalog_collection_->has_unsaved_changes_;
 }
 
@@ -104,7 +104,7 @@ void AssetCatalogService::tag_all_catalogs_as_unsaved_changes()
 
 bool AssetCatalogService::is_empty() const
 {
-  BLI_assert(catalog_collection_);
+  BLD_assert(catalog_collection_);
   return catalog_collection_->catalogs_.is_empty();
 }
 
@@ -155,7 +155,7 @@ AssetCatalog *AssetCatalogService::find_catalog_by_path(const AssetCatalogPath &
 
 bool AssetCatalogService::is_catalog_known(CatalogID catalog_id) const
 {
-  BLI_assert(catalog_collection_);
+  BLD_assert(catalog_collection_);
   return catalog_collection_->catalogs_.contains(catalog_id);
 }
 
@@ -236,7 +236,7 @@ void AssetCatalogService::prune_catalogs_by_path(const AssetCatalogPath &path)
 void AssetCatalogService::prune_catalogs_by_id(const CatalogID catalog_id)
 {
   const AssetCatalog *catalog = find_catalog(catalog_id);
-  BLI_assert_msg(catalog, "trying to prune asset catalogs by the path of a non-existent catalog");
+  BLD_assert_msg(catalog, "trying to prune asset catalogs by the path of a non-existent catalog");
   if (!catalog) {
     return;
   }
@@ -280,7 +280,7 @@ AssetCatalog *AssetCatalogService::create_catalog(const AssetCatalogPath &catalo
   /* TODO(@sybren): move the `AssetCatalog::from_path()` function to another place, that can reuse
    * catalogs when a catalog with the given path is already known, and avoid duplicate catalog IDs.
    */
-  BLI_assert_msg(!catalog_collection_->catalogs_.contains(catalog->catalog_id),
+  BLD_assert_msg(!catalog_collection_->catalogs_.contains(catalog->catalog_id),
                  "duplicate catalog ID not supported");
   catalog_collection_->catalogs_.add_new(catalog->catalog_id, std::move(catalog));
 
@@ -299,7 +299,7 @@ AssetCatalog *AssetCatalogService::create_catalog(const AssetCatalogPath &catalo
 static std::string asset_definition_default_file_path_from_dir(StringRef asset_library_root)
 {
   char file_path[PATH_MAX];
-  BLI_path_join(file_path,
+  BLD_path_join(file_path,
                 sizeof(file_path),
                 asset_library_root.data(),
                 AssetCatalogService::DEFAULT_CATALOG_FILENAME.data());
@@ -313,8 +313,8 @@ void AssetCatalogService::load_from_disk()
 
 void AssetCatalogService::load_from_disk(const CatalogFilePath &file_or_directory_path)
 {
-  BLI_stat_t status;
-  if (BLI_stat(file_or_directory_path.data(), &status) == -1) {
+  BLD_stat_t status;
+  if (BLD_stat(file_or_directory_path.data(), &status) == -1) {
     /* It's fine if the catalogs file doesn't exist, it just means there are no catalogs. */
     CLOG_DEBUG(&LOG, "path not found: %s", file_or_directory_path.data());
     return;
@@ -350,7 +350,7 @@ void AssetCatalogService::load_directory_recursive(const CatalogFilePath &direct
    * the default file if it is there. */
   CatalogFilePath file_path = asset_definition_default_file_path_from_dir(directory_path);
 
-  if (!BLI_exists(file_path.data())) {
+  if (!BLD_exists(file_path.data())) {
     /* No file to be loaded is perfectly fine. */
     CLOG_DEBUG(&LOG, "path not found: %s", file_path.data());
     return;
@@ -366,7 +366,7 @@ void AssetCatalogService::load_single_file(const CatalogFilePath &catalog_defini
   std::unique_ptr<AssetCatalogDefinitionFile> cdf = parse_catalog_file(
       catalog_definition_file_path);
 
-  BLI_assert_msg(!catalog_collection_->catalog_definition_file_,
+  BLD_assert_msg(!catalog_collection_->catalog_definition_file_,
                  "Only loading of a single catalog definition file is supported.");
   catalog_collection_->catalog_definition_file_ = std::move(cdf);
 }
@@ -409,7 +409,7 @@ void AssetCatalogService::reload_catalogs()
 {
   /* TODO(Sybren): expand to support multiple CDFs. */
   AssetCatalogDefinitionFile *const cdf = catalog_collection_->catalog_definition_file_.get();
-  if (!cdf || cdf->file_path.empty() || !BLI_is_file(cdf->file_path.c_str())) {
+  if (!cdf || cdf->file_path.empty() || !BLD_is_file(cdf->file_path.c_str())) {
     return;
   }
 
@@ -484,7 +484,7 @@ bool AssetCatalogService::write_to_disk(const CatalogFilePath &blend_file_path)
 {
   /* The caller should probably check this somewhat earlier and properly disable whatever operation
    * triggers the writing. */
-  BLI_assert(!is_read_only_);
+  BLD_assert(!is_read_only_);
   if (is_read_only_) {
     return false;
   }
@@ -550,7 +550,7 @@ void AssetCatalogService::prepare_to_merge_on_write()
 CatalogFilePath AssetCatalogService::find_suitable_cdf_path_for_writing(
     const CatalogFilePath &blend_file_path)
 {
-  BLI_assert_msg(!blend_file_path.empty(),
+  BLD_assert_msg(!blend_file_path.empty(),
                  "A non-empty .blend file path is required to be able to determine where the "
                  "catalog definition file should be put");
 
@@ -559,7 +559,7 @@ CatalogFilePath AssetCatalogService::find_suitable_cdf_path_for_writing(
       blend_file_path);
   if (!suitable_root_path.empty()) {
     char asset_lib_cdf_path[PATH_MAX];
-    BLI_path_join(asset_lib_cdf_path,
+    BLD_path_join(asset_lib_cdf_path,
                   sizeof(asset_lib_cdf_path),
                   suitable_root_path.c_str(),
                   DEFAULT_CATALOG_FILENAME.c_str());
@@ -568,7 +568,7 @@ CatalogFilePath AssetCatalogService::find_suitable_cdf_path_for_writing(
 
   /* Determine the default CDF path in the same directory of the blend file. */
   char blend_dir_path[PATH_MAX];
-  BLI_path_split_dir_part(blend_file_path.c_str(), blend_dir_path, sizeof(blend_dir_path));
+  BLD_path_split_dir_part(blend_file_path.c_str(), blend_dir_path, sizeof(blend_dir_path));
   const CatalogFilePath cdf_path_next_to_blend = asset_definition_default_file_path_from_dir(
       blend_dir_path);
   return cdf_path_next_to_blend;
@@ -669,7 +669,7 @@ bool AssetCatalogService::is_redo_possbile() const
 
 void AssetCatalogService::undo()
 {
-  BLI_assert_msg(is_undo_possbile(), "Undo stack is empty");
+  BLD_assert_msg(is_undo_possbile(), "Undo stack is empty");
 
   redo_snapshots_.append(std::move(catalog_collection_));
   catalog_collection_ = undo_snapshots_.pop_last();
@@ -680,8 +680,8 @@ void AssetCatalogService::undo()
 
 void AssetCatalogService::redo()
 {
-  BLI_assert(!is_read_only_);
-  BLI_assert_msg(is_redo_possbile(), "Redo stack is empty");
+  BLD_assert(!is_read_only_);
+  BLD_assert_msg(is_redo_possbile(), "Redo stack is empty");
 
   undo_snapshots_.append(std::move(catalog_collection_));
   catalog_collection_ = redo_snapshots_.pop_last();
@@ -692,7 +692,7 @@ void AssetCatalogService::redo()
 
 void AssetCatalogService::undo_push()
 {
-  BLI_assert(!is_read_only_);
+  BLD_assert(!is_read_only_);
   std::unique_ptr<AssetCatalogCollection> snapshot = catalog_collection_->deep_copy();
   undo_snapshots_.append(std::move(snapshot));
   redo_snapshots_.clear();
@@ -710,7 +710,7 @@ AssetCatalog::AssetCatalog(const CatalogID catalog_id,
 std::unique_ptr<AssetCatalog> AssetCatalog::from_path(const AssetCatalogPath &path)
 {
   const AssetCatalogPath clean_path = path.cleanup();
-  const CatalogID cat_id = BLI_uuid_generate_random();
+  const CatalogID cat_id = BLD_uuid_generate_random();
   const std::string simple_name = sensible_simple_name_for_path(clean_path);
   auto catalog = std::make_unique<AssetCatalog>(cat_id, clean_path, simple_name);
   return catalog;
@@ -750,7 +750,7 @@ bool AssetCatalogFilter::contains(const CatalogID asset_catalog_id) const
 
 bool AssetCatalogFilter::is_known(const CatalogID asset_catalog_id) const
 {
-  if (BLI_uuid_is_nil(asset_catalog_id)) {
+  if (BLD_uuid_is_nil(asset_catalog_id)) {
     return false;
   }
   return known_catalog_ids_.contains(asset_catalog_id);

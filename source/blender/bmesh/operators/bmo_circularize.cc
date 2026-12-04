@@ -7,15 +7,15 @@
  *
  * Circularize selected boundary chains.
  */
-#include "BLI_kdopbvh.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_span.hh"
-#include "BLI_vector.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_span.hh"
+#include "BLD_vector.hh"
 
 #include <numbers>
 #include <optional>
@@ -401,7 +401,7 @@ struct NearestTriUserData {
   Span<std::array<BMLoop *, 3>> looptris;
 };
 
-/** Callback for BLI_bvhtree_find_nearest. Finds the closest point on the given triangle. */
+/** Callback for BLD_bvhtree_find_nearest. Finds the closest point on the given triangle. */
 static void nearest_tri_cb(void *userdata, int index, const float co[3], BVHTreeNearest *nearest)
 {
   const NearestTriUserData *data = static_cast<const NearestTriUserData *>(userdata);
@@ -526,7 +526,7 @@ static void project_on_mesh(BVHTree *bvh_tree,
     BVHTreeNearest nearest;
     nearest.dist_sq = FLT_MAX;
     nearest.index = -1;
-    BLI_bvhtree_find_nearest(bvh_tree, center_pos, &nearest, nearest_tri_cb, bvh_data);
+    BLD_bvhtree_find_nearest(bvh_tree, center_pos, &nearest, nearest_tri_cb, bvh_data);
     if (nearest.index != -1) {
       r_pos = float3(nearest.co);
       return;
@@ -587,14 +587,14 @@ void bmo_circularize_exec(BMesh *bm, BMOperator *op)
     looptris.reinitialize(tot_tri);
     BM_mesh_calc_tessellation(bm, looptris);
 
-    bvh_tree = BLI_bvhtree_new(tot_tri, 0.0f, 8, 8);
+    bvh_tree = BLD_bvhtree_new(tot_tri, 0.0f, 8, 8);
     for (const int i : looptris.index_range()) {
       const std::array<BMLoop *, 3> &ltri = looptris[i];
       float3 tri_coords[3] = {
           float3(ltri[0]->v->co), float3(ltri[1]->v->co), float3(ltri[2]->v->co)};
-      BLI_bvhtree_insert(bvh_tree, i, reinterpret_cast<float *>(tri_coords), 3);
+      BLD_bvhtree_insert(bvh_tree, i, reinterpret_cast<float *>(tri_coords), 3);
     }
-    BLI_bvhtree_balance(bvh_tree);
+    BLD_bvhtree_balance(bvh_tree);
     bvh_data.looptris = looptris;
   }
 
@@ -695,7 +695,7 @@ void bmo_circularize_exec(BMesh *bm, BMOperator *op)
        * There are some cases where a slight floating point drift ends up being
        * produced which prevents the mirror modifier from merging vertices. */
       if (is_mirrored) {
-        BLI_assert(mirror_axis != -1);
+        BLD_assert(mirror_axis != -1);
         if (cv.v == chain.first() || cv.v == chain.last()) {
           final_pos[mirror_axis] = 0.0f;
         }
@@ -721,7 +721,7 @@ void bmo_circularize_exec(BMesh *bm, BMOperator *op)
 
   /* There would be a memory leak if this isn't freed. */
   if (bvh_tree) {
-    BLI_bvhtree_free(bvh_tree);
+    BLD_bvhtree_free(bvh_tree);
   }
 }
 

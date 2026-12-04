@@ -19,9 +19,9 @@
 
 #include "MOD_nodes.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_fileops.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -30,14 +30,14 @@ namespace blinder::bke::bake {
 static Vector<NodesModifierBakeFile> pack_files_from_directory(const StringRefNull directory,
                                                                ReportList *reports)
 {
-  if (!BLI_is_dir(directory.c_str())) {
+  if (!BLD_is_dir(directory.c_str())) {
     BLK_reportf(reports, RPT_ERROR, "%s is not a directory", directory.c_str());
     return {};
   }
 
   direntry *dir_entries = nullptr;
-  const int dir_entries_num = BLI_filelist_dir_contents(directory.c_str(), &dir_entries);
-  BLI_SCOPED_DEFER([&]() { BLI_filelist_free(dir_entries, dir_entries_num); });
+  const int dir_entries_num = BLD_filelist_dir_contents(directory.c_str(), &dir_entries);
+  BLD_SCOPED_DEFER([&]() { BLD_filelist_free(dir_entries, dir_entries_num); });
 
   Vector<NodesModifierBakeFile> bake_files;
   for (const int i : IndexRange(dir_entries_num)) {
@@ -48,7 +48,7 @@ static Vector<NodesModifierBakeFile> pack_files_from_directory(const StringRefNu
       continue;
     }
     NodesModifierBakeFile bake_file;
-    bake_file.name = BLI_strdup_null(name.c_str());
+    bake_file.name = BLD_strdup_null(name.c_str());
     bake_file.packed_file = BLK_packedfile_new(reports, dir_entry_path.c_str(), "");
     if (bake_file.packed_file) {
       bake_files.append(bake_file);
@@ -90,8 +90,8 @@ bool unpack_bake_to_disk(const NodesModifierPackedBake &packed_bake,
 {
   auto unpack_file = [&](const StringRefNull directory, const NodesModifierBakeFile &bake_file) {
     char file_path[FILE_MAX];
-    BLI_path_join(file_path, sizeof(file_path), directory.c_str(), bake_file.name);
-    if (!BLI_file_ensure_parent_dir_exists(file_path)) {
+    BLD_path_join(file_path, sizeof(file_path), directory.c_str(), bake_file.name);
+    if (!BLD_file_ensure_parent_dir_exists(file_path)) {
       BLK_reportf(reports, RPT_ERROR, "Cannot ensure directory: %s", directory.c_str());
       return false;
     }
@@ -147,8 +147,8 @@ PackGeometryNodesBakeResult pack_geometry_nodes_bake(Main &bmain,
 static bool directory_is_empty(const StringRefNull path)
 {
   direntry *entries = nullptr;
-  const int entries_num = BLI_filelist_dir_contents(path.c_str(), &entries);
-  BLI_SCOPED_DEFER([&]() { BLI_filelist_free(entries, entries_num); });
+  const int entries_num = BLD_filelist_dir_contents(path.c_str(), &entries);
+  BLD_SCOPED_DEFER([&]() { BLD_filelist_free(entries, entries_num); });
   for (const int i : IndexRange(entries_num)) {
     const direntry &entry = entries[i];
     if (FILENAME_IS_CURRPAR(entry.relname)) {
@@ -186,11 +186,11 @@ UnpackGeometryNodesBakeResult unpack_geometry_nodes_bake(Main &bmain,
         bmain, object, nmd, bake.id);
     bake.flag |= NODES_MODIFIER_BAKE_CUSTOM_PATH;
     MEM_SAFE_DELETE(bake.directory);
-    bake.directory = BLI_strdup(BLK_path_template_escape(directory).c_str());
+    bake.directory = BLD_strdup(BLK_path_template_escape(directory).c_str());
     const char *base_path = ID_BLEND_PATH(&bmain, &object.id);
     char absolute_dir[FILE_MAX];
     STRNCPY(absolute_dir, directory.c_str());
-    BLI_path_abs(absolute_dir, base_path);
+    BLD_path_abs(absolute_dir, base_path);
     return bake::BakePath::from_single_root(absolute_dir);
   };
   auto prepare_original_path = [&]() {
@@ -202,8 +202,8 @@ UnpackGeometryNodesBakeResult unpack_geometry_nodes_bake(Main &bmain,
     return prepare_local_path();
   };
   auto delete_bake_on_disk = [&](const bake::BakePath &bake_path) {
-    BLI_delete(bake_path.meta_dir.c_str(), true, true);
-    BLI_delete(bake_path.blobs_dir.c_str(), true, true);
+    BLD_delete(bake_path.meta_dir.c_str(), true, true);
+    BLD_delete(bake_path.blobs_dir.c_str(), true, true);
   };
   auto free_packed_bake = [&]() {
     nodes_modifier_packed_bake_free(bake.packed);

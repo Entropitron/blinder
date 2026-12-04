@@ -11,8 +11,8 @@
 
 #include "BLK_texture.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_noise.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_noise.hh"
 
 #include "NOD_multi_function.hh"
 
@@ -308,7 +308,7 @@ NODE_SHADER_MATERIALX_BEGIN
           value = (pos[0] + pos[1] + pos[2]) * val(10.0f);
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
       }
       break;
     case SHD_WAVE_RINGS:
@@ -327,7 +327,7 @@ NODE_SHADER_MATERIALX_BEGIN
           /* Ignore. */
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
       }
       value = rpos.length() * val(20.0f);
       break;
@@ -348,7 +348,7 @@ NODE_SHADER_MATERIALX_BEGIN
       res = (value - (value + val(0.5f)).floor()).abs() * val(2.0f);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
   return res;
 }

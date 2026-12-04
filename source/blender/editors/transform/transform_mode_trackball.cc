@@ -8,11 +8,11 @@
 
 #include <cstdlib>
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_task.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_task.hh"
 
 #include "BLK_unit.hh"
 
@@ -104,7 +104,7 @@ static void applyTrackball(TransInfo *t)
 
     outputNumInput(&(t->num), c, t->scene->unit);
 
-    ofs += BLI_snprintf_utf8_rlen(str + ofs,
+    ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                   sizeof(str) - ofs,
                                   IFACE_("Trackball: %s %s %s"),
                                   &c[0],
@@ -112,7 +112,7 @@ static void applyTrackball(TransInfo *t)
                                   t->proptext);
   }
   else {
-    ofs += BLI_snprintf_utf8_rlen(str + ofs,
+    ofs += BLD_snprintf_utf8_rlen(str + ofs,
                                   sizeof(str) - ofs,
                                   IFACE_("Trackball: %.2f %.2f %s"),
                                   RAD2DEGF(phi[0]),
@@ -121,7 +121,7 @@ static void applyTrackball(TransInfo *t)
   }
 
   if (t->flag & T_PROP_EDIT_ALL) {
-    ofs += BLI_snprintf_utf8_rlen(
+    ofs += BLD_snprintf_utf8_rlen(
         str + ofs, sizeof(str) - ofs, IFACE_(" Proportional size: %.2f"), t->prop_size);
   }
 

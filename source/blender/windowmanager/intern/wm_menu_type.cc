@@ -14,8 +14,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_utildefines.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_context.hh"
 #include "BLK_screen.hh"
@@ -60,7 +60,7 @@ Span<MenuType *> WM_menutypes_registered_get()
 
 bool WM_menutype_add(MenuType *mt)
 {
-  BLI_assert((mt->description == nullptr) || (mt->description[0]));
+  BLD_assert((mt->description == nullptr) || (mt->description[0]));
   get_menu_type_map().add(mt);
   return true;
 }
@@ -70,7 +70,7 @@ void WM_menutype_freelink(MenuType *mt)
   bool ok = get_menu_type_map().remove(mt);
   MEM_delete(mt);
 
-  BLI_assert(ok);
+  BLD_assert(ok);
   UNUSED_VARS_NDEBUG(ok);
 }
 

@@ -10,7 +10,7 @@
 
 #include "BLK_node.hh"
 
-#include "BLI_vector_set.hh"
+#include "BLD_vector_set.hh"
 
 #include "NOD_node_in_compute_context.hh"
 

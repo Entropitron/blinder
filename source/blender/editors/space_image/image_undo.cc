@@ -29,17 +29,17 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_index_range.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_mutex.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_task.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_index_range.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_mutex.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_task.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_image_types.h"
 #include "BLD_object_types.h"
@@ -97,7 +97,7 @@ static rcti calc_tile_region(const ImBuf &ibuf, const int x_tile, const int y_ti
   calc_tile_rect(ibuf, x_tile, y_tile, tile_pos, tile_size);
 
   rcti region;
-  BLI_rcti_init(
+  BLD_rcti_init(
       &region, tile_pos.x, tile_pos.x + tile_size.x, tile_pos.y, tile_pos.y + tile_size.y);
   return region;
 }
@@ -343,7 +343,7 @@ static void ptile_restore_runtime_map(PaintTileMap *paint_tile_map)
 
 static uint32_t index_from_xy(uint32_t tile_x, uint32_t tile_y, const uint32_t tiles_dims[2])
 {
-  BLI_assert(tile_x < tiles_dims[0] && tile_y < tiles_dims[1]);
+  BLD_assert(tile_x < tiles_dims[0] && tile_y < tiles_dims[1]);
   return (tile_y * tiles_dims[0]) + tile_x;
 }
 
@@ -422,7 +422,7 @@ static void utile_restore(const UndoImageTile *utile,
 static void utile_decref(UndoImageTile *utile)
 {
   utile->users -= 1;
-  BLI_assert(utile->users >= 0);
+  BLD_assert(utile->users >= 0);
   if (utile->users == 0) {
     IMB_freeImBuf(utile->ibuf);
     MEM_delete(utile);
@@ -497,7 +497,7 @@ static void ubuf_from_image_all_tiles(UndoImageBuf *ubuf, const ImBuf *ibuf)
   for (uint y_tile = 0; y_tile < ubuf->tiles_dims[1]; y_tile += 1) {
     for (uint x_tile = 0; x_tile < ubuf->tiles_dims[0]; x_tile += 1) {
 
-      BLI_assert(ubuf->tiles[i] == nullptr);
+      BLD_assert(ubuf->tiles[i] == nullptr);
       UndoImageTile *utile = utile_alloc(has_float);
       utile->users = 1;
       utile_init_from_imbuf(utile, x_tile, y_tile, ibuf);
@@ -507,7 +507,7 @@ static void ubuf_from_image_all_tiles(UndoImageBuf *ubuf, const ImBuf *ibuf)
     }
   }
 
-  BLI_assert(i == ubuf->tiles_len);
+  BLD_assert(i == ubuf->tiles_len);
 }
 
 /**
@@ -691,9 +691,9 @@ static UndoImageBuf *uhandle_lookup_ubuf(UndoImageHandle *uh,
 
 static UndoImageBuf *uhandle_add_ubuf(UndoImageHandle *uh, Image *image, ImBuf *ibuf)
 {
-  BLI_assert(uhandle_lookup_ubuf(uh, image, ibuf->filepath, ibuf->fileframe) == nullptr);
+  BLD_assert(uhandle_lookup_ubuf(uh, image, ibuf->filepath, ibuf->fileframe) == nullptr);
   UndoImageBuf *ubuf = ubuf_from_image_no_tiles(image, ibuf);
-  BLI_addtail(&uh->buffers, ubuf);
+  BLD_addtail(&uh->buffers, ubuf);
 
   ubuf->post = nullptr;
 
@@ -737,12 +737,12 @@ static UndoImageHandle *uhandle_add(ListBaseT<UndoImageHandle> *undo_handles,
                                     Image *image,
                                     ImageUser *iuser)
 {
-  BLI_assert(uhandle_lookup(undo_handles, image, iuser->tile) == nullptr);
+  BLD_assert(uhandle_lookup(undo_handles, image, iuser->tile) == nullptr);
   UndoImageHandle *uh = MEM_new<UndoImageHandle>(__func__);
   uh->image_ref.ptr = image;
   uh->iuser = *iuser;
   uh->iuser.scene = nullptr;
-  BLI_addtail(undo_handles, uh);
+  BLD_addtail(undo_handles, uh);
   return uh;
 }
 
@@ -823,7 +823,7 @@ static bool image_undosys_step_encode(bContext *C, Main * /*bmain*/, UndoStep *u
    */
   ImageUndoStep *us = reinterpret_cast<ImageUndoStep *>(us_p);
 
-  BLI_assert(us->step.data_size == 0);
+  BLD_assert(us->step.data_size == 0);
 
   if (us->is_encode_init) {
 
@@ -849,7 +849,7 @@ static bool image_undosys_step_encode(bContext *C, Main * /*bmain*/, UndoStep *u
         ptile->ptile_ibuf = nullptr;
         const uint tile_index = index_from_xy(ptile->x_tile, ptile->y_tile, ubuf_pre->tiles_dims);
 
-        BLI_assert(ubuf_pre->tiles[tile_index] == nullptr);
+        BLD_assert(ubuf_pre->tiles[tile_index] == nullptr);
         ubuf_pre->tiles[tile_index] = utile;
       }
       ptile_free(ptile);
@@ -863,7 +863,7 @@ static bool image_undosys_step_encode(bContext *C, Main * /*bmain*/, UndoStep *u
 
         const bool has_float = ibuf->float_data();
 
-        BLI_assert(ubuf_pre.post == nullptr);
+        BLD_assert(ubuf_pre.post == nullptr);
         ubuf_pre.post = ubuf_from_image_no_tiles(uh.image_ref.ptr, ibuf);
         UndoImageBuf *ubuf_post = ubuf_pre.post;
 
@@ -894,22 +894,22 @@ static bool image_undosys_step_encode(bContext *C, Main * /*bmain*/, UndoStep *u
                   {
                     if (ubuf_pre.tiles[i] != nullptr) {
                       /* If we have a reference, re-use this single use tile for the post state. */
-                      BLI_assert(ubuf_pre.tiles[i]->users == 1);
+                      BLD_assert(ubuf_pre.tiles[i]->users == 1);
                       ubuf_post->tiles[i] = ubuf_pre.tiles[i];
                       ubuf_pre.tiles[i] = nullptr;
                       utile_init_from_imbuf(ubuf_post->tiles[i], x_tile, y_tile, ibuf);
                     }
                     else {
-                      BLI_assert(ubuf_post->tiles[i] == nullptr);
+                      BLD_assert(ubuf_post->tiles[i] == nullptr);
                       ubuf_post->tiles[i] = ubuf_reference->tiles[i];
                       ubuf_post->tiles[i]->users += 1;
                     }
-                    BLI_assert(ubuf_pre.tiles[i] == nullptr);
+                    BLD_assert(ubuf_pre.tiles[i] == nullptr);
                     ubuf_pre.tiles[i] = ubuf_reference->tiles[i];
                     ubuf_pre.tiles[i]->users += 1;
 
-                    BLI_assert(ubuf_pre.tiles[i] != nullptr);
-                    BLI_assert(ubuf_post->tiles[i] != nullptr);
+                    BLD_assert(ubuf_pre.tiles[i] != nullptr);
+                    BLD_assert(ubuf_post->tiles[i] != nullptr);
                   }
                   else {
                     UndoImageTile *utile = utile_alloc(has_float);
@@ -925,8 +925,8 @@ static bool image_undosys_step_encode(bContext *C, Main * /*bmain*/, UndoStep *u
                       utile->users = 2;
                     }
                   }
-                  BLI_assert(ubuf_pre.tiles[i] != nullptr);
-                  BLI_assert(ubuf_post->tiles[i] != nullptr);
+                  BLD_assert(ubuf_pre.tiles[i] != nullptr);
+                  BLD_assert(ubuf_post->tiles[i] != nullptr);
                 }
               });
         }
@@ -940,10 +940,10 @@ static bool image_undosys_step_encode(bContext *C, Main * /*bmain*/, UndoStep *u
     }
   }
   else {
-    BLI_assert(C != nullptr);
+    BLD_assert(C != nullptr);
     /* Happens when switching modes. */
     PaintMode paint_mode = BLK_paintmode_get_active_from_context(C);
-    BLI_assert(ELEM(paint_mode, PaintMode::Texture2D, PaintMode::Texture3D));
+    BLD_assert(ELEM(paint_mode, PaintMode::Texture2D, PaintMode::Texture3D));
     us->paint_mode = paint_mode;
   }
 
@@ -954,14 +954,14 @@ static bool image_undosys_step_encode(bContext *C, Main * /*bmain*/, UndoStep *u
 
 static void image_undosys_step_decode_undo_impl(ImageUndoStep *us)
 {
-  BLI_assert(us->step.is_applied == true);
+  BLD_assert(us->step.is_applied == true);
   uhandle_restore_list(&us->handles, true);
   us->step.is_applied = false;
 }
 
 static void image_undosys_step_decode_redo_impl(ImageUndoStep *us)
 {
-  BLI_assert(us->step.is_applied == false);
+  BLD_assert(us->step.is_applied == false);
   uhandle_restore_list(&us->handles, false);
   us->step.is_applied = true;
 }
@@ -978,7 +978,7 @@ static void image_undosys_step_decode_undo(ImageUndoStep *us, bool is_final)
     us_iter = reinterpret_cast<ImageUndoStep *>(us_iter->step.next);
   }
   while (us_iter != us || (!is_final && us_iter == us)) {
-    BLI_assert(us_iter->step.type == us->step.type); /* Previous loop ensures this. */
+    BLD_assert(us_iter->step.type == us->step.type); /* Previous loop ensures this. */
     image_undosys_step_decode_undo_impl(us_iter);
     if (us_iter == us) {
       break;
@@ -1009,7 +1009,7 @@ static void image_undosys_step_decode(
     bContext *C, Main *bmain, UndoStep *us_p, const eUndoStepDir dir, bool is_final)
 {
   /* NOTE: behavior for undo/redo closely matches sculpt undo. */
-  BLI_assert(dir != STEP_INVALID);
+  BLD_assert(dir != STEP_INVALID);
 
   ImageUndoStep *us = reinterpret_cast<ImageUndoStep *>(us_p);
   if (dir == STEP_UNDO) {
@@ -1107,7 +1107,7 @@ PaintTileMap *ED_image_paint_tile_map_get()
   ImageUndoStep *us = reinterpret_cast<ImageUndoStep *>(us_p);
   /* We should always have an undo push started when accessing tiles,
    * not doing this means we won't have paint_mode correctly set. */
-  BLI_assert(us_p == us_prev);
+  BLD_assert(us_p == us_prev);
   if (us_p != us_prev) {
     /* Fallback value until we can be sure this never happens. */
     us->paint_mode = PaintMode::Texture2D;
@@ -1128,7 +1128,7 @@ static ImageUndoStep *image_undo_push_begin(const char *name, PaintMode paint_mo
   bContext *C = nullptr; /* special case, we never read from this. */
   UndoStep *us_p = BLK_undosys_step_push_init_with_type(ustack, C, name, BLK_UNDOSYS_TYPE_IMAGE);
   ImageUndoStep *us = reinterpret_cast<ImageUndoStep *>(us_p);
-  BLI_assert(ELEM(paint_mode, PaintMode::Texture2D, PaintMode::Texture3D, PaintMode::Sculpt));
+  BLD_assert(ELEM(paint_mode, PaintMode::Texture2D, PaintMode::Texture3D, PaintMode::Sculpt));
   us->paint_mode = paint_mode;
   return us;
 }
@@ -1167,10 +1167,10 @@ void ED_image_undo_push_begin_with_image_all_udims(const char *name,
 
 void ED_image_undo_push(Image *image, ImBuf *ibuf, ImageUser *iuser, ImageUndoStep *us)
 {
-  BLI_assert(BLK_image_get_tile(image, iuser->tile));
+  BLD_assert(BLK_image_get_tile(image, iuser->tile));
   UndoImageHandle *uh = uhandle_ensure(&us->handles, image, iuser);
   UndoImageBuf *ubuf_pre = uhandle_ensure_ubuf(uh, image, ibuf);
-  BLI_assert(ubuf_pre->post == nullptr);
+  BLD_assert(ubuf_pre->post == nullptr);
 
   ImageUndoStep *us_reference = reinterpret_cast<ImageUndoStep *>(
       ED_undo_stack_get()->step_active);

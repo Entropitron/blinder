@@ -21,8 +21,8 @@
 #include "BLK_idprop.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -197,7 +197,7 @@ void ED_screen_user_menu_item_add_prop(ListBaseT<bUserMenuItem> *lb,
 
 void ED_screen_user_menu_item_remove(ListBaseT<bUserMenuItem> *lb, bUserMenuItem *umi)
 {
-  BLI_remlink(lb, umi);
+  BLD_remlink(lb, umi);
   BLK_blender_user_menu_item_free(umi);
 }
 

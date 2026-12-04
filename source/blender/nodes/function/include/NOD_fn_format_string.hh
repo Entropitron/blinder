@@ -47,7 +47,7 @@ struct FormatStringItemsAccessor : public socket_items::SocketItemsAccessorDefau
   static void copy_item(const NodeFunctionFormatStringItem &src, NodeFunctionFormatStringItem &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(NodeFunctionFormatStringItem *item)

@@ -7,8 +7,8 @@
  * \ingroup bke
  */
 
-#include "BLI_implicit_sharing.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_string_ref.hh"
 
 namespace blinder {
 
@@ -71,7 +71,7 @@ void BLK_packedfile_pack_all_libraries(Main *bmain, ReportList *reports);
  * there was an error or when the user decides to cancel the operation.
  *
  * \warning 'abs_name' may be relative still! (use a `//` prefix)
- * be sure to run #BLI_path_abs on it first.
+ * be sure to run #BLD_path_abs on it first.
  */
 char *BLK_packedfile_unpack_to_file(ReportList *reports,
                                     const char *ref_file_name,

@@ -12,7 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_heap.hh"
+#include "BLD_heap.hh"
 
 #include "bmesh.hh"
 
@@ -89,7 +89,7 @@ static bool bm_edge_rotate_is_boundary(const BMEdge *e)
 static void bm_rotate_edges_shared(
     BMesh *bm, BMOperator *op, short check_flag, const bool use_ccw, const int edges_len)
 {
-  Heap *heap = BLI_heap_new_ex(edges_len);
+  Heap *heap = BLD_heap_new_ex(edges_len);
   HeapNode **eheap_table = MEM_new_array_uninitialized<HeapNode *>(edges_len, __func__);
 
   BMEdge **edges = reinterpret_cast<BMEdge **>(
@@ -124,7 +124,7 @@ static void bm_rotate_edges_shared(
   uint pass_type = PASS_TYPE_BOUNDARY;
 
   while ((pass_type != PASS_TYPE_DONE) && (edges_len_rotate != edges_len)) {
-    BLI_assert(BLI_heap_is_empty(heap));
+    BLD_assert(BLD_heap_is_empty(heap));
     {
       for (int i = 0; i < edges_len; i++) {
         if (eheap_table[i] == edge_free_id) {
@@ -132,7 +132,7 @@ static void bm_rotate_edges_shared(
           continue;
         }
         BMEdge *e = edges[i];
-        BLI_assert(eheap_table[i] == nullptr);
+        BLD_assert(eheap_table[i] == nullptr);
 
         bool ok = (BM_elem_index_get(e) != -1) && BM_edge_rotate_check(e);
 
@@ -159,19 +159,19 @@ static void bm_rotate_edges_shared(
              */
             cost = cost != 0.0f ? -1.0f / cost : FLT_MAX;
           }
-          eheap_table[i] = BLI_heap_insert(heap, cost, e);
+          eheap_table[i] = BLD_heap_insert(heap, cost, e);
         }
       }
     }
 
-    if (BLI_heap_is_empty(heap)) {
+    if (BLD_heap_is_empty(heap)) {
       pass_type += 1;
       continue;
     }
 
     const int edges_len_rotate_prev = edges_len_rotate;
-    while (!BLI_heap_is_empty(heap)) {
-      BMEdge *e_best = static_cast<BMEdge *>(BLI_heap_pop_min(heap));
+    while (!BLD_heap_is_empty(heap)) {
+      BMEdge *e_best = static_cast<BMEdge *>(BLD_heap_pop_min(heap));
       const int e_best_index = BM_elem_index_get(e_best);
       eheap_table[e_best_index] = nullptr;
 
@@ -205,11 +205,11 @@ static void bm_rotate_edges_shared(
               const int e_iter_index = BM_elem_index_get(e_iter);
               if ((e_iter_index != -1) && (eheap_table[e_iter_index] == nullptr)) {
                 /* Once freed, they cannot be accessed via connected geometry. */
-                BLI_assert(eheap_table[e_iter_index] != edge_free_id);
+                BLD_assert(eheap_table[e_iter_index] != edge_free_id);
                 if (BM_edge_rotate_check(e_iter)) {
                   /* Previously degenerate, now valid. */
                   float cost = bm_edge_calc_rotate_cost(e_iter);
-                  eheap_table[e_iter_index] = BLI_heap_insert(heap, cost, e_iter);
+                  eheap_table[e_iter_index] = BLD_heap_insert(heap, cost, e_iter);
                 }
               }
             } while ((l_iter = l_iter->next) != l_radial_iter);
@@ -225,7 +225,7 @@ static void bm_rotate_edges_shared(
     }
   }
 
-  BLI_heap_free(heap, nullptr);
+  BLD_heap_free(heap, nullptr);
   MEM_delete(eheap_table);
 }
 

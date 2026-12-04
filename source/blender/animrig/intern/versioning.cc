@@ -23,8 +23,8 @@
 #include "BLK_node.hh"
 #include "BLK_report.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -76,7 +76,7 @@ void convert_legacy_animato_action(bAction &dna_action)
   Action &action = dna_action.wrap();
   /* Check that this is a legacy action.
    * Cannot use `!action_is_layered` because that would be false on empty actions. */
-  BLI_assert(action.layer_array_num == 0 && action.slot_array_num == 0);
+  BLD_assert(action.layer_array_num == 0 && action.slot_array_num == 0);
 
   /* Store this ahead of time, because adding the slot sets the action's idroot
    * to 0. We also set the action's idroot to 0 manually, just to be defensive
@@ -131,7 +131,7 @@ void convert_legacy_animato_action(bAction &dna_action)
     bag.fcurve_array[fcurve_index++] = &fcu;
   }
 
-  BLI_assert(fcurve_index == fcu_count);
+  BLD_assert(fcurve_index == fcu_count);
 
   action.curves = {nullptr, nullptr};
   action.groups = {nullptr, nullptr};
@@ -181,7 +181,7 @@ void convert_legacy_action_assignments(Main &bmain, ReportList *reports)
                                      PointerRNA &action_slot_owner_ptr,
                                      PropertyRNA &action_slot_prop,
                                      char *last_used_slot_identifier) {
-    BLI_assert(dna_action); /* Ensured by the foreach loop. */
+    BLD_assert(dna_action); /* Ensured by the foreach loop. */
     Action &action = dna_action->wrap();
 
     if (action.slot_array_num == 0) {
@@ -210,7 +210,7 @@ void convert_legacy_action_assignments(Main &bmain, ReportList *reports)
     *reinterpret_cast<short *>(last_used_slot_identifier) = GS(animated_id.name);
 
     static_assert(Slot::identifier_length_max > 2); /* Because of the -2 below. */
-    BLI_strncpy_utf8(last_used_slot_identifier + 2,
+    BLD_strncpy_utf8(last_used_slot_identifier + 2,
                      DATA_(legacy::DEFAULT_LEGACY_SLOT_NAME),
                      Slot::identifier_length_max - 2);
 
@@ -273,7 +273,7 @@ void action_groups_reconstruct(bAction *act)
   }
   /* Check that this is a legacy action.
    * Cannot use `!action_is_layered` because that would be false on empty actions. */
-  BLI_assert(act->layer_array_num == 0 && act->slot_array_num == 0);
+  BLD_assert(act->layer_array_num == 0 && act->slot_array_num == 0);
   /* Clear out all group channels. Channels that are actually in use are
    * reconstructed below; this step is necessary to clear out unused groups. */
   for (bActionGroup &group : act->groups) {
@@ -283,11 +283,11 @@ void action_groups_reconstruct(bAction *act)
   ListBaseT<FCurve> ungrouped = {nullptr, nullptr};
   for (FCurve &fcurve : act->curves.items_mutable()) {
     if (fcurve.grp) {
-      BLI_assert(BLI_findindex(&act->groups, fcurve.grp) >= 0);
-      BLI_addtail(&fcurve.grp->channels, &fcurve);
+      BLD_assert(BLD_findindex(&act->groups, fcurve.grp) >= 0);
+      BLD_addtail(&fcurve.grp->channels, &fcurve);
     }
     else {
-      BLI_addtail(&ungrouped, &fcurve);
+      BLD_addtail(&ungrouped, &fcurve);
     }
   }
   /* Recombine into the main list. */
@@ -295,9 +295,9 @@ void action_groups_reconstruct(bAction *act)
   for (bActionGroup &group : act->groups) {
     /* Copy the list header to preserve the pointers in the group. */
     ListBase tmp = group.channels;
-    BLI_movelisttolist(&act->curves, &tmp);
+    BLD_movelisttolist(&act->curves, &tmp);
   }
-  BLI_movelisttolist(&act->curves, &ungrouped);
+  BLD_movelisttolist(&act->curves, &ungrouped);
 }
 
 using IDFCurveCallback = FunctionRef<bool(ID *, FCurve *)>;

@@ -12,7 +12,7 @@
 
 #include <Python.h>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "../mathutils/mathutils.hh"
 
@@ -26,7 +26,7 @@
 
 namespace blinder {
 
-BLI_STATIC_ASSERT(sizeof(PyC_FlagSet) == sizeof(BMO_FlagSet), "size mismatch");
+BLD_STATIC_ASSERT(sizeof(PyC_FlagSet) == sizeof(BMO_FlagSet), "size mismatch");
 
 static int bpy_bm_op_as_py_error(BMesh *bm)
 {
@@ -635,7 +635,7 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
       item = Vector_CreatePyObject(BMO_SLOT_AS_VECTOR(slot), slot->len, nullptr);
       break;
     case BMO_OP_SLOT_PTR:
-      BLI_assert(0); /* currently we don't have any pointer return values in use */
+      BLD_assert(0); /* currently we don't have any pointer return values in use */
       item = Py_NewRef(Py_None);
       break;
     case BMO_OP_SLOT_ELEMENT_BUF: {
@@ -662,11 +662,11 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
 
       switch (slot->slot_subtype.map) {
         case BMO_OP_SLOT_SUBTYPE_MAP_ELEM: {
-          item = _PyDict_NewPresized(slot_hash ? BLI_ghash_len(slot_hash) : 0);
+          item = _PyDict_NewPresized(slot_hash ? BLD_ghash_len(slot_hash) : 0);
           if (slot_hash) {
             GHASH_ITER (hash_iter, slot_hash) {
-              BMHeader *ele_key = static_cast<BMHeader *>(BLI_ghashIterator_getKey(&hash_iter));
-              void *ele_val = BLI_ghashIterator_getValue(&hash_iter);
+              BMHeader *ele_key = static_cast<BMHeader *>(BLD_ghashIterator_getKey(&hash_iter));
+              void *ele_val = BLD_ghashIterator_getValue(&hash_iter);
 
               PyObject *py_key = BLPy_BMElem_CreatePyObject(bm, ele_key);
               PyObject *py_val = BLPy_BMElem_CreatePyObject(bm, static_cast<BMHeader *>(ele_val));
@@ -679,11 +679,11 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
           break;
         }
         case BMO_OP_SLOT_SUBTYPE_MAP_FLT: {
-          item = _PyDict_NewPresized(slot_hash ? BLI_ghash_len(slot_hash) : 0);
+          item = _PyDict_NewPresized(slot_hash ? BLD_ghash_len(slot_hash) : 0);
           if (slot_hash) {
             GHASH_ITER (hash_iter, slot_hash) {
-              BMHeader *ele_key = static_cast<BMHeader *>(BLI_ghashIterator_getKey(&hash_iter));
-              void *ele_val = BLI_ghashIterator_getValue(&hash_iter);
+              BMHeader *ele_key = static_cast<BMHeader *>(BLD_ghashIterator_getKey(&hash_iter));
+              void *ele_val = BLD_ghashIterator_getValue(&hash_iter);
 
               PyObject *py_key = BLPy_BMElem_CreatePyObject(bm, ele_key);
               PyObject *py_val = PyFloat_FromDouble(*reinterpret_cast<float *>(&ele_val));
@@ -696,11 +696,11 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
           break;
         }
         case BMO_OP_SLOT_SUBTYPE_MAP_INT: {
-          item = _PyDict_NewPresized(slot_hash ? BLI_ghash_len(slot_hash) : 0);
+          item = _PyDict_NewPresized(slot_hash ? BLD_ghash_len(slot_hash) : 0);
           if (slot_hash) {
             GHASH_ITER (hash_iter, slot_hash) {
-              BMHeader *ele_key = static_cast<BMHeader *>(BLI_ghashIterator_getKey(&hash_iter));
-              void *ele_val = BLI_ghashIterator_getValue(&hash_iter);
+              BMHeader *ele_key = static_cast<BMHeader *>(BLD_ghashIterator_getKey(&hash_iter));
+              void *ele_val = BLD_ghashIterator_getValue(&hash_iter);
 
               PyObject *py_key = BLPy_BMElem_CreatePyObject(bm, ele_key);
               PyObject *py_val = PyLong_FromLong(*reinterpret_cast<int *>(&ele_val));
@@ -713,11 +713,11 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
           break;
         }
         case BMO_OP_SLOT_SUBTYPE_MAP_BOOL: {
-          item = _PyDict_NewPresized(slot_hash ? BLI_ghash_len(slot_hash) : 0);
+          item = _PyDict_NewPresized(slot_hash ? BLD_ghash_len(slot_hash) : 0);
           if (slot_hash) {
             GHASH_ITER (hash_iter, slot_hash) {
-              BMHeader *ele_key = static_cast<BMHeader *>(BLI_ghashIterator_getKey(&hash_iter));
-              void *ele_val = BLI_ghashIterator_getValue(&hash_iter);
+              BMHeader *ele_key = static_cast<BMHeader *>(BLD_ghashIterator_getKey(&hash_iter));
+              void *ele_val = BLD_ghashIterator_getValue(&hash_iter);
 
               PyObject *py_key = BLPy_BMElem_CreatePyObject(bm, ele_key);
               PyObject *py_val = PyBool_FromLong(*reinterpret_cast<bool *>(&ele_val));
@@ -733,7 +733,7 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
           item = PySet_New(nullptr);
           if (slot_hash) {
             GHASH_ITER (hash_iter, slot_hash) {
-              BMHeader *ele_key = static_cast<BMHeader *>(BLI_ghashIterator_getKey(&hash_iter));
+              BMHeader *ele_key = static_cast<BMHeader *>(BLD_ghashIterator_getKey(&hash_iter));
 
               PyObject *py_key = BLPy_BMElem_CreatePyObject(bm, ele_key);
 
@@ -752,7 +752,7 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
       break;
     }
   }
-  BLI_assert(item != nullptr);
+  BLD_assert(item != nullptr);
 
   return item;
 }
@@ -851,7 +851,7 @@ PyObject *BLPy_BMO_call(BLPy_BMeshOpFunc *self, PyObject *args, PyObject *kw)
         char slot_name_strip[MAX_SLOTNAME];
         const char *ch = strchr(slot->slot_name, '.'); /* can't fail! */
         const int tot = ch - slot->slot_name;
-        BLI_assert(ch != nullptr);
+        BLD_assert(ch != nullptr);
         memcpy(slot_name_strip, slot->slot_name, tot);
         slot_name_strip[tot] = '\0';
         PyDict_SetItemString(ret, slot_name_strip, item);

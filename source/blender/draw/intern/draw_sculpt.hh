@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_vector.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 

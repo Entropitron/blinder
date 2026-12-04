@@ -11,10 +11,10 @@
 #include "BLK_blender.hh"
 #include "BLK_preferences.h"
 
-#include "BLI_fileops.hh"  // IWYU pragma: keep
-#include "BLI_path_utils.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_fileops.hh"  // IWYU pragma: keep
+#include "BLD_path_utils.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_asset_types.h"
 #include "BLD_userdef_types.h"
@@ -253,7 +253,7 @@ AssetLibrary *AssetLibraryService::get_asset_library_on_disk_custom_preferences(
 AssetLibrary *AssetLibraryService::get_asset_library_on_disk_builtin(eAssetLibraryType type,
                                                                      StringRefNull root_path)
 {
-  BLI_assert_msg(
+  BLD_assert_msg(
       type != ASSET_LIBRARY_CUSTOM,
       "Use `get_asset_library_on_disk_custom()` for libraries of type `ASSET_LIBRARY_CUSTOM`");
 
@@ -308,7 +308,7 @@ AssetLibrary *AssetLibraryService::move_runtime_current_file_into_on_disk_librar
 #ifndef NDEBUG
   {
     std::scoped_lock lock{library_service.on_disk_libraries_mutex_};
-    BLI_assert_msg(!library_service.lookup_on_disk_library(ASSET_LIBRARY_LOCAL, root_path),
+    BLD_assert_msg(!library_service.lookup_on_disk_library(ASSET_LIBRARY_LOCAL, root_path),
                    "On-disk \"Current File\" asset library shouldn't exist yet, it should only be "
                    "created now in response to initially saving the file - catalog service "
                    "will be overridden");
@@ -326,7 +326,7 @@ AssetLibrary *AssetLibraryService::move_runtime_current_file_into_on_disk_librar
   {
     /* These should always be completely separate, just sanity check since it would cause a
      * deadlock below. */
-    BLI_assert(on_disk_library != library_service.current_file_library_.get());
+    BLD_assert(on_disk_library != library_service.current_file_library_.get());
 
     std::lock_guard lock_on_disk{on_disk_library->catalog_service_mutex_};
     std::lock_guard lock_runtime{library_service.current_file_library_->catalog_service_mutex_};
@@ -338,7 +338,7 @@ AssetLibrary *AssetLibraryService::move_runtime_current_file_into_on_disk_librar
   catalog_service.asset_library_root_ = on_disk_library->root_path();
   /* The catalogs are not stored on disk, so there should not be any CDF. Otherwise, we'd have to
    * remap their stored file-path too (#AssetCatalogDefinitionFile.file_path). */
-  BLI_assert_msg(catalog_service.get_catalog_definition_file() == nullptr,
+  BLD_assert_msg(catalog_service.get_catalog_definition_file() == nullptr,
                  "new on-disk library shouldn't have catalog definition files - root path "
                  "changed, so they would have to be relocated");
 
@@ -346,7 +346,7 @@ AssetLibrary *AssetLibraryService::move_runtime_current_file_into_on_disk_librar
    * there's catalogs to write, otherwise we create empty CDFs on disk on every new .blend save. */
   if (!catalog_service.catalog_collection_->is_empty()) {
     char asset_lib_cdf_path[PATH_MAX];
-    BLI_path_join(asset_lib_cdf_path,
+    BLD_path_join(asset_lib_cdf_path,
                   sizeof(asset_lib_cdf_path),
                   on_disk_library->root_path().c_str(),
                   AssetCatalogService::DEFAULT_CATALOG_FILENAME.c_str());
@@ -389,7 +389,7 @@ AssetLibrary *AssetLibraryService::get_asset_library_all(const Main *bmain)
 OnDiskAssetLibrary *AssetLibraryService::lookup_on_disk_library(eAssetLibraryType library_type,
                                                                 StringRefNull root_path)
 {
-  BLI_assert_msg(!root_path.is_empty(),
+  BLD_assert_msg(!root_path.is_empty(),
                  "top level directory must be given for on-disk asset library");
 
   std::string resolved_root_path = utils::resolve_directory_path(root_path);
@@ -503,7 +503,7 @@ std::string AssetLibraryService::normalize_asset_weak_reference_relative_asset_i
 
     /* If there is a blend file in the relative asset path, then there should be group and id name
      * after it. */
-    BLI_assert(blend_path_len != StringRef::not_found);
+    BLD_assert(blend_path_len != StringRef::not_found);
     /* Skip slash. */
     blend_path_len += 1;
   }
@@ -574,13 +574,13 @@ std::optional<AssetLibraryService::ExplodedPath> AssetLibraryService::
       }
 
       int64_t blendfile_extension_pos = this->rfind_blendfile_extension(full_path);
-      BLI_assert(blendfile_extension_pos != StringRef::not_found);
+      BLD_assert(blendfile_extension_pos != StringRef::not_found);
 
       size_t group_pos = full_path.find(SEP, blendfile_extension_pos);
-      BLI_assert(group_pos != std::string::npos);
+      BLD_assert(group_pos != std::string::npos);
 
       size_t name_pos = full_path.find(SEP, group_pos + 1);
-      BLI_assert(group_pos != std::string::npos);
+      BLD_assert(group_pos != std::string::npos);
 
       const int64_t dir_len = int64_t(group_pos);
       const int64_t group_len = int64_t(name_pos - group_pos - 1);
@@ -604,8 +604,8 @@ std::optional<AssetLibraryService::ExplodedPath> AssetLibraryService::
 bUserAssetLibrary *AssetLibraryService::find_custom_asset_library_from_library_ref(
     const AssetLibraryReference &library_reference)
 {
-  BLI_assert(library_reference.type == ASSET_LIBRARY_CUSTOM);
-  BLI_assert(library_reference.custom_library_index >= 0);
+  BLD_assert(library_reference.type == ASSET_LIBRARY_CUSTOM);
+  BLD_assert(library_reference.custom_library_index >= 0);
 
   return BLK_preferences_asset_library_find_index(&U, library_reference.custom_library_index);
 }

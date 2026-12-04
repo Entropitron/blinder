@@ -24,9 +24,9 @@
 
 #include "BLDF_api.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_threads.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_threads.hh"
 
 #include "BLO_readfile.hh"
 
@@ -60,7 +60,7 @@ void BlendfileLoadingBaseTest::SetUpTestCase()
   /* Minimal code to make loading a blendfile and constructing a depsgraph not crash, copied from
    * main() in creator.c. */
   CLG_init();
-  BLI_threadapi_init();
+  BLD_threadapi_init();
 
   BLK_blender_globals_init();
 
@@ -100,7 +100,7 @@ void BlendfileLoadingBaseTest::TearDownTestCase()
 
   BLDF_exit();
   DEG_free_node_types();
-  BLI_threadapi_exit();
+  BLD_threadapi_exit();
 
   BLK_blender_atexit();
 
@@ -128,7 +128,7 @@ bool BlendfileLoadingBaseTest::blendfile_load(const char *filepath)
   }
 
   char abspath[FILE_MAX];
-  BLI_path_join(abspath, sizeof(abspath), test_assets_dir.c_str(), filepath);
+  BLD_path_join(abspath, sizeof(abspath), test_assets_dir.c_str(), filepath);
 
   BlendFileReadReport bf_reports = {};
   bfile = BLO_read_from_file(abspath, BLO_READ_SKIP_NONE, &bf_reports);

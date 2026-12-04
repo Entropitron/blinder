@@ -14,10 +14,10 @@
 
 #include "BLD_movieclip_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -305,7 +305,7 @@ bool BLK_tracking_reconstruction_check(MovieTracking *tracking,
   if ((tracking->settings.reconstruction_flag & TRACKING_USE_KEYFRAME_SELECTION) == 0) {
     /* automatic keyframe selection does not require any pre-process checks */
     if (reconstruct_count_tracks_on_both_keyframes(tracking_object) < 8) {
-      BLI_strncpy_utf8(
+      BLD_strncpy_utf8(
           error_msg,
           N_("At least 8 common tracks on both keyframes are needed for reconstruction"),
           error_msg_maxncpy);
@@ -315,7 +315,7 @@ bool BLK_tracking_reconstruction_check(MovieTracking *tracking,
   }
 
 #ifndef WITH_LIBMV
-  BLI_strncpy_utf8(
+  BLD_strncpy_utf8(
       error_msg, N_("Blender is compiled without motion tracking library"), error_msg_maxncpy);
   return false;
 #endif
@@ -428,7 +428,7 @@ static void reconstruct_update_solve_cb(void *customdata, double progress, const
     *progressdata->do_update = true;
   }
 
-  BLI_snprintf_utf8(
+  BLD_snprintf_utf8(
       progressdata->stats_message, progressdata->message_size, "Solving camera | %s", message);
 }
 

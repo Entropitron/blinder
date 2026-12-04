@@ -18,10 +18,10 @@
 #include "BLD_screen_types.h"
 #include "BLD_space_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLK_context.hh"
 #include "BLK_cryptomatte.h"
@@ -215,7 +215,7 @@ static bool eyedropper_cryptomatte_sample_view3d_fl(bContext *C,
   }
 
   const char *name = &id->name[2];
-  const int name_length = BLI_strnlen(name, MAX_NAME - 2);
+  const int name_length = BLD_strnlen(name, MAX_NAME - 2);
   uint32_t cryptomatte_hash = BLK_cryptomatte_hash(name, name_length);
   r_col[0] = BLK_cryptomatte_hash_to_float(cryptomatte_hash);
   return true;
@@ -249,7 +249,7 @@ static bool eyedropper_cryptomatte_sample_renderlayer_fl(RenderLayer *render_lay
     if (STRPREFIX(render_pass.name, render_pass_name_prefix) &&
         !STREQLEN(render_pass.name, render_pass_name_prefix, sizeof(render_pass.name)))
     {
-      BLI_assert(render_pass.channels == 4);
+      BLD_assert(render_pass.channels == 4);
 
       /* Pass was allocated but not rendered yet. */
       if (!render_pass.ibuf) {
@@ -275,7 +275,7 @@ static bool eyedropper_cryptomatte_sample_render_fl(const bNode *node,
 {
   bool success = false;
   Scene *scene = id_cast<Scene *>(node->id);
-  BLI_assert(GS(scene->id.name) == ID_SCE);
+  BLD_assert(GS(scene->id.name) == ID_SCE);
   Render *re = RE_GetSceneRender(scene);
 
   if (re) {
@@ -303,7 +303,7 @@ static bool eyedropper_cryptomatte_sample_image_fl(bContext *C,
 {
   bool success = false;
   Image *image = id_cast<Image *>(node->id);
-  BLI_assert((image == nullptr) || (GS(image->id.name) == ID_IM));
+  BLD_assert((image == nullptr) || (GS(image->id.name) == ID_IM));
 
   /* Compute the effective frame number of the image if it was animated. */
   Scene *scene = CTX_data_scene(C);

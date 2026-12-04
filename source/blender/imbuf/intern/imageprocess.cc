@@ -7,8 +7,8 @@
  * \ingroup imbuf
  */
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_task.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"

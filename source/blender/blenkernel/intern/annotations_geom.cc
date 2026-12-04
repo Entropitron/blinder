@@ -12,11 +12,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_span.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_span.hh"
 
 #include "BLD_gpencil_legacy_types.h"
 #include "BLD_mesh_types.h"
@@ -36,7 +36,7 @@ static void stroke_2d_flat(const bGPDspoint *points,
                            float (*points2d)[2],
                            int *r_direction)
 {
-  BLI_assert(totpoints >= 2);
+  BLD_assert(totpoints >= 2);
 
   const bGPDspoint *pt0 = &points[0];
   const bGPDspoint *pt1 = &points[1];
@@ -152,7 +152,7 @@ static void gpencil_calc_stroke_fill_uv(const float (*points2d)[2],
 
 static void stroke_fill_triangulate(bGPDstroke *gps)
 {
-  BLI_assert(gps->totpoints >= 3);
+  BLD_assert(gps->totpoints >= 3);
 
   /* allocate memory for temporary areas */
   gps->tot_triangles = gps->totpoints - 2;
@@ -167,7 +167,7 @@ static void stroke_fill_triangulate(bGPDstroke *gps)
 
   /* convert to 2d and triangulate */
   stroke_2d_flat(gps->points, gps->totpoints, points2d, &direction);
-  BLI_polyfill_calc(points2d, uint(gps->totpoints), direction, tmp_triangles);
+  BLD_polyfill_calc(points2d, uint(gps->totpoints), direction, tmp_triangles);
 
   /* calc texture coordinates automatically */
   float minv[2];

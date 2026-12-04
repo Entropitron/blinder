@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_quaternion_types.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_quaternion_types.hh"
 
 #include "BLD_defs.h"
 #include "BLD_listBase.h"

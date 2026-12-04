@@ -22,7 +22,7 @@
 #include "BLK_object_types.hh"
 #include "BLK_paint.hh"
 
-#include "BLI_math_matrix.hh"
+#include "BLD_math_matrix.hh"
 
 #include "bmesh_class.hh"
 
@@ -165,7 +165,7 @@ Vector<SculptBatch> sculpt_batches_get(const Object *ob, SculptBatchFeature feat
 Vector<SculptBatch> sculpt_batches_per_material_get(const Object *ob,
                                                     Span<const GPUMaterial *> materials)
 {
-  BLI_assert(ob->type == OB_MESH);
+  BLD_assert(ob->type == OB_MESH);
   const Mesh &mesh = DRW_object_get_data_for_drawing<Mesh>(*ob);
 
   VectorSet<std::string> draw_attrs;

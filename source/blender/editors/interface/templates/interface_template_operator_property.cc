@@ -12,8 +12,8 @@
 #include "BLK_idprop.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -553,7 +553,7 @@ void template_collection_exporters(Layout *layout, bContext *C)
   col->enabled_set(!exporters->is_empty());
 
   /* Draw the active exporter. */
-  CollectionExport *data = static_cast<CollectionExport *>(BLI_findlink(exporters, index));
+  CollectionExport *data = static_cast<CollectionExport *>(BLD_findlink(exporters, index));
   if (!data) {
     return;
   }

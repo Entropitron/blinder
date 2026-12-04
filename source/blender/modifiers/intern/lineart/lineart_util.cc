@@ -14,8 +14,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
 
 #include "MOD_lineart.hh"
 
@@ -33,7 +33,7 @@ void *lineart_list_append_pointer_pool(ListBase *h, LineartStaticMemPool *smp, v
   }
   lip = static_cast<LinkData *>(lineart_mem_acquire(smp, sizeof(LinkData)));
   lip->data = data;
-  BLI_addtail(h, lip);
+  BLD_addtail(h, lip);
   return lip;
 }
 void *lineart_list_append_pointer_pool_sized(ListBase *h,
@@ -47,7 +47,7 @@ void *lineart_list_append_pointer_pool_sized(ListBase *h,
   }
   lip = static_cast<LinkData *>(lineart_mem_acquire(smp, size));
   lip->data = data;
-  BLI_addtail(h, lip);
+  BLD_addtail(h, lip);
   return lip;
 }
 void *lineart_list_append_pointer_pool_thread(ListBase *h, LineartStaticMemPool *smp, void *data)
@@ -58,7 +58,7 @@ void *lineart_list_append_pointer_pool_thread(ListBase *h, LineartStaticMemPool 
   }
   lip = static_cast<LinkData *>(lineart_mem_acquire_thread(smp, sizeof(LinkData)));
   lip->data = data;
-  BLI_addtail(h, lip);
+  BLD_addtail(h, lip);
   return lip;
 }
 void *lineart_list_append_pointer_pool_sized_thread(ListBase *h,
@@ -72,7 +72,7 @@ void *lineart_list_append_pointer_pool_sized_thread(ListBase *h,
   }
   lip = static_cast<LinkData *>(lineart_mem_acquire_thread(smp, size));
   lip->data = data;
-  BLI_addtail(h, lip);
+  BLD_addtail(h, lip);
   return lip;
 }
 
@@ -83,13 +83,13 @@ void *lineart_list_pop_pointer_no_free(ListBase *h)
   if (h == nullptr) {
     return nullptr;
   }
-  lip = static_cast<LinkData *>(BLI_pophead(h));
+  lip = static_cast<LinkData *>(BLD_pophead(h));
   rev = lip ? lip->data : nullptr;
   return rev;
 }
 void lineart_list_remove_pointer_item_no_free(ListBase *h, LinkData *lip)
 {
-  BLI_remlink(h, static_cast<void *>(lip));
+  BLD_remlink(h, static_cast<void *>(lip));
 }
 
 LineartStaticMemPoolNode *lineart_mem_new_static_pool(LineartStaticMemPool *smp, size_t size)
@@ -103,7 +103,7 @@ LineartStaticMemPoolNode *lineart_mem_new_static_pool(LineartStaticMemPool *smp,
       MEM_new_zeroed(total_size, "mempool"));
   smpn->size = total_size;
   smpn->used_byte = sizeof(LineartStaticMemPoolNode);
-  BLI_addhead(&smp->pools, smpn);
+  BLD_addhead(&smp->pools, smpn);
   return smpn;
 }
 void *lineart_mem_acquire(LineartStaticMemPool *smp, size_t size)
@@ -125,7 +125,7 @@ void *lineart_mem_acquire_thread(LineartStaticMemPool *smp, size_t size)
 {
   void *ret;
 
-  BLI_spin_lock(&smp->lock_mem);
+  BLD_spin_lock(&smp->lock_mem);
 
   LineartStaticMemPoolNode *smpn = smp->pools.first();
 
@@ -137,14 +137,14 @@ void *lineart_mem_acquire_thread(LineartStaticMemPool *smp, size_t size)
 
   smpn->used_byte += size;
 
-  BLI_spin_unlock(&smp->lock_mem);
+  BLD_spin_unlock(&smp->lock_mem);
 
   return ret;
 }
 void lineart_mem_destroy(LineartStaticMemPool *smp)
 {
   while (LineartStaticMemPoolNode *smpn = static_cast<LineartStaticMemPoolNode *>(
-             BLI_pophead(&smp->pools)))
+             BLD_pophead(&smp->pools)))
   {
     MEM_delete(smpn);
   }

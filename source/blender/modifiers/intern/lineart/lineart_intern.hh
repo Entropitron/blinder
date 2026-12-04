@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "BLI_linklist.hh"
-#include "BLI_set.hh"
-#include "BLI_threads.hh"
+#include "BLD_linklist.hh"
+#include "BLD_set.hh"
+#include "BLD_threads.hh"
 
 #include "BLD_lineart_types.h"
 #include "BLD_listBase.h"

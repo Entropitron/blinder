@@ -15,13 +15,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLK_action.hh"
 #include "BLK_animsys.hh"
@@ -76,7 +76,7 @@ namespace blinder {
 
 static void pose_copybuffer_filepath_get(char filepath[FILE_MAX], size_t filepath_maxncpy)
 {
-  BLI_path_join(filepath, filepath_maxncpy, BLK_tempdir_base(), "copybuffer_pose.blend");
+  BLD_path_join(filepath, filepath_maxncpy, BLK_tempdir_base(), "copybuffer_pose.blend");
 }
 
 /** \} */
@@ -646,8 +646,8 @@ static void blend_bbone_values(const bPoseChannel &copy_bone,
  */
 static void blend_id_property(IDProperty &prop, const IDProperty &target, const float factor)
 {
-  BLI_assert(prop.type == target.type);
-  BLI_assert(prop.subtype == target.subtype);
+  BLD_assert(prop.type == target.type);
+  BLD_assert(prop.subtype == target.subtype);
 
   switch (prop.type) {
     case IDP_INT: {
@@ -747,12 +747,12 @@ static bPoseChannel *pose_bone_blend_to(Object &paste_ob,
                                         const float factor,
                                         bool *r_is_found = nullptr)
 {
-  BLI_assert(copy_transformable.type() == ed::AnimTransformable::Type::POSE_BONE);
+  BLD_assert(copy_transformable.type() == ed::AnimTransformable::Type::POSE_BONE);
   char name[MAXBONENAME];
 
   /* Get the name of the bone to paste to - if flipping, we must flip this first. */
   if (flip) {
-    BLI_string_flip_side_name(name, copy_transformable.name().c_str(), false, sizeof(name));
+    BLD_string_flip_side_name(name, copy_transformable.name().c_str(), false, sizeof(name));
   }
   else {
     STRNCPY_UTF8(name, copy_transformable.name().c_str());
@@ -843,7 +843,7 @@ static wmOperatorStatus pose_copy_exec(bContext *C, wmOperator *op)
   }
 
   bArmature *armature = id_cast<bArmature *>(ob->data);
-  BLI_assert_msg(armature, "If an armature object has a pose, it should have armature data");
+  BLD_assert_msg(armature, "If an armature object has a pose, it should have armature data");
   /* Taking off the selection flag in case bones are hidden so they are not
    * applied when pasting.  */
   for (bPoseChannel &pose_bone : ob->pose->chanbase) {

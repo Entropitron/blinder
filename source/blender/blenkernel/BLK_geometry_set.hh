@@ -11,13 +11,13 @@
 #include <iosfwd>
 #include <optional>
 
-#include "BLI_bounds_types.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_implicit_sharing_ptr.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memory_counter_fwd.hh"
-#include "BLI_mutex.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_implicit_sharing_ptr.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memory_counter_fwd.hh"
+#include "BLD_mutex.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_attribute.hh"
 
@@ -179,7 +179,7 @@ struct GeometrySet {
   GeometryComponent &get_component_for_write(GeometryComponent::Type component_type);
   template<typename Component> Component &get_component_for_write()
   {
-    BLI_STATIC_ASSERT(is_geometry_component_v<Component>, "");
+    BLD_STATIC_ASSERT(is_geometry_component_v<Component>, "");
     return static_cast<Component &>(this->get_component_for_write(Component::static_type));
   }
 
@@ -194,27 +194,27 @@ struct GeometrySet {
   const GeometryComponent *get_component(GeometryComponent::Type component_type) const;
   template<typename Component> const Component *get_component() const
   {
-    BLI_STATIC_ASSERT(is_geometry_component_v<Component>, "");
+    BLD_STATIC_ASSERT(is_geometry_component_v<Component>, "");
     return static_cast<const Component *>(get_component(Component::static_type));
   }
 
   bool has(const GeometryComponent::Type component_type) const;
   template<typename Component> bool has() const
   {
-    BLI_STATIC_ASSERT(is_geometry_component_v<Component>, "");
+    BLD_STATIC_ASSERT(is_geometry_component_v<Component>, "");
     return this->has(Component::static_type);
   }
 
   template<typename Component> bool has_component() const
   {
-    BLI_STATIC_ASSERT(is_geometry_component_v<Component>, "");
+    BLD_STATIC_ASSERT(is_geometry_component_v<Component>, "");
     return components_[int(Component::static_type)];
   }
 
   void remove(const GeometryComponent::Type component_type);
   template<typename Component> void remove()
   {
-    BLI_STATIC_ASSERT(is_geometry_component_v<Component>, "");
+    BLD_STATIC_ASSERT(is_geometry_component_v<Component>, "");
     return this->remove(Component::static_type);
   }
 
@@ -483,7 +483,7 @@ struct GeometrySet {
   GeometryComponent *get_component_for_write_ptr(GeometryComponent::Type type);
   template<typename Component> Component *get_component_for_write_ptr()
   {
-    BLI_STATIC_ASSERT(is_geometry_component_v<Component>, "");
+    BLD_STATIC_ASSERT(is_geometry_component_v<Component>, "");
     return static_cast<Component *>(get_component_for_write_ptr(Component::static_type));
   }
 };

@@ -8,11 +8,11 @@
 
 #include <algorithm>
 
-#include "BLI_atomic_disjoint_set.hh"
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_map.hh"
-#include "BLI_sort.hh"
-#include "BLI_task.hh"
+#include "BLD_atomic_disjoint_set.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_map.hh"
+#include "BLD_sort.hh"
+#include "BLD_task.hh"
 
 namespace blinder {
 
@@ -35,7 +35,7 @@ static void update_first_occurrence(Map<int, int> &map, const int root, const in
 
 int AtomicDisjointSet::calc_reduced_ids(MutableSpan<int> result) const
 {
-  BLI_assert(result.size() == items_.size());
+  BLD_assert(result.size() == items_.size());
 
   const int size = result.size();
 

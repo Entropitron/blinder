@@ -6,12 +6,12 @@
  * \ingroup gpu
  */
 
-#include "BLI_color_types.hh"
-#include "BLI_generic_span.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_quaternion_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_color_types.hh"
+#include "BLD_generic_span.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_quaternion_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string_ref.hh"
 
 #include "GPU_vertex_format.hh"
 
@@ -121,9 +121,9 @@ template<> struct AttributeConverter<ColorGeometry4b> {
   static constexpr GPUVertFetchMode gpu_fetch_mode = GPU_FETCH_INT_TO_FLOAT_UNIT;
   static VBOType convert(const ColorGeometry4b &value)
   {
-    float3 rgb = {BLI_color_from_srgb_table[value.r],
-                  BLI_color_from_srgb_table[value.g],
-                  BLI_color_from_srgb_table[value.b]};
+    float3 rgb = {BLD_color_from_srgb_table[value.r],
+                  BLD_color_from_srgb_table[value.g],
+                  BLD_color_from_srgb_table[value.b]};
     IMB_colormanagement_rec709_to_scene_linear(rgb, rgb);
     return {unit_float_to_ushort_clamp(rgb[0]),
             unit_float_to_ushort_clamp(rgb[1]),

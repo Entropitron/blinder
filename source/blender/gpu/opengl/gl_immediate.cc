@@ -120,7 +120,7 @@ uchar *GLImmediate::begin()
   {
     GLint bufsize;
     glGetBufferParameteriv(GL_ARRAY_BUFFER, GL_BUFFER_SIZE, &bufsize);
-    BLI_assert(buffer_offset() + bytes_needed <= bufsize);
+    BLD_assert(buffer_offset() + bytes_needed <= bufsize);
   }
 #endif
 
@@ -129,7 +129,7 @@ uchar *GLImmediate::begin()
     access |= GL_MAP_FLUSH_EXPLICIT_BIT;
   }
   void *data = glMapBufferRange(GL_ARRAY_BUFFER, buffer_offset(), bytes_needed, access);
-  BLI_assert(data != nullptr);
+  BLD_assert(data != nullptr);
 
   bytes_mapped_ = bytes_needed;
   return static_cast<uchar *>(data);
@@ -137,7 +137,7 @@ uchar *GLImmediate::begin()
 
 void GLImmediate::end()
 {
-  BLI_assert(prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
+  BLD_assert(prim_type != GPU_PRIM_NONE); /* make sure we're between a Begin/End pair */
 
   uint buffer_bytes_used = bytes_mapped_;
   if (!strict_vertex_len) {

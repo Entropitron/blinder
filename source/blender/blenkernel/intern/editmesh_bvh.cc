@@ -8,9 +8,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_kdopbvh.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_editmesh.hh"
 
@@ -57,7 +57,7 @@ BMBVHTree *BLK_bmbvh_new_ex(BMesh *bm,
   bool test_fn_ret;
 
   /* BLK_editmesh_looptris_calc() must be called already */
-  BLI_assert(looptris.size() != 0 || bm->totface == 0);
+  BLD_assert(looptris.size() != 0 || bm->totface == 0);
 
   if (cos_cage) {
     BM_mesh_elem_index_ensure(bm, BM_VERT);
@@ -71,7 +71,7 @@ BMBVHTree *BLK_bmbvh_new_ex(BMesh *bm,
 
   if (test_fn) {
     /* callback must do... */
-    BLI_assert(!(flag & (BMBVH_RESPECT_SELECT | BMBVH_RESPECT_HIDDEN)));
+    BLD_assert(!(flag & (BMBVH_RESPECT_SELECT | BMBVH_RESPECT_HIDDEN)));
 
     f_test_prev = nullptr;
     test_fn_ret = false;
@@ -93,7 +93,7 @@ BMBVHTree *BLK_bmbvh_new_ex(BMesh *bm,
     tottri = looptris.size();
   }
 
-  bmtree->tree = BLI_bvhtree_new(tottri, epsilon, 8, 8);
+  bmtree->tree = BLD_bvhtree_new(tottri, epsilon, 8, 8);
 
   f_test_prev = nullptr;
   test_fn_ret = false;
@@ -123,10 +123,10 @@ BMBVHTree *BLK_bmbvh_new_ex(BMesh *bm,
       copy_v3_v3(cos[2], looptris[i][2]->v->co);
     }
 
-    BLI_bvhtree_insert(bmtree->tree, i, reinterpret_cast<float *>(cos), 3);
+    BLD_bvhtree_insert(bmtree->tree, i, reinterpret_cast<float *>(cos), 3);
   }
 
-  BLI_bvhtree_balance(bmtree->tree);
+  BLD_bvhtree_balance(bmtree->tree);
 
   return bmtree;
 }
@@ -166,7 +166,7 @@ BMBVHTree *BLK_bmbvh_new(BMesh *bm,
 
 void BLK_bmbvh_free(BMBVHTree *bmtree)
 {
-  BLI_bvhtree_free(bmtree->tree);
+  BLD_bvhtree_free(bmtree->tree);
 
   if (bmtree->cos_cage && bmtree->cos_cage_free) {
     MEM_delete(bmtree->cos_cage);
@@ -297,7 +297,7 @@ BMFace *BLK_bmbvh_ray_cast(const BMBVHTree *bmtree,
   const float dist = r_dist ? *r_dist : FLT_MAX;
 
   if (bmtree->cos_cage) {
-    BLI_assert(!(bmtree->bm->elem_index_dirty & BM_VERT));
+    BLD_assert(!(bmtree->bm->elem_index_dirty & BM_VERT));
   }
 
   hit.dist = dist;
@@ -307,7 +307,7 @@ BMFace *BLK_bmbvh_ray_cast(const BMBVHTree *bmtree,
   bmcb_data.looptris = bmtree->looptris;
   bmcb_data.cos_cage = bmtree->cos_cage;
 
-  BLI_bvhtree_ray_cast(bmtree->tree, co, dir, radius, &hit, bmbvh_ray_cast_cb, &bmcb_data);
+  BLD_bvhtree_ray_cast(bmtree->tree, co, dir, radius, &hit, bmbvh_ray_cast_cb, &bmcb_data);
 
   if (hit.index != -1 && hit.dist != dist) {
     return bmbvh_ray_cast_handle_hit(bmtree, &bmcb_data, &hit, r_dist, r_hitout, r_cagehit);
@@ -362,7 +362,7 @@ BMFace *BLK_bmbvh_ray_cast_filter(const BMBVHTree *bmtree,
   bmcb_data_filter.filter_userdata = filter_userdata;
 
   if (bmtree->cos_cage) {
-    BLI_assert(!(bmtree->bm->elem_index_dirty & BM_VERT));
+    BLD_assert(!(bmtree->bm->elem_index_dirty & BM_VERT));
   }
 
   hit.dist = dist;
@@ -372,7 +372,7 @@ BMFace *BLK_bmbvh_ray_cast_filter(const BMBVHTree *bmtree,
   bmcb_data->looptris = bmtree->looptris;
   bmcb_data->cos_cage = bmtree->cos_cage;
 
-  BLI_bvhtree_ray_cast(
+  BLD_bvhtree_ray_cast(
       bmtree->tree, co, dir, radius, &hit, bmbvh_ray_cast_cb_filter, &bmcb_data_filter);
   if (hit.index != -1 && hit.dist != dist) {
     return bmbvh_ray_cast_handle_hit(bmtree, bmcb_data, &hit, r_dist, r_hitout, r_cagehit);
@@ -428,7 +428,7 @@ BMVert *BLK_bmbvh_find_vert_closest(const BMBVHTree *bmtree,
   const float dist_max_sq = dist_max * dist_max;
 
   if (bmtree->cos_cage) {
-    BLI_assert(!(bmtree->bm->elem_index_dirty & BM_VERT));
+    BLD_assert(!(bmtree->bm->elem_index_dirty & BM_VERT));
   }
 
   hit.dist_sq = dist_max_sq;
@@ -438,7 +438,7 @@ BMVert *BLK_bmbvh_find_vert_closest(const BMBVHTree *bmtree,
   bmcb_data.cos_cage = bmtree->cos_cage;
   bmcb_data.dist_max_sq = dist_max_sq;
 
-  BLI_bvhtree_find_nearest(bmtree->tree, co, &hit, bmbvh_find_vert_closest_cb, &bmcb_data);
+  BLD_bvhtree_find_nearest(bmtree->tree, co, &hit, bmbvh_find_vert_closest_cb, &bmcb_data);
   if (hit.index != -1) {
     const std::array<BMLoop *, 3> &ltri = bmtree->looptris[hit.index];
     return ltri[bmcb_data.index_tri]->v;
@@ -489,7 +489,7 @@ BMFace *BLK_bmbvh_find_face_closest(const BMBVHTree *bmtree,
   const float dist_max_sq = dist_max * dist_max;
 
   if (bmtree->cos_cage) {
-    BLI_assert(!(bmtree->bm->elem_index_dirty & BM_VERT));
+    BLD_assert(!(bmtree->bm->elem_index_dirty & BM_VERT));
   }
 
   hit.dist_sq = dist_max_sq;
@@ -499,7 +499,7 @@ BMFace *BLK_bmbvh_find_face_closest(const BMBVHTree *bmtree,
   bmcb_data.cos_cage = bmtree->cos_cage;
   bmcb_data.dist_max_sq = dist_max_sq;
 
-  BLI_bvhtree_find_nearest(bmtree->tree, co, &hit, bmbvh_find_face_closest_cb, &bmcb_data);
+  BLD_bvhtree_find_nearest(bmtree->tree, co, &hit, bmbvh_find_face_closest_cb, &bmcb_data);
   if (hit.index != -1) {
     const std::array<BMLoop *, 3> &ltri = bmtree->looptris[hit.index];
     return ltri[0]->f;
@@ -556,10 +556,10 @@ BVHTreeOverlap *BLK_bmbvh_overlap(const BMBVHTree *bmtree_a,
 
   data.tree_pair[0] = bmtree_a;
   data.tree_pair[1] = bmtree_b;
-  data.epsilon = max_ff(BLI_bvhtree_get_epsilon(bmtree_a->tree),
-                        BLI_bvhtree_get_epsilon(bmtree_b->tree));
+  data.epsilon = max_ff(BLD_bvhtree_get_epsilon(bmtree_a->tree),
+                        BLD_bvhtree_get_epsilon(bmtree_b->tree));
 
-  return BLI_bvhtree_overlap(
+  return BLD_bvhtree_overlap(
       bmtree_a->tree, bmtree_b->tree, r_overlap_tot, bmbvh_overlap_cb, &data);
 }
 
@@ -577,9 +577,9 @@ BVHTreeOverlap *BLK_bmbvh_overlap_self(const BMBVHTree *bmtree, uint *r_overlap_
 
   data.tree_pair[0] = bmtree;
   data.tree_pair[1] = bmtree;
-  data.epsilon = BLI_bvhtree_get_epsilon(bmtree->tree);
+  data.epsilon = BLD_bvhtree_get_epsilon(bmtree->tree);
 
-  return BLI_bvhtree_overlap(
+  return BLD_bvhtree_overlap(
       bmtree->tree, bmtree->tree, r_overlap_tot, bmbvh_overlap_self_cb, &data);
 }
 

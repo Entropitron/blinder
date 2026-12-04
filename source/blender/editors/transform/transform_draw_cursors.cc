@@ -10,7 +10,7 @@
 #include "GPU_matrix.hh"
 #include "GPU_state.hh"
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLK_context.hh"
 

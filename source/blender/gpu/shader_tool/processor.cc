@@ -800,7 +800,7 @@ void SourceProcessor::parse_includes(Parser &parser)
       }
     }
 
-    if (dependency_name == "BLI_utildefines_variadic.hh") {
+    if (dependency_name == "BLD_utildefines_variadic.hh") {
       /* Skip GLSL-C++ stubs. They are only for IDE linting. */
       parser.erase(tokens.front(), tokens.back());
       return;

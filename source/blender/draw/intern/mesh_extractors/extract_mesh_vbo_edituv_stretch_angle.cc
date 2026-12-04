@@ -6,7 +6,7 @@
  * \ingroup draw
  */
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_mesh.hh"
@@ -21,7 +21,7 @@ struct UVStretchAngle {
   float angle;
   int16_t uv_angles[2];
 };
-BLI_STATIC_ASSERT_ALIGN(UVStretchAngle, 4)
+BLD_STATIC_ASSERT_ALIGN(UVStretchAngle, 4)
 
 struct MeshExtract_StretchAngle_Data {
   UVStretchAngle *vbo_data;

@@ -11,10 +11,10 @@
 
 #include "MEM_guardedalloc.h" /* For `MEM_CXX_CLASS_ALLOC_FUNCS`. */
 
-#include "BLI_bounds_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_shared_cache.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_shared_cache.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLK_bvh.hh"
 

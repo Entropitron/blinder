@@ -66,7 +66,7 @@ class SimulationZoneType : public bke::bNodeZoneType {
 
   const int &get_corresponding_output_id(const bNode &input_bnode) const override
   {
-    BLI_assert(input_bnode.type_legacy == this->input_type);
+    BLD_assert(input_bnode.type_legacy == this->input_type);
     return static_cast<NodeGeometrySimulationInput *>(input_bnode.storage)->output_node_id;
   }
 };
@@ -84,7 +84,7 @@ class RepeatZoneType : public bke::bNodeZoneType {
 
   const int &get_corresponding_output_id(const bNode &input_bnode) const override
   {
-    BLI_assert(input_bnode.type_legacy == this->input_type);
+    BLD_assert(input_bnode.type_legacy == this->input_type);
     return static_cast<NodeGeometryRepeatInput *>(input_bnode.storage)->output_node_id;
   }
 };
@@ -102,7 +102,7 @@ class ForeachGeometryElementZoneType : public bke::bNodeZoneType {
 
   const int &get_corresponding_output_id(const bNode &input_bnode) const override
   {
-    BLI_assert(input_bnode.type_legacy == this->input_type);
+    BLD_assert(input_bnode.type_legacy == this->input_type);
     return static_cast<NodeGeometryForeachGeometryElementInput *>(input_bnode.storage)
         ->output_node_id;
   }
@@ -121,7 +121,7 @@ class ClosureZoneType : public bke::bNodeZoneType {
 
   const int &get_corresponding_output_id(const bNode &input_bnode) const override
   {
-    BLI_assert(input_bnode.type_legacy == this->input_type);
+    BLD_assert(input_bnode.type_legacy == this->input_type);
     return static_cast<NodeClosureInput *>(input_bnode.storage)->output_node_id;
   }
 };
@@ -139,7 +139,7 @@ class LightIterInternalZoneType : public bke::bNodeZoneType {
 
   const int &get_corresponding_output_id(const bNode &input_bnode) const override
   {
-    BLI_assert(input_bnode.type_legacy == this->input_type);
+    BLD_assert(input_bnode.type_legacy == this->input_type);
     return *reinterpret_cast<const int *>(&input_bnode.custom3);
   }
 };

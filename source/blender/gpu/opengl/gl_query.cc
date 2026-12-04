@@ -19,7 +19,7 @@ GLQueryPool::~GLQueryPool()
 
 void GLQueryPool::init(GPUQueryType type)
 {
-  BLI_assert(initialized_ == false);
+  BLD_assert(initialized_ == false);
   initialized_ = true;
   type_ = type;
   gl_type_ = to_gl(type);
@@ -53,7 +53,7 @@ void GLQueryPool::end_query()
 
 void GLQueryPool::get_occlusion_result(MutableSpan<uint32_t> r_values)
 {
-  BLI_assert(r_values.size() == query_issued_);
+  BLD_assert(r_values.size() == query_issued_);
 
   for (int i = 0; i < query_issued_; i++) {
     /* NOTE: This is a sync point. */

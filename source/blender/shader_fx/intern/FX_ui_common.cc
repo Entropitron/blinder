@@ -6,8 +6,8 @@
  * \ingroup modifiers
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -96,7 +96,7 @@ void shaderfx_panel_end(ui::Layout &layout, PointerRNA *ptr)
 PointerRNA *shaderfx_panel_get_property_pointers(Panel *panel, PointerRNA *r_ob_ptr)
 {
   PointerRNA *ptr = ui::panel_custom_data_get(panel);
-  BLI_assert(BLR_struct_is_a(ptr->type, BLR_ShaderFx));
+  BLD_assert(BLR_struct_is_a(ptr->type, BLR_ShaderFx));
 
   if (r_ob_ptr != nullptr) {
     *r_ob_ptr = BLR_pointer_create_discrete(ptr->owner_id, BLR_Object, ptr->owner_id);
@@ -231,7 +231,7 @@ PanelType *shaderfx_panel_register(ARegionType *region_type, ShaderFxType type, 
   panel_type->get_list_data_expand_flag = get_shaderfx_expand_flag;
   panel_type->set_list_data_expand_flag = set_shaderfx_expand_flag;
 
-  BLI_addtail(&region_type->paneltypes, panel_type);
+  BLD_addtail(&region_type->paneltypes, panel_type);
 
   return panel_type;
 }
@@ -245,7 +245,7 @@ PanelType *shaderfx_subpanel_register(ARegionType *region_type,
 {
   PanelType *panel_type = MEM_new_zeroed<PanelType>(__func__);
 
-  BLI_assert(parent != nullptr);
+  BLD_assert(parent != nullptr);
   SNPRINTF_UTF8(panel_type->idname, "%s_%s", parent->idname, name);
   STRNCPY_UTF8(panel_type->label, label);
   STRNCPY_UTF8(panel_type->context, "shaderfx");
@@ -258,8 +258,8 @@ PanelType *shaderfx_subpanel_register(ARegionType *region_type,
 
   STRNCPY_UTF8(panel_type->parent_id, parent->idname);
   panel_type->parent = parent;
-  BLI_addtail(&parent->children, BLI_genericNodeN(panel_type));
-  BLI_addtail(&region_type->paneltypes, panel_type);
+  BLD_addtail(&parent->children, BLD_genericNodeN(panel_type));
+  BLD_addtail(&region_type->paneltypes, panel_type);
 
   return panel_type;
 }

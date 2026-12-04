@@ -76,7 +76,7 @@ void AbstractView::update_from_old(Block &new_block)
 
 void AbstractView::change_state_delayed()
 {
-  BLI_assert_msg(
+  BLD_assert_msg(
       this->is_reconstructed(),
       "These state changes are supposed to be delayed until reconstruction is completed");
 
@@ -85,7 +85,7 @@ void AbstractView::change_state_delayed()
   bool has_active = false;
   foreach_view_item([&has_active](AbstractViewItem &item) {
     if (item.should_be_active().value_or(false)) {
-      BLI_assert_msg(
+      BLD_assert_msg(
           !has_active,
           "Only one view item should ever return true for its `should_be_active()` method");
       has_active = true;
@@ -136,7 +136,7 @@ bool AbstractView::is_fully_visible() const
 
 void AbstractView::scroll(ViewScrollDirection /*direction*/)
 {
-  BLI_assert_msg(false, "Unsupported for this view type");
+  BLD_assert_msg(false, "Unsupported for this view type");
 }
 
 std::optional<uiViewState> AbstractView::persistent_state() const
@@ -211,7 +211,7 @@ bool AbstractView::begin_renaming()
 
 void AbstractView::end_renaming()
 {
-  BLI_assert(is_renaming());
+  BLD_assert(is_renaming());
   rename_buffer_ = nullptr;
 }
 

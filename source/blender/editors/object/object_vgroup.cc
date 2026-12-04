@@ -19,14 +19,14 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_bitmap.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_utildefines_stack.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_utildefines_stack.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_context.hh"
@@ -106,7 +106,7 @@ static bool vertex_group_use_vert_sel(Object *ob)
 static Lattice *vgroup_edit_lattice(Object *ob)
 {
   Lattice *lt = id_cast<Lattice *>(ob->data);
-  BLI_assert(ob->type == OB_LATTICE);
+  BLD_assert(ob->type == OB_LATTICE);
   return (lt->editlatt) ? lt->editlatt->latt : lt;
 }
 
@@ -298,7 +298,7 @@ void vgroup_parray_mirror_sync(Object *ob,
 
   /* get an array of all verts, not only selected */
   if (vgroup_parray_alloc(ob->data, &dvert_array_all, &dvert_tot_all, false) == false) {
-    BLI_assert(0);
+    BLD_assert(0);
     return;
   }
   if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob)) {
@@ -336,10 +336,10 @@ void vgroup_parray_mirror_assign(Object *ob, MDeformVert **dvert_array, const in
 
   /* get an array of all verts, not only selected */
   if (vgroup_parray_alloc(ob->data, &dvert_array_all, &dvert_tot_all, false) == false) {
-    BLI_assert(0);
+    BLD_assert(0);
     return;
   }
-  BLI_assert(dvert_tot == dvert_tot_all);
+  BLD_assert(dvert_tot == dvert_tot_all);
   if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob)) {
     BM_mesh_elem_table_ensure(bm, BM_VERT);
   }
@@ -406,7 +406,7 @@ bool vgroup_array_copy(Object *ob, Object *ob_from)
   int defbase_tot = defbase_dst->count();
   bool new_vgroup = false;
 
-  BLI_assert(ob != ob_from);
+  BLD_assert(ob != ob_from);
 
   if (ob->data == ob_from->data) {
     return true;
@@ -447,7 +447,7 @@ bool vgroup_array_copy(Object *ob, Object *ob_from)
 
   /* do the copy */
   defbase_dst->free_no_destruct();
-  BLI_duplicatelist(defbase_dst, defbase_src);
+  BLD_duplicatelist(defbase_dst, defbase_src);
   BLK_object_defgroup_active_index_set(ob, BLK_object_defgroup_active_index_get(ob_from));
 
   if (defbase_tot_from < defbase_tot) {
@@ -507,7 +507,7 @@ void vgroup_parray_from_weight_array(MDeformVert **dvert_array,
     if (dv) {
       if (dvert_weights[i] > 0.0f) {
         MDeformWeight *dw = BLK_defvert_ensure_index(dv, def_nr);
-        BLI_assert(IN_RANGE_INCL(dvert_weights[i], 0.0f, 1.0f));
+        BLD_assert(IN_RANGE_INCL(dvert_weights[i], 0.0f, 1.0f));
         dw->weight = dvert_weights[i];
       }
       else {
@@ -908,7 +908,7 @@ void vgroup_vert_add(Object *ob, bDeformGroup *dg, int vertnum, float weight, in
    * specified assign mode
    */
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-  const int def_nr = BLI_findindex(defbase, dg);
+  const int def_nr = BLD_findindex(defbase, dg);
 
   MDeformVert *dv = nullptr;
   int tot;
@@ -939,7 +939,7 @@ void vgroup_vert_remove(Object *ob, bDeformGroup *dg, int vertnum)
   /* TODO(@ideasman42): This is slow in a loop, better pass def_nr directly,
    * but leave for later. */
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-  const int def_nr = BLI_findindex(defbase, dg);
+  const int def_nr = BLD_findindex(defbase, dg);
 
   if (def_nr != -1) {
     MDeformVert *dvert = nullptr;
@@ -1016,7 +1016,7 @@ static float get_vert_def_nr(Object *ob, const int def_nr, const int vertnum)
 float vgroup_vert_weight(Object *ob, bDeformGroup *dg, int vertnum)
 {
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-  const int def_nr = BLI_findindex(defbase, dg);
+  const int def_nr = BLD_findindex(defbase, dg);
 
   if (def_nr == -1) {
     return -1;
@@ -1099,7 +1099,7 @@ static void vgroup_grease_pencil_select_verts(const Scene &scene,
         break;
       }
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
     selection.finish();
@@ -1120,7 +1120,7 @@ static void vgroup_select_verts(const ToolSettings &tool_settings,
   const int def_nr = BLK_object_defgroup_active_index_get(ob) - 1;
 
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-  const bDeformGroup *def_group = static_cast<bDeformGroup *>(BLI_findlink(defbase, def_nr));
+  const bDeformGroup *def_group = static_cast<bDeformGroup *>(BLD_findlink(defbase, def_nr));
   if (!def_group) {
     return;
   }
@@ -1217,7 +1217,7 @@ static void vgroup_duplicate(Object *ob)
   ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list_mutable(ob);
 
   dg = static_cast<bDeformGroup *>(
-      BLI_findlink(defbase, BLK_object_defgroup_active_index_get(ob) - 1));
+      BLD_findlink(defbase, BLK_object_defgroup_active_index_get(ob) - 1));
   if (!dg) {
     return;
   }
@@ -1233,7 +1233,7 @@ static void vgroup_duplicate(Object *ob)
   STRNCPY_UTF8(cdg->name, name);
   BLK_object_defgroup_unique_name(cdg, ob);
 
-  BLI_addtail(defbase, cdg);
+  BLD_addtail(defbase, cdg);
 
   idg = BLK_object_defgroup_active_index_get(ob) - 1;
   BLK_object_defgroup_active_index_set(ob, defbase->count());
@@ -1268,7 +1268,7 @@ static bool vgroup_normalize(Object *ob)
   const bool use_vert_sel = vertex_group_use_vert_sel(ob);
 
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-  if (!BLI_findlink(defbase, def_nr)) {
+  if (!BLD_findlink(defbase, def_nr)) {
     return false;
   }
 
@@ -1389,11 +1389,11 @@ static bool vgroup_normalize_all(Object *ob,
                                  ReportList *reports,
                                  std::optional<int> current_frame = {})
 {
-  BLI_assert(vgroup_tot == BLI_listbase_count(BLK_object_defgroup_list(ob)));
+  BLD_assert(vgroup_tot == BLD_listbase_count(BLK_object_defgroup_list(ob)));
 
   const int def_nr = BLK_object_defgroup_active_index_get(ob) - 1;
   const bool use_vert_sel = vertex_group_use_vert_sel(ob);
-  BLI_assert(def_nr < vgroup_tot);
+  BLD_assert(def_nr < vgroup_tot);
 
   MDeformVert **dvert_array = nullptr;
   int dvert_tot = 0;
@@ -1460,7 +1460,7 @@ static void vgroup_normalize_all_deform_if_active_is_deform(Object *ob,
                                                             ReportList *reports,
                                                             std::optional<int> current_frame = {})
 {
-  BLI_assert(BLI_findlink(BLK_object_defgroup_list(ob), def_nr));
+  BLD_assert(BLD_findlink(BLK_object_defgroup_list(ob), def_nr));
   const int defgroup_tot = BLK_object_defgroup_count(ob);
   bool *defgroup_validmap = BLK_object_defgroup_validmap_get(ob, defgroup_tot);
 
@@ -1683,7 +1683,7 @@ static void vgroup_smooth_subset(Object *ob,
                                  const float fac_expand)
 {
   /* Caller must check, while it's not an error it will do nothing. */
-  BLI_assert(vgroup_tot > 0 && subset_count > 0);
+  BLD_assert(vgroup_tot > 0 && subset_count > 0);
 
   const float ifac = 1.0f - fac;
   MDeformVert **dvert_array = nullptr;
@@ -1833,7 +1833,7 @@ static void vgroup_smooth_subset(Object *ob,
           BMEdge *e;
 
           /* checked already */
-          BLI_assert(IS_BM_VERT_WRITE(v));
+          BLD_assert(IS_BM_VERT_WRITE(v));
 
           BM_ITER_ELEM (e, &eiter, v, BM_EDGES_OF_VERT) {
             BMVert *v_other = BM_edge_other_vert(e, v);
@@ -1849,7 +1849,7 @@ static void vgroup_smooth_subset(Object *ob,
           const Span<int2> edges = mesh->edges();
 
           /* checked already */
-          BLI_assert(select_vert[i]);
+          BLD_assert(select_vert[i]);
 
           for (j = 0; j < emap[i].size(); j++) {
             const int2 &edge = edges[emap[i][j]];
@@ -1977,7 +1977,7 @@ static int vgroup_limit_total_subset(Object *ob,
             non_bone_count += 1;
           }
         }
-        BLI_assert(bone_count + non_bone_count == dv->totweight);
+        BLD_assert(bone_count + non_bone_count == dv->totweight);
         num_to_drop = bone_count - max_weights;
         if (num_to_drop > 0) {
           qsort(&dw_temp[non_bone_count],
@@ -2087,7 +2087,7 @@ static void dvert_mirror_op(MDeformVert *dvert,
                             const bool all_vgroups,
                             const int act_vgroup)
 {
-  BLI_assert(sel || sel_mirr);
+  BLD_assert(sel || sel_mirr);
 
   if (sel_mirr && sel) {
     /* swap */
@@ -2160,7 +2160,7 @@ void vgroup_mirror(Object *ob,
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
 
   if ((mirror_weights == false && flip_vgroups == false) ||
-      (BLI_findlink(defbase, def_nr) == nullptr))
+      (BLD_findlink(defbase, def_nr) == nullptr))
   {
     return;
   }
@@ -2171,7 +2171,7 @@ void vgroup_mirror(Object *ob,
     flip_map = all_vgroups ? BLK_object_defgroup_flip_map(ob, false, &flip_map_len) :
                              BLK_object_defgroup_flip_map_single(ob, false, def_nr, &flip_map_len);
 
-    BLI_assert(flip_map != nullptr);
+    BLD_assert(flip_map != nullptr);
 
     if (flip_map == nullptr) {
       /* something went wrong!, possibly no groups */
@@ -2246,18 +2246,18 @@ void vgroup_mirror(Object *ob,
         goto cleanup;
       }
 
-      BLI_bitmap *vert_tag = BLI_BITMAP_NEW(mesh->verts_num, __func__);
+      BLD_bitmap *vert_tag = BLD_BITMAP_NEW(mesh->verts_num, __func__);
       MutableSpan<MDeformVert> dverts = mesh->deform_verts_for_write();
       const bke::AttributeAccessor attributes = mesh->attributes();
       const VArray<bool> select_vert = *attributes.lookup_or_default<bool>(
           ".select_vert", bke::AttrDomain::Point, false);
 
       for (int vidx = 0; vidx < mesh->verts_num; vidx++) {
-        if (!BLI_BITMAP_TEST(vert_tag, vidx)) {
+        if (!BLD_BITMAP_TEST(vert_tag, vidx)) {
           int vidx_mirr;
           if ((vidx_mirr = mesh_get_x_mirror_vert(ob, nullptr, vidx, use_topology)) != -1) {
             if (vidx != vidx_mirr) {
-              if (!BLI_BITMAP_TEST(vert_tag, vidx_mirr)) {
+              if (!BLD_BITMAP_TEST(vert_tag, vidx_mirr)) {
                 const bool sel = use_sel ? select_vert[vidx] : true;
                 const bool sel_mirr = use_sel ? select_vert[vidx_mirr] : true;
 
@@ -2275,8 +2275,8 @@ void vgroup_mirror(Object *ob,
                   totmirr++;
                 }
 
-                BLI_BITMAP_ENABLE(vert_tag, vidx);
-                BLI_BITMAP_ENABLE(vert_tag, vidx_mirr);
+                BLD_BITMAP_ENABLE(vert_tag, vidx);
+                BLD_BITMAP_ENABLE(vert_tag, vidx_mirr);
               }
             }
           }
@@ -2358,7 +2358,7 @@ static void vgroup_delete_active(Object *ob)
 {
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
   bDeformGroup *dg = static_cast<bDeformGroup *>(
-      BLI_findlink(defbase, BLK_object_defgroup_active_index_get(ob) - 1));
+      BLD_findlink(defbase, BLK_object_defgroup_active_index_get(ob) - 1));
   if (!dg) {
     return;
   }
@@ -2369,7 +2369,7 @@ static void vgroup_delete_active(Object *ob)
 /* only in editmode */
 static void vgroup_assign_verts(Object *ob, Scene &scene, const int def_nr, const float weight)
 {
-  BLI_assert(BLI_findlink(BLK_object_defgroup_list(ob), def_nr));
+  BLD_assert(BLD_findlink(BLK_object_defgroup_list(ob), def_nr));
 
   if (ob->type == OB_MESH) {
     Mesh *mesh = id_cast<Mesh *>(ob->data);
@@ -2445,7 +2445,7 @@ static void vgroup_assign_verts(Object *ob, Scene &scene, const int def_nr, cons
   else if (ob->type == OB_GREASE_PENCIL) {
     GreasePencil *grease_pencil = id_cast<GreasePencil *>(ob->data);
     const bDeformGroup *defgroup = static_cast<const bDeformGroup *>(
-        BLI_findlink(BLK_object_defgroup_list(ob), def_nr));
+        BLD_findlink(BLK_object_defgroup_list(ob), def_nr));
 
     {
       using namespace ed::greasepencil;
@@ -2599,7 +2599,7 @@ static bool vertex_group_vert_select_unlocked_poll(bContext *C)
   const int def_nr = BLK_object_defgroup_active_index_get(ob);
   if (def_nr != 0) {
     const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-    const bDeformGroup *dg = static_cast<const bDeformGroup *>(BLI_findlink(defbase, def_nr - 1));
+    const bDeformGroup *dg = static_cast<const bDeformGroup *>(BLD_findlink(defbase, def_nr - 1));
     if (dg && (dg->flag & DG_LOCK_WEIGHT)) {
       CTX_wm_operator_poll_msg_set(C, "The active vertex group is locked");
       return false;
@@ -2730,7 +2730,7 @@ static wmOperatorStatus vertex_group_remove_exec(bContext *C, wmOperator *op)
     else {
       const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
       bDeformGroup *dg = static_cast<bDeformGroup *>(
-          BLI_findlink(defbase, BLK_object_defgroup_active_index_get(ob) - 1));
+          BLD_findlink(defbase, BLK_object_defgroup_active_index_get(ob) - 1));
 
       if (!dg) {
         return OPERATOR_CANCELLED;
@@ -2794,7 +2794,7 @@ static wmOperatorStatus vertex_group_assign_exec(bContext *C, wmOperator *op)
 
   const int def_nr = BLK_object_defgroup_active_index_get(ob) - 1;
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-  if (!BLI_findlink(defbase, def_nr)) {
+  if (!BLD_findlink(defbase, def_nr)) {
     BLK_report(op->reports, RPT_ERROR, "No active vertex group to operate on");
     return OPERATOR_CANCELLED;
   }
@@ -2896,7 +2896,7 @@ static wmOperatorStatus vertex_group_remove_from_exec(bContext *C, wmOperator *o
   else {
     const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
     bDeformGroup *dg = static_cast<bDeformGroup *>(
-        BLI_findlink(defbase, BLK_object_defgroup_active_index_get(ob) - 1));
+        BLD_findlink(defbase, BLK_object_defgroup_active_index_get(ob) - 1));
     if (dg == nullptr) {
       return OPERATOR_CANCELLED;
     }
@@ -3814,7 +3814,7 @@ static wmOperatorStatus set_active_group_exec(bContext *C, wmOperator *op)
   Object *ob = context_object(C);
   int nr = BLR_enum_get(op->ptr, "group");
 
-  BLI_assert(nr + 1 >= 0);
+  BLD_assert(nr + 1 >= 0);
   BLK_object_defgroup_active_index_set(ob, nr + 1);
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
@@ -3900,7 +3900,7 @@ static char *vgroup_init_remap(Object *ob)
 
   name = name_array;
   for (const bDeformGroup &def : *defbase) {
-    BLI_strncpy_utf8(name, def.name, MAX_VGROUP_NAME);
+    BLD_strncpy_utf8(name, def.name, MAX_VGROUP_NAME);
     name += MAX_VGROUP_NAME;
   }
 
@@ -3926,7 +3926,7 @@ static wmOperatorStatus vgroup_do_remap(Object *ob, const char *name_array, wmOp
     sort_map[i] = BLK_defgroup_name_index(defbase, name);
     name += MAX_VGROUP_NAME;
 
-    BLI_assert(sort_map[i] != -1);
+    BLD_assert(sort_map[i] != -1);
   }
 
   if (ob->type == OB_GREASE_PENCIL) {
@@ -3980,7 +3980,7 @@ static wmOperatorStatus vgroup_do_remap(Object *ob, const char *name_array, wmOp
   sort_map_update[0] = 0;
   BLK_object_defgroup_remap_update_users(ob, sort_map_update);
 
-  BLI_assert(sort_map_update[BLK_object_defgroup_active_index_get(ob)] >= 0);
+  BLD_assert(sort_map_update[BLK_object_defgroup_active_index_get(ob)] >= 0);
   BLK_object_defgroup_active_index_set(ob,
                                        sort_map_update[BLK_object_defgroup_active_index_get(ob)]);
 
@@ -3994,7 +3994,7 @@ static int vgroup_sort_name(const void *def_a_ptr, const void *def_b_ptr)
   const bDeformGroup *def_a = static_cast<const bDeformGroup *>(def_a_ptr);
   const bDeformGroup *def_b = static_cast<const bDeformGroup *>(def_b_ptr);
 
-  return BLI_strcasecmp_natural(def_a->name, def_b->name);
+  return BLD_strcasecmp_natural(def_a->name, def_b->name);
 }
 
 /**
@@ -4018,8 +4018,8 @@ static void vgroup_sort_bone_hierarchy(Object *ob, ListBaseT<Bone> *bonebase)
       vgroup_sort_bone_hierarchy(ob, &bone.childbase);
 
       if (dg != nullptr) {
-        BLI_remlink(defbase, dg);
-        BLI_addhead(defbase, dg);
+        BLD_remlink(defbase, dg);
+        BLD_addhead(defbase, dg);
       }
     }
   }
@@ -4045,7 +4045,7 @@ static wmOperatorStatus vertex_group_sort_exec(bContext *C, wmOperator *op)
   /* Sort vgroup names. */
   switch (sort_type) {
     case SORT_TYPE_NAME:
-      BLI_listbase_sort(defbase, vgroup_sort_name);
+      BLD_listbase_sort(defbase, vgroup_sort_name);
       break;
     case SORT_TYPE_BONEHIERARCHY:
       vgroup_sort_bone_hierarchy(ob, nullptr);
@@ -4106,14 +4106,14 @@ static wmOperatorStatus vgroup_move_exec(bContext *C, wmOperator *op)
   ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list_mutable(ob);
 
   def = static_cast<bDeformGroup *>(
-      BLI_findlink(defbase, BLK_object_defgroup_active_index_get(ob) - 1));
+      BLD_findlink(defbase, BLK_object_defgroup_active_index_get(ob) - 1));
   if (!def) {
     return OPERATOR_CANCELLED;
   }
 
   name_array = vgroup_init_remap(ob);
 
-  if (BLI_listbase_link_move(defbase, def, dir)) {
+  if (BLD_listbase_link_move(defbase, def, dir)) {
     ret = vgroup_do_remap(ob, name_array, op);
 
     if (ret != OPERATOR_CANCELLED) {
@@ -4229,7 +4229,7 @@ static void vgroup_copy_active_to_sel_single(Object *ob, const int def_nr)
 static bool check_vertex_group_accessible(wmOperator *op, Object *ob, int def_nr)
 {
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-  bDeformGroup *dg = static_cast<bDeformGroup *>(BLI_findlink(defbase, def_nr));
+  bDeformGroup *dg = static_cast<bDeformGroup *>(BLD_findlink(defbase, def_nr));
 
   if (!dg) {
     BLK_report(op->reports, RPT_ERROR, "Invalid vertex group index");

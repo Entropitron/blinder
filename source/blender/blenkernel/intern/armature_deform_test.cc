@@ -2,10 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -126,7 +126,7 @@ class ArmatureDeformTestBase {
     STRNCPY(bone1->name, "Bone1");
     copy_v3_v3(bone1->tail, float3(0, 0, 0));
     copy_v3_v3(bone1->head, float3(0, 0, 1));
-    BLI_addtail(&arm->bonebase, bone1);
+    BLD_addtail(&arm->bonebase, bone1);
     BLK_armature_where_is_bone(bone1, nullptr, false);
     bone1->weight = 1.0f;
     /* Bone envelope large enough to include all vertices.
@@ -138,7 +138,7 @@ class ArmatureDeformTestBase {
     STRNCPY(bone2->name, "Bone2");
     copy_v3_v3(bone2->tail, float3(0, 0, 0));
     copy_v3_v3(bone2->head, float3(0, 0, 1));
-    BLI_addtail(&arm->bonebase, bone2);
+    BLD_addtail(&arm->bonebase, bone2);
     BLK_armature_where_is_bone(bone2, nullptr, false);
     bone2->weight = 1.0f;
     bone2->rad_head = 2.0f;
@@ -214,8 +214,8 @@ class ArmatureDeformTestBase {
     bDeformGroup *defgroup2 = MEM_new<bDeformGroup>(__func__);
     STRNCPY(defgroup1->name, "Bone1");
     STRNCPY(defgroup2->name, "Bone2");
-    BLI_addtail(&mesh->vertex_group_names, defgroup1);
-    BLI_addtail(&mesh->vertex_group_names, defgroup2);
+    BLD_addtail(&mesh->vertex_group_names, defgroup1);
+    BLD_addtail(&mesh->vertex_group_names, defgroup2);
 
     return mesh;
   }
@@ -229,7 +229,7 @@ class ArmatureDeformTestBase {
 
     Mesh *mesh = create_test_mesh();
     BLK_mesh_nomain_to_mesh(mesh, mesh_in_main, ob);
-    BLI_assert(!mesh_in_main->deform_verts().is_empty());
+    BLD_assert(!mesh_in_main->deform_verts().is_empty());
 
     return ob;
   }
@@ -374,7 +374,7 @@ class ArmatureDeformTestBase {
           return masked ? data_envelope_masked : data_envelope;
         }
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return {};
   }
 
@@ -440,7 +440,7 @@ class ArmatureDeformTestBase {
       case MaskingTest::VertexGroup:
         return "Bone2";
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return "";
   }
 
@@ -586,9 +586,9 @@ class ArmatureDeformTestBase {
     Object *ob_target = this->create_test_grease_pencil_object();
     GreasePencil *grease_pencil = id_cast<GreasePencil *>(ob_target->data);
 
-    BLI_assert(!grease_pencil->drawings().is_empty());
+    BLD_assert(!grease_pencil->drawings().is_empty());
     GreasePencilDrawingBase *drawing_base = grease_pencil->drawings()[0];
-    BLI_assert(drawing_base->type == GP_DRAWING);
+    BLD_assert(drawing_base->type == GP_DRAWING);
     greasepencil::Drawing &drawing = reinterpret_cast<GreasePencilDrawing *>(drawing_base)->wrap();
     bke::CurvesGeometry &curves = drawing.strokes_for_write();
 

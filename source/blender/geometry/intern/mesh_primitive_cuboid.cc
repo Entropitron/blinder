@@ -34,7 +34,7 @@ struct CuboidConfig {
         edges_y(verts_y - 1),
         edges_z(verts_z - 1)
   {
-    BLI_assert(edges_x > 0 && edges_y > 0 && edges_z > 0);
+    BLD_assert(edges_x > 0 && edges_y > 0 && edges_z > 0);
     this->vertex_count = this->get_vertex_count();
     this->face_count = this->get_face_count();
     this->loop_count = this->face_count * 4;

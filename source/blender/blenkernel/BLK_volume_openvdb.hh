@@ -14,11 +14,11 @@
 #  include <openvdb/points/PointDataGrid.h> /* IWYU pragma: export */
 #  include <optional>
 
-#  include "BLI_bounds_types.hh"
-#  include "BLI_math_matrix_types.hh"
-#  include "BLI_math_vector_types.hh"
-#  include "BLI_parameter_pack_utils.hh"
-#  include "BLI_string_ref.hh"
+#  include "BLD_bounds_types.hh"
+#  include "BLD_math_matrix_types.hh"
+#  include "BLD_math_vector_types.hh"
+#  include "BLD_parameter_pack_utils.hh"
+#  include "BLD_string_ref.hh"
 
 #  include "BLK_volume_enums.hh"
 #  include "BLK_volume_grid_fwd.hh"
@@ -77,7 +77,7 @@ auto BLK_volume_grid_type_operation(const VolumeGridType grid_type, OpType &&op)
   }
 
   /* Should never be called. */
-  BLI_assert_msg(0, "should never be reached");
+  BLD_assert_msg(0, "should never be reached");
   return op.template operator()<openvdb::FloatGrid>();
 }
 
@@ -108,7 +108,7 @@ inline void BLK_volume_grid_type_to_static_type(const VolumeGridType grid_type, 
     case VOLUME_GRID_UNKNOWN:
       break;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
 }
 
 template<typename Fn>

@@ -22,15 +22,15 @@
 #include "BLR_path.hh"
 #include "BLR_types.hh"
 
-#include "BLI_alloca.hh"
-#include "BLI_dynstr.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_alloca.hh"
+#include "BLD_dynstr.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BPY_extern.hh"
 #include "BPY_extern_clog.hh"
@@ -43,7 +43,7 @@
 #include "bpy_rna_callback.hh"
 
 #ifdef USE_PYRNA_INVALIDATE_WEAKREF
-#  include "BLI_ghash.hh"
+#  include "BLD_ghash.hh"
 #endif
 
 #include "BLR_access.hh"
@@ -247,7 +247,7 @@ static bool pyrna_status_ok_or_error(eRNAStatus status, const char *error_prefix
     }
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return true;
 }
 
@@ -301,18 +301,18 @@ static PyMethodDef id_free_weakref_cb_def = {
 static void id_weakref_pool_free_value_fn(void *p)
 {
   GHash *weakinfo_hash = static_cast<GHash *>(p);
-  BLI_ghash_free(weakinfo_hash, nullptr, nullptr);
+  BLD_ghash_free(weakinfo_hash, nullptr, nullptr);
 }
 
 /* Adds a reference to the list, remember to decref. */
 static GHash *id_weakref_pool_get(ID *id)
 {
-  GHash *weakinfo_hash = static_cast<GHash *>(BLI_ghash_lookup(id_weakref_pool, (void *)id));
+  GHash *weakinfo_hash = static_cast<GHash *>(BLD_ghash_lookup(id_weakref_pool, (void *)id));
   if (weakinfo_hash == nullptr) {
     /* This could be a set, values are used to keep a reference back to the ID
      * (all of them are the same). */
-    weakinfo_hash = BLI_ghash_ptr_new("rna_id");
-    BLI_ghash_insert(id_weakref_pool, id, weakinfo_hash);
+    weakinfo_hash = BLD_ghash_ptr_new("rna_id");
+    BLD_ghash_insert(id_weakref_pool, id, weakinfo_hash);
   }
   return weakinfo_hash;
 }
@@ -340,7 +340,7 @@ static void id_weakref_pool_add(ID *id, BLPy_DummyPointerRNA *pyrna)
   /* Important to add at the end of the hash, since first removal looks at the end. */
 
   /* Using a hash table as a set, all 'id's are the same. */
-  BLI_ghash_insert(weakinfo_hash, weakref, id);
+  BLD_ghash_insert(weakinfo_hash, weakref, id);
   /* weakinfo_hash owns the weakref */
 }
 
@@ -357,11 +357,11 @@ static PyObject *id_free_weakref_cb(PyObject *weakinfo_pair, PyObject *weakref)
   /* Important to search backwards. */
   GHash *weakinfo_hash = static_cast<GHash *>(PyCapsule_GetPointer(weakinfo_pair, nullptr));
 
-  if (BLI_ghash_len(weakinfo_hash) > 1) {
-    BLI_ghash_remove(weakinfo_hash, weakref, nullptr, nullptr);
+  if (BLD_ghash_len(weakinfo_hash) > 1) {
+    BLD_ghash_remove(weakinfo_hash, weakref, nullptr, nullptr);
   }
   else { /* Get the last id and free it. */
-    BLI_ghash_remove(weakinfo_hash, weakref, nullptr, value_id_set);
+    BLD_ghash_remove(weakinfo_hash, weakref, nullptr, value_id_set);
     id_release_weakref_list(_id_tmp_ptr, weakinfo_hash);
   }
 
@@ -374,14 +374,14 @@ static void id_release_weakref_list(struct ID *id, GHash *weakinfo_hash)
 {
   GHashIterator weakinfo_hash_iter;
 
-  BLI_ghashIterator_init(&weakinfo_hash_iter, weakinfo_hash);
+  BLD_ghashIterator_init(&weakinfo_hash_iter, weakinfo_hash);
 
 #  ifdef DEBUG_RNA_WEAKREF
-  fprintf(stdout, "id_release_weakref: '%s', %d items\n", id->name, BLI_ghash_len(weakinfo_hash));
+  fprintf(stdout, "id_release_weakref: '%s', %d items\n", id->name, BLD_ghash_len(weakinfo_hash));
 #  endif
 
-  while (!BLI_ghashIterator_done(&weakinfo_hash_iter)) {
-    PyObject *weakref = (PyObject *)BLI_ghashIterator_getKey(&weakinfo_hash_iter);
+  while (!BLD_ghashIterator_done(&weakinfo_hash_iter)) {
+    PyObject *weakref = (PyObject *)BLD_ghashIterator_getKey(&weakinfo_hash_iter);
     PyObject *item = pyweakref_get_ref(weakref);
     if (item) {
 #  ifdef DEBUG_RNA_WEAKREF
@@ -393,16 +393,16 @@ static void id_release_weakref_list(struct ID *id, GHash *weakinfo_hash)
 
     Py_DECREF(weakref);
 
-    BLI_ghashIterator_step(&weakinfo_hash_iter);
+    BLD_ghashIterator_step(&weakinfo_hash_iter);
   }
 
-  BLI_ghash_remove(id_weakref_pool, (void *)id, nullptr, nullptr);
-  BLI_ghash_free(weakinfo_hash, nullptr, nullptr);
+  BLD_ghash_remove(id_weakref_pool, (void *)id, nullptr, nullptr);
+  BLD_ghash_free(weakinfo_hash, nullptr, nullptr);
 }
 
 static void id_release_weakref(struct ID *id)
 {
-  GHash *weakinfo_hash = static_cast<GHash *>(BLI_ghash_lookup(id_weakref_pool, (void *)id));
+  GHash *weakinfo_hash = static_cast<GHash *>(BLD_ghash_lookup(id_weakref_pool, (void *)id));
   if (weakinfo_hash) {
     id_release_weakref_list(id, weakinfo_hash);
   }
@@ -441,7 +441,7 @@ static PyObject *pyrna_struct_get_nameprop_as_pyobject(
     PyObject *result = nameprop_cache.nameprop_as_py_object_fn(name_ptr, name_len);
     /* The string data may be corrupt if this asserts,
      * or not using a file-path sub-type when it should.. */
-    BLI_assert(result != nullptr);
+    BLD_assert(result != nullptr);
     if (name_ptr != fixedbuf) {
       MEM_delete(name_ptr);
     }
@@ -492,7 +492,7 @@ static bool rna_id_write_error(PointerRNA *ptr, PyObject *key)
       }
 
       /* Make a nice string error. */
-      BLI_assert(idtype != nullptr);
+      BLD_assert(idtype != nullptr);
       PyErr_Format(PyExc_AttributeError,
                    "Writing to ID classes in this context is not allowed: "
                    "%.200s, %.200s data-block, error setting %.200s.%.200s",
@@ -514,14 +514,14 @@ static bool rna_id_write_error(PointerRNA *ptr, PyObject *key)
 
 bool pyrna_write_check()
 {
-  BLI_assert(PyGILState_Check());
+  BLD_assert(PyGILState_Check());
 
   return !rna_disallow_writes;
 }
 
 void pyrna_write_set(bool val)
 {
-  BLI_assert(PyGILState_Check());
+  BLD_assert(PyGILState_Check());
 
   rna_disallow_writes = !val;
 }
@@ -538,13 +538,13 @@ void pyrna_context_clear(bContext *C)
 #else  /* USE_PEDANTIC_WRITE */
 bool pyrna_write_check()
 {
-  BLI_assert(PyGILState_Check());
+  BLD_assert(PyGILState_Check());
 
   return true;
 }
 void pyrna_write_set(bool /*val*/)
 {
-  BLI_assert(PyGILState_Check());
+  BLD_assert(PyGILState_Check());
 
   /* pass */
 }
@@ -1133,7 +1133,7 @@ static PyObject *pyrna_struct_repr(BLPy_StructRNA *self)
       /* 'real_id' may be nullptr in some cases, although the only valid one is evaluated data,
        * which should have already been caught above.
        * So assert, but handle it without crashing for release builds. */
-      BLI_assert(real_id != nullptr);
+      BLD_assert(real_id != nullptr);
 
       if (real_id != nullptr) {
         Py_DECREF(tmp_str);
@@ -1186,7 +1186,7 @@ static PyObject *pyrna_prop_str(BLPy_PropertyRNA *self)
   }
 
   STRNCPY_UTF8(type_lower, type_id);
-  BLI_str_tolower_ascii(type_lower, sizeof(type_lower));
+  BLD_str_tolower_ascii(type_lower, sizeof(type_lower));
 
   int len = -1;
   if (type == PROP_COLLECTION) {
@@ -1357,7 +1357,7 @@ static void pyrna_struct_reference_set(BLPy_StructRNA *self, PyObject *reference
   if (reference) {
     self->reference = reference;
     Py_INCREF(reference);
-    BLI_assert(!PyObject_GC_IsTracked((PyObject *)self));
+    BLD_assert(!PyObject_GC_IsTracked((PyObject *)self));
     PyObject_GC_Track(self);
   }
 }
@@ -1484,7 +1484,7 @@ static PyObject *pyrna_enum_to_py(PointerRNA *ptr, PropertyRNA *prop, int val)
       const EnumPropertyItem *enum_item;
       bool free_dummy;
       BLR_property_enum_items_ex(nullptr, ptr, prop, true, &enum_item, nullptr, &free_dummy);
-      BLI_assert(!free_dummy);
+      BLD_assert(!free_dummy);
 
       /* Do not print warning in case of #rna_enum_dummy_NULL_items,
        * this one will never match any value... */
@@ -1502,7 +1502,7 @@ static PyObject *pyrna_enum_to_py(PointerRNA *ptr, PropertyRNA *prop, int val)
 
 #if 0 /* Gives Python decoding errors while generating docs :( */
         char error_str[256];
-        BLI_snprintf_utf8(error_str,
+        BLD_snprintf_utf8(error_str,
                      sizeof(error_str),
                      "RNA Warning: Current value \"%d\" "
                      "matches no enum in '%s', '%s', '%s'",
@@ -1859,7 +1859,7 @@ static int pyrna_py_to_prop(PointerRNA *ptr,
 
           if (data) {
             if (flag & PROP_THICK_WRAP) {
-              BLI_strncpy(static_cast<char *>(data), param, BLR_property_string_maxlength(prop));
+              BLD_strncpy(static_cast<char *>(data), param, BLR_property_string_maxlength(prop));
             }
             else {
               *(static_cast<char **>(data)) = const_cast<char *>(param);
@@ -1909,7 +1909,7 @@ static int pyrna_py_to_prop(PointerRNA *ptr,
 
           if ((flag & PROP_PATH_SUPPORTS_BLEND_RELATIVE) == 0) {
             if (ELEM(subtype, PROP_FILEPATH, PROP_DIRPATH)) {
-              if (BLI_path_is_rel(param)) {
+              if (BLD_path_is_rel(param)) {
                 char warning_buf[256];
                 SNPRINTF_UTF8(warning_buf,
                               "%.200s.%.200s: does not support blend relative \"//\" prefix",
@@ -1926,7 +1926,7 @@ static int pyrna_py_to_prop(PointerRNA *ptr,
           bool param_is_ref = false;
           if (data) {
             if (flag & PROP_THICK_WRAP) {
-              BLI_strncpy_utf8(
+              BLD_strncpy_utf8(
                   static_cast<char *>(data), param, BLR_property_string_maxlength(prop));
             }
             else {
@@ -1947,7 +1947,7 @@ static int pyrna_py_to_prop(PointerRNA *ptr,
             else {
               /* A reference without `r_value_coerce` is only reachable for string return
                * values, which must be thick wrapped. */
-              BLI_assert(!param_is_ref);
+              BLD_assert(!param_is_ref);
               Py_DECREF(value_coerce);
             }
           }
@@ -2027,7 +2027,7 @@ static int pyrna_py_to_prop(PointerRNA *ptr,
              * and allocated data needs to be freed. See #135245. */
 
             /* This is only expected to happen for RNA functions. */
-            BLI_assert(ptr->type == BLR_Function);
+            BLD_assert(ptr->type == BLR_Function);
             if (ptr->type != BLR_Function) {
               PyErr_Format(PyExc_TypeError,
                            "%.200s %.200s.%.200s internal error coercing a dict for %.200s type",
@@ -2135,7 +2135,7 @@ static int pyrna_py_to_prop(PointerRNA *ptr,
               /* For function calls, we sometimes want to pass the 'ptr' directly,
                * but watch out that it remains valid!
                * We could possibly support this later if needed. */
-              BLI_assert(value_new == nullptr);
+              BLD_assert(value_new == nullptr);
               if (param == nullptr) {
                 *(static_cast<void **>(data)) = nullptr;
               }
@@ -2426,7 +2426,7 @@ static int pyrna_prop_collection_bool(BLPy_PropertyRNA *self)
 static int pyrna_prop_collection_subscript_is_valid_or_error(const PyObject *value)
 {
   if (value != Py_None) {
-    BLI_assert(BLPy_StructRNA_Check(value));
+    BLD_assert(BLPy_StructRNA_Check(value));
     const BLPy_StructRNA *value_pyrna = reinterpret_cast<const BLPy_StructRNA *>(value);
     if (!value_pyrna->ptr->has_type()) [[unlikely]] {
       /* It's important to use a `TypeError` as that is what's returned when `__getitem__` is
@@ -2453,7 +2453,7 @@ static void pyrna_prop_collection_string_subscript_unsupported_error(BLPy_Proper
 static int pyrna_prop_collection_string_subscript_supported_or_error(BLPy_PropertyRNA *self,
                                                                      const char *error_prefix)
 {
-  BLI_assert(BLPy_PropertyRNA_Check(self));
+  BLD_assert(BLPy_PropertyRNA_Check(self));
   if (BLR_property_collection_lookup_string_supported(self->prop)) {
     return 0;
   }
@@ -2602,7 +2602,7 @@ static PyObject *pyrna_prop_collection_subscript_str(BLPy_PropertyRNA *self, con
       /* The #BLR_property_collection_lookup_string_has_nameprop check should account for this.
        * Although it's technically possible a sub-type clears the name property,
        * this seems unlikely. */
-      BLI_assert(nameprop != nullptr);
+      BLD_assert(nameprop != nullptr);
       char *name_ptr = BLR_property_string_get_alloc(
           &iter.ptr, nameprop, name, sizeof(name), &name_len);
       if ((key_len == name_len) && STREQ(name_ptr, keyname)) {
@@ -2690,7 +2690,7 @@ static int pyrna_prop_collection_subscript_str_lib_pair_ptr(BLPy_PropertyRNA *se
     Main *bmain = static_cast<Main *>(self->ptr->data);
     const char *keylib_str = PyUnicode_AsUTF8(keylib);
     lib = static_cast<Library *>(
-        BLI_findstring(&bmain->libraries, keylib_str, offsetof(Library, filepath)));
+        BLD_findstring(&bmain->libraries, keylib_str, offsetof(Library, filepath)));
     if (lib == nullptr) {
       if (err_not_found) {
         PyErr_Format(PyExc_KeyError,
@@ -2879,7 +2879,7 @@ static PyObject *pyrna_prop_array_subscript_slice(BLPy_PropertyArrayRNA *self,
         break;
       }
       default:
-        BLI_assert_msg(0, "Invalid array type");
+        BLD_assert_msg(0, "Invalid array type");
 
         PyErr_SetString(PyExc_TypeError, "not an array type");
         Py_DECREF(tuple);
@@ -3175,7 +3175,7 @@ static int prop_subscript_ass_array_slice__float_recursive(
     return index;
   }
 
-  BLI_assert(totdim == 1);
+  BLD_assert(totdim == 1);
   const float min = range[0], max = range[1];
   int i;
   for (i = 0; i != length; i++) {
@@ -3207,7 +3207,7 @@ static int prop_subscript_ass_array_slice__int_recursive(
     return index;
   }
 
-  BLI_assert(totdim == 1);
+  BLD_assert(totdim == 1);
   const int min = range[0], max = range[1];
   int i;
   for (i = 0; i != length; i++) {
@@ -3241,7 +3241,7 @@ static int prop_subscript_ass_array_slice__bool_recursive(PyObject **value_items
     return index;
   }
 
-  BLI_assert(totdim == 1);
+  BLD_assert(totdim == 1);
   int i;
   for (i = 0; i != length; i++) {
     const int v = PyLong_AsLong(value_items[i]);
@@ -3298,7 +3298,7 @@ static int prop_subscript_ass_array_slice(PointerRNA *ptr,
   int dimsize[3];
   const int totdim = BLR_property_array_dimension(ptr, prop, dimsize);
   if (totdim > 1) {
-    BLI_assert(dimsize[arraydim] == array_length);
+    BLD_assert(dimsize[arraydim] == array_length);
   }
 
   int span = 1;
@@ -4490,12 +4490,12 @@ static PyObject *pyrna_struct_bl_rna_find_subclass_recursive(PyObject *cls, cons
   if (subclasses) {
     /* Unfortunately we can't use the dict key because Python class names
      * don't match the bl_idname used internally. */
-    BLI_assert(PyDict_CheckExact(subclasses));
+    BLD_assert(PyDict_CheckExact(subclasses));
     PyObject *key = nullptr;
     Py_ssize_t pos = 0;
     PyObject *value = nullptr;
     while (PyDict_Next(subclasses, &pos, &key, &value)) {
-      BLI_assert(PyWeakref_CheckRef(value));
+      BLD_assert(PyWeakref_CheckRef(value));
       PyObject *value_ref = pyweakref_get_ref(value);
       if (!value_ref) {
         continue;
@@ -5013,7 +5013,7 @@ static PyObject *pyrna_struct_getattro(BLPy_StructRNA *self, PyObject *pyname)
           }
           default:
             /* Should never happen. */
-            BLI_assert_msg(0, "Invalid context type");
+            BLD_assert_msg(0, "Invalid context type");
 
             PyErr_Format(PyExc_AttributeError,
                          "bpy_struct: Context type invalid %d, cannot get \"%.200s\" from context",
@@ -6222,7 +6222,7 @@ static PyObject *foreach_getset(BLPy_PropertyRNA *self, PyObject *args, int set)
             break;
           case PROP_RAW_UNSET:
             /* Should never happen. */
-            BLI_assert_msg(0, "Invalid array type - set");
+            BLD_assert_msg(0, "Invalid array type - set");
             break;
         }
 
@@ -6307,7 +6307,7 @@ static PyObject *foreach_getset(BLPy_PropertyRNA *self, PyObject *args, int set)
             break;
           default: /* PROP_RAW_UNSET */
             /* Should never happen. */
-            BLI_assert_msg(0, "Invalid array type - get");
+            BLD_assert_msg(0, "Invalid array type - get");
             item = Py_None;
             Py_INCREF(item);
             break;
@@ -6486,7 +6486,7 @@ static PyObject *pyprop_array_foreach_getset(BLPy_PropertyArrayRNA *self,
       case PROP_POINTER:
       case PROP_COLLECTION:
         /* Should never happen. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
 
@@ -6535,7 +6535,7 @@ static PyObject *pyprop_array_foreach_getset(BLPy_PropertyArrayRNA *self,
       case PROP_POINTER:
       case PROP_COLLECTION:
         /* Should never happen. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
 
@@ -6942,7 +6942,7 @@ static PyObject *pyrna_param_to_py(PointerRNA *ptr, PropertyRNA *prop, void *dat
           ParameterDynAlloc *data_alloc = static_cast<ParameterDynAlloc *>(data);
           data_ch = static_cast<const char *>(data_alloc->array);
           data_ch_len = data_alloc->array_tot;
-          BLI_assert((data_ch == nullptr) || strlen(data_ch) == data_ch_len);
+          BLD_assert((data_ch == nullptr) || strlen(data_ch) == data_ch_len);
         }
         else {
           data_ch = (flag & PROP_THICK_WRAP) ? static_cast<char *>(data) :
@@ -6951,7 +6951,7 @@ static PyObject *pyrna_param_to_py(PointerRNA *ptr, PropertyRNA *prop, void *dat
         }
 
         if (data_ch == nullptr) [[unlikely]] {
-          BLI_assert((flag & PROP_NEVER_NULL) == 0);
+          BLD_assert((flag & PROP_NEVER_NULL) == 0);
           ret = Py_None;
           Py_INCREF(ret);
         }
@@ -7071,7 +7071,7 @@ static void pyrna_func_error_prefix(BLPy_FunctionRNA *self,
   PointerRNA *self_ptr = &self->ptr.value();
   FunctionRNA *self_func = self->func;
   if (parm_index == -1) {
-    BLI_snprintf_utf8(error,
+    BLD_snprintf_utf8(error,
                       error_maxncpy,
                       "%.200s.%.200s(): error with keyword argument \"%.200s\" - ",
                       BLR_struct_identifier(self_ptr->type),
@@ -7079,7 +7079,7 @@ static void pyrna_func_error_prefix(BLPy_FunctionRNA *self,
                       BLR_property_identifier(parm));
   }
   else {
-    BLI_snprintf_utf8(error,
+    BLD_snprintf_utf8(error,
                       error_maxncpy,
                       "%.200s.%.200s(): error with argument %d, \"%.200s\" - ",
                       BLR_struct_identifier(self_ptr->type),
@@ -7123,7 +7123,7 @@ static PyObject *pyrna_func_vectorcall(PyObject *callable,
 #endif
 
   /* Should never happen, but it does in rare cases. */
-  BLI_assert(self_ptr != nullptr);
+  BLD_assert(self_ptr != nullptr);
 
   if (self_ptr == nullptr) {
     PyErr_SetString(PyExc_RuntimeError,
@@ -7288,8 +7288,8 @@ static PyObject *pyrna_func_vectorcall(PyObject *callable,
    * otherwise can skip important messages and confuse with args).
    */
   if (err == 0 && kwnames && (pykw_len > kw_tot)) [[unlikely]] {
-    DynStr *bad_args = BLI_dynstr_new();
-    DynStr *good_args = BLI_dynstr_new();
+    DynStr *bad_args = BLD_dynstr_new();
+    DynStr *good_args = BLD_dynstr_new();
 
     const char *arg_name, *bad_args_str, *good_args_str;
     bool found = false, first = true;
@@ -7318,7 +7318,7 @@ static PyObject *pyrna_func_vectorcall(PyObject *callable,
         BLR_parameter_list_end(&iter);
 
         if (found == false) {
-          BLI_dynstr_appendf(bad_args, first ? "%s" : ", %s", arg_name);
+          BLD_dynstr_appendf(bad_args, first ? "%s" : ", %s", arg_name);
           first = false;
         }
       }
@@ -7334,13 +7334,13 @@ static PyObject *pyrna_func_vectorcall(PyObject *callable,
         continue;
       }
 
-      BLI_dynstr_appendf(good_args, first ? "%s" : ", %s", BLR_property_identifier(parm));
+      BLD_dynstr_appendf(good_args, first ? "%s" : ", %s", BLR_property_identifier(parm));
       first = false;
     }
     BLR_parameter_list_end(&iter);
 
-    bad_args_str = BLI_dynstr_get_cstring(bad_args);
-    good_args_str = BLI_dynstr_get_cstring(good_args);
+    bad_args_str = BLD_dynstr_get_cstring(bad_args);
+    good_args_str = BLD_dynstr_get_cstring(good_args);
 
     PyErr_Format(
         PyExc_TypeError,
@@ -7350,8 +7350,8 @@ static PyObject *pyrna_func_vectorcall(PyObject *callable,
         bad_args_str,
         good_args_str);
 
-    BLI_dynstr_free(bad_args);
-    BLI_dynstr_free(good_args);
+    BLD_dynstr_free(bad_args);
+    BLD_dynstr_free(good_args);
     MEM_delete(bad_args_str);
     MEM_delete(good_args_str);
 
@@ -7630,7 +7630,7 @@ static PyObject *pyrna_struct_new(PyTypeObject *type, PyObject *args, PyObject *
     }
     /* Same type, simply use the given data. */
     if (Py_TYPE(base) == type) {
-      BLI_assert(base->ptr.has_value());
+      BLD_assert(base->ptr.has_value());
       Py_INCREF(base);
       return reinterpret_cast<PyObject *>(base);
     }
@@ -7684,7 +7684,7 @@ static int pyrna_struct_init(PyObject *self, PyObject *args, PyObject * /*kwds*/
     }
     /* Same object as the 'base' argument (see #pyrna_struct_new), nothing to do . */
     if (base_struct == self_struct) {
-      BLI_assert(self_struct->ptr.has_value());
+      BLD_assert(self_struct->ptr.has_value());
       return 0;
     }
 
@@ -7742,7 +7742,7 @@ static void pyrna_struct_dealloc(PyObject *self)
     if (base && PyType_IS_GC(base)) {
       PyObject_GC_UnTrack(self);
     }
-    BLI_assert(!PyObject_GC_IsTracked(self));
+    BLD_assert(!PyObject_GC_IsTracked(self));
   }
 #endif /* !USE_PYRNA_STRUCT_REFERENCE */
 
@@ -8029,7 +8029,7 @@ static PyObject *pyrna_property_new(PyTypeObject *type, PyObject *args, PyObject
     }
     /* Same type, simply use the given data. */
     if (Py_TYPE(base) == type) {
-      BLI_assert(base->ptr.has_value());
+      BLD_assert(base->ptr.has_value());
       Py_INCREF(base);
       return reinterpret_cast<PyObject *>(base);
     }
@@ -8084,7 +8084,7 @@ static int pyrna_property_init(PyObject *self, PyObject *args, PyObject * /*kwds
     }
     /* Same object as the 'base' argument (see #pyrna_property_new), nothing to do . */
     if (base_property == self_property) {
-      BLI_assert(self_property->ptr.has_value());
+      BLD_assert(self_property->ptr.has_value());
       return 0;
     }
     ptr = &base_property->ptr.value();
@@ -8156,7 +8156,7 @@ static int pyrna_property_array_init(PyObject *self, PyObject *args, PyObject * 
     }
     /* Same object as the 'base' argument (see #pyrna_property_new), nothing to do . */
     if (base_property == self_property) {
-      BLI_assert(self_property->ptr.has_value());
+      BLD_assert(self_property->ptr.has_value());
       return 0;
     }
     ptr = &base_property->ptr.value();
@@ -8358,7 +8358,7 @@ static PyObject *pyrna_prop_collection_iter_CreatePyObject(PointerRNA *ptr, Prop
   BLPy_PropertyCollectionIterRNA *self_property = reinterpret_cast<BLPy_PropertyCollectionIterRNA *>(
       self);
 
-  BLI_assert(self_property->iter.has_value());
+  BLD_assert(self_property->iter.has_value());
   Py_DECREF(pypropptr_rna);
 
 #  ifdef USE_WEAKREFS
@@ -8496,7 +8496,7 @@ static PyObject *pyrna_func_CreatePyObject(const PointerRNA *ptr, FunctionRNA *f
     return nullptr;
   }
 
-  BLI_assert(pyfunc->ptr.has_value());
+  BLD_assert(pyfunc->ptr.has_value());
 
   return reinterpret_cast<PyObject *>(pyfunc);
 }
@@ -8549,7 +8549,7 @@ static void pyrna_subtype_set_rna(PyObject *newclass, StructRNA *srna)
    * take this as an argument it's such a corner case that using a lower level
    * function that takes the type is preferable. */
   {
-    BLI_assert(BLR_struct_instance(&ptr) == nullptr);
+    BLD_assert(BLR_struct_instance(&ptr) == nullptr);
     PyTypeObject *tp = reinterpret_cast<PyTypeObject *>(pyrna_srna_Subtype(BLR_Struct));
     PyObject *item = pyrna_struct_CreatePyObject_from_type(&ptr, tp, nullptr);
     Py_DECREF(tp); /* `srna` owns, can't hold a reference. */
@@ -8624,7 +8624,7 @@ void BPY_rna_types_dict_set(PyObject *dict)
  */
 static PyObject *pyrna_srna_ExternalType(StructRNA *srna)
 {
-  BLI_assert(bpy_types_dict);
+  BLD_assert(bpy_types_dict);
 
   const char *idname = BLR_struct_identifier(srna);
   PyObject *newclass = PyDict_GetItemString(bpy_types_dict, idname);
@@ -8744,10 +8744,10 @@ static PyObject *pyrna_srna_Subtype(StructRNA *srna)
       /* arg[2] (dict=...) */
       PyTuple_SET_ITEM(args, 2, item = PyDict_New());
       ok = PyDict_SetItem(item, bpy_intern_str___module__, bpy_intern_str_bpy_types);
-      BLI_assert(ok != -1);
+      BLD_assert(ok != -1);
       ok = PyDict_SetItem(item, bpy_intern_str___slots__, value = PyTuple_New(0));
       Py_DECREF(value);
-      BLI_assert(ok != -1);
+      BLD_assert(ok != -1);
 
       newclass = PyObject_CallObject(metaclass, args);
       Py_DECREF(args);
@@ -8837,7 +8837,7 @@ static PyObject *pyrna_struct_CreatePyObject_from_type(const PointerRNA *ptr,
   }
 #endif
 
-  BLI_assert(pyrna == nullptr || pyrna->ptr.has_value());
+  BLD_assert(pyrna == nullptr || pyrna->ptr.has_value());
   Py_DECREF(pyptr_rna);
   if (pyrna == nullptr) {
     if (!PyErr_Occurred()) {
@@ -8955,7 +8955,7 @@ PyObject *pyrna_prop_CreatePyObject(PointerRNA *ptr, PropertyRNA *prop)
   BLPy_PropertyRNA *pyrna = reinterpret_cast<BLPy_PropertyRNA *>(
       PyObject_CallOneArg(reinterpret_cast<PyObject *>(type), pypropptr_rna));
 
-  BLI_assert(pyrna == nullptr || pyrna->ptr.has_value());
+  BLD_assert(pyrna == nullptr || pyrna->ptr.has_value());
   Py_DECREF(pypropptr_rna);
   if (pyrna == nullptr) {
     PyErr_SetString(PyExc_MemoryError, "couldn't create BLPy_rna object");
@@ -9050,8 +9050,8 @@ void BPY_rna_init()
 #endif
 
 #ifdef USE_PYRNA_INVALIDATE_WEAKREF
-  BLI_assert(id_weakref_pool == nullptr);
-  id_weakref_pool = BLI_ghash_ptr_new("rna_global_pool");
+  BLD_assert(id_weakref_pool == nullptr);
+  id_weakref_pool = BLD_ghash_ptr_new("rna_global_pool");
 #endif
 }
 
@@ -9062,16 +9062,16 @@ void BPY_rna_exit()
    * If they were in fact freed by Blender, printing their names
    * will crash giving a useful error with address sanitizer. The likely cause
    * for this list not being empty is a missing call to: #BLK_libblock_free_data_py. */
-  const int id_weakref_pool_len = BLI_ghash_len(id_weakref_pool);
+  const int id_weakref_pool_len = BLD_ghash_len(id_weakref_pool);
   if (id_weakref_pool_len != 0) {
     printf("Found %d unreleased ID's\n", id_weakref_pool_len);
     GHashIterator gh_iter;
     GHASH_ITER (gh_iter, id_weakref_pool) {
-      ID *id = static_cast<ID *>(BLI_ghashIterator_getKey(&gh_iter));
+      ID *id = static_cast<ID *>(BLD_ghashIterator_getKey(&gh_iter));
       printf("ID: %s\n", id->name);
     }
   }
-  BLI_ghash_free(id_weakref_pool, nullptr, id_weakref_pool_free_value_fn);
+  BLD_ghash_free(id_weakref_pool, nullptr, id_weakref_pool_free_value_fn);
   id_weakref_pool = nullptr;
 #endif
 }
@@ -9134,7 +9134,7 @@ struct BLPy_TypesModule_State {
 static PyObject *bpy_types_module_getattro(PyObject *self, PyObject *pyname)
 {
   BLPy_TypesModule_State *state = static_cast<BLPy_TypesModule_State *>(PyModule_GetState(self));
-  BLI_assert(state->ptr.has_value());
+  BLD_assert(state->ptr.has_value());
 
   PointerRNA newptr;
   PyObject *ret;
@@ -9170,7 +9170,7 @@ static PyObject *bpy_types_module_getattro(PyObject *self, PyObject *pyname)
 static PyObject *bpy_types_module_dir(PyObject *self)
 {
   BLPy_TypesModule_State *state = static_cast<BLPy_TypesModule_State *>(PyModule_GetState(self));
-  BLI_assert(state->ptr.has_value());
+  BLD_assert(state->ptr.has_value());
 
   PyObject *ret = PyList_New(0);
 
@@ -9288,7 +9288,7 @@ void BPY_rna_types_finalize_external_types(PyObject *submodule)
 
   BLPy_TypesModule_State *state = static_cast<BLPy_TypesModule_State *>(
       PyModule_GetState(submodule));
-  BLI_assert(state->ptr.has_value());
+  BLD_assert(state->ptr.has_value());
 
   PyObject *arg_key, *arg_value;
   Py_ssize_t arg_pos = 0;
@@ -9298,7 +9298,7 @@ void BPY_rna_types_finalize_external_types(PyObject *submodule)
       continue;
     }
 
-    BLI_assert_msg(
+    BLD_assert_msg(
         PyObject_IsSubclass(arg_value, (PyObject *)&pyrna_struct_Type),
         "Members of _bpy_types.py which are not StructRNA sub-classes must use a \"_\" prefix!");
 
@@ -9414,7 +9414,7 @@ const PointerRNA *pyrna_struct_as_ptr_or_null(PyObject *py_obj, const StructRNA 
 int pyrna_struct_as_ptr_parse(PyObject *o, void *p)
 {
   BLPy_StructRNA_Parse *srna_parse = static_cast<BLPy_StructRNA_Parse *>(p);
-  BLI_assert(srna_parse->type != nullptr);
+  BLD_assert(srna_parse->type != nullptr);
   srna_parse->ptr = pyrna_struct_as_ptr(o, srna_parse->type);
   if (srna_parse->ptr == nullptr) {
     return 0;
@@ -9425,7 +9425,7 @@ int pyrna_struct_as_ptr_parse(PyObject *o, void *p)
 int pyrna_struct_as_ptr_or_null_parse(PyObject *o, void *p)
 {
   BLPy_StructRNA_Parse *srna_parse = static_cast<BLPy_StructRNA_Parse *>(p);
-  BLI_assert(srna_parse->type != nullptr);
+  BLD_assert(srna_parse->type != nullptr);
   srna_parse->ptr = pyrna_struct_as_ptr_or_null(o, srna_parse->type);
   if (srna_parse->ptr == nullptr) {
     return 0;
@@ -9471,7 +9471,7 @@ static int deferred_register_prop(StructRNA *srna, PyObject *key, PyObject *item
   PyObject *py_kw = (reinterpret_cast<BLPy_PropDeferred *>(item))->kw;
 
   /* Show the function name in errors to help give context. */
-  BLI_assert(PyCFunction_CheckExact(py_func));
+  BLD_assert(PyCFunction_CheckExact(py_func));
   PyMethodDef *py_func_method_def = (reinterpret_cast<PyCFunctionObject *>(py_func))->m_ml;
   const char *func_name = py_func_method_def->ml_name;
 
@@ -9592,7 +9592,7 @@ static int pyrna_deferred_register_class_from_type_hints(StructRNA *srna, PyType
     Py_DECREF(annotations_dict);
   }
   else {
-    BLI_assert(PyErr_Occurred());
+    BLD_assert(PyErr_Occurred());
     fprintf(stderr, "typing.get_type_hints failed with: %.200s\n", py_class->tp_name);
     ret = -1;
   }
@@ -10377,7 +10377,7 @@ static PyTypeObject *bpy_class_check_any_bases_registered(PyTypeObject *cls)
     const int bases_num = PyTuple_GET_SIZE(bases);
     for (int i = 0; i < bases_num; i++) {
       PyTypeObject *base_cls = reinterpret_cast<PyTypeObject *> PyTuple_GET_ITEM(bases, i);
-      BLI_assert(PyType_Check(base_cls));
+      BLD_assert(PyType_Check(base_cls));
       if (base_cls->tp_dict) {
         if (BLPy_StructRNA *py_srna = reinterpret_cast<BLPy_StructRNA *>(
                 PyDict_GetItem(base_cls->tp_dict, bpy_intern_str_bl_rna)))
@@ -10406,12 +10406,12 @@ static PyTypeObject *bpy_class_check_any_subclasses_registered(PyTypeObject *cls
   PyTypeObject *result = nullptr;
   PyObject *subclasses = static_cast<PyObject *>(cls->tp_subclasses);
   if (subclasses) {
-    BLI_assert(PyDict_CheckExact(subclasses));
+    BLD_assert(PyDict_CheckExact(subclasses));
     PyObject *key = nullptr;
     Py_ssize_t pos = 0;
     PyObject *value = nullptr;
     while (PyDict_Next(subclasses, &pos, &key, &value)) {
-      BLI_assert(PyWeakref_CheckRef(value));
+      BLD_assert(PyWeakref_CheckRef(value));
       PyObject *value_ref = pyweakref_get_ref(value);
       if (!value_ref) {
         continue;
@@ -10963,7 +10963,7 @@ void pyrna_struct_type_extend_capi(StructRNA *srna, PyMethodDef *method, PyGetSe
 
       const int err = PyDict_SetItemString(dict, method->ml_name, py_method);
       Py_DECREF(py_method);
-      BLI_assert(!(err < 0));
+      BLD_assert(!(err < 0));
       UNUSED_VARS_NDEBUG(err);
     }
   }
@@ -10972,7 +10972,7 @@ void pyrna_struct_type_extend_capi(StructRNA *srna, PyMethodDef *method, PyGetSe
     for (; getset->name != nullptr; getset++) {
       PyObject *descr = PyDescr_NewGetSet(type, getset);
       /* Ensure we're not overwriting anything that already exists. */
-      BLI_assert(PyDict_GetItem(dict, PyDescr_NAME(descr)) == nullptr);
+      BLD_assert(PyDict_GetItem(dict, PyDescr_NAME(descr)) == nullptr);
       PyDict_SetItem(dict, PyDescr_NAME(descr), descr);
       Py_DECREF(descr);
     }

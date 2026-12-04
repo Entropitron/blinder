@@ -42,13 +42,13 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_threads.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_threads.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_collision.h"
 #include "BLK_curve.hh"
@@ -1526,13 +1526,13 @@ static void sb_sfesf_threads_run(Depsgraph *depsgraph,
     sb_threads[i].tot = totthread;
   }
   if (totthread > 1) {
-    BLI_threadpool_init(&threads, exec_scan_for_ext_spring_forces, totthread);
+    BLD_threadpool_init(&threads, exec_scan_for_ext_spring_forces, totthread);
 
     for (i = 0; i < totthread; i++) {
-      BLI_threadpool_insert(&threads, &sb_threads[i]);
+      BLD_threadpool_insert(&threads, &sb_threads[i]);
     }
 
-    BLI_threadpool_end(&threads);
+    BLD_threadpool_end(&threads);
   }
   else {
     exec_scan_for_ext_spring_forces(&sb_threads[0]);
@@ -2198,13 +2198,13 @@ static void sb_cf_threads_run(Scene *scene,
   }
 
   if (totthread > 1) {
-    BLI_threadpool_init(&threads, exec_softbody_calc_forces, totthread);
+    BLD_threadpool_init(&threads, exec_softbody_calc_forces, totthread);
 
     for (i = 0; i < totthread; i++) {
-      BLI_threadpool_insert(&threads, &sb_threads[i]);
+      BLD_threadpool_insert(&threads, &sb_threads[i]);
     }
 
-    BLI_threadpool_end(&threads);
+    BLD_threadpool_end(&threads);
   }
   else {
     exec_softbody_calc_forces(&sb_threads[0]);
@@ -2665,7 +2665,7 @@ static void mesh_to_softbody(Object *ob)
      */
 
     if (ob->softflag & OB_SB_GOAL) {
-      BLI_assert(bp->goal == sb->defgoal);
+      BLD_assert(bp->goal == sb->defgoal);
     }
     if ((ob->softflag & OB_SB_GOAL) && (defgroup_index != -1)) {
       bp->goal *= BLK_defvert_find_weight(&dvert[a], defgroup_index);
@@ -2891,7 +2891,7 @@ static void lattice_to_softbody(Object *ob)
   for (a = 0; a < totvert; a++, bp++, bpnt++) {
 
     if (ob->softflag & OB_SB_GOAL) {
-      BLI_assert(bp->goal == sb->defgoal);
+      BLD_assert(bp->goal == sb->defgoal);
     }
 
     if ((ob->softflag & OB_SB_GOAL) && (defgroup_index != -1)) {
@@ -3357,7 +3357,7 @@ static void softbody_step(
   float forcetime;
   double sct, sst;
 
-  sst = BLI_time_now_seconds();
+  sst = BLD_time_now_seconds();
   /* Integration back in time is possible in theory, but pretty useless here.
    * So we refuse to do so. Since we do not know anything about 'outside' changes
    * especially colliders we refuse to go more than 10 frames.
@@ -3453,7 +3453,7 @@ static void softbody_step(
       }
       loops++;
       if (sb->solverflags & SBSO_MONITOR) {
-        sct = BLI_time_now_seconds();
+        sct = BLD_time_now_seconds();
         if (sct - sst > 0.5) {
           printf("%3.0f%% \r", 100.0f * timedone / dtime);
         }
@@ -3494,7 +3494,7 @@ static void softbody_step(
   }
 
   if (sb->solverflags & SBSO_MONITOR) {
-    sct = BLI_time_now_seconds();
+    sct = BLD_time_now_seconds();
     if ((sct - sst > 0.5) || (G.debug & G_DEBUG)) {
       printf(" solver time %f sec %s\n", sct - sst, ob->id.name);
     }

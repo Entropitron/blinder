@@ -18,13 +18,13 @@
 
 #include "BLR_path.hh"
 
-#include "BLI_function_ref.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_string.hh"
-#include "BLI_ustring.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_string.hh"
+#include "BLD_ustring.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_animsys.hh"
 #include "BLK_compositor.hh"
@@ -89,7 +89,7 @@ ARegion *do_versions_add_region_if_not_found(ListBaseT<ARegion> *regionbase,
 
   ARegion *new_region = BLK_area_region_new();
   new_region->regiontype = eRegion_Type(region_type);
-  BLI_insertlinkafter(regionbase, link_after_region, new_region);
+  BLD_insertlinkafter(regionbase, link_after_region, new_region);
   return new_region;
 }
 
@@ -110,7 +110,7 @@ ARegion *do_versions_ensure_region(ListBaseT<ARegion> *regionbase,
 
   ARegion *new_region = BLK_area_region_new();
   new_region->regiontype = eRegion_Type(region_type);
-  BLI_insertlinkafter(regionbase, link_after_region, new_region);
+  BLD_insertlinkafter(regionbase, link_after_region, new_region);
   return new_region;
 }
 
@@ -154,7 +154,7 @@ static void change_node_socket_name(ListBaseT<bNodeSocket> *sockets,
 
 bool version_node_socket_is_used(bNodeSocket *sock)
 {
-  BLI_assert(sock != nullptr);
+  BLD_assert(sock != nullptr);
   return sock->flag & SOCK_IS_LINKED;
 }
 
@@ -257,7 +257,7 @@ bNode &version_node_add_empty(bNodeTree &ntree, const char *idname)
 
   bNode *node = MEM_new<bNode>(__func__);
   node->runtime = MEM_new<bke::bNodeRuntime>(__func__);
-  BLI_addtail(&ntree.nodes, node);
+  BLD_addtail(&ntree.nodes, node);
   bke::node_unique_id(ntree, *node);
 
   STRNCPY(node->idname, idname);
@@ -305,7 +305,7 @@ bNode &version_node_add_unknown(bNodeTree &ntree,
 
   bNode *node = MEM_new<bNode>(__func__);
   node->runtime = MEM_new<bNodeRuntime>(__func__);
-  BLI_addtail(&ntree.nodes, node);
+  BLD_addtail(&ntree.nodes, node);
   node_unique_id(ntree, *node);
   node->typeinfo = &ntype;
 
@@ -340,7 +340,7 @@ bNodeSocket &version_node_add_socket(bNodeTree &ntree,
                                      const char *identifier)
 {
   bke::bNodeSocketType *stype = bke::node_socket_type_find(idname);
-  BLI_assert(stype != nullptr);
+  BLD_assert(stype != nullptr);
 
   bNodeSocket *socket = MEM_new<bNodeSocket>(__func__);
   socket->runtime = MEM_new<bke::bNodeSocketRuntime>(__func__);
@@ -354,10 +354,10 @@ bNodeSocket &version_node_add_socket(bNodeTree &ntree,
   STRNCPY_UTF8(socket->name, identifier);
 
   if (in_out == SOCK_IN) {
-    BLI_addtail(&node.inputs, socket);
+    BLD_addtail(&node.inputs, socket);
   }
   else {
-    BLI_addtail(&node.outputs, socket);
+    BLD_addtail(&node.outputs, socket);
   }
 
   socket->default_value = bke::socket_value_new(stype->type, stype->subtype);
@@ -369,7 +369,7 @@ bNodeSocket &version_node_add_socket(bNodeTree &ntree,
 bNodeLink &version_node_add_link(
     bNodeTree &ntree, bNode &node_a, bNodeSocket &socket_a, bNode &node_b, bNodeSocket &socket_b)
 {
-  BLI_assert(socket_a.in_out != socket_b.in_out);
+  BLD_assert(socket_a.in_out != socket_b.in_out);
   if (socket_a.in_out == SOCK_IN) {
     return version_node_add_link(ntree, node_b, socket_b, node_a, socket_a);
   }
@@ -384,7 +384,7 @@ bNodeLink &version_node_add_link(
   link->tonode = &node_to;
   link->tosock = &socket_to;
 
-  BLI_addtail(&ntree.links, link);
+  BLD_addtail(&ntree.links, link);
 
   BLK_ntree_update_tag_link_added(&ntree, link);
   return *link;
@@ -465,8 +465,8 @@ static void version_node_socket_index_animdata_ex(
         }
 
         char node_name_escaped[sizeof(node->name) * 2];
-        BLI_str_escape(node_name_escaped, node->name, sizeof(node_name_escaped));
-        char *rna_path_prefix = BLI_sprintfN("nodes[\"%s\"].inputs", node_name_escaped);
+        BLD_str_escape(node_name_escaped, node->name, sizeof(node_name_escaped));
+        char *rna_path_prefix = BLD_sprintfN("nodes[\"%s\"].inputs", node_name_escaped);
 
         const int new_index = input_index + socket_index_offset;
         /* Note: this should not use `owner_id`, as in the case of embedded node trees, that is set
@@ -589,7 +589,7 @@ void add_realize_instances_before_socket(bNodeTree *ntree,
                                          bNode *node,
                                          bNodeSocket *geometry_socket)
 {
-  BLI_assert(geometry_socket->type == SOCK_GEOMETRY);
+  BLD_assert(geometry_socket->type == SOCK_GEOMETRY);
   Vector<bNodeLink *> links = find_connected_links(ntree, geometry_socket);
   for (bNodeLink *link : links) {
     /* If the realize instances node is already before this socket, no need to continue. */
@@ -961,7 +961,7 @@ void version_socket_identifier_suffixes_for_dynamic_types(const ListBaseT<bNodeS
     else {
       /* Rename existing identifiers so that they don't conflict with the renamed one. Those will
        * be removed after versioning code. */
-      BLI_strncat(socket.identifier, "_deprecated", sizeof(socket.identifier));
+      BLD_strncat(socket.identifier, "_deprecated", sizeof(socket.identifier));
       socket.runtime->identifier_ustr = UString(socket.identifier);
     }
   }

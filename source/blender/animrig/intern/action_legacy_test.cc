@@ -13,7 +13,7 @@
 
 #include "BLD_anim_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "testing/testing.h"
 
@@ -42,7 +42,7 @@ class ActionLegacyTest : public bke::BlenderGTestBase {
     FCurve *fcurve = BLK_fcurve_create();
     fcurve->rna_path_set(rna_path);
     fcurve->array_index = array_index;
-    BLI_addtail(&action->curves, fcurve);
+    BLD_addtail(&action->curves, fcurve);
     return fcurve;
   }
 };

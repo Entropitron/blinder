@@ -17,20 +17,20 @@
 #include "BLD_ID.h"
 #include "BLD_gpencil_legacy_types.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_linklist_lockfree.hh"
-#include "BLI_map.hh"
-#include "BLI_mutex.hh"
-#include "BLI_span.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_linklist_lockfree.hh"
+#include "BLD_map.hh"
+#include "BLD_mutex.hh"
+#include "BLD_span.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_global.hh" /* only for G.background test */
 #include "BLK_icons.hh"
 #include "BLK_preview_image.hh"
 #include "BLK_studiolight.h"
 
-#include "BLI_sys_types.hh" /* for intptr_t support */
+#include "BLD_sys_types.hh" /* for intptr_t support */
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -132,7 +132,7 @@ static void icon_free_data(int icon_id, Icon *icon)
       break;
     }
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 }
 
@@ -174,17 +174,17 @@ static int get_next_free_id()
 
 void BLK_icons_init(int first_dyn_id)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   gNextIconId = first_dyn_id;
   gFirstIconId = first_dyn_id;
 
-  BLI_linklist_lockfree_init(&g_icon_delete_queue);
+  BLD_linklist_lockfree_init(&g_icon_delete_queue);
 }
 
 void BLK_icons_free()
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   GlobalIconsMap &gIcons = get_global_icons_map();
   for (Icon *icon : gIcons.values()) {
@@ -192,7 +192,7 @@ void BLK_icons_free()
   }
   gIcons.clear();
 
-  BLI_linklist_lockfree_free(&g_icon_delete_queue, MEM_delete_void);
+  BLD_linklist_lockfree_free(&g_icon_delete_queue, MEM_delete_void);
 }
 
 void BLK_icons_deferred_free()
@@ -201,7 +201,7 @@ void BLK_icons_deferred_free()
   GlobalIconsMap &gIcons = get_global_icons_map();
 
   for (DeferredIconDeleteNode *node = reinterpret_cast<DeferredIconDeleteNode *>(
-           BLI_linklist_lockfree_begin(&g_icon_delete_queue));
+           BLD_linklist_lockfree_begin(&g_icon_delete_queue));
        node != nullptr;
        node = node->next)
   {
@@ -209,7 +209,7 @@ void BLK_icons_deferred_free()
       icon_free(icon);
     }
   }
-  BLI_linklist_lockfree_clear(&g_icon_delete_queue, MEM_delete_void);
+  BLD_linklist_lockfree_clear(&g_icon_delete_queue, MEM_delete_void);
 }
 
 void BLK_icon_changed(const int icon_id)
@@ -226,8 +226,8 @@ void BLK_icon_changed(const int icon_id)
   }
 
   /* We *only* expect ID-tied icons here, not non-ID icon/preview! */
-  BLI_assert(icon->id_type != 0);
-  BLI_assert(icon->obj_type == ICON_DATA_ID);
+  BLD_assert(icon->id_type != 0);
+  BLD_assert(icon->obj_type == ICON_DATA_ID);
 
   /* Do not enforce creation of previews for valid ID types using BLK_previewimg_id_ensure()
    * here, we only want to ensure *existing* preview images are properly tagged as
@@ -267,7 +267,7 @@ static Icon *icon_create(int icon_id, int obj_type, void *obj)
 
 static int icon_id_ensure_create_icon(ID *id)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   Icon *icon = icon_create(id->icon_id, ICON_DATA_ID, id);
   icon->id_type = GS(id->name);
@@ -279,7 +279,7 @@ static int icon_id_ensure_create_icon(ID *id)
 int BLK_icon_id_ensure(ID *id)
 {
   /* Never handle icons in non-main thread! */
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   if (!id || G.background) {
     return 0;
@@ -299,7 +299,7 @@ int BLK_icon_id_ensure(ID *id)
   /* Ensure we synchronize ID icon_id with its previewimage if it has one. */
   PreviewImage **p_prv = BLK_previewimg_id_get_p(id);
   if (p_prv && *p_prv) {
-    BLI_assert(ELEM((*p_prv)->runtime->icon_id, 0, id->icon_id));
+    BLD_assert(ELEM((*p_prv)->runtime->icon_id, 0, id->icon_id));
     (*p_prv)->runtime->icon_id = id->icon_id;
   }
 
@@ -308,7 +308,7 @@ int BLK_icon_id_ensure(ID *id)
 
 static int icon_gplayer_color_ensure_create_icon(bGPDlayer *gpl)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   /* NOTE: The color previews for GP Layers don't really need
    * to be "rendered" to image per-se (as it will just be a plain
@@ -324,7 +324,7 @@ static int icon_gplayer_color_ensure_create_icon(bGPDlayer *gpl)
 int BLK_icon_gplayer_color_ensure(bGPDlayer *gpl)
 {
   /* Never handle icons in non-main thread! */
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   if (!gpl || G.background) {
     return 0;
@@ -351,11 +351,11 @@ int BLK_icon_preview_ensure(ID *id, PreviewImage *preview)
   }
 
   if (id) {
-    BLI_assert(BLK_previewimg_id_ensure(id) == preview);
+    BLD_assert(BLK_previewimg_id_ensure(id) == preview);
   }
 
   if (preview->runtime->icon_id) {
-    BLI_assert(!id || !id->icon_id || id->icon_id == preview->runtime->icon_id);
+    BLD_assert(!id || !id->icon_id || id->icon_id == preview->runtime->icon_id);
     return preview->runtime->icon_id;
   }
 
@@ -424,10 +424,10 @@ static IconBufferRef construct_icon_buffer(const int width,
                                            const int channels,
                                            const uint8_t *buffer)
 {
-  BLI_assert(buffer != nullptr);
-  BLI_assert(width >= 0);
-  BLI_assert(height >= 0);
-  BLI_assert(channels >= 0);
+  BLD_assert(buffer != nullptr);
+  BLD_assert(width >= 0);
+  BLD_assert(height >= 0);
+  BLD_assert(channels >= 0);
 
   return IconBufferRef{
       .width = width,
@@ -490,7 +490,7 @@ std::optional<IconBufferRef> BLK_icon_get_buffer(const int icon_id, const eIconS
 
 Icon *BLK_icon_get(const int icon_id)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   Icon *icon = nullptr;
 
@@ -518,7 +518,7 @@ static void icon_add_to_deferred_delete_queue(int icon_id)
   DeferredIconDeleteNode *node = MEM_new_uninitialized<DeferredIconDeleteNode>(__func__);
   node->icon_id = icon_id;
   /* Doesn't need lock. */
-  BLI_linklist_lockfree_insert(&g_icon_delete_queue, reinterpret_cast<LockfreeLinkNode *>(node));
+  BLD_linklist_lockfree_insert(&g_icon_delete_queue, reinterpret_cast<LockfreeLinkNode *>(node));
 }
 
 void BLK_icon_id_delete(ID *id)
@@ -529,7 +529,7 @@ void BLK_icon_id_delete(ID *id)
   }
   id->icon_id = 0;
 
-  if (!BLI_thread_is_main()) {
+  if (!BLD_thread_is_main()) {
     icon_add_to_deferred_delete_queue(icon_id);
     return;
   }
@@ -591,7 +591,7 @@ bool BLK_icon_delete_unmanaged(const int icon_id)
 
 int BLK_icon_geom_ensure(Icon_Geom *geom)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   if (geom->icon_id) {
     return geom->icon_id;
@@ -607,7 +607,7 @@ int BLK_icon_geom_ensure(Icon_Geom *geom)
 
 Icon_Geom *BLK_icon_geom_from_memory(uchar *data, size_t data_len)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
   if (data_len <= 8) {
     return nullptr;
   }
@@ -646,9 +646,9 @@ Icon_Geom *BLK_icon_geom_from_memory(uchar *data, size_t data_len)
 
 Icon_Geom *BLK_icon_geom_from_file(const char *filename)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
   size_t data_len;
-  uchar *data = static_cast<uchar *>(BLI_file_read_binary_as_mem(filename, 0, &data_len));
+  uchar *data = static_cast<uchar *>(BLD_file_read_binary_as_mem(filename, 0, &data_len));
   if (data == nullptr) {
     return nullptr;
   }

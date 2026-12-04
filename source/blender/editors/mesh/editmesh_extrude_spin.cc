@@ -9,9 +9,9 @@
 #include "BLD_mesh_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"

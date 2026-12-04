@@ -7,9 +7,9 @@
  */
 
 #include "BLK_deform.hh"
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_set.hh"
+#include "BLD_set.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_math.hh"
@@ -35,7 +35,7 @@ static auto filter_builtin_attributes(const bke::AttributeAccessor &mesh_attribu
   return bke::attribute_filter_with_skip_ref(attribute_filter, storage);
 }
 
-BLI_NOINLINE bke::CurvesGeometry create_curve_from_vert_indices(
+BLD_NOINLINE bke::CurvesGeometry create_curve_from_vert_indices(
     const bke::AttributeAccessor &mesh_attributes,
     const Span<int> vert_indices,
     const Span<int> curve_offsets,
@@ -115,7 +115,7 @@ struct CurveFromEdgesOutput {
   IndexRange cyclic_curves;
 };
 
-BLI_NOINLINE static CurveFromEdgesOutput edges_to_curve_point_indices(const int verts_num,
+BLD_NOINLINE static CurveFromEdgesOutput edges_to_curve_point_indices(const int verts_num,
                                                                       const Span<int2> edges)
 {
   PRF_scope(ProfileCategory::Default);
@@ -225,7 +225,7 @@ BLI_NOINLINE static CurveFromEdgesOutput edges_to_curve_point_indices(const int 
   return {std::move(vert_indices), std::move(curve_offsets), cyclic_curves};
 }
 
-BLI_NOINLINE static bke::CurvesGeometry edges_to_curves_convert(
+BLD_NOINLINE static bke::CurvesGeometry edges_to_curves_convert(
     const Mesh &mesh, const Span<int2> edges, const bke::AttributeFilter &attribute_filter)
 {
   CurveFromEdgesOutput output = edges_to_curve_point_indices(mesh.verts_num, edges);

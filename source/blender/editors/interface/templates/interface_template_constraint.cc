@@ -13,8 +13,8 @@
 #include "BLK_library.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLDT_translation.hh"
 
@@ -243,7 +243,7 @@ static void object_constraint_panel_id(void *md_link, char *r_idname)
   if (cti == nullptr) {
     return;
   }
-  BLI_string_join(r_idname, BLK_ST_MAXNAME, CONSTRAINT_TYPE_PANEL_PREFIX, cti->struct_name);
+  BLD_string_join(r_idname, BLK_ST_MAXNAME, CONSTRAINT_TYPE_PANEL_PREFIX, cti->struct_name);
 }
 
 static void bone_constraint_panel_id(void *md_link, char *r_idname)
@@ -255,7 +255,7 @@ static void bone_constraint_panel_id(void *md_link, char *r_idname)
   if (cti == nullptr) {
     return;
   }
-  BLI_string_join(r_idname, BLK_ST_MAXNAME, CONSTRAINT_BONE_TYPE_PANEL_PREFIX, cti->struct_name);
+  BLD_string_join(r_idname, BLK_ST_MAXNAME, CONSTRAINT_BONE_TYPE_PANEL_PREFIX, cti->struct_name);
 }
 
 void template_constraints(Layout * /*layout*/, bContext *C, bool use_bone_constraints)
@@ -330,7 +330,7 @@ void template_constraints(Layout * /*layout*/, bContext *C, bool use_bone_constr
       /* Move to the next instanced panel corresponding to the next constraint. */
       while ((panel->type == nullptr) || !(panel->type->flag & PANEL_TYPE_INSTANCED)) {
         panel = panel->next;
-        BLI_assert(panel != nullptr); /* There shouldn't be fewer panels than constraint panels. */
+        BLD_assert(panel != nullptr); /* There shouldn't be fewer panels than constraint panels. */
       }
 
       PointerRNA *con_ptr = MEM_new<PointerRNA>(__func__);

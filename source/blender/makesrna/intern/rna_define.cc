@@ -15,17 +15,17 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 #include "MEM_guardedalloc.h"
 
 #include "BLD_sdna_type_ids.hh"
 
-#include "BLI_asan.hh"
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_bits.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_asan.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_bits.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_blender_version.h" /* For #BLENDER_VERSION deprecation warnings. */
 
@@ -59,7 +59,7 @@ namespace blinder {
 #  define ASSERT_SOFT_HARD_LIMITS \
     if (softmin < hardmin || softmax > hardmax) { \
       CLOG_ERROR(&LOG, "error with soft/hard limits: %s.%s", CONTAINER_RNA_ID(cont), identifier); \
-      BLI_assert_msg(0, "invalid soft/hard limits"); \
+      BLD_assert_msg(0, "invalid soft/hard limits"); \
     } \
     (void)0
 #else
@@ -1619,14 +1619,14 @@ void BLR_def_property_deprecated(PropertyRNA *prop,
                                  const short removal_version)
 {
   StructRNA *srna = DefRNA.laststruct;
-  BLI_assert(prop->deprecated == nullptr);
-  BLI_assert(note != nullptr);
-  BLI_assert(version > 0);
-  BLI_assert(removal_version > version);
+  BLD_assert(prop->deprecated == nullptr);
+  BLD_assert(note != nullptr);
+  BLD_assert(version > 0);
+  BLD_assert(removal_version > version);
   /* Prevent adding deprecation warnings for future Blender versions, this should never be needed.
    * Note that one version in the future is still allowed, as this might be useful in some rare
    * cases. */
-  BLI_assert_msg(version <= BLENDER_VERSION + 1,
+  BLD_assert_msg(version <= BLENDER_VERSION + 1,
                  "Deprecation version is set in a future version of Blender");
 
   /* This message is to alert developers of deprecation
@@ -2052,7 +2052,7 @@ void BLR_def_property_boolean_default(PropertyRNA *prop, bool value)
   switch (prop->type) {
     case PROP_BOOLEAN: {
       BoolPropertyRNA *bprop = reinterpret_cast<BoolPropertyRNA *>(prop);
-      BLI_assert(ELEM(value, false, true));
+      BLD_assert(ELEM(value, false, true));
 #ifndef BLR_RUNTIME
       /* Default may be set from items. */
       if (bprop->defaultvalue) {
@@ -2215,7 +2215,7 @@ void BLR_def_property_string_default(PropertyRNA *prop, const char *value)
                    srna->identifier.c_str(),
                    prop->identifier.c_str());
         DefRNA.error = true;
-        // BLI_assert(0);
+        // BLD_assert(0);
         break;
       }
 #ifndef BLR_RUNTIME
@@ -2386,7 +2386,7 @@ static void rna_def_property_boolean_sdna(PropertyRNA *prop,
     return;
   }
 
-  BLI_assert(length > 0);
+  BLD_assert(length > 0);
 
   /* In 'bitset array' case, ensure that the booleanbit value has a single bit enabled, and find
    * its 'index'. */
@@ -3839,7 +3839,7 @@ void BLR_def_property_enum_default_func(PropertyRNA *prop, const char *get_defau
       EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop);
       if (prop->arraydimension) {
         /* Not supported yet. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         CLOG_ERROR(&LOG, "enums don't support arrays");
         return;
       }
@@ -4104,7 +4104,7 @@ PropertyRNA *BLR_def_string(StructOrFunctionRNA *cont_,
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
 
-  BLI_assert(default_value == nullptr || default_value[0]);
+  BLD_assert(default_value == nullptr || default_value[0]);
 
   prop = BLR_def_property(cont, identifier, PROP_STRING, PROP_NONE);
   if (maxlen != 0) {
@@ -4128,7 +4128,7 @@ PropertyRNA *BLR_def_string_file_path(StructOrFunctionRNA *cont_,
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
 
-  BLI_assert(default_value == nullptr || default_value[0]);
+  BLD_assert(default_value == nullptr || default_value[0]);
 
   prop = BLR_def_property(cont, identifier, PROP_STRING, PROP_FILEPATH);
   if (maxlen != 0) {
@@ -4152,7 +4152,7 @@ PropertyRNA *BLR_def_string_dir_path(StructOrFunctionRNA *cont_,
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
 
-  BLI_assert(default_value == nullptr || default_value[0]);
+  BLD_assert(default_value == nullptr || default_value[0]);
 
   prop = BLR_def_property(cont, identifier, PROP_STRING, PROP_DIRPATH);
   if (maxlen != 0) {
@@ -4176,7 +4176,7 @@ PropertyRNA *BLR_def_string_file_name(StructOrFunctionRNA *cont_,
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop;
 
-  BLI_assert(default_value == nullptr || default_value[0]);
+  BLD_assert(default_value == nullptr || default_value[0]);
 
   prop = BLR_def_property(cont, identifier, PROP_STRING, PROP_FILENAME);
   if (maxlen != 0) {
@@ -4448,7 +4448,7 @@ PropertyRNA *BLR_def_float_rotation(StructOrFunctionRNA *cont_,
   }
   else {
     /* BLR_def_property_float_default must be called outside */
-    BLI_assert(default_value == nullptr);
+    BLD_assert(default_value == nullptr);
   }
   if (hardmin != hardmax) {
     BLR_def_property_range(prop, hardmin, hardmax);
@@ -4738,7 +4738,7 @@ void BLR_def_function_return(FunctionRNA *func, PropertyRNA *ret)
     return;
   }
 
-  BLI_assert(func->c_ret == nullptr);
+  BLD_assert(func->c_ret == nullptr);
   func->c_ret = ret;
 
   BLR_def_function_output(func, ret);
@@ -4754,10 +4754,10 @@ void BLR_def_function_flag(FunctionRNA *func, FunctionFlag flag)
   func->flag |= flag;
 
   if (func->flag & FUNC_USE_SELF_TYPE) {
-    BLI_assert_msg((func->flag & FUNC_NO_SELF) != 0, "FUNC_USE_SELF_TYPE requires FUNC_NO_SELF");
+    BLD_assert_msg((func->flag & FUNC_NO_SELF) != 0, "FUNC_USE_SELF_TYPE requires FUNC_NO_SELF");
   }
   if (func->flag & FUNC_SELF_AS_RNA) {
-    BLI_assert_msg((func->flag & FUNC_NO_SELF) == 0,
+    BLD_assert_msg((func->flag & FUNC_NO_SELF) == 0,
                    "FUNC_SELF_AS_RNA and FUNC_NO_SELF are mutually exclusive");
   }
 }
@@ -4919,10 +4919,10 @@ void BLR_def_struct_duplicate_pointers(BlenderRNA *brna, StructRNA *srna)
     }
   }
   if (srna->name) {
-    srna->name = BLI_strdup(srna->name);
+    srna->name = BLD_strdup(srna->name);
   }
   if (srna->description) {
-    srna->description = BLI_strdup(srna->description);
+    srna->description = BLD_strdup(srna->description);
   }
 
   BLR_def_struct_flag(srna, STRUCT_FREE_POINTERS);
@@ -4950,7 +4950,7 @@ void BLR_def_struct_free_pointers(BlenderRNA *brna, StructRNA *srna)
 void BLR_def_func_duplicate_pointers(FunctionRNA *func)
 {
   if (func->description) {
-    func->description = BLI_strdup(func->description);
+    func->description = BLD_strdup(func->description);
   }
 
   BLR_def_function_flag(func, FUNC_FREE_POINTERS);
@@ -4970,10 +4970,10 @@ void BLR_def_property_duplicate_pointers(StructOrFunctionRNA * /*cont_*/, Proper
   int a;
 
   if (prop->name) {
-    prop->name = BLI_strdup(prop->name);
+    prop->name = BLD_strdup(prop->name);
   }
   if (prop->description) {
-    prop->description = BLI_strdup(prop->description);
+    prop->description = BLD_strdup(prop->description);
   }
 
   switch (prop->type) {
@@ -5010,13 +5010,13 @@ void BLR_def_property_duplicate_pointers(StructOrFunctionRNA * /*cont_*/, Proper
 
         for (a = 0; a < eprop->totitem; a++) {
           if (array[a].identifier) {
-            array[a].identifier = BLI_strdup(array[a].identifier);
+            array[a].identifier = BLD_strdup(array[a].identifier);
           }
           if (array[a].name) {
-            array[a].name = BLI_strdup(array[a].name);
+            array[a].name = BLD_strdup(array[a].name);
           }
           if (array[a].description) {
-            array[a].description = BLI_strdup(array[a].description);
+            array[a].description = BLD_strdup(array[a].description);
           }
         }
       }
@@ -5036,7 +5036,7 @@ void BLR_def_property_duplicate_pointers(StructOrFunctionRNA * /*cont_*/, Proper
     case PROP_STRING: {
       StringPropertyRNA *sprop = reinterpret_cast<StringPropertyRNA *>(prop);
       if (sprop->defaultvalue) {
-        sprop->defaultvalue = BLI_strdup(sprop->defaultvalue);
+        sprop->defaultvalue = BLD_strdup(sprop->defaultvalue);
       }
       break;
     }
@@ -5200,8 +5200,8 @@ void BLR_def_property_free_identifier_deferred_finish(StructOrFunctionRNA *cont_
 {
   ContainerRNA *cont = static_cast<ContainerRNA *>(cont_);
   PropertyRNA *prop = static_cast<PropertyRNA *>(handle);
-  BLI_assert(BLI_findindex(&cont->properties, prop) != -1);
-  BLI_assert(prop->flag_internal & PROP_INTERN_RUNTIME);
+  BLD_assert(BLD_findindex(&cont->properties, prop) != -1);
+  BLD_assert(prop->flag_internal & PROP_INTERN_RUNTIME);
   rna_def_property_free(cont, prop);
 }
 

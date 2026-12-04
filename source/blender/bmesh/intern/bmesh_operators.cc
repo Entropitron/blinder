@@ -10,13 +10,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_mempool.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_mempool.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "bmesh.hh"
 #include "intern/bmesh_private.hh"
@@ -63,7 +63,7 @@ void BMO_push(BMesh *bm, BMOperator * /*op*/)
 {
   bm->toolflag_index++;
 
-  BLI_assert(bm->totflags > 0);
+  BLD_assert(bm->totflags > 0);
 
   /* add flag layer, if appropriate */
   if (bm->toolflag_index > 0) {
@@ -97,7 +97,7 @@ static void bmo_op_slots_init(const BMOSlotType *slot_types, BMOpSlot *slot_args
 
     switch (slot->slot_type) {
       case BMO_OP_SLOT_MAPPING:
-        slot->data.ghash = BLI_ghash_ptr_new("bmesh slot map hash");
+        slot->data.ghash = BLD_ghash_ptr_new("bmesh slot map hash");
         break;
       case BMO_OP_SLOT_INT:
         if (ELEM(slot->slot_subtype.intg,
@@ -122,7 +122,7 @@ static void bmo_op_slots_free(const BMOSlotType *slot_types, BMOpSlot *slot_args
     slot = &slot_args[i];
     switch (slot->slot_type) {
       case BMO_OP_SLOT_MAPPING:
-        BLI_ghash_free(slot->data.ghash, nullptr, nullptr);
+        BLD_ghash_free(slot->data.ghash, nullptr, nullptr);
         break;
       default:
         break;
@@ -157,8 +157,8 @@ void BMO_op_init(BMesh *bm, BMOperator *op, const int flag, const char *opname)
   op->exec = bmo_opdefines[opcode]->exec;
 
   /* memarena, used for operator's slot buffers */
-  op->arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
-  BLI_memarena_use_calloc(op->arena);
+  op->arena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
+  BLD_memarena_use_calloc(op->arena);
 
   if (bmo_opdefines[opcode]->init) {
     bmo_opdefines[opcode]->init(op);
@@ -189,7 +189,7 @@ void BMO_op_finish(BMesh *bm, BMOperator *op)
   bmo_op_slots_free(bmo_opdefines[op->type]->slot_types_in, op->slots_in);
   bmo_op_slots_free(bmo_opdefines[op->type]->slot_types_out, op->slots_out);
 
-  BLI_memarena_free(op->arena);
+  BLD_memarena_free(op->arena);
 
 #ifndef NDEBUG
   BM_ELEM_INDEX_VALIDATE(bm, "post bmo", bmo_opdefines[op->type]->opname);
@@ -213,7 +213,7 @@ BMOpSlot *BMO_slot_get(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *identif
 
   if (slot_code < 0) [[unlikely]] {
     // return &BMOpEmptySlot;
-    BLI_assert(0);
+    BLD_assert(0);
     return nullptr; /* better crash */
   }
 
@@ -233,7 +233,7 @@ void _bmo_slot_copy(BMOpSlot slot_args_src[BMO_OP_MAX_SLOTS],
     return;
   }
 
-  BLI_assert(slot_src->slot_type == slot_dst->slot_type);
+  BLD_assert(slot_src->slot_type == slot_dst->slot_type);
   if (slot_src->slot_type != slot_dst->slot_type) {
     return;
   }
@@ -270,7 +270,7 @@ void _bmo_slot_copy(BMOpSlot slot_args_src[BMO_OP_MAX_SLOTS],
 
       if (slot_dst->len) {
         const int slot_alloc_size = BMO_OPSLOT_TYPEINFO[slot_dst->slot_type] * slot_dst->len;
-        slot_dst->data.buf = static_cast<void **>(BLI_memarena_alloc(arena_dst, slot_alloc_size));
+        slot_dst->data.buf = static_cast<void **>(BLD_memarena_alloc(arena_dst, slot_alloc_size));
         if (slot_src->len == slot_dst->len) {
           memcpy(slot_dst->data.buf, slot_src->data.buf, slot_alloc_size);
         }
@@ -293,9 +293,9 @@ void _bmo_slot_copy(BMOpSlot slot_args_src[BMO_OP_MAX_SLOTS],
   else if (slot_dst->slot_type == BMO_OP_SLOT_MAPPING) {
     GHashIterator gh_iter;
     GHASH_ITER (gh_iter, slot_src->data.ghash) {
-      void *key = BLI_ghashIterator_getKey(&gh_iter);
-      void *val = BLI_ghashIterator_getValue(&gh_iter);
-      BLI_ghash_insert(slot_dst->data.ghash, key, val);
+      void *key = BLD_ghashIterator_getKey(&gh_iter);
+      void *val = BLD_ghashIterator_getValue(&gh_iter);
+      BLD_ghash_insert(slot_dst->data.ghash, key, val);
     }
   }
   else {
@@ -312,7 +312,7 @@ void _bmo_slot_copy(BMOpSlot slot_args_src[BMO_OP_MAX_SLOTS],
 void BMO_slot_float_set(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_name, const float f)
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_FLT);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_FLT);
   if (!(slot->slot_type == BMO_OP_SLOT_FLT)) {
     return;
   }
@@ -323,7 +323,7 @@ void BMO_slot_float_set(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_n
 void BMO_slot_int_set(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_name, const int i)
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_INT);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_INT);
   if (!(slot->slot_type == BMO_OP_SLOT_INT)) {
     return;
   }
@@ -334,7 +334,7 @@ void BMO_slot_int_set(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_nam
 void BMO_slot_bool_set(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_name, const bool i)
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_BOOL);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_BOOL);
   if (!(slot->slot_type == BMO_OP_SLOT_BOOL)) {
     return;
   }
@@ -349,13 +349,13 @@ void BMO_slot_mat_set(BMOperator *op,
                       int size)
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_MAT);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_MAT);
   if (!(slot->slot_type == BMO_OP_SLOT_MAT)) {
     return;
   }
 
   slot->len = 4;
-  slot->data.p = BLI_memarena_alloc(op->arena, sizeof(float[4][4]));
+  slot->data.p = BLD_memarena_alloc(op->arena, sizeof(float[4][4]));
 
   if (size == 4) {
     copy_m4_m4(static_cast<float (*)[4]>(slot->data.p), reinterpret_cast<const float (*)[4]>(mat));
@@ -375,7 +375,7 @@ void BMO_slot_mat4_get(BMOpSlot slot_args[BMO_OP_MAX_SLOTS],
                        float r_mat[4][4])
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_MAT);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_MAT);
   if (!(slot->slot_type == BMO_OP_SLOT_MAT)) {
     return;
   }
@@ -393,7 +393,7 @@ void BMO_slot_mat3_get(BMOpSlot slot_args[BMO_OP_MAX_SLOTS],
                        float r_mat[3][3])
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_MAT);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_MAT);
   if (!(slot->slot_type == BMO_OP_SLOT_MAT)) {
     return;
   }
@@ -409,7 +409,7 @@ void BMO_slot_mat3_get(BMOpSlot slot_args[BMO_OP_MAX_SLOTS],
 void BMO_slot_ptr_set(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_name, void *p)
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_PTR);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_PTR);
   if (!(slot->slot_type == BMO_OP_SLOT_PTR)) {
     return;
   }
@@ -422,7 +422,7 @@ void BMO_slot_vec_set(BMOpSlot slot_args[BMO_OP_MAX_SLOTS],
                       const float vec[3])
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_VEC);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_VEC);
   if (!(slot->slot_type == BMO_OP_SLOT_VEC)) {
     return;
   }
@@ -433,7 +433,7 @@ void BMO_slot_vec_set(BMOpSlot slot_args[BMO_OP_MAX_SLOTS],
 float BMO_slot_float_get(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_name)
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_FLT);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_FLT);
   if (!(slot->slot_type == BMO_OP_SLOT_FLT)) {
     return 0.0f;
   }
@@ -444,7 +444,7 @@ float BMO_slot_float_get(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_
 int BMO_slot_int_get(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_name)
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_INT);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_INT);
   if (!(slot->slot_type == BMO_OP_SLOT_INT)) {
     return 0;
   }
@@ -455,7 +455,7 @@ int BMO_slot_int_get(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_name
 bool BMO_slot_bool_get(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_name)
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_BOOL);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_BOOL);
   if (!(slot->slot_type == BMO_OP_SLOT_BOOL)) {
     return false;
   }
@@ -469,7 +469,7 @@ void *BMO_slot_as_arrayN(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_
   void **ret;
 
   /* could add support for mapping type */
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
 
   ret = MEM_new_array_uninitialized<void *>(slot->len, __func__);
   memcpy(ret, slot->data.buf, sizeof(void *) * slot->len);
@@ -480,7 +480,7 @@ void *BMO_slot_as_arrayN(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_
 void *BMO_slot_ptr_get(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_name)
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_PTR);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_PTR);
   if (!(slot->slot_type == BMO_OP_SLOT_PTR)) {
     return nullptr;
   }
@@ -491,7 +491,7 @@ void *BMO_slot_ptr_get(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_na
 void BMO_slot_vec_get(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_name, float r_vec[3])
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_VEC);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_VEC);
   if (!(slot->slot_type == BMO_OP_SLOT_VEC)) {
     return;
   }
@@ -609,7 +609,7 @@ void BMO_mesh_selected_remap(BMesh *bm,
       if ((ese->ele == nullptr) ||
           (check_select && (BM_elem_flag_test(ese->ele, BM_ELEM_SELECT) == false))) [[unlikely]]
       {
-        BLI_remlink(&bm->selected, ese);
+        BLD_remlink(&bm->selected, ese);
         MEM_delete(ese);
       }
     }
@@ -626,7 +626,7 @@ void BMO_mesh_selected_remap(BMesh *bm,
 int BMO_slot_buffer_len(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_name)
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
 
   /* check if its actually a buffer */
   if (slot->slot_type != BMO_OP_SLOT_ELEMENT_BUF) {
@@ -639,18 +639,18 @@ int BMO_slot_buffer_len(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_n
 int BMO_slot_map_len(BMOpSlot slot_args[BMO_OP_MAX_SLOTS], const char *slot_name)
 {
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_MAPPING);
-  return BLI_ghash_len(slot->data.ghash);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_MAPPING);
+  return BLD_ghash_len(slot->data.ghash);
 }
 
 void BMO_slot_map_insert(BMOperator *op, BMOpSlot *slot, const void *element, const void *data)
 {
   (void)op; /* Ignored in release builds. */
 
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_MAPPING);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_MAPPING);
   BMO_ASSERT_SLOT_IN_OP(slot, op);
 
-  BLI_ghash_insert(slot->data.ghash, const_cast<void *>(element), const_cast<void *>(data));
+  BLD_ghash_insert(slot->data.ghash, const_cast<void *>(element), const_cast<void *>(data));
 }
 
 #if 0
@@ -660,7 +660,7 @@ void *bmo_slot_buffer_grow(BMesh *bm, BMOperator *op, int slot_code, int totadd)
   void *tmp;
   int64_t allocsize;
 
-  BLI_assert(slot->slottype == BMO_OP_SLOT_ELEMENT_BUF);
+  BLD_assert(slot->slottype == BMO_OP_SLOT_ELEMENT_BUF);
 
   /* check if its actually a buffer */
   if (slot->slottype != BMO_OP_SLOT_ELEMENT_BUF) {
@@ -705,10 +705,10 @@ void BMO_slot_map_to_flag(BMesh *bm,
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
   BMElemF *ele_f;
 
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_MAPPING);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_MAPPING);
 
   GHASH_ITER (gh_iter, slot->data.ghash) {
-    ele_f = static_cast<BMElemF *>(BLI_ghashIterator_getKey(&gh_iter));
+    ele_f = static_cast<BMElemF *>(BLD_ghashIterator_getKey(&gh_iter));
     if (ele_f->head.htype & htype) {
       BMO_elem_flag_enable(bm, ele_f, oflag);
     }
@@ -730,7 +730,7 @@ void *BMO_slot_buffer_alloc(BMOperator *op,
   slot->len = len;
   if (len) {
     slot->data.buf = static_cast<void **>(
-        BLI_memarena_alloc(op->arena, BMO_OPSLOT_TYPEINFO[slot->slot_type] * len));
+        BLD_memarena_alloc(op->arena, BMO_OPSLOT_TYPEINFO[slot->slot_type] * len));
   }
   else {
     slot->data.buf = nullptr;
@@ -748,8 +748,8 @@ void BMO_slot_buffer_from_all(BMesh *bm,
   BMOpSlot *output = BMO_slot_get(slot_args, slot_name);
   int totelement = 0, i = 0;
 
-  BLI_assert(output->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
-  BLI_assert(((output->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
+  BLD_assert(output->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
+  BLD_assert(((output->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
 
   if (htype & BM_VERT) {
     totelement += bm->totvert;
@@ -811,9 +811,9 @@ static void bmo_slot_buffer_from_hflag(BMesh *bm,
   const bool respecthide = ((op->flag & BMO_FLAG_RESPECT_HIDE) != 0) &&
                            ((hflag & BM_ELEM_HIDDEN) == 0);
 
-  BLI_assert(output->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
-  BLI_assert(((output->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
-  BLI_assert((output->slot_subtype.elem & BMO_OP_SLOT_SUBTYPE_ELEM_IS_SINGLE) == 0);
+  BLD_assert(output->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
+  BLD_assert(((output->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
+  BLD_assert((output->slot_subtype.elem & BMO_OP_SLOT_SUBTYPE_ELEM_IS_SINGLE) == 0);
 
   if (test_for_enabled) {
     totelement = BM_mesh_elem_hflag_count_enabled(bm, htype, hflag, respecthide);
@@ -891,14 +891,14 @@ void BMO_slot_buffer_from_disabled_hflag(BMesh *bm,
 void BMO_slot_buffer_from_single(BMOperator *op, BMOpSlot *slot, BMHeader *ele)
 {
   BMO_ASSERT_SLOT_IN_OP(slot, op);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
-  BLI_assert(slot->slot_subtype.elem & BMO_OP_SLOT_SUBTYPE_ELEM_IS_SINGLE);
-  BLI_assert(ELEM(slot->len, 0, 1));
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
+  BLD_assert(slot->slot_subtype.elem & BMO_OP_SLOT_SUBTYPE_ELEM_IS_SINGLE);
+  BLD_assert(ELEM(slot->len, 0, 1));
 
-  BLI_assert(slot->slot_subtype.elem & ele->htype);
+  BLD_assert(slot->slot_subtype.elem & ele->htype);
 
   slot->data.buf = static_cast<void **>(
-      BLI_memarena_alloc(op->arena, sizeof(void *) * 4)); /* XXX, why 'x4' ? */
+      BLD_memarena_alloc(op->arena, sizeof(void *) * 4)); /* XXX, why 'x4' ? */
   slot->len = 1;
   *slot->data.buf = ele;
 }
@@ -909,12 +909,12 @@ void BMO_slot_buffer_from_array(BMOperator *op,
                                 int ele_buffer_len)
 {
   BMO_ASSERT_SLOT_IN_OP(slot, op);
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
-  BLI_assert(ELEM(slot->len, 0, ele_buffer_len));
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
+  BLD_assert(ELEM(slot->len, 0, ele_buffer_len));
 
   if (slot->data.buf == nullptr) {
     slot->data.buf = static_cast<void **>(
-        BLI_memarena_alloc(op->arena, sizeof(*slot->data.buf) * ele_buffer_len));
+        BLD_memarena_alloc(op->arena, sizeof(*slot->data.buf) * ele_buffer_len));
   }
 
   slot->len = ele_buffer_len;
@@ -923,9 +923,9 @@ void BMO_slot_buffer_from_array(BMOperator *op,
 
 void *BMO_slot_buffer_get_single(BMOpSlot *slot)
 {
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
-  BLI_assert(slot->slot_subtype.elem & BMO_OP_SLOT_SUBTYPE_ELEM_IS_SINGLE);
-  BLI_assert(ELEM(slot->len, 0, 1));
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
+  BLD_assert(slot->slot_subtype.elem & BMO_OP_SLOT_SUBTYPE_ELEM_IS_SINGLE);
+  BLD_assert(ELEM(slot->len, 0, 1));
 
   return slot->len ? static_cast<BMHeader *>(slot->data.buf[0]) : nullptr;
 }
@@ -939,7 +939,7 @@ void _bmo_slot_buffer_append(BMOpSlot slot_args_dst[BMO_OP_MAX_SLOTS],
   BMOpSlot *slot_dst = BMO_slot_get(slot_args_dst, slot_name_dst);
   BMOpSlot *slot_src = BMO_slot_get(slot_args_src, slot_name_src);
 
-  BLI_assert(slot_dst->slot_type == BMO_OP_SLOT_ELEMENT_BUF &&
+  BLD_assert(slot_dst->slot_type == BMO_OP_SLOT_ELEMENT_BUF &&
              slot_src->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
 
   if (slot_dst->len == 0) {
@@ -950,7 +950,7 @@ void _bmo_slot_buffer_append(BMOpSlot slot_args_dst[BMO_OP_MAX_SLOTS],
     int elem_size = BMO_OPSLOT_TYPEINFO[slot_dst->slot_type];
     int alloc_size = elem_size * (slot_dst->len + slot_src->len);
     /* allocate new buffer */
-    void *buf = BLI_memarena_alloc(arena_dst, alloc_size);
+    void *buf = BLD_memarena_alloc(arena_dst, alloc_size);
 
     /* copy slot data */
     memcpy(buf, slot_dst->data.buf, elem_size * slot_dst->len);
@@ -980,11 +980,11 @@ static void bmo_slot_buffer_from_flag(BMesh *bm,
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
   int totelement, i = 0;
 
-  BLI_assert(op->slots_in == slot_args || op->slots_out == slot_args);
+  BLD_assert(op->slots_in == slot_args || op->slots_out == slot_args);
 
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
-  BLI_assert(((slot->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
-  BLI_assert((slot->slot_subtype.elem & BMO_OP_SLOT_SUBTYPE_ELEM_IS_SINGLE) == 0);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
+  BLD_assert(((slot->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
+  BLD_assert((slot->slot_subtype.elem & BMO_OP_SLOT_SUBTYPE_ELEM_IS_SINGLE) == 0);
 
   if (test_for_enabled) {
     totelement = BMO_mesh_enabled_flag_count(bm, htype, oflag);
@@ -1066,7 +1066,7 @@ void BMO_slot_buffer_hflag_enable(BMesh *bm,
   /* Mutually exclusive, hidden wins but this points to an error with the caller. */
   if ((hflag & BM_ELEM_SELECT) && (hflag & BM_ELEM_HIDDEN)) {
     hflag &= ~BM_ELEM_SELECT;
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   BMOpSlot *slot = BMO_slot_get(slot_args, slot_name);
@@ -1076,9 +1076,9 @@ void BMO_slot_buffer_hflag_enable(BMesh *bm,
   const bool do_flush_hide = (do_flush && (hflag & BM_ELEM_HIDDEN));
   const bool do_check_select = hflag & BM_ELEM_SELECT;
 
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
-  BLI_assert(((slot->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
-  BLI_assert((slot->slot_subtype.elem & BMO_OP_SLOT_SUBTYPE_ELEM_IS_SINGLE) == 0);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
+  BLD_assert(((slot->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
+  BLD_assert((slot->slot_subtype.elem & BMO_OP_SLOT_SUBTYPE_ELEM_IS_SINGLE) == 0);
 
   for (i = 0; i < slot->len; i++, data++) {
     if (!(htype & (*data)->head.htype)) {
@@ -1116,8 +1116,8 @@ void BMO_slot_buffer_hflag_disable(BMesh *bm,
   const bool do_flush_select = (do_flush && (hflag & BM_ELEM_SELECT));
   const bool do_flush_hide = (do_flush && (hflag & BM_ELEM_HIDDEN));
 
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
-  BLI_assert(((slot->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
+  BLD_assert(((slot->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
 
   for (i = 0; i < slot->len; i++, data++) {
     if (!(htype & (*data)->head.htype)) {
@@ -1146,8 +1146,8 @@ void BMO_slot_buffer_flag_enable(BMesh *bm,
   BMHeader **data = static_cast<BMHeader **>(slot->data.p);
   int i;
 
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
-  BLI_assert(((slot->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
+  BLD_assert(((slot->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
 
   for (i = 0; i < slot->len; i++) {
     if (!(htype & data[i]->htype)) {
@@ -1168,8 +1168,8 @@ void BMO_slot_buffer_flag_disable(BMesh *bm,
   BMHeader **data = reinterpret_cast<BMHeader **>(slot->data.buf);
   int i;
 
-  BLI_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
-  BLI_assert(((slot->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
+  BLD_assert(slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF);
+  BLD_assert(((slot->slot_subtype.elem & BM_ALL_NOLOOP) & htype) == htype);
 
   for (i = 0; i < slot->len; i++) {
     if (!(htype & data[i]->htype)) {
@@ -1198,31 +1198,31 @@ static void bmo_flag_layer_alloc(BMesh *bm)
   /* set the index values since we are looping over all data anyway,
    * may save time later on */
 
-  BLI_mempool *voldpool = bm->vtoolflagpool; /* old flag pool */
-  BLI_mempool *eoldpool = bm->etoolflagpool; /* old flag pool */
-  BLI_mempool *foldpool = bm->ftoolflagpool; /* old flag pool */
+  BLD_mempool *voldpool = bm->vtoolflagpool; /* old flag pool */
+  BLD_mempool *eoldpool = bm->etoolflagpool; /* old flag pool */
+  BLD_mempool *foldpool = bm->ftoolflagpool; /* old flag pool */
 
   /* store memcpy size for reuse */
   const size_t old_totflags_size = (bm->totflags * sizeof(BMFlagLayer));
 
   bm->totflags++;
 
-  bm->vtoolflagpool = BLI_mempool_create(
-      sizeof(BMFlagLayer) * bm->totflags, bm->totvert, 512, BLI_MEMPOOL_NOP);
-  bm->etoolflagpool = BLI_mempool_create(
-      sizeof(BMFlagLayer) * bm->totflags, bm->totedge, 512, BLI_MEMPOOL_NOP);
-  bm->ftoolflagpool = BLI_mempool_create(
-      sizeof(BMFlagLayer) * bm->totflags, bm->totface, 512, BLI_MEMPOOL_NOP);
+  bm->vtoolflagpool = BLD_mempool_create(
+      sizeof(BMFlagLayer) * bm->totflags, bm->totvert, 512, BLD_MEMPOOL_NOP);
+  bm->etoolflagpool = BLD_mempool_create(
+      sizeof(BMFlagLayer) * bm->totflags, bm->totedge, 512, BLD_MEMPOOL_NOP);
+  bm->ftoolflagpool = BLD_mempool_create(
+      sizeof(BMFlagLayer) * bm->totflags, bm->totface, 512, BLD_MEMPOOL_NOP);
 
   /* now go through and memcpy all the flags. Loops don't get a flag layer at this time. */
   BMIter iter;
   int i;
 
   BMVert_OFlag *v_oflag;
-  BLI_mempool *newpool = bm->vtoolflagpool;
+  BLD_mempool *newpool = bm->vtoolflagpool;
   BM_ITER_MESH_INDEX (v_oflag, &iter, bm, BM_VERTS_OF_MESH, i) {
     void *oldflags = v_oflag->oflags;
-    v_oflag->oflags = static_cast<BMFlagLayer *>(BLI_mempool_calloc(newpool));
+    v_oflag->oflags = static_cast<BMFlagLayer *>(BLD_mempool_calloc(newpool));
     memcpy(v_oflag->oflags, oldflags, old_totflags_size);
     BM_elem_index_set(&v_oflag->base, i); /* set_inline */
     BM_ELEM_API_FLAG_CLEAR((BMElemF *)v_oflag);
@@ -1232,7 +1232,7 @@ static void bmo_flag_layer_alloc(BMesh *bm)
   newpool = bm->etoolflagpool;
   BM_ITER_MESH_INDEX (e_oflag, &iter, bm, BM_EDGES_OF_MESH, i) {
     void *oldflags = e_oflag->oflags;
-    e_oflag->oflags = static_cast<BMFlagLayer *>(BLI_mempool_calloc(newpool));
+    e_oflag->oflags = static_cast<BMFlagLayer *>(BLD_mempool_calloc(newpool));
     memcpy(e_oflag->oflags, oldflags, old_totflags_size);
     BM_elem_index_set(&e_oflag->base, i); /* set_inline */
     BM_ELEM_API_FLAG_CLEAR((BMElemF *)e_oflag);
@@ -1242,15 +1242,15 @@ static void bmo_flag_layer_alloc(BMesh *bm)
   newpool = bm->ftoolflagpool;
   BM_ITER_MESH_INDEX (f_oflag, &iter, bm, BM_FACES_OF_MESH, i) {
     void *oldflags = f_oflag->oflags;
-    f_oflag->oflags = static_cast<BMFlagLayer *>(BLI_mempool_calloc(newpool));
+    f_oflag->oflags = static_cast<BMFlagLayer *>(BLD_mempool_calloc(newpool));
     memcpy(f_oflag->oflags, oldflags, old_totflags_size);
     BM_elem_index_set(&f_oflag->base, i); /* set_inline */
     BM_ELEM_API_FLAG_CLEAR((BMElemF *)f_oflag);
   }
 
-  BLI_mempool_destroy(voldpool);
-  BLI_mempool_destroy(eoldpool);
-  BLI_mempool_destroy(foldpool);
+  BLD_mempool_destroy(voldpool);
+  BLD_mempool_destroy(eoldpool);
+  BLD_mempool_destroy(foldpool);
 
   bm->elem_index_dirty &= ~(BM_VERT | BM_EDGE | BM_FACE);
 }
@@ -1260,9 +1260,9 @@ static void bmo_flag_layer_free(BMesh *bm)
   /* set the index values since we are looping over all data anyway,
    * may save time later on */
 
-  BLI_mempool *voldpool = bm->vtoolflagpool;
-  BLI_mempool *eoldpool = bm->etoolflagpool;
-  BLI_mempool *foldpool = bm->ftoolflagpool;
+  BLD_mempool *voldpool = bm->vtoolflagpool;
+  BLD_mempool *eoldpool = bm->etoolflagpool;
+  BLD_mempool *foldpool = bm->ftoolflagpool;
 
   /* store memcpy size for reuse */
   const size_t new_totflags_size = ((bm->totflags - 1) * sizeof(BMFlagLayer));
@@ -1270,19 +1270,19 @@ static void bmo_flag_layer_free(BMesh *bm)
   /* de-increment the totflags first. */
   bm->totflags--;
 
-  bm->vtoolflagpool = BLI_mempool_create(new_totflags_size, bm->totvert, 512, BLI_MEMPOOL_NOP);
-  bm->etoolflagpool = BLI_mempool_create(new_totflags_size, bm->totedge, 512, BLI_MEMPOOL_NOP);
-  bm->ftoolflagpool = BLI_mempool_create(new_totflags_size, bm->totface, 512, BLI_MEMPOOL_NOP);
+  bm->vtoolflagpool = BLD_mempool_create(new_totflags_size, bm->totvert, 512, BLD_MEMPOOL_NOP);
+  bm->etoolflagpool = BLD_mempool_create(new_totflags_size, bm->totedge, 512, BLD_MEMPOOL_NOP);
+  bm->ftoolflagpool = BLD_mempool_create(new_totflags_size, bm->totface, 512, BLD_MEMPOOL_NOP);
 
   /* now go through and memcpy all the flag */
   BMIter iter;
   int i;
 
   BMVert_OFlag *v_oflag;
-  BLI_mempool *newpool = bm->vtoolflagpool;
+  BLD_mempool *newpool = bm->vtoolflagpool;
   BM_ITER_MESH_INDEX (v_oflag, &iter, bm, BM_VERTS_OF_MESH, i) {
     void *oldflags = v_oflag->oflags;
-    v_oflag->oflags = static_cast<BMFlagLayer *>(BLI_mempool_alloc(newpool));
+    v_oflag->oflags = static_cast<BMFlagLayer *>(BLD_mempool_alloc(newpool));
     memcpy(v_oflag->oflags, oldflags, new_totflags_size);
     BM_elem_index_set(&v_oflag->base, i); /* set_inline */
     BM_ELEM_API_FLAG_CLEAR((BMElemF *)v_oflag);
@@ -1292,7 +1292,7 @@ static void bmo_flag_layer_free(BMesh *bm)
   newpool = bm->etoolflagpool;
   BM_ITER_MESH_INDEX (e_oflag, &iter, bm, BM_EDGES_OF_MESH, i) {
     void *oldflags = e_oflag->oflags;
-    e_oflag->oflags = static_cast<BMFlagLayer *>(BLI_mempool_alloc(newpool));
+    e_oflag->oflags = static_cast<BMFlagLayer *>(BLD_mempool_alloc(newpool));
     memcpy(e_oflag->oflags, oldflags, new_totflags_size);
     BM_elem_index_set(&e_oflag->base, i); /* set_inline */
     BM_ELEM_API_FLAG_CLEAR((BMElemF *)e_oflag);
@@ -1302,15 +1302,15 @@ static void bmo_flag_layer_free(BMesh *bm)
   newpool = bm->ftoolflagpool;
   BM_ITER_MESH_INDEX (f_oflag, &iter, bm, BM_FACES_OF_MESH, i) {
     void *oldflags = f_oflag->oflags;
-    f_oflag->oflags = static_cast<BMFlagLayer *>(BLI_mempool_alloc(newpool));
+    f_oflag->oflags = static_cast<BMFlagLayer *>(BLD_mempool_alloc(newpool));
     memcpy(f_oflag->oflags, oldflags, new_totflags_size);
     BM_elem_index_set(&f_oflag->base, i); /* set_inline */
     BM_ELEM_API_FLAG_CLEAR((BMElemF *)f_oflag);
   }
 
-  BLI_mempool_destroy(voldpool);
-  BLI_mempool_destroy(eoldpool);
-  BLI_mempool_destroy(foldpool);
+  BLD_mempool_destroy(voldpool);
+  BLD_mempool_destroy(eoldpool);
+  BLD_mempool_destroy(foldpool);
 
   bm->elem_index_dirty &= ~(BM_VERT | BM_EDGE | BM_FACE);
 }
@@ -1380,13 +1380,13 @@ void *BMO_iter_new(BMOIter *iter,
   iter->restrictmask = restrictmask;
 
   if (iter->slot->slot_type == BMO_OP_SLOT_MAPPING) {
-    BLI_ghashIterator_init(&iter->giter, slot->data.ghash);
+    BLD_ghashIterator_init(&iter->giter, slot->data.ghash);
   }
   else if (iter->slot->slot_type == BMO_OP_SLOT_ELEMENT_BUF) {
-    BLI_assert(restrictmask & slot->slot_subtype.elem);
+    BLD_assert(restrictmask & slot->slot_subtype.elem);
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
 
   return BMO_iter_step(iter);
@@ -1409,21 +1409,21 @@ void *BMO_iter_step(BMOIter *iter)
       }
 
       ele = static_cast<BMHeader *>(slot->data.buf[iter->cur++]);
-      BLI_assert((ele == nullptr) || (slot->slot_subtype.elem & ele->htype));
+      BLD_assert((ele == nullptr) || (slot->slot_subtype.elem & ele->htype));
     }
 
-    BLI_assert((ele == nullptr) || (slot->slot_subtype.elem & ele->htype));
+    BLD_assert((ele == nullptr) || (slot->slot_subtype.elem & ele->htype));
 
     return ele;
   }
   if (slot->slot_type == BMO_OP_SLOT_MAPPING) {
     void *ret;
 
-    if (BLI_ghashIterator_done(&iter->giter) == false) {
-      ret = BLI_ghashIterator_getKey(&iter->giter);
-      iter->val = BLI_ghashIterator_getValue_p(&iter->giter);
+    if (BLD_ghashIterator_done(&iter->giter) == false) {
+      ret = BLD_ghashIterator_getKey(&iter->giter);
+      iter->val = BLD_ghashIterator_getValue_p(&iter->giter);
 
-      BLI_ghashIterator_step(&iter->giter);
+      BLD_ghashIterator_step(&iter->giter);
     }
     else {
       ret = nullptr;
@@ -1432,7 +1432,7 @@ void *BMO_iter_step(BMOIter *iter)
 
     return ret;
   }
-  BLI_assert(0);
+  BLD_assert(0);
 
   return nullptr;
 }
@@ -1446,7 +1446,7 @@ void **BMO_iter_map_value_p(BMOIter *iter)
 
 void *BMO_iter_map_value_ptr(BMOIter *iter)
 {
-  BLI_assert(ELEM(iter->slot->slot_subtype.map,
+  BLD_assert(ELEM(iter->slot->slot_subtype.map,
                   BMO_OP_SLOT_SUBTYPE_MAP_ELEM,
                   BMO_OP_SLOT_SUBTYPE_MAP_INTERNAL));
   return iter->val ? *iter->val : nullptr;
@@ -1454,19 +1454,19 @@ void *BMO_iter_map_value_ptr(BMOIter *iter)
 
 float BMO_iter_map_value_float(BMOIter *iter)
 {
-  BLI_assert(iter->slot->slot_subtype.map == BMO_OP_SLOT_SUBTYPE_MAP_FLT);
+  BLD_assert(iter->slot->slot_subtype.map == BMO_OP_SLOT_SUBTYPE_MAP_FLT);
   return **(reinterpret_cast<float **>(iter->val));
 }
 
 int BMO_iter_map_value_int(BMOIter *iter)
 {
-  BLI_assert(iter->slot->slot_subtype.map == BMO_OP_SLOT_SUBTYPE_MAP_INT);
+  BLD_assert(iter->slot->slot_subtype.map == BMO_OP_SLOT_SUBTYPE_MAP_INT);
   return **(reinterpret_cast<int **>(iter->val));
 }
 
 bool BMO_iter_map_value_bool(BMOIter *iter)
 {
-  BLI_assert(iter->slot->slot_subtype.map == BMO_OP_SLOT_SUBTYPE_MAP_BOOL);
+  BLD_assert(iter->slot->slot_subtype.map == BMO_OP_SLOT_SUBTYPE_MAP_BOOL);
   return **(reinterpret_cast<bool **>(iter->val));
 }
 
@@ -1493,7 +1493,7 @@ void BMO_error_raise(BMesh *bm, BMOperator *owner, eBMOpErrorLevel level, const 
   err->op = owner;
   err->level = level;
 
-  BLI_addhead(&bm->errorstack, err);
+  BLD_addhead(&bm->errorstack, err);
 }
 
 bool BMO_error_occurred_at_level(BMesh *bm, eBMOpErrorLevel level)
@@ -1553,7 +1553,7 @@ bool BMO_error_pop(BMesh *bm, const char **r_msg, BMOperator **r_op, eBMOpErrorL
   if (result) {
     BMOpError *err = bm->errorstack.first();
 
-    BLI_remlink(&bm->errorstack, bm->errorstack.first_);
+    BLD_remlink(&bm->errorstack, bm->errorstack.first_);
     MEM_delete(err);
   }
 
@@ -1642,7 +1642,7 @@ bool BMO_op_vinitf(BMesh *bm,
   (void)0
 
   /* we muck around in here, so dup it */
-  fmt = ofmt = BLI_strdup(_fmt);
+  fmt = ofmt = BLD_strdup(_fmt);
 
   /* find operator name */
   i = strcspn(fmt, " ");
@@ -1657,7 +1657,7 @@ bool BMO_op_vinitf(BMesh *bm,
 
   if (i == -1) {
     MEM_delete(ofmt);
-    BLI_assert(0);
+    BLD_assert(0);
     return false;
   }
 
@@ -1751,11 +1751,11 @@ bool BMO_op_vinitf(BMesh *bm,
           const char *slot_name_other = va_arg(vlist, char *);
 
           if (*fmt == 's') {
-            BLI_assert(bmo_name_to_slotcode_check(op_other->slots_in, slot_name_other) != -1);
+            BLD_assert(bmo_name_to_slotcode_check(op_other->slots_in, slot_name_other) != -1);
             BMO_slot_copy(op_other, slots_in, slot_name_other, op, slots_in, slot_name);
           }
           else {
-            BLI_assert(bmo_name_to_slotcode_check(op_other->slots_out, slot_name_other) != -1);
+            BLD_assert(bmo_name_to_slotcode_check(op_other->slots_out, slot_name_other) != -1);
             BMO_slot_copy(op_other, slots_out, slot_name_other, op, slots_in, slot_name);
           }
           state = true;

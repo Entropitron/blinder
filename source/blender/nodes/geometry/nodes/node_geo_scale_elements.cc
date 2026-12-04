@@ -2,12 +2,12 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_atomic_disjoint_set.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_task.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_atomic_disjoint_set.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_task.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLD_mesh_types.h"
 
@@ -85,7 +85,7 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
 
 template<typename T> static T gather_mean(const VArray<T> &values, const Span<int> indices)
 {
-  BLI_assert(!indices.is_empty());
+  BLD_assert(!indices.is_empty());
   using MeanAccumulator = std::pair<T, int>;
   const auto join_accumulators = [](const MeanAccumulator a,
                                     const MeanAccumulator b) -> MeanAccumulator {
@@ -435,7 +435,7 @@ static void node_geo_exec(GeoNodeExecParams params)
           gather_edge_islands(*mesh, mask, item_offsets, item_indices, vert_offsets, vert_indices);
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
       }
 
       const GroupedSpan<int> item_islands(item_offsets.as_span(), item_indices);

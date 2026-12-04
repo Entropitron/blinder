@@ -7,13 +7,13 @@
  *
  * Fits the unselected edge loops to a curve defined by the selected vertices.
  */
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
 
-#include "BLI_length_parameterize.hh"
-#include "BLI_math_solvers.hh"
-#include "BLI_set.hh"
-#include "BLI_vector.hh"
+#include "BLD_length_parameterize.hh"
+#include "BLD_math_solvers.hh"
+#include "BLD_set.hh"
+#include "BLD_vector.hh"
 
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh" /* own include */
@@ -50,8 +50,8 @@ struct SplineCoeffs {
 
 /**
  * Compute cubic spline coefficients for one coordinate axis.
- * Uses `BLI_tridiagonal_solve` for open chains and
- * `BLI_tridiagonal_solve_cyclic` for closed loops.
+ * Uses `BLD_tridiagonal_solve` for open chains and
+ * `BLD_tridiagonal_solve_cyclic` for closed loops.
  */
 static void calculate_splines_axis(const Span<float> distances,
                                    const Span<float> coords,
@@ -90,7 +90,7 @@ static void calculate_splines_axis(const Span<float> distances,
       rhs[i] = 3.0f * (((coords[i_next] - coords[i]) / segment_length[i]) -
                        ((coords[i] - coords[i_prev]) / segment_length[i_prev]));
     }
-    BLI_tridiagonal_solve_cyclic(
+    BLD_tridiagonal_solve_cyclic(
         lower_diag.data(), diag.data(), upper_diag.data(), rhs.data(), c_vals.data(), verts_num);
   }
   else {
@@ -109,7 +109,7 @@ static void calculate_splines_axis(const Span<float> distances,
         rhs[i_curr] = 3.0f * (((coords[i_next + 1] - coords[i_next]) / segment_length[i_next]) -
                               ((coords[i_next] - coords[i_curr]) / segment_length[i_curr]));
       }
-      BLI_tridiagonal_solve(lower_diag.data(),
+      BLD_tridiagonal_solve(lower_diag.data(),
                             diag.data(),
                             upper_diag.data(),
                             rhs.data(),
@@ -379,7 +379,7 @@ static void trim_chains_to_boundaries(Vector<CurveChainData> &chains)
       }
       chain.verts = std::move(trimmed);
     }
-    BLI_assert(!chain.verts.is_empty());
+    BLD_assert(!chain.verts.is_empty());
   }
 }
 

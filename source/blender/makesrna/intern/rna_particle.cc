@@ -131,12 +131,12 @@ static const EnumPropertyItem part_fluid_type_items[] = {
 #  include "BLD_mesh_types.h"
 #  include "BLD_meshdata_types.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_matrix_c.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
-#  include "BLI_string_utils.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_matrix_c.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
+#  include "BLD_string_utils.hh"
 
 #  include "BLK_boids.h"
 #  include "BLK_cloth.hh"
@@ -576,13 +576,13 @@ static void rna_Particle_change_physics_type(Main *bmain, Scene *scene, PointerR
     boid_default_settings(part->boids);
 
     state = boid_new_state(part->boids);
-    BLI_addtail(&state->rules, boid_new_rule(eBoidRuleType_Separate));
-    BLI_addtail(&state->rules, boid_new_rule(eBoidRuleType_Flock));
+    BLD_addtail(&state->rules, boid_new_rule(eBoidRuleType_Separate));
+    BLD_addtail(&state->rules, boid_new_rule(eBoidRuleType_Flock));
 
     (state->rules.first())->flag |= BOIDRULE_CURRENT;
 
     state->flag |= BOIDSTATE_CURRENT;
-    BLI_addtail(&part->boids->states, state);
+    BLD_addtail(&part->boids->states, state);
   }
   else if (part->phystype == PART_PHYS_FLUID && part->fluid == nullptr) {
     part->fluid = MEM_new<SPHFluidSettings>("SPH Fluid Settings");
@@ -629,7 +629,7 @@ static void rna_Particle_target_reset(Main *bmain, Scene * /*scene*/, PointerRNA
     ParticleSystem *kpsys = nullptr, *psys = rna_particle_system_for_target(ob, pt);
 
     if (ELEM(pt->ob, ob, nullptr)) {
-      kpsys = static_cast<ParticleSystem *>(BLI_findlink(&ob->particlesystem, pt->psys - 1));
+      kpsys = static_cast<ParticleSystem *>(BLD_findlink(&ob->particlesystem, pt->psys - 1));
 
       if (kpsys) {
         pt->flag |= PTARGET_VALID;
@@ -640,7 +640,7 @@ static void rna_Particle_target_reset(Main *bmain, Scene * /*scene*/, PointerRNA
     }
     else {
       if (pt->ob) {
-        kpsys = static_cast<ParticleSystem *>(BLI_findlink(&pt->ob->particlesystem, pt->psys - 1));
+        kpsys = static_cast<ParticleSystem *>(BLD_findlink(&pt->ob->particlesystem, pt->psys - 1));
       }
 
       if (kpsys) {
@@ -899,7 +899,7 @@ static void rna_ParticleSystem_name_set(PointerRNA *ptr, const char *value)
   /* copy the new name into the name slot */
   STRNCPY_UTF8(part->name, value);
 
-  BLI_uniquename(&ob->particlesystem,
+  BLD_uniquename(&ob->particlesystem,
                  part,
                  DATA_("ParticleSystem"),
                  '.',
@@ -968,27 +968,27 @@ static size_t rna_ParticleTarget_name_get_impl(PointerRNA *ptr,
     ParticleSystem *psys = nullptr;
 
     if (pt->ob) {
-      psys = static_cast<ParticleSystem *>(BLI_findlink(&pt->ob->particlesystem, pt->psys - 1));
+      psys = static_cast<ParticleSystem *>(BLD_findlink(&pt->ob->particlesystem, pt->psys - 1));
     }
     else {
       Object *ob = id_cast<Object *>(ptr->owner_id);
-      psys = static_cast<ParticleSystem *>(BLI_findlink(&ob->particlesystem, pt->psys - 1));
+      psys = static_cast<ParticleSystem *>(BLD_findlink(&ob->particlesystem, pt->psys - 1));
     }
 
     if (psys) {
       int value_len;
       if (pt->ob) {
-        value_len = BLI_snprintf_rlen(
+        value_len = BLD_snprintf_rlen(
             value, value_maxncpy, "%s: %s", pt->ob->id.name + 2, psys->name);
       }
       else {
-        value_len = BLI_strncpy_rlen(value, psys->name, value_maxncpy);
+        value_len = BLD_strncpy_rlen(value, psys->name, value_maxncpy);
       }
       return value_len;
     }
   }
 
-  return BLI_strncpy_rlen(value, RPT_("Invalid target!"), value_maxncpy);
+  return BLD_strncpy_rlen(value, RPT_("Invalid target!"), value_maxncpy);
 }
 
 static void rna_ParticleTarget_name_get(PointerRNA *ptr, char *value)
@@ -1109,10 +1109,10 @@ static size_t rna_ParticleDupliWeight_name_get_impl(PointerRNA *ptr,
   ParticleDupliWeight *dw = static_cast<ParticleDupliWeight *>(ptr->data);
 
   if (dw->ob) {
-    return BLI_snprintf_utf8_rlen(value, value_maxncpy, "%s: %i", dw->ob->id.name + 2, dw->count);
+    return BLD_snprintf_utf8_rlen(value, value_maxncpy, "%s: %i", dw->ob->id.name + 2, dw->count);
   }
 
-  return BLI_strncpy_utf8_rlen(value, "No object", value_maxncpy);
+  return BLD_strncpy_utf8_rlen(value, "No object", value_maxncpy);
 }
 
 static void rna_ParticleDupliWeight_name_get(PointerRNA *ptr, char *value)
@@ -1222,7 +1222,7 @@ static void psys_vg_name_get__internal(PointerRNA *ptr, char *value, int index)
 
   if (psys->vgroup[index] > 0) {
     bDeformGroup *defGroup = static_cast<bDeformGroup *>(
-        BLI_findlink(defbase, psys->vgroup[index] - 1));
+        BLD_findlink(defbase, psys->vgroup[index] - 1));
 
     if (defGroup) {
       strcpy(value, defGroup->name);
@@ -1240,7 +1240,7 @@ static int psys_vg_name_len__internal(PointerRNA *ptr, int index)
   if (psys->vgroup[index] > 0) {
     const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
     bDeformGroup *defGroup = static_cast<bDeformGroup *>(
-        BLI_findlink(defbase, psys->vgroup[index] - 1));
+        BLD_findlink(defbase, psys->vgroup[index] - 1));
 
     if (defGroup) {
       return strlen(defGroup->name);
@@ -1272,7 +1272,7 @@ static std::optional<std::string> rna_ParticleSystem_path(const PointerRNA *ptr)
   const ParticleSystem *psys = static_cast<ParticleSystem *>(ptr->data);
   char name_esc[sizeof(psys->name) * 2];
 
-  BLI_str_escape(name_esc, psys->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, psys->name, sizeof(name_esc));
   return fmt::format("particle_systems[\"{}\"]", name_esc);
 }
 

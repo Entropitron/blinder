@@ -11,7 +11,7 @@
 
 #include <cassert>
 
-#include <BLI_task.hh>
+#include <BLD_task.hh>
 
 namespace slim {
 

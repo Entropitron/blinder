@@ -14,7 +14,7 @@
 
 #include "BLR_access.hh"
 
-#include "BLI_index_range.hh"
+#include "BLD_index_range.hh"
 
 namespace blinder {
 
@@ -58,7 +58,7 @@ struct BakeItemsAccessor : public socket_items::SocketItemsAccessorDefaults {
   static void copy_item(const NodeGeometryBakeItem &src, NodeGeometryBakeItem &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(NodeGeometryBakeItem *item)

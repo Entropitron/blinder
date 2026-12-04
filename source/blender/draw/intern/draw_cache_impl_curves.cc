@@ -13,13 +13,13 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_task.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_task.hh"
 
 #include "BLD_curves_types.h"
 #include "BLD_object_types.h"
@@ -518,7 +518,7 @@ static void calc_edit_handles_ibo(const OffsetIndices<int> points_by_curve,
                     points_num + extra_bezier_segments,
                     handles_and_points_num(points_num, bezier_offsets));
   MutableSpan<uint2> lines = GPU_indexbuf_get_data(&builder).cast<uint2>();
-  BLI_assert(lines.size() == points_num + extra_bezier_segments);
+  BLD_assert(lines.size() == points_num + extra_bezier_segments);
   MutableSpan<uint2> curve_or_handle_segments = lines.take_front(points_num);
 
 #ifndef NDEBUG
@@ -558,7 +558,7 @@ static void calc_edit_handles_ibo(const OffsetIndices<int> points_by_curve,
       },
       exec_mode::grain_size(512));
 
-  BLI_assert(!lines.contains(uint2(std::numeric_limits<uint32_t>::max())));
+  BLD_assert(!lines.contains(uint2(std::numeric_limits<uint32_t>::max())));
 
   GPU_indexbuf_build_in_place_ex(
       &builder, 0, handles_and_points_num(points_num, bezier_offsets), false, &ibo);
@@ -641,7 +641,7 @@ void drw_curves_get_attribute_sampler_name(const StringRef layer_name, char r_sa
   char attr_safe_name[GPU_MAX_SAFE_ATTR_NAME];
   GPU_vertformat_safe_attr_name(layer_name, attr_safe_name, GPU_MAX_SAFE_ATTR_NAME);
   /* Attributes use auto-name. */
-  BLI_snprintf_utf8(r_sampler_name, 32, "a%s", attr_safe_name);
+  BLD_snprintf_utf8(r_sampler_name, 32, "a%s", attr_safe_name);
 }
 
 void CurvesEvalCache::ensure_attribute(CurvesModule &module,
@@ -958,7 +958,7 @@ void DRW_curves_batch_cache_dirty_tag(Curves *curves, int mode)
       cache->is_dirty = true;
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 }
 

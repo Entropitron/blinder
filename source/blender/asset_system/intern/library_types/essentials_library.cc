@@ -10,8 +10,8 @@
 
 #include "BLK_appdir.hh"
 
-#include "BLI_path_utils.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_ref.hh"
 
 #include "CLG_log.h"
 
@@ -163,7 +163,7 @@ bool is_online_essentials_url(const StringRef url)
   }
 
   if (remote_library_url_ends_with_top_meta_file_name(url)) {
-    BLI_assert(url.drop_suffix(REMOTE_LIBRARY_TOP_META_FILE_NAME.size()).back() == '/');
+    BLD_assert(url.drop_suffix(REMOTE_LIBRARY_TOP_META_FILE_NAME.size()).back() == '/');
     return url.drop_suffix(REMOTE_LIBRARY_TOP_META_FILE_NAME.size()) ==
            OnlineEssentialsLibrary::URL;
   }
@@ -179,7 +179,7 @@ bool is_online_essentials_dirpath(StringRef dirpath)
   if (dirpath.endswith(SEP_STR)) {
     dirpath = dirpath.drop_known_suffix(SEP_STR);
   }
-  BLI_assert(!online_essentials_cache_directory_path().endswith(SEP_STR));
+  BLD_assert(!online_essentials_cache_directory_path().endswith(SEP_STR));
 
   return dirpath == online_essentials_cache_directory_path();
 }

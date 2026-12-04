@@ -6,7 +6,7 @@
  * \ingroup depsgraph
  */
 
-#include "BLI_session_uid.hh"
+#include "BLD_session_uid.hh"
 
 #include "intern/eval/deg_eval_runtime_backup_object.h"
 
@@ -14,7 +14,7 @@
 
 #include "BLD_mesh_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_action.hh"
 #include "BLK_light_linking.h"
@@ -72,7 +72,7 @@ void ObjectRuntimeBackup::backup_pose_channel_runtime_data(Object *object)
   if (object->pose != nullptr) {
     for (bPoseChannel &pchan : object->pose->chanbase) {
       const SessionUID &session_uid = pchan.runtime.session_uid;
-      BLI_assert(session_uid.is_generated());
+      BLD_assert(session_uid.is_generated());
 
       pose_channel_runtime_data.add(session_uid, pchan.runtime);
       BLK_pose_channel_runtime_reset(&pchan.runtime);
@@ -159,7 +159,7 @@ void ObjectRuntimeBackup::restore_modifier_runtime_data(Object *object)
 
   for (ModifierDataBackup &backup : modifier_runtime_data.values()) {
     const ModifierTypeInfo *modifier_type_info = BLK_modifier_get_info(backup.type);
-    BLI_assert(modifier_type_info != nullptr);
+    BLD_assert(modifier_type_info != nullptr);
     modifier_type_info->free_runtime_data(backup.runtime);
 
     if (backup.type == eModifierType_Subsurf) {

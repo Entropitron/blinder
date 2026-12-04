@@ -6,7 +6,7 @@
  * \ingroup gpu
  */
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "BLK_global.hh"
 
@@ -79,7 +79,7 @@ GLFrameBuffer::~GLFrameBuffer()
   if (context_->active_fb == this && context_->back_left != this) {
     /* If this assert triggers it means the frame-buffer is being freed while in use by another
      * context which, by the way, is TOTALLY UNSAFE! */
-    BLI_assert(context_ == Context::get());
+    BLD_assert(context_ == Context::get());
     GPU_framebuffer_restore();
   }
 }
@@ -137,7 +137,7 @@ bool GLFrameBuffer::check(char err_out[256])
   const char *format = "gpu::FrameBuffer: %s status %s\n";
 
   if (err_out) {
-    BLI_snprintf(err_out, 256, format, this->name_, err);
+    BLD_snprintf(err_out, 256, format, this->name_, err);
   }
   else {
     fprintf(stderr, format, this->name_, err);
@@ -149,7 +149,7 @@ bool GLFrameBuffer::check(char err_out[256])
 void GLFrameBuffer::update_attachments()
 {
   /* Default frame-buffers cannot have attachments. */
-  BLI_assert(immutable_ == false);
+  BLD_assert(immutable_ == false);
 
   /* First color texture OR the depth texture if no color is attached.
    * Used to determine frame-buffer color-space and dimensions. */
@@ -230,7 +230,7 @@ void GLFrameBuffer::update_attachments()
   glDrawBuffers(ARRAY_SIZE(gl_attachments_), gl_attachments_);
 
   if (G.debug & G_DEBUG_GPU) {
-    BLI_assert(this->check(nullptr));
+    BLD_assert(this->check(nullptr));
   }
 }
 
@@ -306,7 +306,7 @@ void GLFrameBuffer::subpass_transition_impl(const GPUAttachmentState depth_attac
 
 void GLFrameBuffer::attachment_set_loadstore_op(GPUAttachmentType type, GPULoadStore ls)
 {
-  BLI_assert(context_->active_fb == this);
+  BLD_assert(context_->active_fb == this);
 
   /* TODO(fclem): Add support for other ops. */
   if (ls.load_action == GPULoadOp::GPU_LOADACTION_CLEAR) {
@@ -380,7 +380,7 @@ void GLFrameBuffer::bind(bool enabled_srgb)
   }
 
   if (context_ != GLContext::get()) {
-    BLI_assert_msg(0, "Trying to use the same frame-buffer in multiple context");
+    BLD_assert_msg(0, "Trying to use the same frame-buffer in multiple context");
     return;
   }
 
@@ -433,8 +433,8 @@ void GLFrameBuffer::clear(GPUFrameBufferBits buffers,
                           float clear_depth,
                           uint clear_stencil)
 {
-  BLI_assert(GLContext::get() == context_);
-  BLI_assert(context_->active_fb == this);
+  BLD_assert(GLContext::get() == context_);
+  BLD_assert(context_->active_fb == this);
 
   /* Save and restore the state. */
   GPUWriteMask write_mask = GPU_write_mask_get();
@@ -488,8 +488,8 @@ void GLFrameBuffer::clear(GPUFrameBufferBits buffers,
 
 void GLFrameBuffer::clear_attachment(GPUAttachmentType type, const double4 clear_value)
 {
-  BLI_assert(GLContext::get() == context_);
-  BLI_assert(context_->active_fb == this);
+  BLD_assert(GLContext::get() == context_);
+  BLD_assert(context_->active_fb == this);
 
   /* Save and restore the state. */
   GPUWriteMask write_mask = GPU_write_mask_get();
@@ -519,7 +519,7 @@ void GLFrameBuffer::clear_attachment(GPUAttachmentType type, const double4 clear
       glClearBufferuiv(GL_COLOR, slot, &data.x);
     }
     else {
-      BLI_assert_msg(0, "Unhandled data format");
+      BLD_assert_msg(0, "Unhandled data format");
     }
   }
 
@@ -550,13 +550,13 @@ void GLFrameBuffer::read(GPUFrameBufferBits plane,
   switch (plane) {
     case GPU_DEPTH_BIT:
       format = GL_DEPTH_COMPONENT;
-      BLI_assert_msg(
+      BLD_assert_msg(
           this->attachments_[GPU_FB_DEPTH_ATTACHMENT].tex != nullptr ||
               this->attachments_[GPU_FB_DEPTH_STENCIL_ATTACHMENT].tex != nullptr,
           "GPUFramebuffer: Error: Trying to read depth without a depth buffer attached.");
       break;
     case GPU_COLOR_BIT:
-      BLI_assert_msg(
+      BLD_assert_msg(
           mode != GL_NONE,
           "GPUFramebuffer: Error: Trying to read a color slot without valid attachment.");
       format = channel_len_to_gl(channel_len);
@@ -596,10 +596,10 @@ void GLFrameBuffer::blit_to(
   glBindFramebuffer(GL_DRAW_FRAMEBUFFER, dst->fbo_id_);
 
   if (planes & GPU_COLOR_BIT) {
-    BLI_assert(src->immutable_ == false || src_slot == 0);
-    BLI_assert(dst->immutable_ == false || dst_slot == 0);
-    BLI_assert(src->gl_attachments_[src_slot] != GL_NONE);
-    BLI_assert(dst->gl_attachments_[dst_slot] != GL_NONE);
+    BLD_assert(src->immutable_ == false || src_slot == 0);
+    BLD_assert(dst->immutable_ == false || dst_slot == 0);
+    BLD_assert(src->gl_attachments_[src_slot] != GL_NONE);
+    BLD_assert(dst->gl_attachments_[dst_slot] != GL_NONE);
     glReadBuffer(src->gl_attachments_[src_slot]);
     glDrawBuffer(dst->gl_attachments_[dst_slot]);
   }

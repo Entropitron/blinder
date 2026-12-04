@@ -6,7 +6,7 @@
  * \ingroup geo
  */
 
-#include "BLI_index_mask.hh"
+#include "BLD_index_mask.hh"
 
 #include "PRF_profile.hh"
 

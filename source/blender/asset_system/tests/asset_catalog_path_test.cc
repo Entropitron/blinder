@@ -4,8 +4,8 @@
 
 #include "AS_asset_catalog_path.hh"
 
-#include "BLI_set.hh"
-#include "BLI_vector.hh"
+#include "BLD_set.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_gtest_base.hh"
 

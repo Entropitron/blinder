@@ -20,13 +20,13 @@
 #include "BLD_scene_types.h"
 #include "BLD_space_types.h"
 
-#include "BLI_bounds.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_kdtree.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_bounds.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -1270,7 +1270,7 @@ static wmOperatorStatus uv_remove_doubles_to_selected_shared_vertex(bContext *C,
 
     BM_ITER_MESH (v, &viter, bm, BM_VERTS_OF_MESH) {
 
-      BLI_assert(uvs.size() == 0);
+      BLD_assert(uvs.size() == 0);
       BM_ITER_ELEM (l, &liter, v, BM_LOOPS_OF_VERT) {
         if (uvedit_uv_select_test(scene, bm, l, offsets)) {
           uvs.append(BM_ELEM_CD_GET_FLOAT_P(l, offsets.uv));
@@ -1909,7 +1909,7 @@ static bool uv_mesh_hide_select_sync(const ToolSettings *ts, Object *ob, BMEditM
         }
       }
       else {
-        BLI_assert(em->selectmode & SCE_SELECT_EDGE);
+        BLD_assert(em->selectmode & SCE_SELECT_EDGE);
         BMFace *f;
         BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
           if (BM_elem_flag_test(f, BM_ELEM_HIDDEN)) {
@@ -1951,7 +1951,7 @@ static bool uv_mesh_hide_select_sync(const ToolSettings *ts, Object *ob, BMEditM
       }
     }
     else {
-      BLI_assert(em->selectmode & SCE_SELECT_FACE);
+      BLD_assert(em->selectmode & SCE_SELECT_FACE);
       BMIter iter;
       BMFace *f;
       BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
@@ -1996,7 +1996,7 @@ static bool uv_mesh_hide_select_sync(const ToolSettings *ts, Object *ob, BMEditM
 static bool uv_mesh_hide_no_sync(const Scene *scene, Object *ob, BMEditMesh *em, bool swap)
 {
   const ToolSettings *ts = scene->toolsettings;
-  BLI_assert(!(ts->uv_flag & UV_FLAG_SELECT_SYNC));
+  BLD_assert(!(ts->uv_flag & UV_FLAG_SELECT_SYNC));
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
 
   BMFace *efa;
@@ -2706,7 +2706,7 @@ static bool uv_copy_mirrored_faces(const Scene *scene,
   Map<BMVert *, BMVert *> vmap;
 
   const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
-  BLI_assert(offsets.uv != -1);
+  BLD_assert(offsets.uv != -1);
   UNUSED_VARS_NDEBUG(offsets);
   BMVert *v;
   BMIter iter;

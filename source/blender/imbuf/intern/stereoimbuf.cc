@@ -12,8 +12,8 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_scene_types.h"
 

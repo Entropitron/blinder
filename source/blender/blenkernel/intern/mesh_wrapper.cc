@@ -20,11 +20,11 @@
  * as well as supporting converting the mesh into regular mesh.
  */
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_editmesh.hh"
 #include "BLK_editmesh_cache.hh"
@@ -96,8 +96,8 @@ void BLK_mesh_wrapper_ensure_mdata(Mesh *mesh)
       mesh->faces_num = 0;
       mesh->corners_num = 0;
 
-      BLI_assert(mesh->runtime->edit_mesh != nullptr);
-      BLI_assert(mesh->runtime->edit_data != nullptr);
+      BLD_assert(mesh->runtime->edit_mesh != nullptr);
+      BLD_assert(mesh->runtime->edit_data != nullptr);
 
       BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
       BM_mesh_bm_to_me_for_eval(*bm, *mesh, &mesh->runtime->cd_mask_extra);
@@ -121,7 +121,7 @@ void BLK_mesh_wrapper_ensure_mdata(Mesh *mesh)
       mesh->runtime->edit_data.reset();
     }
     else if (mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_SUBD) {
-      BLI_assert(!"Should not be converting subd wrapper to mdata wrapper");
+      BLD_assert(!"Should not be converting subd wrapper to mdata wrapper");
     }
 
     /* Keep type assignment last, so that read-only access only uses the mdata code paths after all
@@ -143,7 +143,7 @@ Span<float3> BLK_mesh_wrapper_vert_coords(const Mesh *mesh)
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->vert_positions();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -157,7 +157,7 @@ Span<float3> BLK_mesh_wrapper_face_normals(Mesh *mesh)
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->face_normals();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -203,7 +203,7 @@ void BLK_mesh_wrapper_vert_coords_copy(const Mesh *mesh, MutableSpan<float3> pos
       return;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
 }
 
 void BLK_mesh_wrapper_vert_coords_copy_with_mat4(const Mesh *mesh,
@@ -214,7 +214,7 @@ void BLK_mesh_wrapper_vert_coords_copy_with_mat4(const Mesh *mesh,
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH: {
       BMesh *bm = const_cast<BMesh *>(BLK_editmesh_bmesh_get(mesh));
-      BLI_assert(vert_coords_len == bm->totvert);
+      BLD_assert(vert_coords_len == bm->totvert);
       const bke::EditMeshData &edit_data = *mesh->runtime->edit_data;
       if (!edit_data.vert_positions.is_empty()) {
         for (int i = 0; i < vert_coords_len; i++) {
@@ -233,7 +233,7 @@ void BLK_mesh_wrapper_vert_coords_copy_with_mat4(const Mesh *mesh,
     }
     case ME_WRAPPER_TYPE_MDATA:
     case ME_WRAPPER_TYPE_SUBD: {
-      BLI_assert(vert_coords_len == mesh->verts_num);
+      BLD_assert(vert_coords_len == mesh->verts_num);
       const Span<float3> positions = mesh->vert_positions();
       for (int i = 0; i < vert_coords_len; i++) {
         mul_v3_m4v3(vert_coords[i], mat, positions[i]);
@@ -241,7 +241,7 @@ void BLK_mesh_wrapper_vert_coords_copy_with_mat4(const Mesh *mesh,
       return;
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
 }
 
 /** \} */
@@ -259,7 +259,7 @@ int BLK_mesh_wrapper_vert_len(const Mesh *mesh)
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->verts_num;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 
@@ -272,7 +272,7 @@ int BLK_mesh_wrapper_edge_len(const Mesh *mesh)
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->edges_num;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 
@@ -285,7 +285,7 @@ int BLK_mesh_wrapper_loop_len(const Mesh *mesh)
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->corners_num;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 
@@ -298,7 +298,7 @@ int BLK_mesh_wrapper_face_len(const Mesh *mesh)
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->faces_num;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 
@@ -371,7 +371,7 @@ static Mesh *mesh_wrapper_ensure_subdivision(Mesh *mesh)
     }
     mesh->runtime->mesh_eval = subdiv_mesh;
     mesh->runtime->wrapper_type = ME_WRAPPER_TYPE_SUBD;
-    BLI_assert(mesh->runtime->mesh_eval != nullptr);
+    BLD_assert(mesh->runtime->mesh_eval != nullptr);
   }
 
   return mesh->runtime->mesh_eval;

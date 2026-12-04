@@ -8,9 +8,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 
@@ -46,8 +46,8 @@ static void wm_gizmo_register(wmGizmoGroup *gzgroup, wmGizmo *gz);
  */
 static wmGizmo *wm_gizmo_create(const wmGizmoType *gzt, PointerRNA *properties)
 {
-  BLI_assert(gzt != nullptr);
-  BLI_assert(gzt->struct_size >= sizeof(wmGizmo));
+  BLD_assert(gzt != nullptr);
+  BLD_assert(gzt->struct_size >= sizeof(wmGizmo));
 
   /* FIXME: Old C-style allocation is not trivial to port to C++ here, because actual allocation
    * depends on the 'subtype' of gizmo. The whole gizmo type hierarchy should probably be moved to
@@ -172,11 +172,11 @@ void WM_gizmo_unlink(ListBaseT<wmGizmo> *gizmolist, wmGizmoMap *gzmap, wmGizmo *
   }
 
   if (gizmolist) {
-    BLI_remlink(gizmolist, gz);
+    BLD_remlink(gizmolist, gz);
   }
 
-  BLI_assert(gzmap->gzmap_context.highlight != gz);
-  BLI_assert(gzmap->gzmap_context.modal != gz);
+  BLD_assert(gzmap->gzmap_context.highlight != gz);
+  BLD_assert(gzmap->gzmap_context.modal != gz);
 
   WM_gizmo_free(gz);
 }
@@ -201,7 +201,7 @@ PointerRNA *WM_gizmo_operator_set(wmGizmo *gz,
                                   wmOperatorType *ot,
                                   IDProperty *properties)
 {
-  BLI_assert(part_index < 255);
+  BLD_assert(part_index < 255);
   if (part_index >= gz->op_data.size()) {
     gz->op_data.resize(part_index + 1);
   }

@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_compute_context.hh"
+#include "BLD_compute_context.hh"
 
 #include "NOD_value_elem.hh"
 

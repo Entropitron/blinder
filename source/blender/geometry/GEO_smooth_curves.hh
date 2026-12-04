@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "BLI_generic_span.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_offset_indices.hh"
+#include "BLD_generic_span.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_offset_indices.hh"
 
 #include "BLK_curves.hh"
 

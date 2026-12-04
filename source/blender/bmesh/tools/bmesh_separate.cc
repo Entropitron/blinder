@@ -13,7 +13,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 #include "bmesh.hh"
 #include "intern/bmesh_structure.hh"

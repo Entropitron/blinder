@@ -9,7 +9,7 @@
 #include <cstdio>
 #include <zlib.h>
 
-#include "BLI_filereader.hh"
+#include "BLD_filereader.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -74,7 +74,7 @@ static void gzip_close(FileReader *reader)
   MEM_delete(gzip);
 }
 
-FileReader *BLI_filereader_new_gzip(FileReader *base)
+FileReader *BLD_filereader_new_gzip(FileReader *base)
 {
   GzipReader *gzip = MEM_new_zeroed<GzipReader>(__func__);
   gzip->base = base;

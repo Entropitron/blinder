@@ -12,14 +12,14 @@
 #include "BLD_mesh_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_map.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_ordered_edge.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_map.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_ordered_edge.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -403,7 +403,7 @@ static void heat_ray_tree_create(LaplacianSystem *sys)
   int verts_num = sys->heat.verts_num;
   int a;
 
-  sys->heat.bvhtree = BLI_bvhtree_new(tris_num, 0.0f, 4, 6);
+  sys->heat.bvhtree = BLD_bvhtree_new(tris_num, 0.0f, 4, 6);
   sys->heat.vltree = MEM_new_array_zeroed<const int3 *>(verts_num, "HeatVFaces");
 
   for (a = 0; a < tris_num; a++) {
@@ -420,7 +420,7 @@ static void heat_ray_tree_create(LaplacianSystem *sys)
     minmax_v3v3_v3(bb, bb + 3, verts[vtri[1]]);
     minmax_v3v3_v3(bb, bb + 3, verts[vtri[2]]);
 
-    BLI_bvhtree_insert(sys->heat.bvhtree, a, bb, 2);
+    BLD_bvhtree_insert(sys->heat.bvhtree, a, bb, 2);
 
     /* Setup inverse pointers to use on isect.orig */
     sys->heat.vltree[vtri[0]] = &tri;
@@ -428,7 +428,7 @@ static void heat_ray_tree_create(LaplacianSystem *sys)
     sys->heat.vltree[vtri[2]] = &tri;
   }
 
-  BLI_bvhtree_balance(sys->heat.bvhtree);
+  BLD_bvhtree_balance(sys->heat.bvhtree);
 }
 
 static int heat_ray_source_visible(LaplacianSystem *sys, int vertex, int source)
@@ -457,7 +457,7 @@ static int heat_ray_source_visible(LaplacianSystem *sys, int vertex, int source)
   hit.index = -1;
   hit.dist = normalize_v3(data.vec);
 
-  visible = BLI_bvhtree_ray_cast(sys->heat.bvhtree,
+  visible = BLD_bvhtree_ray_cast(sys->heat.bvhtree,
                                  data.start,
                                  data.vec,
                                  0.0f,
@@ -597,7 +597,7 @@ static void heat_laplacian_create(LaplacianSystem *sys)
 
 static void heat_system_free(LaplacianSystem *sys)
 {
-  BLI_bvhtree_free(sys->heat.bvhtree);
+  BLD_bvhtree_free(sys->heat.bvhtree);
   MEM_delete(sys->heat.vltree);
   MEM_delete(sys->heat.corner_tris);
 
@@ -1010,7 +1010,7 @@ static MDefBoundIsect *meshdeform_ray_tree_intersect(MeshDeformBind *mdb,
 
   hit.index = -1;
   hit.dist = BVH_RAYCAST_DIST_MAX;
-  if (BLI_bvhtree_ray_cast_ex(mdb->bvhtree,
+  if (BLD_bvhtree_ray_cast_ex(mdb->bvhtree,
                               isect_mdef.start,
                               vec_normal,
                               0.0,
@@ -1030,7 +1030,7 @@ static MDefBoundIsect *meshdeform_ray_tree_intersect(MeshDeformBind *mdb,
 
     /* create MDefBoundIsect, and extra for 'poly_weights[]' */
     isect = static_cast<MDefBoundIsect *>(
-        BLI_memarena_alloc(mdb->memarena, sizeof(*isect) + (sizeof(float) * face.size())));
+        BLD_memarena_alloc(mdb->memarena, sizeof(*isect) + (sizeof(float) * face.size())));
 
     /* compute intersection coordinate */
     madd_v3_v3v3fl(isect->co, co1, isect_mdef.vec, len);
@@ -1083,7 +1083,7 @@ static int meshdeform_inside_cage(MeshDeformBind *mdb, float *co)
 
 /* solving */
 
-BLI_INLINE int meshdeform_index(MeshDeformBind *mdb, int x, int y, int z, int n)
+BLD_INLINE int meshdeform_index(MeshDeformBind *mdb, int x, int y, int z, int n)
 {
   int size = mdb->size;
 
@@ -1104,7 +1104,7 @@ BLI_INLINE int meshdeform_index(MeshDeformBind *mdb, int x, int y, int z, int n)
   return x + y * size + z * size * size;
 }
 
-BLI_INLINE void meshdeform_cell_center(
+BLD_INLINE void meshdeform_cell_center(
     MeshDeformBind *mdb, int x, int y, int z, int n, float *center)
 {
   x += MESHDEFORM_OFFSET[n][0];
@@ -1529,7 +1529,7 @@ static void meshdeform_matrix_solve(MeshDeformModifierData *mmd, MeshDeformBind 
         for (b = 0; b < mdb->size3; b++) {
           if (mdb->phi[b] >= MESHDEFORM_MIN_INFLUENCE) {
             inf = static_cast<MDefBindInfluence *>(
-                BLI_memarena_alloc(mdb->memarena, sizeof(*inf)));
+                BLD_memarena_alloc(mdb->memarena, sizeof(*inf)));
             inf->vertex = a;
             inf->weight = mdb->phi[b];
             inf->next = mdb->dyngrid[b];
@@ -1605,8 +1605,8 @@ static void harmonic_coordinates_bind(MeshDeformModifierData *mmd, MeshDeformBin
                                                "MDefWeights");
   }
 
-  mdb->memarena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, "harmonic coords arena");
-  BLI_memarena_use_calloc(mdb->memarena);
+  mdb->memarena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, "harmonic coords arena");
+  BLD_memarena_use_calloc(mdb->memarena);
 
   /* Initialize data from `cagedm` for reuse. */
   {
@@ -1651,8 +1651,8 @@ static void harmonic_coordinates_bind(MeshDeformModifierData *mmd, MeshDeformBin
   (void)totinside; /* Quiet set-but-unused warning (may be removed). */
 
   /* free temporary MDefBoundIsects */
-  BLI_memarena_free(mdb->memarena);
-  mdb->memarena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, "harmonic coords arena");
+  BLD_memarena_free(mdb->memarena);
+  mdb->memarena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, "harmonic coords arena");
 
   /* start with all cells untyped */
   for (a = 0; a < mdb->size3; a++) {
@@ -1737,7 +1737,7 @@ static void harmonic_coordinates_bind(MeshDeformModifierData *mmd, MeshDeformBin
   MEM_delete(mdb->totalphi);
   MEM_delete(mdb->boundisect);
   MEM_delete(mdb->semibound);
-  BLI_memarena_free(mdb->memarena);
+  BLD_memarena_free(mdb->memarena);
 }
 
 void ED_mesh_deform_bind_callback(Object *object,

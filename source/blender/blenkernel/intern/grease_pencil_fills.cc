@@ -6,9 +6,9 @@
  * \ingroup bke
  */
 
-#include "BLI_map.hh"
-#include "BLI_vector.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_map.hh"
+#include "BLD_vector.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLK_curves.hh"
 #include "BLK_curves_utils.hh"
@@ -91,7 +91,7 @@ ShapeData shapes_from_fill_ids(const VArray<int> &fill_ids, const int num_curves
     return shape_data;
   }
 
-  BLI_assert(fill_ids.size() == num_curves);
+  BLD_assert(fill_ids.size() == num_curves);
 
   /* The size of each shape. This includes zero fill id shapes (which always have a size of 1). */
   Vector<int> shape_sizes;
@@ -148,7 +148,7 @@ ShapeData shapes_from_fill_ids(const VArray<int> &fill_ids, const int num_curves
       const bool is_zero_fill = all_fill_ids[shape_i] == 0;
       if (is_zero_fill) {
         const int curve_i = all_zero_fill_curve_indices[shape_i];
-        BLI_assert(shape_range.size() == 1);
+        BLD_assert(shape_range.size() == 1);
         shape_map_span[shape_range.first()] = curve_i;
       }
       else {
@@ -218,7 +218,7 @@ IndexMask selected_mask_to_fills(const IndexMask &selected_mask,
     if (domain == AttrDomain::Curve) {
       return selected_mask;
     }
-    BLI_assert(domain == AttrDomain::Point);
+    BLD_assert(domain == AttrDomain::Point);
 
     const IndexMask selected_curves = curves::point_to_curve_selection(
         points_by_curve, selected_mask, memory);
@@ -262,7 +262,7 @@ IndexMask selected_mask_to_fills(const IndexMask &selected_mask,
   if (domain == AttrDomain::Curve) {
     return selected_curves;
   }
-  BLI_assert(domain == AttrDomain::Point);
+  BLD_assert(domain == AttrDomain::Point);
 
   return curves::curve_to_point_selection(curves.points_by_curve(), selected_curves, memory);
 }

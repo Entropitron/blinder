@@ -45,7 +45,7 @@ struct RasterizePointsItemsAccessor : public socket_items::SocketItemsAccessorDe
                         NodeGeometryRasterizePointsItem &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(NodeGeometryRasterizePointsItem *item)

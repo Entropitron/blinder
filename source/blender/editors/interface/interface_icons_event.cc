@@ -11,8 +11,8 @@
  * Event codes are used as identifiers.
  */
 
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDF_api.hh"
 
@@ -86,10 +86,10 @@ static void icon_draw_rect_input_text(const rctf *rect,
   icon_draw_icon(rect, icon_bg, aspect, alpha, inverted);
 
   /* Margin to allow room between outer icon and text. */
-  const float margin = BLI_rctf_size_y(rect) * 0.12f;
+  const float margin = BLD_rctf_size_y(rect) * 0.12f;
 
-  const float available_height = BLI_rctf_size_y(rect) - (2.0f * margin);
-  const float available_width = BLI_rctf_size_x(rect) - (2.0f * margin);
+  const float available_height = BLD_rctf_size_y(rect) - (2.0f * margin);
+  const float available_width = BLD_rctf_size_x(rect) - (2.0f * margin);
 
   const int font_id = BLDF_default();
   float color[4];
@@ -104,14 +104,14 @@ static void icon_draw_rect_input_text(const rctf *rect,
 
   rcti str_bounds;
   BLDF_boundbox(font_id, str, BLDF_DRAW_STR_DUMMY_MAX, &str_bounds);
-  float width = float(BLI_rcti_size_x(&str_bounds));
-  float height = float(BLI_rcti_size_y(&str_bounds));
+  float width = float(BLD_rcti_size_x(&str_bounds));
+  float height = float(BLD_rcti_size_y(&str_bounds));
   if (width > available_width) {
     font_size *= available_width / width;
     BLDF_size(font_id, font_size);
     BLDF_boundbox(font_id, str, BLDF_DRAW_STR_DUMMY_MAX, &str_bounds);
-    width = float(BLI_rcti_size_x(&str_bounds));
-    height = float(BLI_rcti_size_y(&str_bounds));
+    width = float(BLD_rcti_size_x(&str_bounds));
+    height = float(BLD_rcti_size_y(&str_bounds));
   }
 
   const float x = rect->xmin + margin + ((available_width - width) / 2.0f);
@@ -213,10 +213,10 @@ void icon_draw_rect_input(const float x,
 
   const float offset = event_icon_offset(icon_id);
   if (offset >= 2.0f) {
-    rect.xmax = rect.xmin + BLI_rctf_size_x(&rect) * 2.0f;
+    rect.xmax = rect.xmin + BLD_rctf_size_x(&rect) * 2.0f;
   }
   else if (offset >= 1.0f) {
-    rect.xmax = rect.xmin + BLI_rctf_size_x(&rect) * 1.5f;
+    rect.xmax = rect.xmin + BLD_rctf_size_x(&rect) * 1.5f;
   }
 
   if ((icon_id >= ICON_EVENT_A) && (icon_id <= ICON_EVENT_Z)) {
@@ -295,23 +295,23 @@ void icon_draw_rect_input(const float x,
   }
   else if (icon_id == ICON_EVENT_PAGEUP) {
     icon_draw_rect_input_text(
-        &rect, "Pg" BLI_STR_UTF8_UPWARDS_ARROW, aspect, alpha, inverted, ICON_KEY_EMPTY2);
+        &rect, "Pg" BLD_STR_UTF8_UPWARDS_ARROW, aspect, alpha, inverted, ICON_KEY_EMPTY2);
   }
   else if (icon_id == ICON_EVENT_PAGEDOWN) {
     icon_draw_rect_input_text(
-        &rect, "Pg" BLI_STR_UTF8_DOWNWARDS_ARROW, aspect, alpha, inverted, ICON_KEY_EMPTY2);
+        &rect, "Pg" BLD_STR_UTF8_DOWNWARDS_ARROW, aspect, alpha, inverted, ICON_KEY_EMPTY2);
   }
   else if (icon_id == ICON_EVENT_LEFT_ARROW) {
-    icon_draw_rect_input_text(&rect, BLI_STR_UTF8_LEFTWARDS_ARROW, aspect, alpha, inverted);
+    icon_draw_rect_input_text(&rect, BLD_STR_UTF8_LEFTWARDS_ARROW, aspect, alpha, inverted);
   }
   else if (icon_id == ICON_EVENT_UP_ARROW) {
-    icon_draw_rect_input_text(&rect, BLI_STR_UTF8_UPWARDS_ARROW, aspect, alpha, inverted);
+    icon_draw_rect_input_text(&rect, BLD_STR_UTF8_UPWARDS_ARROW, aspect, alpha, inverted);
   }
   else if (icon_id == ICON_EVENT_RIGHT_ARROW) {
-    icon_draw_rect_input_text(&rect, BLI_STR_UTF8_RIGHTWARDS_ARROW, aspect, alpha, inverted);
+    icon_draw_rect_input_text(&rect, BLD_STR_UTF8_RIGHTWARDS_ARROW, aspect, alpha, inverted);
   }
   else if (icon_id == ICON_EVENT_DOWN_ARROW) {
-    icon_draw_rect_input_text(&rect, BLI_STR_UTF8_DOWNWARDS_ARROW, aspect, alpha, inverted);
+    icon_draw_rect_input_text(&rect, BLD_STR_UTF8_DOWNWARDS_ARROW, aspect, alpha, inverted);
   }
   else if (icon_id == ICON_EVENT_SPACEKEY) {
     icon_draw_rect_input_text(&rect,
@@ -323,35 +323,35 @@ void icon_draw_rect_input(const float x,
   }
   else if (icon_id == ICON_EVENT_MOUSE_4) {
     icon_draw_rect_input_text(
-        &rect, BLI_STR_UTF8_BLACK_VERTICAL_ELLIPSE "4", aspect, alpha, inverted);
+        &rect, BLD_STR_UTF8_BLACK_VERTICAL_ELLIPSE "4", aspect, alpha, inverted);
   }
   else if (icon_id == ICON_EVENT_MOUSE_5) {
     icon_draw_rect_input_text(
-        &rect, BLI_STR_UTF8_BLACK_VERTICAL_ELLIPSE "5", aspect, alpha, inverted);
+        &rect, BLD_STR_UTF8_BLACK_VERTICAL_ELLIPSE "5", aspect, alpha, inverted);
   }
   else if (icon_id == ICON_EVENT_MOUSE_6) {
     icon_draw_rect_input_text(
-        &rect, BLI_STR_UTF8_BLACK_VERTICAL_ELLIPSE "6", aspect, alpha, inverted);
+        &rect, BLD_STR_UTF8_BLACK_VERTICAL_ELLIPSE "6", aspect, alpha, inverted);
   }
   else if (icon_id == ICON_EVENT_MOUSE_7) {
     icon_draw_rect_input_text(
-        &rect, BLI_STR_UTF8_BLACK_VERTICAL_ELLIPSE "7", aspect, alpha, inverted);
+        &rect, BLD_STR_UTF8_BLACK_VERTICAL_ELLIPSE "7", aspect, alpha, inverted);
   }
   else if (icon_id == ICON_EVENT_TABLET_STYLUS) {
-    icon_draw_rect_input_text(&rect, BLI_STR_UTF8_LOWER_RIGHT_PENCIL, aspect, alpha, inverted);
+    icon_draw_rect_input_text(&rect, BLD_STR_UTF8_LOWER_RIGHT_PENCIL, aspect, alpha, inverted);
   }
   else if (icon_id == ICON_EVENT_TABLET_ERASER) {
-    icon_draw_rect_input_text(&rect, BLI_STR_UTF8_UPPER_RIGHT_PENCIL, aspect, alpha, inverted);
+    icon_draw_rect_input_text(&rect, BLD_STR_UTF8_UPPER_RIGHT_PENCIL, aspect, alpha, inverted);
   }
   else if ((icon_id >= ICON_EVENT_PAD0) && (icon_id <= ICON_EVENT_PAD9)) {
     char str[5];
     SNPRINTF_UTF8(
-        str, "%s%i", BLI_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH, icon_id - ICON_EVENT_PAD0);
+        str, "%s%i", BLD_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH, icon_id - ICON_EVENT_PAD0);
     icon_draw_rect_input_text(&rect, str, aspect, alpha, inverted, ICON_KEY_EMPTY2);
   }
   else if (icon_id == ICON_EVENT_PADASTER) {
     icon_draw_rect_input_text(&rect,
-                              BLI_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH "6",
+                              BLD_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH "6",
                               aspect,
                               alpha,
                               inverted,
@@ -359,7 +359,7 @@ void icon_draw_rect_input(const float x,
   }
   else if (icon_id == ICON_EVENT_PADSLASH) {
     icon_draw_rect_input_text(&rect,
-                              BLI_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH "/",
+                              BLD_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH "/",
                               aspect,
                               alpha,
                               inverted,
@@ -367,7 +367,7 @@ void icon_draw_rect_input(const float x,
   }
   else if (icon_id == ICON_EVENT_PADMINUS) {
     icon_draw_rect_input_text(&rect,
-                              BLI_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH "-",
+                              BLD_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH "-",
                               aspect,
                               alpha,
                               inverted,
@@ -376,7 +376,7 @@ void icon_draw_rect_input(const float x,
   else if (icon_id == ICON_EVENT_PADENTER) {
     icon_draw_rect_input_text(
         &rect,
-        BLI_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH BLI_STR_UTF8_RETURN_SYMBOL,
+        BLD_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH BLD_STR_UTF8_RETURN_SYMBOL,
         aspect,
         alpha,
         inverted,
@@ -384,7 +384,7 @@ void icon_draw_rect_input(const float x,
   }
   else if (icon_id == ICON_EVENT_PADPLUS) {
     icon_draw_rect_input_text(&rect,
-                              BLI_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH "+",
+                              BLD_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH "+",
                               aspect,
                               alpha,
                               inverted,
@@ -392,7 +392,7 @@ void icon_draw_rect_input(const float x,
   }
   else if (icon_id == ICON_EVENT_PADPERIOD) {
     icon_draw_rect_input_text(&rect,
-                              BLI_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH ".",
+                              BLD_STR_UTF8_SQUARE_WITH_ORTHOGONAL_CROSSHATCH ".",
                               aspect,
                               alpha,
                               inverted,
@@ -409,28 +409,28 @@ void icon_draw_rect_input(const float x,
   }
   else if (icon_id == ICON_EVENT_GRLESS) {
     icon_draw_rect_input_text(
-        &rect, BLI_STR_UTF8_GREATER_THAN_OR_LESS_THAN, aspect, alpha, inverted);
+        &rect, BLD_STR_UTF8_GREATER_THAN_OR_LESS_THAN, aspect, alpha, inverted);
   }
   else if (icon_id == ICON_EVENT_MEDIAPLAY) {
     icon_draw_rect_input_text(&rect,
-                              BLI_STR_UTF8_BLACK_RIGHT_POINTING_TRIANGLE_WITH_DOUBLE_VERTICAL_BAR,
+                              BLD_STR_UTF8_BLACK_RIGHT_POINTING_TRIANGLE_WITH_DOUBLE_VERTICAL_BAR,
                               aspect,
                               alpha,
                               inverted);
   }
   else if (icon_id == ICON_EVENT_MEDIASTOP) {
-    icon_draw_rect_input_text(&rect, BLI_STR_UTF8_BLACK_SQUARE_FOR_STOP, aspect, alpha, inverted);
+    icon_draw_rect_input_text(&rect, BLD_STR_UTF8_BLACK_SQUARE_FOR_STOP, aspect, alpha, inverted);
   }
   else if (icon_id == ICON_EVENT_MEDIAFIRST) {
     icon_draw_rect_input_text(&rect,
-                              BLI_STR_UTF8_BLACK_LEFT_POINTING_DOUBLE_TRIANGLE_WITH_VERTICAL_BAR,
+                              BLD_STR_UTF8_BLACK_LEFT_POINTING_DOUBLE_TRIANGLE_WITH_VERTICAL_BAR,
                               aspect,
                               alpha,
                               inverted);
   }
   else if (icon_id == ICON_EVENT_MEDIALAST) {
     icon_draw_rect_input_text(&rect,
-                              BLI_STR_UTF8_BLACK_RIGHT_POINTING_DOUBLE_TRIANGLE_WITH_VERTICAL_BAR,
+                              BLD_STR_UTF8_BLACK_RIGHT_POINTING_DOUBLE_TRIANGLE_WITH_VERTICAL_BAR,
                               aspect,
                               alpha,
                               inverted);
@@ -440,7 +440,7 @@ void icon_draw_rect_input(const float x,
   }
   else if (icon_id == ICON_EVENT_CAPSLOCK) {
     icon_draw_rect_input_text(
-        &rect, BLI_STR_UTF8_UPWARDS_UP_ARROW_FROM_BAR, aspect, alpha, inverted);
+        &rect, BLD_STR_UTF8_UPWARDS_UP_ARROW_FROM_BAR, aspect, alpha, inverted);
   }
   else if (icon_id == ICON_EVENT_BACKSPACE) {
     icon_draw_icon(&rect, ICON_KEY_BACKSPACE, aspect, alpha, inverted);

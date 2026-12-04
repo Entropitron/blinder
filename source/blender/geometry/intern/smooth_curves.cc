@@ -10,12 +10,12 @@
 #include "BLK_curves.hh"
 #include "BLK_curves_utils.hh"
 
-#include "BLI_array.hh"
-#include "BLI_generic_span.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_index_range.hh"
-#include "BLI_vector.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_array.hh"
+#include "BLD_generic_span.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_index_range.hh"
+#include "BLD_vector.hh"
+#include "BLD_virtual_array.hh"
 
 #include "GEO_smooth_curves.hh"
 
@@ -55,8 +55,8 @@ static void gaussian_blur_1D(const Span<T> src,
    * Note that these weights only work because the averaging is done in relative coordinates.
    */
 
-  BLI_assert(!src.is_empty());
-  BLI_assert(src.size() == dst.size());
+  BLD_assert(!src.is_empty());
+  BLD_assert(src.size() == dst.size());
 
   /* Avoid computation if there is just one point. */
   if (src.size() == 1) {

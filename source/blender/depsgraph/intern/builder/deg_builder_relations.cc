@@ -18,9 +18,9 @@
 #include "BLK_global.hh"
 #include "BLD_modifier_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_span.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_span.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_action_types.h"
 #include "BLD_anim_types.h"
@@ -350,7 +350,7 @@ void DepsgraphRelationBuilder::add_customdata_mask(Object *object,
     IDNode *id_node = graph_->find_id_node(&object->id);
 
     if (id_node == nullptr) {
-      BLI_assert_msg(0, "ID should always be valid");
+      BLD_assert_msg(0, "ID should always be valid");
     }
     else {
       id_node->customdata_masks |= customdata_masks;
@@ -362,7 +362,7 @@ void DepsgraphRelationBuilder::add_special_eval_flag(ID *id, uint32_t flag)
 {
   IDNode *id_node = graph_->find_id_node(id);
   if (id_node == nullptr) {
-    BLI_assert_msg(0, "ID should always be valid");
+    BLD_assert_msg(0, "ID should always be valid");
   }
   else {
     id_node->eval_flags |= flag;
@@ -614,7 +614,7 @@ void DepsgraphRelationBuilder::build_id(ID *id)
     case ID_PAL:
     case ID_PC:
     case ID_WS:
-      BLI_assert(!deg_eval_copy_is_needed(id_type));
+      BLD_assert(!deg_eval_copy_is_needed(id_type));
       build_generic_id(id);
       break;
   }
@@ -990,7 +990,7 @@ void DepsgraphRelationBuilder::build_object_modifiers(Object *object)
 
 void DepsgraphRelationBuilder::build_object_data(Object *object)
 {
-  if (object->type == OB_EMPTY && !BLI_listbase_is_empty(&object->modifiers)) {
+  if (object->type == OB_EMPTY && !BLD_listbase_is_empty(&object->modifiers)) {
     build_object_data_empty(object);
     return;
   }
@@ -1655,12 +1655,12 @@ void DepsgraphRelationBuilder::build_animdata_curves(ID *id)
   }
   /* Get source operations. */
   Node *node_from = get_node(adt_key);
-  BLI_assert(node_from != nullptr);
+  BLD_assert(node_from != nullptr);
   if (node_from == nullptr) {
     return;
   }
   OperationNode *operation_from = node_from->get_exit_operation();
-  BLI_assert(operation_from != nullptr);
+  BLD_assert(operation_from != nullptr);
   /* Build relations from animation operation to properties it changes. */
   if (adt->action != nullptr) {
     build_animdata_action_targets(id, adt->slot_handle, adt_key, operation_from, adt->action);
@@ -1716,9 +1716,9 @@ void DepsgraphRelationBuilder::build_animdata_action_targets(ID *id,
                                                              OperationNode *operation_from,
                                                              bAction *dna_action)
 {
-  BLI_assert(id != nullptr);
-  BLI_assert(operation_from != nullptr);
-  BLI_assert(dna_action != nullptr);
+  BLD_assert(id != nullptr);
+  BLD_assert(operation_from != nullptr);
+  BLD_assert(dna_action != nullptr);
   animrig::Action &action = dna_action->wrap();
 
   if (action.is_empty()) {
@@ -2046,7 +2046,7 @@ void DepsgraphRelationBuilder::build_driver_variables(ID *id, FCurve *fcu)
 
       /* Property is always expected to be resolved to a non-null RNA property, which is always
        * relative to some ID. */
-      BLI_assert(target_prop.owner_id);
+      BLD_assert(target_prop.owner_id);
 
       ID *target_id = target_prop.owner_id;
 
@@ -2890,7 +2890,7 @@ void DepsgraphRelationBuilder::build_object_data_geometry_datablock(ID *obdata)
       break;
     }
     default:
-      BLI_assert_msg(0, "Should not happen");
+      BLD_assert_msg(0, "Should not happen");
       break;
   }
 }
@@ -3520,7 +3520,7 @@ static bool strip_build_prop_cb(Strip *strip, void *user_data)
     cd->has_audio_strips = true;
   }
   if (strip->type == STRIP_TYPE_SCENE && strip->scene != nullptr) {
-    BLI_assert(strip->scene_view_layer_name != nullptr);
+    BLD_assert(strip->scene_view_layer_name != nullptr);
     if (strip->flag & SEQ_SCENE_STRIPS) {
       cd->builder->build_scene_sequencer(strip->scene);
       ComponentKey sequence_scene_audio_key(&strip->scene->id, NodeType::AUDIO);
@@ -3787,7 +3787,7 @@ void DepsgraphRelationBuilder::build_copy_on_write_relations(IDNode *id_node)
       }
     }
     else {
-      BLI_assert(object->type == OB_EMPTY);
+      BLD_assert(object->type == OB_EMPTY);
     }
   }
 

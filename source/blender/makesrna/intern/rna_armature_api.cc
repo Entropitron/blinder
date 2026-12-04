@@ -20,8 +20,8 @@
 
 #  include "BLD_armature_types.h"
 
-#  include "BLI_math_matrix_c.hh"
-#  include "BLI_math_vector_c.hh"
+#  include "BLD_math_matrix_c.hh"
+#  include "BLD_math_vector_c.hh"
 
 #  include "BLK_armature.hh"
 #  include "BLK_report.hh"

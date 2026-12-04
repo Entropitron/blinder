@@ -13,7 +13,7 @@
 #include <cstring>
 #include <type_traits>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_global.hh"
 #include "BLK_idtype.hh"
@@ -62,7 +62,7 @@ Depsgraph::Depsgraph(Main *bmain, Scene *scene, ViewLayer *view_layer, eEvaluati
       update_count(0),
       sync_writeback(DEG_EVALUATE_SYNC_WRITEBACK_NO)
 {
-  BLI_spin_init(&lock);
+  BLD_spin_init(&lock);
   memset(id_type_updated, 0, sizeof(id_type_updated));
   memset(id_type_updated_backup, 0, sizeof(id_type_updated_backup));
   memset(id_type_exist, 0, sizeof(id_type_exist));
@@ -75,7 +75,7 @@ Depsgraph::~Depsgraph()
 {
   clear_id_nodes();
   delete time_source;
-  BLI_spin_end(&lock);
+  BLD_spin_end(&lock);
 }
 
 /* Node Management ---------------------------- */
@@ -106,7 +106,7 @@ IDNode *Depsgraph::find_id_node(const ID *id) const
 
 IDNode *Depsgraph::add_id_node(ID *id, ID *id_cow_hint)
 {
-  BLI_assert((id->tag & ID_TAG_COPIED_ON_EVAL) == 0);
+  BLD_assert((id->tag & ID_TAG_COPIED_ON_EVAL) == 0);
   IDNode *id_node = find_id_node(id);
   if (!id_node) {
     DepsNodeFactory *factory = type_get_factory(NodeType::ID_REF);
@@ -186,7 +186,7 @@ Relation *Depsgraph::add_new_relation(Node *from, Node *to, const char *descript
   if (from->type == NodeType::OPERATION && to->type == NodeType::OPERATION) {
     OperationNode *operation_from = static_cast<OperationNode *>(from);
     OperationNode *operation_to = static_cast<OperationNode *>(to);
-    BLI_assert(operation_to->owner->type != NodeType::COPY_ON_EVAL ||
+    BLD_assert(operation_to->owner->type != NodeType::COPY_ON_EVAL ||
                operation_from->owner->type == NodeType::COPY_ON_EVAL);
   }
 #endif
@@ -208,7 +208,7 @@ Relation *Depsgraph::check_nodes_connected(const Node *from,
                                            const char *description)
 {
   for (Relation *rel : from->outlinks) {
-    BLI_assert(rel->from == from);
+    BLD_assert(rel->from == from);
     if (rel->to != to) {
       continue;
     }
@@ -264,7 +264,7 @@ ID *Depsgraph::get_cow_id(const ID *id_orig) const
        * - Object or mesh has material at a slot which is not used (for
        *   example, object has material slot by materials are set to
        *   object data). */
-      // BLI_assert_msg(0, "Request for non-existing copy-on-evaluation ID");
+      // BLD_assert_msg(0, "Request for non-existing copy-on-evaluation ID");
     }
     return const_cast<ID *>(id_orig);
   }

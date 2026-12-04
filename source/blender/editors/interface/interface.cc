@@ -24,14 +24,14 @@
 #include "BLD_screen_types.h"
 #include "BLD_userdef_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_rect.hh"
-#include "BLI_set.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_rect.hh"
+#include "BLD_set.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_vector.hh"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_animsys.hh"
 #include "BLK_context.hh"
@@ -124,8 +124,8 @@ static bool but_is_unit_radians(const Button *but)
 
 void block_to_region_fl(const ARegion *region, const Block *block, float *x, float *y)
 {
-  const int getsizex = BLI_rcti_size_x(&region->winrct) + 1;
-  const int getsizey = BLI_rcti_size_y(&region->winrct) + 1;
+  const int getsizex = BLD_rcti_size_x(&region->winrct) + 1;
+  const int getsizey = BLD_rcti_size_y(&region->winrct) + 1;
 
   float gx = *x;
   float gy = *y;
@@ -192,8 +192,8 @@ float block_to_window_scale(const ARegion *region, const Block *block)
 
 void window_to_block_fl(const ARegion *region, const Block *block, float *x, float *y)
 {
-  const int getsizex = BLI_rcti_size_x(&region->winrct) + 1;
-  const int getsizey = BLI_rcti_size_y(&region->winrct) + 1;
+  const int getsizex = BLD_rcti_size_x(&region->winrct) + 1;
+  const int getsizey = BLD_rcti_size_y(&region->winrct) + 1;
   const int sx = region->winrct.xmin;
   const int sy = region->winrct.ymin;
 
@@ -275,13 +275,13 @@ void region_to_window(
 
 int Block::but_index(const Button *but) const
 {
-  BLI_assert(!this->buttons_ptrs.is_empty() && but);
+  BLD_assert(!this->buttons_ptrs.is_empty() && but);
   auto index = std::distance(
       this->buttons_ptrs.begin(),
       std::ranges::find_if(this->buttons_ptrs, [but](const std::unique_ptr<Button> &test) {
         return test.get() == but;
       }));
-  BLI_assert(index != std::distance(this->buttons_ptrs.begin(), this->buttons_ptrs.end()));
+  BLD_assert(index != std::distance(this->buttons_ptrs.begin(), this->buttons_ptrs.end()));
   return index;
 }
 
@@ -349,7 +349,7 @@ static void update_flexible_spacing(const ARegion *region, Block *block)
   float offset = 0, remaining_space = region_width - buttons_width;
   int i = 0;
   for (Button &but : block->buttons()) {
-    BLI_rctf_translate(&but.rect, std::floor(offset / view_scale_x), 0.0f);
+    BLD_rctf_translate(&but.rect, std::floor(offset / view_scale_x), 0.0f);
     if (but.type == ButtonType::SeprSpacer) {
       /* How much the next block overlap with the current segment */
       int overlap = ((i == sepr_flex_len - 1) ? buttons_width - spacers_pos[i] :
@@ -391,8 +391,8 @@ void region_winrct_get_no_margin(const ARegion *region, rcti *r_rect)
 {
   Block *block = region->runtime->uiblocks.first();
   if (block && (block->flag & BLOCK_LOOP) && (block->flag & BLOCK_PIE_MENU) == 0) {
-    BLI_rcti_rctf_copy_floor(r_rect, &block->rect);
-    BLI_rcti_translate(r_rect, region->winrct.xmin, region->winrct.ymin);
+    BLD_rcti_rctf_copy_floor(r_rect, &block->rect);
+    BLD_rcti_translate(r_rect, region->winrct.xmin, region->winrct.ymin);
   }
   else {
     *r_rect = region->winrct;
@@ -408,10 +408,10 @@ void region_winrct_get_no_margin(const ARegion *region, rcti *r_rect)
 void block_translate(Block *block, float x, float y)
 {
   for (Button &but : block->buttons()) {
-    BLI_rctf_translate(&but.rect, x, y);
+    BLD_rctf_translate(&but.rect, x, y);
   }
 
-  BLI_rctf_translate(&block->rect, x, y);
+  BLD_rctf_translate(&block->rect, x, y);
 }
 
 static bool but_is_row_alignment_group(const Button *left, const Button *right)
@@ -447,7 +447,7 @@ static void block_bounds_calc_text(Block *block, float offset)
       int width = 0;
       const int alignnr = (*bt)->alignnr;
       for (col_bt = bt; col_bt < end && (*col_bt)->alignnr == alignnr; col_bt++) {
-        width += BLI_rctf_size_x(&(*col_bt)->rect);
+        width += BLD_rctf_size_x(&(*col_bt)->rect);
         (*col_bt)->rect.xmin += x1addval;
         (*col_bt)->rect.xmax += x1addval;
       }
@@ -505,10 +505,10 @@ void block_bounds_calc(Block *block)
   }
   else {
 
-    BLI_rctf_init_minmax(&block->rect);
+    BLD_rctf_init_minmax(&block->rect);
 
     for (const Button &bt : block->buttons()) {
-      BLI_rctf_union(&block->rect, &bt.rect);
+      BLD_rctf_union(&block->rect, &bt.rect);
     }
 
     block->rect.xmin -= block->bounds;
@@ -517,7 +517,7 @@ void block_bounds_calc(Block *block)
     block->rect.ymax += block->bounds;
   }
 
-  block->rect.xmax = block->rect.xmin + max_ff(BLI_rctf_size_x(&block->rect), block->minbounds);
+  block->rect.xmax = block->rect.xmin + max_ff(BLD_rctf_size_x(&block->rect), block->minbounds);
 
   /* hardcoded exception... but that one is annoying with larger safety */
   Button *bt = block->first_but();
@@ -539,8 +539,8 @@ static void block_bounds_calc_centered(wmWindow *window, Block *block)
 
   block_bounds_calc(block);
 
-  const int width = BLI_rctf_size_x(&block->rect);
-  const int height = BLI_rctf_size_y(&block->rect);
+  const int width = BLD_rctf_size_x(&block->rect);
+  const int height = BLD_rctf_size_y(&block->rect);
 
   const int startx = (win_size[0] * 0.5f) - (width * 0.5f);
   const int starty = (win_size[1] * 0.5f) - (height * 0.5f);
@@ -581,8 +581,8 @@ static void block_bounds_calc_popup(
   /* Place the default button under the cursor. */
   if (bounds_calc == BLOCK_BOUNDS_POPUP_MOUSE) {
     if (const Button *but = block_active_default_button_find(block)) {
-      block->bounds_offset[0] = -(but->rect.xmin + 0.8f * BLI_rctf_size_x(&but->rect));
-      block->bounds_offset[1] = -BLI_rctf_cent_y(&but->rect);
+      block->bounds_offset[0] = -(but->rect.xmin + 0.8f * BLD_rctf_size_x(&but->rect));
+      block->bounds_offset[1] = -BLD_rctf_cent_y(&but->rect);
     }
   }
 
@@ -592,8 +592,8 @@ static void block_bounds_calc_popup(
   /* Clamp to the window size. */
   const int2 win_size = WM_window_native_pixel_size(window);
 
-  int oldwidth = BLI_rctf_size_x(&block->rect);
-  int oldheight = BLI_rctf_size_y(&block->rect);
+  int oldwidth = BLD_rctf_size_x(&block->rect);
+  int oldheight = BLD_rctf_size_y(&block->rect);
 
   /* first we ensure wide enough text bounds */
   if (bounds_calc == BLOCK_BOUNDS_POPUP_MENU) {
@@ -608,8 +608,8 @@ static void block_bounds_calc_popup(
   block_bounds_calc(block);
 
   /* and we adjust the position to fit within window */
-  const int width = BLI_rctf_size_x(&block->rect);
-  const int height = BLI_rctf_size_y(&block->rect);
+  const int width = BLD_rctf_size_x(&block->rect);
+  const int height = BLD_rctf_size_y(&block->rect);
 
   /* avoid divide by zero below, caused by calling with no UI, but better not crash */
   oldwidth = oldwidth > 0 ? oldwidth : std::max(1, width);
@@ -633,7 +633,7 @@ static void block_bounds_calc_popup(
   rect_bounds.ymax = win_size[1] - UI_POPUP_MENU_TOP;
 
   int ofs_dummy[2];
-  BLI_rcti_clamp(&rect, &rect_bounds, ofs_dummy);
+  BLD_rcti_clamp(&rect, &rect_bounds, ofs_dummy);
   block_translate(block, rect.xmin - block->rect.xmin, rect.ymin - block->rect.ymin);
 
   /* now recompute bounds and safety */
@@ -719,7 +719,7 @@ static float but_get_float_precision(Button *but)
   if (but->type == ButtonType::NumSlider) {
     return (static_cast<ButtonNumberSlider *>(but))->precision;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 1.0f;
 }
 
@@ -731,7 +731,7 @@ static float but_get_float_step_size(Button *but)
   if (but->type == ButtonType::NumSlider) {
     return (static_cast<ButtonNumberSlider *>(but))->step_size;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 1.0f;
 }
 
@@ -822,7 +822,7 @@ static bool but_equals_old(const Button *but, const Button *oldbut)
     {
       /* Test if the comparison is symmetrical (if a == b then b == a), may help catch some issues.
        */
-      BLI_assert(but->identity_cmp_func(but, oldbut) == but->identity_cmp_func(oldbut, but));
+      BLD_assert(but->identity_cmp_func(but, oldbut) == but->identity_cmp_func(oldbut, but));
 
       return but->identity_cmp_func(but, oldbut);
     }
@@ -950,7 +950,7 @@ static ButtonExtraOpIcon *but_extra_icon_find_old(const ButtonExtraOpIcon *new_e
 static void but_extra_icons_update_from_old_but(const Button *new_but, const Button *old_but)
 {
   /* Specifically for keeping some state info for the active button. */
-  BLI_assert(old_but->active || old_but->semi_modal_state);
+  BLD_assert(old_but->active || old_but->semi_modal_state);
 
   for (ButtonExtraOpIcon &new_extra_icon : new_but->extra_op_icons) {
     ButtonExtraOpIcon *old_extra_icon = but_extra_icon_find_old(&new_extra_icon, old_but);
@@ -973,7 +973,7 @@ static void but_extra_icons_update_from_old_but(const Button *new_but, const But
  */
 static void but_update_old_active_from_new(Button *oldbut, Button *but)
 {
-  BLI_assert(oldbut->active || oldbut->semi_modal_state);
+  BLD_assert(oldbut->active || oldbut->semi_modal_state);
 
   /* flags from the buttons we want to refresh, may want to add more here... */
   const int64_t flag_copy = BUT_REDALERT | BUT_DISABLED | UI_HAS_ICON | UI_SELECT_DRAW;
@@ -1136,7 +1136,7 @@ static bool but_update_from_old_block(Block *block,
   Button *oldbut = but_find_old(oldblock, but, matched_old_buttons);
   UNUSED_VARS(but_old_p);
 #else
-  BLI_assert(!but_old_idx->has_value() ||
+  BLD_assert(!but_old_idx->has_value() ||
              oldblock->buttons_ptrs.index_range().contains(**but_old_idx));
 
   /* As long as old and new buttons are aligned, avoid loop-in-loop (calling #but_find_old). */
@@ -1167,7 +1167,7 @@ static bool but_update_from_old_block(Block *block,
   }
   Button *oldbut = oldbut_uptr->get();
 
-  BLI_assert(!matched_old_buttons.contains(oldbut));
+  BLD_assert(!matched_old_buttons.contains(oldbut));
 
   if (oldbut->type == ButtonType::TextBox) {
     ButtonTextBox *textbox = static_cast<ButtonTextBox *>(but);
@@ -1183,9 +1183,9 @@ static bool but_update_from_old_block(Block *block,
   if (oldbut->active || oldbut->semi_modal_state) {
     /* Move button over from oldblock to new block. */
     oldbut_uptr->swap(*but_uptr);
-    BLI_assert(but_uptr->get() == oldbut);
+    BLD_assert(but_uptr->get() == oldbut);
     /* `but` was moved to oldblock, taking oldbut place. */
-    BLI_assert(!matched_old_buttons.contains(but));
+    BLD_assert(!matched_old_buttons.contains(but));
     matched_old_buttons.add(but);
 
     /* Add the old button to the button groups in the new block. */
@@ -1273,7 +1273,7 @@ bool block_active_only_flagged_buttons(const bContext *C, ARegion *region, Block
 {
   /* Running this command before end-block has run, means buttons that open menus
    * won't have those menus correctly positioned, see #83539. */
-  BLI_assert(block->endblock);
+  BLD_assert(block->endblock);
 
   bool done = false;
   for (Button &but : block->buttons()) {
@@ -1457,7 +1457,7 @@ void button_add_shortcut(Button *but, const char *shortcut_str, const bool do_st
 static std::optional<std::string> but_event_operator_string_from_operator(
     const bContext *C, wmOperatorCallParams *op_call_params)
 {
-  BLI_assert(op_call_params->optype != nullptr);
+  BLD_assert(op_call_params->optype != nullptr);
   IDProperty *prop = op_call_params->opptr ?
                          static_cast<IDProperty *>(op_call_params->opptr->data) :
                          nullptr;
@@ -1470,7 +1470,7 @@ static std::optional<std::string> but_event_operator_string_from_menu(const bCon
                                                                       Button *but)
 {
   MenuType *mt = button_menutype_get(but);
-  BLI_assert(mt != nullptr);
+  BLD_assert(mt != nullptr);
 
   /* Dummy, name is unimportant. */
   IDProperty *prop_menu = bke::idprop::create_group(__func__).release();
@@ -1488,14 +1488,14 @@ static std::optional<std::string> but_event_operator_string_from_panel(const bCo
 {
   /** Nearly exact copy of #but_event_operator_string_from_menu */
   PanelType *pt = button_paneltype_get(but);
-  BLI_assert(pt != nullptr);
+  BLD_assert(pt != nullptr);
 
   /* Dummy, name is unimportant. */
   IDProperty *prop_panel = bke::idprop::create_group(__func__).release();
   IDP_AddToGroup(prop_panel, IDP_NewStringMaxSize(pt->idname, sizeof(pt->idname), "name"));
   IDP_AddToGroup(prop_panel, bke::idprop::create("space_type", pt->space_type).release());
   IDP_AddToGroup(prop_panel, bke::idprop::create("region_type", pt->region_type).release());
-  BLI_SCOPED_DEFER([&]() { IDP_FreeProperty(prop_panel); });
+  BLD_SCOPED_DEFER([&]() { IDP_FreeProperty(prop_panel); });
 
   for (int i = 0; i < 2; i++) {
     /* FIXME(@ideasman42): We can't reasonably search all configurations - long term. */
@@ -1662,7 +1662,7 @@ static std::optional<std::string> but_event_property_operator_string(const bCont
     if (!data_path.is_empty() || (prop_enum_value_ok && prop_enum_value_id)) {
       /* Create a property to host the "data_path" property we're sending to the operators. */
       IDProperty *prop_path = bke::idprop::create_group(__func__).release();
-      BLI_SCOPED_DEFER([&]() { IDP_FreeProperty(prop_path); });
+      BLD_SCOPED_DEFER([&]() { IDP_FreeProperty(prop_path); });
       if (!data_path.is_empty()) {
         IDP_AddToGroup(prop_path, bke::idprop::create("data_path", data_path).release());
       }
@@ -1751,7 +1751,7 @@ const short radial_dir_to_angle[8] = {90, 45, 0, 315, 270, 225, 180, 135};
 
 static std::string but_pie_direction_string(const Button *but)
 {
-  BLI_assert(but->pie_dir < ARRAY_SIZE(radial_dir_to_numpad));
+  BLD_assert(but->pie_dir < ARRAY_SIZE(radial_dir_to_numpad));
   return fmt::to_string(int(radial_dir_to_numpad[but->pie_dir]));
 }
 
@@ -1763,7 +1763,7 @@ static std::string but_pie_direction_string(const Button *but)
 
 static void menu_block_set_keymaps(const bContext *C, Block *block)
 {
-  BLI_assert(block->flag & (BLOCK_LOOP | BLOCK_SHOW_SHORTCUT_ALWAYS));
+  BLD_assert(block->flag & (BLOCK_LOOP | BLOCK_SHOW_SHORTCUT_ALWAYS));
 
   /* only do it before bounding */
   if (block->rect.xmin != block->rect.xmax) {
@@ -1865,7 +1865,7 @@ static PointerRNA *but_extra_operator_icon_add_ptr(Button *but,
   extra_op_icon->highlighted = false;
   extra_op_icon->disabled = false;
 
-  BLI_addtail(&but->extra_op_icons, extra_op_icon);
+  BLD_addtail(&but->extra_op_icons, extra_op_icon);
 
   return extra_op_icon->optype_params->opptr;
 }
@@ -1912,19 +1912,19 @@ PointerRNA *button_extra_operator_icon_opptr_get(const ButtonExtraOpIcon *extra_
 
 static bool but_icon_extra_is_visible_text_clear(const Button *but)
 {
-  BLI_assert(but->type == ButtonType::Text);
+  BLD_assert(but->type == ButtonType::Text);
   return ((but->flag & BUT_VALUE_CLEAR) && but->drawstr[0]);
 }
 
 static bool but_icon_extra_is_visible_search_unlink(const Button *but)
 {
-  BLI_assert(ELEM(but->type, ButtonType::SearchMenu));
+  BLD_assert(ELEM(but->type, ButtonType::SearchMenu));
   return ((but->editstr == nullptr) && (but->drawstr[0] != '\0') && (but->flag & BUT_VALUE_CLEAR));
 }
 
 static bool but_icon_extra_is_visible_search_eyedropper(Button *but)
 {
-  BLI_assert(but->type == ButtonType::SearchMenu && (but->flag & BUT_VALUE_CLEAR));
+  BLD_assert(but->type == ButtonType::SearchMenu && (but->flag & BUT_VALUE_CLEAR));
 
   if (but->rnaprop == nullptr) {
     return false;
@@ -2002,7 +2002,7 @@ static void but_predefined_extra_operator_icons_add(Button *but)
       if (!id_eyedropper_ot) {
         id_eyedropper_ot = WM_operatortype_find("UI_OT_eyedropper_id", false);
       }
-      BLI_assert(id_eyedropper_ot);
+      BLD_assert(id_eyedropper_ot);
 
       optype = id_eyedropper_ot;
       icon = ICON_EYEDROPPER;
@@ -2014,7 +2014,7 @@ static void but_predefined_extra_operator_icons_add(Button *but)
       if (!id_eyedropper_ot) {
         id_eyedropper_ot = WM_operatortype_find("UI_OT_eyedropper_bone", false);
       }
-      BLI_assert(id_eyedropper_ot);
+      BLD_assert(id_eyedropper_ot);
 
       optype = id_eyedropper_ot;
       icon = ICON_EYEDROPPER;
@@ -2025,7 +2025,7 @@ static void but_predefined_extra_operator_icons_add(Button *but)
       if (!clear_ot) {
         clear_ot = WM_operatortype_find("UI_OT_button_string_clear", false);
       }
-      BLI_assert(clear_ot);
+      BLD_assert(clear_ot);
 
       optype = clear_ot;
       icon = ICON_PANEL_CLOSE;
@@ -2086,7 +2086,7 @@ void block_update_from_old(const bContext *C, Block *block)
   block->auto_open = block->oldblock->auto_open;
   block->auto_open_last = block->oldblock->auto_open_last;
   block->tooltipdisabled = block->oldblock->tooltipdisabled;
-  BLI_movelisttolist(&block->color_pickers.list, &block->oldblock->color_pickers.list);
+  BLD_movelisttolist(&block->color_pickers.list, &block->oldblock->color_pickers.list);
 
   block->oldblock = nullptr;
 }
@@ -2103,7 +2103,7 @@ static void button_validate(const Button *but)
     ButtonNumber *number_but = static_cast<ButtonNumber *>(const_cast<Button *>(but));
 
     if (ELEM(but->pointype, ButPointerType::Char, ButPointerType::Short, ButPointerType::Int)) {
-      BLI_assert(int(number_but->step_size) > 0);
+      BLD_assert(int(number_but->step_size) > 0);
     }
   }
 }
@@ -2132,7 +2132,7 @@ bool button_context_poll_operator_ex(bContext *C,
   result = WM_operator_poll_context(C, optype_params->optype, optype_params->opcontext);
 
   if (but) {
-    BLI_assert_msg((but->flag & ~BUT_ACTIVE_OVERRIDE) == (old_but_flag & ~BUT_ACTIVE_OVERRIDE),
+    BLD_assert_msg((but->flag & ~BUT_ACTIVE_OVERRIDE) == (old_but_flag & ~BUT_ACTIVE_OVERRIDE),
                    "Operator polls shouldn't change button flags");
 
     const_cast<Button *>(but)->flag = old_but_flag;
@@ -2156,8 +2156,8 @@ bool button_context_poll_operator(bContext *C, wmOperatorType *ot, const Button 
 
 void block_post_layout_callbacks_exec(const bContext *C, ARegion *region, Block *block)
 {
-  BLI_assert(region);
-  BLI_assert(block->active);
+  BLD_assert(region);
+  BLD_assert(block->active);
   for (const std::function<void(const bContext &C, ui::Block &block)> &callback :
        region->runtime->post_block_layout_fns)
   {
@@ -2179,7 +2179,7 @@ void block_end_ex(const bContext *C,
                   int r_xy[2],
                   bool postpone_callbacks)
 {
-  BLI_assert(block->active);
+  BLD_assert(block->active);
 
   /* Extend button data. This needs to be done before the block updating. */
   for (Button &but : block->buttons()) {
@@ -2331,16 +2331,16 @@ rcti rect_to_pixelrect(const ARegion *region, const Block *block, const rctf *sr
   rctf rectf;
   block_to_window_rctf(region, block, &rectf, src_rect);
   rcti recti;
-  BLI_rcti_rctf_copy_round(&recti, &rectf);
-  BLI_rcti_translate(&recti, -region->winrct.xmin, -region->winrct.ymin);
+  BLD_rcti_rctf_copy_round(&recti, &rectf);
+  BLD_rcti_translate(&recti, -region->winrct.xmin, -region->winrct.ymin);
   return recti;
 }
 
 static bool but_pixelrect_in_view(const ARegion *region, const rcti *rect)
 {
   rcti rect_winspace = *rect;
-  BLI_rcti_translate(&rect_winspace, region->winrct.xmin, region->winrct.ymin);
-  return BLI_rcti_isect(&region->winrct, &rect_winspace, nullptr);
+  BLD_rcti_translate(&rect_winspace, region->winrct.xmin, region->winrct.ymin);
+  return BLD_rcti_isect(&region->winrct, &rect_winspace, nullptr);
 }
 
 void block_draw(const bContext *C, Block *block)
@@ -2416,7 +2416,7 @@ void block_draw(const bContext *C, Block *block)
     const int arrow_size = UI_MENU_SCROLL_MOUSE / block->aspect;
     const int ymax = rect.ymax - ((block->flag & BLOCK_CLIPTOP) ? arrow_size : 0.0f);
     const int ymin = rect.ymin + ((block->flag & BLOCK_CLIPBOTTOM) ? arrow_size : 0.0f);
-    GPU_scissor(rect.xmin, ymin, BLI_rcti_size_x(&rect), ymax - ymin);
+    GPU_scissor(rect.xmin, ymin, BLD_rcti_size_x(&rect), ymax - ymin);
   }
   /* widgets */
   for (Button &but : block->buttons()) {
@@ -2436,7 +2436,7 @@ void block_draw(const bContext *C, Block *block)
       if (panel_should_show_background(region, block->panel->type)) {
         panel_width -= int(floor(UI_PANEL_MARGIN_X / block->aspect * 2.0f));
       }
-      if (BLI_rcti_size_x(&rect) > int(float(panel_width) * 1.2f)) {
+      if (BLD_rcti_size_x(&rect) > int(float(panel_width) * 1.2f)) {
         continue;
       }
     }
@@ -2657,7 +2657,7 @@ void button_v3_get(Button *but, float vec[3])
     zero_v3(vec);
 
     if (BLR_property_type(prop) == PROP_FLOAT) {
-      BLI_assert(BLR_property_array_length(&but->rnapoin, prop) > 0);
+      BLD_assert(BLR_property_array_length(&but->rnapoin, prop) > 0);
       BLR_property_float_get_array_at_most(&but->rnapoin, prop, vec, 3);
     }
   }
@@ -2693,7 +2693,7 @@ void button_v3_set(Button *but, const float vec[3])
     PropertyRNA *prop = but->rnaprop;
 
     if (BLR_property_type(prop) == PROP_FLOAT) {
-      BLI_assert(BLR_property_array_length(&but->rnapoin, prop) > 0);
+      BLD_assert(BLR_property_array_length(&but->rnapoin, prop) > 0);
       BLR_property_float_set_array_at_most(&but->rnapoin, prop, vec, 3);
     }
   }
@@ -2721,7 +2721,7 @@ void button_v4_get(Button *but, float vec[4])
     zero_v4(vec);
 
     if (BLR_property_type(prop) == PROP_FLOAT) {
-      BLI_assert(BLR_property_array_length(&but->rnapoin, prop) > 0);
+      BLD_assert(BLR_property_array_length(&but->rnapoin, prop) > 0);
       BLR_property_float_get_array_at_most(&but->rnapoin, prop, vec, 4);
     }
   }
@@ -2754,7 +2754,7 @@ void button_v4_set(Button *but, const float vec[4])
     PropertyRNA *prop = but->rnaprop;
 
     if (BLR_property_type(prop) == PROP_FLOAT) {
-      BLI_assert(BLR_property_array_length(&but->rnapoin, prop) > 0);
+      BLD_assert(BLR_property_array_length(&but->rnapoin, prop) > 0);
       BLR_property_float_set_array_at_most(&but->rnapoin, prop, vec, 4);
     }
   }
@@ -2907,7 +2907,7 @@ double button_value_get(Button *but)
   if (but->rnaprop) {
     PropertyRNA *prop = but->rnaprop;
 
-    BLI_assert(but->rnaindex != -1);
+    BLD_assert(but->rnaindex != -1);
 
     switch (BLR_property_type(prop)) {
       case PROP_BOOLEAN:
@@ -3066,7 +3066,7 @@ Button *button_drag_multi_edit_get(Button *but)
 {
   Button *return_but = nullptr;
 
-  BLI_assert(but->flag & BUT_DRAG_MULTI);
+  BLD_assert(but->flag & BUT_DRAG_MULTI);
 
   for (Button &but_iter : but->block->buttons()) {
     if (but_iter.editstr) {
@@ -3101,7 +3101,7 @@ void button_convert_to_unit_alt_name(Button *but, char *str, size_t str_maxncpy)
   const int unit_type = button_unit_type_get(but);
   char *orig_str;
 
-  orig_str = BLI_strdup(str);
+  orig_str = BLD_strdup(str);
 
   BLK_unit_name_to_alt(
       str, str_maxncpy, orig_str, unit->system, BLR_SUBTYPE_UNIT_VALUE(unit_type));
@@ -3124,7 +3124,7 @@ static void get_but_string_unit(Button *but,
   const int unit_type = BLR_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
   int precision;
 
-  BLI_assert(unit->scale_length > 0.0f);
+  BLD_assert(unit->scale_length > 0.0f);
 
   /* Use precision override? */
   if (float_precision == -1) {
@@ -3170,7 +3170,7 @@ static float get_but_step_unit(Button *but, float step_default)
       scale_unit, but->block->unit->system, unit_type);
   double step_final;
 
-  BLI_assert(step > 0.0);
+  BLD_assert(step > 0.0);
 
   step_final = (step / scale_unit) / double(UI_PRECISION_FLOAT_SCALE);
 
@@ -3189,8 +3189,8 @@ static float get_but_step_unit(Button *but, float step_default)
 
 static std::string textbox_string_get(ButtonTextBox *textbox)
 {
-  BLI_assert(textbox->rnaprop);
-  BLI_assert((BLR_property_type(textbox->rnaprop) == PROP_STRING));
+  BLD_assert(textbox->rnaprop);
+  BLD_assert((BLR_property_type(textbox->rnaprop) == PROP_STRING));
   return BLR_property_string_get(&textbox->rnapoin, textbox->rnaprop);
 }
 
@@ -3254,7 +3254,7 @@ void button_string_get_ex(Button *but,
                                  value,
                                  &buf))
       {
-        BLI_strncpy(str, buf, str_maxncpy);
+        BLD_strncpy(str, buf, str_maxncpy);
         buf = str;
       }
     }
@@ -3264,36 +3264,36 @@ void button_string_get_ex(Button *but,
       buf = BLR_struct_name_get_alloc(&ptr, str, str_maxncpy, &buf_len);
     }
     else {
-      BLI_assert(0);
+      BLD_assert(0);
     }
 
     if (buf == nullptr) {
       str[0] = '\0';
     }
     else if (buf != str) {
-      BLI_assert(str_maxncpy <= buf_len + 1);
+      BLD_assert(str_maxncpy <= buf_len + 1);
       /* string was too long, we have to truncate */
       if (but_is_utf8(but)) {
-        BLI_strncpy_utf8(str, buf, str_maxncpy);
+        BLD_strncpy_utf8(str, buf, str_maxncpy);
       }
       else {
-        BLI_strncpy(str, buf, str_maxncpy);
+        BLD_strncpy(str, buf, str_maxncpy);
       }
       MEM_delete(buf);
     }
   }
   else if (but->rnaprop && but->type == ButtonType::TextBox) {
-    BLI_assert(BLR_property_type(but->rnaprop) == PROP_STRING);
+    BLD_assert(BLR_property_type(but->rnaprop) == PROP_STRING);
     std::string buf = BLR_property_string_get(&but->rnapoin, but->rnaprop);
-    BLI_strncpy_utf8(str, buf.data(), str_maxncpy);
+    BLD_strncpy_utf8(str, buf.data(), str_maxncpy);
   }
   else if (ELEM(but->type, ButtonType::Text, ButtonType::SearchMenu)) {
     /* string */
     if (but_is_utf8(but)) {
-      BLI_strncpy_utf8(str, but->poin, str_maxncpy);
+      BLD_strncpy_utf8(str, but->poin, str_maxncpy);
     }
     else {
-      BLI_strncpy(str, but->poin, str_maxncpy);
+      BLD_strncpy(str, but->poin, str_maxncpy);
     }
     return;
   }
@@ -3325,17 +3325,17 @@ void button_string_get_ex(Button *but,
       }
       else if (subtype == PROP_FACTOR) {
         if (U.factor_display_type == USER_FACTOR_AS_FACTOR) {
-          BLI_snprintf_utf8(str, str_maxncpy, "%.*f", prec, value);
+          BLD_snprintf_utf8(str, str_maxncpy, "%.*f", prec, value);
         }
         else {
-          BLI_snprintf_utf8(str, str_maxncpy, "%.*f", std::max(0, prec - 2), value * 100);
+          BLD_snprintf_utf8(str, str_maxncpy, "%.*f", std::max(0, prec - 2), value * 100);
         }
       }
       else {
         const int int_digits_num = integer_digits_f(value);
         if (use_exp_float) {
           if (int_digits_num < -6 || int_digits_num > 12) {
-            BLI_snprintf_utf8(str, str_maxncpy, "%.*g", prec, value);
+            BLD_snprintf_utf8(str, str_maxncpy, "%.*g", prec, value);
             if (r_use_exp_float) {
               *r_use_exp_float = true;
             }
@@ -3343,18 +3343,18 @@ void button_string_get_ex(Button *but,
           else {
             prec -= int_digits_num;
             CLAMP(prec, 0, UI_PRECISION_FLOAT_MAX);
-            BLI_snprintf_utf8(str, str_maxncpy, "%.*f", prec, value);
+            BLD_snprintf_utf8(str, str_maxncpy, "%.*f", prec, value);
           }
         }
         else {
           prec -= int_digits_num;
           CLAMP(prec, 0, UI_PRECISION_FLOAT_MAX);
-          BLI_snprintf_utf8(str, str_maxncpy, "%.*f", prec, value);
+          BLD_snprintf_utf8(str, str_maxncpy, "%.*f", prec, value);
         }
       }
     }
     else {
-      BLI_snprintf_utf8(str, str_maxncpy, "%d", int(value));
+      BLD_snprintf_utf8(str, str_maxncpy, "%d", int(value));
     }
   }
 }
@@ -3390,7 +3390,7 @@ char *button_string_get_dynamic(Button *but, int *r_str_size)
       }
 
       *r_str_size = strlen(value_id) + 1;
-      str = BLI_strdupn(value_id, *r_str_size);
+      str = BLD_strdupn(value_id, *r_str_size);
     }
     else if (type == PROP_POINTER) {
       /* RNA pointer */
@@ -3399,23 +3399,23 @@ char *button_string_get_dynamic(Button *but, int *r_str_size)
       (*r_str_size) += 1;
     }
     else {
-      BLI_assert(0);
+      BLD_assert(0);
     }
   }
   else if (but->rnaprop && but->type == ButtonType::TextBox) {
-    BLI_assert(BLR_property_type(but->rnaprop) == PROP_STRING);
+    BLD_assert(BLR_property_type(but->rnaprop) == PROP_STRING);
     str = BLR_property_string_get_alloc(&but->rnapoin, but->rnaprop, nullptr, 0, r_str_size);
     *r_str_size += 1;
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
 
   if (str == nullptr) [[unlikely]] {
     /* should never happen, paranoid check */
     *r_str_size = 1;
-    str = BLI_strdup("");
-    BLI_assert(0);
+    str = BLD_strdup("");
+    BLD_assert(0);
   }
 
   return str;
@@ -3469,8 +3469,8 @@ static bool number_from_string(bContext *C, const char *str, double *r_value)
 static bool number_from_string_factor(bContext *C, const char *str, double *r_value)
 {
   const int len = strlen(str);
-  if (BLI_strn_endswith(str, "%", len)) {
-    char *str_new = BLI_strdupn(str, len - 1);
+  if (BLD_strn_endswith(str, "%", len)) {
+    char *str_new = BLD_strdupn(str, len - 1);
     const bool success = number_from_string(C, str_new, r_value);
     MEM_delete(str_new);
     *r_value /= 100.0;
@@ -3488,8 +3488,8 @@ static bool number_from_string_factor(bContext *C, const char *str, double *r_va
 static bool number_from_string_percentage(bContext *C, const char *str, double *r_value)
 {
   const int len = strlen(str);
-  if (BLI_strn_endswith(str, "%", len)) {
-    char *str_new = BLI_strdupn(str, len - 1);
+  if (BLD_strn_endswith(str, "%", len)) {
+    char *str_new = BLD_strdupn(str, len - 1);
     const bool success = number_from_string(C, str_new, r_value);
     MEM_delete(str_new);
     return success;
@@ -3594,7 +3594,7 @@ bool button_string_set(bContext *C, Button *but, const char *str)
         }
         return false;
       }
-      BLI_assert(0);
+      BLD_assert(0);
     }
   }
   else if (but->type == ButtonType::Tab) {
@@ -3618,10 +3618,10 @@ bool button_string_set(bContext *C, Button *but, const char *str)
       str = "";
     }
     else if (but_is_utf8(but)) {
-      BLI_strncpy_utf8(but->poin, str, but->hardmax);
+      BLD_strncpy_utf8(but->poin, str, but->hardmax);
     }
     else {
-      BLI_strncpy(but->poin, str, but->hardmax);
+      BLD_strncpy(but->poin, str, but->hardmax);
     }
 
     return true;
@@ -3629,10 +3629,10 @@ bool button_string_set(bContext *C, Button *but, const char *str)
   else if (but->type == ButtonType::SearchMenu) {
     /* string */
     if (but_is_utf8(but)) {
-      BLI_strncpy_utf8(but->poin, str, but->hardmax);
+      BLD_strncpy_utf8(but->poin, str, but->hardmax);
     }
     else {
-      BLI_strncpy(but->poin, str, but->hardmax);
+      BLD_strncpy(but->poin, str, but->hardmax);
     }
     return true;
   }
@@ -3908,7 +3908,7 @@ static void but_free(const bContext *C, Button *but)
   button_drag_free(but);
   button_extra_operator_icons_free(but);
 
-  BLI_assert(butstore_is_registered(but->block, but) == false);
+  BLD_assert(butstore_is_registered(but->block, but) == false);
 }
 
 static void block_free_active_operator(Block *block)
@@ -3936,7 +3936,7 @@ void block_set_active_operator(Block *block, wmOperator *op, const bool free)
 
 void block_free(const bContext *C, Block *block)
 {
-  BLI_assert(!block->post_block_layout_fns_pending);
+  BLD_assert(!block->post_block_layout_fns_pending);
 
   butstore_clear(block);
 
@@ -4015,7 +4015,7 @@ void blocklist_draw(const bContext *C, const ListBaseT<Block> *lb)
 void blocklist_free(const bContext *C, ARegion *region)
 {
   ListBaseT<Block> *lb = &region->runtime->uiblocks;
-  while (Block *block = static_cast<Block *>(BLI_pophead(lb))) {
+  while (Block *block = static_cast<Block *>(BLD_pophead(lb))) {
     block_free(C, block);
   }
   region->runtime->block_name_map.clear();
@@ -4034,7 +4034,7 @@ void blocklist_free_inactive(const bContext *C, ARegion *region)
         if (region->runtime->block_name_map.lookup_default(block.name, nullptr) == &block) {
           region->runtime->block_name_map.remove_as(block.name);
         }
-        BLI_remlink(lb, &block);
+        BLD_remlink(lb, &block);
         block_free(C, &block);
       }
     }
@@ -4064,7 +4064,7 @@ void block_region_set(Block *block, ARegion *region)
     }
 
     /* at the beginning of the list! for dynamical menus/blocks */
-    BLI_addhead(lb, block);
+    BLD_addhead(lb, block);
     region->runtime->block_name_map.add_overwrite_as(block->name, block);
   }
 
@@ -4133,7 +4133,7 @@ void block_add_dynamic_listener(Block *block,
 {
   BlockDynamicListener *listener = MEM_new_uninitialized<BlockDynamicListener>(__func__);
   listener->listener_func = listener_func;
-  BLI_addtail(&block->dynamic_listeners, listener);
+  BLD_addtail(&block->dynamic_listeners, listener);
 }
 
 EmbossType block_emboss_get(Block *block)
@@ -4263,7 +4263,7 @@ static void but_update_ex(Button *but, const bool validate)
         }
 
         /* max must never be smaller than min! Both being equal is allowed though */
-        BLI_assert(but->softmin <= but->softmax && but->hardmin <= but->hardmax);
+        BLD_assert(but->softmin <= but->softmax && but->hardmin <= but->hardmax);
       }
       break;
 
@@ -4286,7 +4286,7 @@ static void but_update_ex(Button *but, const bool validate)
 
   switch (but->type) {
     case ButtonType::Menu:
-      if (BLI_rctf_size_x(&but->rect) >= (UI_UNIT_X * 2)) {
+      if (BLD_rctf_size_x(&but->rect) >= (UI_UNIT_X * 2)) {
         /* only needed for menus in popup blocks that don't recreate buttons on redraw */
         if (but->block->flag & BLOCK_LOOP) {
           if (but->rnaprop && (BLR_property_type(but->rnaprop) == PROP_ENUM)) {
@@ -4551,12 +4551,12 @@ static Button *def_but(Block *block,
                        const std::optional<StringRef> tip)
 {
   /* Allow negative separators. */
-  BLI_assert((width >= 0 && height >= 0) || (but_and_ptr_type.but_type == ButtonType::Sepr));
+  BLD_assert((width >= 0 && height >= 0) || (but_and_ptr_type.but_type == ButtonType::Sepr));
 
   if (bool(but_and_ptr_type.pointer_type & BUT_POIN_TYPES)) {
     /* A pointer is required. */
     if (poin == nullptr) {
-      BLI_assert(0);
+      BLD_assert(0);
       return nullptr;
     }
   }
@@ -4935,7 +4935,7 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
 
       if (use_enum_copy_description) {
         if (item->description && item->description[0]) {
-          char *description_copy = BLI_strdup(item->description);
+          char *description_copy = BLD_strdup(item->description);
           button_func_tooltip_set(
               item_but,
               [](bContext * /*C*/, void *argN, const StringRef /*tip*/) -> std::string {
@@ -4968,9 +4968,9 @@ static void def_but_rna__panel_type(bContext *C, Layout *layout, void *arg)
 
 void button_rna_menu_convert_to_panel_type(Button *but, const char *panel_type)
 {
-  BLI_assert(ELEM(but->type, ButtonType::Menu, ButtonType::Color));
-  //  BLI_assert(but->menu_create_func == ui_def_but_rna__menu);
-  //  BLI_assert((void *)but->poin == but);
+  BLD_assert(ELEM(but->type, ButtonType::Menu, ButtonType::Color));
+  //  BLD_assert(but->menu_create_func == ui_def_but_rna__menu);
+  //  BLD_assert((void *)but->poin == but);
 
   /* Any existing function argument and callback using it gets overwritten. */
   if (but->func_argN && but->func_argN_free_fn) {
@@ -4979,7 +4979,7 @@ void button_rna_menu_convert_to_panel_type(Button *but, const char *panel_type)
   but->funcN = nullptr;
 
   but->menu_create_func = def_but_rna__panel_type;
-  but->func_argN = BLI_strdup(panel_type);
+  but->func_argN = BLD_strdup(panel_type);
   but->func_argN_free_fn = MEM_delete_void;
   but->func_argN_copy_fn = MEM_dupalloc_void;
 }
@@ -5006,9 +5006,9 @@ static void def_but_rna__menu_type(bContext *C, Layout *layout, void *but_p)
 
 void button_rna_menu_convert_to_menu_type(Button *but, const char *menu_type)
 {
-  BLI_assert(but->type == ButtonType::Menu);
-  BLI_assert(but->menu_create_func == def_but_rna__menu);
-  BLI_assert((void *)but->poin == but);
+  BLD_assert(but->type == ButtonType::Menu);
+  BLD_assert(but->menu_create_func == def_but_rna__menu);
+  BLD_assert((void *)but->poin == but);
 
   /* Any existing function argument and callback using it gets overwritten. */
   if (but->func_argN && but->func_argN_free_fn) {
@@ -5019,7 +5019,7 @@ void button_rna_menu_convert_to_menu_type(Button *but, const char *menu_type)
   but->menu_create_func = def_but_rna__menu_type;
   but->func_argN_free_fn = MEM_delete_void;
   but->func_argN_copy_fn = MEM_dupalloc_void;
-  but->func_argN = BLI_strdup(menu_type);
+  but->func_argN = BLD_strdup(menu_type);
 }
 
 static void but_submenu_enable(Block *block, Button *but)
@@ -5055,7 +5055,7 @@ static Button *def_but_rna(Block *block,
   MenuCreateFunc func = nullptr;
 
   if (ELEM(type, ButtonType::Color, ButtonType::HsvCircle, ButtonType::HsvCube)) {
-    BLI_assert(index == -1);
+    BLD_assert(index == -1);
   }
 
   /* use rna values if parameters are not specified */
@@ -5427,11 +5427,11 @@ int autocomplete_end(AutoComplete *autocpl, char *autoname)
     else {
       match = AUTOCOMPLETE_PARTIAL_MATCH;
     }
-    BLI_strncpy(autoname, autocpl->truncate, autocpl->maxncpy);
+    BLD_strncpy(autoname, autocpl->truncate, autocpl->maxncpy);
   }
   else {
     if (autoname != autocpl->startname) { /* don't copy a string over itself */
-      BLI_strncpy(autoname, autocpl->startname, autocpl->maxncpy);
+      BLD_strncpy(autoname, autocpl->startname, autocpl->maxncpy);
     }
   }
 
@@ -5884,7 +5884,7 @@ void button_placeholder_set(Button *but, const StringRef placeholder_text)
     but->placeholder = nullptr;
   }
   else {
-    but->placeholder = BLI_strdupn(placeholder_text.data(), placeholder_text.size());
+    but->placeholder = BLD_strdupn(placeholder_text.data(), placeholder_text.size());
   }
 }
 
@@ -5914,7 +5914,7 @@ const char *button_placeholder_get(Button *but)
 
 void button_type_set_menu_from_pulldown(Button *but)
 {
-  BLI_assert(but->type == ButtonType::Pulldown);
+  BLD_assert(but->type == ButtonType::Pulldown);
   but->type = ButtonType::Menu;
   button_drawflag_disable(but, BUT_TEXT_RIGHT);
   button_drawflag_enable(but, BUT_TEXT_LEFT);
@@ -6043,7 +6043,7 @@ void button_poin_menu_argN_set(Button *but,
                                ButtonArgNFree func_argN_free_fn,
                                ButtonArgNCopy func_argN_copy_fn)
 {
-  BLI_assert(but->type == ButtonType::Menu);
+  BLD_assert(but->type == ButtonType::Menu);
   but->poin = reinterpret_cast<char *>(poin);
   if (but->func_argN) {
     but->func_argN_free_fn(but->func_argN);
@@ -6056,7 +6056,7 @@ void button_poin_menu_argN_set(Button *but,
 void text_button_func_rename_set(
     Button *but, std::function<void(bContext &C, StringRefNull oldname)> rename_func)
 {
-  BLI_assert(but->type == ButtonType::Text);
+  BLD_assert(but->type == ButtonType::Text);
   auto *text_button = static_cast<ButtonText *>(but);
   text_button->rename_func = std::move(rename_func);
 }
@@ -6064,7 +6064,7 @@ void text_button_func_rename_set(
 void text_button_func_rename_full_set(Button *but,
                                       std::function<void(StringRefNull new_name)> rename_full_fun)
 {
-  BLI_assert(but->type == ButtonType::Text);
+  BLD_assert(but->type == ButtonType::Text);
   auto *text_button = static_cast<ButtonText *>(but);
   text_button->rename_full_func = std::move(rename_full_fun);
 }
@@ -6325,7 +6325,7 @@ void button_func_search_set(Button *but,
 {
   ButtonSearch *search_but = static_cast<ButtonSearch *>(but);
 
-  BLI_assert(but->type == ButtonType::SearchMenu);
+  BLD_assert(but->type == ButtonType::SearchMenu);
 
   /* needed since callers don't have access to internal functions
    * (as an alternative we could expose it) */
@@ -6381,7 +6381,7 @@ void button_func_search_set(Button *but,
 void button_func_search_set_context_menu(Button *but, ButtonSearchContextMenuFn context_menu_fn)
 {
   ButtonSearch *but_search = static_cast<ButtonSearch *>(but);
-  BLI_assert(but->type == ButtonType::SearchMenu);
+  BLD_assert(but->type == ButtonType::SearchMenu);
 
   but_search->item_context_menu_fn = context_menu_fn;
 }
@@ -6389,7 +6389,7 @@ void button_func_search_set_context_menu(Button *but, ButtonSearchContextMenuFn 
 void button_func_search_set_sep_string(Button *but, const char *search_sep_string)
 {
   ButtonSearch *but_search = static_cast<ButtonSearch *>(but);
-  BLI_assert(but->type == ButtonType::SearchMenu);
+  BLD_assert(but->type == ButtonType::SearchMenu);
 
   but_search->item_sep_string = search_sep_string;
 }
@@ -6397,7 +6397,7 @@ void button_func_search_set_sep_string(Button *but, const char *search_sep_strin
 void button_func_search_set_tooltip(Button *but, ButtonSearchTooltipFn tooltip_fn)
 {
   ButtonSearch *but_search = static_cast<ButtonSearch *>(but);
-  BLI_assert(but->type == ButtonType::SearchMenu);
+  BLD_assert(but->type == ButtonType::SearchMenu);
 
   but_search->item_tooltip_fn = tooltip_fn;
 }
@@ -6405,14 +6405,14 @@ void button_func_search_set_tooltip(Button *but, ButtonSearchTooltipFn tooltip_f
 void button_func_search_set_listen(Button *but, ButtonSearchListenFn listen_fn)
 {
   ButtonSearch *but_search = static_cast<ButtonSearch *>(but);
-  BLI_assert(but->type == ButtonType::SearchMenu);
+  BLD_assert(but->type == ButtonType::SearchMenu);
   but_search->listen_fn = listen_fn;
 }
 
 void button_func_search_set_results_are_suggestions(Button *but, const bool value)
 {
   ButtonSearch *but_search = static_cast<ButtonSearch *>(but);
-  BLI_assert(but->type == ButtonType::SearchMenu);
+  BLD_assert(but->type == ButtonType::SearchMenu);
 
   but_search->results_are_suggestions = value;
 }
@@ -6558,7 +6558,7 @@ void button_node_link_set(Button *but, bNodeSocket *socket, const float draw_col
 void button_pushbutton_draw_as_overlay_set(Button *but, const bool value)
 {
   ButtonPush *but_push = static_cast<ButtonPush *>(but);
-  BLI_assert(but->type == ButtonType::But);
+  BLD_assert(but->type == ButtonType::But);
 
   but_push->draw_as_overlay = value;
 }
@@ -6566,58 +6566,58 @@ void button_pushbutton_draw_as_overlay_set(Button *but, const bool value)
 void button_number_step_size_set(Button *but, float step_size)
 {
   ButtonNumber *but_number = static_cast<ButtonNumber *>(but);
-  BLI_assert(but->type == ButtonType::Num);
+  BLD_assert(but->type == ButtonType::Num);
 
   but_number->step_size = step_size;
-  BLI_assert(step_size > 0);
+  BLD_assert(step_size > 0);
 }
 
 void button_number_precision_set(Button *but, float precision)
 {
   ButtonNumber *but_number = static_cast<ButtonNumber *>(but);
-  BLI_assert(but->type == ButtonType::Num);
+  BLD_assert(but->type == ButtonType::Num);
 
   but_number->precision = precision;
   /* -1 is a valid value, UI code figures out an appropriate precision then. */
-  BLI_assert(precision > -2);
+  BLD_assert(precision > -2);
 }
 
 void button_number_slider_step_size_set(Button *but, float step_size)
 {
   ButtonNumberSlider *but_number = static_cast<ButtonNumberSlider *>(but);
-  BLI_assert(but->type == ButtonType::NumSlider);
+  BLD_assert(but->type == ButtonType::NumSlider);
 
   but_number->step_size = step_size;
-  BLI_assert(step_size > 0);
+  BLD_assert(step_size > 0);
 }
 
 void button_number_slider_precision_set(Button *but, float precision)
 {
   ButtonNumberSlider *but_number = static_cast<ButtonNumberSlider *>(but);
-  BLI_assert(but->type == ButtonType::NumSlider);
+  BLD_assert(but->type == ButtonType::NumSlider);
 
   but_number->precision = precision;
   /* -1 is a valid value, UI code figures out an appropriate precision then. */
-  BLI_assert(precision > -2);
+  BLD_assert(precision > -2);
 }
 
 void button_label_alpha_factor_set(Button *but, const float alpha_factor)
 {
   ButtonLabel *but_label = reinterpret_cast<ButtonLabel *>(but);
-  BLI_assert(but->type == ButtonType::Label);
+  BLD_assert(but->type == ButtonType::Label);
   but_label->alpha_factor = alpha_factor;
 }
 
 void button_label_draw_icon_border_set(Button *but, const bool use_icon_border)
 {
   ButtonLabel *but_label = reinterpret_cast<ButtonLabel *>(but);
-  BLI_assert(but->type == ButtonType::Label);
+  BLD_assert(but->type == ButtonType::Label);
   but_label->draw_icon_border = use_icon_border;
 }
 
 void button_search_preview_grid_size_set(Button *but, int rows, int cols)
 {
-  BLI_assert(but->type == ButtonType::SearchMenu);
+  BLD_assert(but->type == ButtonType::SearchMenu);
   ButtonSearch *but_search = reinterpret_cast<ButtonSearch *>(but);
   but_search->preview_rows = rows;
   but_search->preview_cols = cols;
@@ -6627,7 +6627,7 @@ void button_view_item_draw_size_set(Button *but,
                                     const std::optional<int> draw_width,
                                     const std::optional<int> draw_height)
 {
-  BLI_assert(but->type == ButtonType::ViewItem);
+  BLD_assert(but->type == ButtonType::ViewItem);
   ButtonViewItem *but_view_item = reinterpret_cast<ButtonViewItem *>(but);
   but_view_item->draw_width = draw_width.value_or(0);
   but_view_item->draw_height = draw_height.value_or(0);
@@ -6944,7 +6944,7 @@ int button_text_padding(const Button *button)
 
 std::string button_get_link(const Button *button, bContext *C)
 {
-  BLI_assert(button_opens_link(button));
+  BLD_assert(button_opens_link(button));
   if (STREQ(button->optype->idname, "WM_OT_url_open")) {
     return BLR_string_get(button->opptr, "url");
   }

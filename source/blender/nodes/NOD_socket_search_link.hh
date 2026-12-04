@@ -10,9 +10,9 @@
 
 #include <functional>
 
-#include "BLI_set.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_set.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_node_types.h" /* Necessary for eNodeSocketInOut. */
 

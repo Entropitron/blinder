@@ -7,10 +7,10 @@
  * \ingroup imbuf
  */
 
-#include "BLI_math_interp.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_interp.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -19,7 +19,7 @@
 #include "IMB_imbuf_types.hh"
 #include "IMB_metadata.hh"
 
-#include "BLI_sys_types.hh" /* for intptr_t support */
+#include "BLD_sys_types.hh" /* for intptr_t support */
 
 namespace blinder {
 
@@ -466,7 +466,7 @@ static void scale_bilinear(const BufferT *src_buffer,
 
 bool IMB_scale(ImBuf *ibuf, const int2 new_size, IMBScaleFilter filter, bool threaded)
 {
-  BLI_assert_msg(new_size.x > 0 && new_size.y > 0,
+  BLD_assert_msg(new_size.x > 0 && new_size.y > 0,
                  "Images must be at least 1 on both dimensions!");
   if (ibuf == nullptr) {
     return false;
@@ -533,7 +533,7 @@ ImBuf *IMB_scale_into_new(const ImBuf *ibuf,
                           IMBScaleFilter filter,
                           bool threaded)
 {
-  BLI_assert_msg(new_size.x > 0 && new_size.y > 0,
+  BLD_assert_msg(new_size.x > 0 && new_size.y > 0,
                  "Images must be at least 1 on both dimensions!");
   if (ibuf == nullptr) {
     return nullptr;

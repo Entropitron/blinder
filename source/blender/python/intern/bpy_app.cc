@@ -37,7 +37,7 @@
 #include "bpy_app_icons.hh"
 #include "bpy_app_timers.hh"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_appdir.hh"
 #include "BLK_blender_version.h"
@@ -483,7 +483,7 @@ static PyObject *bpy_app_cachedir_get(PyObject * /*self*/, void * /*closure*/)
 {
   char cache_path[FILE_MAX];
   BLK_appdir_folder_caches(cache_path, sizeof(cache_path));
-  BLI_assert_msg(cache_path[0], "BLK_appdir_folder_caches must never return an empty path");
+  BLD_assert_msg(cache_path[0], "BLK_appdir_folder_caches must never return an empty path");
   return PyC_UnicodeFromBytes(cache_path);
 }
 
@@ -879,7 +879,7 @@ static void py_struct_seq_getset_init()
 static void py_struct_seq_method_init()
 {
   for (PyMethodDef *method = bpy_app_methods; method->ml_name; method++) {
-    BLI_assert_msg(method->ml_flags & METH_STATIC, "Only static methods make sense for 'blinder.app'");
+    BLD_assert_msg(method->ml_flags & METH_STATIC, "Only static methods make sense for 'blinder.app'");
     PyObject *item = PyCFunction_New(method, nullptr);
     PyDict_SetItemString(BlenderAppType.tp_dict, method->ml_name, item);
     Py_DECREF(item);

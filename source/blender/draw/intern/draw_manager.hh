@@ -14,9 +14,9 @@
  * \note It is currently work in progress and should replace the old global draw manager.
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_sys_types.hh"
 
 #include "GPU_material.hh"
 
@@ -421,7 +421,7 @@ inline ResourceHandleRange Manager::resource_handle(const ObjectRef &ref,
                                                     const float3 *bounds_center,
                                                     const float3 *bounds_half_extent)
 {
-  BLI_assert(!ref.duplis_);
+  BLD_assert(!ref.duplis_);
   bool is_active_object = ref.is_active(object_active);
   bool is_active_edit_mode = object_active &&
                              (DRW_object_is_in_edit_mode(object_active) ||
@@ -466,7 +466,7 @@ inline ResourceHandle Manager::resource_handle(const float4x4 &model_matrix,
 inline ResourceHandle Manager::resource_handle_for_psys(const ObjectRef &ref,
                                                         const float4x4 &model_matrix)
 {
-  BLI_assert(!ref.duplis_);
+  BLD_assert(!ref.duplis_);
   bool is_active_object = ref.is_active(object_active);
   bool is_active_edit_mode = object_active &&
                              (DRW_object_is_in_edit_mode(object_active) ||
@@ -548,14 +548,14 @@ inline void Manager::extract_all_object_attributes(ResourceHandleRange handle,
 
   PointerRNA ob_ptr = BLR_id_pointer_create(&ref.object->id);
   if (IDProperty *group = BLR_struct_idprops(&ob_ptr, false)) {
-    BLI_assert(group->type == IDP_GROUP);
+    BLD_assert(group->type == IDP_GROUP);
     for (IDProperty &prop : group->data.group) {
       attrs.append(prop.name);
     }
   }
   PointerRNA data_ptr = BLR_id_pointer_create(ref.object->data);
   if (IDProperty *group = BLR_struct_idprops(&data_ptr, false)) {
-    BLI_assert(group->type == IDP_GROUP);
+    BLD_assert(group->type == IDP_GROUP);
     for (IDProperty &prop : group->data.group) {
       attrs.append(prop.name);
     }

@@ -8,7 +8,7 @@
  * Utility functions for sorting common types.
  */
 
-#include "BLI_sort_utils.hh" /* own include */
+#include "BLD_sort_utils.hh" /* own include */
 
 namespace blinder {
 
@@ -24,7 +24,7 @@ struct SortAnyByPtr {
   const void *sort_value;
 };
 
-int BLI_sortutil_cmp_float(const void *a_, const void *b_)
+int BLD_sortutil_cmp_float(const void *a_, const void *b_)
 {
   const SortAnyByFloat *a = static_cast<const SortAnyByFloat *>(a_);
   const SortAnyByFloat *b = static_cast<const SortAnyByFloat *>(b_);
@@ -38,7 +38,7 @@ int BLI_sortutil_cmp_float(const void *a_, const void *b_)
   return 0;
 }
 
-int BLI_sortutil_cmp_float_reverse(const void *a_, const void *b_)
+int BLD_sortutil_cmp_float_reverse(const void *a_, const void *b_)
 {
   const SortAnyByFloat *a = static_cast<const SortAnyByFloat *>(a_);
   const SortAnyByFloat *b = static_cast<const SortAnyByFloat *>(b_);
@@ -52,7 +52,7 @@ int BLI_sortutil_cmp_float_reverse(const void *a_, const void *b_)
   return 0;
 }
 
-int BLI_sortutil_cmp_int(const void *a_, const void *b_)
+int BLD_sortutil_cmp_int(const void *a_, const void *b_)
 {
   const SortAnyByInt *a = static_cast<const SortAnyByInt *>(a_);
   const SortAnyByInt *b = static_cast<const SortAnyByInt *>(b_);
@@ -66,7 +66,7 @@ int BLI_sortutil_cmp_int(const void *a_, const void *b_)
   return 0;
 }
 
-int BLI_sortutil_cmp_int_reverse(const void *a_, const void *b_)
+int BLD_sortutil_cmp_int_reverse(const void *a_, const void *b_)
 {
   const SortAnyByInt *a = static_cast<const SortAnyByInt *>(a_);
   const SortAnyByInt *b = static_cast<const SortAnyByInt *>(b_);

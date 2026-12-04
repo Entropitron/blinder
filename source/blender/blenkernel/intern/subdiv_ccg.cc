@@ -10,15 +10,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_math_bits.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_ordered_edge.hh"
-#include "BLI_set.hh"
-#include "BLI_task.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_math_bits.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_ordered_edge.hh"
+#include "BLD_set.hh"
+#include "BLD_task.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_ccg.hh"
 #include "BLK_mesh.hh"
@@ -207,7 +207,7 @@ static bool subdiv_ccg_evaluate_grids(SubdivCCG &subdiv_ccg,
   const opensubdiv::TopologyRefinerImpl *topology_refiner = subdiv.topology_refiner;
   const int num_faces = topology_refiner->base_level().GetNumFaces();
   const Span<int> face_ptex_offset = face_ptex_offset_get(&subdiv);
-  BLI_assert(face_ptex_offset.size() == subdiv_ccg.faces.size() + 1);
+  BLD_assert(face_ptex_offset.size() == subdiv_ccg.faces.size() + 1);
   threading::parallel_for(IndexRange(num_faces), 1024, [&](const IndexRange range) {
     for (const int face_index : range) {
       if (subdiv_ccg.faces[face_index].size() == 4) {
@@ -389,7 +389,7 @@ std::unique_ptr<SubdivCCG> BLK_subdiv_to_ccg(Subdiv &subdiv,
   subdiv_ccg->grids_num = subdiv_ccg->faces.total_size();
   subdiv_ccg->grid_to_face_map = coarse_mesh.corner_to_face_map();
   if (coarse_mesh.corners_num) {
-    BLI_assert(subdiv.topology_refiner);
+    BLD_assert(subdiv.topology_refiner);
     subdiv_ccg_alloc_elements(*subdiv_ccg, subdiv, settings);
     subdiv_ccg_init_faces_neighborhood(*subdiv_ccg);
     if (!subdiv_ccg_evaluate_grids(*subdiv_ccg, subdiv, mask_evaluator)) {
@@ -929,7 +929,7 @@ bool BLK_subdiv_ccg_check_coord_valid(const SubdivCCG &subdiv_ccg, const SubdivC
   return true;
 }
 
-BLI_INLINE void subdiv_ccg_neighbors_init(SubdivCCGNeighbors &neighbors,
+BLD_INLINE void subdiv_ccg_neighbors_init(SubdivCCGNeighbors &neighbors,
                                           const int num_unique,
                                           const int num_duplicates)
 {
@@ -939,7 +939,7 @@ BLI_INLINE void subdiv_ccg_neighbors_init(SubdivCCGNeighbors &neighbors,
 }
 
 /* Check whether given coordinate belongs to a grid corner. */
-BLI_INLINE bool is_corner_grid_coord(const SubdivCCG &subdiv_ccg, const SubdivCCGCoord &coord)
+BLD_INLINE bool is_corner_grid_coord(const SubdivCCG &subdiv_ccg, const SubdivCCGCoord &coord)
 {
   const int grid_size_1 = subdiv_ccg.grid_size - 1;
   return (coord.x == 0 && coord.y == 0) || (coord.x == 0 && coord.y == grid_size_1) ||
@@ -948,14 +948,14 @@ BLI_INLINE bool is_corner_grid_coord(const SubdivCCG &subdiv_ccg, const SubdivCC
 }
 
 /* Check whether given coordinate belongs to a grid boundary. */
-BLI_INLINE bool is_boundary_grid_coord(const SubdivCCG &subdiv_ccg, const SubdivCCGCoord &coord)
+BLD_INLINE bool is_boundary_grid_coord(const SubdivCCG &subdiv_ccg, const SubdivCCGCoord &coord)
 {
   const int grid_size_1 = subdiv_ccg.grid_size - 1;
   return coord.x == 0 || coord.y == 0 || coord.x == grid_size_1 || coord.y == grid_size_1;
 }
 
 /* Check whether coordinate is at the boundary between two grids of the same face. */
-BLI_INLINE bool is_inner_edge_grid_coordinate(const SubdivCCG &subdiv_ccg,
+BLD_INLINE bool is_inner_edge_grid_coordinate(const SubdivCCG &subdiv_ccg,
                                               const SubdivCCGCoord &coord)
 {
   const int grid_size_1 = subdiv_ccg.grid_size - 1;
@@ -968,37 +968,37 @@ BLI_INLINE bool is_inner_edge_grid_coordinate(const SubdivCCG &subdiv_ccg,
   return false;
 }
 
-BLI_INLINE SubdivCCGCoord coord_at_prev_row(const SubdivCCG & /*subdiv_ccg*/,
+BLD_INLINE SubdivCCGCoord coord_at_prev_row(const SubdivCCG & /*subdiv_ccg*/,
                                             const SubdivCCGCoord &coord)
 {
-  BLI_assert(coord.y > 0);
+  BLD_assert(coord.y > 0);
   SubdivCCGCoord result = coord;
   result.y -= 1;
   return result;
 }
-BLI_INLINE SubdivCCGCoord coord_at_next_row(const SubdivCCG &subdiv_ccg,
+BLD_INLINE SubdivCCGCoord coord_at_next_row(const SubdivCCG &subdiv_ccg,
                                             const SubdivCCGCoord &coord)
 {
   UNUSED_VARS_NDEBUG(subdiv_ccg);
-  BLI_assert(coord.y < subdiv_ccg.grid_size - 1);
+  BLD_assert(coord.y < subdiv_ccg.grid_size - 1);
   SubdivCCGCoord result = coord;
   result.y += 1;
   return result;
 }
 
-BLI_INLINE SubdivCCGCoord coord_at_prev_col(const SubdivCCG & /*subdiv_ccg*/,
+BLD_INLINE SubdivCCGCoord coord_at_prev_col(const SubdivCCG & /*subdiv_ccg*/,
                                             const SubdivCCGCoord &coord)
 {
-  BLI_assert(coord.x > 0);
+  BLD_assert(coord.x > 0);
   SubdivCCGCoord result = coord;
   result.x -= 1;
   return result;
 }
-BLI_INLINE SubdivCCGCoord coord_at_next_col(const SubdivCCG &subdiv_ccg,
+BLD_INLINE SubdivCCGCoord coord_at_next_col(const SubdivCCG &subdiv_ccg,
                                             const SubdivCCGCoord &coord)
 {
   UNUSED_VARS_NDEBUG(subdiv_ccg);
-  BLI_assert(coord.x < subdiv_ccg.grid_size - 1);
+  BLD_assert(coord.x < subdiv_ccg.grid_size - 1);
   SubdivCCGCoord result = coord;
   result.x += 1;
   return result;
@@ -1026,12 +1026,12 @@ static SubdivCCGCoord coord_step_inside_from_boundary(const SubdivCCG &subdiv_cc
     ++result.y;
   }
   else {
-    BLI_assert_msg(0, "non-boundary element given");
+    BLD_assert_msg(0, "non-boundary element given");
   }
   return result;
 }
 
-BLI_INLINE
+BLD_INLINE
 int next_grid_index_from_coord(const SubdivCCG &subdiv_ccg, const SubdivCCGCoord &coord)
 {
   const IndexRange face = subdiv_ccg.faces[subdiv_ccg.grid_to_face_map[coord.grid_index]];
@@ -1042,7 +1042,7 @@ int next_grid_index_from_coord(const SubdivCCG &subdiv_ccg, const SubdivCCGCoord
   }
   return face.start() + next_face_grid_index;
 }
-BLI_INLINE int prev_grid_index_from_coord(const SubdivCCG &subdiv_ccg, const SubdivCCGCoord &coord)
+BLD_INLINE int prev_grid_index_from_coord(const SubdivCCG &subdiv_ccg, const SubdivCCGCoord &coord)
 {
   const IndexRange face = subdiv_ccg.faces[subdiv_ccg.grid_to_face_map[coord.grid_index]];
   const int face_grid_index = coord.grid_index;
@@ -1173,7 +1173,7 @@ static int adjacent_edge_index_from_coord(const SubdivCCG &subdiv_ccg, const Sub
     adjacent_edge_index = face_edges[face_grid_index];
   }
   else {
-    BLI_assert(coord.y == grid_size_1);
+    BLD_assert(coord.y == grid_size_1);
     adjacent_edge_index = face_edges[face_grid_index == 0 ? face.size() - 1 : face_grid_index - 1];
   }
 
@@ -1204,7 +1204,7 @@ static int adjacent_edge_point_index_from_coord(const SubdivCCG &subdiv_ccg,
     directional_edge_vertex_index = edge_vertices_indices[0];
   }
   else {
-    BLI_assert(coord.y == grid_size_1);
+    BLD_assert(coord.y == grid_size_1);
     adjacent_edge_point_index = subdiv_ccg.grid_size + coord.x;
     directional_edge_vertex_index = edge_vertices_indices[1];
   }
@@ -1307,7 +1307,7 @@ static void neighbor_coords_edge_get(const SubdivCCG &subdiv_ccg,
       duplicate_i++;
     }
   }
-  BLI_assert(duplicate_i - num_adjacent_faces == num_duplicates);
+  BLD_assert(duplicate_i - num_adjacent_faces == num_duplicates);
 }
 
 /* The corner is at the middle of edge between faces. */
@@ -1425,12 +1425,12 @@ void BLK_subdiv_ccg_neighbor_coords_get(const SubdivCCG &subdiv_ccg,
                                         SubdivCCGNeighbors &r_neighbors)
 {
 #ifdef WITH_OPENSUBDIV
-  BLI_assert(coord.grid_index >= 0);
-  BLI_assert(coord.grid_index < subdiv_ccg.grids_num);
-  BLI_assert(coord.x >= 0);
-  BLI_assert(coord.x < subdiv_ccg.grid_size);
-  BLI_assert(coord.y >= 0);
-  BLI_assert(coord.y < subdiv_ccg.grid_size);
+  BLD_assert(coord.grid_index >= 0);
+  BLD_assert(coord.grid_index < subdiv_ccg.grids_num);
+  BLD_assert(coord.x >= 0);
+  BLD_assert(coord.x < subdiv_ccg.grid_size);
+  BLD_assert(coord.y >= 0);
+  BLD_assert(coord.y < subdiv_ccg.grid_size);
 
   if (is_corner_grid_coord(subdiv_ccg, coord)) {
     neighbor_coords_corner_get(subdiv_ccg, coord, include_duplicates, r_neighbors);
@@ -1444,7 +1444,7 @@ void BLK_subdiv_ccg_neighbor_coords_get(const SubdivCCG &subdiv_ccg,
 
 #  ifndef NDEBUG
   for (const int i : r_neighbors.coords.index_range()) {
-    BLI_assert(BLK_subdiv_ccg_check_coord_valid(subdiv_ccg, r_neighbors.coords[i]));
+    BLD_assert(BLK_subdiv_ccg_check_coord_valid(subdiv_ccg, r_neighbors.coords[i]));
   }
 #  endif
 #else
@@ -1529,7 +1529,7 @@ bool BLK_subdiv_ccg_coord_is_mesh_boundary(const OffsetIndices<int> faces,
     case SubdivCCGAdjacencyType::None:
       return false;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 

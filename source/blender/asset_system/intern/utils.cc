@@ -7,9 +7,9 @@
  */
 
 /* For PATH_MAX (at least on Windows). */
-#include "BLI_fileops.hh"  // IWYU pragma: keep
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_fileops.hh"  // IWYU pragma: keep
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLK_global.hh"
 #include "BLK_path_templates.hh"
@@ -26,7 +26,7 @@ std::string resolve_directory_path(StringRef directory)
     return "";
   }
   char dir_resolved[PATH_MAX];
-  BLI_strncpy(dir_resolved,
+  BLD_strncpy(dir_resolved,
               directory.data(),
               /* + 1 for null terminator. */
               std::min(directory.size() + 1, int64_t(sizeof(dir_resolved))));
@@ -42,8 +42,8 @@ std::string resolve_directory_path(StringRef directory)
      * However it might be nice to bubble up the exact errors in the future.
      */
   }
-  BLI_path_slash_native(dir_resolved);
-  BLI_path_normalize_dir(dir_resolved, sizeof(dir_resolved));
+  BLD_path_slash_native(dir_resolved);
+  BLD_path_normalize_dir(dir_resolved, sizeof(dir_resolved));
   return std::string(dir_resolved);
 }
 
@@ -60,7 +60,7 @@ std::string resolve_path(StringRefNull path, int64_t max_len)
     return path;
   }
 
-  BLI_strncpy(buf, path.c_str(), len + 1);
+  BLD_strncpy(buf, path.c_str(), len + 1);
 
   path_templates::VariableMap template_variables;
   bke::BlenderProject *project = BLK_blender_project_get(G_MAIN);
@@ -74,8 +74,8 @@ std::string resolve_path(StringRefNull path, int64_t max_len)
      */
   }
 
-  BLI_path_slash_native(buf);
-  BLI_path_normalize(buf);
+  BLD_path_slash_native(buf);
+  BLD_path_normalize(buf);
 
   std::string resolved_path = buf;
 

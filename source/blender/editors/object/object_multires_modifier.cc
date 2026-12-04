@@ -22,8 +22,8 @@
 #include "BLK_paint.hh"
 #include "BLK_report.hh"
 
-#include "BLI_path_utils.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_utf8.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -277,7 +277,7 @@ static wmOperatorStatus multires_external_save_exec(bContext *C, wmOperator *op)
   BLR_string_get(op->ptr, "filepath", filepath);
 
   if (relative) {
-    BLI_path_rel(filepath, BLK_main_blendfile_path(bmain));
+    BLD_path_rel(filepath, BLK_main_blendfile_path(bmain));
   }
 
   CustomData_external_add(&mesh->corner_data, &mesh->id, CD_MDISPS, mesh->corners_num, filepath);

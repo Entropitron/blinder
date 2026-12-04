@@ -11,14 +11,14 @@
 
 #include <atomic>
 
-#include "BLI_color_types.hh"
-#include "BLI_implicit_sharing_ptr.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_shared_cache.hh"
-#include "BLI_virtual_array_fwd.hh"
+#include "BLD_color_types.hh"
+#include "BLD_implicit_sharing_ptr.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_shared_cache.hh"
+#include "BLD_virtual_array_fwd.hh"
 
 #include "BLD_grease_pencil_types.h"
 
@@ -1132,12 +1132,12 @@ inline const bke::greasepencil::LayerGroup &GreasePencilLayerTreeGroup::wrap() c
 
 inline const GreasePencilDrawingBase *GreasePencil::drawing(const int64_t index) const
 {
-  BLI_assert(index >= 0 && index < this->drawings().size());
+  BLD_assert(index >= 0 && index < this->drawings().size());
   return this->drawings()[index];
 }
 inline GreasePencilDrawingBase *GreasePencil::drawing(const int64_t index)
 {
-  BLI_assert(index >= 0 && index < this->drawings().size());
+  BLD_assert(index >= 0 && index < this->drawings().size());
   return this->drawings()[index];
 }
 

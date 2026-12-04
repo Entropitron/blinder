@@ -12,7 +12,7 @@
 #include "GPU_framebuffer.hh"
 #include "GPU_state.hh"
 
-#include "BLI_math_vector.hh"
+#include "BLD_math_vector.hh"
 
 #include "intern/draw_cache.hh"
 
@@ -29,7 +29,7 @@ void blend_test(float4 source_a, float4 source_b, float4 expected_result)
                                                      GPU_TEXTURE_USAGE_HOST_READ,
                                                  false,
                                                  nullptr);
-  BLI_assert(offscreen != nullptr);
+  BLD_assert(offscreen != nullptr);
   GPU_offscreen_bind(offscreen, false);
   gpu::Texture *color_texture = GPU_offscreen_color_texture(offscreen);
   GPU_texture_clear(color_texture, GPU_DATA_FLOAT, source_a);

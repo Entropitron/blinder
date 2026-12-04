@@ -13,7 +13,7 @@
 #include "DRW_engine.hh"
 #include "DRW_render.hh"
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -317,7 +317,7 @@ class Instance : public DrawEngine {
    * need to switch from normalized space to pixel space, and "un-apply" offset. */
   void external_image_space_matrix_set(const RenderEngine *engine)
   {
-    BLI_assert(engine != nullptr);
+    BLD_assert(engine != nullptr);
 
     SpaceImage *space_image = reinterpret_cast<SpaceImage *>(draw_ctx->space_data);
 
@@ -364,8 +364,8 @@ class Instance : public DrawEngine {
     RenderEngine *engine = RE_engine_get(re);
 
     /* Is tested before enabling the drawing engine. */
-    BLI_assert(re != nullptr);
-    BLI_assert(engine != nullptr);
+    BLD_assert(re != nullptr);
+    BLD_assert(engine != nullptr);
 
     draw::command::StateSet::set(DRW_STATE_WRITE_COLOR);
 
@@ -390,8 +390,8 @@ class Instance : public DrawEngine {
     GPU_debug_group_begin("External Engine");
 
     const RenderEngineType *engine_type = engine->type;
-    BLI_assert(engine_type != nullptr);
-    BLI_assert(engine_type->draw != nullptr);
+    BLD_assert(engine_type != nullptr);
+    BLD_assert(engine_type->draw != nullptr);
 
     engine_type->draw(engine, draw_ctx->evil_C, draw_ctx->depsgraph);
 

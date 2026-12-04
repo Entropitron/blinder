@@ -15,21 +15,21 @@
 #include "BLD_mesh_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_delaunay_2d.hh"
-#include "BLI_index_range.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_scanfill.hh"
-#include "BLI_span.hh"
-#include "BLI_string.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_delaunay_2d.hh"
+#include "BLD_index_range.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_scanfill.hh"
+#include "BLD_span.hh"
+#include "BLD_string.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_anim_path.h"
 #include "BLK_curve.hh"
@@ -67,7 +67,7 @@ static void displist_elem_free(DispList *dl)
 
 void BLK_displist_free(ListBaseT<DispList> *lb)
 {
-  while (DispList *dl = static_cast<DispList *>(BLI_pophead(lb))) {
+  while (DispList *dl = static_cast<DispList *>(BLD_pophead(lb))) {
     displist_elem_free(dl);
   }
 }
@@ -172,7 +172,7 @@ static void curve_to_displist(const Curve *cu,
       DispList *dl = MEM_new_zeroed<DispList>(__func__);
       /* Add one to the length because of #BLK_curve_forward_diff_bezier. */
       dl->verts = MEM_new_array_uninitialized<float>(3 * size_t(samples_len + 1), __func__);
-      BLI_addtail(r_dispbase, dl);
+      BLD_addtail(r_dispbase, dl);
       dl->parts = 1;
       dl->nr = samples_len;
       dl->col = nu.mat_nr;
@@ -226,7 +226,7 @@ static void curve_to_displist(const Curve *cu,
       const int len = (resolution * SEGMENTSU(&nu));
       DispList *dl = MEM_new_zeroed<DispList>(__func__);
       dl->verts = MEM_new_array_uninitialized<float>(3 * size_t(len), __func__);
-      BLI_addtail(r_dispbase, dl);
+      BLD_addtail(r_dispbase, dl);
       dl->parts = 1;
       dl->nr = len;
       dl->col = nu.mat_nr;
@@ -239,7 +239,7 @@ static void curve_to_displist(const Curve *cu,
       const int len = nu.pntsu;
       DispList *dl = MEM_new_zeroed<DispList>(__func__);
       dl->verts = MEM_new_array_uninitialized<float>(3 * size_t(len), __func__);
-      BLI_addtail(r_dispbase, dl);
+      BLD_addtail(r_dispbase, dl);
       dl->parts = 1;
       dl->nr = len;
       dl->col = nu.mat_nr;
@@ -352,14 +352,14 @@ static void displist_fill_scanfill(const ListBaseT<DispList> *dispbase,
   if (dispbase == nullptr) {
     return;
   }
-  if (BLI_listbase_is_empty(dispbase)) {
+  if (BLD_listbase_is_empty(dispbase)) {
     return;
   }
 
-  const int scanfill_flag = BLI_SCANFILL_CALC_REMOVE_DOUBLES | BLI_SCANFILL_CALC_POLYS |
-                            BLI_SCANFILL_CALC_HOLES;
+  const int scanfill_flag = BLD_SCANFILL_CALC_REMOVE_DOUBLES | BLD_SCANFILL_CALC_POLYS |
+                            BLD_SCANFILL_CALC_HOLES;
 
-  MemArena *sf_arena = BLI_memarena_new(BLI_SCANFILL_ARENA_SIZE, __func__);
+  MemArena *sf_arena = BLD_memarena_new(BLD_SCANFILL_ARENA_SIZE, __func__);
 
   short colnr = 0;
   int charidx = 0;
@@ -369,7 +369,7 @@ static void displist_fill_scanfill(const ListBaseT<DispList> *dispbase,
     bool nextcol = false;
 
     ScanFillContext sf_ctx;
-    BLI_scanfill_begin_arena(&sf_ctx, sf_arena);
+    BLD_scanfill_begin_arena(&sf_ctx, sf_arena);
 
     int totvert = 0;
     short dl_flag_accum = 0;
@@ -390,18 +390,18 @@ static void displist_fill_scanfill(const ListBaseT<DispList> *dispbase,
             ScanFillVert *sf_vert_new = nullptr;
             for (int i = 0; i < dl.nr; i++) {
               sf_vert_last = sf_vert;
-              sf_vert = BLI_scanfill_vert_add(&sf_ctx, &dl.verts[3 * i]);
+              sf_vert = BLD_scanfill_vert_add(&sf_ctx, &dl.verts[3 * i]);
               totvert++;
               if (sf_vert_last == nullptr) {
                 sf_vert_new = sf_vert;
               }
               else {
-                BLI_scanfill_edge_add(&sf_ctx, sf_vert_last, sf_vert);
+                BLD_scanfill_edge_add(&sf_ctx, sf_vert_last, sf_vert);
               }
             }
 
             if (sf_vert != nullptr && sf_vert_new != nullptr) {
-              BLI_scanfill_edge_add(&sf_ctx, sf_vert, sf_vert_new);
+              BLD_scanfill_edge_add(&sf_ctx, sf_vert, sf_vert_new);
             }
 
             dl_flag_accum |= dl.flag;
@@ -416,7 +416,7 @@ static void displist_fill_scanfill(const ListBaseT<DispList> *dispbase,
       }
     }
 
-    const int triangles_len = BLI_scanfill_calc_ex(&sf_ctx, scanfill_flag, normal_proj);
+    const int triangles_len = BLD_scanfill_calc_ex(&sf_ctx, scanfill_flag, normal_proj);
     if (totvert != 0 && triangles_len != 0) {
       DispList *dlnew = MEM_new_zeroed<DispList>(__func__);
       dlnew->type = DL_INDEX3;
@@ -445,9 +445,9 @@ static void displist_fill_scanfill(const ListBaseT<DispList> *dispbase,
         index += 3;
       }
 
-      BLI_addhead(to, dlnew);
+      BLD_addhead(to, dlnew);
     }
-    BLI_scanfill_end_arena(&sf_ctx, sf_arena);
+    BLD_scanfill_end_arena(&sf_ctx, sf_arena);
 
     if (nextcol) {
       /* stay at current char but fill polys with next material */
@@ -460,7 +460,7 @@ static void displist_fill_scanfill(const ListBaseT<DispList> *dispbase,
     }
   }
 
-  BLI_memarena_free(sf_arena);
+  BLD_memarena_free(sf_arena);
   /* do not free polys, needed for wireframe display */
 }
 
@@ -495,7 +495,7 @@ static DispList *displist_fill_cdt_process_group(const CDTFillGroup &group,
   }
   const OffsetIndices<int> face_offsets = offset_indices::accumulate_counts_to_offsets(
       face_offset_data);
-  BLI_assert(face_offsets.total_size() == group.total_verts);
+  BLD_assert(face_offsets.total_size() == group.total_verts);
 
   Array<int, 64> face_vert_indices_data(face_offsets.total_size());
   for (const int64_t p : group.poly_ranges.index_range()) {
@@ -599,7 +599,7 @@ static DispList *displist_fill_cdt_process_group(const CDTFillGroup &group,
   /* Build triangle indices. */
   int *index = dlnew->index;
   for (const Vector<int> &face : result.face) {
-    BLI_assert(face.size() == 3);
+    BLD_assert(face.size() == 3);
     index[0] = face[0];
     index[1] = flip_normal ? face[1] : face[2];
     index[2] = flip_normal ? face[2] : face[1];
@@ -617,7 +617,7 @@ static void displist_fill_cdt(const ListBaseT<DispList> *dispbase,
                               const bool flip_normal,
                               const CDT_output_type cdt_output_type)
 {
-  if (dispbase == nullptr || BLI_listbase_is_empty(dispbase)) {
+  if (dispbase == nullptr || BLD_listbase_is_empty(dispbase)) {
     return;
   }
 
@@ -664,7 +664,7 @@ static void displist_fill_cdt(const ListBaseT<DispList> *dispbase,
   /* Add results to output list (serial). */
   for (DispList *dl : results) {
     if (dl != nullptr) {
-      BLI_addhead(to, dl);
+      BLD_addhead(to, dl);
     }
   }
 }
@@ -711,7 +711,7 @@ static void bevels_to_filledpoly(const Curve *cu, ListBaseT<DispList> *dispbase)
       if ((dl.flag & DL_CYCL_V) && (dl.flag & DL_CYCL_U) == 0) {
         if ((cu->flag & CU_BACK) && (dl.flag & DL_BACK_CURVE)) {
           DispList *dlnew = MEM_new_zeroed<DispList>(__func__);
-          BLI_addtail(&front, dlnew);
+          BLD_addtail(&front, dlnew);
           dlnew->verts = MEM_new_array_uninitialized<float>(3 * size_t(dl.parts), __func__);
           dlnew->nr = dl.parts;
           dlnew->parts = 1;
@@ -730,7 +730,7 @@ static void bevels_to_filledpoly(const Curve *cu, ListBaseT<DispList> *dispbase)
         }
         if ((cu->flag & CU_FRONT) && (dl.flag & DL_FRONT_CURVE)) {
           DispList *dlnew = MEM_new_zeroed<DispList>(__func__);
-          BLI_addtail(&back, dlnew);
+          BLD_addtail(&back, dlnew);
           dlnew->verts = MEM_new_array_uninitialized<float>(3 * size_t(dl.parts), __func__);
           dlnew->nr = dl.parts;
           dlnew->parts = 1;
@@ -931,7 +931,7 @@ void BLK_curve_calc_modifiers_pre(Depsgraph *depsgraph,
     keyVerts = BLK_key_evaluate_object(ob, &numElems);
 
     if (keyVerts) {
-      BLI_assert(BLK_keyblock_curve_element_count(source_nurb) == numElems);
+      BLD_assert(BLK_keyblock_curve_element_count(source_nurb) == numElems);
 
       /* split coords from key data, the latter also includes
        * tilts, which is passed through in the modifier stack.
@@ -1145,7 +1145,7 @@ static bke::GeometrySet evaluate_surface_object(Depsgraph *depsgraph,
                                                 const bool for_render,
                                                 ListBaseT<DispList> *r_dispbase)
 {
-  BLI_assert(ob->type == OB_SURF);
+  BLD_assert(ob->type == OB_SURF);
   const Curve *cu = id_cast<const Curve *>(ob->data);
 
   ListBaseT<Nurb> *deformed_nurbs = &ob->runtime->curve_cache->deformed_nurbs;
@@ -1173,7 +1173,7 @@ static bke::GeometrySet evaluate_surface_object(Depsgraph *depsgraph,
       DispList *dl = MEM_new_zeroed<DispList>(__func__);
       dl->verts = MEM_new_array_uninitialized<float>(3 * size_t(len), __func__);
 
-      BLI_addtail(r_dispbase, dl);
+      BLD_addtail(r_dispbase, dl);
       dl->parts = 1;
       dl->nr = len;
       dl->col = nu.mat_nr;
@@ -1195,7 +1195,7 @@ static bke::GeometrySet evaluate_surface_object(Depsgraph *depsgraph,
 
       DispList *dl = MEM_new_zeroed<DispList>(__func__);
       dl->verts = MEM_new_array_uninitialized<float>(3 * size_t(len), __func__);
-      BLI_addtail(r_dispbase, dl);
+      BLD_addtail(r_dispbase, dl);
 
       dl->col = nu.mat_nr;
       dl->charidx = nu.charidx;
@@ -1307,7 +1307,7 @@ static void fillBevelCap(const Nurb *nu,
   dl->charidx = nu->charidx;
   dl->rt = nu->flag;
 
-  BLI_addtail(dispbase, dl);
+  BLD_addtail(dispbase, dl);
 }
 
 static void calc_bevfac_segment_mapping(
@@ -1454,7 +1454,7 @@ static bke::GeometrySet evaluate_curve_type_object(Depsgraph *depsgraph,
                                                    const bool for_render,
                                                    ListBaseT<DispList> *r_dispbase)
 {
-  BLI_assert(ELEM(ob->type, OB_CURVES_LEGACY, OB_FONT));
+  BLD_assert(ELEM(ob->type, OB_CURVES_LEGACY, OB_FONT));
   const Curve *cu = id_cast<const Curve *>(ob->data);
 
   ListBaseT<Nurb> *deformed_nurbs = &ob->runtime->curve_cache->deformed_nurbs;
@@ -1499,7 +1499,7 @@ static bke::GeometrySet evaluate_curve_type_object(Depsgraph *depsgraph,
       if (dlbev.is_empty()) {
         DispList *dl = MEM_new_zeroed<DispList>("makeDispListbev");
         dl->verts = MEM_new_array_uninitialized<float>(3 * size_t(bl->nr), "dlverts");
-        BLI_addtail(r_dispbase, dl);
+        BLD_addtail(r_dispbase, dl);
 
         if (bl->poly != -1) {
           dl->type = DL_POLY;
@@ -1553,7 +1553,7 @@ static bke::GeometrySet evaluate_curve_type_object(Depsgraph *depsgraph,
           DispList *dl = MEM_new_zeroed<DispList>(__func__);
           dl->verts = data = MEM_new_array_uninitialized<float>(3 * size_t(dlb.nr) * size_t(steps),
                                                                 __func__);
-          BLI_addtail(r_dispbase, dl);
+          BLD_addtail(r_dispbase, dl);
 
           dl->type = DL_SURF;
 
@@ -1690,7 +1690,7 @@ void BLK_displist_make_curveTypes(Depsgraph *depsgraph,
                                   Object *ob,
                                   const bool for_render)
 {
-  BLI_assert(ELEM(ob->type, OB_SURF, OB_CURVES_LEGACY, OB_FONT));
+  BLD_assert(ELEM(ob->type, OB_SURF, OB_CURVES_LEGACY, OB_FONT));
 
   BLK_object_free_derived_caches(ob);
 

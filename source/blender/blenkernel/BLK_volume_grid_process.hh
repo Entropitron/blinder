@@ -15,10 +15,10 @@
 #  include "BLK_volume_grid.hh"
 #  include "BLK_volume_openvdb.hh"
 
-#  include "BLI_function_ref.hh"
-#  include "BLI_generic_pointer.hh"
-#  include "BLI_generic_span.hh"
-#  include "BLI_index_mask_fwd.hh"
+#  include "BLD_function_ref.hh"
+#  include "BLD_generic_pointer.hh"
+#  include "BLD_generic_span.hh"
+#  include "BLD_index_mask_fwd.hh"
 
 #  include "FN_field.hh"
 
@@ -70,7 +70,7 @@ template<typename Fn> inline void to_typed_grid(const openvdb::GridBase &grid_ba
                                           fn(static_cast<const GridT &>(grid_base));
                                         }
                                         else {
-                                          BLI_assert_unreachable();
+                                          BLD_assert_unreachable();
                                         }
                                       });
 }
@@ -84,7 +84,7 @@ template<typename Fn> inline void to_typed_grid(openvdb::GridBase &grid_base, Fn
                                           fn(static_cast<GridT &>(grid_base));
                                         }
                                         else {
-                                          BLI_assert_unreachable();
+                                          BLD_assert_unreachable();
                                         }
                                       });
 }

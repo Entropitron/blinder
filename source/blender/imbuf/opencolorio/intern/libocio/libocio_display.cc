@@ -5,7 +5,7 @@
 #include "libocio_display.hh"
 #include "OCIO_display.hh"
 
-#include "BLI_index_range.hh"
+#include "BLD_index_range.hh"
 
 #include "OCIO_config.hh"
 

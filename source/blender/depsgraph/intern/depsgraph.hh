@@ -21,10 +21,10 @@
 
 #include "BLD_ID.h" /* for ID_Type and INDEX_ID_MAX */
 
-#include "BLI_linear_allocator.hh"
-#include "BLI_mutex.hh"
-#include "BLI_set.hh"
-#include "BLI_threads.hh" /* for SpinLock */
+#include "BLD_linear_allocator.hh"
+#include "BLD_mutex.hh"
+#include "BLD_set.hh"
+#include "BLD_threads.hh" /* for SpinLock */
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_physics.hh"

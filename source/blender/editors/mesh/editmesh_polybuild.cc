@@ -20,10 +20,10 @@
 #include "BLK_object_types.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "WM_types.hh"
 
@@ -95,7 +95,7 @@ static bool edbm_preselect_or_active(bContext *C, const View3D *v3d, Base **r_ba
     else if (gzgroup->gizmos.is_empty()) {
       /* If the gizmo group is drawing it *should* never be empty.
        * Even so, avoid crashing if it is - investigate if this is ever reached. */
-      BLI_assert(false);
+      BLD_assert(false);
       gzgroup = nullptr;
     }
   }
@@ -565,7 +565,7 @@ static wmOperatorStatus edbm_polybuild_dissolve_at_cursor_invoke(bContext *C,
       BMFace *f_double;
       BMFace *f_new = BM_faces_join_pair(bm, l_a, l_b, true, &f_double);
       /* See #BM_faces_join note on callers asserting when `r_double` is non-null. */
-      BLI_assert_msg(f_double == nullptr,
+      BLD_assert_msg(f_double == nullptr,
                      "Doubled face detected at " AT ". Resulting mesh may be corrupt.");
 
       if (f_new) {

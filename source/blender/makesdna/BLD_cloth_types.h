@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
-#include "BLI_math_constants.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_constants.hh"
 
 #include "BLD_defs.h"
 

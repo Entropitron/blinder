@@ -11,9 +11,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -45,7 +45,7 @@ static void mesh_skin_transdata_create(TransDataBasic *td,
                                        const int island_index,
                                        const int cd_skin_radius_offset)
 {
-  BLI_assert(BM_elem_flag_test(eve, BM_ELEM_HIDDEN) == 0);
+  BLD_assert(BM_elem_flag_test(eve, BM_ELEM_HIDDEN) == 0);
   td->flag = 0;
   if (cd_skin_radius_offset != -1) {
     float2 *radius = static_cast<float2 *>(BM_ELEM_CD_GET_VOID_P(eve, cd_skin_radius_offset));
@@ -66,7 +66,7 @@ static void mesh_skin_transdata_create(TransDataBasic *td,
 
 static void createTransMeshSkin(bContext * /*C*/, TransInfo *t)
 {
-  BLI_assert(t->mode == TFM_SKIN_RESIZE);
+  BLD_assert(t->mode == TFM_SKIN_RESIZE);
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
     BMEditMesh *em = BLK_editmesh_from_object(tc->obedit);
     Mesh *mesh = id_cast<Mesh *>(tc->obedit->data);
@@ -176,7 +176,7 @@ static void createTransMeshSkin(bContext * /*C*/, TransInfo *t)
     transform_convert_mesh_crazyspace_detect(t, tc, &crazyspace_data);
 
     /* Create TransData. */
-    BLI_assert(data_len >= 1);
+    BLD_assert(data_len >= 1);
     tc->data_len = data_len;
     tc->data = MEM_new_array_zeroed<TransData>(data_len, "TransObData(Mesh EditMode)");
 

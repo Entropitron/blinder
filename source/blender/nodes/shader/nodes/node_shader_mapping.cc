@@ -108,7 +108,7 @@ NODE_SHADER_MATERIALX_BEGIN
       return (vector / scale).rotate(rotation).normalize();
     }
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
   return empty();
 }

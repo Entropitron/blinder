@@ -8,7 +8,7 @@
 
 #include <fmt/format.h>
 
-#include "BLI_fileops.hh"
+#include "BLD_fileops.hh"
 
 #include "BLK_blender_project.hh"
 #include "BLK_context.hh"
@@ -75,8 +75,8 @@ void template_project_splash(Layout *layout, bContext *C)
 
   const std::string filepath = WM_project_splash_image_filepath(bmain);
 
-  BLI_stat_t stat;
-  if (!filepath.empty() && BLI_stat(filepath.c_str(), &stat) == 0) {
+  BLD_stat_t stat;
+  if (!filepath.empty() && BLD_stat(filepath.c_str(), &stat) == 0) {
     /* Reload the image when the file changes. */
     const std::string key = fmt::format(
         "{}:{}:{}", filepath, int64_t(stat.st_mtime), int64_t(stat.st_size));

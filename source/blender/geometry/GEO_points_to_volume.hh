@@ -4,9 +4,9 @@
 
 #pragma once
 
-#include "BLI_generic_span.hh"
-#include "BLI_math_base.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_generic_span.hh"
+#include "BLD_math_base.hh"
+#include "BLD_string_ref.hh"
 
 #include "GEO_grid_samplers.hh"
 

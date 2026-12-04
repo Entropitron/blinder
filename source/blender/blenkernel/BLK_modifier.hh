@@ -6,11 +6,11 @@
 /** \file
  * \ingroup bke
  */
-#include "BLI_compiler_attrs.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_span.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_span.hh"
 
 #include "BLK_lib_query.hh" /* For LibraryForeachIDCallbackFlag. */
 
@@ -449,7 +449,7 @@ ModifierData *BLK_modifier_new(int type);
 void BLK_modifier_free_ex(ModifierData *md, int flag);
 void BLK_modifier_free(ModifierData *md);
 /**
- * Use instead of `BLI_remlink` when the object's active modifier should change.
+ * Use instead of `BLD_remlink` when the object's active modifier should change.
  */
 void BLK_modifier_remove_from_list(Object *ob, ModifierData *md);
 

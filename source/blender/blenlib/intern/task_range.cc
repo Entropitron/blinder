@@ -12,13 +12,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_lazy_threading.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_task.hh"
-#include "BLI_task_c.hh"
-#include "BLI_threads.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_lazy_threading.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_task.hh"
+#include "BLD_task_c.hh"
+#include "BLD_threads.hh"
+#include "BLD_vector.hh"
 
 #include "atomic_ops.h"
 
@@ -98,7 +98,7 @@ struct RangeTask {
 
 #endif
 
-void BLI_task_parallel_range(const int start,
+void BLD_task_parallel_range(const int start,
                              const int stop,
                              void *userdata,
                              TaskParallelRangeFunc func,
@@ -106,7 +106,7 @@ void BLI_task_parallel_range(const int start,
 {
 #ifdef WITH_TBB
   /* Multithreading. */
-  if (settings->use_threading && BLI_task_scheduler_num_threads() > 1) {
+  if (settings->use_threading && BLD_task_scheduler_num_threads() > 1) {
     RangeTask task(func, userdata, settings);
     const size_t grainsize = std::max(settings->min_iter_per_thread, 1);
     const tbb::blocked_range<int> range(start, stop, grainsize);
@@ -138,7 +138,7 @@ void BLI_task_parallel_range(const int start,
   }
 }
 
-int BLI_task_parallel_thread_id(const TaskParallelTLS * /*tls*/)
+int BLD_task_parallel_thread_id(const TaskParallelTLS * /*tls*/)
 {
 #ifdef WITH_TBB
   /* Get a unique thread ID for texture nodes. In the future we should get rid
@@ -151,7 +151,7 @@ int BLI_task_parallel_thread_id(const TaskParallelTLS * /*tls*/)
   if (thread_id == -1) {
     thread_id = atomic_fetch_and_add_int32(&tbb_thread_id_counter, 1);
     if (thread_id >= BLENDER_MAX_THREADS) {
-      BLI_assert_msg(0, "Maximum number of threads exceeded for sculpting");
+      BLD_assert_msg(0, "Maximum number of threads exceeded for sculpting");
       thread_id = thread_id % BLENDER_MAX_THREADS;
     }
   }
@@ -225,7 +225,7 @@ static void parallel_for_impl_accumulated_size_lookup(
     const FunctionRef<void(IndexRange)> function,
     const TaskSizeHints_AccumulatedLookup &size_hints)
 {
-  BLI_assert(!range.is_empty());
+  BLD_assert(!range.is_empty());
   if (range.size() == 1) {
     /* Can't subdivide further. */
     function(range);
@@ -298,7 +298,7 @@ void memory_bandwidth_bound_task_impl(const FunctionRef<void()> function)
    * It's better to use fewer threads here so that the CPU cores can do other tasks at the same
    * time which may be more compute intensive. */
   const int num_threads = 8;
-  if (num_threads >= BLI_task_scheduler_num_threads()) {
+  if (num_threads >= BLD_task_scheduler_num_threads()) {
     /* Avoid overhead of using a task arena when it would not have any effect anyway. */
     function();
     return;
@@ -318,10 +318,10 @@ void memory_bandwidth_bound_task_impl(const FunctionRef<void()> function)
 
 void max_threads_task_impl(const int max_threads, const FunctionRef<void()> function)
 {
-  BLI_assert(max_threads >= 1);
+  BLD_assert(max_threads >= 1);
 
 #ifdef WITH_TBB
-  if (max_threads >= BLI_task_scheduler_num_threads()) {
+  if (max_threads >= BLD_task_scheduler_num_threads()) {
     function();
     return;
   }

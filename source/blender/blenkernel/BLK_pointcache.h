@@ -8,7 +8,7 @@
  * \ingroup bke
  */
 
-#include "BLI_function_ref.hh"
+#include "BLD_function_ref.hh"
 
 #include "BLD_boid_types.h" /* for #BoidData */
 #include "BLD_listBase.h"

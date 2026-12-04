@@ -8,14 +8,14 @@
 
 #include <algorithm>
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_vector_c.hh"
 
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_rotation_c.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -61,8 +61,8 @@ bool interp_v3_v3v3_slerp(float target[3], const float a[3], const float b[3], c
 {
   float cosom, w[2];
 
-  BLI_ASSERT_UNIT_V3(a);
-  BLI_ASSERT_UNIT_V3(b);
+  BLD_ASSERT_UNIT_V3(a);
+  BLD_ASSERT_UNIT_V3(b);
 
   cosom = dot_v3v3(a, b);
 
@@ -89,13 +89,13 @@ void interp_v3_v3v3_slerp_safe(float target[3], const float a[3], const float b[
     normalize_v3(ab_ortho);
     if (t < 0.5f) {
       if (!interp_v3_v3v3_slerp(target, a, ab_ortho, t * 2.0f)) [[unlikely]] {
-        BLI_assert(0);
+        BLD_assert(0);
         copy_v3_v3(target, a);
       }
     }
     else {
       if (!interp_v3_v3v3_slerp(target, ab_ortho, b, (t - 0.5f) * 2.0f)) [[unlikely]] {
-        BLI_assert(0);
+        BLD_assert(0);
         copy_v3_v3(target, b);
       }
     }
@@ -231,8 +231,8 @@ void mid_v3_v3v3_angle_weighted(float r[3], const float a[3], const float b[3])
   float angle;
 
   /* double check they are normalized */
-  BLI_ASSERT_UNIT_V3(a);
-  BLI_ASSERT_UNIT_V3(b);
+  BLD_ASSERT_UNIT_V3(a);
+  BLD_ASSERT_UNIT_V3(b);
 
   add_v3_v3v3(r, a, b);
   angle = (float(M_2_PI) *
@@ -336,8 +336,8 @@ float angle_signed_v2v2(const float v1[2], const float v2[2])
 float angle_normalized_v3v3(const float v1[3], const float v2[3])
 {
   /* double check they are normalized */
-  BLI_ASSERT_UNIT_V3(v1);
-  BLI_ASSERT_UNIT_V3(v2);
+  BLD_ASSERT_UNIT_V3(v1);
+  BLD_ASSERT_UNIT_V3(v2);
 
   /* this is the same as acos(dot_v3v3(v1, v2)), but more accurate */
   if (dot_v3v3(v1, v2) >= 0.0f) {
@@ -352,8 +352,8 @@ float angle_normalized_v3v3(const float v1[3], const float v2[3])
 float angle_normalized_v2v2(const float a[2], const float b[2])
 {
   /* double check they are normalized */
-  BLI_ASSERT_UNIT_V2(a);
-  BLI_ASSERT_UNIT_V2(b);
+  BLD_ASSERT_UNIT_V2(a);
+  BLD_ASSERT_UNIT_V2(b);
 
   /* this is the same as acos(dot_v3v3(v1, v2)), but more accurate */
   if (dot_v2v2(a, b) >= 0.0f) {
@@ -505,7 +505,7 @@ void project_v3_v3v3(float out[3], const float p[3], const float v_proj[3])
 
 void project_v2_v2v2_normalized(float out[2], const float p[2], const float v_proj[2])
 {
-  BLI_ASSERT_UNIT_V2(v_proj);
+  BLD_ASSERT_UNIT_V2(v_proj);
 
   const float mul = dot_v2v2(p, v_proj);
   mul_v2_v2fl(out, v_proj, mul);
@@ -513,7 +513,7 @@ void project_v2_v2v2_normalized(float out[2], const float p[2], const float v_pr
 
 void project_v3_v3v3_normalized(float out[3], const float p[3], const float v_proj[3])
 {
-  BLI_ASSERT_UNIT_V3(v_proj);
+  BLD_ASSERT_UNIT_V3(v_proj);
 
   const float mul = dot_v3v3(p, v_proj);
   mul_v3_v3fl(out, v_proj, mul);
@@ -528,7 +528,7 @@ void project_plane_v3_v3v3(float out[3], const float p[3], const float v_plane[3
 
 void project_plane_normalized_v3_v3v3(float out[3], const float p[3], const float v_plane[3])
 {
-  BLI_ASSERT_UNIT_V3(v_plane);
+  BLD_ASSERT_UNIT_V3(v_plane);
   const float mul = dot_v3v3(p, v_plane);
   /* out[x] = p[x] - (mul * v_plane[x]) */
   madd_v3_v3v3fl(out, p, v_plane, -mul);
@@ -559,7 +559,7 @@ void bisect_v3_v3v3v3(float r[3], const float a[3], const float b[3], const floa
 
 void reflect_v3_v3v3(float out[3], const float v[3], const float normal[3])
 {
-  BLI_ASSERT_UNIT_V3(normal);
+  BLD_ASSERT_UNIT_V3(normal);
   const float dot2 = 2.0f * dot_v3v3(v, normal);
   /* out[x] = v[x] - (dot2 * normal[x]) */
   madd_v3_v3v3fl(out, v, normal, -dot2);
@@ -573,7 +573,7 @@ void ortho_basis_v3v3_v3(float r_n1[3], float r_n2[3], const float n[3])
   if (f > eps) {
     const float d = 1.0f / sqrtf(f);
 
-    BLI_assert(isfinite(d));
+    BLD_assert(isfinite(d));
 
     r_n1[0] = n[1] * d;
     r_n1[1] = -n[0] * d;
@@ -594,7 +594,7 @@ void ortho_v3_v3(float out[3], const float v[3])
 {
   const int axis = axis_dominant_v3_single(v);
 
-  BLI_assert(out != v);
+  BLD_assert(out != v);
 
   switch (axis) {
     case 0:
@@ -617,7 +617,7 @@ void ortho_v3_v3(float out[3], const float v[3])
 
 void ortho_v2_v2(float out[2], const float v[2])
 {
-  BLI_assert(out != v);
+  BLD_assert(out != v);
 
   out[0] = -v[1];
   out[1] = v[0];
@@ -628,7 +628,7 @@ void rotate_v2_v2fl(float r[2], const float p[2], const float angle)
   const float co = cosf(angle);
   const float si = sinf(angle);
 
-  BLI_assert(r != p);
+  BLD_assert(r != p);
 
   r[0] = co * p[0] - si * p[1];
   r[1] = si * p[0] + co * p[1];
@@ -643,7 +643,7 @@ void rotate_normalized_v3_v3v3fl(float out[3],
   const float sintheta = sinf(angle);
 
   /* double check they are normalized */
-  BLI_ASSERT_UNIT_V3(axis);
+  BLD_ASSERT_UNIT_V3(axis);
 
   out[0] = ((costheta + (1 - costheta) * axis[0] * axis[0]) * p[0]) +
            (((1 - costheta) * axis[0] * axis[1] - axis[2] * sintheta) * p[1]) +
@@ -660,7 +660,7 @@ void rotate_normalized_v3_v3v3fl(float out[3],
 
 void rotate_v3_v3v3fl(float r[3], const float p[3], const float axis[3], const float angle)
 {
-  BLI_assert(r != p);
+  BLD_assert(r != p);
 
   float axis_n[3];
 

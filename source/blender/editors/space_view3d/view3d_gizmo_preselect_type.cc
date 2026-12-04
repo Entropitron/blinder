@@ -23,8 +23,8 @@
 #include "BLK_mesh_wrapper.hh"
 #include "BLK_object.hh"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -205,7 +205,7 @@ static int gizmo_preselect_elem_test_select(bContext *C, wmGizmo *gz, const int 
       }
 
       /* Check above should never fail, if it does it's an internal error. */
-      BLI_assert(best.base_index != -1);
+      BLD_assert(best.base_index != -1);
 
       Base *base = gz_ele->bases[best.base_index];
       best.ob = base->object;
@@ -591,7 +591,7 @@ void ED_view3d_gizmo_mesh_preselect_clear(wmGizmo *gz)
     gz_ele->edge_index = -1;
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   const char *prop_ids[] = {"object_index", "vert_index", "edge_index", "face_index"};

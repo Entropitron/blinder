@@ -11,9 +11,9 @@
 #include "BLD_node_types.h"
 #include "BLD_space_types.h"
 
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
 
 #include "BLK_context.hh"
 #include "BLK_node_runtime.hh"
@@ -162,7 +162,7 @@ static void nodestack_get_vec(float *in, short type_in, bNodeStack *ns)
         case SOCK_CLOSURE:
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           break;
       }
       break;
@@ -190,7 +190,7 @@ static void nodestack_get_vec(float *in, short type_in, bNodeStack *ns)
         case SOCK_CLOSURE:
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           break;
       }
       break;
@@ -214,7 +214,7 @@ static void nodestack_get_vec(float *in, short type_in, bNodeStack *ns)
         case SOCK_CLOSURE:
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           break;
       }
       break;
@@ -242,7 +242,7 @@ static void nodestack_get_vec(float *in, short type_in, bNodeStack *ns)
         case SOCK_CLOSURE:
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           break;
       }
       break;
@@ -270,7 +270,7 @@ static void nodestack_get_vec(float *in, short type_in, bNodeStack *ns)
         case SOCK_CLOSURE:
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           break;
       }
       break;
@@ -282,7 +282,7 @@ static void nodestack_get_vec(float *in, short type_in, bNodeStack *ns)
     case SOCK_CLOSURE:
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }
@@ -336,7 +336,7 @@ void node_gpu_stack_from_data(GPUNodeStack *gs, bNodeSocket *socket, bNodeStack 
             gs->value = vec;
             break;
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
             break;
         }
         break;
@@ -424,7 +424,7 @@ static void data_from_gpu_stack_list(ListBaseT<bNodeSocket> *sockets,
 
 bool bke::node_supports_active_flag(const bNode &node, int sub_activity)
 {
-  BLI_assert(ELEM(sub_activity, NODE_ACTIVE_TEXTURE, NODE_ACTIVE_PAINT_CANVAS));
+  BLD_assert(ELEM(sub_activity, NODE_ACTIVE_TEXTURE, NODE_ACTIVE_PAINT_CANVAS));
   switch (sub_activity) {
     case NODE_ACTIVE_TEXTURE:
       return node.typeinfo->nclass == NODE_CLASS_TEXTURE;
@@ -436,7 +436,7 @@ bool bke::node_supports_active_flag(const bNode &node, int sub_activity)
 
 static bNode *node_get_active(bNodeTree *ntree, int sub_activity)
 {
-  BLI_assert(ELEM(sub_activity, NODE_ACTIVE_TEXTURE, NODE_ACTIVE_PAINT_CANVAS));
+  BLD_assert(ELEM(sub_activity, NODE_ACTIVE_TEXTURE, NODE_ACTIVE_PAINT_CANVAS));
   /* this is the node we texture paint and draw in textured draw */
   bNode *inactivenode = nullptr, *activetexnode = nullptr, *activegroup = nullptr;
   bool hasgroup = false;
@@ -543,7 +543,7 @@ void ntreeExecGPUNodes(bNodeTreeExec *exec,
     }
 
     if (do_it) {
-      BLI_assert(!depth_level || node->runtime->tmp_flag >= 0);
+      BLD_assert(!depth_level || node->runtime->tmp_flag >= 0);
       if (node->typeinfo->gpu_fn) {
         node_get_stack(node, stack, nsin, nsout);
         gpu_stack_from_data_list(gpuin, &node->inputs, nsin);

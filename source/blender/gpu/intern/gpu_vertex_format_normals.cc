@@ -6,9 +6,9 @@
  * \ingroup gpu
  */
 
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
-#include "BLI_task.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
+#include "BLD_task.hh"
 
 #include "GPU_attribute_convert.hh"
 

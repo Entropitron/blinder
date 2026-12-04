@@ -44,7 +44,7 @@ int node_warning_type_icon(const NodeWarningType type)
     case NodeWarningType::Info:
       return ICON_STATUS_INFO_FILLED;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return ICON_STATUS_ERROR_FILLED;
 }
 
@@ -58,7 +58,7 @@ int node_warning_type_severity(const NodeWarningType type)
     case NodeWarningType::Info:
       return 1;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0;
 }
 
@@ -67,7 +67,7 @@ StringRefNull node_warning_type_name(const NodeWarningType type)
   const char *name = nullptr;
   BLR_enum_name_gettexted(
       rna_enum_node_warning_type_items, int(type), BLDT_I18NCONTEXT_DEFAULT, &name);
-  BLI_assert(name);
+  BLD_assert(name);
   return name;
 }
 
@@ -84,7 +84,7 @@ bool warning_is_propagated(const NodeWarningPropagation propagation,
     case NODE_WARNING_PROPAGATION_ONLY_ERRORS_AND_WARNINGS:
       return ELEM(warning_type, NodeWarningType::Error, NodeWarningType::Warning);
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return true;
 }
 

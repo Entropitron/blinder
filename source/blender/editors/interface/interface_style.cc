@@ -15,11 +15,11 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_global.hh"
 
@@ -30,7 +30,7 @@
 #include "interface_intern.hh"
 
 #ifdef WIN32
-#  include "BLI_math_base_c.hh" /* M_PI */
+#  include "BLD_math_base_c.hh" /* M_PI */
 #endif
 
 namespace blinder::ui {
@@ -62,7 +62,7 @@ static uiStyle *style_new(ListBaseT<uiStyle> *styles, const char *name, short ui
 {
   uiStyle *style = MEM_new_zeroed<uiStyle>(__func__);
 
-  BLI_addtail(styles, style);
+  BLD_addtail(styles, style);
   STRNCPY_UTF8(style->name, name);
 
   style->panelzoom = 1.0; /* unused */
@@ -166,19 +166,19 @@ void fontstyle_draw_ex(const uiFontStyle *fs,
 
   if (fs_params->word_wrap == 1) {
     /* Draw from bound-box top. */
-    yofs = BLI_rcti_size_y(rect) - BLDF_height_max(fs->uifont_id);
+    yofs = BLD_rcti_size_y(rect) - BLDF_height_max(fs->uifont_id);
   }
   else {
     /* Draw from bound-box center. */
     const int height = BLDF_ascender(fs->uifont_id) + BLDF_descender(fs->uifont_id);
-    yofs = ceil(0.5f * (BLI_rcti_size_y(rect) - height));
+    yofs = ceil(0.5f * (BLD_rcti_size_y(rect) - height));
   }
 
   if (fs_params->align == UI_STYLE_TEXT_CENTER) {
-    xofs = floor(0.5f * (BLI_rcti_size_x(rect) - BLDF_width(fs->uifont_id, str, str_len)));
+    xofs = floor(0.5f * (BLD_rcti_size_x(rect) - BLDF_width(fs->uifont_id, str, str_len)));
   }
   else if (fs_params->align == UI_STYLE_TEXT_RIGHT) {
-    xofs = BLI_rcti_size_x(rect) - BLDF_width(fs->uifont_id, str, str_len);
+    xofs = BLD_rcti_size_x(rect) - BLDF_width(fs->uifont_id, str, str_len);
   }
 
   yofs = std::max(0, yofs);
@@ -245,8 +245,8 @@ void fontstyle_draw_multiline_clipped_ex(const uiFontStyle *fs,
 
   BLDF_enable(fs->uifont_id, font_flag);
 
-  const int max_width = BLI_rcti_size_x(rect);
-  const int max_height = BLI_rcti_size_y(rect);
+  const int max_width = BLD_rcti_size_x(rect);
+  const int max_height = BLD_rcti_size_y(rect);
   const int line_height = BLDF_height_max(fs->uifont_id);
   const int max_line_count = max_height / line_height;
 
@@ -257,7 +257,7 @@ void fontstyle_draw_multiline_clipped_ex(const uiFontStyle *fs,
   const Vector<StringRef> lines = text_clip_multiline_middle(
       fs, str, str_buf, sizeof(str_buf), max_width, max_line_count);
 
-  BLI_assert(lines.size() <= max_line_count);
+  BLD_assert(lines.size() <= max_line_count);
 
   /* Draw so that overall text is centered vertically. */
   yofs = (max_height + lines.size() * line_height) / 2.0f - BLDF_ascender(fs->uifont_id) -
@@ -324,7 +324,7 @@ void fontstyle_draw_rotated(const uiFontStyle *fs,
 
   height = BLDF_ascender(fs->uifont_id) + BLDF_descender(fs->uifont_id);
   /* becomes x-offset when rotated */
-  xofs = ceil(0.5f * (BLI_rcti_size_y(rect) - height));
+  xofs = ceil(0.5f * (BLD_rcti_size_y(rect) - height));
 
   /* ignore UI_STYLE, always aligned to top */
 
@@ -334,8 +334,8 @@ void fontstyle_draw_rotated(const uiFontStyle *fs,
   angle = M_PI_2;
 
   /* translate rect to vertical */
-  txtrect.xmin = rect->xmin - BLI_rcti_size_y(rect);
-  txtrect.ymin = rect->ymin - BLI_rcti_size_x(rect);
+  txtrect.xmin = rect->xmin - BLD_rcti_size_y(rect);
+  txtrect.ymin = rect->ymin - BLD_rcti_size_x(rect);
   txtrect.xmax = rect->xmin;
   txtrect.ymax = rect->ymin;
 
@@ -414,7 +414,7 @@ const uiStyle *style_get()
 #if 0
   uiStyle *style = nullptr;
   /* offset is two struct uiStyle pointers */
-  style = BLI_findstring(&U.uistyles, "Unifont Style", sizeof(style) * 2);
+  style = BLD_findstring(&U.uistyles, "Unifont Style", sizeof(style) * 2);
   return (style != nullptr) ? style : U.uistyles.first;
 #else
   return U.uistyles.first();
@@ -490,7 +490,7 @@ void style_init()
   /* default builtin */
   if (font_first == nullptr) {
     font_first = MEM_new_zeroed<uiFont>(__func__);
-    BLI_addtail(&U.uifonts, font_first);
+    BLD_addtail(&U.uifonts, font_first);
   }
 
   if (U.font_path_ui[0]) {
@@ -534,7 +534,7 @@ void style_init()
 
   /* XXX, this should be moved into a style,
    * but for now best only load the monospaced font once. */
-  BLI_assert(blf_mono_font == -1);
+  BLD_assert(blf_mono_font == -1);
   /* Use unique font loading to avoid thread safety issues with mono font
    * used for render metadata stamp in threads. */
   if (U.font_path_ui_mono[0]) {

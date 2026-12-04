@@ -61,12 +61,12 @@
 
 #include "BLK_global.hh"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_utility_mixins.hh"
-#include "BLI_vector.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_utility_mixins.hh"
+#include "BLD_vector.hh"
 
 #include "GPU_framebuffer.hh"
 #include "GPU_storage_buffer.hh"
@@ -94,7 +94,7 @@ class DataBuffer {
   T *data_ = nullptr;
   int64_t len_ = len;
 
-  BLI_STATIC_ASSERT(((sizeof(T) * len) % 16) == 0,
+  BLD_STATIC_ASSERT(((sizeof(T) * len) % 16) == 0,
                     "Buffer size need to be aligned to size of float4.");
 
  public:
@@ -104,17 +104,17 @@ class DataBuffer {
    */
   const T &operator[](int64_t index) const
   {
-    BLI_STATIC_ASSERT(!device_only, "");
-    BLI_assert(index >= 0);
-    BLI_assert(index < len_);
+    BLD_STATIC_ASSERT(!device_only, "");
+    BLD_assert(index >= 0);
+    BLD_assert(index < len_);
     return data_[index];
   }
 
   T &operator[](int64_t index)
   {
-    BLI_STATIC_ASSERT(!device_only, "");
-    BLI_assert(index >= 0);
-    BLI_assert(index < len_);
+    BLD_STATIC_ASSERT(!device_only, "");
+    BLD_assert(index >= 0);
+    BLD_assert(index < len_);
     return data_[index];
   }
 
@@ -123,12 +123,12 @@ class DataBuffer {
    */
   const T *data() const
   {
-    BLI_STATIC_ASSERT(!device_only, "");
+    BLD_STATIC_ASSERT(!device_only, "");
     return data_;
   }
   T *data()
   {
-    BLI_STATIC_ASSERT(!device_only, "");
+    BLD_STATIC_ASSERT(!device_only, "");
     return data_;
   }
 
@@ -137,29 +137,29 @@ class DataBuffer {
    */
   const T *begin() const
   {
-    BLI_STATIC_ASSERT(!device_only, "");
+    BLD_STATIC_ASSERT(!device_only, "");
     return data_;
   }
   const T *end() const
   {
-    BLI_STATIC_ASSERT(!device_only, "");
+    BLD_STATIC_ASSERT(!device_only, "");
     return data_ + len_;
   }
 
   T *begin()
   {
-    BLI_STATIC_ASSERT(!device_only, "");
+    BLD_STATIC_ASSERT(!device_only, "");
     return data_;
   }
   T *end()
   {
-    BLI_STATIC_ASSERT(!device_only, "");
+    BLD_STATIC_ASSERT(!device_only, "");
     return data_ + len_;
   }
 
   operator Span<T>() const
   {
-    BLI_STATIC_ASSERT(!device_only, "");
+    BLD_STATIC_ASSERT(!device_only, "");
     return Span<T>(data_, len_);
   }
 };
@@ -236,7 +236,7 @@ class StorageCommon : public DataBuffer<T, len, false>, NonMovable, NonCopyable 
 
   void push_update()
   {
-    BLI_assert(device_only == false);
+    BLD_assert(device_only == false);
     GPU_storagebuf_update(ssbo_, this->data_);
   }
 
@@ -346,7 +346,7 @@ class StorageArrayBuffer : public detail::StorageCommon<T, len, device_only> {
   /* Resize to \a new_size elements. */
   void resize(int64_t new_size)
   {
-    BLI_assert(new_size > 0);
+    BLD_assert(new_size > 0);
     if (new_size != this->len_) {
       /* Manual realloc since MEM_realloc_uninitialized_aligned does not exists. */
       T *new_data_ = static_cast<T *>(
@@ -367,7 +367,7 @@ class StorageArrayBuffer : public detail::StorageCommon<T, len, device_only> {
   /* Resize on access. */
   T &get_or_resize(int64_t index)
   {
-    BLI_assert(index >= 0);
+    BLD_assert(index >= 0);
     if (index >= this->len_) {
       size_t size = power_of_2_max_u(index + 1);
       this->resize(size);
@@ -610,7 +610,7 @@ class Texture : NonCopyable {
   /* To be able to use it with DRW_shgroup_uniform_texture(). */
   operator gpu::Texture *() const
   {
-    BLI_assert(tx_ != nullptr);
+    BLD_assert(tx_ != nullptr);
     return tx_;
   }
 
@@ -672,7 +672,7 @@ class Texture : NonCopyable {
                        const float *data = nullptr,
                        int mip_len = 1)
   {
-    BLI_assert(layers > 0);
+    BLD_assert(layers > 0);
     return ensure_impl(extent, layers, 0, mip_len, format, usage, data, true, false);
   }
 
@@ -700,7 +700,7 @@ class Texture : NonCopyable {
                        const float *data = nullptr,
                        int mip_len = 1)
   {
-    BLI_assert(layers > 0);
+    BLD_assert(layers > 0);
     return ensure_impl(UNPACK2(extent), layers, mip_len, format, usage, data, true, false);
   }
 
@@ -767,7 +767,7 @@ class Texture : NonCopyable {
 
   gpu::Texture *mip_view(int miplvl)
   {
-    BLI_assert_msg(miplvl < mip_views_.size(),
+    BLD_assert_msg(miplvl < mip_views_.size(),
                    "Incorrect mip level requested. "
                    "Might be missing call to ensure_mip_views().");
     return mip_views_[miplvl];
@@ -826,10 +826,10 @@ class Texture : NonCopyable {
    */
   gpu::Texture *layer_range_view(int layer_start, int layer_len, bool cube_as_array = false)
   {
-    BLI_assert(this->is_valid());
+    BLD_assert(this->is_valid());
     /* Make sure the range is valid as the GPU_texture_layer_count only returns the effective
      * (clipped) range and not the requested range. */
-    BLI_assert_msg((layer_start + layer_len) <= GPU_texture_layer_count(tx_),
+    BLD_assert_msg((layer_start + layer_len) <= GPU_texture_layer_count(tx_),
                    "Layer range needs to be valid");
 
     int view_layer_len = (layer_range_view_) ? GPU_texture_layer_count(layer_range_view_) : -1;
@@ -1430,7 +1430,7 @@ class Framebuffer : NonCopyable {
 
 template<typename T, int64_t len> class SwapChain {
  private:
-  BLI_STATIC_ASSERT(len > 1, "A swap-chain needs more than 1 unit in length.");
+  BLD_STATIC_ASSERT(len > 1, "A swap-chain needs more than 1 unit in length.");
   std::array<T, len> chain_;
 
  public:

@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "BLI_fileops.hh"
+#include "BLD_fileops.hh"
 
 #ifdef WIN32
 #  include "utfconv.hh"

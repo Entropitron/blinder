@@ -8,9 +8,9 @@
  * Connect verts across faces (splits faces) and bridge tool.
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "bmesh.hh"
 
@@ -46,7 +46,7 @@ static void bm_bridge_splice_loops(BMesh *bm,
     BMVert *v_a = static_cast<BMVert *>(el_a->data), *v_b = static_cast<BMVert *>(el_b->data);
     BM_data_interp_from_verts(bm, v_a, v_b, v_b, merge_factor);
     interp_v3_v3v3(v_b->co, v_a->co, v_b->co, merge_factor);
-    BLI_assert(v_a != v_b);
+    BLD_assert(v_a != v_b);
     BMO_slot_map_elem_insert(&op_weld, slot_targetmap, v_a, v_b);
   } while ((void)(el_b = el_b->next), (el_a = el_a->next));
 
@@ -86,7 +86,7 @@ static float bm_edgeloop_offset_length(LinkData *el_a,
                                        const float len_max)
 {
   float len = 0.0f;
-  BLI_assert(el_a->prev == nullptr); /* must be first */
+  BLD_assert(el_a->prev == nullptr); /* must be first */
   do {
     len += len_v3v3((static_cast<BMVert *>(el_a->data))->co,
                     (static_cast<BMVert *>(el_b->data))->co);
@@ -115,7 +115,7 @@ static void bm_bridge_best_rotation(BMEdgeLoopStore *el_store_a, BMEdgeLoopStore
   }
 
   if (el_b_best) {
-    BLI_listbase_rotate_first(lb_b, el_b_best);
+    BLD_listbase_rotate_first(lb_b, el_b_best);
   }
 }
 
@@ -153,7 +153,7 @@ static void bridge_loop_pair(BMesh *bm,
   }
 
   if (use_merge) {
-    BLI_assert(el_store_a_len == el_store_b_len);
+    BLD_assert(el_store_a_len == el_store_b_len);
   }
 
   if (el_store_a_len != el_store_b_len) {
@@ -322,8 +322,8 @@ static void bridge_loop_pair(BMesh *bm,
     if (twist_offset != 0) {
       const int len_b = BM_edgeloop_length_get(el_store_b);
       ListBaseT<LinkData> *lb_b = BM_edgeloop_verts_get(el_store_b);
-      LinkData *el_b = static_cast<LinkData *>(BLI_rfindlink(lb_b, mod_i(twist_offset, len_b)));
-      BLI_listbase_rotate_first(lb_b, el_b);
+      LinkData *el_b = static_cast<LinkData *>(BLD_rfindlink(lb_b, mod_i(twist_offset, len_b)));
+      BLD_listbase_rotate_first(lb_b, el_b);
     }
   }
 
@@ -395,7 +395,7 @@ static void bridge_loop_pair(BMesh *bm,
 
       if (v_b != v_b_next) {
 #ifdef USE_DUPLICATE_FACE_VERT_CHECK /* Only check for duplicates between loops. */
-        BLI_assert((v_b != v_b_next) && (v_a_next != v_a));
+        BLD_assert((v_b != v_b_next) && (v_a_next != v_a));
         if (ELEM(v_b, v_a_next, v_a) || ELEM(v_b_next, v_a_next, v_a)) [[unlikely]] {
           f = nullptr;
         }
@@ -429,7 +429,7 @@ static void bridge_loop_pair(BMesh *bm,
       }
       else {
 #ifdef USE_DUPLICATE_FACE_VERT_CHECK /* Only check for duplicates between loops. */
-        BLI_assert(v_a_next != v_a);
+        BLD_assert(v_a_next != v_a);
         if (ELEM(v_b, v_a_next, v_a)) [[unlikely]] {
           f = nullptr;
         }

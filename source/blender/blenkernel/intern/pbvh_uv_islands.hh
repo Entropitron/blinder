@@ -23,12 +23,12 @@
 
 #include <optional>
 
-#include "BLI_array.hh"
-#include "BLI_map.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_vector.hh"
-#include "BLI_vector_list.hh"
+#include "BLD_array.hh"
+#include "BLD_map.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_vector.hh"
+#include "BLD_vector_list.hh"
 
 namespace blinder::bke::pbvh::uv_islands {
 

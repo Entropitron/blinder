@@ -16,10 +16,10 @@
 #include "BLK_mesh_sample.hh"
 #include "BLK_pointcloud.hh"
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_stack.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_virtual_array_range_spans.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_stack.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_virtual_array_range_spans.hh"
 
 #include "BLD_curves_types.h"
 #include "BLD_mesh_types.h"
@@ -960,7 +960,7 @@ class XpbdSolverStep {
     const bke::BVHTreeFromMesh *edges_bvh;
     Span<float3> prev_vert_positions;
     if (is_deforming) {
-      BLI_assert(std::holds_alternative<DeformingMeshInfo>(collider.mesh));
+      BLD_assert(std::holds_alternative<DeformingMeshInfo>(collider.mesh));
       const auto &deforming_mesh = std::get<DeformingMeshInfo>(collider.mesh);
       mesh = deforming_mesh.substep_meshes[substep.current_i + 1];
       corner_tris_bvh = deforming_mesh.substep_corner_tris_bvh_trees[substep.current_i];
@@ -968,7 +968,7 @@ class XpbdSolverStep {
       prev_vert_positions = deforming_mesh.substep_meshes[substep.current_i]->vert_positions();
     }
     else {
-      BLI_assert(std::holds_alternative<StaticMeshInfo>(collider.mesh));
+      BLD_assert(std::holds_alternative<StaticMeshInfo>(collider.mesh));
       const auto &static_mesh = std::get<StaticMeshInfo>(collider.mesh);
       mesh = static_mesh.mesh;
       corner_tris_bvh = static_mesh.corner_tris_bvh;
@@ -1124,7 +1124,7 @@ class XpbdSolverStep {
             math::transpose(local_to_mesh), averaged_vert_normal_mesh);
         const float3 edge_normal_local = math::normalize(math::cross(
             math::cross(edge_direction_local, averaged_vert_normal_local), edge_direction_local));
-        BLI_assert(math::is_unit(math::cross(edge_direction_local, edge_normal_local)));
+        BLD_assert(math::is_unit(math::cross(edge_direction_local, edge_normal_local)));
 
         /* Use geometric average as edge friction coefficient. */
         const float static_friction = math::sqrt(
@@ -1280,7 +1280,7 @@ class XpbdSolverStep {
     BVHTreeRayHit hit;
     hit.index = -1;
     hit.dist = ray_len;
-    BLI_bvhtree_ray_cast_ex(
+    BLD_bvhtree_ray_cast_ex(
         edges_bvh.tree, sample_pos0, ray_dir, max_distance, &hit, closest_edge_cb, &user_data, 0);
     if (hit.index == -1) {
       return std::nullopt;
@@ -1416,7 +1416,7 @@ class XpbdSolverStep {
         }
 
         instance_id_stack.append(instance_id);
-        BLI_SCOPED_DEFER([&]() { instance_id_stack.pop_last(); });
+        BLD_SCOPED_DEFER([&]() { instance_id_stack.pop_last(); });
         this->gather_colliders_in_geometry(path,
                                            transform * instance_transform,
                                            prev_transform * prev_instance_transform,
@@ -3363,7 +3363,7 @@ static void node_label(const bNodeTree * /*ntree*/,
                        char *label,
                        const int label_maxncpy)
 {
-  BLI_strncpy_utf8(
+  BLD_strncpy_utf8(
       label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, "XPBD Solver (Experimental)"), label_maxncpy);
 }
 

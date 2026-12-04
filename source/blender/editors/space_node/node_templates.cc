@@ -17,10 +17,10 @@
 #include "BLD_node_types.h"
 #include "BLD_screen_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -246,7 +246,7 @@ static void node_socket_add_replace(const bContext *C,
     }
     else {
       sock_from_tmp = static_cast<bNodeSocket *>(
-          BLI_findlink(&node_from->outputs, item->socket_index));
+          BLD_findlink(&node_from->outputs, item->socket_index));
       bke::node_position_relative(*node_from, *node_to, sock_from_tmp, *sock_to);
     }
 
@@ -258,7 +258,7 @@ static void node_socket_add_replace(const bContext *C,
 
   /* add link */
   sock_from_tmp = static_cast<bNodeSocket *>(
-      BLI_findlink(&node_from->outputs, item->socket_index));
+      BLD_findlink(&node_from->outputs, item->socket_index));
   bke::node_add_link(*ntree, *node_from, *sock_from_tmp, *node_to, *sock_to);
   sock_to->flag &= ~SOCK_COLLAPSED;
 
@@ -436,21 +436,21 @@ static void ui_node_sock_name(const bNodeTree *ntree,
     const std::string node_name = bke::node_label(*ntree, *node);
 
     if (node->inputs.is_empty() && node->outputs.first() != node->outputs.last()) {
-      BLI_snprintf_utf8(name,
+      BLD_snprintf_utf8(name,
                         UI_MAX_NAME_STR,
                         "%s | %s",
                         IFACE_(node_name.c_str()),
                         IFACE_(sock->link->fromsock->name));
     }
     else {
-      BLI_strncpy_utf8(name, IFACE_(node_name.c_str()), UI_MAX_NAME_STR);
+      BLD_strncpy_utf8(name, IFACE_(node_name.c_str()), UI_MAX_NAME_STR);
     }
   }
   else if (sock->type == SOCK_SHADER) {
-    BLI_strncpy_utf8(name, IFACE_("None"), UI_MAX_NAME_STR);
+    BLD_strncpy_utf8(name, IFACE_("None"), UI_MAX_NAME_STR);
   }
   else {
-    BLI_strncpy_utf8(name, IFACE_("Default"), UI_MAX_NAME_STR);
+    BLD_strncpy_utf8(name, IFACE_("Default"), UI_MAX_NAME_STR);
   }
 }
 
@@ -463,7 +463,7 @@ static int ui_node_item_name_compare(const void *a, const void *b)
 {
   const bke::bNodeType *type_a = *static_cast<const bke::bNodeType **>(const_cast<void *>(a));
   const bke::bNodeType *type_b = *static_cast<const bke::bNodeType **>(const_cast<void *>(b));
-  return BLI_strcasecmp_natural(type_a->ui_name.c_str(), type_b->ui_name.c_str());
+  return BLD_strcasecmp_natural(type_a->ui_name.c_str(), type_b->ui_name.c_str());
 }
 
 static bool ui_node_item_special_poll(const bNodeTree * /*ntree*/, const bke::bNodeType *ntype)

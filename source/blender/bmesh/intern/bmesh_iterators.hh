@@ -19,9 +19,9 @@
  * of inspecting the structure directly.
  */
 
-#include "BLI_bit_span.hh"
-#include "BLI_compiler_attrs.hh"
-#include "BLI_mempool.hh"
+#include "BLD_bit_span.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_mempool.hh"
 
 #include "bmesh_class.hh"
 #include "intern/bmesh_operator_api.hh"
@@ -106,7 +106,7 @@ extern const char bm_iter_itype_htype_map[BM_ITYPE_MAX];
 
 /* iterator type structs */
 struct BMIter__elem_of_mesh {
-  BLI_mempool_iter pooliter;
+  BLD_mempool_iter pooliter;
 };
 struct BMIter__edge_of_vert {
   BMVert *vdata;

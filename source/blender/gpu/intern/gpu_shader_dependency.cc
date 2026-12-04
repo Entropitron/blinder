@@ -16,8 +16,8 @@
 #include <regex>
 #include <string>
 
-#include "BLI_map.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_map.hh"
+#include "BLD_string_ref.hh"
 
 #include "CLG_log.h"
 
@@ -122,7 +122,7 @@ shader::BuiltinBits convert_builtin_bit(shader::metadata::Builtin builtin)
     case Builtin::runtime_generated:
       return BuiltinBits::RUNTIME_GENERATED;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return BuiltinBits::NONE;
 }
 
@@ -163,7 +163,7 @@ struct GPUSource {
       case metadata::Qualifier::inout:
         return FUNCTION_QUAL_INOUT;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return FUNCTION_QUAL_IN;
   }
 
@@ -208,7 +208,7 @@ struct GPUSource {
       case metadata::Type::ShadingData:
         return GPU_SHADING_DATA;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return GPU_NONE;
   }
 
@@ -221,7 +221,7 @@ struct GPUSource {
       std::function<void(GPUSource &, GPUFunctionDictionary *, GPUPrintFormatMap *)> metadata_fn)
       : fullpath(path), filename(file), source(datatoc)
   {
-    BLI_assert_msg(source.find("//") == std::string::npos &&
+    BLD_assert_msg(source.find("//") == std::string::npos &&
                        source.find("/*") == std::string::npos,
                    "Input source should have no comments.");
     metadata_fn(*this, g_functions, g_formats);
@@ -291,7 +291,7 @@ struct GPUSource {
             type = shader::PrintfFormat::Block::ArgumentType::FLOAT;
             break;
           default:
-            BLI_assert_msg(0, "Printing format unsupported");
+            BLD_assert_msg(0, "Printing format unsupported");
             break;
         }
         /* Start of the next block. */
@@ -464,7 +464,7 @@ struct GPUSource {
       included.append(gen_src->content);
       /* Include dependencies before the generated file. */
       for (const auto &dependency_name : gen_src->dependencies) {
-        BLI_assert_msg(dependency_name != this->filename, "Recursive include");
+        BLD_assert_msg(dependency_name != this->filename, "Recursive include");
 
         GPUSource *dependency_source = dict.lookup_default(dependency_name, nullptr);
         if (dependency_source == nullptr) {
@@ -618,7 +618,7 @@ void gpu_shader_dependency_init()
   for (auto *value : g_sources->values()) {
     errors += value->init_dependencies(*g_sources);
   }
-  BLI_assert_msg(errors == 0, "Dependency errors detected: Aborting");
+  BLD_assert_msg(errors == 0, "Dependency errors detected: Aborting");
   UNUSED_VARS_NDEBUG(errors);
 
 #if GPU_SHADER_PRINTF_ENABLE
@@ -656,14 +656,14 @@ void gpu_shader_dependency_exit()
 GPUFunction *gpu_material_library_get_function(const char *name)
 {
   GPUFunction *function = g_functions->lookup_default(name, nullptr);
-  BLI_assert_msg(function != nullptr, "Requested function not in the function library");
+  BLD_assert_msg(function != nullptr, "Requested function not in the function library");
   return function;
 }
 
 void gpu_material_library_use_function(Set<StringRefNull> &used_libraries, const char *name)
 {
   GPUFunction *function = g_functions->lookup_default(name, nullptr);
-  BLI_assert_msg(function != nullptr, "Requested function not in the function library");
+  BLD_assert_msg(function != nullptr, "Requested function not in the function library");
   GPUSource *source = reinterpret_cast<GPUSource *>(function->source);
   used_libraries.add(source->filename.c_str());
 }
@@ -695,7 +695,7 @@ BuiltinBits gpu_shader_dependency_get_builtins(const StringRefNull shader_source
   if (g_sources->contains(shader_source_name) == false) {
     std::cerr << "Error: Could not find \"" << shader_source_name
               << "\" in the list of registered source.\n";
-    BLI_assert(0);
+    BLD_assert(0);
     return shader::BuiltinBits::NONE;
   }
   GPUSource *source = g_sources->lookup(shader_source_name);
@@ -711,7 +711,7 @@ Span<ShaderCreateInfo::SharedVariable> gpu_shader_dependency_get_shared_variable
   if (g_sources->contains(shader_source_name) == false) {
     std::cerr << "Error: Could not find \"" << shader_source_name
               << "\" in the list of registered source.\n";
-    BLI_assert(0);
+    BLD_assert(0);
     return {};
   }
   GPUSource *source = g_sources->lookup(shader_source_name);

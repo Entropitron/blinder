@@ -12,10 +12,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_scene_types.h"
 #include "BLD_volume_types.h"
@@ -106,7 +106,7 @@ void DRW_volume_batch_cache_dirty_tag(Volume *volume, int mode)
       cache->is_dirty = true;
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
 }
 
@@ -297,8 +297,8 @@ static DRWVolumeGrid *volume_grid_cache_get(const Volume *volume,
 
   /* Allocate new grid. */
   DRWVolumeGrid *cache_grid = MEM_new_zeroed<DRWVolumeGrid>(__func__);
-  cache_grid->name = BLI_strdup(name.c_str());
-  BLI_addtail(&cache->grids, cache_grid);
+  cache_grid->name = BLD_strdup(name.c_str());
+  BLD_addtail(&cache->grids, cache_grid);
 
   /* TODO: can we load this earlier, avoid accessing the global and take
    * advantage of dependency graph multi-threading? */

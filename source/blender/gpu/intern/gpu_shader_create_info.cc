@@ -8,9 +8,9 @@
  * Descriptor type used to define shader structure, resources and interfaces.
  */
 
-#include "BLI_map.hh"
-#include "BLI_set.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLK_global.hh"
 
@@ -159,7 +159,7 @@ void ShaderCreateInfo::finalize(const bool recursive)
       const_cast<ShaderCreateInfo &>(info).finalize(recursive);
     }
     else {
-      BLI_assert(info.finalized_);
+      BLD_assert(info.finalized_);
     }
 
     interface_names_size_ += info.interface_names_size_;
@@ -273,7 +273,7 @@ void ShaderCreateInfo::finalize(const bool recursive)
     std::cout << name_
               << ": Validation failed. BuiltinBits::LAYER shouldn't be used with geometry shaders."
               << std::endl;
-    BLI_assert(0);
+    BLD_assert(0);
   }
 }
 
@@ -302,7 +302,7 @@ void ShaderCreateInfo::assert_no_overlap(const ShaderCreateInfo &info,
   if (!test) {
     std::cout << name_ << ": Validation failed while merging " << info.name_ << " : ";
     std::cout << error << std::endl;
-    BLI_assert(0);
+    BLD_assert(0);
   }
 }
 
@@ -602,21 +602,21 @@ void ShaderCreateInfo::validate_vertex_attributes(const ShaderCreateInfo *other_
     if (attr.type == Type::float3x3_t) {
       std::cout << name_ << ": \"" << attr.name << "\" : float3x3 unsupported as vertex attribute."
                 << std::endl;
-      BLI_assert(0);
+      BLD_assert(0);
     }
     if (attr.type == Type::float4x4_t) {
       std::cout << name_ << ": \"" << attr.name << "\" : float4x4 unsupported as vertex attribute."
                 << std::endl;
-      BLI_assert(0);
+      BLD_assert(0);
     }
     if (attr.name.is_array()) {
       std::cout << name_ << ": \"" << attr.name
                 << "\" : arrays are unsupported as vertex attribute." << std::endl;
-      BLI_assert(0);
+      BLD_assert(0);
     }
     if (attr.index >= 16 || attr.index < 0) {
       std::cout << name_ << ": Invalid index for attribute \"" << attr.name << "\"" << std::endl;
-      BLI_assert(0);
+      BLD_assert(0);
     }
     uint32_t attr_new = 0;
     if (attr.type == Type::float4x4_t) {
@@ -636,7 +636,7 @@ void ShaderCreateInfo::validate_vertex_attributes(const ShaderCreateInfo *other_
         std::cout << " While merging " << other_info->name_ << std::endl;
       }
       std::cout << std::endl;
-      BLI_assert(0);
+      BLD_assert(0);
     }
     attr_bits |= attr_new;
   }

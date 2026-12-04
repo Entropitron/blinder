@@ -4,7 +4,7 @@
 
 #include "testing/testing.h"
 
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "IMB_imbuf.hh"
 

@@ -6,7 +6,7 @@
  * \ingroup edmesh
  */
 
-#include "BLI_generic_pointer.hh"
+#include "BLD_generic_pointer.hh"
 
 #include "BLK_attribute.h"
 #include "BLK_attribute.hh"
@@ -62,7 +62,7 @@ static IndexMask retrieve_selected_elements(const Curves &curves_id,
     case bke::AttrDomain::Curve:
       return retrieve_selected_curves(curves_id, memory);
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return {};
   }
 }
@@ -77,7 +77,7 @@ static void validate_value(const bke::AttributeAccessor attributes,
     return;
   }
   BUFFER_FOR_CPP_TYPE_VALUE(type, validated_buffer);
-  BLI_SCOPED_DEFER([&]() { type.destruct(validated_buffer); });
+  BLD_SCOPED_DEFER([&]() { type.destruct(validated_buffer); });
 
   const IndexMask single_mask(1);
   mf::ParamsBuilder params(*validator.function, &single_mask);
@@ -102,7 +102,7 @@ static wmOperatorStatus set_attribute_exec(bContext *C, wmOperator *op)
   const CPPType &type = bke::attribute_type_to_cpp_type(active_type);
 
   BUFFER_FOR_CPP_TYPE_VALUE(type, buffer);
-  BLI_SCOPED_DEFER([&]() { type.destruct(buffer); });
+  BLD_SCOPED_DEFER([&]() { type.destruct(buffer); });
   const GPointer value = geometry::rna_property_for_attribute_type_retrieve_value(
       *op->ptr, active_type, buffer);
 
@@ -129,7 +129,7 @@ static wmOperatorStatus set_attribute_exec(bContext *C, wmOperator *op)
       continue;
     }
     BUFFER_FOR_CPP_TYPE_VALUE(dst_type, dst_buffer);
-    BLI_SCOPED_DEFER([&]() { dst_type.destruct(dst_buffer); });
+    BLD_SCOPED_DEFER([&]() { dst_type.destruct(dst_buffer); });
     conversions.convert_to_uninitialized(type, dst_type, value.get(), dst_buffer);
 
     validate_value(attributes, name, dst_type, dst_buffer);
@@ -177,7 +177,7 @@ static wmOperatorStatus set_attribute_invoke(bContext *C, wmOperator *op, const 
   }
 
   BUFFER_FOR_CPP_TYPE_VALUE(type, buffer);
-  BLI_SCOPED_DEFER([&]() { type.destruct(buffer); });
+  BLD_SCOPED_DEFER([&]() { type.destruct(buffer); });
 
   bke::attribute_math::to_static_type(type, [&]<typename T>() {
     if constexpr (!std::is_void_v<bke::attribute_math::DefaultMixer<T>>) {

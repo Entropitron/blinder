@@ -13,9 +13,9 @@
 #include "BLD_space_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_fileops.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -105,7 +105,7 @@ static bool lib_id_preview_editing_poll_ex(const ID *id, const char **r_disabled
 static bool lib_id_preview_editing_poll(bContext *C)
 {
   const PointerRNA idptr = CTX_data_pointer_get(C, "id");
-  BLI_assert(!idptr || BLR_struct_is_ID(idptr.type));
+  BLD_assert(!idptr || BLR_struct_is_ID(idptr.type));
 
   const ID *id = static_cast<ID *>(idptr.data);
   const char *disabled_hint = nullptr;
@@ -134,7 +134,7 @@ static wmOperatorStatus lib_id_load_custom_preview_exec(bContext *C, wmOperator 
 
   BLR_string_get(op->ptr, "filepath", filepath);
 
-  if (!BLI_is_file(filepath)) {
+  if (!BLD_is_file(filepath)) {
     BLK_reportf(op->reports, RPT_ERROR, "File not found '%s'", filepath);
     return OPERATOR_CANCELLED;
   }

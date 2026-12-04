@@ -11,11 +11,11 @@
 #include "BLD_listBase.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_kdopbvh.hh"
-#include "BLI_map.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_map.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLK_bvhutils.hh"
 

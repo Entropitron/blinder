@@ -12,7 +12,7 @@
 
 #include "AS_asset_catalog.hh"
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 
 namespace blinder::asset_system {
 

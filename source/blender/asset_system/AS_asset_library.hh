@@ -17,10 +17,10 @@
 
 #include "BLD_asset_types.h"
 
-#include "BLI_mutex.hh"
-#include "BLI_set.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_mutex.hh"
+#include "BLD_set.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_callbacks.hh"
 #include "BLD_userdef_types.h"

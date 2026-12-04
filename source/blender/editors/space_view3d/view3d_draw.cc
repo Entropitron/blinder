@@ -9,17 +9,17 @@
 #include <cmath>
 #include <fmt/format.h>
 
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_half.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_threads.hh"
-#include "BLI_time.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_half.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_threads.hh"
+#include "BLD_time.hh"
 
 #include "BLK_armature.hh"
 #include "BLK_camera.h"
@@ -125,8 +125,8 @@ void ED_view3d_update_viewmat(const Depsgraph *depsgraph,
   else {
     float rect_scale[2];
     if (rect) {
-      rect_scale[0] = float(BLI_rcti_size_x(rect)) / float(region->winx);
-      rect_scale[1] = float(BLI_rcti_size_y(rect)) / float(region->winy);
+      rect_scale[0] = float(BLD_rcti_size_x(rect)) / float(region->winx);
+      rect_scale[1] = float(BLD_rcti_size_y(rect)) / float(region->winy);
     }
     /* NOTE: calls BLK_object_where_is_calc for camera... */
     view3d_viewmatrix_set(depsgraph, scene, v3d, rv3d, rect ? rect_scale : nullptr);
@@ -143,8 +143,8 @@ void ED_view3d_update_viewmat(const Depsgraph *depsgraph,
     rctf cameraborder;
     cameraborder = BLK_camera_view_border(
         scene, depsgraph, v3d, rv3d, region->winx, region->winy, false, false, false);
-    rv3d->viewcamtexcofac[0] = float(region->winx) / BLI_rctf_size_x(&cameraborder);
-    rv3d->viewcamtexcofac[1] = float(region->winy) / BLI_rctf_size_y(&cameraborder);
+    rv3d->viewcamtexcofac[0] = float(region->winx) / BLD_rctf_size_x(&cameraborder);
+    rv3d->viewcamtexcofac[1] = float(region->winy) / BLD_rctf_size_y(&cameraborder);
 
     rv3d->viewcamtexcofac[2] = -rv3d->viewcamtexcofac[0] * cameraborder.xmin / float(region->winx);
     rv3d->viewcamtexcofac[3] = -rv3d->viewcamtexcofac[1] * cameraborder.ymin / float(region->winy);
@@ -172,7 +172,7 @@ void ED_view3d_update_viewmat(const Depsgraph *depsgraph,
     len_px = 2.0f / sqrtf(min_ff(len_squared_v3(v1), len_squared_v3(v2)));
 
     if (rect) {
-      len_sc = float(max_ii(BLI_rcti_size_x(rect), BLI_rcti_size_y(rect)));
+      len_sc = float(max_ii(BLD_rcti_size_x(rect), BLD_rcti_size_y(rect)));
     }
     else {
       len_sc = float(std::max(region->winx, region->winy));
@@ -286,14 +286,14 @@ static void view3d_stereo3d_setup(
 
     shiftx = data_eval->shiftx;
 
-    BLI_thread_lock(LOCK_VIEW3D);
+    BLD_thread_lock(LOCK_VIEW3D);
     data_eval->shiftx = BLK_camera_multiview_shift_x(&scene->r, v3d->camera, viewname);
 
     BLK_camera_multiview_view_matrix(&scene->r, v3d->camera, is_left, viewmat);
     view3d_main_region_setup_view(depsgraph, scene, v3d, region, viewmat, nullptr, rect);
 
     data_eval->shiftx = shiftx;
-    BLI_thread_unlock(LOCK_VIEW3D);
+    BLD_thread_unlock(LOCK_VIEW3D);
   }
   else { /* SCE_VIEWS_FORMAT_MULTIVIEW */
     float viewmat[4][4];
@@ -301,14 +301,14 @@ static void view3d_stereo3d_setup(
     Object *camera = BLK_camera_multiview_render(
         *DEG_get_bmain(depsgraph), scene, v3d->camera, viewname);
 
-    BLI_thread_lock(LOCK_VIEW3D);
+    BLD_thread_lock(LOCK_VIEW3D);
     v3d->camera = camera;
 
     BLK_camera_multiview_view_matrix(&scene->r, camera, false, viewmat);
     view3d_main_region_setup_view(depsgraph, scene, v3d, region, viewmat, nullptr, rect);
 
     v3d->camera = view_ob;
-    BLI_thread_unlock(LOCK_VIEW3D);
+    BLD_thread_unlock(LOCK_VIEW3D);
   }
 }
 
@@ -711,7 +711,7 @@ static void view3d_grid_steps_ex(const Scene *scene,
   int len;
   BLK_unit_system_get(scene->unit.system, B_UNIT_LENGTH, &usys, &len);
   float grid_scale = v3d->grid;
-  BLI_assert(STEPS_LEN >= len);
+  BLD_assert(STEPS_LEN >= len);
 
   if (usys) {
     if (rv3d->view == RV3D_VIEW_USER) {
@@ -1125,7 +1125,7 @@ static const char *view3d_get_name(View3D *v3d, RegionView3D *rv3d)
             name = IFACE_("Camera Panoramic");
           }
           else {
-            BLI_assert(cam->type == CAM_CUSTOM);
+            BLD_assert(cam->type == CAM_CUSTOM);
             name = IFACE_("Camera Custom");
           }
         }
@@ -1330,7 +1330,7 @@ static void draw_selected_name(const Main &bmain,
 
       Key *key = BLK_key_from_object(ob);
       if (key) {
-        KeyBlock *kb = static_cast<KeyBlock *>(BLI_findlink(&key->block, ob->shapenr - 1));
+        KeyBlock *kb = static_cast<KeyBlock *>(BLD_findlink(&key->block, ob->shapenr - 1));
         if (kb) {
           info_array[i++] = msg_sep;
           info_array[i++] = kb->name;
@@ -1365,14 +1365,14 @@ static void draw_selected_name(const Main &bmain,
     }
   }
 
-  BLI_assert(i < int(ARRAY_SIZE(info_array)));
+  BLD_assert(i < int(ARRAY_SIZE(info_array)));
 
   char info[MAX_ID_NAME * 4];
   /* It's expected there will be enough room for the whole string in the buffer.
    * If not, increase it. */
-  BLI_assert(BLI_string_len_array(info_array, i) < sizeof(info));
+  BLD_assert(BLD_string_len_array(info_array, i) < sizeof(info));
 
-  BLI_string_join_array(info, sizeof(info), info_array, i);
+  BLD_string_join_array(info, sizeof(info), info_array, i);
 
   *yoffset -= VIEW3D_OVERLAY_LINEHEIGHT;
   BLDF_draw_default(xoffset, *yoffset, 0.0f, info, sizeof(info));
@@ -1390,7 +1390,7 @@ static void draw_grid_unit_name(
       char numstr[32] = "";
       if (v3d->grid != 1.0f) {
         SNPRINTF_UTF8(
-            numstr, "%s " BLI_STR_UTF8_MULTIPLICATION_SIGN " %.4g", grid_unit, v3d->grid);
+            numstr, "%s " BLD_STR_UTF8_MULTIPLICATION_SIGN " %.4g", grid_unit, v3d->grid);
       }
 
       *yoffset -= VIEW3D_OVERLAY_LINEHEIGHT;
@@ -2291,7 +2291,7 @@ static void validate_object_select_id(const Main &bmain,
   }
   Object *obact_eval = DEG_get_evaluated(depsgraph, obact);
 
-  BLI_assert(region->regiontype == RGN_TYPE_WINDOW);
+  BLD_assert(region->regiontype == RGN_TYPE_WINDOW);
   UNUSED_VARS_NDEBUG(region);
 
   if (obact_eval && (obact_eval->mode & (OB_MODE_VERTEX_PAINT | OB_MODE_WEIGHT_PAINT) ||
@@ -2339,8 +2339,8 @@ static void view3d_gpu_read_Z_pixels(GPUViewport *viewport, rcti *rect, void *da
   GPU_framebuffer_read_depth(depth_read_fb,
                              rect->xmin,
                              rect->ymin,
-                             BLI_rcti_size_x(rect),
-                             BLI_rcti_size_y(rect),
+                             BLD_rcti_size_x(rect),
+                             BLD_rcti_size_y(rect),
                              GPU_DATA_FLOAT,
                              data);
 
@@ -2375,14 +2375,14 @@ void view3d_depths_rect_create(ARegion *region, rcti *rect, ViewDepths *r_d)
   r.ymax = region->winy - 1;
 
   /* Constrain rect to depth bounds */
-  BLI_rcti_isect(&r, rect, rect);
+  BLD_rcti_isect(&r, rect, rect);
 
   /* assign values to compare with the ViewDepths */
   int x = rect->xmin;
   int y = rect->ymin;
 
-  int w = BLI_rcti_size_x(rect);
-  int h = BLI_rcti_size_y(rect);
+  int w = BLD_rcti_size_x(rect);
+  int h = BLD_rcti_size_y(rect);
 
   if (w <= 0 || h <= 0) {
     r_d->depths = nullptr;
@@ -2784,10 +2784,10 @@ bool ED_view3d_calc_render_border(
     return false;
   }
 
-  BLI_rcti_rctf_copy_floor(r_rect, &border);
+  BLD_rcti_rctf_copy_floor(r_rect, &border);
 
-  BLI_rcti_translate(r_rect, region->winrct.xmin, region->winrct.ymin);
-  BLI_rcti_isect(&region->winrct, r_rect, r_rect);
+  BLD_rcti_translate(r_rect, region->winrct.xmin, region->winrct.ymin);
+  BLD_rcti_isect(&region->winrct, r_rect, r_rect);
 
   return true;
 }
@@ -2812,7 +2812,7 @@ bool ViewportColorSampleSession::init(ARegion *region)
 
   tex_w = GPU_texture_width(color_tex);
   tex_h = GPU_texture_height(color_tex);
-  BLI_rcti_init(&valid_rect, 0, min_ii(region->winx, tex_w) - 1, 0, min_ii(region->winy, tex_h));
+  BLD_rcti_init(&valid_rect, 0, min_ii(region->winx, tex_w) - 1, 0, min_ii(region->winy, tex_h));
 
   /* Copying pixels from textures only works when HOST_READ usage is enabled on them.
    * However, doing so can have performance impact, which we don't want for the viewport.
@@ -2844,7 +2844,7 @@ bool ViewportColorSampleSession::sample(const int mval[2], float r_col[3])
     return false;
   }
 
-  if (!BLI_rcti_isect_pt_v(&valid_rect, mval)) {
+  if (!BLD_rcti_isect_pt_v(&valid_rect, mval)) {
     return false;
   }
 

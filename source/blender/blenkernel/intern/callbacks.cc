@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_callbacks.hh"
 
@@ -22,7 +22,7 @@ static ListBaseT<bCallbackFuncStore> callback_slots[BLK_CB_EVT_TOT] = {{nullptr}
 static bool callbacks_initialized = false;
 
 #define ASSERT_CALLBACKS_INITIALIZED() \
-  BLI_assert_msg(callbacks_initialized, \
+  BLD_assert_msg(callbacks_initialized, \
                  "Callbacks should be initialized with BLK_callback_global_init() before using " \
                  "the callback system.")
 
@@ -88,7 +88,7 @@ void BLK_callback_add(bCallbackFuncStore *funcstore, eCbEvent evt)
 {
   ASSERT_CALLBACKS_INITIALIZED();
   ListBaseT<bCallbackFuncStore> *lb = &callback_slots[evt];
-  BLI_addtail(lb, funcstore);
+  BLD_addtail(lb, funcstore);
 }
 
 void BLK_callback_remove(bCallbackFuncStore *funcstore, eCbEvent evt)
@@ -103,9 +103,9 @@ void BLK_callback_remove(bCallbackFuncStore *funcstore, eCbEvent evt)
   ListBaseT<bCallbackFuncStore> *lb = &callback_slots[evt];
 
   /* Be noisy about potential programming errors. */
-  BLI_assert_msg(BLI_findindex(lb, funcstore) != -1, "To-be-removed callback not found");
+  BLD_assert_msg(BLD_findindex(lb, funcstore) != -1, "To-be-removed callback not found");
 
-  BLI_remlink(lb, funcstore);
+  BLD_remlink(lb, funcstore);
 
   if (funcstore->alloc) {
     MEM_delete(funcstore);

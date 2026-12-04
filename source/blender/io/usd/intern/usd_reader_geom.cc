@@ -7,8 +7,8 @@
 #include "BLK_lib_id.hh"
 #include "BLK_modifier.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "BLD_cachefile_types.h"
 #include "BLD_modifier_types.h"
@@ -23,7 +23,7 @@ void USDGeomReader::add_cache_modifier()
   }
 
   ModifierData *md = BLK_modifier_new(eModifierType_MeshSequenceCache);
-  BLI_addtail(&object_->modifiers, md);
+  BLD_addtail(&object_->modifiers, md);
   BLK_modifiers_persistent_uid_init(*object_, *md);
 
   MeshSeqCacheModifierData *mcmd = reinterpret_cast<MeshSeqCacheModifierData *>(md);
@@ -38,7 +38,7 @@ void USDGeomReader::add_cache_modifier()
 void USDGeomReader::add_subdiv_modifier()
 {
   ModifierData *md = BLK_modifier_new(eModifierType_Subsurf);
-  BLI_addtail(&object_->modifiers, md);
+  BLD_addtail(&object_->modifiers, md);
   BLK_modifiers_persistent_uid_init(*object_, *md);
 }
 

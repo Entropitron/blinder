@@ -8,9 +8,9 @@
 
 #include <cfloat>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLDT_translation.hh"
 
@@ -197,7 +197,7 @@ static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_re
 
 static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh *mesh)
 {
-  BLI_assert(mesh != nullptr);
+  BLD_assert(mesh != nullptr);
 
   WeightVGMixModifierData *wmd = reinterpret_cast<WeightVGMixModifierData *>(md);
 

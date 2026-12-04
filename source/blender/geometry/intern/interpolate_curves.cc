@@ -6,18 +6,18 @@
  * \ingroup geo
  */
 
-#include "BLI_math_quaternion.hh"
+#include "BLD_math_quaternion.hh"
 
 #include "BLK_anonymous_attribute_id.hh"
 #include "BLK_attribute_math.hh"
 #include "BLK_curves.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_assert.hh"
-#include "BLI_length_parameterize.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_task.hh"
+#include "BLD_assert.hh"
+#include "BLD_length_parameterize.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_task.hh"
 
 #include "GEO_interpolate_curves.hh"
 #include "GEO_resample_curves.hh"
@@ -64,10 +64,10 @@ static void assign_samples_to_segments(const int num_dst_points,
                                        MutableSpan<int> dst_sample_offsets)
 {
   const IndexRange src_points = src_positions.index_range();
-  BLI_assert(src_points.size() > 0);
-  BLI_assert(num_dst_points > 0);
-  BLI_assert(num_dst_points >= src_points.size());
-  BLI_assert(dst_sample_offsets.size() == src_points.size() + 1);
+  BLD_assert(src_points.size() > 0);
+  BLD_assert(num_dst_points > 0);
+  BLD_assert(num_dst_points >= src_points.size());
+  BLD_assert(dst_sample_offsets.size() == src_points.size() + 1);
 
   /* Extra points of the destination curve that need to be distributed on source segments. */
   const int num_free_samples = num_dst_points - int(src_points.size());
@@ -94,7 +94,7 @@ void sample_curve_padded(const Span<float3> positions,
                          MutableSpan<float> r_factors)
 {
   const int num_dst_points = r_indices.size();
-  BLI_assert(r_factors.size() == num_dst_points);
+  BLD_assert(r_factors.size() == num_dst_points);
   const IndexRange src_points = positions.index_range();
 
   if (num_dst_points == 0) {
@@ -210,8 +210,8 @@ void sample_curve_padded(const bke::CurvesGeometry &curves,
                          MutableSpan<int> r_indices,
                          MutableSpan<float> r_factors)
 {
-  BLI_assert(curves.curves_range().contains(curve_index));
-  BLI_assert(r_indices.size() == r_factors.size());
+  BLD_assert(curves.curves_range().contains(curve_index));
+  BLD_assert(r_indices.size() == r_factors.size());
   const IndexRange points = curves.points_by_curve()[curve_index];
   const Span<float3> positions = curves.positions().slice(points);
 
@@ -302,7 +302,7 @@ static AttributesForInterpolation retrieve_attribute_spans(const Span<StringRef>
     else {
       const GVArray src_to_attribute = *src_to_attributes.lookup(names[i], domain);
       /* Attribute should exist on at least one of the geometries. */
-      BLI_assert(src_to_attribute);
+      BLD_assert(src_to_attribute);
 
       data_type = bke::cpp_type_to_attribute_type(src_to_attribute.type());
 
@@ -397,7 +397,7 @@ static void sample_curve_attribute(const bke::CurvesGeometry &src_curves,
                                    GMutableSpan dst_data)
 {
   const CPPType &type = src_data.type();
-  BLI_assert(dst_data.type() == type);
+  BLD_assert(dst_data.type() == type);
 
   const OffsetIndices<int> src_points_by_curve = src_curves.points_by_curve();
   const OffsetIndices<int> src_evaluated_points_by_curve = src_curves.evaluated_points_by_curve();
@@ -406,8 +406,8 @@ static void sample_curve_attribute(const bke::CurvesGeometry &src_curves,
 
 #ifndef NDEBUG
   const int dst_points_num = dst_data.size();
-  BLI_assert(dst_sample_indices.size() == dst_points_num);
-  BLI_assert(dst_sample_factors.size() == dst_points_num);
+  BLD_assert(dst_sample_indices.size() == dst_points_num);
+  BLD_assert(dst_sample_factors.size() == dst_points_num);
 #endif
 
   bke::attribute_math::to_static_type(type, [&]<typename T>() {
@@ -773,10 +773,10 @@ static void sample_curve_positions_and_handles(const bke::CurvesGeometry &src_cu
 
 #ifndef NDEBUG
   const int dst_points_num = dst_positions.size();
-  BLI_assert(dst_handles_left.size() == dst_points_num);
-  BLI_assert(dst_handles_right.size() == dst_points_num);
-  BLI_assert(dst_sample_indices.size() == dst_points_num);
-  BLI_assert(dst_sample_factors.size() == dst_points_num);
+  BLD_assert(dst_handles_left.size() == dst_points_num);
+  BLD_assert(dst_handles_right.size() == dst_points_num);
+  BLD_assert(dst_sample_indices.size() == dst_points_num);
+  BLD_assert(dst_sample_factors.size() == dst_points_num);
 #endif
 
   dst_curve_mask.foreach_index([&](const int i_dst_curve, const int pos) {
@@ -817,7 +817,7 @@ static void sample_curve_positions_and_handles(const bke::CurvesGeometry &src_cu
     }
     else if (src_types[i_src_curve] == CURVE_TYPE_NURBS) {
       /* NURBS take priority over Bézier, so we should never be trying to be Bézier. */
-      BLI_assert(dst_types[i_dst_curve] != CURVE_TYPE_BEZIER);
+      BLD_assert(dst_types[i_dst_curve] != CURVE_TYPE_BEZIER);
 
       length_parameterize::interpolate(src_pos, dst_indices, dst_factors, dst_pos);
     }
@@ -836,8 +836,8 @@ static void sample_curve_positions_and_handles(const bke::CurvesGeometry &src_cu
                                                  dst_types_right);
     }
     else if (src_types[i_src_curve] == CURVE_TYPE_BEZIER) {
-      BLI_assert(src_handle_left);
-      BLI_assert(src_handle_right);
+      BLD_assert(src_handle_left);
+      BLD_assert(src_handle_right);
 
       sample_bezier_curve_positions_handles(cyclic,
                                             src_points,
@@ -856,7 +856,7 @@ static void sample_curve_positions_and_handles(const bke::CurvesGeometry &src_cu
                                             dst_types_right);
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   });
 }
@@ -1020,12 +1020,12 @@ void interpolate_curves_with_samples(const CurvesGeometry &from_curves,
                                      CurvesGeometry &dst_curves,
                                      IndexMaskMemory &memory)
 {
-  BLI_assert(from_curve_indices.size() == dst_curve_mask.size());
-  BLI_assert(to_curve_indices.size() == dst_curve_mask.size());
-  BLI_assert(from_sample_indices.size() == dst_curves.points_num());
-  BLI_assert(to_sample_indices.size() == dst_curves.points_num());
-  BLI_assert(from_sample_factors.size() == dst_curves.points_num());
-  BLI_assert(to_sample_factors.size() == dst_curves.points_num());
+  BLD_assert(from_curve_indices.size() == dst_curve_mask.size());
+  BLD_assert(to_curve_indices.size() == dst_curve_mask.size());
+  BLD_assert(from_sample_indices.size() == dst_curves.points_num());
+  BLD_assert(to_sample_indices.size() == dst_curves.points_num());
+  BLD_assert(from_sample_factors.size() == dst_curves.points_num());
+  BLD_assert(to_sample_factors.size() == dst_curves.points_num());
 
   if (from_curves.is_empty() || to_curves.is_empty()) {
     return;

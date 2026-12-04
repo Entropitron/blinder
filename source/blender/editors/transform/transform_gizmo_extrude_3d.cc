@@ -6,11 +6,11 @@
  * \ingroup edmesh
  */
 
-#include "BLI_array_utils_c.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_array_utils_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -162,7 +162,7 @@ static void gizmo_mesh_extrude_setup(const bContext *C, wmGizmoGroup *gzgroup)
       ggd->normal_axis = 2;
     }
     else {
-      BLI_assert(0);
+      BLD_assert(0);
     }
     ggd->ot_extrude = WM_operatortype_find(op_idname, true);
     ggd->gzgt_axis_type_prop = BLR_struct_type_find_property(gzgroup->type->srna, "axis_type");
@@ -396,7 +396,7 @@ static void gizmo_mesh_extrude_draw_prepare(const bContext *C, wmGizmoGroup *gzg
     for (wmGizmo &gz : gzgroup->gizmos) {
       gz.temp.f = dot_v3v3(rv3d->viewinv[2], gz.matrix_offset[3]);
     }
-    BLI_listbase_sort(&gzgroup->gizmos, WM_gizmo_cmp_temp_fl_reverse);
+    BLD_listbase_sort(&gzgroup->gizmos, WM_gizmo_cmp_temp_fl_reverse);
 
     if ((ggd->adjust[1]->flag & WM_GIZMO_HIDDEN) == 0) {
       copy_v3_v3(ggd->adjust[1]->matrix_basis[0], rv3d->viewinv[0]);
@@ -434,8 +434,8 @@ static void gizmo_mesh_extrude_invoke_prepare(const bContext * /*C*/,
   }
   else {
     /* Workaround for extrude action modifying normals. */
-    const int i = BLI_array_findindex(ggd->invoke_xyz_no, ARRAY_SIZE(ggd->invoke_xyz_no), &gz);
-    BLI_assert(i != -1);
+    const int i = BLD_array_findindex(ggd->invoke_xyz_no, ARRAY_SIZE(ggd->invoke_xyz_no), &gz);
+    BLD_assert(i != -1);
     bool use_normal_matrix = false;
     if (i == 3) {
       use_normal_matrix = true;

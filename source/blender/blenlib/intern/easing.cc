@@ -6,32 +6,32 @@
  * \ingroup bli
  */
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
-#include "BLI_easing.hh" /* own include */
+#include "BLD_easing.hh" /* own include */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
 /* blend if (amplitude < fabsf(change)) */
 #define USE_ELASTIC_BLEND
 
-float BLI_easing_back_ease_in(
+float BLD_easing_back_ease_in(
     float time, float begin, float change, float duration, float overshoot)
 {
   time /= duration;
   return change * time * time * ((overshoot + 1) * time - overshoot) + begin;
 }
 
-float BLI_easing_back_ease_out(
+float BLD_easing_back_ease_out(
     float time, float begin, float change, float duration, float overshoot)
 {
   time = time / duration - 1;
   return change * (time * time * ((overshoot + 1) * time + overshoot) + 1) + begin;
 }
 
-float BLI_easing_back_ease_in_out(
+float BLD_easing_back_ease_in_out(
     float time, float begin, float change, float duration, float overshoot)
 {
   overshoot *= 1.525f;
@@ -42,7 +42,7 @@ float BLI_easing_back_ease_in_out(
   return change / 2 * (time * time * ((overshoot + 1) * time + overshoot) + 2) + begin;
 }
 
-float BLI_easing_bounce_ease_out(float time, float begin, float change, float duration)
+float BLD_easing_bounce_ease_out(float time, float begin, float change, float duration)
 {
   time /= duration;
   if (time < (1 / 2.75f)) {
@@ -60,33 +60,33 @@ float BLI_easing_bounce_ease_out(float time, float begin, float change, float du
   return change * ((7.5625f * time) * time + 0.984375f) + begin;
 }
 
-float BLI_easing_bounce_ease_in(float time, float begin, float change, float duration)
+float BLD_easing_bounce_ease_in(float time, float begin, float change, float duration)
 {
-  return change - BLI_easing_bounce_ease_out(duration - time, 0, change, duration) + begin;
+  return change - BLD_easing_bounce_ease_out(duration - time, 0, change, duration) + begin;
 }
 
-float BLI_easing_bounce_ease_in_out(float time, float begin, float change, float duration)
+float BLD_easing_bounce_ease_in_out(float time, float begin, float change, float duration)
 {
   if (time < duration / 2) {
-    return BLI_easing_bounce_ease_in(time * 2, 0, change, duration) * 0.5f + begin;
+    return BLD_easing_bounce_ease_in(time * 2, 0, change, duration) * 0.5f + begin;
   }
-  return BLI_easing_bounce_ease_out(time * 2 - duration, 0, change, duration) * 0.5f +
+  return BLD_easing_bounce_ease_out(time * 2 - duration, 0, change, duration) * 0.5f +
          change * 0.5f + begin;
 }
 
-float BLI_easing_circ_ease_in(float time, float begin, float change, float duration)
+float BLD_easing_circ_ease_in(float time, float begin, float change, float duration)
 {
   time /= duration;
   return -change * (sqrtf(1 - time * time) - 1) + begin;
 }
 
-float BLI_easing_circ_ease_out(float time, float begin, float change, float duration)
+float BLD_easing_circ_ease_out(float time, float begin, float change, float duration)
 {
   time = time / duration - 1;
   return change * sqrtf(1 - time * time) + begin;
 }
 
-float BLI_easing_circ_ease_in_out(float time, float begin, float change, float duration)
+float BLD_easing_circ_ease_in_out(float time, float begin, float change, float duration)
 {
   if ((time /= duration / 2) < 1.0f) {
     return -change / 2 * (sqrtf(1 - time * time) - 1) + begin;
@@ -95,19 +95,19 @@ float BLI_easing_circ_ease_in_out(float time, float begin, float change, float d
   return change / 2 * (sqrtf(1 - time * time) + 1) + begin;
 }
 
-float BLI_easing_cubic_ease_in(float time, float begin, float change, float duration)
+float BLD_easing_cubic_ease_in(float time, float begin, float change, float duration)
 {
   time /= duration;
   return change * time * time * time + begin;
 }
 
-float BLI_easing_cubic_ease_out(float time, float begin, float change, float duration)
+float BLD_easing_cubic_ease_out(float time, float begin, float change, float duration)
 {
   time = time / duration - 1;
   return change * (time * time * time + 1) + begin;
 }
 
-float BLI_easing_cubic_ease_in_out(float time, float begin, float change, float duration)
+float BLD_easing_cubic_ease_in_out(float time, float begin, float change, float duration)
 {
   if ((time /= duration / 2) < 1.0f) {
     return change / 2 * time * time * time + begin;
@@ -145,7 +145,7 @@ static float elastic_blend(
 }
 #endif
 
-float BLI_easing_elastic_ease_in(
+float BLD_easing_elastic_ease_in(
     float time, float begin, float change, float duration, float amplitude, float period)
 {
   float s;
@@ -178,7 +178,7 @@ float BLI_easing_elastic_ease_in(
          begin;
 }
 
-float BLI_easing_elastic_ease_out(
+float BLD_easing_elastic_ease_out(
     float time, float begin, float change, float duration, float amplitude, float period)
 {
   float s;
@@ -210,7 +210,7 @@ float BLI_easing_elastic_ease_out(
          change + begin;
 }
 
-float BLI_easing_elastic_ease_in_out(
+float BLD_easing_elastic_ease_in_out(
     float time, float begin, float change, float duration, float amplitude, float period)
 {
   float s;
@@ -254,7 +254,7 @@ float BLI_easing_elastic_ease_in_out(
 static const float pow_min = 0.0009765625f; /* = 2^(-10) */
 static const float pow_scale = 1.0f / (1.0f - 0.0009765625f);
 
-float BLI_easing_expo_ease_in(float time, float begin, float change, float duration)
+float BLD_easing_expo_ease_in(float time, float begin, float change, float duration)
 {
   if (time == 0.0) {
     return begin;
@@ -262,7 +262,7 @@ float BLI_easing_expo_ease_in(float time, float begin, float change, float durat
   return change * (powf(2, 10 * (time / duration - 1)) - pow_min) * pow_scale + begin;
 }
 
-float BLI_easing_expo_ease_out(float time, float begin, float change, float duration)
+float BLD_easing_expo_ease_out(float time, float begin, float change, float duration)
 {
   if (time == 0.0) {
     return begin;
@@ -270,35 +270,35 @@ float BLI_easing_expo_ease_out(float time, float begin, float change, float dura
   return change * (1 - (powf(2, -10 * time / duration) - pow_min) * pow_scale) + begin;
 }
 
-float BLI_easing_expo_ease_in_out(float time, float begin, float change, float duration)
+float BLD_easing_expo_ease_in_out(float time, float begin, float change, float duration)
 {
   float duration_half = duration / 2.0f;
   float change_half = change / 2.0f;
   if (time <= duration_half) {
-    return BLI_easing_expo_ease_in(time, begin, change_half, duration_half);
+    return BLD_easing_expo_ease_in(time, begin, change_half, duration_half);
   }
-  return BLI_easing_expo_ease_out(
+  return BLD_easing_expo_ease_out(
       time - duration_half, begin + change_half, change_half, duration_half);
 }
 
-float BLI_easing_linear_ease(float time, float begin, float change, float duration)
+float BLD_easing_linear_ease(float time, float begin, float change, float duration)
 {
   return change * time / duration + begin;
 }
 
-float BLI_easing_quad_ease_in(float time, float begin, float change, float duration)
+float BLD_easing_quad_ease_in(float time, float begin, float change, float duration)
 {
   time /= duration;
   return change * time * time + begin;
 }
 
-float BLI_easing_quad_ease_out(float time, float begin, float change, float duration)
+float BLD_easing_quad_ease_out(float time, float begin, float change, float duration)
 {
   time /= duration;
   return -change * time * (time - 2) + begin;
 }
 
-float BLI_easing_quad_ease_in_out(float time, float begin, float change, float duration)
+float BLD_easing_quad_ease_in_out(float time, float begin, float change, float duration)
 {
   if ((time /= duration / 2) < 1.0f) {
     return change / 2 * time * time + begin;
@@ -307,19 +307,19 @@ float BLI_easing_quad_ease_in_out(float time, float begin, float change, float d
   return -change / 2 * (time * (time - 2) - 1) + begin;
 }
 
-float BLI_easing_quart_ease_in(float time, float begin, float change, float duration)
+float BLD_easing_quart_ease_in(float time, float begin, float change, float duration)
 {
   time /= duration;
   return change * time * time * time * time + begin;
 }
 
-float BLI_easing_quart_ease_out(float time, float begin, float change, float duration)
+float BLD_easing_quart_ease_out(float time, float begin, float change, float duration)
 {
   time = time / duration - 1;
   return -change * (time * time * time * time - 1) + begin;
 }
 
-float BLI_easing_quart_ease_in_out(float time, float begin, float change, float duration)
+float BLD_easing_quart_ease_in_out(float time, float begin, float change, float duration)
 {
   if ((time /= duration / 2) < 1.0f) {
     return change / 2 * time * time * time * time + begin;
@@ -328,17 +328,17 @@ float BLI_easing_quart_ease_in_out(float time, float begin, float change, float 
   return -change / 2 * (time * time * time * time - 2) + begin;
 }
 
-float BLI_easing_quint_ease_in(float time, float begin, float change, float duration)
+float BLD_easing_quint_ease_in(float time, float begin, float change, float duration)
 {
   time /= duration;
   return change * time * time * time * time * time + begin;
 }
-float BLI_easing_quint_ease_out(float time, float begin, float change, float duration)
+float BLD_easing_quint_ease_out(float time, float begin, float change, float duration)
 {
   time = time / duration - 1;
   return change * (time * time * time * time * time + 1) + begin;
 }
-float BLI_easing_quint_ease_in_out(float time, float begin, float change, float duration)
+float BLD_easing_quint_ease_in_out(float time, float begin, float change, float duration)
 {
   if ((time /= duration / 2) < 1.0f) {
     return change / 2 * time * time * time * time * time + begin;
@@ -347,17 +347,17 @@ float BLI_easing_quint_ease_in_out(float time, float begin, float change, float 
   return change / 2 * (time * time * time * time * time + 2) + begin;
 }
 
-float BLI_easing_sine_ease_in(float time, float begin, float change, float duration)
+float BLD_easing_sine_ease_in(float time, float begin, float change, float duration)
 {
   return -change * cosf(time / duration * float(M_PI_2)) + change + begin;
 }
 
-float BLI_easing_sine_ease_out(float time, float begin, float change, float duration)
+float BLD_easing_sine_ease_out(float time, float begin, float change, float duration)
 {
   return change * sinf(time / duration * float(M_PI_2)) + begin;
 }
 
-float BLI_easing_sine_ease_in_out(float time, float begin, float change, float duration)
+float BLD_easing_sine_ease_in_out(float time, float begin, float change, float duration)
 {
   return -change / 2 * (cosf(float(M_PI) * time / duration) - 1) + begin;
 }

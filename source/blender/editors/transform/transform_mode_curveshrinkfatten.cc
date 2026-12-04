@@ -8,9 +8,9 @@
 
 #include <cstdlib>
 
-#include "BLI_math_bits.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_math_bits.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_unit.hh"
 

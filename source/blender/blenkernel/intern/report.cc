@@ -15,12 +15,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_dynstr.hh"
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_dynstr.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -149,14 +149,14 @@ void BLK_reports_unlock(ReportList *reports)
 
 void BLK_reports_move_to_reports(ReportList *reports_dst, ReportList *reports_src)
 {
-  BLI_assert(reports_dst);
+  BLD_assert(reports_dst);
   if (!reports_src) {
     return;
   }
 
   std::scoped_lock lock(*reports_src->lock, *reports_dst->lock);
 
-  BLI_movelisttolist(&reports_dst->list, &reports_src->list);
+  BLD_movelisttolist(&reports_dst->list, &reports_src->list);
 }
 
 void BLK_report(ReportList *reports, eReportType type, const char *_message)
@@ -184,7 +184,7 @@ void BLK_report(ReportList *reports, eReportType type, const char *_message)
     report->message = message_alloc;
     report->len = len;
     report->session_uid = report_session_uid_counter_get_next();
-    BLI_addtail(&reports->list, report);
+    BLD_addtail(&reports->list, report);
   }
 }
 
@@ -196,7 +196,7 @@ void BLK_reportf(ReportList *reports, eReportType type, const char *_format, ...
 
   if (BLK_reports_print_test(reports, type)) {
     va_start(args, _format);
-    const char *message = BLI_vsprintfN(format, args);
+    const char *message = BLD_vsprintfN(format, args);
     va_end(args);
     BLK_report_log(type, message, &LOG);
     fflush(stdout); /* this ensures the message is printed before a crash */
@@ -209,7 +209,7 @@ void BLK_reportf(ReportList *reports, eReportType type, const char *_format, ...
     report = MEM_new<Report>("Report");
 
     va_start(args, _format);
-    report->message = BLI_vsprintfN(format, args);
+    report->message = BLD_vsprintfN(format, args);
     va_end(args);
 
     report->len = strlen(report->message);
@@ -217,7 +217,7 @@ void BLK_reportf(ReportList *reports, eReportType type, const char *_format, ...
     report->typestr = BLK_report_type_str(type);
     report->session_uid = report_session_uid_counter_get_next();
 
-    BLI_addtail(&reports->list, report);
+    BLD_addtail(&reports->list, report);
   }
 }
 
@@ -227,17 +227,17 @@ void BLK_reportf(ReportList *reports, eReportType type, const char *_format, ...
 static void reports_prepend_impl(ReportList *reports, const char *prepend)
 {
   /* Caller must ensure. */
-  BLI_assert(reports && reports->list.first());
+  BLD_assert(reports && reports->list.first());
 
   std::scoped_lock lock(*reports->lock);
 
   const size_t prefix_len = strlen(prepend);
   for (Report &report : reports->list) {
-    char *message = BLI_string_joinN(prepend, report.message);
+    char *message = BLD_string_joinN(prepend, report.message);
     MEM_delete(report.message);
     report.message = message;
     report.len += prefix_len;
-    BLI_assert(report.len == strlen(message));
+    BLD_assert(report.len == strlen(message));
   }
 }
 
@@ -256,7 +256,7 @@ void BLK_reports_prependf(ReportList *reports, const char *prepend_format, ...)
   }
   va_list args;
   va_start(args, prepend_format);
-  char *prepend = BLI_vsprintfN(RPT_(prepend_format), args);
+  char *prepend = BLD_vsprintfN(RPT_(prepend_format), args);
   va_end(args);
 
   reports_prepend_impl(reports, prepend);
@@ -315,21 +315,21 @@ char *BLK_reports_string(ReportList *reports, eReportType level)
 
   std::scoped_lock lock(*reports->lock);
 
-  ds = BLI_dynstr_new();
+  ds = BLD_dynstr_new();
   for (Report &report : reports->list) {
     if (report.type >= level) {
-      BLI_dynstr_appendf(ds, "%s: %s\n", report.typestr, report.message);
+      BLD_dynstr_appendf(ds, "%s: %s\n", report.typestr, report.message);
     }
   }
 
-  if (BLI_dynstr_get_len(ds)) {
-    cstring = BLI_dynstr_get_cstring(ds);
+  if (BLD_dynstr_get_len(ds)) {
+    cstring = BLD_dynstr_get_cstring(ds);
   }
   else {
     cstring = nullptr;
   }
 
-  BLI_dynstr_free(ds);
+  BLD_dynstr_free(ds);
   return cstring;
 }
 
@@ -425,7 +425,7 @@ bool BLK_report_write_file(const char *filepath, ReportList *reports, const char
   FILE *fp;
 
   errno = 0;
-  fp = BLI_fopen(filepath, "wb");
+  fp = BLD_fopen(filepath, "wb");
   if (fp == nullptr) {
     fprintf(stderr,
             "Unable to save '%s': %s\n",

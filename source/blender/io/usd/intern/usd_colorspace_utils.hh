@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "BLI_color.hh"
-#include "BLI_span.hh"
+#include "BLD_color.hh"
+#include "BLD_span.hh"
 
 #include <pxr/base/gf/vec3f.h>
 #include <pxr/base/tf/token.h>

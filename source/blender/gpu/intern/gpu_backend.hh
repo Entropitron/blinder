@@ -11,8 +11,8 @@
 
 #pragma once
 
-#include "BLI_color_types.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_color_types.hh"
+#include "BLD_string_ref.hh"
 
 #include "GHOST_IContext.hh"
 #include "GHOST_IWindow.hh"

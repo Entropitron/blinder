@@ -11,7 +11,7 @@
 #include "BLD_listBase.h"
 #include "BLD_vec_defaults.h"
 
-#include "BLI_enum_flags.hh"
+#include "BLD_enum_flags.hh"
 
 namespace blinder {
 

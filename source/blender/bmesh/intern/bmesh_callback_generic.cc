@@ -8,7 +8,7 @@
  * BM element callback functions.
  */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "bmesh.hh"
 

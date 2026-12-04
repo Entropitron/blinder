@@ -16,35 +16,35 @@
 #  include <memory>
 #  include <numeric>
 
-#  include "BLI_array.hh"
-#  include "BLI_assert.hh"
-#  include "BLI_delaunay_2d.hh"
-#  include "BLI_kdopbvh.hh"
-#  include "BLI_map.hh"
-#  include "BLI_math_geom_c.hh"
-#  include "BLI_math_matrix_c.hh"
-#  include "BLI_math_mpq.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_math_vector_mpq_types.hh"
-#  include "BLI_math_vector_types.hh"
-#  include "BLI_mutex.hh"
-#  include "BLI_ordered_edge.hh"
-#  include "BLI_polyfill_2d.hh"
-#  include "BLI_set.hh"
-#  include "BLI_sort.hh"
-#  include "BLI_span.hh"
-#  include "BLI_task.hh"
-#  include "BLI_task_c.hh"
-#  include "BLI_threads.hh"
-#  include "BLI_vector.hh"
-#  include "BLI_vector_set.hh"
+#  include "BLD_array.hh"
+#  include "BLD_assert.hh"
+#  include "BLD_delaunay_2d.hh"
+#  include "BLD_kdopbvh.hh"
+#  include "BLD_map.hh"
+#  include "BLD_math_geom_c.hh"
+#  include "BLD_math_matrix_c.hh"
+#  include "BLD_math_mpq.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_math_vector_mpq_types.hh"
+#  include "BLD_math_vector_types.hh"
+#  include "BLD_mutex.hh"
+#  include "BLD_ordered_edge.hh"
+#  include "BLD_polyfill_2d.hh"
+#  include "BLD_set.hh"
+#  include "BLD_sort.hh"
+#  include "BLD_span.hh"
+#  include "BLD_task.hh"
+#  include "BLD_task_c.hh"
+#  include "BLD_threads.hh"
+#  include "BLD_vector.hh"
+#  include "BLD_vector_set.hh"
 
-#  include "BLI_mesh_intersect.hh"
+#  include "BLD_mesh_intersect.hh"
 
 // #  define PERFDEBUG
 
 #  ifdef _WIN_32
-#    include "BLI_fileops.hh"
+#    include "BLD_fileops.hh"
 #  endif
 
 namespace blinder::meshintersect {
@@ -564,7 +564,7 @@ void IMesh::populate_vert(int max_verts)
       }
       int index = vert_to_index_.lookup_default(v, NO_INDEX);
       if (index == NO_INDEX) {
-        BLI_assert(next_allocate_index < UINT_MAX - 2);
+        BLD_assert(next_allocate_index < UINT_MAX - 2);
         vert_to_index_.add(v, next_allocate_index++);
       }
     }
@@ -573,7 +573,7 @@ void IMesh::populate_vert(int max_verts)
   vert_ = Array<const Vert *>(tot_v);
   for (auto item : vert_to_index_.items()) {
     int index = item.value;
-    BLI_assert(index < tot_v);
+    BLD_assert(index < tot_v);
     vert_[index] = item.key;
   }
   /* Easier debugging (at least when there are no merged input verts)
@@ -637,7 +637,7 @@ bool IMesh::erase_face_positions(int f_index, Span<bool> face_pos_erase, IMeshAr
       ++new_index;
     }
   }
-  BLI_assert(new_index == new_len);
+  BLD_assert(new_index == new_len);
   this->face_[f_index] = arena->add_face(new_vert, cur_f->orig, new_edge_orig, new_is_intersect);
   return false;
 }
@@ -768,23 +768,23 @@ static Array<BoundingBox> calc_face_bounding_boxes(const IMesh &m)
   TaskParallelSettings settings;
   BBCalcData data(m, &ans);
   BBChunkData chunk_data;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.userdata_chunk = &chunk_data;
   settings.userdata_chunk_size = sizeof(chunk_data);
   settings.func_reduce = calc_face_bb_reduce;
   settings.min_iter_per_thread = 1000;
   settings.use_threading = intersect_use_threading;
-  BLI_task_parallel_range(0, n, &data, calc_face_bb_range_func, &settings);
+  BLD_task_parallel_range(0, n, &data, calc_face_bb_range_func, &settings);
   double max_abs_val = chunk_data.max_abs_val;
   constexpr float pad_factor = 10.0f;
   float pad = max_abs_val == 0.0f ? FLT_EPSILON : 2 * FLT_EPSILON * max_abs_val;
   pad *= pad_factor; /* For extra safety. */
   TaskParallelSettings pad_settings;
-  BLI_parallel_range_settings_defaults(&pad_settings);
+  BLD_parallel_range_settings_defaults(&pad_settings);
   settings.min_iter_per_thread = 1000;
   settings.use_threading = intersect_use_threading;
   BBPadData pad_data(&ans, pad);
-  BLI_task_parallel_range(0, n, &pad_data, pad_face_bb_range_func, &pad_settings);
+  BLD_task_parallel_range(0, n, &pad_data, pad_face_bb_range_func, &pad_settings);
   return ans;
 }
 
@@ -856,7 +856,7 @@ class CoplanarClusterInfo {
 
   int tri_cluster(int t) const
   {
-    BLI_assert(t < tri_cluster_.size());
+    BLD_assert(t < tri_cluster_.size());
     return tri_cluster_[t];
   }
 
@@ -864,7 +864,7 @@ class CoplanarClusterInfo {
   {
     int c_index = clusters_.append_and_get_index(cl);
     for (int t : cl) {
-      BLI_assert(t < tri_cluster_.size());
+      BLD_assert(t < tri_cluster_.size());
       tri_cluster_[t] = c_index;
     }
     return c_index;
@@ -892,7 +892,7 @@ class CoplanarClusterInfo {
 
   const CoplanarCluster &cluster(int index) const
   {
-    BLI_assert(index < clusters_.size());
+    BLD_assert(index < clusters_.size());
     return clusters_[index];
   }
 };
@@ -943,7 +943,7 @@ static mpq2 project_3d_to_2d(const mpq3 &p3d, int proj_axis)
       break;
     }
     default:
-      BLI_assert(false);
+      BLD_assert(false);
   }
   return p2d;
 }
@@ -1061,7 +1061,7 @@ static inline mpq3 tti_interp(
   ac = a;
   ac -= c;
   mpq_class den = math::dot_with_buffer(ab, n, dotbuf);
-  BLI_assert(den != 0);
+  BLD_assert(den != 0);
   mpq_class alpha = math::dot_with_buffer(ac, n, dotbuf) / den;
   return a - alpha * ab;
 }
@@ -1280,7 +1280,7 @@ static ITT_value intersect_tri_tri(const IMesh &tm, int t1, int t2)
 #  endif
   const Face &tri1 = *tm.face(t1);
   const Face &tri2 = *tm.face(t2);
-  BLI_assert(tri1.plane_populated() && tri2.plane_populated());
+  BLD_assert(tri1.plane_populated() && tri2.plane_populated());
   const Vert *vp1 = tri1[0];
   const Vert *vq1 = tri1[1];
   const Vert *vr1 = tri1[2];
@@ -1527,8 +1527,8 @@ static int prepare_need_vert(CDT_data &cd, const mpq3 &p3d)
 static mpq3 unproject_cdt_vert(const CDT_data &cd, const mpq2 &p2d)
 {
   mpq3 p3d;
-  BLI_assert(cd.t_plane->exact_populated());
-  BLI_assert(cd.t_plane->norm_exact[cd.proj_axis] != 0);
+  BLD_assert(cd.t_plane->exact_populated());
+  BLD_assert(cd.t_plane->norm_exact[cd.proj_axis] != 0);
   const mpq3 &n = cd.t_plane->norm_exact;
   const mpq_class &d = cd.t_plane->d_exact;
   switch (cd.proj_axis) {
@@ -1557,7 +1557,7 @@ static mpq3 unproject_cdt_vert(const CDT_data &cd, const mpq2 &p2d)
       break;
     }
     default:
-      BLI_assert(false);
+      BLD_assert(false);
   }
   return p3d;
 }
@@ -1578,7 +1578,7 @@ static void prepare_need_tri(CDT_data &cd, const IMesh &tm, int t)
   bool rev;
   /* How to get CCW orientation of projected triangle? Note that when look down y axis
    * as opposed to x or z, the orientation of the other two axes is not right-and-up. */
-  BLI_assert(cd.t_plane->exact_populated());
+  BLD_assert(cd.t_plane->exact_populated());
   if (tri.plane->norm_exact[cd.proj_axis] >= 0) {
     rev = cd.proj_axis == 1;
   }
@@ -1602,9 +1602,9 @@ static void prepare_need_tri(CDT_data &cd, const IMesh &tm, int t)
 static CDT_data prepare_cdt_input(const IMesh &tm, int t, const Span<ITT_value> itts)
 {
   CDT_data ans;
-  BLI_assert(tm.face(t)->plane_populated());
+  BLD_assert(tm.face(t)->plane_populated());
   ans.t_plane = tm.face(t)->plane;
-  BLI_assert(ans.t_plane->exact_populated());
+  BLD_assert(ans.t_plane->exact_populated());
   ans.proj_axis = math::dominant_axis(ans.t_plane->norm_exact);
   prepare_need_tri(ans, tm, t);
   for (const ITT_value &itt : itts) {
@@ -1635,13 +1635,13 @@ static CDT_data prepare_cdt_input_for_cluster(const IMesh &tm,
                                               const Span<ITT_value> itts)
 {
   CDT_data ans;
-  BLI_assert(c < clinfo.tot_cluster());
+  BLD_assert(c < clinfo.tot_cluster());
   const CoplanarCluster &cl = clinfo.cluster(c);
-  BLI_assert(cl.tot_tri() > 0);
+  BLD_assert(cl.tot_tri() > 0);
   int t0 = cl.tri(0);
-  BLI_assert(tm.face(t0)->plane_populated());
+  BLD_assert(tm.face(t0)->plane_populated());
   ans.t_plane = tm.face(t0)->plane;
-  BLI_assert(ans.t_plane->exact_populated());
+  BLD_assert(ans.t_plane->exact_populated());
   ans.proj_axis = math::dominant_axis(ans.t_plane->norm_exact);
   for (const int t : cl) {
     prepare_need_tri(ans, tm, t);
@@ -1794,9 +1794,9 @@ static int get_cdt_edge_orig(
         /* We need to retrieve the edge orig field from the Face used to populate the
          * in_face_index'th face of the CDT, at the pos'th position of the face. */
         int in_tm_face_index = cd.input_face[in_face_index];
-        BLI_assert(in_tm_face_index < in_tm.face_size());
+        BLD_assert(in_tm_face_index < in_tm.face_size());
         const Face *facep = in_tm.face(in_tm_face_index);
-        BLI_assert(pos < facep->size());
+        BLD_assert(pos < facep->size());
         bool is_rev = cd.is_reversed[in_face_index];
         int eorig = is_rev ? facep->edge_orig[2 - pos] : facep->edge_orig[pos];
         if (eorig != NO_INDEX) {
@@ -1838,7 +1838,7 @@ static Face *cdt_tri_as_imesh_face(
 {
   const CDT_result<mpq_class> &cdt_out = cd.cdt_out;
   int t_orig = tm.face(cd.input_face[cdt_in_t])->orig;
-  BLI_assert(cdt_out.face[cdt_out_t].size() == 3);
+  BLD_assert(cdt_out.face[cdt_out_t].size() == 3);
   int i0 = cdt_out.face[cdt_out_t][0];
   int i1 = cdt_out.face[cdt_out_t][1];
   int i2 = cdt_out.face[cdt_out_t][2];
@@ -1873,7 +1873,7 @@ static Face *cdt_tri_as_imesh_face(
   return facep;
 }
 
-/* Like BLI_math's is_quad_flip_v3_first_third_fast, with const double3's. */
+/* Like BLD_math's is_quad_flip_v3_first_third_fast, with const double3's. */
 static bool is_quad_flip_first_third(const double3 &v1,
                                      const double3 &v2,
                                      const double3 &v3,
@@ -1896,7 +1896,7 @@ static bool is_quad_flip_first_third(const double3 &v1,
  * for the (identical) edge of f, or else is -1. So diagonals added
  * for triangulation can later be identified by having #NO_INDEX for original.
  *
- * This code uses Blenlib's BLI_polyfill_calc to do triangulation, and is therefore quite fast.
+ * This code uses Blenlib's BLD_polyfill_calc to do triangulation, and is therefore quite fast.
  * Unfortunately, it can product degenerate triangles that mesh_intersect will remove, leaving
  * the mesh non-PWN.
  */
@@ -1904,7 +1904,7 @@ static Array<Face *> polyfill_triangulate_poly(Face *f, IMeshArena *arena)
 {
   /* Similar to loop body in #BM_mesh_calc_tessellation. */
   int flen = f->size();
-  BLI_assert(flen >= 4);
+  BLD_assert(flen >= 4);
   if (!f->plane_populated()) {
     f->populate_plane(false);
   }
@@ -1945,7 +1945,7 @@ static Array<Face *> polyfill_triangulate_poly(Face *f, IMeshArena *arena)
     float co[3] = {float(dco[0]), float(dco[1]), float(dco[2])};
     mul_v2_m3v3(projverts[j], axis_mat, co);
   }
-  BLI_polyfill_calc(projverts, flen, 1, tris);
+  BLD_polyfill_calc(projverts, flen, 1, tris);
   /* Put tessellation triangles into Face form. Record original edges where they exist. */
   Array<Face *> ans(totfilltri);
   for (int t = 0; t < totfilltri; ++t) {
@@ -1953,7 +1953,7 @@ static Array<Face *> polyfill_triangulate_poly(Face *f, IMeshArena *arena)
     int eo[3];
     const Vert *v[3];
     for (int k = 0; k < 3; k++) {
-      BLI_assert(tri[k] < flen);
+      BLD_assert(tri[k] < flen);
       v[k] = (*f)[tri[k]];
       /* If tri edge goes between two successive indices in
        * the original face, then it is an original edge. */
@@ -2053,12 +2053,12 @@ static Array<Face *> exact_triangulate_poly(Face *f, IMeshArena *arena)
     for (int i = 0; i < 3; ++i) {
       const OrderedEdge vpair_canon(i_v_out[i], i_v_out[(i + 1) % 3]);
       int e_out = verts_to_edge.lookup_default(vpair_canon, NO_INDEX);
-      BLI_assert(e_out != NO_INDEX);
+      BLD_assert(e_out != NO_INDEX);
       eo[i] = NO_INDEX;
       for (uint32_t orig : cdt_out.edge_orig[e_out]) {
         if (orig >= foff) {
           int pos = int(orig % foff);
-          BLI_assert(pos < f->size());
+          BLD_assert(pos < f->size());
           eo[i] = f->edge_orig[pos];
           break;
         }
@@ -2144,7 +2144,7 @@ static bool any_degenerate_tris_fast(const Array<Face *> &triangulation)
  */
 static Array<Face *> triangulate_poly(Face *f, IMeshArena *arena)
 {
-  /* Try the much faster method using Blender's BLI_polyfill_calc. */
+  /* Try the much faster method using Blender's BLD_polyfill_calc. */
   Array<Face *> ans = polyfill_triangulate_poly(f, arena);
 
   /* This may create degenerate triangles. If so, try the exact CDT-based triangulator. */
@@ -2201,7 +2201,7 @@ static IMesh extract_subdivided_tri(const CDT_data &cd,
   }
   if (t_in_cdt == -1) {
     std::cout << "Could not find " << t << " in cdt input tris\n";
-    BLI_assert(false);
+    BLD_assert(false);
     return IMesh();
   }
   constexpr int inline_buf_size = 20;
@@ -2251,12 +2251,12 @@ class TriOverlaps {
       std::cout << "TriOverlaps construction\n";
     }
     /* Tree type is 8 => octree; axis = 6 => using XYZ axes only. */
-    tree_ = BLI_bvhtree_new(tm.face_size(), FLT_EPSILON, 8, 6);
+    tree_ = BLD_bvhtree_new(tm.face_size(), FLT_EPSILON, 8, 6);
     /* In the common case of a binary boolean and no self intersection in
      * each shape, we will use two trees and simple bounding box overlap. */
     bool two_trees_no_self = nshapes == 2 && !use_self;
     if (two_trees_no_self) {
-      tree_b_ = BLI_bvhtree_new(tm.face_size(), FLT_EPSILON, 8, 6);
+      tree_b_ = BLD_bvhtree_new(tm.face_size(), FLT_EPSILON, 8, 6);
     }
 
     /* Create a Vector containing face shape. */
@@ -2276,31 +2276,31 @@ class TriOverlaps {
       int shape = shapes[t];
       if (two_trees_no_self) {
         if (shape == 0) {
-          BLI_bvhtree_insert(tree_, t, bbpts, 2);
+          BLD_bvhtree_insert(tree_, t, bbpts, 2);
         }
         else if (shape == 1) {
-          BLI_bvhtree_insert(tree_b_, t, bbpts, 2);
+          BLD_bvhtree_insert(tree_b_, t, bbpts, 2);
         }
       }
       else {
         if (shape != -1) {
-          BLI_bvhtree_insert(tree_, t, bbpts, 2);
+          BLD_bvhtree_insert(tree_, t, bbpts, 2);
         }
       }
     }
-    BLI_bvhtree_balance(tree_);
+    BLD_bvhtree_balance(tree_);
     if (two_trees_no_self) {
-      BLI_bvhtree_balance(tree_b_);
+      BLD_bvhtree_balance(tree_b_);
       /* Don't expect a lot of trivial intersects in this case. */
-      overlap_ = BLI_bvhtree_overlap(tree_, tree_b_, &overlap_num_, nullptr, nullptr);
+      overlap_ = BLD_bvhtree_overlap(tree_, tree_b_, &overlap_num_, nullptr, nullptr);
     }
     else {
       CBData cbdata{tm, shape_fn, nshapes, use_self};
       if (nshapes == 1) {
-        overlap_ = BLI_bvhtree_overlap(tree_, tree_, &overlap_num_, nullptr, nullptr);
+        overlap_ = BLD_bvhtree_overlap(tree_, tree_, &overlap_num_, nullptr, nullptr);
       }
       else {
-        overlap_ = BLI_bvhtree_overlap(
+        overlap_ = BLD_bvhtree_overlap(
             tree_, tree_, &overlap_num_, only_different_shapes, &cbdata);
       }
     }
@@ -2336,10 +2336,10 @@ class TriOverlaps {
   ~TriOverlaps()
   {
     if (tree_) {
-      BLI_bvhtree_free(tree_);
+      BLD_bvhtree_free(tree_);
     }
     if (tree_b_) {
-      BLI_bvhtree_free(tree_b_);
+      BLD_bvhtree_free(tree_b_);
     }
     if (overlap_) {
       MEM_delete(overlap_);
@@ -2407,7 +2407,7 @@ static void calc_overlap_itts_range_func(void *__restrict userdata,
   if (dbg_level > 0) {
     std::cout << "result of intersecting " << a << " and " << b << " = " << itt << "\n";
   }
-  BLI_assert(data->itt_map.contains(tri_pair));
+  BLD_assert(data->itt_map.contains(tri_pair));
   data->itt_map.add_overwrite(tri_pair, itt);
 }
 
@@ -2433,10 +2433,10 @@ static void calc_overlap_itts(Map<std::pair<int, int>, ITT_value> &itt_map,
   }
   int tot_intersect_pairs = data.intersect_pairs.size();
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.min_iter_per_thread = 1000;
   settings.use_threading = intersect_use_threading;
-  BLI_task_parallel_range(0, tot_intersect_pairs, &data, calc_overlap_itts_range_func, &settings);
+  BLD_task_parallel_range(0, tot_intersect_pairs, &data, calc_overlap_itts_range_func, &settings);
 }
 
 /**
@@ -2567,7 +2567,7 @@ static void calc_cluster_tris(Array<IMesh> &tri_subdivided,
      */
     int n_cluster_tris = cl.tot_tri();
     const CDT_result<mpq_class> &cdt_out = cd.cdt_out;
-    BLI_assert(cd.input_face.size() == n_cluster_tris);
+    BLD_assert(cd.input_face.size() == n_cluster_tris);
     Array<Vector<Face *>> face_vec(n_cluster_tris);
     for (int cdt_out_t : cdt_out.face.index_range()) {
       for (int cdt_in_t : cdt_out.face_orig[cdt_out_t]) {
@@ -2577,7 +2577,7 @@ static void calc_cluster_tris(Array<IMesh> &tri_subdivided,
     }
     for (int cdt_in_t : cd.input_face.index_range()) {
       int tm_t = cd.input_face[cdt_in_t];
-      BLI_assert(tri_subdivided[tm_t].face_size() == 0);
+      BLD_assert(tri_subdivided[tm_t].face_size() == 0);
       tri_subdivided[tm_t] = IMesh(face_vec[cdt_in_t]);
     }
   }
@@ -2591,7 +2591,7 @@ static CDT_data calc_cluster_subdivided(const CoplanarClusterInfo &clinfo,
                                         IMeshArena * /*arena*/)
 {
   constexpr int dbg_level = 0;
-  BLI_assert(c < clinfo.tot_cluster());
+  BLD_assert(c < clinfo.tot_cluster());
   const CoplanarCluster &cl = clinfo.cluster(c);
   /* Make a CDT input with triangles from C and intersects from other triangles in tm. */
   if (dbg_level > 0) {
@@ -2689,7 +2689,7 @@ static CoplanarClusterInfo find_clusters(const IMesh &tm,
      * We can't just store the canonical version in the face
      * since canonicalizing loses the orientation of the normal. */
     Plane tplane = *tm.face(t)->plane;
-    BLI_assert(tplane.exact_populated());
+    BLD_assert(tplane.exact_populated());
     tplane.make_canonical();
     if (dbg_level > 0) {
       std::cout << "plane for tri " << t << " = " << &tplane << "\n";
@@ -2810,13 +2810,13 @@ static bool has_degenerate_tris(const IMesh &tm)
   DegenData degen_data = {tm};
   DegenChunkData degen_chunk_data;
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.userdata_chunk = &degen_chunk_data;
   settings.userdata_chunk_size = sizeof(degen_chunk_data);
   settings.func_reduce = degenerate_reduce;
   settings.min_iter_per_thread = 1000;
   settings.use_threading = intersect_use_threading;
-  BLI_task_parallel_range(0, tm.face_size(), &degen_data, degenerate_range_func, &settings);
+  BLD_task_parallel_range(0, tm.face_size(), &degen_data, degenerate_range_func, &settings);
   return degen_chunk_data.has_degenerate_tri;
 }
 
@@ -2850,7 +2850,7 @@ IMesh trimesh_nary_intersect(const IMesh &tm_in,
     std::cout << "\nTRIMESH_NARY_INTERSECT nshapes=" << nshapes << " use_self=" << use_self
               << "\n";
     for (const Face *f : tm_in.faces()) {
-      BLI_assert(f->is_tri());
+      BLD_assert(f->is_tri());
       UNUSED_VARS_NDEBUG(f);
     }
     if (dbg_level > 1) {
@@ -2863,7 +2863,7 @@ IMesh trimesh_nary_intersect(const IMesh &tm_in,
   }
 #  ifdef PERFDEBUG
   perfdata_init();
-  double start_time = BLI_time_now_seconds();
+  double start_time = BLD_time_now_seconds();
   std::cout << "trimesh_nary_intersect start\n";
 #  endif
   /* Usually can use tm_in but if it has degenerate or illegal triangles,
@@ -2881,17 +2881,17 @@ IMesh trimesh_nary_intersect(const IMesh &tm_in,
     }
   }
 #  ifdef PERFDEBUG
-  double clean_time = BLI_time_now_seconds();
+  double clean_time = BLD_time_now_seconds();
   std::cout << "cleaned, time = " << clean_time - start_time << "\n";
 #  endif
   Array<BoundingBox> tri_bb = calc_face_bounding_boxes(*tm_clean);
 #  ifdef PERFDEBUG
-  double bb_calc_time = BLI_time_now_seconds();
+  double bb_calc_time = BLD_time_now_seconds();
   std::cout << "bbs calculated, time = " << bb_calc_time - clean_time << "\n";
 #  endif
   TriOverlaps tri_ov(*tm_clean, tri_bb, nshapes, shape_fn, use_self);
 #  ifdef PERFDEBUG
-  double overlap_time = BLI_time_now_seconds();
+  double overlap_time = BLD_time_now_seconds();
   std::cout << "intersect overlaps calculated, time = " << overlap_time - bb_calc_time << "\n";
 #  endif
   Array<IMesh> tri_subdivided(tm_clean->face_size(), NoInitialization());
@@ -2904,7 +2904,7 @@ IMesh trimesh_nary_intersect(const IMesh &tm_in,
     }
   });
 #  ifdef PERFDEBUG
-  double plane_populate = BLI_time_now_seconds();
+  double plane_populate = BLD_time_now_seconds();
   std::cout << "planes populated, time = " << plane_populate - overlap_time << "\n";
 #  endif
   /* itt_map((a,b)) will hold the intersection value resulting from intersecting
@@ -2913,7 +2913,7 @@ IMesh trimesh_nary_intersect(const IMesh &tm_in,
   itt_map.reserve(tri_ov.overlap().size());
   calc_overlap_itts(itt_map, *tm_clean, tri_ov, arena);
 #  ifdef PERFDEBUG
-  double itt_time = BLI_time_now_seconds();
+  double itt_time = BLD_time_now_seconds();
   std::cout << "itts found, time = " << itt_time - plane_populate << "\n";
 #  endif
   CoplanarClusterInfo clinfo = find_clusters(*tm_clean, tri_bb, itt_map);
@@ -2921,7 +2921,7 @@ IMesh trimesh_nary_intersect(const IMesh &tm_in,
     std::cout << clinfo;
   }
 #  ifdef PERFDEBUG
-  double find_cluster_time = BLI_time_now_seconds();
+  double find_cluster_time = BLD_time_now_seconds();
   std::cout << "clusters found, time = " << find_cluster_time - itt_time << "\n";
   doperfmax(0, tm_in.face_size());
   doperfmax(1, clinfo.tot_cluster());
@@ -2929,7 +2929,7 @@ IMesh trimesh_nary_intersect(const IMesh &tm_in,
 #  endif
   calc_subdivided_non_cluster_tris(tri_subdivided, *tm_clean, itt_map, clinfo, tri_ov, arena);
 #  ifdef PERFDEBUG
-  double subdivided_tris_time = BLI_time_now_seconds();
+  double subdivided_tris_time = BLD_time_now_seconds();
   std::cout << "subdivided non-cluster tris found, time = " << subdivided_tris_time - itt_time
             << "\n";
 #  endif
@@ -2938,13 +2938,13 @@ IMesh trimesh_nary_intersect(const IMesh &tm_in,
     cluster_subdivided[c] = calc_cluster_subdivided(clinfo, c, *tm_clean, tri_ov, itt_map, arena);
   }
 #  ifdef PERFDEBUG
-  double cluster_subdivide_time = BLI_time_now_seconds();
+  double cluster_subdivide_time = BLD_time_now_seconds();
   std::cout << "subdivided clusters found, time = "
             << cluster_subdivide_time - subdivided_tris_time << "\n";
 #  endif
   calc_cluster_tris(tri_subdivided, *tm_clean, clinfo, cluster_subdivided, arena);
 #  ifdef PERFDEBUG
-  double extract_time = BLI_time_now_seconds();
+  double extract_time = BLD_time_now_seconds();
   std::cout << "subdivided cluster tris found, time = " << extract_time - cluster_subdivide_time
             << "\n";
 #  endif
@@ -2954,7 +2954,7 @@ IMesh trimesh_nary_intersect(const IMesh &tm_in,
     std::cout << combined;
   }
 #  ifdef PERFDEBUG
-  double end_time = BLI_time_now_seconds();
+  double end_time = BLD_time_now_seconds();
   std::cout << "triangles combined, time = " << end_time - extract_time << "\n";
   std::cout << "trimesh_nary_intersect done, total time = " << end_time - start_time << "\n";
   dump_perfdata();
@@ -3013,7 +3013,7 @@ void write_obj_mesh(IMesh &m, const std::string &objname)
    * This is just for developer debugging anyway,
    * and should never be called in production Blender. */
 #  ifdef _WIN_32
-  const char *objdir = BLI_dir_home();
+  const char *objdir = BLD_dir_home();
   if (objdir == nullptr) {
     std::cout << "Could not access home directory\n";
     return;
@@ -3046,7 +3046,7 @@ void write_obj_mesh(IMesh &m, const std::string &objname)
     f << "f ";
     for (const Vert *v : *face) {
       int i = m.lookup_vert(v);
-      BLI_assert(i != NO_INDEX);
+      BLD_assert(i != NO_INDEX);
       /* OBJ files use 1-indexing for vertices. */
       f << i + 1 << " ";
     }

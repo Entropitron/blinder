@@ -10,7 +10,7 @@
 
 #include "BLK_lib_query.hh" /* For LibraryForeachIDCallbackFlag enum. */
 
-#include "BLI_set.hh"
+#include "BLD_set.hh"
 
 #include "BLD_armature_types.h"
 #include "BLD_listBase.h"

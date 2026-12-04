@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_math_base_safe.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_utildefines.hh"
 
 namespace blinder {
 

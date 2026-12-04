@@ -8,10 +8,10 @@
 
 #include "intern/debug/deg_debug.h"
 
-#include "BLI_console.hh"
-#include "BLI_hash_c.hh"
-#include "BLI_string.hh"
-#include "BLI_time.hh"
+#include "BLD_console.hh"
+#include "BLD_hash_c.hh"
+#include "BLD_string.hh"
+#include "BLD_time.hh"
 
 #include "BLK_global.hh"
 
@@ -26,14 +26,14 @@ bool DepsgraphDebug::do_time_debug() const
 
 void DepsgraphDebug::begin_graph_evaluation()
 {
-  const double current_time = BLI_time_now_seconds();
+  const double current_time = BLD_time_now_seconds();
 
   graph_evaluation_start_time_ = current_time;
 }
 
 void DepsgraphDebug::end_graph_evaluation()
 {
-  const double graph_eval_end_time = BLI_time_now_seconds();
+  const double graph_eval_end_time = BLD_time_now_seconds();
   graph_evaluation_total_time_ = graph_eval_end_time - graph_evaluation_start_time_;
 
   if (!do_time_debug()) {
@@ -64,7 +64,7 @@ std::string color_for_pointer(const void *pointer)
     return "";
   }
   int r, g, b;
-  BLI_hash_pointer_to_color(pointer, &r, &g, &b);
+  BLD_hash_pointer_to_color(pointer, &r, &g, &b);
   char buffer[64];
   SNPRINTF(buffer, TRUECOLOR_ANSI_COLOR_FORMAT, r, g, b);
   return std::string(buffer);

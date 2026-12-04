@@ -6,9 +6,9 @@
  * \ingroup bli
  */
 
-#include "BLI_assert.hh"
-#include "BLI_string.hh"
-#include "BLI_uuid.hh"
+#include "BLD_assert.hh"
+#include "BLD_string.hh"
+#include "BLD_uuid.hh"
 
 #include <cstdio>
 #include <cstring>
@@ -23,7 +23,7 @@ namespace blinder {
 /* Ensure the UUID struct doesn't have any padding, to be compatible with memcmp(). */
 static_assert(sizeof(UUID) == 16, "expect UUIDs to be 128 bit exactly");
 
-bUUID BLI_uuid_generate_random()
+bUUID BLD_uuid_generate_random()
 {
   static std::mt19937_64 rng = []() {
     std::mt19937_64 rng;
@@ -63,25 +63,25 @@ bUUID BLI_uuid_generate_random()
   return uuid;
 }
 
-bUUID BLI_uuid_nil()
+bUUID BLD_uuid_nil()
 {
   const bUUID nil = {0, 0, 0, 0, 0, {0}};
   return nil;
 }
 
-bool BLI_uuid_is_nil(bUUID uuid)
+bool BLD_uuid_is_nil(bUUID uuid)
 {
-  return BLI_uuid_equal(BLI_uuid_nil(), uuid);
+  return BLD_uuid_equal(BLD_uuid_nil(), uuid);
 }
 
-bool BLI_uuid_equal(const bUUID uuid1, const bUUID uuid2)
+bool BLD_uuid_equal(const bUUID uuid1, const bUUID uuid2)
 {
   return std::memcmp(&uuid1, &uuid2, sizeof(uuid1)) == 0;
 }
 
-void BLI_uuid_format(char *buffer, const bUUID uuid)
+void BLD_uuid_format(char *buffer, const bUUID uuid)
 {
-  const size_t buffer_len_unclamped = BLI_snprintf(
+  const size_t buffer_len_unclamped = BLD_snprintf(
       buffer,
       UUID_STRING_SIZE,
       "%08x-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x",
@@ -98,11 +98,11 @@ void BLI_uuid_format(char *buffer, const bUUID uuid)
       uuid.node[5]);
 
   /* Assert the string length is not clamped. */
-  BLI_assert(buffer_len_unclamped == UUID_STRING_SIZE - 1);
+  BLD_assert(buffer_len_unclamped == UUID_STRING_SIZE - 1);
   UNUSED_VARS_NDEBUG(buffer_len_unclamped);
 }
 
-bool BLI_uuid_parse_string(bUUID *uuid, const char *buffer)
+bool BLD_uuid_parse_string(bUUID *uuid, const char *buffer)
 {
   const int fields_parsed_num = std::sscanf(
       buffer,
@@ -124,14 +124,14 @@ bool BLI_uuid_parse_string(bUUID *uuid, const char *buffer)
 std::ostream &operator<<(std::ostream &stream, bUUID uuid)
 {
   std::string buffer(36, '\0');
-  BLI_uuid_format(buffer.data(), uuid);
+  BLD_uuid_format(buffer.data(), uuid);
   stream << buffer;
   return stream;
 }
 
 UUID::UUID(const std::initializer_list<uint32_t> field_values)
 {
-  BLI_assert_msg(field_values.size() == 11, "UUID requires 5 regular fields + 6 `node` values");
+  BLD_assert_msg(field_values.size() == 11, "UUID requires 5 regular fields + 6 `node` values");
 
   const auto *field_iter = field_values.begin();
 
@@ -146,7 +146,7 @@ UUID::UUID(const std::initializer_list<uint32_t> field_values)
 
 UUID::UUID(const StringRefNull string_formatted_uuid)
 {
-  const bool parsed_ok = BLI_uuid_parse_string(this, string_formatted_uuid.c_str());
+  const bool parsed_ok = BLD_uuid_parse_string(this, string_formatted_uuid.c_str());
   if (!parsed_ok) {
     std::stringstream ss;
     ss << "invalid UUID string " << string_formatted_uuid;
@@ -162,7 +162,7 @@ UUID::UUID(const bUUID &struct_uuid)
 std::string UUID::str() const
 {
   std::string string(36, '\0');
-  BLI_uuid_format(string.data(), *this);
+  BLD_uuid_format(string.data(), *this);
   return string;
 }
 
@@ -175,7 +175,7 @@ uint64_t UUID::hash() const
 
 bool operator==(const UUID uuid1, const UUID uuid2)
 {
-  return BLI_uuid_equal(uuid1, uuid2);
+  return BLD_uuid_equal(uuid1, uuid2);
 }
 
 bool operator!=(const UUID uuid1, const UUID uuid2)

@@ -6,7 +6,7 @@
 
 #include "bmesh_class.hh"
 
-#include "BLI_vector_list.hh"
+#include "BLD_vector_list.hh"
 
 namespace blinder {
 

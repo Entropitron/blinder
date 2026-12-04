@@ -213,7 +213,7 @@ struct SelectMap {
       return;
     }
 
-    BLI_assert(select_id_map.size() == in_front_map.size());
+    BLD_assert(select_id_map.size() == in_front_map.size());
 
     select_output_buf.resize(max_uu(ceil_to_multiple_u(select_id_map.size(), 4), 4));
     select_output_buf.push_update();
@@ -231,7 +231,7 @@ struct SelectMap {
       case GPU_SELECT_NEAREST_FIRST_PASS:
       case GPU_SELECT_NEAREST_SECOND_PASS:
       case GPU_SELECT_INVALID:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       case GPU_SELECT_ALL:
         info_buf.mode = SelectType::SELECT_ALL;

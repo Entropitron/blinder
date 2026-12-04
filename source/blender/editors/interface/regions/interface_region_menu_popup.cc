@@ -18,12 +18,12 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_hash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_hash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_report.hh"
@@ -51,7 +51,7 @@ namespace blinder::ui {
 
 bool button_menu_step_poll(const Button *but)
 {
-  BLI_assert(but->type == ButtonType::Menu);
+  BLD_assert(but->type == ButtonType::Menu);
 
   /* currently only RNA buttons */
   return ((but->menu_step_func != nullptr) ||
@@ -253,7 +253,7 @@ static Block *block_func_POPUP(bContext *C, PopupBlockHandle *handle, void *arg_
   else if (pup->but) {
     /* Minimum width to enforce. */
     if (!pup->but->drawstr.empty()) {
-      minwidth = BLI_rctf_size_x(&pup->but->rect);
+      minwidth = BLD_rctf_size_x(&pup->but->rect);
     }
     else {
       /* For buttons with no text, use the minimum (typically icon only). */
@@ -285,7 +285,7 @@ static Block *block_func_POPUP(bContext *C, PopupBlockHandle *handle, void *arg_
 
   /* in some cases we create the block before the region,
    * so we set it delayed here if necessary */
-  if (BLI_findindex(&handle->region->runtime->uiblocks, block) == -1) {
+  if (BLD_findindex(&handle->region->runtime->uiblocks, block) == -1) {
     block_region_set(block, handle->region);
   }
 
@@ -311,7 +311,7 @@ static Block *block_func_POPUP(bContext *C, PopupBlockHandle *handle, void *arg_
          * button, so it doesn't overlap the text too much, also note
          * the offset is negative because we are inverse moving the
          * block to be under the mouse */
-        offset[0] = -(bt->rect.xmin + 0.8f * BLI_rctf_size_x(&bt->rect));
+        offset[0] = -(bt->rect.xmin + 0.8f * BLD_rctf_size_x(&bt->rect));
         offset[1] = -(bt->rect.ymin + 0.5f * UI_UNIT_Y);
 
         if (button_is_editable(bt)) {
@@ -324,7 +324,7 @@ static Block *block_func_POPUP(bContext *C, PopupBlockHandle *handle, void *arg_
         offset[0] = 0;
         for (const Button &but_iter : block->buttons()) {
           offset[0] = min_ii(offset[0],
-                             -(but_iter.rect.xmin + 0.8f * BLI_rctf_size_x(&but_iter.rect)));
+                             -(but_iter.rect.xmin + 0.8f * BLD_rctf_size_x(&but_iter.rect)));
         }
 
         offset[1] = 2.1 * UI_UNIT_Y;
@@ -589,7 +589,7 @@ void popup_menu_reports(bContext *C, ReportList *reports)
       msg_next = strchr(msg, '\n');
       if (msg_next) {
         msg_next++;
-        BLI_strncpy_utf8(buf, msg, std::min(sizeof(buf), size_t(msg_next - msg)));
+        BLD_strncpy_utf8(buf, msg, std::min(sizeof(buf), size_t(msg_next - msg)));
         msg = buf;
       }
       layout->label(msg, icon);
@@ -912,7 +912,7 @@ bool popup_region_from_operator(const bScreen *screen, const ARegion *region)
 {
   /* Walk up parent popups, e.g. a popover opened from an operator dialog. Parents may
    * already be closed, as with a context menu opened from a popover. */
-  while (region && BLI_findindex(&screen->regionbase, region) != -1) {
+  while (region && BLD_findindex(&screen->regionbase, region) != -1) {
     const Block *block = region->runtime->uiblocks.first();
     if (!(block && block->handle)) {
       return false;

@@ -6,7 +6,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "GPU_capabilities.hh"
 #include "GPU_compute.hh"

@@ -15,8 +15,8 @@
 #include "BLK_nla.hh"
 #include "BLK_node.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_set.hh"
+#include "BLD_listbase.hh"
+#include "BLD_set.hh"
 
 #include "ANIM_action.hh"
 #include "ANIM_action_iterators.hh"
@@ -31,7 +31,7 @@ void rebuild_slot_user_cache(Main &bmain)
   for (bAction &dna_action : bmain.actions) {
     Action &action = dna_action.wrap();
     for (Slot *slot : action.slots()) {
-      BLI_assert_msg(slot->runtime, "Slot::runtime should always be allocated");
+      BLD_assert_msg(slot->runtime, "Slot::runtime should always be allocated");
       slot->runtime->users.clear();
     }
   }
@@ -48,7 +48,7 @@ void rebuild_slot_user_cache(Main &bmain)
    * was visited for the first time. */
   Set<ID *> visited_ids;
   auto visit_id = [&visited_ids](ID *id) -> bool {
-    BLI_assert(id);
+    BLD_assert(id);
 
     if (!visited_ids.add(id)) {
       return false;
@@ -77,7 +77,7 @@ void rebuild_slot_user_cache(Main &bmain)
     }
 
     FOREACH_MAIN_LISTBASE_ID_BEGIN (ids_of_idtype, id) {
-      BLI_assert(id_can_have_animdata(id));
+      BLD_assert(id_can_have_animdata(id));
 
       /* Process the ID itself. */
       if (!visit_id(id)) {

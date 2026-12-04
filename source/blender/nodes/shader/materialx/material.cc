@@ -64,7 +64,7 @@ MaterialX::DocumentPtr export_to_materialx(const Depsgraph *depsgraph,
 
   bNodeTree *local_tree = bke::node_tree_add_tree(
       nullptr, "Inlined Tree", material->nodetree->idname);
-  BLI_SCOPED_DEFER([&]() { BLK_id_free(nullptr, &local_tree->id); });
+  BLD_SCOPED_DEFER([&]() { BLK_id_free(nullptr, &local_tree->id); });
 
   InlineShaderNodeTreeParams params;
   inline_shader_node_tree(*material->nodetree, *local_tree, params);

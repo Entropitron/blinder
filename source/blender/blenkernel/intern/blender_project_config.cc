@@ -10,12 +10,12 @@
 
 #include "CLG_log.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_uuid.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_uuid.hh"
 
 #include "BLK_blender_project.hh"
 #include "BLK_global.hh"
@@ -205,7 +205,7 @@ static void project_variable_add(BlenderProject *project, TomlProjectVariable pr
       new_var->string_subtype_set(project_variable.subtype);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -295,7 +295,7 @@ static void project_asset_library_add(TomlAssetLibrary project_asset_library)
      * notify the user about this in the UI.
      */
     new_library->flag |= ASSET_LIBRARY_DISABLED;
-    new_library->invalid_uuid = BLI_strdup(project_asset_library.uuid.c_str());
+    new_library->invalid_uuid = BLD_strdup(project_asset_library.uuid.c_str());
   }
 
   if (project_asset_library.use_relative_path) {
@@ -380,7 +380,7 @@ static toml::ordered_array project_variables_to_toml(BlenderProject *project)
     const char *idname;
     if (BLR_enum_id_from_value(rna_enum_project_variable_type_items, int(type), &idname) == 0) {
       /* This lookup should never fail. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
     variable_data["type"] = std::string(idname);
 
@@ -398,12 +398,12 @@ static toml::ordered_array project_variables_to_toml(BlenderProject *project)
                 rna_enum_project_variable_string_subtype_items, int(string_subtype), &idname) == 0)
         {
           /* This lookup should never fail. */
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
         }
         variable_data["subtype"] = std::string(idname);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
 
@@ -429,7 +429,7 @@ static toml::ordered_array project_asset_libraries_to_toml()
                                  &import_method) == 0)
       {
         /* This lookup should never fail. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
       toml::ordered_table asset_library_data;
       if (user_library.flag & ASSET_LIBRARY_USE_REMOTE_URL) {
@@ -508,7 +508,7 @@ bool BLK_blender_project_config_file_write(Main *bmain)
   }
   /* Create the directory for new projects. */
   const std::string config_dir = project->get_root_path() + SEP_STR + BLENDER_PROJECT_CONFIG_DIR;
-  if (!BLI_dir_create_recursive(config_dir.c_str())) {
+  if (!BLD_dir_create_recursive(config_dir.c_str())) {
     CLOG_ERROR(&LOG, "Failed to create project config directory '%s'", config_dir.c_str());
     return false;
   }
@@ -545,13 +545,13 @@ bool BLK_blender_project_config_file_write(Main *bmain)
 
 bool BLK_blender_project_init_from_root_path(Main *bmain, std::string project_root_path)
 {
-  if (!BLI_is_dir(project_root_path.c_str())) {
+  if (!BLD_is_dir(project_root_path.c_str())) {
     CLOG_ERROR(&LOG, "Project root path '%s', is not a directory", project_root_path.c_str());
     return false;
   }
   std::string toml_path = project_root_path + SEP_STR + BLENDER_PROJECT_CONFIG_DIR + SEP_STR +
                           BLENDER_PROJECT_CONFIG_FILE;
-  if (!BLI_is_file(toml_path.c_str())) {
+  if (!BLD_is_file(toml_path.c_str())) {
     CLOG_ERROR(&LOG, "Project has no project.toml file");
     return false;
   }

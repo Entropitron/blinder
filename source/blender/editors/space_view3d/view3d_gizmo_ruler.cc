@@ -6,14 +6,14 @@
  * \ingroup spview3d
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_annotations.h"
 #include "BLK_context.hh"
@@ -197,8 +197,8 @@ static void ruler_item_as_string(
         ruler_item->co[0], ruler_item->co[1], ruler_item->co[2]);
 
     if (unit.system == USER_UNIT_NONE) {
-      BLI_snprintf_utf8(
-          numstr, numstr_maxncpy, "%.*f" BLI_STR_UTF8_DEGREE_SIGN, prec, RAD2DEGF(ruler_angle));
+      BLD_snprintf_utf8(
+          numstr, numstr_maxncpy, "%.*f" BLD_STR_UTF8_DEGREE_SIGN, prec, RAD2DEGF(ruler_angle));
     }
     else {
       BLK_unit_value_as_string(
@@ -209,7 +209,7 @@ static void ruler_item_as_string(
     const float ruler_len = len_v3v3(ruler_item->co[0], ruler_item->co[2]);
 
     if (unit.system == USER_UNIT_NONE) {
-      BLI_snprintf_utf8(numstr, numstr_maxncpy, "%.*f", prec, ruler_len);
+      BLD_snprintf_utf8(numstr, numstr_maxncpy, "%.*f", prec, ruler_len);
     }
     else {
       BLK_unit_value_as_string_scaled(
@@ -311,7 +311,7 @@ static void ruler_state_set(RulerInfo *ruler_info, int state)
     WM_gizmo_set_flag(ruler_info->snap_data.gizmo, WM_GIZMO_DRAW_VALUE, true);
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
 
   ruler_info->state = state;
@@ -390,7 +390,7 @@ static bool view3d_ruler_item_mousemove(const bContext *C,
       if (do_snap) {
         float3 *prev_point = nullptr;
         eSnapMode snap_type;
-        BLI_assert(ED_gizmotypes_snap_3d_is_enabled(snap_gizmo));
+        BLD_assert(ED_gizmotypes_snap_3d_is_enabled(snap_gizmo));
 
         if (inter->co_index != 1) {
           if (ruler_item->flag & RULERITEM_USE_ANGLE) {
@@ -502,7 +502,7 @@ static RulerItem *gzgroup_ruler_item_first_get(wmGizmoGroup *gzgroup)
 {
 #ifndef NDEBUG
   RulerInfo *ruler_info = static_cast<RulerInfo *>(gzgroup->customdata);
-  BLI_assert(gzgroup->gizmos.first_ == ruler_info->snap_data.gizmo);
+  BLD_assert(gzgroup->gizmos.first_ == ruler_info->snap_data.gizmo);
 #endif
   return reinterpret_cast<RulerItem *>((gzgroup->gizmos.first())->next);
 }
@@ -536,7 +536,7 @@ static bool view3d_ruler_to_gpencil(bContext *C, wmGizmoGroup *gzgroup)
   const char *ruler_name = RULER_ID;
   bool changed = false;
 
-  BLI_assert(scene->gpd != nullptr);
+  BLD_assert(scene->gpd != nullptr);
   gpd = scene->gpd;
 
   gpl = view3d_ruler_layer_get(gpd);
@@ -585,7 +585,7 @@ static bool view3d_ruler_to_gpencil(bContext *C, wmGizmoGroup *gzgroup)
     copy_v2_fl(gps->aspect_ratio, 1.0f);
     gps->uv_scale = 1.0f;
 
-    BLI_addtail(&gpf->strokes, gps);
+    BLD_addtail(&gpf->strokes, gps);
     changed = true;
   }
 

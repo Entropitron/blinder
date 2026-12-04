@@ -12,9 +12,9 @@
 
 #include <epoxy/gl.h>
 
-#include "BLI_map.hh"
-#include "BLI_subprocess.hh"
-#include "BLI_utility_mixins.hh"
+#include "BLD_map.hh"
+#include "BLD_subprocess.hh"
+#include "BLD_utility_mixins.hh"
 
 #include "GPU_capabilities.hh"
 #include "gpu_shader_create_info.hh"
@@ -214,7 +214,7 @@ class GLShaderCompiler : public ShaderCompiler {
   virtual void specialize_shader(const ShaderSpecialization &specialization) override;
 };
 
-#if BLI_SUBPROCESS_SUPPORT
+#if BLD_SUBPROCESS_SUPPORT
 
 class GLCompilerWorker {
   friend class GLSubprocessShaderCompiler;

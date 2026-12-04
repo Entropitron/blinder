@@ -9,10 +9,10 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_mutex.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_mutex.hh"
+#include "BLD_string_ref.hh"
 
 #include "IMB_imbuf_enums.h"
 

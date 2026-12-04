@@ -10,8 +10,8 @@
 #include <cstring>
 #include <ctime>
 
-#include "BLI_kdopbvh.hh"
-#include "BLI_math_geom_c.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_math_geom_c.hh"
 
 #include "BLR_define.hh"
 
@@ -46,9 +46,9 @@ static const EnumPropertyItem space_items[] = {
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_matrix_c.hh"
-#  include "BLI_string.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_matrix_c.hh"
+#  include "BLD_string.hh"
 
 #  include "BLK_bvhutils.hh"
 #  include "BLK_camera.h"
@@ -308,8 +308,8 @@ static void rna_Object_mat_convert_space(Object *ob,
   copy_m4_m4(reinterpret_cast<float (*)[4]>(mat_ret),
              reinterpret_cast<float (*)[4]>(const_cast<float *>(mat)));
 
-  BLI_assert(!ELEM(from, CONSTRAINT_SPACE_OWNLOCAL));
-  BLI_assert(!ELEM(to, CONSTRAINT_SPACE_OWNLOCAL));
+  BLD_assert(!ELEM(from, CONSTRAINT_SPACE_OWNLOCAL));
+  BLD_assert(!ELEM(to, CONSTRAINT_SPACE_OWNLOCAL));
 
   /* Error in case of invalid from/to values when pchan is nullptr */
   if (pchan == nullptr) {
@@ -507,7 +507,7 @@ static void rna_Object_shape_key_remove(Object *ob,
   KeyBlock *kb = static_cast<KeyBlock *>(kb_ptr->data);
   Key *key = BLK_key_from_object(ob);
 
-  if ((key == nullptr) || BLI_findindex(&key->block, kb) == -1) {
+  if ((key == nullptr) || BLD_findindex(&key->block, kb) == -1) {
     BLK_report(reports, RPT_ERROR, "ShapeKey not found");
     return;
   }
@@ -557,7 +557,7 @@ static void rna_Mesh_assign_verts_to_group(
   }
 
   Mesh *mesh = (Mesh *)ob->data;
-  int group_index = BLI_findlink(&ob->defbase, group);
+  int group_index = BLD_findlink(&ob->defbase, group);
   if (group_index == -1) {
     BLK_report(reports, RPT_ERROR, "No vertex groups assigned to mesh");
     return;
@@ -660,7 +660,7 @@ static void rna_Object_ray_cast(Object *ob,
       distmin <= distance)
   {
     /* Bounds will be nullopt if the mesh has no faces. */
-    BLI_assert(mesh_eval->faces_num > 0);
+    BLD_assert(mesh_eval->faces_num > 0);
     const bke::bvh::Tree &bvh_tree = mesh_eval->bvh_tris();
     const bke::bvh::Ray ray(origin, direction_unit, distance);
     if (const std::optional<bke::bvh::RayHit> hit = bvh_tree.ray_intersect(ray)) {
@@ -774,7 +774,7 @@ void rna_Object_me_eval_info(
   if (mesh_eval) {
     ret = BLK_mesh_debug_info(mesh_eval);
     if (ret) {
-      BLI_strncpy(result, ret, MESH_DM_INFO_STR_MAX);
+      BLD_strncpy(result, ret, MESH_DM_INFO_STR_MAX);
       MEM_delete(ret);
     }
   }

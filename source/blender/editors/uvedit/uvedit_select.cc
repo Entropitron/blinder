@@ -17,22 +17,22 @@
 #include "BLD_scene_types.h"
 #include "BLD_space_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_hash_c.hh"
-#include "BLI_heap.hh"
-#include "BLI_kdopbvh.hh"
-#include "BLI_kdtree.hh"
-#include "BLI_lasso_2d.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_polyfill_2d_beautify.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector_list.hh"
+#include "BLD_array.hh"
+#include "BLD_hash_c.hh"
+#include "BLD_heap.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_lasso_2d.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_polyfill_2d_beautify.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector_list.hh"
 
 #include "BLDT_translation.hh"
 
@@ -250,7 +250,7 @@ BMLoop *ED_uvedit_active_edge_loop_get(const ToolSettings *ts, BMesh *bm)
 
 bool ED_uvedit_sync_uvselect_ignore(const ToolSettings *ts)
 {
-  BLI_assert(ts->uv_flag & UV_FLAG_SELECT_SYNC);
+  BLD_assert(ts->uv_flag & UV_FLAG_SELECT_SYNC);
   if (ts->uv_sticky == UV_STICKY_VERT) {
     /* In this case use the original mesh selection. */
     return true;
@@ -265,7 +265,7 @@ bool ED_uvedit_sync_uvselect_is_valid_or_ignore(const ToolSettings *ts, const BM
 
 static void uvedit_sync_uvselect_flush_from_v3d(const ToolSettings *ts, BMesh *bm)
 {
-  BLI_assert(!bm->uv_select_sync_valid);
+  BLD_assert(!bm->uv_select_sync_valid);
 
   /* Otherwise, ensure UV select is up to date. */
   switch (ts->uv_sticky) {
@@ -431,7 +431,7 @@ bool uvedit_face_select_test_ex(const ToolSettings *ts, const BMesh *bm, const B
       return BM_elem_flag_test(efa, BM_ELEM_SELECT);
     }
     /* Caller checks for visibility. */
-    BLI_assert(!BM_elem_flag_test(efa, BM_ELEM_HIDDEN));
+    BLD_assert(!BM_elem_flag_test(efa, BM_ELEM_HIDDEN));
     return BM_elem_flag_test(efa, BM_ELEM_SELECT_UV);
   }
 
@@ -467,7 +467,7 @@ void uvedit_face_select_set_with_sticky(
       uvedit_face_select_set(scene, bm, efa, select);
       return;
     }
-    BLI_assert(ED_uvedit_sync_uvselect_is_valid_or_ignore(ts, bm));
+    BLD_assert(ED_uvedit_sync_uvselect_is_valid_or_ignore(ts, bm));
   }
   if (!uvedit_face_visible_test(scene, efa)) {
     return;
@@ -502,7 +502,7 @@ void uvedit_face_select_shared_vert(const Scene *scene,
       BM_face_uvselect_set_noflush(bm, efa, select);
       return;
     }
-    BLI_assert(ED_uvedit_sync_uvselect_is_valid_or_ignore(ts, bm));
+    BLD_assert(ED_uvedit_sync_uvselect_is_valid_or_ignore(ts, bm));
 
     /* NOTE: the logic is different enough to split out,
      * mainly because it's possible to de-select a face but have all it's edges selected.
@@ -639,7 +639,7 @@ bool uvedit_edge_select_test_ex(const ToolSettings *ts,
           return BM_elem_flag_test_bool(l->e, BM_ELEM_SELECT);
         }
       }
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
 
     if (bm->uv_select_sync_valid == false || ED_uvedit_sync_uvselect_ignore(ts)) {
@@ -684,7 +684,7 @@ void uvedit_edge_select_set_with_sticky(const Scene *scene,
       uvedit_edge_select_set(scene, bm, l, select);
       return;
     }
-    BLI_assert(ED_uvedit_sync_uvselect_is_valid_or_ignore(ts, bm));
+    BLD_assert(ED_uvedit_sync_uvselect_is_valid_or_ignore(ts, bm));
   }
 
   const int sticky = ts->uv_sticky;
@@ -718,7 +718,7 @@ static bool UNUSED_FUNCTION(bm_loop_select_vert_check_internal)(const Scene *sce
       return BM_elem_flag_test_bool(l->v, BM_ELEM_SELECT);
     }
     /* Caller checks for visibility. */
-    BLI_assert(!BM_elem_flag_test(l->f, BM_ELEM_HIDDEN));
+    BLD_assert(!BM_elem_flag_test(l->f, BM_ELEM_HIDDEN));
     return BM_elem_flag_test_bool(l, BM_ELEM_SELECT_UV);
   }
   return uvedit_vert_select_get_no_sync(ts, bm, l);
@@ -733,7 +733,7 @@ static bool bm_loop_select_edge_check_internal(const Scene *scene, BMesh *bm, BM
       return BM_elem_flag_test_bool(l->e, BM_ELEM_SELECT);
     }
     /* Caller checks for visibility. */
-    BLI_assert(!BM_elem_flag_test(l->f, BM_ELEM_HIDDEN));
+    BLD_assert(!BM_elem_flag_test(l->f, BM_ELEM_HIDDEN));
     return BM_elem_flag_test_bool(l, BM_ELEM_SELECT_UV_EDGE);
   }
   return uvedit_edge_select_get_no_sync(ts, bm, l);
@@ -746,7 +746,7 @@ void uvedit_edge_select_shared_vert(const Scene *scene,
                                     const int sticky_flag,
                                     const BMUVOffsets &offsets)
 {
-  BLI_assert(ELEM(sticky_flag, UV_STICKY_LOCATION, UV_STICKY_VERT));
+  BLD_assert(ELEM(sticky_flag, UV_STICKY_LOCATION, UV_STICKY_VERT));
   /* Set edge flags. Rely on this for face visibility checks */
   uvedit_edge_select_set_noflush(scene, bm, l, select, sticky_flag, offsets);
 
@@ -782,7 +782,7 @@ void uvedit_edge_select_set_noflush(const Scene *scene,
 {
   const ToolSettings *ts = scene->toolsettings;
   if ((ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0) {
-    BLI_assert(offsets.uv >= 0);
+    BLD_assert(offsets.uv >= 0);
   }
   BMLoop *l_iter = l;
   do {
@@ -916,7 +916,7 @@ bool uvedit_uv_select_test_ex(const ToolSettings *ts,
           return BM_elem_flag_test_bool(l->v, BM_ELEM_SELECT);
         }
       }
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
 
     if (bm->uv_select_sync_valid) {
@@ -943,7 +943,7 @@ bool uvedit_uv_select_test_ex(const ToolSettings *ts,
           return BM_elem_flag_test_bool(l->v, BM_ELEM_SELECT);
         }
       }
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
 
     if (bm->uv_select_sync_valid == false || ED_uvedit_sync_uvselect_ignore(ts)) {
@@ -1016,8 +1016,8 @@ void uvedit_uv_select_shared_vert(const Scene *scene,
 
                                   const BMUVOffsets &offsets)
 {
-  BLI_assert(ELEM(sticky_flag, UV_STICKY_LOCATION, UV_STICKY_VERT));
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(ELEM(sticky_flag, UV_STICKY_LOCATION, UV_STICKY_VERT));
+  BLD_assert(offsets.uv >= 0);
 
   BMEdge *e_first, *e_iter;
   e_first = e_iter = l->e;
@@ -1108,7 +1108,7 @@ static BMLoop *uvedit_loop_find_other_radial_loop_with_visible_face(const Scene 
                                                                     BMLoop *l_src,
                                                                     const BMUVOffsets &offsets)
 {
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.uv >= 0);
   BMLoop *l_other = nullptr;
   BMLoop *l_iter = l_src->radial_next;
   if (l_iter != l_src) {
@@ -1136,14 +1136,14 @@ static BMLoop *uvedit_loop_find_other_boundary_loop_with_visible_face(const Scen
                                                                       BMVert *v_pivot,
                                                                       const BMUVOffsets &offsets)
 {
-  BLI_assert(uvedit_loop_find_other_radial_loop_with_visible_face(scene, l_edge, offsets) ==
+  BLD_assert(uvedit_loop_find_other_radial_loop_with_visible_face(scene, l_edge, offsets) ==
              nullptr);
 
   BMLoop *l_step = l_edge;
   l_step = (l_step->v == v_pivot) ? l_step->prev : l_step->next;
   BMLoop *l_step_last = nullptr;
   do {
-    BLI_assert(BM_vert_in_edge(l_step->e, v_pivot));
+    BLD_assert(BM_vert_in_edge(l_step->e, v_pivot));
     l_step_last = l_step;
     l_step = uvedit_loop_find_other_radial_loop_with_visible_face(scene, l_step, offsets);
     if (l_step) {
@@ -1152,7 +1152,7 @@ static BMLoop *uvedit_loop_find_other_boundary_loop_with_visible_face(const Scen
   } while (l_step != nullptr);
 
   if (l_step_last != nullptr) {
-    BLI_assert(uvedit_loop_find_other_radial_loop_with_visible_face(scene, l_step_last, offsets) ==
+    BLD_assert(uvedit_loop_find_other_radial_loop_with_visible_face(scene, l_step_last, offsets) ==
                nullptr);
   }
 
@@ -1168,7 +1168,7 @@ static BMLoop *uvedit_loop_find_other_boundary_loop_with_visible_face(const Scen
 bool uvedit_loop_vert_select_get(const ToolSettings *ts, const BMesh *bm, const BMLoop *l)
 {
   if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
-    BLI_assert(bm->uv_select_sync_valid);
+    BLD_assert(bm->uv_select_sync_valid);
     UNUSED_VARS_NDEBUG(bm);
     return BM_elem_flag_test_bool(l, BM_ELEM_SELECT_UV);
   }
@@ -1178,10 +1178,10 @@ bool uvedit_loop_vert_select_get(const ToolSettings *ts, const BMesh *bm, const 
 bool uvedit_loop_edge_select_get(const ToolSettings *ts, const BMesh *bm, const BMLoop *l)
 {
   if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
-    BLI_assert(bm->uv_select_sync_valid);
+    BLD_assert(bm->uv_select_sync_valid);
     UNUSED_VARS_NDEBUG(bm);
     /* Caller checks for visibility. */
-    BLI_assert(!BM_elem_flag_test(l->f, BM_ELEM_HIDDEN));
+    BLD_assert(!BM_elem_flag_test(l->f, BM_ELEM_HIDDEN));
     return BM_elem_flag_test_bool(l, BM_ELEM_SELECT_UV_EDGE);
   }
   return uvedit_edge_select_get_no_sync(ts, bm, l);
@@ -1193,7 +1193,7 @@ void uvedit_loop_vert_select_set(const ToolSettings *ts,
                                  const bool select)
 {
   if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
-    BLI_assert(bm->uv_select_sync_valid);
+    BLD_assert(bm->uv_select_sync_valid);
     UNUSED_VARS_NDEBUG(bm);
     BM_elem_flag_set(l, BM_ELEM_SELECT_UV, select);
     return;
@@ -1207,7 +1207,7 @@ void uvedit_loop_edge_select_set(const ToolSettings *ts,
                                  const bool select)
 {
   if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
-    BLI_assert(bm->uv_select_sync_valid);
+    BLD_assert(bm->uv_select_sync_valid);
     UNUSED_VARS_NDEBUG(bm);
     BM_elem_flag_set(l, BM_ELEM_SELECT_UV_EDGE, select);
     return;
@@ -1309,7 +1309,7 @@ void uv_nearest_hit_elem_set_from_face(const float co[2],
 bool uv_find_nearest_edge(
     Scene *scene, Object *obedit, const float co[2], const float penalty, UvNearestHit *hit)
 {
-  BLI_assert((hit->scale[0] > 0.0f) && (hit->scale[1] > 0.0f));
+  BLD_assert((hit->scale[0] > 0.0f) && (hit->scale[1] > 0.0f));
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   BMFace *efa;
   BMLoop *l;
@@ -1319,7 +1319,7 @@ bool uv_find_nearest_edge(
   bool found = false;
 
   const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.uv >= 0);
 
   BM_mesh_elem_index_ensure(bm, BM_VERT);
 
@@ -1376,7 +1376,7 @@ bool uv_find_nearest_edge_multi(Scene *scene,
 bool uv_find_nearest_face_ex(
     Scene *scene, Object *obedit, const float co[2], UvNearestHit *hit, const bool only_in_face)
 {
-  BLI_assert((hit->scale[0] > 0.0f) && (hit->scale[1] > 0.0f));
+  BLD_assert((hit->scale[0] > 0.0f) && (hit->scale[1] > 0.0f));
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   bool found = false;
 
@@ -1457,7 +1457,7 @@ static bool uv_nearest_between(const BMLoop *l, const float co[2], const int cd_
 bool uv_find_nearest_vert(
     Scene *scene, Object *obedit, float const co[2], const float penalty_dist, UvNearestHit *hit)
 {
-  BLI_assert((hit->scale[0] > 0.0f) && (hit->scale[1] > 0.0f));
+  BLD_assert((hit->scale[0] > 0.0f) && (hit->scale[1] > 0.0f));
   bool found = false;
 
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
@@ -1467,7 +1467,7 @@ bool uv_find_nearest_vert(
   BM_mesh_elem_index_ensure(bm, BM_VERT);
 
   const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.uv >= 0);
 
   BM_ITER_MESH (efa, &iter, bm, BM_FACES_OF_MESH) {
     if (!uvedit_face_visible_test(scene, efa)) {
@@ -1542,7 +1542,7 @@ static bool uvedit_nearest_uv(const Scene *scene,
   const float *uv_best = nullptr;
   float dist_best = *dist_sq;
   const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.uv >= 0);
   BM_ITER_MESH (efa, &iter, bm, BM_FACES_OF_MESH) {
     if (!uvedit_face_visible_test(scene, efa)) {
       continue;
@@ -1676,7 +1676,7 @@ static bool uvedit_select_pin_ok_or_report(const Scene *scene, ReportList *repor
 void uvedit_select_prepare_custom_data(const Scene *scene, BMesh *bm)
 {
   const ToolSettings *ts = scene->toolsettings;
-  BLI_assert((ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
+  BLD_assert((ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
   UNUSED_VARS_NDEBUG(ts);
 
   /* Needed because this data must *not* be used for select-sync
@@ -1705,7 +1705,7 @@ bool uvedit_vert_is_edge_select_any_other(const ToolSettings *ts,
                                           const BMLoop *l,
                                           const BMUVOffsets &offsets)
 {
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.uv >= 0);
   BMEdge *e_iter = l->e;
   do {
     BMLoop *l_radial_iter = e_iter->l;
@@ -1735,7 +1735,7 @@ bool uvedit_edge_is_face_select_any_other(const ToolSettings *ts,
                                           const BMLoop *l,
                                           const BMUVOffsets &offsets)
 {
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.uv >= 0);
   BMLoop *l_radial_iter = l->radial_next;
   if (l_radial_iter == l) {
     return false;
@@ -1759,7 +1759,7 @@ bool uvedit_vert_is_face_select_any_other(const ToolSettings *ts,
                                           const BMLoop *l,
                                           const BMUVOffsets &offsets)
 {
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.uv >= 0);
   BMIter liter;
   BMLoop *l_iter;
   BM_ITER_ELEM (l_iter, &liter, l->v, BM_LOOPS_OF_VERT) {
@@ -1780,7 +1780,7 @@ bool uvedit_vert_is_all_other_faces_selected(const ToolSettings *ts,
                                              const BMLoop *l,
                                              const BMUVOffsets &offsets)
 {
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.uv >= 0);
   BMIter liter;
   BMLoop *l_iter;
   BM_ITER_ELEM (l_iter, &liter, l->v, BM_LOOPS_OF_VERT) {
@@ -1825,19 +1825,19 @@ static void bm_clear_uv_vert_selection(const Scene *scene, BMesh *bm)
 
 bool uvedit_vert_select_get_no_sync(const ToolSettings *ts, const BMesh *bm, const BMLoop *l)
 {
-  BLI_assert(bm && (ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
+  BLD_assert(bm && (ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
   UNUSED_VARS_NDEBUG(ts, bm);
   return BM_elem_flag_test_bool(l, BM_ELEM_SELECT_UV);
 }
 bool uvedit_edge_select_get_no_sync(const ToolSettings *ts, const BMesh *bm, const BMLoop *l)
 {
-  BLI_assert(bm && (ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
+  BLD_assert(bm && (ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
   UNUSED_VARS_NDEBUG(ts, bm);
   return BM_elem_flag_test_bool(l, BM_ELEM_SELECT_UV_EDGE);
 }
 bool uvedit_face_select_get_no_sync(const ToolSettings *ts, const BMesh *bm, const BMFace *f)
 {
-  BLI_assert(bm && (ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
+  BLD_assert(bm && (ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
   UNUSED_VARS_NDEBUG(ts, bm);
   return BM_elem_flag_test_bool(f, BM_ELEM_SELECT_UV);
 }
@@ -1847,9 +1847,9 @@ void uvedit_vert_select_set_no_sync(const ToolSettings *ts,
                                     BMLoop *l,
                                     bool select)
 {
-  BLI_assert(bm && (ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
-  BLI_assert(bm->uv_select_sync_valid == false); /* #uvedit_select_prepare_custom_data ensures. */
-  BLI_assert(BM_elem_flag_test(l->f, BM_ELEM_HIDDEN) == 0);
+  BLD_assert(bm && (ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
+  BLD_assert(bm->uv_select_sync_valid == false); /* #uvedit_select_prepare_custom_data ensures. */
+  BLD_assert(BM_elem_flag_test(l->f, BM_ELEM_HIDDEN) == 0);
   UNUSED_VARS_NDEBUG(ts, bm);
   BM_elem_flag_set(l, BM_ELEM_SELECT_UV, select);
 }
@@ -1858,9 +1858,9 @@ void uvedit_edge_select_set_no_sync(const ToolSettings *ts,
                                     BMLoop *l,
                                     bool select)
 {
-  BLI_assert(bm && (ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
-  BLI_assert(bm->uv_select_sync_valid == false); /* #uvedit_select_prepare_custom_data ensures. */
-  BLI_assert(BM_elem_flag_test(l->f, BM_ELEM_HIDDEN) == 0);
+  BLD_assert(bm && (ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
+  BLD_assert(bm->uv_select_sync_valid == false); /* #uvedit_select_prepare_custom_data ensures. */
+  BLD_assert(BM_elem_flag_test(l->f, BM_ELEM_HIDDEN) == 0);
   UNUSED_VARS_NDEBUG(ts, bm);
   BM_elem_flag_set(l, BM_ELEM_SELECT_UV_EDGE, select);
 }
@@ -1870,9 +1870,9 @@ void uvedit_face_select_set_no_sync(const ToolSettings *ts,
                                     BMFace *f,
                                     bool select)
 {
-  BLI_assert(bm && (ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
-  BLI_assert(bm->uv_select_sync_valid == false); /* #uvedit_select_prepare_custom_data ensures. */
-  BLI_assert(BM_elem_flag_test(f, BM_ELEM_HIDDEN) == 0);
+  BLD_assert(bm && (ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
+  BLD_assert(bm->uv_select_sync_valid == false); /* #uvedit_select_prepare_custom_data ensures. */
+  BLD_assert(BM_elem_flag_test(f, BM_ELEM_HIDDEN) == 0);
   UNUSED_VARS_NDEBUG(ts, bm);
   BM_elem_flag_set(f, BM_ELEM_SELECT_UV, select);
 }
@@ -1910,7 +1910,7 @@ std::unique_ptr<UVSyncSelectFromMesh> UVSyncSelectFromMesh::create_if_needed(
 void UVSyncSelectFromMesh::apply()
 {
   const int cd_loop_uv_offset = CustomData_get_active_layer(&bm_.ldata, CD_PROP_FLOAT2);
-  BLI_assert(cd_loop_uv_offset != -1);
+  BLD_assert(cd_loop_uv_offset != -1);
 
   const bool shared = uv_sticky_ == UV_STICKY_LOCATION;
   const BMUVSelectPickParams uv_pick_params = {
@@ -1997,7 +1997,7 @@ void UVSyncSelectFromMesh::face_select_set(BMFace *f, bool value)
 void ED_uvedit_selectmode_flush(const Scene *scene, BMesh *bm)
 {
   const ToolSettings *ts = scene->toolsettings;
-  BLI_assert((ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
+  BLD_assert((ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
   UNUSED_VARS_NDEBUG(ts);
 
   uvedit_select_prepare_custom_data(scene, bm);
@@ -2052,7 +2052,7 @@ void ED_uvedit_selectmode_flush(const Scene *scene, BMesh *bm)
 void uvedit_select_flush_from_verts(const Scene *scene, BMesh *bm, const bool select)
 {
   const ToolSettings *ts = scene->toolsettings;
-  BLI_assert((ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
+  BLD_assert((ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
   UNUSED_VARS_NDEBUG(ts);
   uvedit_select_prepare_custom_data(scene, bm);
 
@@ -2187,7 +2187,7 @@ static void uv_select_edgeloop_double_side_tag(const Scene *scene,
         break;
       }
 
-      BLI_assert(l_step_pair[0]->e == l_step_pair[1]->e);
+      BLD_assert(l_step_pair[0]->e == l_step_pair[1]->e);
 
       BM_elem_flag_enable(l_step_pair[0], BM_ELEM_TAG);
       BM_elem_flag_enable(l_step_pair[1], BM_ELEM_TAG);
@@ -2605,17 +2605,17 @@ static void uv_select_linked_multi(const Scene *scene,
                                    const char hflag)
 {
   if (select_faces) {
-    BLI_assert(ELEM(hflag, BM_ELEM_SELECT, BM_ELEM_TAG));
+    BLD_assert(ELEM(hflag, BM_ELEM_SELECT, BM_ELEM_TAG));
   }
   else {
     /* Tagging could be supported for other elements but currently isn't needed. */
-    BLI_assert(hflag == BM_ELEM_SELECT);
+    BLD_assert(hflag == BM_ELEM_SELECT);
   }
   /* With BM_ELEM_TAG we only mark faces; it is the responsibility of the function
    * that flushes tags to selection to choose select vs deselect. Passing `deselect=true`
    * would clear the tags, leaving no tagged faces for the flush function to process.
    * See: #153444. */
-  BLI_assert(!((hflag & BM_ELEM_TAG) && deselect));
+  BLD_assert(!((hflag & BM_ELEM_TAG) && deselect));
 
   const ToolSettings *ts = scene->toolsettings;
   const bool uv_select_sync = (ts->uv_flag & UV_FLAG_SELECT_SYNC);
@@ -2693,7 +2693,7 @@ static void uv_select_linked_multi(const Scene *scene,
                    * - The only other fully selected face is connected or,
                    * - There are no connected fully selected faces UV-connected to this loop.
                    */
-                  BLI_assert(!select_faces);
+                  BLD_assert(!select_faces);
                   if (uvedit_face_select_test(scene, bm, l->f)) {
                     /* pass */
                   }
@@ -2851,7 +2851,7 @@ static void uv_select_linked_multi(const Scene *scene,
     else {
       /* The same as the previous block, just use multiple passes.
        * It just so happens that multi-pass is only needed when selecting (deselect==false). */
-      BLI_assert(deselect == false);
+      BLD_assert(deselect == false);
       /* Pass 1 (de-select). */
       if (deselect_elem) {
         BM_ITER_MESH_INDEX (efa, &iter, bm, BM_FACES_OF_MESH, a) {
@@ -2887,7 +2887,7 @@ static void uv_select_linked_multi(const Scene *scene,
         }
       }
       else {
-        BLI_assert(ED_uvedit_sync_uvselect_is_valid_or_ignore(ts, bm));
+        BLD_assert(ED_uvedit_sync_uvselect_is_valid_or_ignore(ts, bm));
         if (bm->uv_select_sync_valid) {
           if (deselect) {
             BM_mesh_uvselect_flush_from_faces_only_deselect(bm);
@@ -3296,7 +3296,7 @@ static wmOperatorStatus uv_select_more_less(bContext *C, const bool select)
       }
 
       if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
-        BLI_assert(bm->uv_select_sync_valid); /* Already handled. */
+        BLD_assert(bm->uv_select_sync_valid); /* Already handled. */
         if (select) {
           BM_mesh_uvselect_flush_from_loop_verts_only_select(bm);
         }
@@ -3551,7 +3551,7 @@ static void uv_select_invert(const Scene *scene, BMEditMesh *em, BMesh *bm)
       }
       /* Use UV vertex selection to find vertices and edges that must be selected. */
       else {
-        BLI_assert(uv_selectmode & UV_SELECT_VERT);
+        BLD_assert(uv_selectmode & UV_SELECT_VERT);
         bool vs = !uvedit_vert_select_get_no_sync(ts, bm, l);
         uvedit_vert_select_set_no_sync(ts, bm, l, vs);
         uvedit_edge_select_set_no_sync(ts, bm, l, false);
@@ -3840,7 +3840,7 @@ static bool uv_mouse_select_multi(bContext *C,
       changed = true;
     }
     else {
-      BLI_assert(ELEM(selectmode, UV_SELECT_VERT, UV_SELECT_EDGE, UV_SELECT_FACE));
+      BLD_assert(ELEM(selectmode, UV_SELECT_VERT, UV_SELECT_EDGE, UV_SELECT_FACE));
       bool select_value = false;
       switch (params.sel_op) {
         case SEL_OP_ADD: {
@@ -3861,7 +3861,7 @@ static bool uv_mouse_select_multi(bContext *C,
           break;
         }
         case SEL_OP_AND: {
-          BLI_assert_unreachable(); /* Doesn't make sense for picking. */
+          BLD_assert_unreachable(); /* Doesn't make sense for picking. */
           break;
         }
       }
@@ -3883,7 +3883,7 @@ static bool uv_mouse_select_multi(bContext *C,
         flush = 1;
       }
       else {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
 
       /* De-selecting an edge may deselect a face too - validate. */
@@ -4080,7 +4080,7 @@ static wmOperatorStatus uv_mouse_select_loop_generic_multi(bContext *C,
     flush = uv_select_edgering(scene, obedit, &hit, extend);
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
@@ -5006,7 +5006,7 @@ static wmOperatorStatus uv_box_select_exec(bContext *C, wmOperator *op)
         if (uvedit_face_visible_test(scene, efa)) {
           float cent[2];
           BM_face_uv_calc_center_median(efa, offsets.uv, cent);
-          if (BLI_rctf_isect_pt_v(&rectf, cent)) {
+          if (BLD_rctf_isect_pt_v(&rectf, cent)) {
             changed = true;
             if (use_select_linked) {
               linked_helper->face_add(efa);
@@ -5043,7 +5043,7 @@ static wmOperatorStatus uv_box_select_exec(bContext *C, wmOperator *op)
         bool has_selected = false;
         BM_ITER_ELEM (l, &liter, efa, BM_LOOPS_OF_FACE) {
           luv = BM_ELEM_CD_GET_FLOAT_P(l, offsets.uv);
-          if (BLI_rctf_isect_pt_v(&rectf, luv) && BLI_rctf_isect_pt_v(&rectf, luv_prev)) {
+          if (BLD_rctf_isect_pt_v(&rectf, luv) && BLD_rctf_isect_pt_v(&rectf, luv_prev)) {
             uvedit_edge_select_set_with_sticky(scene, bm, l_prev, select, offsets);
             do_second_pass = false;
             has_selected = true;
@@ -5070,7 +5070,7 @@ static wmOperatorStatus uv_box_select_exec(bContext *C, wmOperator *op)
           bool has_selected = false;
           BM_ITER_ELEM (l, &liter, efa, BM_LOOPS_OF_FACE) {
             luv = BM_ELEM_CD_GET_FLOAT_P(l, offsets.uv);
-            if (BLI_rctf_isect_segment(&rectf, luv_prev, luv)) {
+            if (BLD_rctf_isect_segment(&rectf, luv_prev, luv)) {
               uvedit_edge_select_set_with_sticky(scene, bm, l_prev, select, offsets);
               has_selected = true;
               changed = true;
@@ -5089,7 +5089,7 @@ static wmOperatorStatus uv_box_select_exec(bContext *C, wmOperator *op)
     }
     else {
       /* Handle vert selection. */
-      BLI_assert(uv_select_mode == UV_SELECT_VERT);
+      BLD_assert(uv_select_mode == UV_SELECT_VERT);
 
       changed = true;
       BM_mesh_elem_hflag_disable_all(bm, BM_VERT, BM_ELEM_TAG, false);
@@ -5107,7 +5107,7 @@ static wmOperatorStatus uv_box_select_exec(bContext *C, wmOperator *op)
         BM_ITER_ELEM (l, &liter, efa, BM_LOOPS_OF_FACE) {
           luv = BM_ELEM_CD_GET_FLOAT_P(l, offsets.uv);
           if (select != uvedit_uv_select_test(scene, bm, l, offsets)) {
-            if (BLI_rctf_isect_pt_v(&rectf, luv)) {
+            if (BLD_rctf_isect_pt_v(&rectf, luv)) {
               if (!pinned || BM_ELEM_CD_GET_BOOL(l, offsets.pin)) {
                 uvedit_uv_select_set(scene, bm, l, select);
                 BM_elem_flag_enable(l->v, BM_ELEM_TAG);
@@ -5283,7 +5283,7 @@ static wmOperatorStatus uv_circle_select_exec(bContext *C, wmOperator *op)
                                                               nullptr;
     if (use_select_linked) {
       /* As they are reused, there is some chance of stale data. */
-      BLI_assert(linked_helper->has_face == false);
+      BLD_assert(linked_helper->has_face == false);
     }
 
     /* do selection */
@@ -5361,7 +5361,7 @@ static wmOperatorStatus uv_circle_select_exec(bContext *C, wmOperator *op)
     }
     else {
       /* Handle vert selection. */
-      BLI_assert(uv_select_mode == UV_SELECT_VERT);
+      BLD_assert(uv_select_mode == UV_SELECT_VERT);
 
       BM_mesh_elem_hflag_disable_all(bm, BM_VERT, BM_ELEM_TAG, false);
 
@@ -5447,8 +5447,8 @@ static bool do_lasso_select_mesh_uv_is_point_inside(const ARegion *region,
   int co_screen[2];
   if (ui::view2d_view_to_region_clip(
           &region->v2d, co_test[0], co_test[1], &co_screen[0], &co_screen[1]) &&
-      BLI_rcti_isect_pt_v(clip_rect, co_screen) &&
-      BLI_lasso_is_point_inside(mcoords, co_screen[0], co_screen[1], V2D_IS_CLIPPED))
+      BLD_rcti_isect_pt_v(clip_rect, co_screen) &&
+      BLD_lasso_is_point_inside(mcoords, co_screen[0], co_screen[1], V2D_IS_CLIPPED))
   {
     return true;
   }
@@ -5464,8 +5464,8 @@ static bool do_lasso_select_mesh_uv_is_edge_inside(const ARegion *region,
   int co_screen_a[2], co_screen_b[2];
   if (ui::view2d_view_to_region_segment_clip(
           &region->v2d, co_test_a, co_test_b, co_screen_a, co_screen_b) &&
-      BLI_rcti_isect_segment(clip_rect, co_screen_a, co_screen_b) &&
-      BLI_lasso_is_edge_inside(
+      BLD_rcti_isect_segment(clip_rect, co_screen_a, co_screen_b) &&
+      BLD_lasso_is_edge_inside(
           mcoords, UNPACK2(co_screen_a), UNPACK2(co_screen_b), V2D_IS_CLIPPED))
   {
     return true;
@@ -5496,7 +5496,7 @@ static bool do_lasso_select_mesh_uv(bContext *C, const Span<int2> mcoords, const
   bool changed_multi = false;
   rcti rect;
 
-  BLI_lasso_boundbox(&rect, mcoords);
+  BLD_lasso_boundbox(&rect, mcoords);
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
@@ -5625,7 +5625,7 @@ static bool do_lasso_select_mesh_uv(bContext *C, const Span<int2> mcoords, const
     }
     else {
       /* Handle vert selection. */
-      BLI_assert(uv_select_mode == UV_SELECT_VERT);
+      BLD_assert(uv_select_mode == UV_SELECT_VERT);
 
       BM_mesh_elem_hflag_disable_all(bm, BM_VERT, BM_ELEM_TAG, false);
 
@@ -5904,7 +5904,7 @@ static wmOperatorStatus uv_select_overlap(bContext *C, const bool extend, const 
 
   UVOverlapData *overlap_data = MEM_new_array_uninitialized<UVOverlapData>(uv_tri_len,
                                                                            "UvOverlapData");
-  BVHTree *uv_tree = BLI_bvhtree_new(uv_tri_len, 0.0f, 4, 6);
+  BVHTree *uv_tree = BLD_bvhtree_new(uv_tri_len, 0.0f, 4, 6);
 
   /* Use a global data index when inserting into the BVH. */
   int data_index = 0;
@@ -5913,8 +5913,8 @@ static wmOperatorStatus uv_select_overlap(bContext *C, const bool extend, const 
   float (*uv_verts)[2] = MEM_new_array_uninitialized<float[2]>(face_len_alloc, "UvOverlapCoords");
   uint(*indices)[3] = MEM_new_array_uninitialized<uint[3]>(face_len_alloc - 2, "UvOverlapTris");
 
-  MemArena *arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
-  Heap *heap = BLI_heap_new_ex(BLI_POLYFILL_ALLOC_NGON_RESERVE);
+  MemArena *arena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
+  Heap *heap = BLD_heap_new_ex(BLD_POLYFILL_ALLOC_NGON_RESERVE);
 
   for (const int ob_index : objects.index_range()) {
     Object *obedit = objects[ob_index];
@@ -5953,11 +5953,11 @@ static wmOperatorStatus uv_select_overlap(bContext *C, const bool extend, const 
       /* The UV coordinates winding could be positive of negative,
        * determine it automatically. */
       const int coords_sign = 0;
-      BLI_polyfill_calc_arena(uv_verts, face_len, coords_sign, indices, arena);
+      BLD_polyfill_calc_arena(uv_verts, face_len, coords_sign, indices, arena);
 
       /* A beauty fill is necessary to remove degenerate triangles that may be produced from the
        * above poly-fill (see #103913), otherwise the overlap tests can fail. */
-      BLI_polyfill_beautify(uv_verts, face_len, indices, arena, heap);
+      BLD_polyfill_beautify(uv_verts, face_len, indices, arena, heap);
 
       for (int t = 0; t < tri_len; t++) {
         overlap_data[data_index].ob_index = ob_index;
@@ -5974,37 +5974,37 @@ static wmOperatorStatus uv_select_overlap(bContext *C, const bool extend, const 
         copy_v2_v2(overlap_data[data_index].tri[1], tri[1]);
         copy_v2_v2(overlap_data[data_index].tri[2], tri[2]);
 
-        BLI_bvhtree_insert(uv_tree, data_index, &tri[0][0], 3);
+        BLD_bvhtree_insert(uv_tree, data_index, &tri[0][0], 3);
         data_index++;
       }
 
-      BLI_memarena_clear(arena);
-      BLI_heap_clear(heap, nullptr);
+      BLD_memarena_clear(arena);
+      BLD_heap_clear(heap, nullptr);
     }
   }
-  BLI_assert(data_index == uv_tri_len);
+  BLD_assert(data_index == uv_tri_len);
 
-  BLI_memarena_free(arena);
-  BLI_heap_free(heap, nullptr);
+  BLD_memarena_free(arena);
+  BLD_heap_free(heap, nullptr);
   MEM_delete(uv_verts);
   MEM_delete(indices);
 
-  BLI_bvhtree_balance(uv_tree);
+  BLD_bvhtree_balance(uv_tree);
 
   /* Use a reusable 1-leaf tree to probe the main tree for overlaps.
    *
-   * #BLI_bvhtree_overlap_self calculates all overlapping pairs
+   * #BLD_bvhtree_overlap_self calculates all overlapping pairs
    * which causes a freeze on dense meshes with many overlaps (see #150087).
    *
    * By using a single-leaf tree and updating it per-face,
-   * we can use #BLI_bvhtree_overlap_ex with a `max_interactions` limit of 1.
+   * we can use #BLD_bvhtree_overlap_ex with a `max_interactions` limit of 1.
    * This allows the search to exit immediately when the first overlap is found. */
-  BVHTree *probe_tree = BLI_bvhtree_new(1, 0.0f, 4, 6);
+  BVHTree *probe_tree = BLD_bvhtree_new(1, 0.0f, 4, 6);
 
   /* Initializing the first node so we have valid memory to update later. */
   float dummy_co[3][3] = {{0.0f}};
-  BLI_bvhtree_insert(probe_tree, 0, dummy_co[0], 3);
-  BLI_bvhtree_balance(probe_tree);
+  BLD_bvhtree_insert(probe_tree, 0, dummy_co[0], 3);
+  BLD_bvhtree_balance(probe_tree);
 
   UVOverlapQueryData query_data = {};
   query_data.all_overlap_data = overlap_data;
@@ -6072,12 +6072,12 @@ static wmOperatorStatus uv_select_overlap(bContext *C, const bool extend, const 
       tri_3d[j][2] = 0.0f;
     }
 
-    BLI_bvhtree_update_node(probe_tree, 0, &tri_3d[0][0], nullptr, 3);
-    BLI_bvhtree_update_tree(probe_tree);
+    BLD_bvhtree_update_node(probe_tree, 0, &tri_3d[0][0], nullptr, 3);
+    BLD_bvhtree_update_tree(probe_tree);
     query_data.src_index = i;
     query_data.found_overlap = false;
 
-    BLI_bvhtree_overlap_ex(probe_tree, uv_tree, nullptr, bvh_overlap_fn, &query_data, 1, 0);
+    BLD_bvhtree_overlap_ex(probe_tree, uv_tree, nullptr, bvh_overlap_fn, &query_data, 1, 0);
   }
 
   if (select_island) {
@@ -6130,8 +6130,8 @@ static wmOperatorStatus uv_select_overlap(bContext *C, const bool extend, const 
     }
   }
 
-  BLI_bvhtree_free(uv_tree);
-  BLI_bvhtree_free(probe_tree);
+  BLD_bvhtree_free(uv_tree);
+  BLD_bvhtree_free(probe_tree);
 
   MEM_delete(overlap_data);
 
@@ -6271,8 +6271,8 @@ static float get_uv_vert_needle(const eUVSelectSimilar type,
                                 BMLoop *loop,
                                 const BMUVOffsets &offsets)
 {
-  BLI_assert(offsets.pin >= 0);
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.pin >= 0);
+  BLD_assert(offsets.uv >= 0);
 
   float result = 0.0f;
   switch (type) {
@@ -6303,7 +6303,7 @@ static float get_uv_vert_needle(const eUVSelectSimilar type,
     case UV_SSIM_PIN:
       return BM_ELEM_CD_GET_BOOL(loop, offsets.pin) ? 1.0f : 0.0f;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
   }
 
@@ -6317,8 +6317,8 @@ static float get_uv_edge_needle(const eUVSelectSimilar type,
                                 BMLoop *loop_b,
                                 const BMUVOffsets &offsets)
 {
-  BLI_assert(offsets.pin >= 0);
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.pin >= 0);
+  BLD_assert(offsets.uv >= 0);
   float result = 0.0f;
   switch (type) {
     case UV_SSIM_AREA_UV: {
@@ -6362,7 +6362,7 @@ static float get_uv_edge_needle(const eUVSelectSimilar type,
       break;
     }
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
   }
 
@@ -6376,8 +6376,8 @@ static float get_uv_face_needle(const eUVSelectSimilar type,
                                 const BMUVOffsets &offsets,
                                 const Span<int> material_remap)
 {
-  BLI_assert(offsets.pin >= 0);
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.pin >= 0);
+  BLD_assert(offsets.uv >= 0);
   float result = 0.0f;
   switch (type) {
     case UV_SSIM_AREA_UV:
@@ -6405,7 +6405,7 @@ static float get_uv_face_needle(const eUVSelectSimilar type,
     case UV_SSIM_WINDING:
       return signum_i(BM_face_calc_area_uv_signed(face, offsets.uv));
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
   }
   return result;
@@ -6417,7 +6417,7 @@ static float get_uv_island_needle(const eUVSelectSimilar type,
                                   const BMUVOffsets &offsets)
 
 {
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.uv >= 0);
   float result = 0.0f;
   switch (type) {
     case UV_SSIM_AREA_UV:
@@ -6433,7 +6433,7 @@ static float get_uv_island_needle(const eUVSelectSimilar type,
     case UV_SSIM_FACE:
       return island->faces_len;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
   }
   return result;
@@ -6800,7 +6800,7 @@ static wmOperatorStatus uv_select_similar_face_exec(bContext *C, wmOperator *op)
 
 static bool uv_island_selected(const Scene *scene, const BMesh *bm, FaceIsland *island)
 {
-  BLI_assert(island && island->faces_len);
+  BLD_assert(island && island->faces_len);
   return uvedit_face_select_test(scene, bm, island->faces[0]);
 }
 
@@ -6909,7 +6909,7 @@ static wmOperatorStatus uv_select_similar_island_exec(bContext *C, wmOperator *o
     }
   }
 
-  BLI_assert(tot_island_index == island_list_len);
+  BLD_assert(tot_island_index == island_list_len);
   for (int i = 0; i < island_list_len; i++) {
     MEM_SAFE_DELETE(island_array[i]->faces);
     MEM_SAFE_DELETE(island_array[i]);
@@ -7082,7 +7082,7 @@ finally:
 BMLoop **ED_uvedit_selected_edges(const Scene *scene, BMesh *bm, int len_max, int *r_edges_len)
 {
   const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.uv >= 0);
 
   CLAMP_MAX(len_max, bm->totloop);
   int edges_len = 0;
@@ -7140,7 +7140,7 @@ finally:
 BMLoop **ED_uvedit_selected_verts(const Scene *scene, BMesh *bm, int len_max, int *r_verts_len)
 {
   const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
-  BLI_assert(offsets.uv >= 0);
+  BLD_assert(offsets.uv >= 0);
 
   CLAMP_MAX(len_max, bm->totloop);
   int verts_len = 0;
@@ -7203,7 +7203,7 @@ finally:
 void ED_uvedit_selectmode_clean(const Scene *scene, Object *obedit)
 {
   const ToolSettings *ts = scene->toolsettings;
-  BLI_assert((ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
+  BLD_assert((ts->uv_flag & UV_FLAG_SELECT_SYNC) == 0);
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   char sticky = ts->uv_sticky;
 
@@ -7436,7 +7436,7 @@ static wmOperatorStatus uv_select_tile_exec(bContext *C, wmOperator *op)
        * TODO: Tessellate UVs then check the center of each triangle with a non-zero area. */
       float2 center;
       BM_face_uv_calc_center_median(f, offsets.uv, center);
-      if (BLI_rctf_isect_pt_v(&tile_rect, center)) {
+      if (BLD_rctf_isect_pt_v(&tile_rect, center)) {
         uvedit_face_select_set_with_sticky(scene, bm, f, true, offsets);
         changed = true;
       }

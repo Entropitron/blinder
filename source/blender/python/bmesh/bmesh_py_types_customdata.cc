@@ -13,8 +13,8 @@
 
 #include <algorithm>
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "bmesh.hh"
 
@@ -61,7 +61,7 @@ static CustomData *bpy_bm_customdata_get(BMesh *bm, char htype)
       return &bm->ldata;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -521,7 +521,7 @@ static PyObject *bpy_bmlayercollection_verify(BLPy_BMLayerCollection *self)
       BM_data_layer_add_named(self->bm, data, CD_PROP_BOOL, bpy_bm_layer_skin_loose_name);
       index = CustomData_get_named_layer(data, CD_PROP_FLOAT2, bpy_bm_layer_skin_radius_name);
     }
-    BLI_assert(index != -1);
+    BLD_assert(index != -1);
     return BLPy_BMLayerItem_CreatePyObject(self->bm, self->htype, self->type, index);
   }
 
@@ -538,7 +538,7 @@ static PyObject *bpy_bmlayercollection_verify(BLPy_BMLayerCollection *self)
     BM_uv_map_attr_pin_ensure_for_all_layers(self->bm);
   }
 
-  BLI_assert(index >= 0);
+  BLD_assert(index >= 0);
 
   return BLPy_BMLayerItem_CreatePyObject(self->bm, self->htype, self->type, index);
 }
@@ -583,7 +583,7 @@ static PyObject *bpy_bmlayercollection_new(BLPy_BMLayerCollection *self, PyObjec
     BM_data_layer_add_named(self->bm, data, CD_PROP_BOOL, bpy_bm_layer_skin_root_name);
     BM_data_layer_add_named(self->bm, data, CD_PROP_BOOL, bpy_bm_layer_skin_loose_name);
     index = CustomData_get_named_layer(data, CD_PROP_FLOAT2, bpy_bm_layer_skin_radius_name);
-    BLI_assert(index != -1);
+    BLD_assert(index != -1);
     return BLPy_BMLayerItem_CreatePyObject(self->bm, self->htype, self->type, index);
   }
 
@@ -609,7 +609,7 @@ static PyObject *bpy_bmlayercollection_new(BLPy_BMLayerCollection *self, PyObjec
   }
 
   index = CustomData_number_of_layers(data, eCustomDataType(self->type)) - 1;
-  BLI_assert(index >= 0);
+  BLD_assert(index >= 0);
 
   return BLPy_BMLayerItem_CreatePyObject(self->bm, self->htype, self->type, index);
 }
@@ -974,7 +974,7 @@ static PyObject *bpy_bmlayercollection_subscript_int(BLPy_BMLayerCollection *sel
         CustomData *data = bpy_bm_customdata_get(self->bm, self->htype);
         const int index = CustomData_get_named_layer(
             data, CD_PROP_FLOAT2, bpy_bm_layer_skin_radius_name);
-        BLI_assert(index != -1);
+        BLD_assert(index != -1);
         return BLPy_BMLayerItem_CreatePyObject(self->bm, self->htype, self->type, index);
       }
       return BLPy_BMLayerItem_CreatePyObject(self->bm, self->htype, self->type, keynum);
@@ -1180,7 +1180,7 @@ PyObject *BLPy_BMLayerAccess_CreatePyObject(BMesh *bm, const char htype)
       type = &BLPy_BMLayerAccessLoop_Type;
       break;
     default: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       type = nullptr;
       break;
     }

@@ -12,9 +12,9 @@
 
 #include "BLR_types.hh"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "BLD_listBase.h"
 #include "BLD_userdef_types.h"
@@ -35,12 +35,12 @@ namespace blinder {
 
 wmKeyConfigPref *BLK_keyconfig_pref_ensure(UserDef *userdef, const char *kc_idname)
 {
-  wmKeyConfigPref *kpt = static_cast<wmKeyConfigPref *>(BLI_findstring(
+  wmKeyConfigPref *kpt = static_cast<wmKeyConfigPref *>(BLD_findstring(
       &userdef->user_keyconfig_prefs, kc_idname, offsetof(wmKeyConfigPref, idname)));
   if (kpt == nullptr) {
     kpt = MEM_new<wmKeyConfigPref>(__func__);
     STRNCPY(kpt->idname, kc_idname);
-    BLI_addtail(&userdef->user_keyconfig_prefs, kpt);
+    BLD_addtail(&userdef->user_keyconfig_prefs, kpt);
   }
   if (kpt->prop == nullptr) {
     /* name is unimportant. */
@@ -65,7 +65,7 @@ wmKeyConfigPrefType_Runtime *BLK_keyconfig_pref_type_find(const char *idname, bo
     wmKeyConfigPrefType_Runtime *kpt_rt;
 
     kpt_rt = static_cast<wmKeyConfigPrefType_Runtime *>(
-        BLI_ghash_lookup(global_keyconfigpreftype_hash, idname));
+        BLD_ghash_lookup(global_keyconfigpreftype_hash, idname));
     if (kpt_rt) {
       return kpt_rt;
     }
@@ -85,23 +85,23 @@ wmKeyConfigPrefType_Runtime *BLK_keyconfig_pref_type_find(const char *idname, bo
 
 void BLK_keyconfig_pref_type_add(wmKeyConfigPrefType_Runtime *kpt_rt)
 {
-  BLI_ghash_insert(global_keyconfigpreftype_hash, kpt_rt->idname, kpt_rt);
+  BLD_ghash_insert(global_keyconfigpreftype_hash, kpt_rt->idname, kpt_rt);
 }
 
 void BLK_keyconfig_pref_type_remove(const wmKeyConfigPrefType_Runtime *kpt_rt)
 {
-  BLI_ghash_remove(global_keyconfigpreftype_hash, kpt_rt->idname, nullptr, MEM_delete_void);
+  BLD_ghash_remove(global_keyconfigpreftype_hash, kpt_rt->idname, nullptr, MEM_delete_void);
 }
 
 void BLK_keyconfig_pref_type_init()
 {
-  BLI_assert(global_keyconfigpreftype_hash == nullptr);
-  global_keyconfigpreftype_hash = BLI_ghash_str_new(__func__);
+  BLD_assert(global_keyconfigpreftype_hash == nullptr);
+  global_keyconfigpreftype_hash = BLD_ghash_str_new(__func__);
 }
 
 void BLK_keyconfig_pref_type_free()
 {
-  BLI_ghash_free(global_keyconfigpreftype_hash, nullptr, MEM_delete_void);
+  BLD_ghash_free(global_keyconfigpreftype_hash, nullptr, MEM_delete_void);
   global_keyconfigpreftype_hash = nullptr;
 }
 
@@ -170,7 +170,7 @@ void BLK_keyconfig_keymap_filter_item(wmKeyMap *keymap,
       }
 
       if (remove) {
-        BLI_remlink(&keymap->diff_items, kmdi);
+        BLD_remlink(&keymap->diff_items, kmdi);
         keymap_diff_item_free(kmdi);
       }
     }
@@ -180,7 +180,7 @@ void BLK_keyconfig_keymap_filter_item(wmKeyMap *keymap,
     for (wmKeyMapItem *kmi = keymap->items.first(), *kmi_next; kmi; kmi = kmi_next) {
       kmi_next = kmi->next;
       if (filter_fn(kmi, user_data)) {
-        BLI_remlink(&keymap->items, kmi);
+        BLD_remlink(&keymap->items, kmi);
         keymap_item_free(kmi);
       }
     }

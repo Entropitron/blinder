@@ -11,7 +11,7 @@
 #include <ctime>
 #include <fcntl.h>
 
-#include "BLI_path_utils.hh"
+#include "BLD_path_utils.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -22,9 +22,9 @@
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_base_c.hh"
-#  include "BLI_string.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_base_c.hh"
+#  include "BLD_string.hh"
 
 #  include "BLK_context.hh"
 #  include "BLK_image.hh"
@@ -190,7 +190,7 @@ static void rna_Image_scale(
   BLK_imageuser_default(&iuser);
   iuser.framenr = frame;
   if (image->source == IMA_SRC_TILED) {
-    const ImageTile *tile = static_cast<ImageTile *>(BLI_findlink(&image->tiles, tile_index));
+    const ImageTile *tile = static_cast<ImageTile *>(BLD_findlink(&image->tiles, tile_index));
     if (tile != nullptr) {
       iuser.tile = tile->tile_number;
     }

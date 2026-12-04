@@ -13,10 +13,10 @@
 
 #include <algorithm>
 
-#include "BLI_array.hh"
-#include "BLI_linklist.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines_stack.hh"
+#include "BLD_array.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines_stack.hh"
 
 #include "bmesh.hh"
 #include "bmesh_path_region.hh" /* own include */
@@ -51,7 +51,7 @@ static bool bm_vert_pair_ends(BMVert *v_pivot, BMVert *v_end_pair[2])
     BMVert *v_other = BM_edge_other_vert(e_chain, v_pivot);
     while (BM_vert_is_edge_pair_manifold(v_other)) {
       BMEdge *e_chain_next = BM_DISK_EDGE_NEXT(e_chain, v_other);
-      BLI_assert(BM_DISK_EDGE_NEXT(e_chain_next, v_other) == e_chain);
+      BLD_assert(BM_DISK_EDGE_NEXT(e_chain_next, v_other) == e_chain);
       v_other = BM_edge_other_vert(e_chain_next, v_other);
       if (v_other == v_pivot) {
         return false;
@@ -61,7 +61,7 @@ static bool bm_vert_pair_ends(BMVert *v_pivot, BMVert *v_end_pair[2])
     v_end_pair[j++] = v_other;
   } while ((e = BM_DISK_EDGE_NEXT(e, v_pivot)) != v_pivot->e);
 
-  BLI_assert(j == 2);
+  BLD_assert(j == 2);
   return true;
 }
 #endif /* USE_EDGE_CHAIN */
@@ -156,7 +156,7 @@ static LinkNode *mesh_calc_path_region_elem(BMesh *bm,
       ele_verts[side][j++] = v;
     }
     else {
-      BLI_assert(0);
+      BLD_assert(0);
     }
     ele_verts_len[side] = j;
   }
@@ -243,7 +243,7 @@ static LinkNode *mesh_calc_path_region_elem(BMesh *bm,
                 depths[side][v_b_index] = pass;
 
                 BMEdge *e_chain_next = BM_DISK_EDGE_NEXT(e_chain, v_b);
-                BLI_assert(BM_DISK_EDGE_NEXT(e_chain_next, v_b) == e_chain);
+                BLD_assert(BM_DISK_EDGE_NEXT(e_chain_next, v_b) == e_chain);
                 v_b = BM_edge_other_vert(e_chain_next, v_b);
                 v_b_index = BM_elem_index_get(v_b);
                 e_chain = e_chain_next;
@@ -254,9 +254,9 @@ static LinkNode *mesh_calc_path_region_elem(BMesh *bm,
             /* Add the other vertex to the stack, to be traversed in the next pass. */
             if (depths[side][v_b_index] == -1) {
 #ifdef USE_EDGE_CHAIN
-              BLI_assert(!BM_vert_is_edge_pair_manifold(v_b));
+              BLD_assert(!BM_vert_is_edge_pair_manifold(v_b));
 #endif
-              BLI_assert(pass == depths[side][BM_elem_index_get(v_a)] + 1);
+              BLD_assert(pass == depths[side][BM_elem_index_get(v_a)] + 1);
               depths[side][v_b_index] = pass;
               if (!BM_elem_flag_test(v_b, BM_ELEM_TAG)) {
                 STACK_PUSH(stack_other, v_b);
@@ -336,7 +336,7 @@ static LinkNode *mesh_calc_path_region_elem(BMesh *bm,
 #endif
 
         if (ok) {
-          BLI_linklist_prepend(&path, f);
+          BLD_linklist_prepend(&path, f);
         }
       }
     }
@@ -357,7 +357,7 @@ static LinkNode *mesh_calc_path_region_elem(BMesh *bm,
         }
 
         if (ok) {
-          BLI_linklist_prepend(&path, e);
+          BLD_linklist_prepend(&path, e);
         }
       }
     }
@@ -368,7 +368,7 @@ static LinkNode *mesh_calc_path_region_elem(BMesh *bm,
 
     BM_ITER_MESH (v, &viter, bm, BM_VERTS_OF_MESH) {
       if (bm_vert_region_test_chain(v, depths, pass)) {
-        BLI_linklist_prepend(&path, v);
+        BLD_linklist_prepend(&path, v);
       }
     }
   }

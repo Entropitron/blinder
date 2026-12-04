@@ -15,11 +15,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_simd.hh"
-#include "BLI_task_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_simd.hh"
+#include "BLD_task_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_curve_types.h"
 #include "BLD_lattice_types.h"
@@ -170,7 +170,7 @@ void BLK_lattice_deform_data_eval_co(LatticeDeformData *lattice_deform_data,
 {
   float *latticedata = lattice_deform_data->latticedata;
   float *lattice_weights = lattice_deform_data->lattice_weights;
-  BLI_assert(latticedata);
+  BLD_assert(latticedata);
   const Lattice *lt = lattice_deform_data->lt;
   float u, v, w, tu[4], tv[4], tw[4];
   float vec[3];
@@ -180,7 +180,7 @@ void BLK_lattice_deform_data_eval_co(LatticeDeformData *lattice_deform_data,
   /* vgroup influence */
   float co_prev[4] = {0}, weight_blend = 0.0f;
   copy_v3_v3(co_prev, co);
-#if BLI_HAVE_SSE2
+#if BLD_HAVE_SSE2
   __m128 co_vec = _mm_loadu_ps(co_prev);
 #endif
 
@@ -241,7 +241,7 @@ void BLK_lattice_deform_data_eval_co(LatticeDeformData *lattice_deform_data,
         u = v * tu[uu - ui + 1];
         idx_u = std::clamp(uu, 0, idx_u_max);
         const int idx = idx_w + idx_v + idx_u;
-#if BLI_HAVE_SSE2
+#if BLD_HAVE_SSE2
         {
           __m128 weight_vec = _mm_set1_ps(u);
           /* We need to address special case for last item to avoid accessing invalid memory. */
@@ -265,7 +265,7 @@ void BLK_lattice_deform_data_eval_co(LatticeDeformData *lattice_deform_data,
       }
     }
   }
-#if BLI_HAVE_SSE2
+#if BLD_HAVE_SSE2
   {
     copy_v3_v3(co, reinterpret_cast<float *>(&co_vec));
   }
@@ -415,20 +415,20 @@ static void lattice_deform_coords_impl(const Object *ob_lattice,
     BM_mesh_elem_index_ensure(bm, BM_VERT);
 
     TaskParallelSettings settings;
-    BLI_parallel_mempool_settings_defaults(&settings);
+    BLD_parallel_mempool_settings_defaults(&settings);
 
     if (cd_dvert_offset != -1) {
-      BLI_task_parallel_mempool(bm->vpool, &data, lattice_vert_task_editmesh, &settings);
+      BLD_task_parallel_mempool(bm->vpool, &data, lattice_vert_task_editmesh, &settings);
     }
     else {
-      BLI_task_parallel_mempool(bm->vpool, &data, lattice_vert_task_editmesh_no_dvert, &settings);
+      BLD_task_parallel_mempool(bm->vpool, &data, lattice_vert_task_editmesh_no_dvert, &settings);
     }
   }
   else {
     TaskParallelSettings settings;
-    BLI_parallel_range_settings_defaults(&settings);
+    BLD_parallel_range_settings_defaults(&settings);
     settings.min_iter_per_thread = 32;
-    BLI_task_parallel_range(0, vert_coords_len, &data, lattice_deform_vert_task, &settings);
+    BLD_task_parallel_range(0, vert_coords_len, &data, lattice_deform_vert_task, &settings);
   }
 
   BLK_lattice_deform_data_destroy(lattice_deform_data);

@@ -11,9 +11,9 @@
 #include <functional>
 #include <memory>
 
-#include "BLI_function_ref.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "UI_resources.hh"
 

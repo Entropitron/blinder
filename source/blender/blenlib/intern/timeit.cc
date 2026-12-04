@@ -6,8 +6,8 @@
  * \ingroup bli
  */
 
-#include "BLI_string_ref.hh"
-#include "BLI_timeit.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_timeit.hh"
 
 #include <algorithm>
 #include <iostream>
@@ -74,9 +74,9 @@ ScopedTimerAveraged::ScopedTimerAveraged(std::string name,
       window_size_(window_size),
       nth_samples_report_(nth_samples_report)
 {
-  BLI_assert_msg(!window_size_ || window_size_.value() >= 2,
+  BLD_assert_msg(!window_size_ || window_size_.value() >= 2,
                  "`window_size` value must be at least 2");
-  BLI_assert_msg(!nth_samples_report_ || nth_samples_report_.value() >= 1,
+  BLD_assert_msg(!nth_samples_report_ || nth_samples_report_.value() >= 1,
                  "`nth_samples_report` value must be at least 1");
   start_ = Clock::now();
 }

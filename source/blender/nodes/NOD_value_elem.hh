@@ -23,7 +23,7 @@
 #include <optional>
 #include <variant>
 
-#include "BLI_hash.hh"
+#include "BLD_hash.hh"
 
 #include "BLD_node_types.h"
 
@@ -220,7 +220,7 @@ struct ElemVariant {
 
   void merge(const ElemVariant &other)
   {
-    BLI_assert(this->elem.index() == other.elem.index());
+    BLD_assert(this->elem.index() == other.elem.index());
     std::visit(
         [&](auto &value) {
           using T = std::decay_t<decltype(value)>;
@@ -231,7 +231,7 @@ struct ElemVariant {
 
   void intersect(const ElemVariant &other)
   {
-    BLI_assert(this->elem.index() == other.elem.index());
+    BLD_assert(this->elem.index() == other.elem.index());
     std::visit(
         [&](auto &value) {
           using T = std::decay_t<decltype(value)>;

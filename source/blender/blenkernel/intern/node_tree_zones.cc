@@ -12,9 +12,9 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_node_tree_zones.hh"
 
-#include "BLI_bit_group_vector.hh"
-#include "BLI_bit_span_ops.hh"
-#include "BLI_set.hh"
+#include "BLD_bit_group_vector.hh"
+#include "BLD_bit_span_ops.hh"
+#include "BLD_set.hh"
 
 namespace blinder::bke {
 
@@ -216,7 +216,7 @@ static void update_zone_border_links(const bNodeTree &tree, bNodeTreeZones &tree
     if (from_zone == to_zone) {
       continue;
     }
-    BLI_assert(from_zone == nullptr || from_zone->contains_zone_recursively(*to_zone));
+    BLD_assert(from_zone == nullptr || from_zone->contains_zone_recursively(*to_zone));
     for (bNodeTreeZone *zone = to_zone; zone != from_zone; zone = zone->parent_zone) {
       zone->border_links.append(link);
     }
@@ -307,7 +307,7 @@ static std::unique_ptr<bNodeTreeZones> discover_tree_zones(const bNodeTree &tree
   /* Set parent and child pointers in zones. */
   for (const ZoneRelation &relation : *zone_relations) {
     relation.parent->child_zones.append(relation.child);
-    BLI_assert(relation.child->parent_zone == nullptr);
+    BLD_assert(relation.child->parent_zone == nullptr);
     relation.child->parent_zone = relation.parent;
   }
 
@@ -464,8 +464,8 @@ bool bNodeTreeZones::link_between_zones_is_allowed(const bNodeTreeZone *from_zon
 bool bNodeTreeZones::link_between_sockets_is_allowed(const bNodeSocket &from,
                                                      const bNodeSocket &to) const
 {
-  BLI_assert(from.in_out == SOCK_OUT);
-  BLI_assert(to.in_out == SOCK_IN);
+  BLD_assert(from.in_out == SOCK_OUT);
+  BLD_assert(to.in_out == SOCK_IN);
   const bNodeTreeZone *from_zone = this->get_zone_by_socket(from);
   const bNodeTreeZone *to_zone = this->get_zone_by_socket(to);
   return this->link_between_zones_is_allowed(from_zone, to_zone);
@@ -474,7 +474,7 @@ bool bNodeTreeZones::link_between_sockets_is_allowed(const bNodeSocket &from,
 Vector<const bNodeTreeZone *> bNodeTreeZones::get_zones_to_enter(
     const bNodeTreeZone *outer_zone, const bNodeTreeZone *inner_zone) const
 {
-  BLI_assert(this->link_between_zones_is_allowed(outer_zone, inner_zone));
+  BLD_assert(this->link_between_zones_is_allowed(outer_zone, inner_zone));
   Vector<const bNodeTreeZone *> zones_to_enter;
   for (const bNodeTreeZone *zone = inner_zone; zone != outer_zone; zone = zone->parent_zone) {
     zones_to_enter.append(zone);

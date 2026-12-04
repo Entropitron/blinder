@@ -13,10 +13,10 @@
 
 #include "BLDT_translation.hh"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_armature_types.h"
 #include "BLD_cloth_types.h"
@@ -50,7 +50,7 @@ namespace blinder {
 static Lattice *object_defgroup_lattice_get(ID *id)
 {
   Lattice *lt = id_cast<Lattice *>(id);
-  BLI_assert(GS(id->name) == ID_LT);
+  BLD_assert(GS(id->name) == ID_LT);
   return (lt->editlatt) ? lt->editlatt->latt : lt;
 }
 
@@ -145,7 +145,7 @@ bool BLK_object_defgroup_clear(Object *ob, bDeformGroup *dg, const bool use_sele
   using namespace blinder::bke;
   MDeformVert *dv;
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-  const int def_nr = BLI_findindex(defbase, dg);
+  const int def_nr = BLD_findindex(defbase, dg);
   bool changed = false;
 
   if (ob->type == OB_MESH) {
@@ -257,7 +257,7 @@ static void object_defgroup_remove_common(Object *ob, bDeformGroup *dg, const in
   /* Remove the group */
   ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list_mutable(ob);
 
-  BLI_freelinkN(defbase, dg);
+  BLD_freelinkN(defbase, dg);
 
   /* Update the active deform index if necessary */
   const int active_index = BLK_object_defgroup_active_index_get(ob);
@@ -292,9 +292,9 @@ static void object_defgroup_remove_object_mode(Object *ob, bDeformGroup *dg)
   int dvert_tot = 0;
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
 
-  const int def_nr = BLI_findindex(defbase, dg);
+  const int def_nr = BLD_findindex(defbase, dg);
 
-  BLI_assert(def_nr != -1);
+  BLD_assert(def_nr != -1);
 
   BLK_object_defgroup_array_get(ob->data, &dvert_array, &dvert_tot);
 
@@ -324,9 +324,9 @@ static void object_defgroup_remove_edit_mode(Object *ob, bDeformGroup *dg)
 {
   int i;
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-  const int def_nr = BLI_findindex(defbase, dg);
+  const int def_nr = BLD_findindex(defbase, dg);
 
-  BLI_assert(def_nr != -1);
+  BLD_assert(def_nr != -1);
 
   /* Make sure that no verts are using this group - if none were removed,
    * we can skip next per-vert update. */
@@ -576,14 +576,14 @@ bool *BLK_object_defgroup_validmap_get(Object *ob, const int defbase_tot)
     return nullptr;
   }
 
-  gh = BLI_ghash_str_new_ex(__func__, defbase_tot);
+  gh = BLD_ghash_str_new_ex(__func__, defbase_tot);
 
   /* add all names to a hash table */
   for (bDeformGroup &dg : *defbase) {
-    BLI_ghash_insert(gh, dg.name, nullptr);
+    BLD_ghash_insert(gh, dg.name, nullptr);
   }
 
-  BLI_assert(BLI_ghash_len(gh) == defbase_tot);
+  BLD_assert(BLD_ghash_len(gh) == defbase_tot);
 
   /* now loop through the armature modifiers and identify deform bones */
   for (md = ob->modifiers.first(); md; md = !md->next && step1 ? (step1 = 0),
@@ -608,7 +608,7 @@ bool *BLK_object_defgroup_validmap_get(Object *ob, const int defbase_tot)
             continue;
           }
 
-          val_p = BLI_ghash_lookup_p(gh, chan.name);
+          val_p = BLD_ghash_lookup_p(gh, chan.name);
           if (val_p) {
             *val_p = POINTER_FROM_INT(1);
           }
@@ -621,12 +621,12 @@ bool *BLK_object_defgroup_validmap_get(Object *ob, const int defbase_tot)
 
   /* add all names to a hash table */
   for (dg = defbase->first(), i = 0; dg; dg = dg->next, i++) {
-    defgroup_validmap[i] = (BLI_ghash_lookup(gh, dg->name) != nullptr);
+    defgroup_validmap[i] = (BLD_ghash_lookup(gh, dg->name) != nullptr);
   }
 
-  BLI_assert(i == BLI_ghash_len(gh));
+  BLD_assert(i == BLD_ghash_len(gh));
 
-  BLI_ghash_free(gh, nullptr, nullptr);
+  BLD_ghash_free(gh, nullptr, nullptr);
 
   return defgroup_validmap;
 }
@@ -698,14 +698,14 @@ bool BLK_object_defgroup_active_is_locked(const Object *ob)
   switch (ob->type) {
     case OB_GREASE_PENCIL: {
       GreasePencil *grease_pencil = id_cast<GreasePencil *>(ob->data);
-      dg = static_cast<bDeformGroup *>(BLI_findlink(&grease_pencil->vertex_group_names,
+      dg = static_cast<bDeformGroup *>(BLD_findlink(&grease_pencil->vertex_group_names,
                                                     grease_pencil->vertex_group_active_index - 1));
       break;
     }
     default: {
       Mesh *mesh = id_cast<Mesh *>(ob->data);
       dg = static_cast<bDeformGroup *>(
-          BLI_findlink(&mesh->vertex_group_names, mesh->vertex_group_active_index - 1));
+          BLD_findlink(&mesh->vertex_group_names, mesh->vertex_group_active_index - 1));
       break;
     }
   }
@@ -752,7 +752,7 @@ void BLK_object_defgroup_mirror_selection(Object *ob,
     if (dg_selection[i]) {
       char name_flip[MAXBONENAME];
 
-      BLI_string_flip_side_name(name_flip, defgroup->name, false, sizeof(name_flip));
+      BLD_string_flip_side_name(name_flip, defgroup->name, false, sizeof(name_flip));
       i_mirr = STREQ(name_flip, defgroup->name) ? i :
                                                   BLK_object_defgroup_name_index(ob, name_flip);
 

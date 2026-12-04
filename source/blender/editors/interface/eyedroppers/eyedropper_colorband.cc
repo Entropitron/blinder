@@ -20,8 +20,8 @@
 
 #include "BLD_screen_types.h"
 
-#include "BLI_bitmap_draw_2d.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_bitmap_draw_2d.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_colorband.hh"
 #include "BLK_context.hh"
@@ -143,10 +143,10 @@ static void eyedropper_colorband_sample_segment(bContext *C,
                                                 EyedropperColorband *eye,
                                                 const int m_xy[2])
 {
-  /* Since the mouse tends to move rather rapidly we use #BLI_bitmap_draw_2d_line_v2v2i
+  /* Since the mouse tends to move rather rapidly we use #BLD_bitmap_draw_2d_line_v2v2i
    * to interpolate between the reported coordinates */
   EyedropperColorband_Context userdata = {C, eye};
-  BLI_bitmap_draw_2d_line_v2v2i(
+  BLD_bitmap_draw_2d_line_v2v2i(
       eye->event_xy_last, m_xy, eyedropper_colorband_sample_callback, &userdata);
 }
 

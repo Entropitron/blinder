@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_virtual_array_fwd.hh"
+#include "BLD_virtual_array_fwd.hh"
 
 #include "BLK_attribute_filter.hh"
 

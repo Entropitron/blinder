@@ -6,9 +6,9 @@
 #include "tests/blendfile_loading_base_test.h"
 
 #include "BLK_scene.hh"
-#include "BLI_map.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_set.hh"
+#include "BLD_map.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_set.hh"
 #include "BLO_readfile.hh"
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"

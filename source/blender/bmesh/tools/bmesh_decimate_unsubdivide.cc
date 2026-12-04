@@ -13,7 +13,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 
 #include "bmesh.hh"
 #include "bmesh_decimate.hh" /* own include */
@@ -68,7 +68,7 @@ static int bm_vert_loops_from_vert_edges(const BMVert *v,
         if (l_radial_iter->v == v) {
           /* Shouldn't be exceeded, more of a guard against corrupt topology. */
           if (v_loops_num == VERT_DISSOLVE_MAX) [[unlikely]] {
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
             return v_loops_num;
           }
           v_loops[v_loops_num++] = l_radial_iter;
@@ -153,7 +153,7 @@ static bool bm_vert_dissolve_fan_makes_double_with_existing(BMLoop **v_loops_all
 static bool bm_vert_dissolve_fan_makes_double_with_self(BMLoop **v_loops_all,
                                                         const int v_loops_all_num)
 {
-  BLI_assert(v_loops_all_num <= VERT_DISSOLVE_MAX);
+  BLD_assert(v_loops_all_num <= VERT_DISSOLVE_MAX);
   if (v_loops_all_num < 2) {
     return false;
   }
@@ -161,7 +161,7 @@ static bool bm_vert_dissolve_fan_makes_double_with_self(BMLoop **v_loops_all,
   BMLoop *v_loops[VERT_DISSOLVE_MAX];
   int v_loops_num = 0;
   for (int i = 0; i < v_loops_all_num; i++) {
-    BLI_assert(v_loops_all[i]->v == v_loops_all[0]->v);
+    BLD_assert(v_loops_all[i]->v == v_loops_all[0]->v);
     BMLoop *l = v_loops_all[i];
     if (l->f->len > 3) {
       v_loops[v_loops_num++] = l;
@@ -184,7 +184,7 @@ static bool bm_vert_dissolve_fan_makes_double_with_self(BMLoop **v_loops_all,
     for (const BMLoop *l = l_vert->next; l != l_vert; l = l->next) {
       verts[verts_index++] = l->v;
     }
-    BLI_assert(verts_index == verts_num);
+    BLD_assert(verts_index == verts_num);
 
     /* Canonicalize using the minimum pointer, with the order
      * defined by the next adjacent minimum. */
@@ -326,7 +326,7 @@ static std::optional<VertDissolveMethod> bm_vert_dissolve_fan_or_chain_test(
   }
   if ((tot_edge == 3) && (tot_edge_boundary == 2) && (tot_edge_manifold == 1)) {
     if (check_for_duplicates) {
-      BLI_assert(e_boundary_num == 2);
+      BLD_assert(e_boundary_num == 2);
 
       if (const BMEdge *e_span = BM_edge_exists(BM_edge_other_vert(e_boundary[0], v),
                                                 BM_edge_other_vert(e_boundary[1], v)))
@@ -395,11 +395,11 @@ static bool bm_vert_dissolve_fan_or_chain(BMesh *bm, BMVert *v)
         BMLoop *l = v_loops[i];
         if (l->f->len > 3) {
           BMLoop *l_new;
-          BLI_assert(l->prev->v != l->next->v);
+          BLD_assert(l->prev->v != l->next->v);
           /* Must have been rejected by #bm_vert_dissolve_fan_or_chain_test.
            * NOTE(@ideasman42): Assert because it's theoretically possible an edit
            * in this loop creates a duplicate (although incredibly unlikely). */
-          BLI_assert(!BM_face_split_check_double_face(l->prev, l->next, 3));
+          BLD_assert(!BM_face_split_check_double_face(l->prev, l->next, 3));
           BM_face_split(bm, l->f, l->prev, l->next, &l_new, nullptr, true);
           BM_elem_flag_merge_into(l_new->e, l->e, l->prev->e);
         }
@@ -450,7 +450,7 @@ static void bm_tag_untagged_neighbors(BMVert *verts_start[],
     BMVert *v = verts_start[i];
 
     /* Since DO_COLLAPSE and IGNORE are -1 and +1, inverting the sign finds the other. */
-    BLI_assert(BM_elem_index_get(v) == -desired_tag);
+    BLD_assert(BM_elem_index_get(v) == -desired_tag);
 
     BM_ITER_ELEM (e, &iter, v, BM_EDGES_OF_VERT) {
       BMVert *v_other = BM_edge_other_vert(e, v);

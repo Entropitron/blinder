@@ -20,8 +20,8 @@
 #  include "BLK_geometry_compare.hh"
 #  include "BLK_report.hh"
 
-#  include "BLI_index_mask.hh"
-#  include "BLI_set.hh"
+#  include "BLD_index_mask.hh"
+#  include "BLD_set.hh"
 
 #  include "ED_curves.hh"
 

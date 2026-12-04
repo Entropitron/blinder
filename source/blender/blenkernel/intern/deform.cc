@@ -12,7 +12,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_math_base.hh"
+#include "BLD_math_base.hh"
 #include "MEM_guardedalloc.h"
 
 #include "BLD_gpencil_legacy_types.h"
@@ -23,12 +23,12 @@
 #include "BLD_modifier_enums.h"
 #include "BLD_object_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_span.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_span.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "PRF_profile.hh"
 
@@ -52,7 +52,7 @@ bDeformGroup *BLK_object_defgroup_new(Object *ob, const StringRef name)
 {
   bDeformGroup *defgroup;
 
-  BLI_assert(OB_TYPE_SUPPORT_VGROUP(ob->type));
+  BLD_assert(OB_TYPE_SUPPORT_VGROUP(ob->type));
 
   defgroup = MEM_new<bDeformGroup>(__func__);
 
@@ -60,7 +60,7 @@ bDeformGroup *BLK_object_defgroup_new(Object *ob, const StringRef name)
 
   ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list_mutable(ob);
 
-  BLI_addtail(defbase, defgroup);
+  BLD_addtail(defbase, defgroup);
   BLK_object_defgroup_unique_name(defgroup, ob);
 
   if (ob->type == OB_GREASE_PENCIL) {
@@ -78,14 +78,14 @@ void BLK_defgroup_copy_list(ListBaseT<bDeformGroup> *outbase,
   outbase->clear_no_delete();
   for (const bDeformGroup &defgroup : *inbase) {
     bDeformGroup *defgroupn = BLK_defgroup_duplicate(&defgroup);
-    BLI_addtail(outbase, defgroupn);
+    BLD_addtail(outbase, defgroupn);
   }
 }
 
 bDeformGroup *BLK_defgroup_duplicate(const bDeformGroup *ingroup)
 {
   if (!ingroup) {
-    BLI_assert(0);
+    BLD_assert(0);
     return nullptr;
   }
 
@@ -225,7 +225,7 @@ void BLK_defvert_remap(MDeformVert *dvert, const int *map, const int map_len)
   MDeformWeight *dw = dvert->dw;
   for (int i = dvert->totweight; i != 0; i--, dw++) {
     if (dw->def_nr < map_len) {
-      BLI_assert(map[dw->def_nr] >= 0);
+      BLD_assert(map[dw->def_nr] >= 0);
 
       dw->def_nr = map[dw->def_nr];
     }
@@ -489,7 +489,7 @@ const ListBaseT<bDeformGroup> *BLK_id_defgroup_list_get(const ID *id)
       return &grease_pencil->vertex_group_names;
     }
     default: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
   return nullptr;
@@ -497,7 +497,7 @@ const ListBaseT<bDeformGroup> *BLK_id_defgroup_list_get(const ID *id)
 
 static const int *object_defgroup_active_index_get_p(const Object *ob)
 {
-  BLI_assert(BLK_object_supports_vertex_groups(ob));
+  BLD_assert(BLK_object_supports_vertex_groups(ob));
   switch (ob->type) {
     case OB_MESH: {
       const Mesh *mesh = id_cast<const Mesh *>(ob->data);
@@ -590,7 +590,7 @@ bool BLK_id_defgroup_name_find(ID *id, const StringRef name, int *r_index, bDefo
 
 const ListBaseT<bDeformGroup> *BLK_object_defgroup_list(const Object *ob)
 {
-  BLI_assert(BLK_object_supports_vertex_groups(ob));
+  BLD_assert(BLK_object_supports_vertex_groups(ob));
   return BLK_id_defgroup_list_get(static_cast<const ID *>(ob->data));
 }
 
@@ -601,13 +601,13 @@ int BLK_object_defgroup_name_index(const Object *ob, const StringRef name)
 
 ListBaseT<bDeformGroup> *BLK_object_defgroup_list_mutable(Object *ob)
 {
-  BLI_assert(BLK_object_supports_vertex_groups(ob));
+  BLD_assert(BLK_object_supports_vertex_groups(ob));
   return BLK_id_defgroup_list_get_mutable(ob->data);
 }
 
 int BLK_object_defgroup_count(const Object *ob)
 {
-  return BLI_listbase_count(BLK_object_defgroup_list(ob));
+  return BLD_listbase_count(BLK_object_defgroup_list(ob));
 }
 
 int BLK_object_defgroup_active_index_get(const Object *ob)
@@ -656,7 +656,7 @@ static int *object_defgroup_unlocked_flip_map_ex(const Object *ob,
         continue;
       }
 
-      BLI_string_flip_side_name(name_flip, dg->name, false, sizeof(name_flip));
+      BLD_string_flip_side_name(name_flip, dg->name, false, sizeof(name_flip));
 
       if (!STREQ(name_flip, dg->name)) {
         flip_num = BLK_object_defgroup_name_index(ob, name_flip);
@@ -702,9 +702,9 @@ int *BLK_object_defgroup_flip_map_single(const Object *ob,
     map[i] = use_default ? i : -1;
   }
 
-  bDeformGroup *dg = static_cast<bDeformGroup *>(BLI_findlink(defbase, defgroup));
+  bDeformGroup *dg = static_cast<bDeformGroup *>(BLD_findlink(defbase, defgroup));
 
-  BLI_string_flip_side_name(name_flip, dg->name, false, sizeof(name_flip));
+  BLD_string_flip_side_name(name_flip, dg->name, false, sizeof(name_flip));
   if (!STREQ(name_flip, dg->name)) {
     flip_num = BLK_object_defgroup_name_index(ob, name_flip);
 
@@ -720,12 +720,12 @@ int *BLK_object_defgroup_flip_map_single(const Object *ob,
 int BLK_object_defgroup_flip_index(const Object *ob, int index, const bool use_default)
 {
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-  bDeformGroup *dg = static_cast<bDeformGroup *>(BLI_findlink(defbase, index));
+  bDeformGroup *dg = static_cast<bDeformGroup *>(BLD_findlink(defbase, index));
   int flip_index = -1;
 
   if (dg) {
     char name_flip[sizeof(dg->name)];
-    BLI_string_flip_side_name(name_flip, dg->name, false, sizeof(name_flip));
+    BLD_string_flip_side_name(name_flip, dg->name, false, sizeof(name_flip));
 
     if (!STREQ(name_flip, dg->name)) {
       flip_index = BLK_object_defgroup_name_index(ob, name_flip);
@@ -757,7 +757,7 @@ static bool defgroup_find_name_dupe(const StringRef name, bDeformGroup *dg, Obje
 
 void BLK_object_defgroup_unique_name(bDeformGroup *dg, Object *ob)
 {
-  BLI_uniquename_cb([&](const StringRef name) { return defgroup_find_name_dupe(name, dg, ob); },
+  BLD_uniquename_cb([&](const StringRef name) { return defgroup_find_name_dupe(name, dg, ob); },
                     DATA_("Group"),
                     '.',
                     dg->name,
@@ -821,7 +821,7 @@ MDeformWeight *BLK_defvert_find_index(const MDeformVert *dvert, const int defgro
     }
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
 
   return nullptr;
@@ -833,7 +833,7 @@ MDeformWeight *BLK_defvert_ensure_index(MDeformVert *dvert, const int defgroup)
 
   /* do this check always, this function is used to check for it */
   if (!dvert || defgroup < 0) {
-    BLI_assert(0);
+    BLD_assert(0);
     return nullptr;
   }
 
@@ -866,7 +866,7 @@ void BLK_defvert_add_index_notest(MDeformVert *dvert, const int defgroup, const 
 
   /* do this check always, this function is used to check for it */
   if (!dvert || defgroup < 0) {
-    BLI_assert(0);
+    BLD_assert(0);
     return;
   }
 
@@ -890,7 +890,7 @@ void BLK_defvert_remove_group(MDeformVert *dvert, MDeformWeight *dw)
   /* Ensure `dw` is part of `dvert` (security check). */
   if (uintptr_t(dw - dvert->dw) >= uintptr_t(dvert->totweight)) [[unlikely]] {
     /* Assert as an invalid `dw` (while supported) isn't likely to do what the caller expected. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 
@@ -899,7 +899,7 @@ void BLK_defvert_remove_group(MDeformVert *dvert, MDeformWeight *dw)
   /* If there are still other deform weights attached to this vert then remove
    * this deform weight, and reshuffle the others. */
   if (dvert->totweight) {
-    BLI_assert(dvert->dw != nullptr);
+    BLD_assert(dvert->dw != nullptr);
 
     if (i != dvert->totweight) {
       dvert->dw[i] = dvert->dw[dvert->totweight];
@@ -1248,7 +1248,7 @@ static void vgroups_datatransfer_interp(const CustomDataTransferLayerMap *laymap
 
   /* Do not create a destination MDeformWeight data if we had no sources at all. */
   if (!has_dw_sources) {
-    BLI_assert(weight_src == 0.0f);
+    BLD_assert(weight_src == 0.0f);
     if (dw_dst) {
       dw_dst->weight = weight_src;
     }
@@ -1446,7 +1446,7 @@ bool data_transfer_layersmapping_vgroups(Vector<CustomDataTransferLayerMap> *r_m
       /* NOTE: in this case we assume layer exists! */
       idx_dst = tolayers;
       const ListBaseT<bDeformGroup> *dst_defbase = BLK_object_defgroup_list(ob_dst);
-      BLI_assert(idx_dst < dst_defbase->count());
+      BLD_assert(idx_dst < dst_defbase->count());
       UNUSED_VARS_NDEBUG(dst_defbase);
     }
     else if (tolayers == DT_LAYERS_ACTIVE_DST) {
@@ -1456,7 +1456,7 @@ bool data_transfer_layersmapping_vgroups(Vector<CustomDataTransferLayerMap> *r_m
         if (!use_create) {
           return true;
         }
-        dg_src = static_cast<bDeformGroup *>(BLI_findlink(src_defbase, idx_src));
+        dg_src = static_cast<bDeformGroup *>(BLD_findlink(src_defbase, idx_src));
         BLK_object_defgroup_add_name(ob_dst, dg_src->name);
         idx_dst = BLK_object_defgroup_active_index_get(ob_dst) - 1;
       }
@@ -1475,7 +1475,7 @@ bool data_transfer_layersmapping_vgroups(Vector<CustomDataTransferLayerMap> *r_m
       }
     }
     else if (tolayers == DT_LAYERS_NAME_DST) {
-      bDeformGroup *dg_src = static_cast<bDeformGroup *>(BLI_findlink(src_defbase, idx_src));
+      bDeformGroup *dg_src = static_cast<bDeformGroup *>(BLD_findlink(src_defbase, idx_src));
       idx_dst = BLK_object_defgroup_name_index(ob_dst, dg_src->name);
       if (idx_dst == -1) {
         if (!use_create) {
@@ -1811,7 +1811,7 @@ MDeformVert mix_deform_verts(const Span<MDeformVert> src,
                              const Span<float> weights,
                              MDeformWeightSet &dw_buffer)
 {
-  BLI_assert(weights.is_empty() || indices.size() == weights.size());
+  BLD_assert(weights.is_empty() || indices.size() == weights.size());
   MDeformVert dst_dvert{};
 
   if (indices.size() == 1) {
@@ -1823,7 +1823,7 @@ MDeformVert mix_deform_verts(const Span<MDeformVert> src,
   }
 
   dw_buffer.clear_and_keep_capacity();
-  BLI_assert(!indices.is_empty());
+  BLD_assert(!indices.is_empty());
   const float src_num_inv = math::rcp(float(indices.size()));
   for (const int i : indices.index_range()) {
     const MDeformVert &src_dvert = src[indices[i]];

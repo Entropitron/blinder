@@ -6,8 +6,8 @@
  * \ingroup animrig
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLK_action.hh"
 #include "BLK_animsys.hh"
@@ -155,7 +155,7 @@ static void animsys_quaternion_evaluate_fcurves(PointerRNA &ptr,
                                                 const AnimationEvalContext *anim_eval_context,
                                                 float r_quaternion[4])
 {
-  BLI_assert(quat_fcurves.size() <= 4);
+  BLD_assert(quat_fcurves.size() <= 4);
 
   /* Initialize r_quaternion to the unit quaternion so that half-keyed quaternions at least have
    * *some* value in there. */
@@ -189,7 +189,7 @@ static void animsys_blend_fcurves_quaternion(PointerRNA &ptr,
                                              const AnimationEvalContext *anim_eval_context,
                                              const float blend_factor)
 {
-  BLI_assert(quaternion_fcurves.size() <= 4);
+  BLD_assert(quaternion_fcurves.size() <= 4);
 
   float current_quat[4];
   BLR_property_float_get_array(&ptr, prop, current_quat);
@@ -249,7 +249,7 @@ static void blend_rotation_with_conversion(PointerRNA &ptr,
   }
 
   for (FCurve *fcurve : rotation_fcurves) {
-    BLI_assert_msg(fcurve->array_index >= 0 && fcurve->array_index < 4,
+    BLD_assert_msg(fcurve->array_index >= 0 && fcurve->array_index < 4,
                    "Rotation properties have at most 4 components.");
     fcurve_rotation_values[fcurve->array_index] = evaluate_fcurve(fcurve, eval_time);
   }
@@ -272,7 +272,7 @@ static void blend_rotation_with_conversion(PointerRNA &ptr,
       break;
     }
     default: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 
@@ -290,7 +290,7 @@ static void blend_rotation_with_conversion(PointerRNA &ptr,
     BLK_object_quat_to_rot(*object, interp_quat);
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 }
 
@@ -328,14 +328,14 @@ static void animsys_blend_in_fcurves(PointerRNA &ptr,
 
     std::optional<eRotationModes> ptr_rotation_mode_opt = get_rotation_mode_from_rna_pointer(
         resolved_ptr);
-    BLI_assert_msg(
+    BLD_assert_msg(
         ptr_rotation_mode_opt.has_value(),
         "We have an FCurve on a rotation property, the RNA data should have a rotation order.");
     const eRotationModes ptr_rotation_mode = ptr_rotation_mode_opt.value();
 
     const std::optional<eRotationModes> fcurve_rotation_mode_opt = get_rotation_mode_from_path(
         rna_path);
-    BLI_assert(fcurve_rotation_mode_opt.has_value());
+    BLD_assert(fcurve_rotation_mode_opt.has_value());
     const eRotationModes fcurve_rotation_mode = fcurve_rotation_mode_opt.value();
 
     /* The check for Euler rotation mode means we will *not* do any conversion if both modes are
@@ -470,7 +470,7 @@ void pose_apply_action(const Span<Object *> objects,
 
 Slot &get_best_pose_slot_for_id(const ID &id, Action &pose_data)
 {
-  BLI_assert_msg(pose_data.slot_array_num > 0,
+  BLD_assert_msg(pose_data.slot_array_num > 0,
                  "Actions without slots have no data. This should have been caught earlier.");
 
   Slot *slot = generic_slot_for_autoassign(id, pose_data, "");

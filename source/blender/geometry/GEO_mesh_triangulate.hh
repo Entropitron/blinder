@@ -10,7 +10,7 @@
 
 #include <optional>
 
-#include "BLI_index_mask.hh"
+#include "BLD_index_mask.hh"
 
 #include "BLK_attribute.hh"
 

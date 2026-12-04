@@ -20,10 +20,10 @@
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_rotation_c.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_string.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_rotation_c.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_string.hh"
 
 #  include "BLK_context.hh"
 #  include "BLK_main.hh"
@@ -40,10 +40,10 @@ static wmXrData *rna_XrSession_wm_xr_data_get(PointerRNA *ptr)
   /* Callers could also get XrSessionState pointer through ptr->data, but prefer if we just
    * consistently pass wmXrData pointers to the WM_xr_xxx() API. */
 
-  BLI_assert(ELEM(ptr->type, BLR_XrSessionSettings, BLR_XrSessionState, BLR_XrViewfinderState));
+  BLD_assert(ELEM(ptr->type, BLR_XrSessionSettings, BLR_XrSessionState, BLR_XrViewfinderState));
 
   wmWindowManager *wm = (wmWindowManager *)ptr->owner_id;
-  BLI_assert(wm && (GS(wm->id.name) == ID_WM));
+  BLD_assert(wm && (GS(wm->id.name) == ID_WM));
 
   return &wm->xr;
 }
@@ -58,7 +58,7 @@ static XrComponentPath *rna_XrComponentPath_new(XrActionMapBinding *amb, const c
 #  ifdef WITH_XR_OPENXR
   XrComponentPath *component_path = MEM_new<XrComponentPath>(__func__);
   STRNCPY(component_path->path, path_str);
-  BLI_addtail(&amb->component_paths, component_path);
+  BLD_addtail(&amb->component_paths, component_path);
   return component_path;
 #  else
   UNUSED_VARS(amb, path_str);
@@ -70,9 +70,9 @@ static void rna_XrComponentPath_remove(XrActionMapBinding *amb, PointerRNA *comp
 {
 #  ifdef WITH_XR_OPENXR
   XrComponentPath *component_path = static_cast<XrComponentPath *>(component_path_ptr->data);
-  int idx = BLI_findindex(&amb->component_paths, component_path);
+  int idx = BLD_findindex(&amb->component_paths, component_path);
   if (idx != -1) {
-    BLI_freelinkN(&amb->component_paths, component_path);
+    BLD_freelinkN(&amb->component_paths, component_path);
   }
   component_path_ptr->invalidate();
 #  else
@@ -84,7 +84,7 @@ static XrComponentPath *rna_XrComponentPath_find(XrActionMapBinding *amb, const 
 {
 #  ifdef WITH_XR_OPENXR
   return static_cast<XrComponentPath *>(
-      BLI_findstring(&amb->component_paths, path_str, offsetof(XrComponentPath, path)));
+      BLD_findstring(&amb->component_paths, path_str, offsetof(XrComponentPath, path)));
 #  else
   UNUSED_VARS(amb, path_str);
   return nullptr;
@@ -227,10 +227,10 @@ static void rna_XrActionMapBinding_name_update(Main *bmain, Scene * /*scene*/, P
   if (wm && wm->xr.runtime) {
     ListBaseT<XrActionMap> *actionmaps = WM_xr_actionmaps_get(wm->xr.runtime);
     short idx = WM_xr_actionmap_selected_index_get(wm->xr.runtime);
-    XrActionMap *actionmap = static_cast<XrActionMap *>(BLI_findlink(actionmaps, idx));
+    XrActionMap *actionmap = static_cast<XrActionMap *>(BLD_findlink(actionmaps, idx));
     if (actionmap) {
       XrActionMapItem *ami = static_cast<XrActionMapItem *>(
-          BLI_findlink(&actionmap->items, actionmap->selitem));
+          BLD_findlink(&actionmap->items, actionmap->selitem));
       if (ami) {
         XrActionMapBinding *amb = static_cast<XrActionMapBinding *>(ptr->data);
         WM_xr_actionmap_binding_ensure_unique(ami, amb);
@@ -247,7 +247,7 @@ static XrUserPath *rna_XrUserPath_new(XrActionMapItem *ami, const char *path_str
 #  ifdef WITH_XR_OPENXR
   XrUserPath *user_path = MEM_new<XrUserPath>(__func__);
   STRNCPY(user_path->path, path_str);
-  BLI_addtail(&ami->user_paths, user_path);
+  BLD_addtail(&ami->user_paths, user_path);
   return user_path;
 #  else
   UNUSED_VARS(ami, path_str);
@@ -259,9 +259,9 @@ static void rna_XrUserPath_remove(XrActionMapItem *ami, PointerRNA *user_path_pt
 {
 #  ifdef WITH_XR_OPENXR
   XrUserPath *user_path = static_cast<XrUserPath *>(user_path_ptr->data);
-  int idx = BLI_findindex(&ami->user_paths, user_path);
+  int idx = BLD_findindex(&ami->user_paths, user_path);
   if (idx != -1) {
-    BLI_freelinkN(&ami->user_paths, user_path);
+    BLD_freelinkN(&ami->user_paths, user_path);
   }
   user_path_ptr->invalidate();
 #  else
@@ -273,7 +273,7 @@ static XrUserPath *rna_XrUserPath_find(XrActionMapItem *ami, const char *path_st
 {
 #  ifdef WITH_XR_OPENXR
   return static_cast<XrUserPath *>(
-      BLI_findstring(&ami->user_paths, path_str, offsetof(XrUserPath, path)));
+      BLD_findstring(&ami->user_paths, path_str, offsetof(XrUserPath, path)));
 #  else
   UNUSED_VARS(ami, path_str);
   return nullptr;
@@ -550,7 +550,7 @@ static void rna_XrActionMapItem_name_update(Main *bmain, Scene * /*scene*/, Poin
   if (wm && wm->xr.runtime) {
     ListBaseT<XrActionMap> *actionmaps = WM_xr_actionmaps_get(wm->xr.runtime);
     short idx = WM_xr_actionmap_selected_index_get(wm->xr.runtime);
-    XrActionMap *actionmap = static_cast<XrActionMap *>(BLI_findlink(actionmaps, idx));
+    XrActionMap *actionmap = static_cast<XrActionMap *>(BLD_findlink(actionmaps, idx));
     if (actionmap) {
       XrActionMapItem *ami = static_cast<XrActionMapItem *>(ptr->data);
       WM_xr_actionmap_item_ensure_unique(actionmap, ami);
@@ -905,7 +905,7 @@ void rna_XrSessionState_action_state_get(bContext *C,
         return;
       case XR_POSE_INPUT:
       case XR_VIBRATION_OUTPUT:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   }

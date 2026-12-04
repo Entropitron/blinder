@@ -9,15 +9,15 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_fnmatch.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_fnmatch.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_screen.hh"
 
@@ -160,7 +160,7 @@ uiListNameFilter::uiListNameFilter(uiList &list)
     else {
       filter_ = storage_.filter_dyn = MEM_new_array_uninitialized<char>((slen + 3), "filter_dyn");
     }
-    BLI_strncpy_ensure_pad(filter_, filter_raw, '*', slen + 3);
+    BLD_strncpy_ensure_pad(filter_, filter_raw, '*', slen + 3);
   }
 }
 
@@ -197,7 +197,7 @@ struct StringCmp {
 static int cmpstringp(const void *p1, const void *p2)
 {
   /* Case-insensitive comparison. */
-  return BLI_strcasecmp(static_cast<const StringCmp *>(p1)->name,
+  return BLD_strcasecmp(static_cast<const StringCmp *>(p1)->name,
                         static_cast<const StringCmp *>(p2)->name);
 }
 
@@ -236,7 +236,7 @@ void uilist_filter_and_sort_items(uiList *ui_list,
 
       char *namebuf;
       if (get_name_fn) {
-        namebuf = BLI_strdup(get_name_fn(itemptr, i).c_str());
+        namebuf = BLD_strdup(get_name_fn(itemptr, i).c_str());
       }
       else {
         namebuf = BLR_struct_name_get_alloc(&itemptr, nullptr, 0, nullptr);
@@ -643,12 +643,12 @@ static uiList *uilist_ensure(const bContext *C,
   WM_uilisttype_to_full_list_id(ui_list_type, list_id, full_list_id);
 
   uiList *ui_list = static_cast<uiList *>(
-      BLI_findstring(&region->ui_lists, full_list_id, offsetof(uiList, list_id)));
+      BLD_findstring(&region->ui_lists, full_list_id, offsetof(uiList, list_id)));
 
   if (!ui_list) {
     ui_list = MEM_new<uiList>("uiList");
     STRNCPY_UTF8(ui_list->list_id, full_list_id);
-    BLI_addtail(&region->ui_lists, ui_list);
+    BLD_addtail(&region->ui_lists, ui_list);
     ui_list->list_grip = -UI_LIST_AUTO_SIZE_THRESHOLD; /* Force auto size by default. */
     if (sort_reverse) {
       ui_list->filter_sort_flag |= UILST_FLT_SORT_REVERSE;

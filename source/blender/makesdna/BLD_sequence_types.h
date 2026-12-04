@@ -21,7 +21,7 @@
 #include "BLD_screen_types.h" /* for #TextboxState. */
 #include "BLD_vec_types.h"    /* for #rctf */
 
-#include "BLI_enum_flags.hh"
+#include "BLD_enum_flags.hh"
 
 #include <optional>
 

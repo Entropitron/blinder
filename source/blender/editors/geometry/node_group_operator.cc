@@ -7,10 +7,10 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_listbase.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_listbase.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLD_key_types.h"
 #include "ED_curves.hh"
@@ -167,7 +167,7 @@ struct OperatorTypeData : public wmOperatorType::TypeData {
 void OperatorTypeData::ensure_hash()
 {
   XXH3_state_t *hash_state = XXH3_createState();
-  BLI_SCOPED_DEFER([&hash_state]() -> void { XXH3_freeState(hash_state); })
+  BLD_SCOPED_DEFER([&hash_state]() -> void { XXH3_freeState(hash_state); })
   XXH3_128bits_reset(hash_state);
   XXH3_128bits_update(hash_state, this->name.data(), this->name.size());
   XXH3_128bits_update(hash_state, this->description.data(), this->description.size());
@@ -193,7 +193,7 @@ void OperatorTypeData::ensure_hash()
           XXH3_128bits_update(hash_state, &value.session_uid, sizeof(value.session_uid));
         }
         else {
-          BLI_assert_unreachable_static_t(T);
+          BLD_assert_unreachable_static_t(T);
         }
       },
       this->group_ref);
@@ -208,7 +208,7 @@ static std::optional<std::string> operator_idname_get(const StringRefNull custom
 {
   ReportList reports;
   BLK_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
-  BLI_SCOPED_DEFER([&]() { BLK_reports_free(&reports); });
+  BLD_SCOPED_DEFER([&]() { BLK_reports_free(&reports); });
   if (!WM_operator_idname_ok_or_report(&reports, custom_idname.c_str())) {
     if (errors) {
       ErrorsForType &errors_for_type = errors->lookup_or_add_default_as(custom_idname);
@@ -351,7 +351,7 @@ static const bNodeTree *get_asset_or_local_node_group(const bContext &C,
           return nullptr;
         }
         else {
-          BLI_assert_unreachable_static_t(T);
+          BLD_assert_unreachable_static_t(T);
         }
       },
       type_data.group_ref);
@@ -764,7 +764,7 @@ static void store_result_geometry(const bContext &C,
 static void gather_node_group_ids(const bNodeTree &node_tree, Set<ID *> &ids)
 {
   const int orig_size = ids.size();
-  BLI_assert(node_tree.runtime->eval_dependencies);
+  BLD_assert(node_tree.runtime->eval_dependencies);
   for (ID *id : node_tree.runtime->eval_dependencies->ids.values()) {
     ids.add(id);
   }
@@ -935,7 +935,7 @@ static void store_input_node_values_rna_props(const bContext &C,
   BLR_int_set_array(
       op.ptr,
       "region_size",
-      region ? int2(BLI_rcti_size_x(&region->winrct), BLI_rcti_size_y(&region->winrct)) : int2(0));
+      region ? int2(BLD_rcti_size_x(&region->winrct), BLD_rcti_size_y(&region->winrct)) : int2(0));
 
   /* 3D cursor node inputs. */
   const View3DCursor &cursor = scene->cursor;
@@ -1220,7 +1220,7 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
   }
   StructRNA *srna = BLR_def_struct_ptr(
       &BLR_blender_rna_get(), identifier.c_str(), BLR_PropertyGroup);
-  BLI_assert(!BLR_struct_in_public_namespace(srna));
+  BLD_assert(!BLR_struct_in_public_namespace(srna));
   type_data.generated_structs.append(srna);
   // BLR_def_struct_path_func_runtime(srna, rna_NodesModifierPropertyInput_path);
   const StringRefNull name = IDP_group_lookup_string(input_idprop, "name").value_or(identifier);
@@ -1385,7 +1385,7 @@ static StructRNA *create_inputs_srna(const IDProperty &properties, OperatorTypeD
 {
   StructRNA *srna = BLR_def_struct_ptr(
       &BLR_blender_rna_get(), "GeometryNodesInterfaceInputs", BLR_PropertyGroup);
-  BLI_assert(!BLR_struct_in_public_namespace(srna));
+  BLD_assert(!BLR_struct_in_public_namespace(srna));
   type_data.generated_structs.append(srna);
 
   const IDProperty &inputs_props = *IDP_GetPropertyFromGroup(&properties, "inputs");
@@ -1398,7 +1398,7 @@ static StructRNA *create_inputs_srna(const IDProperty &properties, OperatorTypeD
     if (!input_srna) {
       continue;
     }
-    BLI_assert(!BLR_struct_in_public_namespace(srna));
+    BLD_assert(!BLR_struct_in_public_namespace(srna));
     BLR_def_pointer_runtime(srna,
                             input_idprop.name,
                             input_srna,
@@ -1417,7 +1417,7 @@ static StructRNA *create_panels_srna(const IDProperty &properties,
   }
   StructRNA *srna = BLR_def_struct_ptr(
       &BLR_blender_rna_get(), "GeometryNodesInterfacePanels", BLR_PropertyGroup);
-  BLI_assert(!BLR_struct_in_public_namespace(srna));
+  BLD_assert(!BLR_struct_in_public_namespace(srna));
   r_generated.append(srna);
   for (IDProperty &panel_prop : panels_props->data.group) {
     if (panel_prop.type != IDP_BOOLEAN) {
@@ -1557,7 +1557,7 @@ static RegistrationData::TypeTreeItem *find_tree_child(
 static const RegistrationData::TypeTreeItem *find_tree_node(
     const Span<std::unique_ptr<RegistrationData::TypeTreeItem>> nodes, StringRef path)
 {
-  BLI_assert(!path.is_empty());
+  BLD_assert(!path.is_empty());
   const int64_t sep = path.find_first_of('/');
   if (sep == StringRef::not_found) {
     return find_tree_child(nodes, path);
@@ -1586,7 +1586,7 @@ static void tree_add_type(Vector<std::unique_ptr<RegistrationData::TypeTreeItem>
                           StringRef path,
                           wmOperatorType *ot)
 {
-  BLI_assert(!path.is_empty());
+  BLD_assert(!path.is_empty());
   const int64_t sep = path.find_first_of('/');
   if (sep == StringRef::not_found) {
     RegistrationData::TypeTreeItem &child = ensure_child(nodes, path);

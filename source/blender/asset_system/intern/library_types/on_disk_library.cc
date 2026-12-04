@@ -28,7 +28,7 @@ std::optional<AssetLibraryReference> OnDiskAssetLibrary::library_reference() con
     return library_ref;
   }
 
-  BLI_assert_msg(false,
+  BLD_assert_msg(false,
                  "Library references are only available for built-in libraries and libraries "
                  "configured in the Preferences");
   return {};

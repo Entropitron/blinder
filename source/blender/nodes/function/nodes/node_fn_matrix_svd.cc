@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_math_solvers.hh"
+#include "BLD_math_solvers.hh"
 
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
@@ -41,7 +41,7 @@ class MatrixSVDFunction : public mf::MultiFunction {
     mask.foreach_index([&](const int64_t i) {
       const float3x3 matrix = matrices[i].view<3, 3>();
       float3x3 matrix_U, matrix_V;
-      BLI_svd_m3(matrix.ptr(), matrix_U.ptr(), Ss[i], matrix_V.ptr());
+      BLD_svd_m3(matrix.ptr(), matrix_U.ptr(), Ss[i], matrix_V.ptr());
       Us[i] = float4x4(matrix_U);
       Vs[i] = float4x4(matrix_V);
     });

@@ -30,7 +30,7 @@ namespace blinder {
 static void deg_flush_updates_and_refresh(deg::Depsgraph *deg_graph,
                                           const DepsgraphEvaluateSyncWriteback sync_writeback)
 {
-  BLI_assert(!deg_graph->need_update_relations);
+  BLD_assert(!deg_graph->need_update_relations);
 
   /* Update the time on the cow scene. */
   if (deg_graph->scene_cow) {
@@ -39,7 +39,7 @@ static void deg_flush_updates_and_refresh(deg::Depsgraph *deg_graph,
 
   deg::graph_tag_ids_for_visible_update(deg_graph);
   deg::deg_graph_flush_updates(deg_graph);
-  BLI_assert(deg_graph->sync_writeback_callbacks.is_empty());
+  BLD_assert(deg_graph->sync_writeback_callbacks.is_empty());
   deg_graph->sync_writeback = sync_writeback;
   deg::deg_evaluate_on_refresh(deg_graph);
 

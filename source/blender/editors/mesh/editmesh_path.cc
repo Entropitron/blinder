@@ -15,8 +15,8 @@
 #  include "BLD_meshdata_types.h"
 #endif
 
-#include "BLI_linklist.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 #include "BLK_customdata.hh"
@@ -256,7 +256,7 @@ static void mouse_mesh_shortest_path_vert(Scene * /*scene*/,
       }
     } while ((void)depth++, (node = node->next));
 
-    BLI_linklist_free(path, nullptr);
+    BLD_linklist_free(path, nullptr);
   }
   else {
     const bool is_act = !verttag_test_cb(v_dst, &user_data);
@@ -457,7 +457,7 @@ static void mouse_mesh_shortest_path_edge(
       }
     } while ((void)depth++, (node = node->next));
 
-    BLI_linklist_free(path, nullptr);
+    BLD_linklist_free(path, nullptr);
   }
   else {
     const bool is_act = !edgetag_test_cb(e_dst, &user_data);
@@ -607,7 +607,7 @@ static void mouse_mesh_shortest_path_face(Scene * /*scene*/,
       }
     } while ((void)depth++, (node = node->next));
 
-    BLI_linklist_free(path, nullptr);
+    BLD_linklist_free(path, nullptr);
   }
   else {
     const bool is_act = !facetag_test_cb(f_dst, &user_data);

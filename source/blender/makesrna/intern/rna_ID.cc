@@ -217,9 +217,9 @@ const IDFilterEnumPropertyItem rna_enum_id_type_filter_items[] = {
 
 #  include "BLD_anim_types.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_base_c.hh"
-#  include "BLI_string.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_base_c.hh"
+#  include "BLD_string.hh"
 
 #  include "BLDT_translation.hh"
 
@@ -733,7 +733,7 @@ StructRNA *rna_PropertyGroup_register(Main * /*bmain*/,
    * just a char pointer, but take care here, also be careful that python
    * owns the string pointer which it could potentially free while blender
    * is running. */
-  if (BLI_strnlen(identifier, MAX_IDPROP_NAME) == MAX_IDPROP_NAME) {
+  if (BLD_strnlen(identifier, MAX_IDPROP_NAME) == MAX_IDPROP_NAME) {
     BLK_reportf(reports,
                 RPT_ERROR,
                 "Registering id property class: '%s' is too long, maximum length is %d",
@@ -985,7 +985,7 @@ static bool rna_ID_override_library_resync(ID *id,
                                            bool do_hierarchy_enforce,
                                            bool do_whole_hierarchy)
 {
-  BLI_assert(id->override_library == override_library);
+  BLD_assert(id->override_library == override_library);
 
   if (!override_library->hierarchy_root ||
       (override_library->flag & LIBOVERRIDE_FLAG_NO_HIERARCHY) != 0)
@@ -1033,7 +1033,7 @@ static void rna_ID_override_library_properties_remove(IDOverrideLibrary *overrid
                                                       ReportList *reports,
                                                       IDOverrideLibraryProperty *override_property)
 {
-  if (BLI_findindex(&override_library->properties, override_property) == -1) {
+  if (BLD_findindex(&override_library->properties, override_property) == -1) {
     BLK_report(reports, RPT_ERROR, "Override property cannot be removed");
     return;
   }
@@ -1082,7 +1082,7 @@ static void rna_ID_override_library_property_operations_remove(
     ReportList *reports,
     IDOverrideLibraryPropertyOperation *override_operation)
 {
-  if (BLI_findindex(&override_property->operations, override_operation) == -1) {
+  if (BLD_findindex(&override_property->operations, override_operation) == -1) {
     BLK_report(reports, RPT_ERROR, "Override operation cannot be removed");
     return;
   }
@@ -1242,8 +1242,8 @@ bool rna_IDMaterials_assign_int(PointerRNA *ptr, int key, const PointerRNA *assi
   short *totcol = BLK_id_material_len_p(id);
   Material *mat_id = id_cast<Material *>(assign_ptr->owner_id);
   if (totcol && (key >= 0 && key < *totcol)) {
-    BLI_assert(BLK_id_is_in_global_main(id));
-    BLI_assert(BLK_id_is_in_global_main(&mat_id->id));
+    BLD_assert(BLK_id_is_in_global_main(id));
+    BLD_assert(BLK_id_is_in_global_main(&mat_id->id));
     BLK_id_material_assign(G_MAIN, id, mat_id, key + 1);
     return true;
   }
@@ -1300,7 +1300,7 @@ static void rna_IDMaterials_clear_id(ID *id, Main *bmain)
 static void rna_Library_filepath_set(PointerRNA *ptr, const char *value)
 {
   Library *lib = static_cast<Library *>(ptr->data);
-  BLI_assert(BLK_id_is_in_global_main(&lib->id));
+  BLD_assert(BLK_id_is_in_global_main(&lib->id));
   BLK_library_filepath_set(G_MAIN, lib, value);
 }
 
@@ -1312,7 +1312,7 @@ static void rna_ImagePreview_is_custom_set(PointerRNA *ptr, int value, enum eIco
   PreviewImage *prv_img = static_cast<PreviewImage *>(ptr->data);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
+    BLD_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
   if ((value && (prv_img->flag[size] & PRV_USER_EDITED)) ||
@@ -1339,7 +1339,7 @@ static void rna_ImagePreview_size_get(PointerRNA *ptr, int *values, enum eIconSi
   PreviewImage *prv_img = static_cast<PreviewImage *>(ptr->data);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
+    BLD_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
   BLK_previewimg_ensure(prv_img, size);
@@ -1354,7 +1354,7 @@ static void rna_ImagePreview_size_set(PointerRNA *ptr, const int *values, enum e
   PreviewImage *prv_img = static_cast<PreviewImage *>(ptr->data);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
+    BLD_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
   BLK_previewimg_clear_single(prv_img, size);
@@ -1378,7 +1378,7 @@ static int rna_ImagePreview_pixels_get_length(const PointerRNA *ptr,
   PreviewImage *prv_img = static_cast<PreviewImage *>(ptr->data);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
+    BLD_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
   BLK_previewimg_ensure(prv_img, size);
@@ -1394,7 +1394,7 @@ static void rna_ImagePreview_pixels_get(PointerRNA *ptr, int *values, enum eIcon
   PreviewImage *prv_img = static_cast<PreviewImage *>(ptr->data);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
+    BLD_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
   BLK_previewimg_ensure(prv_img, size);
@@ -1408,7 +1408,7 @@ static void rna_ImagePreview_pixels_set(PointerRNA *ptr, const int *values, enum
   PreviewImage *prv_img = static_cast<PreviewImage *>(ptr->data);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
+    BLD_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
   memcpy(prv_img->rect[size], values, prv_img->w[size] * prv_img->h[size] * sizeof(uint));
@@ -1422,10 +1422,10 @@ static int rna_ImagePreview_pixels_float_get_length(const PointerRNA *ptr,
   ID *id = ptr->owner_id;
   PreviewImage *prv_img = static_cast<PreviewImage *>(ptr->data);
 
-  BLI_assert(sizeof(uint) == 4);
+  BLD_assert(sizeof(uint) == 4);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
+    BLD_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
   BLK_previewimg_ensure(prv_img, size);
@@ -1444,10 +1444,10 @@ static void rna_ImagePreview_pixels_float_get(PointerRNA *ptr, float *values, en
   const size_t len = prv_img->w[size] * prv_img->h[size] * 4;
   size_t i;
 
-  BLI_assert(sizeof(uint) == 4);
+  BLD_assert(sizeof(uint) == 4);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
+    BLD_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
   BLK_previewimg_ensure(prv_img, size);
@@ -1468,10 +1468,10 @@ static void rna_ImagePreview_pixels_float_set(PointerRNA *ptr,
   const size_t len = prv_img->w[size] * prv_img->h[size] * 4;
   size_t i;
 
-  BLI_assert(sizeof(uint) == 4);
+  BLD_assert(sizeof(uint) == 4);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
+    BLD_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
   for (i = 0; i < len; i++) {

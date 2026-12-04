@@ -13,8 +13,8 @@
 #include "BLD_space_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 
@@ -218,7 +218,7 @@ wmKeyMap *WM_keymap_guess_from_context(const bContext *C)
   }
 
   wmKeyMap *km = WM_keymap_find_all(CTX_wm_manager(C), km_id, space_type, region_type);
-  BLI_assert(km);
+  BLD_assert(km);
   return km;
 }
 

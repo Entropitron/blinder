@@ -35,17 +35,17 @@
 #include "BLO_read_write.hh"
 #include "BLO_readfile.hh"
 
-#include "BLI_color_types.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_vector.hh"
+#include "BLD_color_types.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -559,9 +559,9 @@ class AnimDataConvertor {
                                               ListBaseT<FCurve> &fcurves_src,
                                               const Span<FCurve *> fcurves) {
       for (FCurve *fcurve : fcurves) {
-        BLI_assert(BLI_findindex(&fcurves_src, fcurve) >= 0);
-        BLI_remlink(&fcurves_src, fcurve);
-        BLI_addtail(&fcurves_dst, fcurve);
+        BLD_assert(BLD_findindex(&fcurves_src, fcurve) >= 0);
+        BLD_remlink(&fcurves_src, fcurve);
+        BLD_addtail(&fcurves_dst, fcurve);
       }
     };
 
@@ -574,7 +574,7 @@ class AnimDataConvertor {
         action.slot_add_for_id(this->id_dst);
 
         const bool ok = animrig::assign_action(&action, {this->id_dst, *this->animdata_dst});
-        BLI_assert_msg(ok, "Expecting action assignment to work when converting Grease Pencil");
+        BLD_assert_msg(ok, "Expecting action assignment to work when converting Grease Pencil");
         UNUSED_VARS_NDEBUG(ok);
       }
       fcurves_move(this->animdata_dst->action,
@@ -592,7 +592,7 @@ class AnimDataConvertor {
         tmpact.slot_add_for_id(this->id_dst);
 
         const bool ok = animrig::assign_tmpaction(&tmpact, {this->id_dst, *this->animdata_dst});
-        BLI_assert_msg(ok, "Expecting tmpact assignment to work when converting Grease Pencil");
+        BLD_assert_msg(ok, "Expecting tmpact assignment to work when converting Grease Pencil");
         UNUSED_VARS_NDEBUG(ok);
       }
       fcurves_move(this->animdata_dst->tmpact,
@@ -656,7 +656,7 @@ static void find_used_vertex_groups(const bGPDframe &gpf,
     r_indices[old_group_i] = new_group_i++;
 
     bDeformGroup *def_group_copy = MEM_dupalloc(&def_group);
-    BLI_addtail(&r_vertex_group_names, def_group_copy);
+    BLD_addtail(&r_vertex_group_names, def_group_copy);
   }
 }
 
@@ -828,7 +828,7 @@ static Drawing legacy_gpencil_frame_to_grease_pencil_drawing(
   const int num_vertex_groups = vertex_group_names.count();
   find_used_vertex_groups(
       gpf, vertex_group_names, num_vertex_groups, stroke_vertex_group_names, stroke_def_nr_map);
-  BLI_assert(curves.vertex_group_names.is_empty());
+  BLD_assert(curves.vertex_group_names.is_empty());
   curves.vertex_group_names = stroke_vertex_group_names;
   const bool use_dverts = !curves.vertex_group_names.is_empty();
 
@@ -930,7 +930,7 @@ static Drawing legacy_gpencil_frame_to_grease_pencil_drawing(
                                                        MutableSpan<MDeformVert>();
 
     if (curve_types[stroke_i] == CURVE_TYPE_POLY) {
-      BLI_assert(points.size() == gps.totpoints);
+      BLD_assert(points.size() == gps.totpoints);
       const Span<bGPDspoint> src_points{gps.points, gps.totpoints};
       threading::parallel_for(src_points.index_range(), 4096, [&](const IndexRange range) {
         for (const int point_i : range) {
@@ -949,8 +949,8 @@ static Drawing legacy_gpencil_frame_to_grease_pencil_drawing(
       });
     }
     else if (curve_types[stroke_i] == CURVE_TYPE_BEZIER) {
-      BLI_assert(gps.editcurve != nullptr);
-      BLI_assert(points.size() == gps.editcurve->tot_curve_points);
+      BLD_assert(gps.editcurve != nullptr);
+      BLD_assert(points.size() == gps.editcurve->tot_curve_points);
       Span<bGPDcurve_point> src_curve_points{gps.editcurve->curve_points,
                                              gps.editcurve->tot_curve_points};
 
@@ -973,7 +973,7 @@ static Drawing legacy_gpencil_frame_to_grease_pencil_drawing(
     }
     else {
       /* Unknown curve type. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
 
     const float4x2 legacy_texture_matrix = get_legacy_texture_matrix(&gps);
@@ -1011,7 +1011,7 @@ static void legacy_gpencil_to_grease_pencil(ConversionData &conversion_data,
     id_fake_user_set(&grease_pencil.id);
   }
 
-  BLI_assert(!grease_pencil.id.properties);
+  BLD_assert(!grease_pencil.id.properties);
   if (gpd.id.properties) {
     grease_pencil.id.properties = IDP_CopyProperty(gpd.id.properties);
     grease_pencil.id.system_properties = IDP_CopyProperty(gpd.id.properties);
@@ -1068,7 +1068,7 @@ static void legacy_gpencil_to_grease_pencil(ConversionData &conversion_data,
     for (bGPDlayer_Mask &mask : gpl.mask_layers) {
       LayerMask *new_mask = MEM_new<LayerMask>(__func__, mask.name);
       new_mask->flag = GreasePencilLayerMaskFlag(mask.flag);
-      BLI_addtail(&new_layer.masks, new_mask);
+      BLD_addtail(&new_layer.masks, new_mask);
     }
     new_layer.opacity = gpl.opacity;
 
@@ -1152,7 +1152,7 @@ static void legacy_gpencil_to_grease_pencil(ConversionData &conversion_data,
     for (const Layer *layer_iter : grease_pencil.layers()) {
       /* Data comes from versioned GPv2 layers, which have a fixed max length. */
       char layer_name_esc[sizeof((bGPDlayer{}).info) * 2];
-      BLI_str_escape(layer_name_esc, layer_iter->name().c_str(), sizeof(layer_name_esc));
+      BLD_str_escape(layer_name_esc, layer_iter->name().c_str(), sizeof(layer_name_esc));
       std::string layer_root_path = fmt::format("layers[\"{}\"]", layer_name_esc);
       animdata_gpdata_transfer.root_path_dst = layer_root_path;
       animdata_gpdata_transfer.root_path_src = layer_root_path;
@@ -1294,12 +1294,12 @@ static void thickness_factor_to_modifier(ConversionData &conversion_data,
   STRNCPY_UTF8(md->name, DATA_("Thickness"));
   BLK_modifier_unique_name(&dst_object.modifiers, md);
 
-  BLI_addtail(&dst_object.modifiers, md);
+  BLD_addtail(&dst_object.modifiers, md);
   BLK_modifiers_persistent_uid_init(dst_object, *md);
 
   if (has_thickness_factor_animation) {
     char modifier_name_esc[MAX_NAME * 2];
-    BLI_str_escape(modifier_name_esc, md->name, sizeof(modifier_name_esc));
+    BLD_str_escape(modifier_name_esc, md->name, sizeof(modifier_name_esc));
     animdata_thickness_transfer.root_path_dst = fmt::format("modifiers[\"{}\"]",
                                                             modifier_name_esc);
 
@@ -1350,7 +1350,7 @@ static void legacy_object_thickness_modifier_thickness_anim(ConversionData &conv
     }
 
     char modifier_name[MAX_NAME * 2];
-    BLI_str_escape(modifier_name, tmd.name, sizeof(modifier_name));
+    BLD_str_escape(modifier_name, tmd.name, sizeof(modifier_name));
     animdata_convert_thickness.root_path_src = fmt::format("modifiers[\"{}\"]", modifier_name);
     animdata_convert_thickness.root_path_dst = fmt::format("modifiers[\"{}\"]", modifier_name);
 
@@ -1389,7 +1389,7 @@ static void layer_adjustments_to_modifiers(ConversionData &conversion_data,
     const int thickness_px = gpl.line_change;
 
     char layer_name_esc[sizeof(gpl.info) * 2];
-    BLI_str_escape(layer_name_esc, gpl.info, sizeof(layer_name_esc));
+    BLD_str_escape(layer_name_esc, gpl.info, sizeof(layer_name_esc));
     animdata_tint_transfer.root_path_src = fmt::format("layers[\"{}\"]", layer_name_esc);
     animdata_thickness_transfer.root_path_src = fmt::format("layers[\"{}\"]", layer_name_esc);
 
@@ -1416,12 +1416,12 @@ static void layer_adjustments_to_modifiers(ConversionData &conversion_data,
       STRNCPY_UTF8(md->name, modifier_name);
       BLK_modifier_unique_name(&dst_object.modifiers, md);
 
-      BLI_addtail(&dst_object.modifiers, md);
+      BLD_addtail(&dst_object.modifiers, md);
       BLK_modifiers_persistent_uid_init(dst_object, *md);
 
       if (has_tint_adjustment_animation) {
         char modifier_name_esc[MAX_NAME * 2];
-        BLI_str_escape(modifier_name_esc, md->name, sizeof(modifier_name_esc));
+        BLD_str_escape(modifier_name_esc, md->name, sizeof(modifier_name_esc));
         animdata_tint_transfer.root_path_dst = fmt::format("modifiers[\"{}\"]", modifier_name_esc);
 
         animdata_tint_transfer.fcurves_convert();
@@ -1471,7 +1471,7 @@ static void layer_adjustments_to_modifiers(ConversionData &conversion_data,
       BLK_modifier_unique_name(&dst_object.modifiers, &md->modifier);
       md->node_group = offset_radius_node_tree;
 
-      BLI_addtail(&dst_object.modifiers, md);
+      BLD_addtail(&dst_object.modifiers, md);
       BLK_modifiers_persistent_uid_init(dst_object, md->modifier);
 
       md->settings_legacy.properties =
@@ -1488,7 +1488,7 @@ static void layer_adjustments_to_modifiers(ConversionData &conversion_data,
 
       if (has_thickness_adjustment_animation) {
         char modifier_name_esc[MAX_NAME * 2];
-        BLI_str_escape(modifier_name_esc, md->modifier.name, sizeof(modifier_name_esc));
+        BLD_str_escape(modifier_name_esc, md->modifier.name, sizeof(modifier_name_esc));
         animdata_thickness_transfer.root_path_dst = fmt::format("modifiers[\"{}\"]",
                                                                 modifier_name_esc);
 
@@ -1522,10 +1522,10 @@ static ModifierData &legacy_object_modifier_common(ConversionData &conversion_da
     {
       ;
     }
-    BLI_insertlinkbefore(&object.modifiers, md, &new_md);
+    BLD_insertlinkbefore(&object.modifiers, md, &new_md);
   }
   else {
-    BLI_addtail(&object.modifiers, &new_md);
+    BLD_addtail(&object.modifiers, &new_md);
   }
 
   /* Generate new persistent UID and best possible unique name. */
@@ -1548,11 +1548,11 @@ static ModifierData &legacy_object_modifier_common(ConversionData &conversion_da
     AnimDataConvertor anim_convertor(conversion_data, object.id);
 
     char legacy_name_esc[MAX_NAME * 2];
-    BLI_str_escape(legacy_name_esc, legacy_md.name, sizeof(legacy_name_esc));
+    BLD_str_escape(legacy_name_esc, legacy_md.name, sizeof(legacy_name_esc));
     anim_convertor.root_path_src = fmt::format("grease_pencil_modifiers[\"{}\"]", legacy_name_esc);
 
     char new_name_esc[MAX_NAME * 2];
-    BLI_str_escape(new_name_esc, new_md.name, sizeof(new_name_esc));
+    BLD_str_escape(new_name_esc, new_md.name, sizeof(new_name_esc));
     anim_convertor.root_path_dst = fmt::format("modifiers[\"{}\"]", new_name_esc);
 
     anim_convertor.fcurves_convert();
@@ -2151,7 +2151,7 @@ static void legacy_object_modifier_opacity(ConversionData &conversion_data,
 
   /* Account for animation on renamed properties. */
   char modifier_name[MAX_NAME * 2];
-  BLI_str_escape(modifier_name, md.name, sizeof(modifier_name));
+  BLD_str_escape(modifier_name, md.name, sizeof(modifier_name));
   AnimDataConvertor anim_convertor_factor(
       conversion_data, object.id, object.id, {{".factor", ".color_factor"}});
   anim_convertor_factor.root_path_src = fmt::format("modifiers[\"{}\"]", modifier_name);
@@ -2792,10 +2792,10 @@ static void legacy_object_modifier_simplify(ConversionData &conversion_data,
 
 static void legacy_object_modifiers(ConversionData &conversion_data, Object &object)
 {
-  BLI_assert(object.modifiers.is_empty());
+  BLD_assert(object.modifiers.is_empty());
 
   while (GpencilModifierData *gpd_md = static_cast<GpencilModifierData *>(
-             BLI_pophead(&object.greasepencil_modifiers)))
+             BLD_pophead(&object.greasepencil_modifiers)))
   {
     switch (gpd_md->type) {
       case eGpencilModifierType_None:
@@ -2941,7 +2941,7 @@ static void legacy_gpencil_sanitize_annotations(Main &bmain)
     if (!object_gpv2.contains(legacy_gpd)) {
       /* Legacy annotation GPv2 data not used by any object, just ensure that it is properly
        * tagged. */
-      BLI_assert(!new_annotation_gpd);
+      BLD_assert(!new_annotation_gpd);
       if ((legacy_gpd->flag & GP_DATA_ANNOTATIONS) == 0) {
         legacy_gpd->flag |= GP_DATA_ANNOTATIONS;
       }
@@ -2963,7 +2963,7 @@ static void legacy_gpencil_sanitize_annotations(Main &bmain)
     }
 
     /* Assign the annotation duplicate ID to the annotation pointer. */
-    BLI_assert(new_annotation_gpd->flag & GP_DATA_ANNOTATIONS);
+    BLD_assert(new_annotation_gpd->flag & GP_DATA_ANNOTATIONS);
     id_us_min(&legacy_gpd->id);
     *legacy_gpd_p = new_annotation_gpd;
     id_us_plus_no_lib(&new_annotation_gpd->id);
@@ -3046,7 +3046,7 @@ static void legacy_gpencil_sanitize_annotations(Main &bmain)
 
 static void legacy_gpencil_object(ConversionData &conversion_data, Object &object)
 {
-  BLI_assert((GS(object.data->name) == ID_GD_LEGACY));
+  BLD_assert((GS(object.data->name) == ID_GD_LEGACY));
 
   bGPdata *gpd = id_cast<bGPdata *>(object.data);
 
@@ -3181,7 +3181,7 @@ static void convert_grease_pencil_drawing_material_stroke_fill_toggle_to_attribu
       if (!material) {
         continue;
       }
-      BLI_assert(material->gp_style != nullptr);
+      BLD_assert(material->gp_style != nullptr);
       material_hides_stroke[curve_i] = (material->gp_style->flag & GP_MATERIAL_STROKE_SHOW) == 0;
       material_uses_fill[curve_i] = (material->gp_style->flag & GP_MATERIAL_FILL_SHOW) != 0;
     }
@@ -3199,7 +3199,7 @@ static void convert_grease_pencil_drawing_material_stroke_fill_toggle_to_attribu
      * warning. */
     if (attributes.contains(hide_stroke_name)) {
       Set<StringRefNull> names = attributes.all_names();
-      std::string unique_name = BLI_uniquename_cb(
+      std::string unique_name = BLD_uniquename_cb(
           [&](StringRef name) { return names.contains(StringRefNull(name)); },
           '.',
           hide_stroke_name);
@@ -3228,7 +3228,7 @@ static void convert_grease_pencil_drawing_material_stroke_fill_toggle_to_attribu
     /* Ensure that the name is not already taken. If so, rename the existing attribute. */
     if (attributes.contains(fill_id_name)) {
       Set<StringRefNull> names = attributes.all_names();
-      std::string unique_name = BLI_uniquename_cb(
+      std::string unique_name = BLD_uniquename_cb(
           [&](StringRef name) { return names.contains(StringRefNull(name)); }, '.', fill_id_name);
       attributes.rename(fill_id_name, unique_name);
       BLO_reportf_wrap(

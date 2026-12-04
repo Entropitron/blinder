@@ -55,7 +55,7 @@ const EnumPropertyItem rna_enum_region_panel_category_items[] = {
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_listbase.hh"
+#  include "BLD_listbase.hh"
 
 #  include "BLR_access.hh"
 
@@ -260,7 +260,7 @@ static int rna_Area_ui_type_get(PointerRNA *ptr)
     if (type == nullptr) {
       type = BLK_spacetype_from_id(SPACE_VIEW3D);
     }
-    BLI_assert(type != nullptr);
+    BLD_assert(type != nullptr);
   }
   if (type->space_subtype_item_extend != nullptr) {
     value |= area_changing ? area->butspacetype_subtype : type->space_subtype_get(area);
@@ -349,7 +349,7 @@ void rna_region_active_panel_category_set(ARegion *region, const int value)
 static void rna_Region_active_panel_category_set(PointerRNA *ptr, const int value)
 {
   ARegion *region = static_cast<ARegion *>(ptr->data);
-  BLI_assert(rna_region_has_panel_categories(region));
+  BLD_assert(rna_region_has_panel_categories(region));
 
   rna_region_active_panel_category_set(region, value);
 }

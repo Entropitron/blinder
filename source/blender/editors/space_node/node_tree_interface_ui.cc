@@ -9,8 +9,8 @@
 #include "BLK_library.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -135,7 +135,7 @@ void node_tree_interface_panel_register(ARegionType *art)
   pt->draw = node_tree_interface_panel_draw;
   pt->poll = node_tree_interface_panel_poll;
   pt->order = 10;
-  BLI_addtail(&art->paneltypes, pt);
+  BLD_addtail(&art->paneltypes, pt);
 }
 
 }  // namespace blinder::ed::space_node

@@ -12,9 +12,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_hash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
+#include "BLD_hash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
 
 #include "BLD_collection_types.h"
 #include "BLD_object_types.h"
@@ -150,10 +150,10 @@ void EmitterDataMap::clear()
 
 EmitterData *EmitterDataMap::ensure_data_if_possible(const Scene &scene, const Object &emitter)
 {
-  BLI_assert(is_valid_input_id(emitter.id));
+  BLD_assert(is_valid_input_id(emitter.id));
 
   const Collection *collection = get_collection(emitter);
-  BLI_assert(collection);
+  BLD_assert(collection);
 
   /* Performance note.
    *
@@ -206,7 +206,7 @@ const EmitterData *EmitterDataMap::get_data(const Object &emitter) const
 
 bool EmitterDataMap::can_skip_emitter(const Object &emitter) const
 {
-  BLI_assert(is_valid_input_id(emitter.id));
+  BLD_assert(is_valid_input_id(emitter.id));
 
   const Collection *collection = get_collection(emitter);
 
@@ -246,7 +246,7 @@ void LinkingData::link_object(const EmitterData &emitter_data,
 
 LightSet &LinkingData::ensure_light_set_for(const Object &object)
 {
-  BLI_assert(is_valid_input_id(object.id));
+  BLD_assert(is_valid_input_id(object.id));
 
   return light_linked_sets_.lookup_or_add_as(&object);
 }
@@ -359,7 +359,7 @@ void Cache::clear()
 
 void Cache::add_emitter(const Scene &scene, const Object &emitter)
 {
-  BLI_assert(is_valid_input_id(emitter.id));
+  BLD_assert(is_valid_input_id(emitter.id));
 
   add_light_linking_emitter(scene, emitter);
   add_shadow_linking_emitter(scene, emitter);
@@ -367,7 +367,7 @@ void Cache::add_emitter(const Scene &scene, const Object &emitter)
 
 void Cache::add_light_linking_emitter(const Scene &scene, const Object &emitter)
 {
-  BLI_assert(is_valid_input_id(emitter.id));
+  BLD_assert(is_valid_input_id(emitter.id));
 
   if (light_emitter_data_map_.can_skip_emitter(emitter)) {
     return;
@@ -386,7 +386,7 @@ void Cache::add_light_linking_emitter(const Scene &scene, const Object &emitter)
 
 void Cache::add_shadow_linking_emitter(const Scene &scene, const Object &emitter)
 {
-  BLI_assert(is_valid_input_id(emitter.id));
+  BLD_assert(is_valid_input_id(emitter.id));
 
   if (shadow_emitter_data_map_.can_skip_emitter(emitter)) {
     return;
@@ -407,7 +407,7 @@ void Cache::add_receiver_object(const EmitterData &emitter_data,
                                 const CollectionLightLinking &collection_light_linking,
                                 const Object &receiver)
 {
-  BLI_assert(is_valid_input_id(receiver.id));
+  BLD_assert(is_valid_input_id(receiver.id));
 
   light_linking_.link_object(
       emitter_data, eCollectionLightLinkingState(collection_light_linking.link_state), receiver);
@@ -417,7 +417,7 @@ void Cache::add_blocker_object(const EmitterData &emitter_data,
                                const CollectionLightLinking &collection_light_linking,
                                const Object &blocker)
 {
-  BLI_assert(is_valid_input_id(blocker.id));
+  BLD_assert(is_valid_input_id(blocker.id));
 
   shadow_linking_.link_object(
       emitter_data, eCollectionLightLinkingState(collection_light_linking.link_state), blocker);

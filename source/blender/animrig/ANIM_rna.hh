@@ -8,9 +8,9 @@
  * \brief Helper functions for animation to interact with the RNA system.
  */
 
-#include "BLI_array.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 #include "BLD_action_types.h"
 #include "BLR_types.hh"
 

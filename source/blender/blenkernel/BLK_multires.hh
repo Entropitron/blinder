@@ -8,9 +8,9 @@
  * \ingroup bke
  */
 
-#include "BLI_array.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_math_matrix_types.hh"
+#include "BLD_array.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_matrix_types.hh"
 
 namespace blinder {
 
@@ -221,7 +221,7 @@ void BLK_multires_subdiv_mesh_settings_init(bke::subdiv::ToMeshSettings *mesh_se
  * Corner needs to be known to properly "rotate" partial derivatives when the
  * matrix is being constructed for quad. For non-quad the corner is to be set to 0.
  */
-BLI_INLINE void BLK_multires_construct_tangent_matrix(float3x3 &tangent_matrix,
+BLD_INLINE void BLK_multires_construct_tangent_matrix(float3x3 &tangent_matrix,
                                                       const float3 &dPdu,
                                                       const float3 &dPdv,
                                                       int corner);

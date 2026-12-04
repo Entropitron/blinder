@@ -43,7 +43,7 @@ struct SimulationItemsAccessor : public socket_items::SocketItemsAccessorDefault
   static void copy_item(const NodeSimulationItem &src, NodeSimulationItem &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(NodeSimulationItem *item)

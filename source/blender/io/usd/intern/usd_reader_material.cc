@@ -18,14 +18,14 @@
 #include "BLK_node_tree_update.hh"
 #include "BLK_report.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase_iterator.hh"
-#include "BLI_map.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase_iterator.hh"
+#include "BLD_map.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_listBase.h"
 #include "BLD_material_types.h"
@@ -495,7 +495,7 @@ void USDMaterialReader::import_usd_preview_nodes(Material *mtl,
   /* Create the Material's node tree containing the principled BSDF
    * and output shaders. */
   bNodeTree *ntree = mtl->nodetree;
-  BLI_assert(ntree != nullptr);
+  BLD_assert(ntree != nullptr);
 
   /* Create the Principled BSDF shader node. */
   bNode *principled = add_node(ntree, SH_NODE_BSDF_PRINCIPLED, {0.0f, 300.0f});
@@ -1411,8 +1411,8 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
       !BLK_image_has_packedfile(image))
   {
     BLK_image_packfiles(nullptr, image, ID_BLEND_PATH(&bmain_, &image->id));
-    if (BLI_is_dir(temp_textures_dir())) {
-      BLI_delete(temp_textures_dir(), true, true);
+    if (BLD_is_dir(temp_textures_dir())) {
+      BLD_delete(temp_textures_dir(), true, true);
     }
   }
 }
@@ -1545,7 +1545,7 @@ void USDMaterialReader::convert_usd_primvar_reader_generic(const pxr::UsdShadeSh
 
 void build_material_map(const Main *bmain, Map<std::string, Material *> &r_mat_map)
 {
-  BLI_assert_msg(r_mat_map.is_empty(), "The incoming material map should be empty");
+  BLD_assert_msg(r_mat_map.is_empty(), "The incoming material map should be empty");
 
   for (Material &material : bmain->materials) {
     r_mat_map.add_new(material.id.name + 2, &material);

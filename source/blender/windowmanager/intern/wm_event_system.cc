@@ -29,13 +29,13 @@
 
 #include "GHOST_ISystem.hh"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_timer.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_timer.hh"
 
 #include "BLK_context.hh"
 #include "BLK_customdata.hh"
@@ -109,7 +109,7 @@ namespace blinder {
 #define USE_GIZMO_MOUSE_PRIORITY_HACK
 
 #ifdef WITH_INPUT_IME
-BLI_STATIC_ASSERT(sizeof(GHOST_TEventImeData) == sizeof(wmIMEData),
+BLD_STATIC_ASSERT(sizeof(GHOST_TEventImeData) == sizeof(wmIMEData),
                   "These structs must match exactly!");
 #endif
 
@@ -168,7 +168,7 @@ static bool screen_temp_region_exists(const ARegion *region)
 
   Main *bmain = G_MAIN;
   for (bScreen &screen : bmain->screens) {
-    if (BLI_findindex(&screen.regionbase, region) != -1) {
+    if (BLD_findindex(&screen.regionbase, region) != -1) {
       return true;
     }
   }
@@ -187,7 +187,7 @@ static wmEvent *wm_event_add_intern(wmWindow *win, const wmEvent *event_to_add)
 
   *event = *event_to_add;
 
-  BLI_addtail(&win->runtime->event_queue, event);
+  BLD_addtail(&win->runtime->event_queue, event);
   return event;
 }
 
@@ -199,7 +199,7 @@ wmEvent *WM_event_add(wmWindow *win, const wmEvent *event_to_add)
 wmEvent *WM_event_add_simulate(wmWindow *win, const wmEvent *event_to_add)
 {
   if ((G.f & G_FLAG_EVENT_SIMULATE) == 0) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return nullptr;
   }
   wmEvent *event = WM_event_add(win, event_to_add);
@@ -300,7 +300,7 @@ static void wm_event_free_last_handled(wmWindow *win, wmEvent *event)
 
 static void wm_event_free_last(wmWindow *win)
 {
-  wmEvent *event = static_cast<wmEvent *>(BLI_poptail(&win->runtime->event_queue));
+  wmEvent *event = static_cast<wmEvent *>(BLD_poptail(&win->runtime->event_queue));
   if (event != nullptr) {
     wm_event_free(event);
   }
@@ -308,7 +308,7 @@ static void wm_event_free_last(wmWindow *win)
 
 void wm_event_free_all(wmWindow *win)
 {
-  while (wmEvent *event = static_cast<wmEvent *>(BLI_pophead(&win->runtime->event_queue))) {
+  while (wmEvent *event = static_cast<wmEvent *>(BLD_pophead(&win->runtime->event_queue))) {
     wm_event_free(event);
   }
 }
@@ -356,7 +356,7 @@ static void wm_event_add_notifier_intern(wmWindowManager *wm,
                                          uint type,
                                          void *reference)
 {
-  BLI_assert(wm != nullptr);
+  BLD_assert(wm != nullptr);
 
   wmNotifier note_test = {nullptr};
 
@@ -368,12 +368,12 @@ static void wm_event_add_notifier_intern(wmWindowManager *wm,
   note_test.action = type & NOTE_ACTION;
   note_test.reference = reference;
 
-  BLI_assert(!wm_notifier_is_clear(&note_test));
+  BLD_assert(!wm_notifier_is_clear(&note_test));
 
   wm->runtime->notifier_queue_set.lookup_key_or_add_cb(&note_test, [&]() {
     wmNotifier *note = MEM_new<wmNotifier>("wm_event_add_notifier_intern");
     *note = note_test;
-    BLI_addtail(&wm->runtime->notifier_queue, note);
+    BLD_addtail(&wm->runtime->notifier_queue, note);
     return note;
   });
 }
@@ -427,7 +427,7 @@ void WM_main_remove_notifier_reference(const void *reference)
           wm_notifier_clear(&note);
         }
         else {
-          BLI_remlink(&wm->runtime->notifier_queue, &note);
+          BLD_remlink(&wm->runtime->notifier_queue, &note);
           MEM_delete(&note);
         }
       }
@@ -572,7 +572,7 @@ static void wm_event_timers_execute(bContext *C)
    * when calling code that assumes that there is always a window in the context (which many
    * operators do). */
   CTX_wm_window_set(C, wm->windows.first());
-  BLI_timer_execute();
+  BLD_timer_execute();
   CTX_wm_window_set(C, nullptr);
 }
 
@@ -616,7 +616,7 @@ void wm_event_do_notifiers(bContext *C)
 
     CTX_wm_window_set(C, &win);
 
-    BLI_assert(wm->runtime->notifier_current == nullptr);
+    BLD_assert(wm->runtime->notifier_current == nullptr);
     for (const wmNotifier *note = wm->runtime->notifier_queue.first(), *note_next = nullptr; note;
          note = note_next)
     {
@@ -707,7 +707,7 @@ void wm_event_do_notifiers(bContext *C)
 
       note_next = note->next;
       if (wm_notifier_is_clear(note)) {
-        BLI_remlink(&wm->runtime->notifier_queue, (void *)note);
+        BLD_remlink(&wm->runtime->notifier_queue, (void *)note);
         MEM_delete(note);
       }
     }
@@ -734,11 +734,11 @@ void wm_event_do_notifiers(bContext *C)
     }
   }
 
-  BLI_assert(wm->runtime->notifier_current == nullptr);
+  BLD_assert(wm->runtime->notifier_current == nullptr);
 
   /* The notifiers are sent without context, to keep it clean. */
   while (const wmNotifier *note = static_cast<const wmNotifier *>(
-             BLI_pophead(&wm->runtime->notifier_queue)))
+             BLD_pophead(&wm->runtime->notifier_queue)))
   {
     if (wm_notifier_is_clear(note)) {
       MEM_delete(note);
@@ -867,13 +867,13 @@ static bool wm_event_always_pass(const wmEvent *event)
  * because the event will have been freed then.
  * When null, always check the event (assume the caller knows the event was not freed).
  */
-BLI_INLINE void wm_event_handler_return_value_check(const bContext *C,
+BLD_INLINE void wm_event_handler_return_value_check(const bContext *C,
                                                     const wmEvent *event,
                                                     const eHandlerActionFlag action)
 {
 #ifndef NDEBUG
   if (C == nullptr || CTX_wm_window(C)) {
-    BLI_assert_msg(!wm_event_always_pass(event) || (action != WM_HANDLER_BREAK),
+    BLD_assert_msg(!wm_event_always_pass(event) || (action != WM_HANDLER_BREAK),
                    "Return value for events that should always pass should never be BREAK.");
   }
 #endif
@@ -930,7 +930,7 @@ static eHandlerActionFlag wm_handler_ui_call(bContext *C,
     CTX_wm_region_set(C, handler->context.region);
   }
   if (handler->context.region_popup) {
-    BLI_assert(screen_temp_region_exists(handler->context.region_popup));
+    BLD_assert(screen_temp_region_exists(handler->context.region_popup));
     CTX_wm_region_popup_set(C, handler->context.region_popup);
   }
 
@@ -940,7 +940,7 @@ static eHandlerActionFlag wm_handler_ui_call(bContext *C,
   if ((retval != WM_UI_HANDLER_BREAK) || always_pass) {
     CTX_wm_area_set(C, area);
     CTX_wm_region_set(C, region);
-    BLI_assert((region_popup == nullptr) || screen_temp_region_exists(region_popup));
+    BLD_assert((region_popup == nullptr) || screen_temp_region_exists(region_popup));
     CTX_wm_region_popup_set(C, region_popup);
   }
   else {
@@ -974,7 +974,7 @@ void wm_event_handler_ui_cancel_ex(bContext *C,
   for (wmEventHandler &handler_base : region->runtime->handlers.items_mutable()) {
     if (handler_base.type == WM_HANDLER_TYPE_UI) {
       wmEventHandler_UI *handler = reinterpret_cast<wmEventHandler_UI *>(&handler_base);
-      BLI_assert(handler->handle_fn != nullptr);
+      BLD_assert(handler->handle_fn != nullptr);
       wmEvent event;
       wm_event_init_from_window(win, &event);
       event.type = EVT_BUT_CANCEL;
@@ -1075,7 +1075,7 @@ void WM_global_reportf(eReportType type, const char *format, ...)
   format = RPT_(format);
 
   va_start(args, format);
-  char *str = BLI_vsprintfN(format, args);
+  char *str = BLD_vsprintfN(format, args);
   va_end(args);
 
   WM_global_report(type, str);
@@ -1196,7 +1196,7 @@ void WM_operator_region_active_win_set(bContext *C)
   if (area) {
     ARegion *region = CTX_wm_region(C);
     if (region && region->regiontype == RGN_TYPE_WINDOW) {
-      area->region_active_win = BLI_findindex(&area->regionbase, region);
+      area->region_active_win = BLD_findindex(&area->regionbase, region);
     }
   }
 }
@@ -1360,7 +1360,7 @@ static void wm_operator_finished(bContext *C,
       ui::ED_area_type_hud_clear(wm, nullptr);
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 }
@@ -1568,7 +1568,7 @@ static wmOperator *wm_operator_create(wmWindowManager *wm,
 
           IDP_ReplaceGroupInGroup(opm->properties, otmacro->properties);
 
-          BLI_addtail(&motherop->macro, opm);
+          BLD_addtail(&motherop->macro, opm);
           opm->opm = motherop; /* Pointer to mom, for modal(). */
 
           otmacro = otmacro->next;
@@ -1581,7 +1581,7 @@ static wmOperator *wm_operator_create(wmWindowManager *wm,
         wmOperatorType *otm = WM_operatortype_find(otmacro.idname, false);
         wmOperator *opm = wm_operator_create(wm, otm, otmacro.ptr, nullptr);
 
-        BLI_addtail(&motherop->macro, opm);
+        BLD_addtail(&motherop->macro, opm);
         opm->opm = motherop; /* Pointer to mom, for modal(). */
       }
     }
@@ -1775,11 +1775,11 @@ static wmOperatorStatus wm_operator_invoke(bContext *C,
           }
 
           if (region && region->regiontype == RGN_TYPE_WINDOW &&
-              BLI_rcti_isect_pt_v(&region->winrct, event->xy))
+              BLD_rcti_isect_pt_v(&region->winrct, event->xy))
           {
             wrap_region = &region->winrct;
           }
-          else if (area && BLI_rcti_isect_pt_v(&area->totrct, event->xy)) {
+          else if (area && BLD_rcti_isect_pt_v(&area->totrct, event->xy)) {
             wrap_region = &area->totrct;
           }
         }
@@ -1949,7 +1949,7 @@ wmOperatorStatus WM_operator_type_call_ptr_with_reports(bContext *C,
                                                         ReportList *reports,
                                                         const wmEvent *event)
 {
-  BLI_assert(ot == WM_operatortype_find(ot->idname, true));
+  BLD_assert(ot == WM_operatortype_find(ot->idname, true));
   return wm_operator_call_internal(C, ot, properties, reports, context, false, event);
 }
 
@@ -2290,7 +2290,7 @@ static void wm_handler_op_context_get_if_valid(bContext *C,
       }
 
       if ((region == nullptr) && handler->context.region) {
-        if (BLI_findindex(&area->regionbase, handler->context.region) != -1) {
+        if (BLD_findindex(&area->regionbase, handler->context.region) != -1) {
           region = handler->context.region;
         }
       }
@@ -2317,8 +2317,8 @@ void WM_event_remove_handlers(bContext *C, ListBaseT<wmEventHandler> *handlers)
   wmWindowManager *wm = CTX_wm_manager(C);
 
   /* C is zero on freeing database, modal handlers then already were freed. */
-  while (wmEventHandler *handler_base = static_cast<wmEventHandler *>(BLI_pophead(handlers))) {
-    BLI_assert(handler_base->type != 0);
+  while (wmEventHandler *handler_base = static_cast<wmEventHandler *>(BLD_pophead(handlers))) {
+    BLD_assert(handler_base->type != 0);
     if (handler_base->type == WM_HANDLER_TYPE_OP) {
       wmEventHandler_Op *handler = reinterpret_cast<wmEventHandler_Op *>(handler_base);
 
@@ -2381,7 +2381,7 @@ void WM_event_remove_handlers(bContext *C, ListBaseT<wmEventHandler> *handlers)
           CTX_wm_region_set(C, handler->context.region);
         }
         if (handler->context.region_popup) {
-          BLI_assert(screen_temp_region_exists(handler->context.region_popup));
+          BLD_assert(screen_temp_region_exists(handler->context.region_popup));
           CTX_wm_region_popup_set(C, handler->context.region_popup);
         }
 
@@ -2403,7 +2403,7 @@ void WM_event_remove_handlers(bContext *C, ListBaseT<wmEventHandler> *handlers)
   }
 }
 
-BLI_INLINE bool wm_eventmatch(const wmEvent *winevent, const wmKeyMapItem *kmi)
+BLD_INLINE bool wm_eventmatch(const wmEvent *winevent, const wmKeyMapItem *kmi)
 {
   if (kmi->flag & KMI_INACTIVE) {
     return false;
@@ -2517,7 +2517,7 @@ static wmKeyMapItem *wm_eventmatch_modal_keymap_items(const wmKeyMap *keymap,
 {
   for (wmKeyMapItem &kmi : keymap->items) {
     /* Should already be handled by #wm_user_modal_keymap_set_items. */
-    BLI_assert(kmi.propvalue_str[0] == '\0');
+    BLD_assert(kmi.propvalue_str[0] == '\0');
     if (wm_eventmatch(event, &kmi)) {
       if ((keymap->poll_modal_item == nullptr) || keymap->poll_modal_item(op, kmi.propvalue)) {
         return &kmi;
@@ -2549,7 +2549,7 @@ static void wm_event_modalkeymap_begin(const bContext *C,
                                        wmEvent *event,
                                        wmEvent_ModalMapStore *event_backup)
 {
-  BLI_assert(event->type != EVT_MODAL_MAP);
+  BLD_assert(event->type != EVT_MODAL_MAP);
 
   /* Support for modal key-map in macros. */
   if (op->opm) {
@@ -2655,12 +2655,12 @@ static void wm_handler_operator_insert(wmWindow *win, wmEventHandler_Op *handler
     }
 
     if (last_priority_handler) {
-      BLI_insertlinkafter(&win->runtime->modalhandlers, last_priority_handler, handler);
+      BLD_insertlinkafter(&win->runtime->modalhandlers, last_priority_handler, handler);
       return;
     }
   }
 
-  BLI_addhead(&win->runtime->modalhandlers, handler);
+  BLD_addhead(&win->runtime->modalhandlers, handler);
 }
 
 /**
@@ -2770,7 +2770,7 @@ static eHandlerActionFlag wm_handler_operator_call(bContext *C,
         if (retval & (OPERATOR_CANCELLED | OPERATOR_FINISHED)) {
           WM_cursor_grab_disable(CTX_wm_window(C), nullptr);
 
-          BLI_remlink(handlers, handler);
+          BLD_remlink(handlers, handler);
           wm_event_free_handler(&handler->head);
 
           /* Prevent silly errors from operator users. */
@@ -2905,7 +2905,7 @@ static eHandlerActionFlag wm_handler_fileselect_do(bContext *C,
       }
 
       ARegion *region_header = BLK_area_find_region_type(area, RGN_TYPE_HEADER);
-      BLI_assert(area->spacetype == SPACE_FILE);
+      BLD_assert(area->spacetype == SPACE_FILE);
 
       region_header->flag |= RGN_FLAG_HIDDEN;
       /* Header on bottom, #AZone triangle to toggle header looks misplaced at the top. */
@@ -2930,11 +2930,11 @@ static eHandlerActionFlag wm_handler_fileselect_do(bContext *C,
       wmWindow *root_win = handler->context.win;
 
       /* Remove link now, for load file case before removing. */
-      BLI_remlink(handlers, handler);
+      BLD_remlink(handlers, handler);
 
       if (val == EVT_FILESELECT_EXTERNAL_CANCEL) {
         /* The window might have been freed already. */
-        if (BLI_findindex(&wm->windows, handler->context.win) == -1) {
+        if (BLD_findindex(&wm->windows, handler->context.win) == -1) {
           handler->context.win = nullptr;
         }
       }
@@ -2960,7 +2960,7 @@ static eHandlerActionFlag wm_handler_fileselect_do(bContext *C,
           ED_fileselect_params_to_userdef(file_area->spacedata.first_as<SpaceFile>());
 
           if (file_area->spacedata.is_single()) {
-            BLI_assert(root_win != &win);
+            BLD_assert(root_win != &win);
 
             wm_window_close_request(C, wm, &win);
 
@@ -2998,8 +2998,8 @@ static eHandlerActionFlag wm_handler_fileselect_do(bContext *C,
       wm_handler_op_context(C, handler, eventstate);
       /* At this point context is supposed to match the root context determined by
        * #WM_event_add_fileselect(). */
-      BLI_assert(!CTX_wm_area(C) || (CTX_wm_area(C) == handler->context.area));
-      BLI_assert(!CTX_wm_region(C) || (CTX_wm_region(C) == handler->context.region));
+      BLD_assert(!CTX_wm_area(C) || (CTX_wm_area(C) == handler->context.area));
+      BLD_assert(!CTX_wm_region(C) || (CTX_wm_region(C) == handler->context.region));
 
       ScrArea *handler_area = CTX_wm_area(C);
       /* Make sure new context area is ready, the operator callback may operate on it. */
@@ -3172,7 +3172,7 @@ static eHandlerActionFlag wm_handlers_do_keymap_with_keymap_handler(
 
   if (keymap == nullptr) {
     /* Only callback is allowed to have nullptr key-maps. */
-    BLI_assert(handler->dynamic.keymap_fn);
+    BLD_assert(handler->dynamic.keymap_fn);
   }
   else {
     PRINT("%s:   checking '%s' ...", __func__, keymap->idname);
@@ -3314,7 +3314,7 @@ static eHandlerActionFlag wm_handlers_do_gizmo_handler(bContext *C,
   ScrArea *area = CTX_wm_area(C);
   ARegion *region = CTX_wm_region(C);
   wmGizmoMap *gzmap = handler->gizmo_map;
-  BLI_assert(gzmap != nullptr);
+  BLD_assert(gzmap != nullptr);
   wmGizmo *gz = wm_gizmomap_highlight_get(gzmap);
 
   if (gz && ISMOUSE(event->type) && event->val == KM_PRESS) {
@@ -3572,7 +3572,7 @@ static eHandlerActionFlag wm_handlers_do_intern(bContext *C,
       }
       else if (handler_base->type == WM_HANDLER_TYPE_UI) {
         wmEventHandler_UI *handler = reinterpret_cast<wmEventHandler_UI *>(handler_base);
-        BLI_assert(handler->handle_fn != nullptr);
+        BLD_assert(handler->handle_fn != nullptr);
         if (!wm->runtime->is_interface_locked) {
           action |= wm_handler_ui_call(C, handler, event, always_pass);
         }
@@ -3603,9 +3603,9 @@ static eHandlerActionFlag wm_handlers_do_intern(bContext *C,
                   wm_drop_prepare(C, &drag, &drop);
 
                   /* Pass single matched #wmDrag onto the operator. */
-                  BLI_remlink(lb, &drag);
+                  BLD_remlink(lb, &drag);
                   ListBaseT<wmDrag> single_lb = {nullptr};
-                  BLI_addtail(&single_lb, &drag);
+                  BLD_addtail(&single_lb, &drag);
                   event->customdata = &single_lb;
 
                   const wm::OpCallContext opcontext = wm_drop_operator_context_get(&drop);
@@ -3670,7 +3670,7 @@ static eHandlerActionFlag wm_handlers_do_intern(bContext *C,
       }
       else {
         /* Unreachable (handle all types above). */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
 
       if (action & WM_HANDLER_BREAK) {
@@ -3692,10 +3692,10 @@ static eHandlerActionFlag wm_handlers_do_intern(bContext *C,
     /* Code this for all modal ops, and ensure free only happens here. */
 
     /* The handler Could be freed already by regular modal ops. */
-    if (BLI_findindex(handlers, handler_base) != -1) {
+    if (BLD_findindex(handlers, handler_base) != -1) {
       /* Modal UI handler can be tagged to be freed. */
       if (handler_base->flag & WM_HANDLER_DO_FREE) {
-        BLI_remlink(handlers, handler_base);
+        BLD_remlink(handlers, handler_base);
         wm_event_free_handler(handler_base);
       }
     }
@@ -3895,7 +3895,7 @@ static bool wm_event_inside_rect(const wmEvent *event, const rcti *rect)
   if (wm_event_always_pass(event)) {
     return true;
   }
-  if (BLI_rcti_isect_pt_v(rect, event->xy)) {
+  if (BLD_rcti_isect_pt_v(rect, event->xy)) {
     return true;
   }
   return false;
@@ -3908,7 +3908,7 @@ static ScrArea *area_event_inside(bContext *C, const int xy[2])
 
   if (screen) {
     ED_screen_areas_iter (win, screen, area) {
-      if (BLI_rcti_isect_pt_v(&area->totrct, xy)) {
+      if (BLD_rcti_isect_pt_v(&area->totrct, xy)) {
         return area;
       }
     }
@@ -3923,7 +3923,7 @@ static ARegion *region_event_inside(bContext *C, const int xy[2])
 
   if (screen && area) {
     for (ARegion &region : area->regionbase) {
-      if (BLI_rcti_isect_pt_v(&region.winrct, xy)) {
+      if (BLD_rcti_isect_pt_v(&region.winrct, xy)) {
         return &region;
       }
     }
@@ -3965,7 +3965,7 @@ static void wm_paintcursor_test(bContext *C, const wmEvent *event)
     }
 
     /* If previous position was not in current region, we have to set a temp new context. */
-    if (region == nullptr || !BLI_rcti_isect_pt_v(&region->winrct, event->prev_xy)) {
+    if (region == nullptr || !BLD_rcti_isect_pt_v(&region->winrct, event->prev_xy)) {
       ScrArea *prev_area = CTX_wm_area(C);
       ARegion *prev_region = CTX_wm_region(C);
 
@@ -4048,7 +4048,7 @@ static void wm_event_free_and_remove_from_queue_if_valid(wmEvent *event)
 {
   for (wmWindowManager &wm : G_MAIN->wm) {
     for (wmWindow &win : wm.windows) {
-      if (BLI_remlink_safe(&win.runtime->event_queue, event)) {
+      if (BLD_remlink_safe(&win.runtime->event_queue, event)) {
         wm_event_free(event);
         return;
       }
@@ -4096,15 +4096,15 @@ static void wm_event_handle_xrevent(wmWindowManager *wm,
   ScrArea *xr_area = CTX_wm_area(xr_context);
   ARegion *xr_region = CTX_wm_region(xr_context);
 
-  BLI_assert(xr_area && xr_area->spacetype == SPACE_VIEW3D && xr_area->spacedata.first_);
+  BLD_assert(xr_area && xr_area->spacetype == SPACE_VIEW3D && xr_area->spacedata.first_);
 
   /* For operators using GPU-based selection. */
-  BLI_assert(WM_region_use_viewport(xr_area, xr_region));
+  BLD_assert(WM_region_use_viewport(xr_area, xr_region));
 
   ListBaseT<wmEventHandler> *modalhandlers = &win->runtime->modalhandlers;
 
-  BLI_assert(event->custom == EVT_DATA_XR);
-  BLI_assert(event->customdata);
+  BLD_assert(event->custom == EVT_DATA_XR);
+  BLD_assert(event->customdata);
   wmXrActionData *actiondata = static_cast<wmXrActionData *>(event->customdata);
 
   /* Check if the XR context scene matches the main Blender context scene to counter-act possible
@@ -4119,7 +4119,7 @@ static void wm_event_handle_xrevent(wmWindowManager *wm,
   eHandlerActionFlag action = WM_HANDLER_CONTINUE;
   for (wmEventHandler &handler_base : *modalhandlers) {
     if (handler_base.type == WM_HANDLER_TYPE_OP) {
-      BLI_assert((handler_base.flag & WM_HANDLER_DO_FREE) == 0);
+      BLD_assert((handler_base.flag & WM_HANDLER_DO_FREE) == 0);
 
       if (handler_base.poll != nullptr && !handler_base.poll(win, xr_area, xr_region, event)) {
         continue;
@@ -4245,7 +4245,7 @@ void wm_event_do_handlers(bContext *C)
 {
   PRF_scope(ProfileCategory::Core);
   wmWindowManager *wm = CTX_wm_manager(C);
-  BLI_assert(ED_undo_is_state_valid(C));
+  BLD_assert(ED_undo_is_state_valid(C));
 
   wm->runtime->break_events_handling = false;
 
@@ -4266,9 +4266,9 @@ void wm_event_do_handlers(bContext *C)
     bScreen *screen = WM_window_get_active_screen(&win);
 
     /* Some safety checks - these should always be set! */
-    BLI_assert(WM_window_get_active_scene(&win));
-    BLI_assert(WM_window_get_active_screen(&win));
-    BLI_assert(WM_window_get_active_workspace(&win));
+    BLD_assert(WM_window_get_active_scene(&win));
+    BLD_assert(WM_window_get_active_screen(&win));
+    BLD_assert(WM_window_get_active_workspace(&win));
 
     if (screen == nullptr) {
       wm_event_free_all(&win);
@@ -4333,7 +4333,7 @@ void wm_event_do_handlers(bContext *C)
         if (!ISMOUSE_MOTION(event->type)) {
           CLOG_DEBUG(WM_LOG_EVENTS, "Event filtered due to pie button pressed");
         }
-        BLI_remlink(&win.runtime->event_queue, event);
+        BLD_remlink(&win.runtime->event_queue, event);
         wm_event_free_last_handled(&win, event);
         continue;
       }
@@ -4343,7 +4343,7 @@ void wm_event_do_handlers(bContext *C)
 #ifdef WITH_XR_OPENXR
       if (event->type == EVT_XR_ACTION) {
         wm_event_handle_xrevent(wm, &win, event, C);
-        BLI_remlink(&win.runtime->event_queue, event);
+        BLD_remlink(&win.runtime->event_queue, event);
         wm_event_free_last_handled(&win, event);
         /* Skip mouse event handling below, which is unnecessary for XR events. */
         continue;
@@ -4495,7 +4495,7 @@ void wm_event_do_handlers(bContext *C)
       copy_v2_v2_int(win.runtime->eventstate->prev_xy, event->xy);
 
       /* Un-link and free here, Blender-quit then frees all. */
-      BLI_remlink(&win.runtime->event_queue, event);
+      BLD_remlink(&win.runtime->event_queue, event);
       wm_event_free_last_handled(&win, event);
     }
 
@@ -4582,7 +4582,7 @@ static wmWindow *wm_event_find_fileselect_root_window_from_context(const bContex
 
   /* Fall back to the first window. */
   const wmWindowManager *wm = CTX_wm_manager(C);
-  BLI_assert(!ED_fileselect_handler_area_find_any_with_op(wm->windows.first()));
+  BLD_assert(!ED_fileselect_handler_area_find_any_with_op(wm->windows.first()));
   return wm->windows.first();
 }
 
@@ -4695,7 +4695,7 @@ void WM_event_add_fileselect(bContext *C, wmOperator *op)
     }
   }
 
-  BLI_assert(root_win != nullptr);
+  BLD_assert(root_win != nullptr);
   /* When not reusing the root context from a previous file browsing operation, use the current
    * area & region, if they are inside the root window. */
   if (!root_area && ctx_win == root_win) {
@@ -4847,7 +4847,7 @@ void WM_event_remove_modal_handler(ListBaseT<wmEventHandler> *handlers,
           handler->head.flag |= WM_HANDLER_DO_FREE;
         }
         else {
-          BLI_remlink(handlers, handler);
+          BLD_remlink(handlers, handler);
           wm_event_free_handler(&handler->head);
         }
         break;
@@ -4930,7 +4930,7 @@ wmEventHandler_Keymap *WM_event_add_keymap_handler(ListBaseT<wmEventHandler> *ha
 
   wmEventHandler_Keymap *handler = MEM_new_zeroed<wmEventHandler_Keymap>(__func__);
   handler->head.type = WM_HANDLER_TYPE_KEYMAP;
-  BLI_addtail(handlers, handler);
+  BLD_addtail(handlers, handler);
   handler->keymap = keymap;
 
   return handler;
@@ -4964,7 +4964,7 @@ static void wm_event_get_keymap_from_toolsystem_ex(wmWindowManager *wm,
    * Assert since this should not happen in practice.
    * If it does, the window could be looked up in `wm` using the `area`.
    * Keep nullptr checks in run-time code since any crashes here are difficult to redo. */
-  BLI_assert_msg(win != nullptr, "The window should always be set for tool interactions!");
+  BLD_assert_msg(win != nullptr, "The window should always be set for tool interactions!");
   const Scene *scene = win ? win->scene : nullptr;
 
   ScrArea *area = static_cast<ScrArea *>(handler->dynamic.user_data);
@@ -5026,7 +5026,7 @@ static void wm_event_get_keymap_from_toolsystem_ex(wmWindowManager *wm,
 
   for (int i = 0; i < keymap_id_list_len; i++) {
     const char *keymap_id = keymap_id_list[i];
-    BLI_assert(keymap_id && keymap_id[0]);
+    BLD_assert(keymap_id && keymap_id[0]);
 
     wmKeyMap *km = WM_keymap_list_find_spaceid_or_empty(
         &wm->runtime->userconf->keymaps, keymap_id, area->spacetype, RGN_TYPE_WINDOW);
@@ -5078,7 +5078,7 @@ wmEventHandler_Keymap *WM_event_add_keymap_handler_dynamic(
 
   wmEventHandler_Keymap *handler = MEM_new_zeroed<wmEventHandler_Keymap>(__func__);
   handler->head.type = WM_HANDLER_TYPE_KEYMAP;
-  BLI_addtail(handlers, handler);
+  BLD_addtail(handlers, handler);
   handler->dynamic.keymap_fn = keymap_fn;
   handler->dynamic.user_data = user_data;
 
@@ -5094,7 +5094,7 @@ wmEventHandler_Keymap *WM_event_add_keymap_handler_priority(ListBaseT<wmEventHan
   wmEventHandler_Keymap *handler = MEM_new_zeroed<wmEventHandler_Keymap>("event key-map handler");
   handler->head.type = WM_HANDLER_TYPE_KEYMAP;
 
-  BLI_addhead(handlers, handler);
+  BLD_addhead(handlers, handler);
   handler->keymap = keymap;
 
   return handler;
@@ -5102,10 +5102,10 @@ wmEventHandler_Keymap *WM_event_add_keymap_handler_priority(ListBaseT<wmEventHan
 
 static bool event_or_prev_in_rect(const wmEvent *event, const rcti *rect)
 {
-  if (BLI_rcti_isect_pt_v(rect, event->xy)) {
+  if (BLD_rcti_isect_pt_v(rect, event->xy)) {
     return true;
   }
-  if (event->type == MOUSEMOVE && BLI_rcti_isect_pt_v(rect, event->prev_xy)) {
+  if (event->type == MOUSEMOVE && BLD_rcti_isect_pt_v(rect, event->prev_xy)) {
     return true;
   }
   return false;
@@ -5120,7 +5120,7 @@ bool WM_event_handler_region_v2d_mask_poll(const wmWindow * /*win*/,
     return true;
   }
   rcti rect = region->v2d.mask;
-  BLI_rcti_translate(&rect, region->winrct.xmin, region->winrct.ymin);
+  BLD_rcti_translate(&rect, region->winrct.xmin, region->winrct.ymin);
   return event_or_prev_in_rect(event, &rect);
 }
 
@@ -5158,7 +5158,7 @@ bool WM_event_handler_region_marker_poll(const wmWindow *win,
   rect.ymax = rect.ymin + UI_MARKER_MARGIN_Y;
   /* TODO: investigate returning `event_or_prev_in_rect(event, &rect)` here.
    * The difference is subtle but correct so dragging away from the region works. */
-  return BLI_rcti_isect_pt_v(&rect, event->xy);
+  return BLD_rcti_isect_pt_v(&rect, event->xy);
 }
 
 bool WM_event_handler_region_v2d_mask_no_marker_poll(const wmWindow *win,
@@ -5205,7 +5205,7 @@ void WM_event_remove_keymap_handler(ListBaseT<wmEventHandler> *handlers, wmKeyMa
     if (handler_base.type == WM_HANDLER_TYPE_KEYMAP) {
       wmEventHandler_Keymap *handler = reinterpret_cast<wmEventHandler_Keymap *>(&handler_base);
       if (handler->keymap == keymap) {
-        BLI_remlink(handlers, handler);
+        BLD_remlink(handlers, handler);
         wm_event_free_handler(&handler->head);
         break;
       }
@@ -5246,10 +5246,10 @@ wmEventHandler_UI *WM_event_add_ui_handler(const bContext *C,
     handler->context.region_popup = nullptr;
   }
 
-  BLI_assert((flag & WM_HANDLER_DO_FREE) == 0);
+  BLD_assert((flag & WM_HANDLER_DO_FREE) == 0);
   handler->head.flag = flag;
 
-  BLI_addhead(handlers, handler);
+  BLD_addhead(handlers, handler);
 
   return handler;
 }
@@ -5271,7 +5271,7 @@ void WM_event_remove_ui_handler(ListBaseT<wmEventHandler> *handlers,
           handler->head.flag |= WM_HANDLER_DO_FREE;
         }
         else {
-          BLI_remlink(handlers, handler);
+          BLD_remlink(handlers, handler);
           wm_event_free_handler(&handler->head);
         }
         break;
@@ -5290,7 +5290,7 @@ void WM_event_free_ui_handler_all(bContext *C,
       wmEventHandler_UI *handler = reinterpret_cast<wmEventHandler_UI *>(&handler_base);
       if ((handler->handle_fn == handle_fn) && (handler->remove_fn == remove_fn)) {
         remove_fn(C, handler->user_data);
-        BLI_remlink(handlers, handler);
+        BLD_remlink(handlers, handler);
         wm_event_free_handler(&handler->head);
       }
     }
@@ -5315,7 +5315,7 @@ wmEventHandler_Dropbox *WM_event_add_dropbox_handler(ListBaseT<wmEventHandler> *
 
   /* Dropbox stored static, no free or copy. */
   handler->dropboxes = dropboxes;
-  BLI_addhead(handlers, handler);
+  BLD_addhead(handlers, handler);
 
   return handler;
 }
@@ -5328,7 +5328,7 @@ void WM_event_remove_handlers_by_area(ListBaseT<wmEventHandler> *handlers, const
     if (handler_base.type == WM_HANDLER_TYPE_UI) {
       wmEventHandler_UI *handler = reinterpret_cast<wmEventHandler_UI *>(&handler_base);
       if (handler->context.area == area) {
-        BLI_remlink(handlers, handler);
+        BLD_remlink(handlers, handler);
         wm_event_free_handler(&handler_base);
       }
     }
@@ -5352,7 +5352,7 @@ wmOperator *WM_operator_find_modal_by_type(wmWindow *win, const wmOperatorType *
 #if 0
 static void WM_event_remove_handler(ListBaseT<wmEventHandler> *handlers, wmEventHandler *handler)
 {
-  BLI_remlink(handlers, handler);
+  BLD_remlink(handlers, handler);
   wm_event_free_handler(handler);
 }
 #endif
@@ -5619,7 +5619,7 @@ static wmEventType wm_event_type_from_ghost_key(GHOST_TKey key)
     case GHOST_kKeyA ... GHOST_kKeyZ:
     case GHOST_kKeyNumpad0 ... GHOST_kKeyNumpad9:
     case GHOST_kKey0 ... GHOST_kKey9: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
     }
 #else
@@ -5652,13 +5652,13 @@ static wmEventType wm_event_type_from_ghost_button(const GHOST_TButton button,
     CASE_BUTTON(GHOST_kButtonMaskButton6, BUTTON6MOUSE);
     CASE_BUTTON(GHOST_kButtonMaskButton7, BUTTON7MOUSE);
     case GHOST_kButtonMaskNone: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 
 #undef CASE_BUTTON
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return fallback;
 }
 
@@ -5936,8 +5936,8 @@ static wmEvent *wm_event_add_mousemove_to_head(wmWindow *win)
   copy_v2_v2_int(tevent.prev_xy, tevent.xy);
 
   wmEvent *event_new = wm_event_add_intern(win, &tevent);
-  BLI_remlink(&win->runtime->event_queue, event_new);
-  BLI_addhead(&win->runtime->event_queue, event_new);
+  BLD_remlink(&win->runtime->event_queue, event_new);
+  BLD_addhead(&win->runtime->event_queue, event_new);
 
   return event_new;
 }
@@ -5975,8 +5975,8 @@ static void wm_event_state_update_and_click_set_ex(wmEvent *event,
                                                    const bool is_keyboard,
                                                    const bool check_double_click)
 {
-  BLI_assert(ISKEYBOARD_OR_BUTTON(event->type));
-  BLI_assert(ELEM(event->val, KM_PRESS, KM_RELEASE));
+  BLD_assert(ISKEYBOARD_OR_BUTTON(event->type));
+  BLD_assert(ELEM(event->val, KM_PRESS, KM_RELEASE));
 
   /* Only copy these flags into the `event_state`. */
   const eWM_EventFlag event_state_flag_mask = WM_EVENT_IS_REPEAT;
@@ -6335,7 +6335,7 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
          * Avoid regressions by adding this conversions, it should eventually be removed. */
         if ((event.utf8_buf[0] >= 0x80) && (event.utf8_buf[1] == '\0')) {
           const uint c = uint(event.utf8_buf[0]);
-          int utf8_buf_len = BLI_str_utf8_from_unicode(c, event.utf8_buf, sizeof(event.utf8_buf));
+          int utf8_buf_len = BLD_str_utf8_from_unicode(c, event.utf8_buf, sizeof(event.utf8_buf));
           CLOG_ERROR(WM_LOG_EVENTS,
                      "ghost detected non-ASCII single byte character '%u', converting to utf8 "
                      "('%.*s', length=%d)",
@@ -6345,7 +6345,7 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
                      utf8_buf_len);
         }
 
-        const int utf8_buf_len = BLI_str_utf8_size_or_error(event.utf8_buf);
+        const int utf8_buf_len = BLD_str_utf8_size_or_error(event.utf8_buf);
         if (utf8_buf_len == -1) {
           CLOG_ERROR(WM_LOG_EVENTS,
                      "ghost detected an invalid unicode character '%d'",
@@ -6416,7 +6416,7 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
             }
           }
           else {
-            BLI_assert(event.val == KM_RELEASE);
+            BLD_assert(event.val == KM_RELEASE);
             if (event.keymodifier == event.type) {
               event.keymodifier = event_state->keymodifier = EVENT_NONE;
             }
@@ -6488,7 +6488,7 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
           click_step = -wheelData->value;
         }
       }
-      BLI_assert(click_step != 0);
+      BLD_assert(click_step != 0);
 
       /* Avoid generating a large number of events.
        * In practice this values is typically 1, sometimes 2-3, even 32 is very high
@@ -6529,7 +6529,7 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
           event.val = KM_RELEASE;
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
       }
 
       event.custom = 0;
@@ -6561,7 +6561,7 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
 #ifdef WITH_INPUT_IME
     case GHOST_kEventImeCompositionStart: {
       event.val = KM_PRESS;
-      BLI_assert(customdata != nullptr);
+      BLD_assert(customdata != nullptr);
       /* We need to free the previously allocated data (if any). */
       MEM_delete(win->runtime->ime_data);
 
@@ -6606,7 +6606,7 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
 #ifdef WITH_XR_OPENXR
 void wm_event_add_xrevent(wmWindow *win, wmXrActionData *actiondata, short val)
 {
-  BLI_assert(ELEM(val, KM_PRESS, KM_RELEASE));
+  BLD_assert(ELEM(val, KM_PRESS, KM_RELEASE));
 
   wmEvent event{};
   event.type = EVT_XR_ACTION;
@@ -6675,12 +6675,12 @@ void WM_event_get_keymaps_from_handler(wmWindowManager *wm,
 {
   if (handler->dynamic.keymap_fn != nullptr) {
     handler->dynamic.keymap_fn(wm, win, handler, km_result);
-    BLI_assert(handler->keymap == nullptr);
+    BLD_assert(handler->keymap == nullptr);
   }
   else {
     memset(km_result, 0x0, sizeof(*km_result));
     wmKeyMap *keymap = WM_keymap_active(wm, handler->keymap);
-    BLI_assert(keymap != nullptr);
+    BLD_assert(keymap != nullptr);
     if (keymap != nullptr) {
       km_result->keymaps[km_result->keymaps_len++] = keymap;
     }
@@ -6742,7 +6742,7 @@ bool WM_event_modifier_flag_match_kmi_press(const wmEventModifierFlag event_modi
                                             const wmKeyMapItem *kmi)
 {
   /* The caller is expected to skip. */
-  BLI_assert((kmi->flag & KMI_INACTIVE) == 0);
+  BLD_assert((kmi->flag & KMI_INACTIVE) == 0);
 
   if (event_modifier == 0) {
     return false;
@@ -6899,7 +6899,7 @@ void WM_window_cursor_keymap_status_refresh(bContext *C, wmWindow *win)
 
   ScrArea *area = nullptr;
   ED_screen_areas_iter (win, screen, area_iter) {
-    if (BLI_findindex(&area_iter->regionbase, region) != -1) {
+    if (BLD_findindex(&area_iter->regionbase, region) != -1) {
       area = area_iter;
       break;
     }

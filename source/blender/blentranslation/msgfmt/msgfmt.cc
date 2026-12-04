@@ -23,12 +23,12 @@
 #include <string>
 #include <utility>
 
-#include "BLI_fileops.hh"
-#include "BLI_linklist.hh"
-#include "BLI_map.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_fileops.hh"
+#include "BLD_linklist.hh"
+#include "BLD_map.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -92,7 +92,7 @@ static StringRef unescape(std::string &str)
     }
   }
   StringRef ret_str = str;
-  BLI_assert(curr <= str.size());
+  BLD_assert(curr <= str.size());
 
   if (ret_str[0] == '"' && ret_str[curr - 1] == '"') {
     return ret_str.substr(1, curr - 2);
@@ -100,7 +100,7 @@ static StringRef unescape(std::string &str)
   return ret_str.substr(0, curr);
 }
 
-BLI_INLINE size_t uint32_to_bytes(const int value, char *bytes)
+BLD_INLINE size_t uint32_to_bytes(const int value, char *bytes)
 {
   size_t i;
   for (i = 0; i < sizeof(value); i++) {
@@ -109,9 +109,9 @@ BLI_INLINE size_t uint32_to_bytes(const int value, char *bytes)
   return i;
 }
 
-BLI_INLINE size_t msg_to_bytes(const std::string &msg, char *bytes, uint32_t size)
+BLD_INLINE size_t msg_to_bytes(const std::string &msg, char *bytes, uint32_t size)
 {
-  BLI_assert(msg.size() == size - 1);
+  BLD_assert(msg.size() == size - 1);
   memcpy(bytes, msg.c_str(), size);
   return size;
 }
@@ -185,7 +185,7 @@ static char *generate(Map<std::string, std::string> &messages, size_t *r_output_
   h += uint32_to_bytes(0, h);            /* Size of hash table */
   h += uint32_to_bytes(0, h);            /* Offset of hash table */
 
-  BLI_assert(h == ik);
+  BLD_assert(h == ik);
 
   for (int i = 0; i < num_keys; i++) {
     const Offset &off = offsets[i];
@@ -201,9 +201,9 @@ static char *generate(Map<std::string, std::string> &messages, size_t *r_output_
     v += msg_to_bytes(items[i].value, v, off.val_len + 1);
   }
 
-  BLI_assert(ik == output + idx_valstart);
-  BLI_assert(iv == output + keystart);
-  BLI_assert(k == output + valstart);
+  BLD_assert(ik == output + idx_valstart);
+  BLD_assert(iv == output + keystart);
+  BLD_assert(k == output + valstart);
 
   MEM_delete(offsets);
 
@@ -256,7 +256,7 @@ static int make(const char *input_file_name, const char *output_file_name)
 
   Message msg{};
 
-  LinkNode *input_file_lines = BLI_file_read_as_lines(input_file_name);
+  LinkNode *input_file_lines = BLD_file_read_as_lines(input_file_name);
   LinkNode *ifl = input_file_lines;
 
   /* Parse the catalog. */
@@ -370,13 +370,13 @@ static int make(const char *input_file_name, const char *output_file_name)
     add(messages, msg);
   }
 
-  BLI_file_free_lines(input_file_lines);
+  BLD_file_free_lines(input_file_lines);
 
   /* Compute output */
   size_t output_size;
   char *output = generate(messages, &output_size);
 
-  FILE *fp = BLI_fopen(output_file_name, "wb");
+  FILE *fp = BLD_fopen(output_file_name, "wb");
   fwrite(output, 1, output_size, fp);
   fclose(fp);
 

@@ -7,9 +7,9 @@
  * \ingroup bke
  */
 
-#include "BLI_math_vector_types.hh"
-#include "BLI_ordered_edge.hh"
-#include "BLI_set.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_ordered_edge.hh"
+#include "BLD_set.hh"
 
 #include <cfloat>
 

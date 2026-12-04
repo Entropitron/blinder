@@ -8,11 +8,11 @@
  * Flattens vertices on a best-fitting plane.
  */
 
-#include "BLI_array.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_vector.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_array.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_vector.hh"
+#include "BLD_vector_set.hh"
 
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh" /* own include */
@@ -90,7 +90,7 @@ void bmo_flatten_exec(BMesh *bm, BMOperator *op)
         center = compute_centroid(verts);
         break;
     }
-    BLI_assert(!math::is_zero(normal));
+    BLD_assert(!math::is_zero(normal));
     for (BMVert *v : verts) {
       float3 co(v->co);
       float3 projected = co - math::dot(co - center, normal) * normal;

@@ -298,9 +298,9 @@ const EnumPropertyItem rna_enum_property_string_search_flag_items[] = {
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_ghash.hh"
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
+#  include "BLD_ghash.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
 
 #  include "MEM_guardedalloc.h"
 
@@ -1458,10 +1458,10 @@ static void rna_property_override_diff_propptr_validate_diffing(
 
   ptrdiff_ctx.is_valid_for_diffing = true;
 
-  BLI_assert(propptr_a != nullptr);
+  BLD_assert(propptr_a != nullptr);
 
   if (do_force_name || ptrdiff_ctx.use_id_pointer) {
-    BLI_assert(!no_prop_name);
+    BLD_assert(!no_prop_name);
   }
 
   /* Beware, might be null and is considered a 'blank page'! */
@@ -1547,7 +1547,7 @@ static void rna_property_override_diff_propptr_validate_diffing(
   }
 
   if (ptrdiff_ctx.is_id) {
-    BLI_assert(propptr_a->data == propptr_a->owner_id && propptr_b->data == propptr_b->owner_id);
+    BLD_assert(propptr_a->data == propptr_a->owner_id && propptr_b->data == propptr_b->owner_id);
   }
 }
 
@@ -1574,7 +1574,7 @@ static void rna_property_override_diff_propptr(Main *bmain,
   const int rna_itemindex_a = ptrdiff_ctx.rna_itemindex_a;
   const int rna_itemindex_b = ptrdiff_ctx.rna_itemindex_b;
 
-  BLI_assert(ELEM(property_type, PROP_POINTER, PROP_COLLECTION));
+  BLD_assert(ELEM(property_type, PROP_POINTER, PROP_COLLECTION));
 
   rna_property_override_diff_propptr_validate_diffing(ptrdiff_ctx);
 
@@ -1604,7 +1604,7 @@ static void rna_property_override_diff_propptr(Main *bmain,
       }
     }
 
-    BLI_assert(no_ownership || id == nullptr || ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id));
+    BLD_assert(no_ownership || id == nullptr || ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id));
     UNUSED_VARS_NDEBUG(id);
   }
 
@@ -1626,7 +1626,7 @@ static void rna_property_override_diff_propptr(Main *bmain,
             op->rna_prop_type = property_type;
           }
           else {
-            BLI_assert(op->rna_prop_type == property_type);
+            BLD_assert(op->rna_prop_type == property_type);
           }
 
           IDOverrideLibraryPropertyOperation *opop = nullptr;
@@ -1683,8 +1683,8 @@ static void rna_property_override_diff_propptr(Main *bmain,
               }
             }
 
-            BLI_assert(propptr_a->data == propptr_a->owner_id);
-            BLI_assert(propptr_b->data == propptr_b->owner_id);
+            BLD_assert(propptr_a->data == propptr_a->owner_id);
+            BLD_assert(propptr_b->data == propptr_b->owner_id);
             ID *id_a = static_cast<ID *>(propptr_a->data);
             ID *id_b = static_cast<ID *>(propptr_b->data);
             if (ELEM(nullptr, id_a, id_b)) {
@@ -1737,10 +1737,10 @@ static void rna_property_override_diff_propptr(Main *bmain,
         if ((rna_itemname_a && !rna_itemname_a->empty()) &&
             (rna_itemname_b && !rna_itemname_b->empty()))
         {
-          BLI_assert(*rna_itemname_a == *rna_itemname_b);
+          BLD_assert(*rna_itemname_a == *rna_itemname_b);
 
           char esc_item_name[BLR_PATH_BUFFSIZE];
-          const size_t esc_item_name_len = BLI_str_escape(
+          const size_t esc_item_name_len = BLD_str_escape(
               esc_item_name, rna_itemname_a->c_str(), sizeof(esc_item_name));
           extended_rna_path_len = rna_path_len + 2 + esc_item_name_len + 2;
           if (extended_rna_path_len >= BLR_PATH_BUFFSIZE) {
@@ -1757,7 +1757,7 @@ static void rna_property_override_diff_propptr(Main *bmain,
           extended_rna_path[extended_rna_path_len] = '\0';
         }
         else if (rna_itemindex_a != -1) { /* Based on index... */
-          BLI_assert(rna_itemindex_a == rna_itemindex_b);
+          BLD_assert(rna_itemindex_a == rna_itemindex_b);
 
           /* low-level specific highly-efficient conversion of positive integer to string. */
           char item_index_buff[32];
@@ -1774,7 +1774,7 @@ static void rna_property_override_diff_propptr(Main *bmain,
             {
               item_index_buff[item_index_buff_len++] = '0' + char(index % 10);
             }
-            BLI_assert(index == 0);
+            BLD_assert(index == 0);
           }
 
           extended_rna_path_len = rna_path_len + item_index_buff_len + 2;
@@ -1870,7 +1870,7 @@ void rna_property_override_diff_default(Main *bmain, RNAPropertyOverrideDiffCont
   const char *rna_path = rnadiff_ctx.rna_path;
   const int liboverride_flags = rnadiff_ctx.liboverride_flags;
 
-  BLI_assert(len_a == len_b);
+  BLD_assert(len_a == len_b);
 
   /* NOTE: at this point, we are sure that when len_a is zero,
    * we are not handling an (empty) array. */
@@ -2206,9 +2206,9 @@ void rna_property_override_diff_default(Main *bmain, RNAPropertyOverrideDiffCont
          * 'pointer' data creation. */
         if (prop_a->is_idprop || prop_a->is_rna_storage_idprop || prop_a->rnaprop->override_apply)
         {
-          BLI_assert(prop_a->is_idprop == prop_b->is_idprop);
-          BLI_assert(prop_a->is_rna_storage_idprop == prop_b->is_rna_storage_idprop);
-          BLI_assert(prop_a->rnaprop->override_apply == prop_b->rnaprop->override_apply);
+          BLD_assert(prop_a->is_idprop == prop_b->is_idprop);
+          BLD_assert(prop_a->is_rna_storage_idprop == prop_b->is_rna_storage_idprop);
+          BLD_assert(prop_a->rnaprop->override_apply == prop_b->rnaprop->override_apply);
           ptrdiff_ctx.has_liboverride_apply_cb = true;
         }
         rna_property_override_diff_propptr(bmain, ptrdiff_ctx);
@@ -2221,9 +2221,9 @@ void rna_property_override_diff_default(Main *bmain, RNAPropertyOverrideDiffCont
 
       /* IDProperties (real or backend storage for dynamic RNA) have a default handling for
        * 'pointer' data creation and 'collection' items insertion. */
-      BLI_assert(prop_a->is_idprop == prop_b->is_idprop);
-      BLI_assert(prop_a->is_rna_storage_idprop == prop_b->is_rna_storage_idprop);
-      BLI_assert(prop_a->rnaprop->override_apply == prop_b->rnaprop->override_apply);
+      BLD_assert(prop_a->is_idprop == prop_b->is_idprop);
+      BLD_assert(prop_a->is_rna_storage_idprop == prop_b->is_rna_storage_idprop);
+      BLD_assert(prop_a->rnaprop->override_apply == prop_b->rnaprop->override_apply);
       const bool has_liboverride_apply_cb = (prop_a->is_idprop || prop_a->is_rna_storage_idprop ||
                                              prop_a->rnaprop->override_apply);
       if (!has_liboverride_apply_cb &&
@@ -2439,7 +2439,7 @@ bool rna_property_override_store_default(Main * /*bmain*/,
                                          const int len_storage,
                                          IDOverrideLibraryPropertyOperation *opop)
 {
-  BLI_assert(len_local == len_reference && (!ptr_storage || len_local == len_storage));
+  BLD_assert(len_local == len_reference && (!ptr_storage || len_local == len_storage));
   UNUSED_VARS_NDEBUG(len_reference, len_storage);
 
   bool changed = false;
@@ -2461,7 +2461,7 @@ bool rna_property_override_store_default(Main * /*bmain*/,
   switch (BLR_property_type(prop_local)) {
     case PROP_BOOLEAN:
       /* TODO: support boolean ops? Really doubt this would ever be useful though. */
-      BLI_assert_msg(0, "Boolean properties support no override diff operation");
+      BLD_assert_msg(0, "Boolean properties support no override diff operation");
       break;
     case PROP_INT: {
       int prop_min, prop_max;
@@ -2515,7 +2515,7 @@ bool rna_property_override_store_default(Main * /*bmain*/,
             break;
           }
           default:
-            BLI_assert_msg(0, "Unsupported RNA override diff operation on integer");
+            BLD_assert_msg(0, "Unsupported RNA override diff operation on integer");
             break;
         }
 
@@ -2547,7 +2547,7 @@ bool rna_property_override_store_default(Main * /*bmain*/,
             break;
           }
           default:
-            BLI_assert_msg(0, "Unsupported RNA override diff operation on integer");
+            BLD_assert_msg(0, "Unsupported RNA override diff operation on integer");
             break;
         }
       }
@@ -2628,7 +2628,7 @@ bool rna_property_override_store_default(Main * /*bmain*/,
             break;
           }
           default:
-            BLI_assert_msg(0, "Unsupported RNA override diff operation on float");
+            BLD_assert_msg(0, "Unsupported RNA override diff operation on float");
             break;
         }
 
@@ -2671,7 +2671,7 @@ bool rna_property_override_store_default(Main * /*bmain*/,
             break;
           }
           default:
-            BLI_assert_msg(0, "Unsupported RNA override diff operation on float");
+            BLD_assert_msg(0, "Unsupported RNA override diff operation on float");
             break;
         }
       }
@@ -2679,17 +2679,17 @@ bool rna_property_override_store_default(Main * /*bmain*/,
     }
     case PROP_ENUM:
       /* TODO: support add/sub, for bitflags? */
-      BLI_assert_msg(0, "Enum properties support no override diff operation");
+      BLD_assert_msg(0, "Enum properties support no override diff operation");
       break;
     case PROP_POINTER:
-      BLI_assert_msg(0, "Pointer properties support no override diff operation");
+      BLD_assert_msg(0, "Pointer properties support no override diff operation");
       break;
     case PROP_STRING:
-      BLI_assert_msg(0, "String properties support no override diff operation");
+      BLD_assert_msg(0, "String properties support no override diff operation");
       break;
     case PROP_COLLECTION:
       /* XXX TODO: support this of course... */
-      BLI_assert_msg(0, "Collection properties support no override diff operation");
+      BLD_assert_msg(0, "Collection properties support no override diff operation");
       break;
     default:
       break;
@@ -2738,7 +2738,7 @@ bool rna_property_override_apply_default(Main *bmain,
     return false;
   }
 
-  BLI_assert(len_dst == len_src && (!prop_storage || len_dst == len_storage));
+  BLD_assert(len_dst == len_src && (!prop_storage || len_dst == len_storage));
   UNUSED_VARS_NDEBUG(len_src, len_storage);
 
   const bool is_array = len_dst > 0;
@@ -3080,7 +3080,7 @@ bool rna_property_override_apply_default(Main *bmain,
 
           BLR_property_collection_add(ptr_dst, prop_dst, &item_ptr_dst);
           const int item_index_added = BLR_property_collection_length(ptr_dst, prop_dst) - 1;
-          BLI_assert(item_index_added >= 0);
+          BLD_assert(item_index_added >= 0);
 
           /* This is the section of code that makes it specific to IDProperties (the rest could be
            * used with some regular RNA/DNA data too, if `BLR_property_collection_add` where
@@ -3105,7 +3105,7 @@ bool rna_property_override_apply_default(Main *bmain,
       break;
     }
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
   }
 

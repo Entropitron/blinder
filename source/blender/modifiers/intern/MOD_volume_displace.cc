@@ -35,7 +35,7 @@
 #include "BLR_access.hh"
 #include "BLR_prototypes.hh"
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #ifdef WITH_OPENVDB
 #  include <openvdb/openvdb.h>
@@ -266,7 +266,7 @@ struct DisplaceGridOp {
         return index_to_object * object_to_world * world_to_texture;
       }
     }
-    BLI_assert(false);
+    BLD_assert(false);
     return {};
   }
 };
@@ -283,7 +283,7 @@ static void displace_volume(ModifierData *md, const ModifierEvalContext *ctx, Vo
   const int grid_amount = BLK_volume_num_grids(volume);
   for (int grid_index = 0; grid_index < grid_amount; grid_index++) {
     bke::VolumeGridData *volume_grid = BLK_volume_grid_get_for_write(volume, grid_index);
-    BLI_assert(volume_grid);
+    BLD_assert(volume_grid);
 
     bke::VolumeTreeAccessToken tree_token;
     openvdb::GridBase &grid = volume_grid->grid_for_write(tree_token);

@@ -14,9 +14,9 @@
 #include "BLK_editmesh.hh"
 #include "BLK_layer.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -150,7 +150,7 @@ static wmOperatorStatus edbm_fit_edge_loops_to_annotation_exec(bContext *C, wmOp
     for (bGPDstroke *gps = gpf->strokes.first(); gps; gps = gps_next) {
       gps_next = gps->next;
       if (gps->totpoints >= 2 && (gps->flag & GP_STROKE_3DSPACE)) {
-        BLI_remlink(&gpf->strokes, gps);
+        BLD_remlink(&gpf->strokes, gps);
         BLK_annotations_free_stroke(gps);
         deleted = true;
       }

@@ -20,11 +20,11 @@
 #include <cstring>
 #include <fstream>
 
-#include "BLI_map.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_utildefines.hh"
 
 #include "dna_utils.h"
 

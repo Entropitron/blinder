@@ -6,8 +6,8 @@
  * \ingroup editor/io
  */
 
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -66,7 +66,7 @@ static void file_handler_import_operator_write_ptr(const bke::FileHandlerType *f
 
   PropertyRNA *directory_prop = BLR_struct_find_property_check(props, "directory", PROP_STRING);
   char dir[FILE_MAX];
-  BLI_path_split_dir_part(paths[0].c_str(), dir, sizeof(dir));
+  BLD_path_split_dir_part(paths[0].c_str(), dir, sizeof(dir));
   if (directory_prop) {
     BLR_property_string_set(&props, directory_prop, dir);
   }
@@ -78,11 +78,11 @@ static void file_handler_import_operator_write_ptr(const bke::FileHandlerType *f
     for (const auto &index : supported_paths) {
       char file[FILE_MAX];
       STRNCPY(file, paths[index].c_str());
-      BLI_path_rel(file, dir);
+      BLD_path_rel(file, dir);
 
       PointerRNA item_ptr{};
       BLR_property_collection_add(&props, files_prop, &item_ptr);
-      BLI_assert_msg(BLI_path_is_rel(file), "Expected path to be relative (start with '//')");
+      BLD_assert_msg(BLD_path_is_rel(file), "Expected path to be relative (start with '//')");
       BLR_string_set(&item_ptr, "name", file + 2);
     }
   }

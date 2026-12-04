@@ -76,9 +76,9 @@ const EnumPropertyItem rna_enum_window_cursor_items[] = {
 #  include "ED_geometry.hh"
 #  include "ED_screen.hh"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_context.hh"
 #  include "BLK_global.hh"
@@ -100,7 +100,7 @@ static bool rna_KeyMapItem_compare(wmKeyMapItem *k1, wmKeyMapItem *k2)
 
 static void rna_KeyMapItem_to_string(wmKeyMapItem *kmi, bool compact, char *result)
 {
-  BLI_strncpy(
+  BLD_strncpy(
       result, WM_keymap_item_to_string(kmi, compact).value_or("").c_str(), UI_MAX_SHORTCUT_STR);
 }
 
@@ -395,8 +395,8 @@ static wmKeyMapItem *rna_KeyMap_item_new(wmKeyMap *km,
    *          so that they stand a chance against catch-all defines later on
    */
   if (head) {
-    BLI_remlink(&km->items, kmi);
-    BLI_addhead(&km->items, kmi);
+    BLD_remlink(&km->items, kmi);
+    BLD_addhead(&km->items, kmi);
   }
 
   return kmi;
@@ -417,8 +417,8 @@ static wmKeyMapItem *rna_KeyMap_item_new_from_item(wmKeyMap *km,
   /* create keymap item */
   wmKeyMapItem *kmi = WM_keymap_add_item_copy(km, kmi_src);
   if (head) {
-    BLI_remlink(&km->items, kmi);
-    BLI_addhead(&km->items, kmi);
+    BLD_remlink(&km->items, kmi);
+    BLD_addhead(&km->items, kmi);
   }
   return kmi;
 }
@@ -479,7 +479,7 @@ static void rna_KeyMap_item_remove(wmKeyMap *km, ReportList *reports, PointerRNA
 {
   wmKeyMapItem *kmi = static_cast<wmKeyMapItem *>(kmi_ptr->data);
 
-  if (BLI_findindex(&km->items, kmi) == -1) [[unlikely]] {
+  if (BLD_findindex(&km->items, kmi) == -1) [[unlikely]] {
     BLK_reportf(
         reports, RPT_ERROR, "KeyMapItem '%s' not found in KeyMap '%s'", kmi->idname, km->idname);
     return;
@@ -587,7 +587,7 @@ static void rna_KeyMaps_remove(wmKeyConfig *keyconfig, ReportList *reports, Poin
 {
   wmKeyMap *keymap = static_cast<wmKeyMap *>(keymap_ptr->data);
 
-  if (BLI_findindex(&keyconfig->keymaps, keymap) == -1) [[unlikely]] {
+  if (BLD_findindex(&keyconfig->keymaps, keymap) == -1) [[unlikely]] {
     BLK_reportf(reports,
                 RPT_ERROR,
                 "KeyMap '%s' not found in KeyConfig '%s'",
@@ -613,7 +613,7 @@ wmKeyConfig *rna_KeyConfig_new(wmWindowManager *wm, const char *idname)
 static void rna_KeyConfig_remove(wmWindowManager *wm, ReportList *reports, PointerRNA *keyconf_ptr)
 {
   wmKeyConfig *keyconf = static_cast<wmKeyConfig *>(keyconf_ptr->data);
-  if (BLI_findindex(&wm->runtime->keyconfigs, keyconf) == -1) [[unlikely]] {
+  if (BLD_findindex(&wm->runtime->keyconfigs, keyconf) == -1) [[unlikely]] {
     BLK_reportf(reports, RPT_ERROR, "KeyConfig '%s' cannot be removed", keyconf->idname);
     return;
   }
@@ -789,7 +789,7 @@ static wmEvent *rna_Window_event_add_simulate(wmWindow *win,
   /* TODO: validate NDOF. */
 
   if (unicode != nullptr) {
-    int len = BLI_str_utf8_size_or_error(unicode);
+    int len = BLD_str_utf8_size_or_error(unicode);
     if (len == -1 || unicode[len] != '\0') {
       BLK_report(reports, RPT_ERROR, "Only a single character supported");
       return nullptr;

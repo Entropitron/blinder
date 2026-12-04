@@ -8,8 +8,8 @@
  * Node group asset menus. The asset editor that filled them was removed.
  */
 
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLD_space_types.h"
 

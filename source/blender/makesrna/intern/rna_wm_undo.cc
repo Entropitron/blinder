@@ -6,8 +6,8 @@
  * \ingroup RNA
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_undo_system.hh"
 #include "BLD_windowmanager_types.h"
@@ -26,7 +26,7 @@ namespace blinder {
 static int rna_UndoStack_steps_length(PointerRNA *ptr)
 {
   UndoStack *ustack = static_cast<UndoStack *>(ptr->data);
-  return BLI_listbase_count(&ustack->steps);
+  return BLD_listbase_count(&ustack->steps);
 }
 
 static PointerRNA rna_UndoStack_steps_get(CollectionPropertyIterator *iter)
@@ -44,7 +44,7 @@ static void rna_UndoStack_steps_begin(CollectionPropertyIterator *iter, PointerR
 static int rna_UndoStack_active_index_get(PointerRNA *ptr)
 {
   UndoStack *ustack = static_cast<UndoStack *>(ptr->data);
-  return BLI_findindex(&ustack->steps, ustack->step_active);
+  return BLD_findindex(&ustack->steps, ustack->step_active);
 }
 
 static PointerRNA rna_UndoStack_active_get(PointerRNA *ptr)
@@ -56,7 +56,7 @@ static PointerRNA rna_UndoStack_active_get(PointerRNA *ptr)
 static void rna_UndoStep_name_get(PointerRNA *ptr, char *value)
 {
   UndoStep *us = static_cast<UndoStep *>(ptr->data);
-  BLI_strncpy(value, us->name, sizeof(us->name));
+  BLD_strncpy(value, us->name, sizeof(us->name));
 }
 
 static int rna_UndoStep_name_length(PointerRNA *ptr)

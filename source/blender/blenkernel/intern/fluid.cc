@@ -8,17 +8,17 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_hash_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_task_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_hash_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_task_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_colorband_types.h"
 #include "BLD_fluid_types.h"
@@ -51,12 +51,12 @@
 #  include "BLD_particle_types.h"
 #  include "BLD_scene_types.h"
 
-#  include "BLI_kdopbvh.hh"
-#  include "BLI_kdtree.hh"
-#  include "BLI_math_vector.hh"
-#  include "BLI_mutex.hh"
-#  include "BLI_threads.hh"
-#  include "BLI_voxel.hh"
+#  include "BLD_kdopbvh.hh"
+#  include "BLD_kdtree.hh"
+#  include "BLD_math_vector.hh"
+#  include "BLD_mutex.hh"
+#  include "BLD_threads.hh"
+#  include "BLD_voxel.hh"
 
 #  include "BLK_bvhutils.hh"
 #  include "BLK_collision.h"
@@ -332,57 +332,57 @@ void BLK_fluid_cache_free(FluidDomainSettings *fds, Object *ob, int cache_map)
 
   if (cache_map & FLUID_DOMAIN_OUTDATED_DATA) {
     flags &= ~(FLUID_DOMAIN_BAKING_DATA | FLUID_DOMAIN_BAKED_DATA | FLUID_DOMAIN_OUTDATED_DATA);
-    BLI_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_CONFIG);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
+    BLD_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_CONFIG);
+    BLD_path_abs(temp_dir, relbase);
+    if (BLD_exists(temp_dir)) {
+      BLD_delete(temp_dir, true, true);
     }
-    BLI_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_DATA);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
+    BLD_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_DATA);
+    BLD_path_abs(temp_dir, relbase);
+    if (BLD_exists(temp_dir)) {
+      BLD_delete(temp_dir, true, true);
     }
-    BLI_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_SCRIPT);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
+    BLD_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_SCRIPT);
+    BLD_path_abs(temp_dir, relbase);
+    if (BLD_exists(temp_dir)) {
+      BLD_delete(temp_dir, true, true);
     }
     fds->cache_frame_pause_data = 0;
   }
   if (cache_map & FLUID_DOMAIN_OUTDATED_NOISE) {
     flags &= ~(FLUID_DOMAIN_BAKING_NOISE | FLUID_DOMAIN_BAKED_NOISE | FLUID_DOMAIN_OUTDATED_NOISE);
-    BLI_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_NOISE);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
+    BLD_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_NOISE);
+    BLD_path_abs(temp_dir, relbase);
+    if (BLD_exists(temp_dir)) {
+      BLD_delete(temp_dir, true, true);
     }
     fds->cache_frame_pause_noise = 0;
   }
   if (cache_map & FLUID_DOMAIN_OUTDATED_MESH) {
     flags &= ~(FLUID_DOMAIN_BAKING_MESH | FLUID_DOMAIN_BAKED_MESH | FLUID_DOMAIN_OUTDATED_MESH);
-    BLI_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_MESH);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
+    BLD_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_MESH);
+    BLD_path_abs(temp_dir, relbase);
+    if (BLD_exists(temp_dir)) {
+      BLD_delete(temp_dir, true, true);
     }
     fds->cache_frame_pause_mesh = 0;
   }
   if (cache_map & FLUID_DOMAIN_OUTDATED_PARTICLES) {
     flags &= ~(FLUID_DOMAIN_BAKING_PARTICLES | FLUID_DOMAIN_BAKED_PARTICLES |
                FLUID_DOMAIN_OUTDATED_PARTICLES);
-    BLI_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_PARTICLES);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
+    BLD_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_PARTICLES);
+    BLD_path_abs(temp_dir, relbase);
+    if (BLD_exists(temp_dir)) {
+      BLD_delete(temp_dir, true, true);
     }
     fds->cache_frame_pause_particles = 0;
   }
   if (cache_map & FLUID_DOMAIN_OUTDATED_GUIDE) {
     flags &= ~(FLUID_DOMAIN_BAKING_GUIDE | FLUID_DOMAIN_BAKED_GUIDE | FLUID_DOMAIN_OUTDATED_GUIDE);
-    BLI_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_GUIDE);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
+    BLD_path_join(temp_dir, sizeof(temp_dir), fds->cache_directory, FLUID_DOMAIN_DIR_GUIDE);
+    BLD_path_abs(temp_dir, relbase);
+    if (BLD_exists(temp_dir)) {
+      BLD_delete(temp_dir, true, true);
     }
     fds->cache_frame_pause_guide = 0;
   }
@@ -827,7 +827,7 @@ static void bb_combineMaps(FluidObjectBB *output,
 /** \name Effectors
  * \{ */
 
-BLI_INLINE void apply_effector_fields(FluidEffectorSettings * /*fes*/,
+BLD_INLINE void apply_effector_fields(FluidEffectorSettings * /*fes*/,
                                       int index,
                                       float src_distance_value,
                                       float *dest_phi_in,
@@ -935,7 +935,7 @@ static void update_velocities(FluidEffectorSettings *fes,
     }
     else {
       /* Should never reach this block. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
   else {
@@ -1092,9 +1092,9 @@ static void obstacles_from_mesh(Object *coll_ob,
       data.res = res;
 
       TaskParallelSettings settings;
-      BLI_parallel_range_settings_defaults(&settings);
+      BLD_parallel_range_settings_defaults(&settings);
       settings.min_iter_per_thread = 2;
-      BLI_task_parallel_range(min[2], max[2], &data, obstacles_from_mesh_task_cb, &settings);
+      BLD_task_parallel_range(min[2], max[2], &data, obstacles_from_mesh_task_cb, &settings);
     }
 
     if (vert_vel) {
@@ -1258,7 +1258,7 @@ static void compute_obstaclesemission(Scene *scene,
             scene->r.subframe);
 #  endif
         /* Update frame time, this is considering current subframe fraction
-         * BLI_mutex_lock() called in manta_step(), so safe to update subframe here
+         * BLD_mutex_lock() called in manta_step(), so safe to update subframe here
          * TODO(sebbas): Using BLK_scene_ctime_get(scene) instead of new DEG_get_ctime(depsgraph)
          * as subframes don't work with the latter yet. */
         BLK_object_modifier_update_subframe(depsgraph,
@@ -1672,9 +1672,9 @@ static void emit_from_particles(Object *flow_ob,
       data.smooth = smooth;
 
       TaskParallelSettings settings;
-      BLI_parallel_range_settings_defaults(&settings);
+      BLD_parallel_range_settings_defaults(&settings);
       settings.min_iter_per_thread = 2;
-      BLI_task_parallel_range(min[2], max[2], &data, emit_from_particles_task_cb, &settings);
+      BLD_task_parallel_range(min[2], max[2], &data, emit_from_particles_task_cb, &settings);
     }
 
     if (ffs->flags & FLUID_FLOW_USE_PART_SIZE) {
@@ -2131,9 +2131,9 @@ static void emit_from_mesh(
       data.res = res;
 
       TaskParallelSettings settings;
-      BLI_parallel_range_settings_defaults(&settings);
+      BLD_parallel_range_settings_defaults(&settings);
       settings.min_iter_per_thread = 2;
-      BLI_task_parallel_range(min[2], max[2], &data, emit_from_mesh_task_cb, &settings);
+      BLD_task_parallel_range(min[2], max[2], &data, emit_from_mesh_task_cb, &settings);
     }
 
     if (vert_vel) {
@@ -2347,7 +2347,7 @@ static void adaptive_domain_adjust(
   }
 }
 
-BLI_INLINE void apply_outflow_fields(int index,
+BLD_INLINE void apply_outflow_fields(int index,
                                      float distance_value,
                                      float *density,
                                      float *heat,
@@ -2382,7 +2382,7 @@ BLI_INLINE void apply_outflow_fields(int index,
   }
 }
 
-BLI_INLINE void apply_inflow_fields(FluidFlowSettings *ffs,
+BLD_INLINE void apply_inflow_fields(FluidFlowSettings *ffs,
                                     float emission_value,
                                     float distance_value,
                                     int index,
@@ -2709,7 +2709,7 @@ static void compute_flowsemission(Scene *scene,
             scene->r.subframe);
 #  endif
         /* Update frame time, this is considering current subframe fraction
-         * BLI_mutex_lock() called in manta_step(), so safe to update subframe here
+         * BLD_mutex_lock() called in manta_step(), so safe to update subframe here
          * TODO(sebbas): Using BLK_scene_ctime_get(scene) instead of new DEG_get_ctime(depsgraph)
          * as subframes don't work with the latter yet. */
         BLK_object_modifier_update_subframe(depsgraph,
@@ -2834,13 +2834,13 @@ static void update_flowsfluids(Depsgraph *depsgraph,
   float *forcey = manta_get_force_y(fds->fluid);
   float *forcez = manta_get_force_z(fds->fluid);
 
-  BLI_assert(forcex && forcey && forcez);
+  BLD_assert(forcex && forcey && forcez);
 
   /* Either all or no components have to exist. */
-  BLI_assert((color_r && color_g && color_b) || (!color_r && !color_g && !color_b));
-  BLI_assert((color_r_in && color_g_in && color_b_in) ||
+  BLD_assert((color_r && color_g && color_b) || (!color_r && !color_g && !color_b));
+  BLD_assert((color_r_in && color_g_in && color_b_in) ||
              (!color_r_in && !color_g_in && !color_b_in));
-  BLI_assert((velx_initial && vely_initial && velz_initial) ||
+  BLD_assert((velx_initial && vely_initial && velz_initial) ||
              (!velx_initial && !vely_initial && !velz_initial));
 
   uint z;
@@ -3145,9 +3145,9 @@ static void update_effectors(
     data.phi_obs_in = manta_get_phiobs_in(fds->fluid);
 
     TaskParallelSettings settings;
-    BLI_parallel_range_settings_defaults(&settings);
+    BLD_parallel_range_settings_defaults(&settings);
     settings.min_iter_per_thread = 2;
-    BLI_task_parallel_range(0, fds->res[0], &data, update_effectors_task_cb, &settings);
+    BLD_task_parallel_range(0, fds->res[0], &data, update_effectors_task_cb, &settings);
   }
 
   BLK_effectors_free(effectors);
@@ -3653,7 +3653,7 @@ static void fluid_modifier_processDomain(FluidModifierData *fmd,
 
   /* Ensure cache directory is not relative. */
   const char *relbase = BLK_modifier_path_relbase_from_global(ob);
-  BLI_path_abs(fds->cache_directory, relbase);
+  BLD_path_abs(fds->cache_directory, relbase);
 
   /* If 'outdated', reset the cache here. */
   if (is_startframe && mode == FLUID_DOMAIN_CACHE_REPLAY) {
@@ -3685,7 +3685,7 @@ static void fluid_modifier_processDomain(FluidModifierData *fmd,
     CLOG_ERROR(&LOG, "Fluid initialization failed. Should not happen!");
     return;
   }
-  BLI_assert(fds->fluid);
+  BLD_assert(fds->fluid);
 
   /* Guiding parent res pointer needs initialization. */
   guide_parent = fds->guide_parent;
@@ -4046,13 +4046,13 @@ Mesh *BLK_fluid_modifier_do(
   if (!G.moving) {
     /* Lock so preview render does not read smoke data while it gets modified. */
     if ((fmd->type & MOD_FLUID_TYPE_DOMAIN) && fmd->domain) {
-      BLI_rw_mutex_lock(static_cast<ThreadRWMutex *>(fmd->domain->fluid_mutex), THREAD_LOCK_WRITE);
+      BLD_rw_mutex_lock(static_cast<ThreadRWMutex *>(fmd->domain->fluid_mutex), THREAD_LOCK_WRITE);
     }
 
     fluid_modifier_process(fmd, depsgraph, scene, ob, mesh);
 
     if ((fmd->type & MOD_FLUID_TYPE_DOMAIN) && fmd->domain) {
-      BLI_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fmd->domain->fluid_mutex));
+      BLD_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fmd->domain->fluid_mutex));
     }
 
     if (fmd->domain) {
@@ -4279,7 +4279,7 @@ static void manta_smoke_calc_transparency(const Main &bmain,
         voxel_center[2] = float(z);
 
         /* Get starting cell (light pos). */
-        if (BLI_bvhtree_bb_raycast(bv, light, voxel_center, pos) > FLT_EPSILON) {
+        if (BLD_bvhtree_bb_raycast(bv, light, voxel_center, pos) > FLT_EPSILON) {
           /* We're outside -> use point on side of domain. */
           cell[0] = int(floor(pos[0]));
           cell[1] = int(floor(pos[1]));
@@ -4356,9 +4356,9 @@ float BLK_fluid_get_velocity_at(Object *ob, float position[3], float velocity[3]
     }
 
     /* Get interpolated velocity at given position. */
-    velocity[0] = BLI_voxel_sample_trilinear(manta_get_velocity_x(fds->fluid), fds->res, pos);
-    velocity[1] = BLI_voxel_sample_trilinear(manta_get_velocity_y(fds->fluid), fds->res, pos);
-    velocity[2] = BLI_voxel_sample_trilinear(manta_get_velocity_z(fds->fluid), fds->res, pos);
+    velocity[0] = BLD_voxel_sample_trilinear(manta_get_velocity_x(fds->fluid), fds->res, pos);
+    velocity[1] = BLD_voxel_sample_trilinear(manta_get_velocity_y(fds->fluid), fds->res, pos);
+    velocity[2] = BLD_voxel_sample_trilinear(manta_get_velocity_z(fds->fluid), fds->res, pos);
 
     /* Convert simulation units to Blender units. */
     mul_v3_fl(velocity, size_mult);
@@ -4371,9 +4371,9 @@ float BLK_fluid_get_velocity_at(Object *ob, float position[3], float velocity[3]
     mul_v3_fl(velocity, vel_mag);
 
     /* Use max value of fuel or smoke density. */
-    density = BLI_voxel_sample_trilinear(manta_smoke_get_density(fds->fluid), fds->res, pos);
+    density = BLD_voxel_sample_trilinear(manta_smoke_get_density(fds->fluid), fds->res, pos);
     if (manta_smoke_has_fuel(fds->fluid)) {
-      fuel = BLI_voxel_sample_trilinear(manta_smoke_get_fuel(fds->fluid), fds->res, pos);
+      fuel = BLD_voxel_sample_trilinear(manta_smoke_get_fuel(fds->fluid), fds->res, pos);
     }
     return std::max(density, fuel);
   }
@@ -4431,13 +4431,13 @@ void BLK_fluid_particle_system_create(Main *bmain,
   psys->part = part;
   psys->pointcache = BLK_ptcache_add(&psys->ptcaches);
   STRNCPY(psys->name, parts_name);
-  BLI_addtail(&ob->particlesystem, psys);
+  BLD_addtail(&ob->particlesystem, psys);
 
   /* add modifier */
   pfmd = (ParticleSystemModifierData *)BLK_modifier_new(eModifierType_ParticleSystem);
   STRNCPY(pfmd->modifier.name, psys_name);
   pfmd->psys = psys;
-  BLI_addtail(&ob->modifiers, pfmd);
+  BLD_addtail(&ob->modifiers, pfmd);
   BLK_modifier_unique_name(&ob->modifiers, (ModifierData *)pfmd);
   BLK_modifiers_persistent_uid_init(*ob, pfmd->modifier);
 }
@@ -4456,7 +4456,7 @@ void BLK_fluid_particle_system_destroy(Object *ob, const int particle_type)
       BLK_modifier_free((ModifierData *)pfmd);
 
       /* clear particle system */
-      BLI_remlink(&ob->particlesystem, psys);
+      BLD_remlink(&ob->particlesystem, psys);
       psys_free(ob, psys);
     }
   }
@@ -4663,7 +4663,7 @@ static void fluid_modifier_freeDomain(FluidModifierData *fmd)
     }
 
     if (fmd->domain->fluid_mutex) {
-      BLI_rw_mutex_free(static_cast<ThreadRWMutex *>(fmd->domain->fluid_mutex));
+      BLD_rw_mutex_free(static_cast<ThreadRWMutex *>(fmd->domain->fluid_mutex));
     }
 
     MEM_SAFE_DELETE(fmd->domain->effector_weights);
@@ -4725,7 +4725,7 @@ static void fluid_modifier_reset_ex(FluidModifierData *fmd, bool need_lock)
   if (fmd->domain) {
     if (fmd->domain->fluid) {
       if (need_lock) {
-        BLI_rw_mutex_lock(static_cast<ThreadRWMutex *>(fmd->domain->fluid_mutex),
+        BLD_rw_mutex_lock(static_cast<ThreadRWMutex *>(fmd->domain->fluid_mutex),
                           THREAD_LOCK_WRITE);
       }
 
@@ -4735,7 +4735,7 @@ static void fluid_modifier_reset_ex(FluidModifierData *fmd, bool need_lock)
       fmd->domain->fluid = nullptr;
 
       if (need_lock) {
-        BLI_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fmd->domain->fluid_mutex));
+        BLD_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fmd->domain->fluid_mutex));
       }
     }
 
@@ -4796,7 +4796,7 @@ void BLK_fluid_modifier_create_type_data(FluidModifierData *fmd)
 #endif
 
     fmd->domain->effector_weights = BLK_effector_add_weights(nullptr);
-    fmd->domain->fluid_mutex = BLI_rw_mutex_alloc();
+    fmd->domain->fluid_mutex = BLD_rw_mutex_alloc();
 
     char cache_name[64];
     BLK_fluid_cache_new_name_for_current_session(sizeof(cache_name), cache_name);
@@ -5073,7 +5073,7 @@ void BLK_fluid_modifier_copy(const FluidModifierData *fmd, FluidModifierData *tf
 void BLK_fluid_cache_new_name_for_current_session(int maxlen, char *r_name)
 {
   static int counter = 1;
-  BLI_snprintf(r_name, maxlen, FLUID_DOMAIN_DIR_DEFAULT "_%x", BLI_hash_int(counter));
+  BLD_snprintf(r_name, maxlen, FLUID_DOMAIN_DIR_DEFAULT "_%x", BLD_hash_int(counter));
   counter++;
 }
 

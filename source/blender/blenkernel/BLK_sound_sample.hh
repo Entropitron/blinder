@@ -11,9 +11,9 @@
 #include <memory>
 #include <optional>
 
-#include "BLI_array.hh"
-#include "BLI_cache_mutex.hh"
-#include "BLI_hash.hh"
+#include "BLD_array.hh"
+#include "BLD_cache_mutex.hh"
+#include "BLD_hash.hh"
 
 #include "BLK_sound.hh"
 

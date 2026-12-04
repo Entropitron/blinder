@@ -13,9 +13,9 @@
 #include "ANIM_animdata.hh"
 #include "ANIM_fcurve.hh"
 #include "BLK_fcurve.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string.hh"
 #include "BLD_anim_types.h"
 #include "MEM_guardedalloc.h"
 
@@ -431,7 +431,7 @@ SingleKeyingResult insert_vert_fcurve(FCurve *fcu,
                                       const KeyframeSettings &settings,
                                       eInsertKeyFlags flag)
 {
-  BLI_assert(fcu != nullptr);
+  BLD_assert(fcu != nullptr);
 
   float2 remapped_position = position;
   /* Adjust coordinates for cycle aware insertion. */
@@ -576,7 +576,7 @@ void bake_fcurve(FCurve *fcu,
                  const float step,
                  const BakeCurveRemove remove_existing)
 {
-  BLI_assert(step > 0);
+  BLD_assert(step > 0);
   const int sample_count = (range[1] - range[0]) / step + 1;
   float *samples = MEM_new_array_zeroed<float>(sample_count, "Channel Bake Samples");
   const float sample_rate = 1.0f / step;

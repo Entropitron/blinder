@@ -6,19 +6,19 @@
  * \ingroup bli
  */
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_time.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_time.hh"
 
 namespace blinder {
 
-void BLI_math_time_seconds_decompose(double seconds,
+void BLD_math_time_seconds_decompose(double seconds,
                                      double *r_days,
                                      double *r_hours,
                                      double *r_minutes,
                                      double *r_seconds,
                                      double *r_milliseconds)
 {
-  BLI_assert(r_days != nullptr || r_hours != nullptr || r_minutes != nullptr ||
+  BLD_assert(r_days != nullptr || r_hours != nullptr || r_minutes != nullptr ||
              r_seconds != nullptr || r_milliseconds != nullptr);
 
   if (r_days != nullptr) {

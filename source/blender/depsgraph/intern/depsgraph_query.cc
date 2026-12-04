@@ -10,7 +10,7 @@
 
 #include <cstring> /* XXX: `memcpy`. */
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_action.hh" /* XXX: BLK_pose_channel_find_name */
 #include "BLK_idtype.hh"
@@ -45,7 +45,7 @@ static const ID *get_original_id(const ID *id)
   if (id->orig_id == nullptr) {
     return id;
   }
-  BLI_assert((id->tag & ID_TAG_COPIED_ON_EVAL) != 0);
+  BLD_assert((id->tag & ID_TAG_COPIED_ON_EVAL) != 0);
   return id_cast<ID *>(id->orig_id);
 }
 
@@ -215,7 +215,7 @@ Scene *DEG_get_evaluated_scene(const Depsgraph *graph)
   Scene *scene_cow = deg_graph->scene_cow;
   /* TODO(sergey): Shall we expand data-block here? Or is it OK to assume
    * that caller is OK with just a pointer in case scene is not updated yet? */
-  BLI_assert(scene_cow != nullptr && deg::deg_eval_copy_is_expanded(&scene_cow->id));
+  BLD_assert(scene_cow != nullptr && deg::deg_eval_copy_is_expanded(&scene_cow->id));
   return scene_cow;
 }
 
@@ -230,8 +230,8 @@ ViewLayer *DEG_get_evaluated_view_layer(const Depsgraph *graph)
   /* TODO(sergey): Can this be optimized? */
   ViewLayer *view_layer_orig = deg_graph->view_layer;
   ViewLayer *view_layer_cow = static_cast<ViewLayer *>(
-      BLI_findstring(&scene_cow->view_layers, view_layer_orig->name, offsetof(ViewLayer, name)));
-  BLI_assert(view_layer_cow != nullptr);
+      BLD_findstring(&scene_cow->view_layers, view_layer_orig->name, offsetof(ViewLayer, name)));
+  BLD_assert(view_layer_cow != nullptr);
   return view_layer_cow;
 }
 

@@ -8,10 +8,10 @@
  * \ingroup bke
  */
 
-#include "BLI_index_mask_fwd.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_index_mask_fwd.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLK_mesh.h"         // IWYU pragma: export
 #include "BLK_mesh_types.hh"  // IWYU pragma: export
@@ -349,7 +349,7 @@ inline int2 face_find_adjacent_verts(const IndexRange face,
  */
 inline int face_triangles_num(const int face_size)
 {
-  BLI_assert(face_size > 2);
+  BLD_assert(face_size > 2);
   return face_size - 2;
 }
 
@@ -369,9 +369,9 @@ inline IndexRange face_triangles_range(OffsetIndices<int> faces, int face_i)
  */
 inline int edge_other_vert(const int2 edge, const int vert)
 {
-  BLI_assert(ELEM(vert, edge[0], edge[1]));
-  BLI_assert(edge[0] >= 0);
-  BLI_assert(edge[1] >= 0);
+  BLD_assert(ELEM(vert, edge[0], edge[1]));
+  BLD_assert(edge[0] >= 0);
+  BLD_assert(edge[1] >= 0);
   /* Order is important to avoid overflow. */
   return (edge[0] - vert) + edge[1];
 }

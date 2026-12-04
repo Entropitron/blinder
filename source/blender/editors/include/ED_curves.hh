@@ -11,9 +11,9 @@
 #include "BLK_crazyspace.hh"
 #include "BLK_curves.hh"
 
-#include "BLI_index_mask_fwd.hh"
-#include "BLI_vector.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_index_mask_fwd.hh"
+#include "BLD_vector.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLD_view3d_types.h"
 #include "BLD_windowmanager_enums.h"

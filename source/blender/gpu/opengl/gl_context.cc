@@ -6,8 +6,8 @@
  * \ingroup gpu
  */
 
-#include "BLI_assert.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_assert.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_global.hh"
 
@@ -98,10 +98,10 @@ GLContext::~GLContext()
     process_frame_timings();
   }
   free_resources();
-  BLI_assert(orphaned_framebuffers_.is_empty());
-  BLI_assert(orphaned_vertarrays_.is_empty());
+  BLD_assert(orphaned_framebuffers_.is_empty());
+  BLD_assert(orphaned_vertarrays_.is_empty());
   /* For now don't allow GPUFrameBuffers to be reuse in another context. */
-  BLI_assert(framebuffers_.is_empty());
+  BLD_assert(framebuffers_.is_empty());
   /* Delete VAO's so the batch can be reused in another context. */
   for (GLVaoCache *cache : vao_caches_) {
     cache->clear();
@@ -120,9 +120,9 @@ GLContext::~GLContext()
 void GLContext::activate()
 {
   /* Make sure no other context is already bound to this thread. */
-  BLI_assert(is_active_ == false);
+  BLD_assert(is_active_ == false);
   /* Make sure the active GHOST context matches the one this GPU Context was created for. */
-  BLI_assert(ghost_context_ == GHOST_IContext::getActiveDrawingContext());
+  BLD_assert(ghost_context_ == GHOST_IContext::getActiveDrawingContext());
 
   is_active_ = true;
   thread_ = pthread_self();
@@ -219,7 +219,7 @@ void GLSharedOrphanLists::OrphanList::append(GLuint handle)
 void GLSharedOrphanLists::orphans_clear()
 {
   /* Check if any context is active on this thread! */
-  BLI_assert(GLContext::get());
+  BLD_assert(GLContext::get());
 
   buffers.clear(glDeleteBuffers);
   textures.clear(glDeleteTextures);
@@ -238,7 +238,7 @@ void GLSharedOrphanLists::orphans_clear()
 void GLContext::orphans_clear()
 {
   /* Check if context has been activated by another thread! */
-  BLI_assert(this->is_active_on_thread());
+  BLD_assert(this->is_active_on_thread());
 
   lists_mutex_.lock();
   if (!orphaned_vertarrays_.is_empty()) {

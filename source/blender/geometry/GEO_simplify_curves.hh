@@ -8,10 +8,10 @@
 
 #pragma once
 
-#include "BLI_generic_span.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
+#include "BLD_generic_span.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
 
 namespace blinder::geometry {
 

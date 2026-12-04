@@ -11,7 +11,7 @@
 #include <cstring>
 
 #include "BLI_array_utils.hh"
-#include "BLI_task.hh"
+#include "BLD_task.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_customdata.hh"

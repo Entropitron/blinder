@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 namespace blinder {
 
@@ -32,7 +32,7 @@ enum BIFIconID_Static {
 
 /** Type that fits all compile time and dynamic icon-ids. */
 using BIFIconID = int;
-BLI_STATIC_ASSERT(sizeof(BIFIconID_Static) <= sizeof(BIFIconID),
+BLD_STATIC_ASSERT(sizeof(BIFIconID_Static) <= sizeof(BIFIconID),
                   "Expected all builtin icon IDs to fit into `BIFIconID`");
 
 #define BIFICONID_FIRST (ICON_NONE)

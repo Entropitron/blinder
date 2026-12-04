@@ -67,10 +67,10 @@ const EnumPropertyItem rna_enum_uilist_layout_type_items[] = {
 
 #  include "BLR_access.hh"
 
-#  include "BLI_dynstr.hh"
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_dynstr.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_context.hh"
 #  include "BLK_main.hh"
@@ -215,8 +215,8 @@ static bool rna_Panel_unregister(Main *bmain, StructRNA *type)
 
   if (pt->parent) {
     LinkData *link = static_cast<LinkData *>(
-        BLI_findptr(&pt->parent->children, pt, offsetof(LinkData, data)));
-    BLI_freelinkN(&pt->parent->children, link);
+        BLD_findptr(&pt->parent->children, pt, offsetof(LinkData, data)));
+    BLD_freelinkN(&pt->parent->children, link);
   }
 
   WM_paneltype_remove(pt);
@@ -244,7 +244,7 @@ static bool rna_Panel_unregister(Main *bmain, StructRNA *type)
   }
 
   pt->children.free_no_destruct();
-  BLI_freelinkN(&art->paneltypes, pt);
+  BLD_freelinkN(&art->paneltypes, pt);
 
   /* update while blender is running */
   WM_main_add_notifier(NC_WINDOW, nullptr);
@@ -341,7 +341,7 @@ static StructRNA *rna_Panel_register(Main *bmain,
         }
       }
       else {
-        BLI_freelinkN(&art->paneltypes, pt);
+        BLD_freelinkN(&art->paneltypes, pt);
       }
 
       /* The order of panel types will be altered on re-registration. */
@@ -423,7 +423,7 @@ static StructRNA *rna_Panel_register(Main *bmain,
   }
 
   /* Insert into list. */
-  BLI_insertlinkafter(&art->paneltypes, pt_iter, pt);
+  BLD_insertlinkafter(&art->paneltypes, pt_iter, pt);
 
   if (parent) {
     pt->parent = parent;
@@ -434,7 +434,7 @@ static StructRNA *rna_Panel_register(Main *bmain,
         break;
       }
     }
-    BLI_insertlinkafter(&parent->children, pt_child_iter, BLI_genericNodeN(pt));
+    BLD_insertlinkafter(&parent->children, pt_child_iter, BLD_genericNodeN(pt));
   }
 
   {
@@ -833,7 +833,7 @@ static bool rna_Header_unregister(Main *bmain, StructRNA *type)
   BLR_struct_free_extension(type, &ht->rna_ext);
   BLR_struct_free(&BLR_blender_rna_get(), type);
 
-  BLI_freelinkN(&art->headertypes, ht);
+  BLD_freelinkN(&art->headertypes, ht);
 
   /* update while blender is running */
   WM_main_add_notifier(NC_WINDOW, nullptr);
@@ -880,7 +880,7 @@ static StructRNA *rna_Header_register(Main *bmain,
 
   /* check if we have registered this header type before, and remove it */
   ht = static_cast<HeaderType *>(
-      BLI_findstring(&art->headertypes, dummy_ht.idname, offsetof(HeaderType, idname)));
+      BLD_findstring(&art->headertypes, dummy_ht.idname, offsetof(HeaderType, idname)));
   if (ht) {
     BLK_reportf(reports,
                 RPT_INFO,
@@ -921,7 +921,7 @@ static StructRNA *rna_Header_register(Main *bmain,
 
   ht->draw = (have_function[0]) ? header_draw : nullptr;
 
-  BLI_addtail(&art->headertypes, ht);
+  BLD_addtail(&art->headertypes, ht);
 
   /* update while blender is running */
   WM_main_add_notifier(NC_WINDOW, nullptr);
@@ -1227,10 +1227,10 @@ static void rna_Panel_bl_description_set(PointerRNA *ptr, const char *value)
   Panel *data = static_cast<Panel *>(ptr->data);
   char *str = const_cast<char *>(data->type->description);
   if (!str[0]) {
-    BLI_strncpy_utf8(str, value, BLR_DYN_DESCR_MAX);
+    BLD_strncpy_utf8(str, value, BLR_DYN_DESCR_MAX);
   }
   else {
-    BLI_assert_msg(0, "setting the bl_description on a non-builtin panel");
+    BLD_assert_msg(0, "setting the bl_description on a non-builtin panel");
   }
 }
 
@@ -1239,10 +1239,10 @@ static void rna_Menu_bl_description_set(PointerRNA *ptr, const char *value)
   Menu *data = static_cast<Menu *>(ptr->data);
   char *str = const_cast<char *>(data->type->description);
   if (!str[0]) {
-    BLI_strncpy_utf8(str, value, BLR_DYN_DESCR_MAX);
+    BLD_strncpy_utf8(str, value, BLR_DYN_DESCR_MAX);
   }
   else {
-    BLI_assert_msg(0, "setting the bl_description on a non-builtin menu");
+    BLD_assert_msg(0, "setting the bl_description on a non-builtin menu");
   }
 }
 
@@ -1528,7 +1528,7 @@ static StructRNA *rna_FileHandler_refine(PointerRNA *file_handler_ptr)
 static void rna_FileHandler_label_with_extensions(const char *idname, char *result)
 {
   const bke::FileHandlerType *file_handler = bke::file_handler_find(idname);
-  BLI_strncpy(result,
+  BLD_strncpy(result,
               file_handler ? file_handler->label_with_extensions().c_str() : "",
               FH_MAX_FILE_EXTENSIONS_STR + OP_MAX_TYPENAME + 3);
 }

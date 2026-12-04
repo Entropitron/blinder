@@ -10,8 +10,8 @@
 
 #include <cstdint>
 
-#include "BLI_array.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_vector.hh"
 
 #include "GPU_platform.hh"
 

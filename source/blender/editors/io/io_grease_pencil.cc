@@ -8,9 +8,9 @@
 
 #ifdef WITH_IO_GREASE_PENCIL
 
-#  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLD_space_types.h"
 #  include "BLD_view3d_types.h"
@@ -133,8 +133,8 @@ static bool grease_pencil_import_svg_check(bContext * /*C*/, wmOperator *op)
   char filepath[FILE_MAX];
   BLR_string_get(op->ptr, "filepath", filepath);
 
-  if (!BLI_path_extension_check(filepath, ".svg")) {
-    BLI_path_extension_ensure(filepath, FILE_MAX, ".svg");
+  if (!BLD_path_extension_check(filepath, ".svg")) {
+    BLD_path_extension_ensure(filepath, FILE_MAX, ".svg");
     BLR_string_set(op->ptr, "filepath", filepath);
     return true;
   }
@@ -283,8 +283,8 @@ static bool grease_pencil_export_svg_check(bContext * /*C*/, wmOperator *op)
   char filepath[FILE_MAX];
   BLR_string_get(op->ptr, "filepath", filepath);
 
-  if (!BLI_path_extension_check(filepath, ".svg")) {
-    BLI_path_extension_ensure(filepath, FILE_MAX, ".svg");
+  if (!BLD_path_extension_check(filepath, ".svg")) {
+    BLD_path_extension_ensure(filepath, FILE_MAX, ".svg");
     BLR_string_set(op->ptr, "filepath", filepath);
     return true;
   }
@@ -366,7 +366,7 @@ static wmOperatorStatus grease_pencil_export_svg_exec(bContext *C, wmOperator *o
       BLK_reportf(op->reports, RPT_WARNING, "Error during file write for \"%s\"", filepath);
       break;
     case ExportStatus::UnknownError:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -483,8 +483,8 @@ static bool grease_pencil_export_pdf_check(bContext * /*C*/, wmOperator *op)
   char filepath[FILE_MAX];
   BLR_string_get(op->ptr, "filepath", filepath);
 
-  if (!BLI_path_extension_check(filepath, ".pdf")) {
-    BLI_path_extension_ensure(filepath, FILE_MAX, ".pdf");
+  if (!BLD_path_extension_check(filepath, ".pdf")) {
+    BLD_path_extension_ensure(filepath, FILE_MAX, ".pdf");
     BLR_string_set(op->ptr, "filepath", filepath);
     return true;
   }

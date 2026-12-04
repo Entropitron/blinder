@@ -6,9 +6,9 @@
  * \ingroup depsgraph
  */
 
-#include "BLI_map.hh"
-#include "BLI_mutex.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_map.hh"
+#include "BLD_mutex.hh"
+#include "BLD_vector_set.hh"
 
 #include "intern/depsgraph_registry.hh"
 

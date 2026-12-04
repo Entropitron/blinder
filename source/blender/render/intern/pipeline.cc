@@ -16,7 +16,7 @@
 #include <memory>
 
 #include "BLD_anim_types.h"
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 #include "BLD_defs.h"
 #include "BLD_image_types.h"
 #include "BLD_node_types.h"
@@ -28,17 +28,17 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_mutex.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_threads.hh"
-#include "BLI_time.hh"
-#include "BLI_timecode.hh"
-#include "BLI_vector.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_mutex.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_threads.hh"
+#include "BLD_time.hh"
+#include "BLD_timecode.hh"
+#include "BLD_vector.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLDT_translation.hh"
 
@@ -258,7 +258,7 @@ RenderLayer *RE_GetRenderLayer(RenderResult *rr, const char *name)
   }
 
   return static_cast<RenderLayer *>(
-      BLI_findstring(&rr->layers, name, offsetof(RenderLayer, name)));
+      BLD_findstring(&rr->layers, name, offsetof(RenderLayer, name)));
 }
 
 bool RE_HasSingleLayer(Render *re)
@@ -320,7 +320,7 @@ Render *RE_GetRender(const void *owner)
 RenderResult *RE_AcquireResultRead(Render *re)
 {
   if (re) {
-    BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_READ);
+    BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_READ);
     return re->result;
   }
 
@@ -330,7 +330,7 @@ RenderResult *RE_AcquireResultRead(Render *re)
 RenderResult *RE_AcquireResultWrite(Render *re)
 {
   if (re) {
-    BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+    BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
     render_result_passes_allocated_ensure(re->result);
     return re->result;
   }
@@ -358,7 +358,7 @@ void RE_SwapResult(Render *re, RenderResult **rr)
 void RE_ReleaseResult(Render *re)
 {
   if (re) {
-    BLI_rw_mutex_unlock(&re->resultmutex);
+    BLD_rw_mutex_unlock(&re->resultmutex);
   }
 }
 
@@ -382,7 +382,7 @@ void RE_AcquireResultImageViews(Render *re, RenderResult *rr)
   *rr = RenderResult();
 
   if (re) {
-    BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_READ);
+    BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_READ);
 
     if (re->result) {
       rr->rectx = re->result->rectx;
@@ -422,7 +422,7 @@ void RE_ReleaseResultImageViews(Render *re, RenderResult *rr)
     if (rr) {
       render_result_views_shallowdelete(rr);
     }
-    BLI_rw_mutex_unlock(&re->resultmutex);
+    BLD_rw_mutex_unlock(&re->resultmutex);
   }
 }
 
@@ -431,7 +431,7 @@ void RE_AcquireResultImage(Render *re, RenderResult *rr, const int view_id)
   *rr = RenderResult();
 
   if (re) {
-    BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_READ);
+    BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_READ);
 
     if (re->result) {
       RenderLayer *rl;
@@ -471,7 +471,7 @@ void RE_AcquireResultImage(Render *re, RenderResult *rr, const int view_id)
 void RE_ReleaseResultImage(Render *re)
 {
   if (re) {
-    BLI_rw_mutex_unlock(&re->resultmutex);
+    BLD_rw_mutex_unlock(&re->resultmutex);
   }
 }
 
@@ -599,7 +599,7 @@ void RE_FreeAllPersistentData()
 {
   for (Render *re : RenderGlobal.render_list) {
     if (re->engine != nullptr) {
-      BLI_assert(!(re->engine->flag & RE_ENGINE_RENDERING));
+      BLD_assert(!(re->engine->flag & RE_ENGINE_RENDERING));
       RE_engine_free(re->engine);
       re->engine = nullptr;
     }
@@ -628,7 +628,7 @@ void RE_FreeGPUTextureCaches()
 
 void RE_FreeUnusedGPUResources()
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   wmWindowManager *wm = G_MAIN->wm.first();
 
@@ -755,16 +755,16 @@ static void re_init_resolution(
     re->disprect.ymin = source->r.border.ymin * winy;
     re->disprect.ymax = source->r.border.ymax * winy;
 
-    re->rectx = BLI_rcti_size_x(&re->disprect);
-    re->recty = BLI_rcti_size_y(&re->disprect);
+    re->rectx = BLD_rcti_size_x(&re->disprect);
+    re->recty = BLD_rcti_size_y(&re->disprect);
 
     /* copy border itself, since it could be used by external engines */
     re->r.border = source->r.border;
   }
   else if (disprect) {
     re->disprect = *disprect;
-    re->rectx = BLI_rcti_size_x(&re->disprect);
-    re->recty = BLI_rcti_size_y(&re->disprect);
+    re->rectx = BLD_rcti_size_x(&re->disprect);
+    re->recty = BLD_rcti_size_y(&re->disprect);
   }
   else {
     re->disprect.xmin = re->disprect.ymin = 0;
@@ -798,7 +798,7 @@ void RE_InitState(Render *re,
 
   re->ok = true; /* maybe flag */
 
-  re->i.starttime = BLI_time_now_seconds();
+  re->i.starttime = BLD_time_now_seconds();
 
   /* copy render data and render layers for thread safety */
   render_copy_renderdata(&re->r, rd);
@@ -841,7 +841,7 @@ void RE_InitState(Render *re,
   }
 
   /* if preview render, we try to keep old result */
-  BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+  BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
 
   if (re->r.scemode & R_BUTS_PREVIEW) {
     if (had_freestyle || (re->r.mode & R_EDGE_FRS)) {
@@ -885,7 +885,7 @@ void RE_InitState(Render *re,
     render_result_view_new(re->result, "");
   }
 
-  BLI_rw_mutex_unlock(&re->resultmutex);
+  BLD_rw_mutex_unlock(&re->resultmutex);
 
   RE_init_threadcount(re);
 }
@@ -1019,7 +1019,7 @@ static void render_result_uncrop(Render *re)
       const rcti orig_disprect = re->disprect;
       const int orig_rectx = re->rectx, orig_recty = re->recty;
 
-      BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+      BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
 
       /* sub-rect for merge call later on */
       re->result->tilerect = re->disprect;
@@ -1040,7 +1040,7 @@ static void render_result_uncrop(Render *re)
       /* Weak, the display callback wants an active render-layer pointer. */
       re->result->renlay = render_get_single_layer(re, re->result);
 
-      BLI_rw_mutex_unlock(&re->resultmutex);
+      BLD_rw_mutex_unlock(&re->resultmutex);
 
       re->display->display_update(re->result);
 
@@ -1320,7 +1320,7 @@ static void do_render_compositor(Render *re)
     re->i.cfra = re->r.cfra;
 
     /* ensure new result gets added, like for regular renders */
-    BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+    BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
 
     render_result_free(re->result);
     if ((re->r.mode & R_CROP) == 0) {
@@ -1328,7 +1328,7 @@ static void do_render_compositor(Render *re)
     }
     re->result = render_result_new(re, &re->disprect, RR_ALL_LAYERS, RR_ALL_VIEWS);
 
-    BLI_rw_mutex_unlock(&re->resultmutex);
+    BLD_rw_mutex_unlock(&re->resultmutex);
 
     /* Scene render process already updates animsys. */
     update_newframe = true;
@@ -1342,9 +1342,9 @@ static void do_render_compositor(Render *re)
 
   /* swap render result */
   if (re->r.scemode & R_SINGLE_LAYER) {
-    BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+    BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
     render_result_single_layer_end(re);
-    BLI_rw_mutex_unlock(&re->resultmutex);
+    BLD_rw_mutex_unlock(&re->resultmutex);
   }
 
   if (!re->display->test_break()) {
@@ -1400,7 +1400,7 @@ static void renderresult_set_passes_metadata(Render *re)
 {
   RenderResult *render_result = re->result;
 
-  BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+  BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
 
   for (RenderLayer &render_layer : render_result->layers) {
     for (RenderPass &render_pass : render_layer.passes.items_reversed()) {
@@ -1410,7 +1410,7 @@ static void renderresult_set_passes_metadata(Render *re)
     }
   }
 
-  BLI_rw_mutex_unlock(&re->resultmutex);
+  BLD_rw_mutex_unlock(&re->resultmutex);
 }
 
 static void renderresult_stampinfo(Render *re)
@@ -1517,13 +1517,13 @@ static void do_render_sequencer(Render *re)
 
   rr = re->result;
 
-  BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+  BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
   render_result_views_new(rr, &re->r);
-  BLI_rw_mutex_unlock(&re->resultmutex);
+  BLD_rw_mutex_unlock(&re->resultmutex);
 
   for (view_id = 0; view_id < tot_views; view_id++) {
     RenderView *rv = RE_RenderViewGetById(rr, view_id);
-    BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+    BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
 
     if (ibuf_arr[view_id]) {
       /* copy ibuf into combined pixel rect */
@@ -1549,7 +1549,7 @@ static void do_render_sequencer(Render *re)
       render_result_rect_fill_zero(rr, view_id);
     }
 
-    BLI_rw_mutex_unlock(&re->resultmutex);
+    BLD_rw_mutex_unlock(&re->resultmutex);
 
     /* would mark display buffers as invalid */
     RE_SetActiveRenderView(re, rv->name);
@@ -1584,7 +1584,7 @@ static void do_render_full_pipeline(Render *re)
 
   BLK_scene_camera_switch_update(re->scene);
 
-  re->i.starttime = BLI_time_now_seconds();
+  re->i.starttime = BLD_time_now_seconds();
 
   /* ensure no rendered results are cached from previous animated sequences */
   BLK_image_all_free_anim_ibufs(re->main, re->r.cfra);
@@ -1606,7 +1606,7 @@ static void do_render_full_pipeline(Render *re)
     do_render_compositor(re);
   }
 
-  re->i.lastframetime = BLI_time_now_seconds() - re->i.starttime;
+  re->i.lastframetime = BLD_time_now_seconds() - re->i.starttime;
 
   re->display->stats_draw(&re->i);
 
@@ -1691,7 +1691,7 @@ static bool check_valid_camera_multiview(const Main &bmain,
 
         if (view_camera == camera) {
           /* if the suffix is not in the camera, means we are using the fallback camera */
-          if (!BLI_str_endswith(view_camera->id.name + 2, srv.suffix)) {
+          if (!BLD_str_endswith(view_camera->id.name + 2, srv.suffix)) {
             BLK_reportf(reports,
                         RPT_ERROR,
                         "Camera \"%s\" is not a multi-view camera",
@@ -1948,9 +1948,9 @@ static bool render_init_from_main(Render *re,
   }
 
   if (single_layer || scene->r.scemode & R_SINGLE_LAYER) {
-    BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+    BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
     render_result_single_layer_begin(re);
-    BLI_rw_mutex_unlock(&re->resultmutex);
+    BLD_rw_mutex_unlock(&re->resultmutex);
   }
 
   RE_InitState(re, nullptr, &scene->r, &scene->view_layers, single_layer, winx, winy, &disprect);
@@ -2200,7 +2200,7 @@ bool RE_WriteRenderViewsMovie(ReportList *reports,
 
       IMB_colormanagement_imbuf_for_write(ibuf, true, false, &image_format);
 
-      BLI_assert(movie_writers[view_id] != nullptr);
+      BLD_assert(movie_writers[view_id] != nullptr);
       if (!MOV_write_append(movie_writers[view_id],
                             scene,
                             project,
@@ -2225,10 +2225,10 @@ bool RE_WriteRenderViewsMovie(ReportList *reports,
     ImBuf *ibuf_arr[3] = {nullptr};
     int i;
 
-    BLI_assert((totvideos == 1) && (image_format.views_format == R_IMF_VIEWS_STEREO_3D));
+    BLD_assert((totvideos == 1) && (image_format.views_format == R_IMF_VIEWS_STEREO_3D));
 
     for (i = 0; i < 2; i++) {
-      int view_id = BLI_findstringindex(&rr->views, names[i], offsetof(RenderView, name));
+      int view_id = BLD_findstringindex(&rr->views, names[i], offsetof(RenderView, name));
       ibuf_arr[i] = RE_render_result_rect_to_ibuf(rr, &rd->im_format, dither, view_id);
 
       IMB_colormanagement_imbuf_for_write(ibuf_arr[i], true, false, &image_format);
@@ -2237,7 +2237,7 @@ bool RE_WriteRenderViewsMovie(ReportList *reports,
     ibuf_arr[2] = IMB_stereo3d_ImBuf(&image_format, ibuf_arr[0], ibuf_arr[1]);
 
     if (ibuf_arr[2]) {
-      BLI_assert(movie_writers[0] != nullptr);
+      BLD_assert(movie_writers[0] != nullptr);
       if (!MOV_write_append(movie_writers[0],
                             scene,
                             project,
@@ -2342,13 +2342,13 @@ static bool do_write_image_or_movie(Render *re,
   }
 
   render_time = re->i.lastframetime;
-  re->i.lastframetime = BLI_time_now_seconds() - re->i.starttime;
+  re->i.lastframetime = BLD_time_now_seconds() - re->i.starttime;
 
-  BLI_timecode_string_from_time_simple(filepath, sizeof(filepath), re->i.lastframetime);
+  BLD_timecode_string_from_time_simple(filepath, sizeof(filepath), re->i.lastframetime);
   std::string message = fmt::format("Time: {}", filepath);
 
   if (do_write_file && ok) {
-    BLI_timecode_string_from_time_simple(
+    BLD_timecode_string_from_time_simple(
         filepath, sizeof(filepath), re->i.lastframetime - render_time);
     message = fmt::format("{} (Saving: {})", message, filepath);
   }
@@ -2406,15 +2406,15 @@ static void re_movie_free_all(Render *re)
 
 static void touch_file(const char *filepath)
 {
-  if (BLI_exists(filepath)) {
+  if (BLD_exists(filepath)) {
     return;
   }
 
-  if (!BLI_file_ensure_parent_dir_exists(filepath)) {
+  if (!BLD_file_ensure_parent_dir_exists(filepath)) {
     CLOG_ERROR(&LOG, "Couldn't create directory for file %s: %s", filepath, std::strerror(errno));
     return;
   }
-  if (!BLI_file_touch(filepath)) {
+  if (!BLD_file_touch(filepath)) {
     CLOG_ERROR(&LOG, "Couldn't touch file %s: %s", filepath, std::strerror(errno));
     return;
   }
@@ -2584,7 +2584,7 @@ void RE_RenderAnim(Render *re,
 
       if (rd.mode & R_NO_OVERWRITE) {
         if (!is_multiview_name) {
-          if (BLI_exists(filepath)) {
+          if (BLD_exists(filepath)) {
             CLOG_INFO(&LOG, "Skipping existing frame \"%s\"", filepath);
             totskipped++;
             continue;
@@ -2600,7 +2600,7 @@ void RE_RenderAnim(Render *re,
             }
 
             BLK_scene_multiview_filepath_get(&srv, filepath, filepath_view);
-            if (BLI_exists(filepath_view)) {
+            if (BLD_exists(filepath_view)) {
               is_skip = true;
               CLOG_INFO(
                   &LOG, "Skipping existing frame \"%s\" for view \"%s\"", filepath_view, srv.name);
@@ -2671,9 +2671,9 @@ void RE_RenderAnim(Render *re,
       if (is_movie == false && do_write_file) {
         if (rd.mode & R_TOUCH) {
           if (!is_multiview_name) {
-            if (BLI_file_size(filepath) == 0) {
-              /* BLI_exists(filepath) is implicit */
-              BLI_delete(filepath, false, false);
+            if (BLD_file_size(filepath) == 0) {
+              /* BLD_exists(filepath) is implicit */
+              BLD_delete(filepath, false, false);
             }
           }
           else {
@@ -2686,9 +2686,9 @@ void RE_RenderAnim(Render *re,
 
               BLK_scene_multiview_filepath_get(&srv, filepath, filepath_view);
 
-              if (BLI_file_size(filepath_view) == 0) {
-                /* BLI_exists(filepath_view) is implicit */
-                BLI_delete(filepath_view, false, false);
+              if (BLD_file_size(filepath_view) == 0) {
+                /* BLD_exists(filepath_view) is implicit */
+                BLD_delete(filepath_view, false, false);
               }
             }
           }
@@ -2797,9 +2797,9 @@ bool RE_ReadRenderResult(Scene *scene, Scene *scenode)
   RE_InitState(re, nullptr, &scene->r, &scene->view_layers, nullptr, winx, winy, &disprect);
   re->scene = scene;
 
-  BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
+  BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
   success = render_result_exr_file_cache_read(re);
-  BLI_rw_mutex_unlock(&re->resultmutex);
+  BLD_rw_mutex_unlock(&re->resultmutex);
 
   render_result_uncrop(re);
 
@@ -2876,7 +2876,7 @@ void RE_result_load_from_file(RenderResult *result, ReportList *reports, const c
 
 bool RE_layers_have_name(RenderResult *result)
 {
-  switch (BLI_listbase_count_at_most(&result->layers, 2)) {
+  switch (BLD_listbase_count_at_most(&result->layers, 2)) {
     case 0:
       return false;
     case 1:
@@ -2918,7 +2918,7 @@ RenderPass *RE_create_gp_pass(RenderResult *rr, const char *layername, const cha
   /* only create render layer if not exist */
   if (!rl) {
     rl = MEM_new<RenderLayer>(layername);
-    BLI_addtail(&rr->layers, rl);
+    BLD_addtail(&rr->layers, rl);
     STRNCPY(rl->name, layername);
     rl->layflag = SCE_LAY_SOLID;
     rl->passflag = SCE_PASS_COMBINED;
@@ -2930,7 +2930,7 @@ RenderPass *RE_create_gp_pass(RenderResult *rr, const char *layername, const cha
   RenderPass *rp = RE_pass_find_by_name(rl, RE_PASSNAME_COMBINED, viewname);
   if (rp) {
     IMB_freeImBuf(rp->ibuf);
-    BLI_freelinkN(&rl->passes, rp);
+    BLD_freelinkN(&rl->passes, rp);
   }
   /* create a totally new pass */
   return render_layer_add_pass(rr, rl, 4, RE_PASSNAME_COMBINED, viewname, "RGBA", true);

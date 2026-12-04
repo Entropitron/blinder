@@ -5,7 +5,7 @@
 #include "AS_asset_catalog.hh"
 #include "AS_asset_catalog_tree.hh"
 
-#include "BLI_path_utils.hh"
+#include "BLD_path_utils.hh"
 
 #include "testing/testing.h"
 

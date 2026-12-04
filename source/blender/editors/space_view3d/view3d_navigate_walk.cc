@@ -18,16 +18,16 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_kdopbvh.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_time.hh" /* Smooth-view. */
+#include "BLD_enum_flags.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_time.hh" /* Smooth-view. */
 
 #include "BLK_camera.h"
 #include "BLK_constraint.h"
@@ -55,7 +55,7 @@
 
 #include <fmt/format.h>
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -374,8 +374,8 @@ static void drawWalkPixel(const bContext * /*C*/, ARegion *region, void *arg)
                                         false,
                                         false,
                                         false);
-    xoff = viewborder.xmin + BLI_rctf_size_x(&viewborder) * 0.5f;
-    yoff = viewborder.ymin + BLI_rctf_size_y(&viewborder) * 0.5f;
+    xoff = viewborder.xmin + BLD_rctf_size_x(&viewborder) * 0.5f;
+    yoff = viewborder.ymin + BLD_rctf_size_y(&viewborder) * 0.5f;
   }
   else {
     xoff = float(walk->region->winx) / 2.0f;
@@ -656,7 +656,7 @@ static bool initWalkInfo(bContext *C, WalkInfo *walk, wmOperator *op, const int 
   walk->need_rotation_keyframe = false;
   walk->need_translation_keyframe = false;
 
-  walk->time_lastdraw = BLI_time_now_seconds();
+  walk->time_lastdraw = BLD_time_now_seconds();
 
   walk->draw_handle_pixel = ED_region_draw_cb_activate(
       walk->region->runtime->type, drawWalkPixel, walk, REGION_DRAW_POST_PIXEL);
@@ -799,7 +799,7 @@ static void walkEvent(WalkInfo *walk, const wmEvent *event)
         }
 
         /* Update the time else the view will jump when 2D mouse/timer resume. */
-        walk->time_lastdraw = BLI_time_now_seconds();
+        walk->time_lastdraw = BLD_time_now_seconds();
 
         break;
       }
@@ -920,7 +920,7 @@ static void walkEvent(WalkInfo *walk, const wmEvent *event)
           float t;
 
           /* Delta time. */
-          t = float(BLI_time_now_seconds() - walk->teleport.initial_time);
+          t = float(BLD_time_now_seconds() - walk->teleport.initial_time);
 
           /* Reduce the velocity, if JUMP wasn't hold for long enough. */
           t = min_ff(t, JUMP_TIME_MAX);
@@ -945,7 +945,7 @@ static void walkEvent(WalkInfo *walk, const wmEvent *event)
           walk->gravity_state = WALK_GRAVITY_STATE_JUMP;
           walk->speed_jump = JUMP_SPEED_MAX;
 
-          walk->teleport.initial_time = BLI_time_now_seconds();
+          walk->teleport.initial_time = BLD_time_now_seconds();
           copy_v3_v3(walk->teleport.origin, walk->rv3d->viewinv[3]);
 
           /* Using previous vector because WASD keys are not called when SPACE is. */
@@ -973,7 +973,7 @@ static void walkEvent(WalkInfo *walk, const wmEvent *event)
             teleport->navigation_mode = walk->navigation_mode;
           }
           teleport->state = WALK_TELEPORT_STATE_ON;
-          teleport->initial_time = BLI_time_now_seconds();
+          teleport->initial_time = BLD_time_now_seconds();
           teleport->duration = U.walk_navigation.teleport_time;
 
           walk_navigation_mode_set(walk, WALK_MODE_FREE);
@@ -1129,7 +1129,7 @@ static int walkApply(bContext *C, WalkInfo *walk, bool is_confirm)
 #ifdef NDOF_WALK_DRAW_TOOMUCH
     walk->redraw = true;
 #endif
-    time_current = BLI_time_now_seconds();
+    time_current = BLD_time_now_seconds();
     time_redraw = float(time_current - walk->time_lastdraw);
 
     /* Clamp redraw time to avoid jitter in roll correction. */
@@ -1366,7 +1366,7 @@ static int walkApply(bContext *C, WalkInfo *walk, bool is_confirm)
       }
       else {
         /* Hijack the teleport variables. */
-        walk->teleport.initial_time = BLI_time_now_seconds();
+        walk->teleport.initial_time = BLD_time_now_seconds();
         walk->gravity_state = WALK_GRAVITY_STATE_ON;
         walk->teleport.duration = 0.0f;
 
@@ -1379,7 +1379,7 @@ static int walkApply(bContext *C, WalkInfo *walk, bool is_confirm)
     if (ELEM(walk->gravity_state, WALK_GRAVITY_STATE_ON, WALK_GRAVITY_STATE_JUMP)) {
       float ray_distance, difference = -100.0f;
       /* Delta time. */
-      const float t = float(BLI_time_now_seconds() - walk->teleport.initial_time);
+      const float t = float(BLD_time_now_seconds() - walk->teleport.initial_time);
 
       /* Keep moving if we were moving. */
       copy_v2_v2(dvec, walk->teleport.direction);
@@ -1422,7 +1422,7 @@ static int walkApply(bContext *C, WalkInfo *walk, bool is_confirm)
       float cur_loc[3];
 
       /* Linear interpolation. */
-      t = float(BLI_time_now_seconds() - walk->teleport.initial_time);
+      t = float(BLD_time_now_seconds() - walk->teleport.initial_time);
       t /= walk->teleport.duration;
 
       /* Clamp so we don't go past our limit. */
@@ -1465,7 +1465,7 @@ static int walkApply(bContext *C, WalkInfo *walk, bool is_confirm)
   }
   else {
     /* We're not redrawing but we need to update the time else the view will jump. */
-    walk->time_lastdraw = BLI_time_now_seconds();
+    walk->time_lastdraw = BLD_time_now_seconds();
   }
   /* End drawing. */
   copy_v3_v3(walk->dvec_prev, dvec);

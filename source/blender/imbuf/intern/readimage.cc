@@ -16,11 +16,11 @@
 
 #include "BLD_color_types.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_mmap.hh"
-#include "BLI_path_utils.hh" /* For assertions. */
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_fileops.hh"
+#include "BLD_mmap.hh"
+#include "BLD_path_utils.hh" /* For assertions. */
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "CLG_log.h"
 
@@ -175,25 +175,25 @@ ImBuf *IMB_load_image_from_file_descriptor(const int file,
     return nullptr;
   }
 
-  BLI_mmap_file *mmap_file = BLI_mmap_open(file);
+  BLD_mmap_file *mmap_file = BLD_mmap_open(file);
   if (mmap_file == nullptr) {
     CLOG_ERROR(&LOG, "%s: couldn't get mapping for \"%s\"", __func__, filepath);
     return nullptr;
   }
 
-  const uchar *mem = static_cast<const uchar *>(BLI_mmap_get_pointer(mmap_file));
-  const size_t size = BLI_mmap_get_length(mmap_file);
+  const uchar *mem = static_cast<const uchar *>(BLD_mmap_get_pointer(mmap_file));
+  const size_t size = BLD_mmap_get_length(mmap_file);
 
   ibuf = IMB_load_image_from_memory(mem, size, flags, filepath, filepath, colorspace_settings);
 
   /* If we got an image but mmap encountered an error,
    * free the image and return nullptr as it could be corrupted. */
-  if (ibuf != nullptr && BLI_mmap_any_io_error(mmap_file)) {
+  if (ibuf != nullptr && BLD_mmap_any_io_error(mmap_file)) {
     IMB_freeImBuf(ibuf);
     ibuf = nullptr;
   }
 
-  BLI_mmap_free(mmap_file);
+  BLD_mmap_free(mmap_file);
 
   return ibuf;
 }
@@ -205,9 +205,9 @@ ImBuf *IMB_load_image_from_filepath(const char *filepath,
   ImBuf *ibuf;
   int file;
 
-  BLI_assert(!BLI_path_is_rel(filepath));
+  BLD_assert(!BLD_path_is_rel(filepath));
 
-  file = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
+  file = BLD_open(filepath, O_BINARY | O_RDONLY, 0);
   if (file == -1) {
     return nullptr;
   }
@@ -250,7 +250,7 @@ ImBuf *IMB_thumb_load_image(const char *filepath,
   else {
     /* Skip images of other types if over 100MB. */
     if (!flag_is_set(load_flags, IMBThumbLoadFlags::LoadLargeFiles)) {
-      const size_t file_size = BLI_file_size(filepath);
+      const size_t file_size = BLD_file_size(filepath);
       if (file_size != size_t(-1) && file_size > THUMB_SIZE_MAX) {
         return nullptr;
       }

@@ -9,8 +9,8 @@
  * the topology of existing mesh data. (split, join, flip etc).
  */
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_customdata.hh"
 
@@ -97,7 +97,7 @@ bool BM_disk_dissolve(BMesh *bm, BMVert *v)
     }
 
     /* See #BM_faces_join note on callers asserting when `r_double` is non-null. */
-    BLI_assert_msg(f_double == nullptr,
+    BLD_assert_msg(f_double == nullptr,
                    "Doubled face detected at " AT ". Resulting mesh may be corrupt.");
 
     if (!BM_vert_collapse_faces(bm, v->e, v, 1.0, true, false, true, true)) [[unlikely]] {
@@ -123,7 +123,7 @@ bool BM_disk_dissolve(BMesh *bm, BMVert *v)
       }
 
       /* See #BM_faces_join note on callers asserting when `r_double` is non-null. */
-      BLI_assert_msg(f_double == nullptr,
+      BLD_assert_msg(f_double == nullptr,
                      "Doubled face detected at " AT ". Resulting mesh may be corrupt.");
     }
 
@@ -150,7 +150,7 @@ bool BM_disk_dissolve(BMesh *bm, BMVert *v)
           }
 
           /* See #BM_faces_join note on callers asserting when `r_double` is non-null. */
-          BLI_assert_msg(f_double == nullptr,
+          BLD_assert_msg(f_double == nullptr,
                          "Doubled face detected at " AT ". Resulting mesh may be corrupt.");
         }
 
@@ -181,7 +181,7 @@ bool BM_disk_dissolve(BMesh *bm, BMVert *v)
         }
 
         /* See #BM_faces_join note on callers asserting when `r_double` is non-null. */
-        BLI_assert_msg(f_double == nullptr,
+        BLD_assert_msg(f_double == nullptr,
                        "Doubled face detected at " AT ". Resulting mesh may be corrupt.");
       }
     }
@@ -193,7 +193,7 @@ bool BM_disk_dissolve(BMesh *bm, BMVert *v)
 BMFace *BM_faces_join_pair(
     BMesh *bm, BMLoop *l_a, BMLoop *l_b, const bool do_del, BMFace **r_double)
 {
-  BLI_assert((l_a != l_b) && (l_a->e == l_b->e));
+  BLD_assert((l_a != l_b) && (l_a->e == l_b->e));
 
   if (l_a->v == l_b->v) {
     const int cd_loop_mdisp_offset = CustomData_get_offset(&bm->ldata, CD_MDISPS);
@@ -215,9 +215,9 @@ BMFace *BM_face_split(BMesh *bm,
   const int cd_loop_mdisp_offset = CustomData_get_offset(&bm->ldata, CD_MDISPS);
   BMFace *f_new, *f_tmp;
 
-  BLI_assert(l_a != l_b);
-  BLI_assert(f == l_a->f && f == l_b->f);
-  BLI_assert(!BM_loop_is_adjacent(l_a, l_b));
+  BLD_assert(l_a != l_b);
+  BLD_assert(f == l_a->f && f == l_b->f);
+  BLD_assert(!BM_loop_is_adjacent(l_a, l_b));
 
   /* could be an assert */
   if (UNLIKELY(BM_loop_is_adjacent(l_a, l_b)) || UNLIKELY(f != l_a->f || f != l_b->f)) {
@@ -285,9 +285,9 @@ BMFace *BM_face_split_n(BMesh *bm,
   BMVert *v_b = l_b->v;
   int i, j;
 
-  BLI_assert(l_a != l_b);
-  BLI_assert(f == l_a->f && f == l_b->f);
-  BLI_assert(!((n == 0) && BM_loop_is_adjacent(l_a, l_b)));
+  BLD_assert(l_a != l_b);
+  BLD_assert(f == l_a->f && f == l_b->f);
+  BLD_assert(!((n == 0) && BM_loop_is_adjacent(l_a, l_b)));
 
   /* could be an assert */
   if (UNLIKELY((n == 0) && BM_loop_is_adjacent(l_a, l_b)) || UNLIKELY(l_a->f != l_b->f)) {
@@ -312,7 +312,7 @@ BMFace *BM_face_split_n(BMesh *bm,
     e = l_new->e;
     for (i = 0; i < n; i++) {
       v_new = bmesh_kernel_split_edge_make_vert(bm, v_b, e, &e_new);
-      BLI_assert(v_new != nullptr);
+      BLD_assert(v_new != nullptr);
       /* bmesh_kernel_split_edge_make_vert returns in 'e_new'
        * the edge going from 'v_new' to 'v_b'. */
       copy_v3_v3(v_new->co, cos[i]);
@@ -357,7 +357,7 @@ BMEdge *BM_vert_collapse_faces(BMesh *bm,
   BMVert *tv2;
 
   /* Only intended to be called for 2-valence vertices */
-  BLI_assert(bmesh_disk_count(v_kill) <= 2);
+  BLD_assert(bmesh_disk_count(v_kill) <= 2);
 
   /* first modify the face loop data */
 
@@ -482,7 +482,7 @@ BMVert *BM_edge_split(BMesh *bm, BMEdge *e, BMVert *v, BMEdge **r_e, float fac)
                                        -1 :
                                        CustomData_get_offset(&bm->ldata, CD_MDISPS);
 
-  BLI_assert(BM_vert_in_edge(e, v) == true);
+  BLD_assert(BM_vert_in_edge(e, v) == true);
 
   /* do we have a multi-res layer? */
   if (cd_loop_mdisp_offset != -1) {
@@ -506,9 +506,9 @@ BMVert *BM_edge_split(BMesh *bm, BMEdge *e, BMVert *v, BMEdge **r_e, float fac)
     *r_e = e_new;
   }
 
-  BLI_assert(v_new != nullptr);
-  BLI_assert(BM_vert_in_edge(e_new, v) && BM_vert_in_edge(e_new, v_new));
-  BLI_assert(BM_vert_in_edge(e, v_new) && BM_vert_in_edge(e, v_other));
+  BLD_assert(v_new != nullptr);
+  BLD_assert(BM_vert_in_edge(e_new, v) && BM_vert_in_edge(e_new, v_new));
+  BLD_assert(BM_vert_in_edge(e, v_new) && BM_vert_in_edge(e, v_other));
 
   sub_v3_v3v3(v_new->co, v_other->co, v->co);
   madd_v3_v3v3fl(v_new->co, v->co, v_new->co, fac);
@@ -607,7 +607,7 @@ bool BM_edge_calc_rotate(BMEdge *e, const bool ccw, BMLoop **r_l1, BMLoop **r_l2
   BMFace *fa, *fb;
 
   /* this should have already run */
-  BLI_assert(BM_edge_rotate_check(e) == true);
+  BLD_assert(BM_edge_rotate_check(e) == true);
 
   /* we know this will work */
   BM_edge_face_pair(e, &fa, &fb);
@@ -691,7 +691,7 @@ bool BM_edge_rotate_check_degenerate(BMEdge *e, BMLoop *l1, BMLoop *l2)
   BMVert *v1_alt, *v2_alt;
 
   /* this should have already run */
-  BLI_assert(BM_edge_rotate_check(e) == true);
+  BLD_assert(BM_edge_rotate_check(e) == true);
 
   BM_edge_ordered_verts(e, &v1_old, &v2_old);
 
@@ -704,11 +704,11 @@ bool BM_edge_rotate_check_degenerate(BMEdge *e, BMLoop *l1, BMLoop *l2)
 
   /* normalize all so comparisons are scale independent */
 
-  BLI_assert(BM_edge_exists(v1_old, v1));
-  BLI_assert(BM_edge_exists(v1, v1_alt));
+  BLD_assert(BM_edge_exists(v1_old, v1));
+  BLD_assert(BM_edge_exists(v1, v1_alt));
 
-  BLI_assert(BM_edge_exists(v2_old, v2));
-  BLI_assert(BM_edge_exists(v2, v2_alt));
+  BLD_assert(BM_edge_exists(v2_old, v2));
+  BLD_assert(BM_edge_exists(v2, v2_alt));
 
   /* old and new edge vecs */
   sub_v3_v3v3(ed_dir_old, v1_old->co, v2_old->co);
@@ -876,7 +876,7 @@ BMEdge *BM_edge_rotate(BMesh *bm, BMEdge *e, const bool ccw, const short check_f
      * TODO(@ideasman42): To properly solve we'd need to create the 2x faces with edge rotation
      * then only delete the original faces once the new faces have been successfully created.
      * - Worth looking into. */
-    BLI_assert_msg(f_double == nullptr,
+    BLD_assert_msg(f_double == nullptr,
                    "Doubled face detected at " AT ". Resulting mesh may be corrupt.");
 
     return nullptr;

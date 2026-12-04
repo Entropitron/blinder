@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "BLI_assert.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_map.hh"
+#include "BLD_assert.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_map.hh"
 
 #include "GPU_vertex_buffer.hh"
 
@@ -317,10 +317,10 @@ class Texture {
     switch (format_) {
       case TextureFormat::SFLOAT_32_DEPTH:
       case TextureFormat::UNORM_16_DEPTH:
-        BLI_assert(slot == 0);
+        BLD_assert(slot == 0);
         return GPU_FB_DEPTH_ATTACHMENT;
       case TextureFormat::SFLOAT_32_DEPTH_UINT_8:
-        BLI_assert(slot == 0);
+        BLD_assert(slot == 0);
         return GPU_FB_DEPTH_STENCIL_ATTACHMENT;
       default:
         /* Valid color attachment formats. */
@@ -352,7 +352,7 @@ class Texture {
       case TextureFormat::SNORM_DXT5:
       case TextureFormat::SRGBA_8_8_8:
       case TextureFormat::UFLOAT_9_9_9_EXP_5:
-        BLI_assert_msg(0, "Texture cannot be attached to a framebuffer because of its type");
+        BLD_assert_msg(0, "Texture cannot be attached to a framebuffer because of its type");
         return GPU_FB_COLOR_ATTACHMENT0;
     }
   }
@@ -409,7 +409,7 @@ inline size_t to_block_size(TextureFormat data_type)
     case TextureFormat::SNORM_DXT5:
       return 16;
     default:
-      BLI_assert_msg(0, "Texture format is not a compressed format");
+      BLD_assert_msg(0, "Texture format is not a compressed format");
       return 0;
   }
 }
@@ -545,9 +545,9 @@ inline GPUTextureFormatFlag to_format_flag(TextureFormat format)
       return GPU_FORMAT_DEPTH;
 
     case TextureFormat::Invalid:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return GPU_FORMAT_FLOAT;
 }
 
@@ -572,7 +572,7 @@ inline size_t to_bytesize(eGPUDataFormat data_format)
     case GPU_DATA_2_10_10_10_REV:
       return 4;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0;
 }
 
@@ -705,9 +705,9 @@ constexpr bool validate_data_format(TextureFormat tex_format, eGPUDataFormat dat
       return ELEM(data_format, GPU_DATA_FLOAT, GPU_DATA_UINT);
 
     case TextureFormat::Invalid:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return data_format == GPU_DATA_FLOAT;
 }
 
@@ -810,9 +810,9 @@ inline eGPUDataFormat to_texture_data_format(TextureFormat tex_format)
     case TextureFormat::UNORM_16_DEPTH:
       return GPU_DATA_FLOAT;
     case TextureFormat::Invalid:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return GPU_DATA_FLOAT;
 }
 
@@ -885,7 +885,7 @@ inline GPUFrameBufferBits to_framebuffer_bits(TextureFormat tex_format)
     case TextureFormat::SNORM_8:
     case TextureFormat::SFLOAT_32_32_32:
     case TextureFormat::SFLOAT_16_16_16:
-      BLI_assert_msg(0, "This texture format is not compatible with framebuffer attachment.");
+      BLD_assert_msg(0, "This texture format is not compatible with framebuffer attachment.");
       return GPU_COLOR_BIT;
 
     /* Special formats, texture only. */
@@ -897,20 +897,20 @@ inline GPUFrameBufferBits to_framebuffer_bits(TextureFormat tex_format)
     case TextureFormat::SNORM_DXT5:
     case TextureFormat::SRGBA_8_8_8:
     case TextureFormat::UFLOAT_9_9_9_EXP_5:
-      BLI_assert_msg(0, "This texture format is not compatible with framebuffer attachment.");
+      BLD_assert_msg(0, "This texture format is not compatible with framebuffer attachment.");
       return GPU_COLOR_BIT;
 
     case TextureFormat::Invalid:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return GPU_COLOR_BIT;
 }
 
 static inline TextureFormat to_texture_format(const GPUVertFormat *format)
 {
   if (format->attr_len == 0) {
-    BLI_assert_msg(0, "Incorrect vertex format for buffer texture");
+    BLD_assert_msg(0, "Incorrect vertex format for buffer texture");
     return TextureFormat(0);
   }
   return TextureFormat(format->attrs[0].type.format);

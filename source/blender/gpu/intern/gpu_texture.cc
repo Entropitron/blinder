@@ -6,7 +6,7 @@
  * \ingroup gpu
  */
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "BLD_userdef_types.h"
 
@@ -140,7 +140,7 @@ bool Texture::init_view(Texture *src,
                         bool cube_as_array,
                         bool use_stencil)
 {
-  BLI_assert(source_texture_ == nullptr);
+  BLD_assert(source_texture_ == nullptr);
   source_texture_ = src;
   gpu_image_usage_flags_ = src->gpu_image_usage_flags_;
   sampler_state = src->sampler_state;
@@ -152,7 +152,7 @@ bool Texture::init_view(Texture *src,
 
   type_ = type;
   if (cube_as_array) {
-    BLI_assert(type_ & GPU_TEXTURE_CUBE);
+    BLD_assert(type_ & GPU_TEXTURE_CUBE);
     type_ = (type_ & ~GPU_TEXTURE_CUBE) | GPU_TEXTURE_2D_ARRAY;
   }
 
@@ -204,7 +204,7 @@ void Texture::detach_from(FrameBuffer *fb)
     fb->attachment_remove(*type);
   }
   else {
-    BLI_assert_msg(0, "GPU: Error: Texture: Framebuffer is not attached");
+    BLD_assert_msg(0, "GPU: Error: Texture: Framebuffer is not attached");
   };
 }
 
@@ -248,7 +248,7 @@ static inline gpu::Texture *gpu_texture_create(const char *name,
                                                const void *pixels,
                                                eGPUDataFormat data_format = GPU_DATA_FLOAT)
 {
-  BLI_assert(mip_len > 0);
+  BLD_assert(mip_len > 0);
   Texture *tex = GPUBackend::get()->texture_alloc(name);
   tex->usage_set(usage);
 
@@ -405,7 +405,7 @@ gpu::Texture *GPU_texture_create_from_vertbuf(const char *name, gpu::VertBuf *ve
 #ifndef NDEBUG
   /* Vertex buffers used for texture buffers must be flagged with:
    * GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY. */
-  BLI_assert_msg(vert->extended_usage_ & GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY,
+  BLD_assert_msg(vert->extended_usage_ & GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY,
                  "Vertex Buffers used for textures should have usage flag "
                  "GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY.");
 #endif
@@ -452,13 +452,13 @@ gpu::Texture *GPU_texture_create_view(const char *name,
                                       bool cube_as_array,
                                       bool use_stencil)
 {
-  BLI_assert(mip_len > 0);
-  BLI_assert(layer_len > 0);
-  BLI_assert_msg(use_stencil == false ||
+  BLD_assert(mip_len > 0);
+  BLD_assert(layer_len > 0);
+  BLD_assert_msg(use_stencil == false ||
                      (GPU_texture_usage(source_texture) & GPU_TEXTURE_USAGE_FORMAT_VIEW),
                  "Source texture of TextureView must have GPU_TEXTURE_USAGE_FORMAT_VIEW usage "
                  "flag if view texture uses stencil texturing.");
-  BLI_assert_msg((view_format == GPU_texture_format(source_texture)) ||
+  BLD_assert_msg((view_format == GPU_texture_format(source_texture)) ||
                      (GPU_texture_usage(source_texture) & GPU_TEXTURE_USAGE_FORMAT_VIEW),
                  "Source texture of TextureView must have GPU_TEXTURE_USAGE_FORMAT_VIEW usage "
                  "flag if view texture format is different.");
@@ -537,7 +537,7 @@ void GPU_texture_update_sub_from_pixel_buffer(gpu::Texture *texture,
 
 void *GPU_texture_read(Texture *texture, eGPUDataFormat data_format, int mip_level)
 {
-  BLI_assert(texture);
+  BLD_assert(texture);
   size_t size = texture->read_size_get(mip_level, data_format);
 
   void *data = MEM_new_uninitialized(size, __func__);
@@ -547,8 +547,8 @@ void *GPU_texture_read(Texture *texture, eGPUDataFormat data_format, int mip_lev
 
 void GPU_texture_read(Texture *texture, eGPUDataFormat data_format, int mip_level, void *dst)
 {
-  BLI_assert(texture);
-  BLI_assert_msg(
+  BLD_assert(texture);
+  BLD_assert_msg(
       GPU_texture_usage(texture) & GPU_TEXTURE_USAGE_HOST_READ,
       "The host-read usage flag must be specified up-front. Only textures which require data "
       "reads should be flagged, allowing the backend to make certain optimizations.");
@@ -557,9 +557,9 @@ void GPU_texture_read(Texture *texture, eGPUDataFormat data_format, int mip_leve
 
 size_t Texture::read_size_get(int mip, eGPUDataFormat format) const
 {
-  BLI_assert(!(format_flag_ & GPU_FORMAT_COMPRESSED));
-  BLI_assert(mip <= mipmaps_ || mip == 0);
-  BLI_assert(validate_data_format(format_, format));
+  BLD_assert(!(format_flag_ & GPU_FORMAT_COMPRESSED));
+  BLD_assert(mip <= mipmaps_ || mip == 0);
+  BLD_assert(validate_data_format(format_, format));
   int extent[3] = {1, 1, 1};
   this->mip_size_get(mip, extent);
 
@@ -578,14 +578,14 @@ size_t Texture::read_size_get(int mip, eGPUDataFormat format) const
 
 size_t GPU_texture_read_size_get(const Texture *texture, eGPUDataFormat data_format, int mip_level)
 {
-  BLI_assert(texture);
+  BLD_assert(texture);
   return texture->read_size_get(mip_level, data_format);
 }
 
 void GPU_texture_clear(gpu::Texture *tex, eGPUDataFormat data_format, const void *data)
 {
-  BLI_assert(data != nullptr); /* Do not accept nullptr as parameter. */
-  BLI_assert(validate_data_format(tex->format_get(), data_format));
+  BLD_assert(data != nullptr); /* Do not accept nullptr as parameter. */
+  BLD_assert(validate_data_format(tex->format_get(), data_format));
 
   /* TODO(fclem): Ideally modify the GPU_texture_clear API. */
   double4 clear_data(0xFFFFFFFFu);
@@ -607,7 +607,7 @@ void GPU_texture_clear(gpu::Texture *tex, eGPUDataFormat data_format, const void
       }
       break;
     default:
-      BLI_assert_msg(0, "Unhandled data format");
+      BLD_assert_msg(0, "Unhandled data format");
       return;
   }
   tex->clear(clear_data);
@@ -670,7 +670,7 @@ void GPU_texture_compare_mode(gpu::Texture *texture, bool use_compare)
 {
   Texture *tex = texture;
   /* Only depth formats does support compare mode. */
-  BLI_assert(!(use_compare) || (tex->format_flag_get() & GPU_FORMAT_DEPTH));
+  BLD_assert(!(use_compare) || (tex->format_flag_get() & GPU_FORMAT_DEPTH));
 
   tex->sampler_state.type = use_compare ? GPU_SAMPLER_STATE_TYPE_CUSTOM :
                                           GPU_SAMPLER_STATE_TYPE_PARAMETERS;
@@ -681,7 +681,7 @@ void GPU_texture_filter_mode(gpu::Texture *texture, bool use_filter)
 {
   Texture *tex = texture;
   /* Stencil and integer format does not support filtering. */
-  BLI_assert(!(use_filter) ||
+  BLD_assert(!(use_filter) ||
              !(tex->format_flag_get() & (GPU_FORMAT_STENCIL | GPU_FORMAT_INTEGER)));
   tex->sampler_state.set_filtering_flag_from_test(GPU_SAMPLER_FILTERING_LINEAR, use_filter);
 }
@@ -690,7 +690,7 @@ void GPU_texture_mipmap_mode(gpu::Texture *texture, bool use_mipmap, bool use_fi
 {
   Texture *tex = texture;
   /* Stencil and integer format does not support filtering. */
-  BLI_assert(!(use_filter || use_mipmap) ||
+  BLD_assert(!(use_filter || use_mipmap) ||
              !(tex->format_flag_get() & (GPU_FORMAT_STENCIL | GPU_FORMAT_INTEGER)));
   tex->sampler_state.set_filtering_flag_from_test(GPU_SAMPLER_FILTERING_MIPMAP, use_mipmap);
   tex->sampler_state.set_filtering_flag_from_test(GPU_SAMPLER_FILTERING_LINEAR, use_filter);
@@ -701,7 +701,7 @@ void GPU_texture_anisotropic_filter(gpu::Texture *texture, bool use_aniso)
   Texture *tex = texture;
   int samples = use_aniso ? U.anisotropic_filter : 1;
   /* Stencil and integer format does not support filtering. */
-  BLI_assert(!(samples > 1) ||
+  BLD_assert(!(samples > 1) ||
              !(tex->format_flag_get() & (GPU_FORMAT_STENCIL | GPU_FORMAT_INTEGER)));
   GPUSamplerFiltering filtering = GPU_anisotropic_filtering_flags(samples);
   tex->sampler_state.disable_filtering_flag(GPU_SAMPLER_FILTERING_ANISOTROPIC_MASK);
@@ -949,10 +949,10 @@ const char *GPU_texture_format_name(TextureFormat texture_format)
       return "DEPTH_COMPONENT16";
 
     case TextureFormat::Invalid:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return "Invalid";
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return "";
 }
 
@@ -1014,7 +1014,7 @@ void **GPU_texture_py_reference_get(gpu::Texture *texture)
 
 void GPU_texture_py_reference_set(gpu::Texture *texture, void **py_ref)
 {
-  BLI_assert(py_ref == nullptr || texture->py_ref == nullptr);
+  BLD_assert(py_ref == nullptr || texture->py_ref == nullptr);
   texture->py_ref = py_ref;
 }
 #endif

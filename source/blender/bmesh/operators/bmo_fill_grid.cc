@@ -10,9 +10,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_customdata.hh"
 
@@ -20,7 +20,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -282,7 +282,7 @@ static void bm_grid_fill_array(BMesh *bm,
       float co[3];
       BMVert *v;
       /* we may want to allow sparse filled arrays, but for now, ensure its empty */
-      BLI_assert(v_grid[(y * xtot) + x] == nullptr);
+      BLD_assert(v_grid[(y * xtot) + x] == nullptr);
 
 /* place the vertex */
 #ifdef BARYCENTRIC_INTERP
@@ -432,7 +432,7 @@ static void bm_grid_fill_array(BMesh *bm,
               bm_loop_interp_from_grid_boundary_2(bm, l_quad[i++], l_bound, t);
             }
             else {
-              BLI_assert(0);
+              BLD_assert(0);
             }
           }
         }
@@ -506,10 +506,10 @@ static void bm_grid_fill(BMesh *bm,
    * </pre>
    */
 
-  BLI_assert(((LinkData *)lb_a->first_)->data == ((LinkData *)lb_rail_a->first_)->data); /* BL */
-  BLI_assert(((LinkData *)lb_b->first_)->data == ((LinkData *)lb_rail_a->last())->data); /* TL */
-  BLI_assert(((LinkData *)lb_b->last())->data == ((LinkData *)lb_rail_b->last())->data); /* TR */
-  BLI_assert(((LinkData *)lb_a->last())->data == ((LinkData *)lb_rail_b->first_)->data); /* BR */
+  BLD_assert(((LinkData *)lb_a->first_)->data == ((LinkData *)lb_rail_a->first_)->data); /* BL */
+  BLD_assert(((LinkData *)lb_b->first_)->data == ((LinkData *)lb_rail_a->last())->data); /* TL */
+  BLD_assert(((LinkData *)lb_b->last())->data == ((LinkData *)lb_rail_b->last())->data); /* TR */
+  BLD_assert(((LinkData *)lb_a->last())->data == ((LinkData *)lb_rail_b->first_)->data); /* BR */
 
   for (el = lb_a->first(), i = 0; el; el = el->next, i++) {
     v_grid[i] = static_cast<BMVert *>(el->data);
@@ -526,7 +526,7 @@ static void bm_grid_fill(BMesh *bm,
 #ifndef NDEBUG
   for (x = 1; x < xtot - 1; x++) {
     for (y = 1; y < ytot - 1; y++) {
-      BLI_assert(v_grid[(y * xtot) + x] == nullptr);
+      BLD_assert(v_grid[(y * xtot) + x] == nullptr);
     }
   }
 #endif
@@ -663,8 +663,8 @@ void bmo_grid_fill_exec(BMesh *bm, BMOperator *op)
     goto cleanup;
   }
 
-  BLI_assert(estore_a != estore_b);
-  BLI_assert(v_a_last != v_b_last);
+  BLD_assert(estore_a != estore_b);
+  BLD_assert(v_a_last != v_b_last);
 
   if (BM_edgeloop_overlap_check(estore_rail_a, estore_rail_b)) {
     BMO_error_raise(bm, op, BMO_ERROR_CANCEL, "Connecting edge loops overlap");

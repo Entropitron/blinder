@@ -4,9 +4,9 @@
 
 #include "testing/testing.h"
 
-#include "BLI_color_types.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_quaternion_types.hh"
+#include "BLD_color_types.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_quaternion_types.hh"
 
 #include "IMB_imbuf.hh"
 

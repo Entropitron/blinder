@@ -9,7 +9,7 @@
 #include <climits>
 #include <cstdlib>
 
-#include "BLI_path_utils.hh"
+#include "BLD_path_utils.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -30,9 +30,9 @@
 
 #  include <fmt/format.h>
 
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_string.hh"
-#  include "BLI_threads.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_string.hh"
+#  include "BLD_threads.hh"
 
 #  include "BLK_colorband.hh"
 #  include "BLK_context.hh"
@@ -871,7 +871,7 @@ static std::optional<std::string> rna_FluidDomainSettings_path(const PointerRNA 
   const ModifierData *md = reinterpret_cast<ModifierData *>(settings->fmd);
   char name_esc[sizeof(md->name) * 2];
 
-  BLI_str_escape(name_esc, md->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, md->name, sizeof(name_esc));
   return fmt::format("modifiers[\"{}\"].domain_settings", name_esc);
 }
 
@@ -881,7 +881,7 @@ static std::optional<std::string> rna_FluidFlowSettings_path(const PointerRNA *p
   const ModifierData *md = reinterpret_cast<ModifierData *>(settings->fmd);
   char name_esc[sizeof(md->name) * 2];
 
-  BLI_str_escape(name_esc, md->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, md->name, sizeof(name_esc));
   return fmt::format("modifiers[\"{}\"].flow_settings", name_esc);
 }
 
@@ -891,7 +891,7 @@ static std::optional<std::string> rna_FluidEffectorSettings_path(const PointerRN
   const ModifierData *md = reinterpret_cast<ModifierData *>(settings->fmd);
   char name_esc[sizeof(md->name) * 2];
 
-  BLI_str_escape(name_esc, md->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, md->name, sizeof(name_esc));
   return fmt::format("modifiers[\"{}\"].effector_settings", name_esc);
 }
 
@@ -985,7 +985,7 @@ static void rna_FluidModifier_density_grid_get(PointerRNA *ptr, float *values)
     return;
   }
 
-  BLI_rw_mutex_lock(static_cast<ThreadRWMutex *>(fds->fluid_mutex), THREAD_LOCK_READ);
+  BLD_rw_mutex_lock(static_cast<ThreadRWMutex *>(fds->fluid_mutex), THREAD_LOCK_READ);
 
   if (fds->flags & FLUID_DOMAIN_USE_NOISE && fds->fluid) {
     density = manta_noise_get_density(fds->fluid);
@@ -996,7 +996,7 @@ static void rna_FluidModifier_density_grid_get(PointerRNA *ptr, float *values)
 
   memcpy(values, density, size * sizeof(float));
 
-  BLI_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fds->fluid_mutex));
+  BLD_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fds->fluid_mutex));
 }
 
 static void rna_FluidModifier_velocity_grid_get(PointerRNA *ptr, float *values)
@@ -1011,7 +1011,7 @@ static void rna_FluidModifier_velocity_grid_get(PointerRNA *ptr, float *values)
     return;
   }
 
-  BLI_rw_mutex_lock(static_cast<ThreadRWMutex *>(fds->fluid_mutex), THREAD_LOCK_READ);
+  BLD_rw_mutex_lock(static_cast<ThreadRWMutex *>(fds->fluid_mutex), THREAD_LOCK_READ);
 
   vx = manta_get_velocity_x(fds->fluid);
   vy = manta_get_velocity_y(fds->fluid);
@@ -1023,7 +1023,7 @@ static void rna_FluidModifier_velocity_grid_get(PointerRNA *ptr, float *values)
     *(values++) = *(vz++);
   }
 
-  BLI_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fds->fluid_mutex));
+  BLD_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fds->fluid_mutex));
 }
 
 static void rna_FluidModifier_color_grid_get(PointerRNA *ptr, float *values)
@@ -1036,7 +1036,7 @@ static void rna_FluidModifier_color_grid_get(PointerRNA *ptr, float *values)
     return;
   }
 
-  BLI_rw_mutex_lock(static_cast<ThreadRWMutex *>(fds->fluid_mutex), THREAD_LOCK_READ);
+  BLD_rw_mutex_lock(static_cast<ThreadRWMutex *>(fds->fluid_mutex), THREAD_LOCK_READ);
 
   if (!fds->fluid) {
     memset(values, 0, size * sizeof(float));
@@ -1060,7 +1060,7 @@ static void rna_FluidModifier_color_grid_get(PointerRNA *ptr, float *values)
     }
   }
 
-  BLI_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fds->fluid_mutex));
+  BLD_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fds->fluid_mutex));
 }
 
 static void rna_FluidModifier_flame_grid_get(PointerRNA *ptr, float *values)
@@ -1074,7 +1074,7 @@ static void rna_FluidModifier_flame_grid_get(PointerRNA *ptr, float *values)
     return;
   }
 
-  BLI_rw_mutex_lock(static_cast<ThreadRWMutex *>(fds->fluid_mutex), THREAD_LOCK_READ);
+  BLD_rw_mutex_lock(static_cast<ThreadRWMutex *>(fds->fluid_mutex), THREAD_LOCK_READ);
 
   if (fds->flags & FLUID_DOMAIN_USE_NOISE && fds->fluid) {
     flame = manta_noise_get_flame(fds->fluid);
@@ -1090,7 +1090,7 @@ static void rna_FluidModifier_flame_grid_get(PointerRNA *ptr, float *values)
     memset(values, 0, size * sizeof(float));
   }
 
-  BLI_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fds->fluid_mutex));
+  BLD_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fds->fluid_mutex));
 }
 
 static void rna_FluidModifier_heat_grid_get(PointerRNA *ptr, float *values)
@@ -1104,7 +1104,7 @@ static void rna_FluidModifier_heat_grid_get(PointerRNA *ptr, float *values)
     return;
   }
 
-  BLI_rw_mutex_lock(static_cast<ThreadRWMutex *>(fds->fluid_mutex), THREAD_LOCK_READ);
+  BLD_rw_mutex_lock(static_cast<ThreadRWMutex *>(fds->fluid_mutex), THREAD_LOCK_READ);
 
   heat = manta_smoke_get_heat(fds->fluid);
 
@@ -1118,7 +1118,7 @@ static void rna_FluidModifier_heat_grid_get(PointerRNA *ptr, float *values)
     memset(values, 0, size * sizeof(float));
   }
 
-  BLI_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fds->fluid_mutex));
+  BLD_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fds->fluid_mutex));
 }
 
 static void rna_FluidModifier_temperature_grid_get(PointerRNA *ptr, float *values)
@@ -1132,7 +1132,7 @@ static void rna_FluidModifier_temperature_grid_get(PointerRNA *ptr, float *value
     return;
   }
 
-  BLI_rw_mutex_lock(static_cast<ThreadRWMutex *>(fds->fluid_mutex), THREAD_LOCK_READ);
+  BLD_rw_mutex_lock(static_cast<ThreadRWMutex *>(fds->fluid_mutex), THREAD_LOCK_READ);
 
   if (fds->flags & FLUID_DOMAIN_USE_NOISE && fds->fluid) {
     flame = manta_noise_get_flame(fds->fluid);
@@ -1154,7 +1154,7 @@ static void rna_FluidModifier_temperature_grid_get(PointerRNA *ptr, float *value
     memset(values, 0, size * sizeof(float));
   }
 
-  BLI_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fds->fluid_mutex));
+  BLD_rw_mutex_unlock(static_cast<ThreadRWMutex *>(fds->fluid_mutex));
 }
 #  endif /* WITH_FLUID */
 

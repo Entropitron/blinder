@@ -11,9 +11,9 @@
 
 #pragma once
 
-#include "BLI_math_vector_types.hh"
-#include "BLI_set.hh"
-#include "BLI_vector.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_set.hh"
+#include "BLD_vector.hh"
 #include "GPU_texture.hh"
 
 namespace blinder::gpu {

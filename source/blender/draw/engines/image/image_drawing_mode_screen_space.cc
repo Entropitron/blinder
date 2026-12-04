@@ -145,18 +145,18 @@ void ScreenSpaceDrawingMode::do_partial_update_float_buffer(ImBuf *float_buffer,
                                                             ImBuf *src,
                                                             const rcti &region) const
 {
-  BLI_assert(float_buffer->float_data() != nullptr);
-  BLI_assert(float_buffer->byte_data() == nullptr);
-  BLI_assert(src->float_data() == nullptr);
-  BLI_assert(src->byte_data() != nullptr);
+  BLD_assert(float_buffer->float_data() != nullptr);
+  BLD_assert(float_buffer->byte_data() == nullptr);
+  BLD_assert(src->float_data() == nullptr);
+  BLD_assert(src->byte_data() != nullptr);
 
   /* Calculate the overlap between the updated region and the buffer size. A region is
    * chunk-aligned (CHUNK_SIZE) and could lay partially outside the buffer when using different
    * resolutions. */
   rcti buffer_rect;
-  BLI_rcti_init(&buffer_rect, 0, float_buffer->x, 0, float_buffer->y);
+  BLD_rcti_init(&buffer_rect, 0, float_buffer->x, 0, float_buffer->y);
   rcti clipped_update_region;
-  const bool has_overlap = BLI_rcti_isect(&buffer_rect, &region, &clipped_update_region);
+  const bool has_overlap = BLD_rcti_isect(&buffer_rect, &region, &clipped_update_region);
   if (!has_overlap) {
     return;
   }
@@ -183,13 +183,13 @@ void ScreenSpaceDrawingMode::apply_partial_change(ImBuf *src_buffer,
     const float texture_height = GPU_texture_height(texture);
     /* TODO: early bound check. */
     rctf changed_region_in_uv_space;
-    BLI_rctf_init(&changed_region_in_uv_space,
+    BLD_rctf_init(&changed_region_in_uv_space,
                   float(region.xmin) / tile_width + tile_offset_x,
                   float(region.xmax) / tile_width + tile_offset_x,
                   float(region.ymin) / tile_height + tile_offset_y,
                   float(region.ymax) / tile_height + tile_offset_y);
     rctf changed_overlapping_region_in_uv_space;
-    const bool region_overlap = BLI_rctf_isect(&info.clipping_uv_bounds,
+    const bool region_overlap = BLD_rctf_isect(&info.clipping_uv_bounds,
                                                &changed_region_in_uv_space,
                                                &changed_overlapping_region_in_uv_space);
     if (!region_overlap) {
@@ -199,16 +199,16 @@ void ScreenSpaceDrawingMode::apply_partial_change(ImBuf *src_buffer,
      * TODO: first convert to ss_pixel space as integer based. and from there go back to texel
      * space. But perhaps this isn't needed and we could use an extraction offset somehow. */
     rcti gpu_texture_region_to_update;
-    BLI_rcti_init(
+    BLD_rcti_init(
         &gpu_texture_region_to_update,
         floor((changed_overlapping_region_in_uv_space.xmin - info.clipping_uv_bounds.xmin) *
-              texture_width / BLI_rctf_size_x(&info.clipping_uv_bounds)),
+              texture_width / BLD_rctf_size_x(&info.clipping_uv_bounds)),
         floor((changed_overlapping_region_in_uv_space.xmax - info.clipping_uv_bounds.xmin) *
-              texture_width / BLI_rctf_size_x(&info.clipping_uv_bounds)),
+              texture_width / BLD_rctf_size_x(&info.clipping_uv_bounds)),
         ceil((changed_overlapping_region_in_uv_space.ymin - info.clipping_uv_bounds.ymin) *
-             texture_height / BLI_rctf_size_y(&info.clipping_uv_bounds)),
+             texture_height / BLD_rctf_size_y(&info.clipping_uv_bounds)),
         ceil((changed_overlapping_region_in_uv_space.ymax - info.clipping_uv_bounds.ymin) *
-             texture_height / BLI_rctf_size_y(&info.clipping_uv_bounds)));
+             texture_height / BLD_rctf_size_y(&info.clipping_uv_bounds)));
     gpu_texture_region_to_update.xmax = min_ii(gpu_texture_region_to_update.xmax,
                                                info.clipping_bounds.xmax);
     gpu_texture_region_to_update.ymax = min_ii(gpu_texture_region_to_update.ymax,
@@ -216,8 +216,8 @@ void ScreenSpaceDrawingMode::apply_partial_change(ImBuf *src_buffer,
 
     /* Create an image buffer with a size.
      * Extract and scale into an imbuf. */
-    const int texture_region_width = BLI_rcti_size_x(&gpu_texture_region_to_update);
-    const int texture_region_height = BLI_rcti_size_y(&gpu_texture_region_to_update);
+    const int texture_region_width = BLD_rcti_size_x(&gpu_texture_region_to_update);
+    const int texture_region_height = BLD_rcti_size_y(&gpu_texture_region_to_update);
 
     ImBuf extracted_buffer;
     IMB_initImBuf(
@@ -309,14 +309,14 @@ void ScreenSpaceDrawingMode::do_full_update_texture_slot(const TextureInfo &text
   rctf texture_area;
   rctf tile_area;
 
-  BLI_rctf_init(&texture_area, 0.0, texture_width, 0.0, texture_height);
-  BLI_rctf_init(
+  BLD_rctf_init(&texture_area, 0.0, texture_width, 0.0, texture_height);
+  BLD_rctf_init(
       &tile_area,
       tile_buffer.x * (texture_info.clipping_uv_bounds.xmin - image_tile.get_tile_x_offset()),
       tile_buffer.x * (texture_info.clipping_uv_bounds.xmax - image_tile.get_tile_x_offset()),
       tile_buffer.y * (texture_info.clipping_uv_bounds.ymin - image_tile.get_tile_y_offset()),
       tile_buffer.y * (texture_info.clipping_uv_bounds.ymax - image_tile.get_tile_y_offset()));
-  BLI_rctf_transform_calc_m3_pivot_min(&tile_area, &texture_area, uv_to_texel.ptr());
+  BLD_rctf_transform_calc_m3_pivot_min(&tile_area, &texture_area, uv_to_texel.ptr());
   uv_to_texel = math::invert(uv_to_texel);
 
   rctf crop_rect;
@@ -326,7 +326,7 @@ void ScreenSpaceDrawingMode::do_full_update_texture_slot(const TextureInfo &text
     transform_mode = IMB_TRANSFORM_MODE_WRAP_REPEAT;
   }
   else {
-    BLI_rctf_init(&crop_rect, 0.0, tile_buffer.x, 0.0, tile_buffer.y);
+    BLD_rctf_init(&crop_rect, 0.0, tile_buffer.x, 0.0, tile_buffer.y);
     crop_rect_ptr = &crop_rect;
     transform_mode = IMB_TRANSFORM_MODE_CROP_SRC;
   }

@@ -66,7 +66,7 @@ static uint attr_size(GPUVertCompType type, int len)
   if (type == GPU_COMP_I10) {
     return 4; /* Always packed as 10_10_10_2. */
   }
-  BLI_assert(type <= GPU_COMP_F32); /* Other types have irregular sizes (not bytes). */
+  BLD_assert(type <= GPU_COMP_F32); /* Other types have irregular sizes (not bytes). */
   const uint sizes[] = {1, 1, 2, 2, 4, 4, 4};
   return len * sizes[type];
 }

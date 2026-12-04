@@ -20,17 +20,17 @@
 #include "BLD_anim_types.h"
 #include "BLD_curve_types.h"
 
-#include "BLI_easing.hh"
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
-#include "BLI_sort_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_task.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_easing.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
+#include "BLD_sort_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_task.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLDT_translation.hh"
 
@@ -105,7 +105,7 @@ void BLK_fcurves_free(ListBaseT<FCurve> *list)
     return;
   }
 
-  /* Free data, no need to call #BLI_remlink before freeing each curve,
+  /* Free data, no need to call #BLD_remlink before freeing each curve,
    * as we store reference to next, and freeing only touches the curve it's given. */
   FCurve *fcn = nullptr;
   for (FCurve *fcu = list->first(); fcu; fcu = fcn) {
@@ -167,14 +167,14 @@ void BLK_fcurves_copy(ListBaseT<FCurve> *dst, ListBaseT<FCurve> *src)
   /* Copy one-by-one. */
   for (FCurve &sfcu : *src) {
     FCurve *dfcu = BLK_fcurve_copy(&sfcu);
-    BLI_addtail(dst, dfcu);
+    BLD_addtail(dst, dfcu);
   }
 }
 
 void FCurve::rna_path_set(const StringRef path)
 {
   MEM_SAFE_DELETE(this->rna_path_ptr);
-  this->rna_path_ptr = BLI_strdupn(path.data(), path.size());
+  this->rna_path_ptr = BLD_strdupn(path.data(), path.size());
   this->runtime->parsed_rna_path = ParsedRNAPath<>::from_string(
       StringRefNull(this->rna_path_ptr, path.size()));
 }
@@ -207,8 +207,8 @@ void BLK_fmodifier_name_set(FModifier *fcm, const char *name)
   /* Set default modifier name when name parameter is an empty string.
    * Ensure the name is unique. */
   const FModifierTypeInfo *fmi = get_fmodifier_typeinfo(fcm->type);
-  ListBaseT<FModifier> list = BLI_listbase_from_link(fcm);
-  BLI_uniquename(&list,
+  ListBaseT<FModifier> list = BLD_listbase_from_link(fcm);
+  BLD_uniquename(&list,
                  fcm,
                  CTX_DATA_(BLDT_I18NCONTEXT_ID_ACTION, fmi->name),
                  '.',
@@ -718,7 +718,7 @@ static bool calculate_fpt_bounds(const FCurve *fcu, const float frame_range[2], 
     r_bounds->ymax = max_ff(r_bounds->ymax, fcu->fpt[i].vec[1]);
   }
 
-  return BLI_rctf_is_valid(r_bounds);
+  return BLD_rctf_is_valid(r_bounds);
 }
 
 bool BLK_fcurve_calc_bounds(const FCurve *fcu,
@@ -792,7 +792,7 @@ Array<float> BLK_fcurves_calc_keyed_frames_ex(const Span<FCurve *> fcurve_array,
     for (int i = 0; i < fcu->totvert; i++) {
       const BezTriple *bezt = &fcu->bezt[i];
       const double value = round(double(bezt->vec[1][0]) / interval_db);
-      BLI_assert(value > INT_MIN && value < INT_MAX);
+      BLD_assert(value > INT_MIN && value < INT_MAX);
       frames_unique.add(int(value));
     }
   }
@@ -805,7 +805,7 @@ Array<float> BLK_fcurves_calc_keyed_frames_ex(const Span<FCurve *> fcurve_array,
     frames[i] = double(value) * interval_db;
   }
 
-  qsort(frames.data(), frames_len, sizeof(float), BLI_sortutil_cmp_float);
+  qsort(frames.data(), frames_len, sizeof(float), BLD_sortutil_cmp_float);
   return frames;
 }
 
@@ -827,7 +827,7 @@ void BLK_fcurve_active_keyframe_set(FCurve *fcu, const BezTriple *active_bezt)
     return;
   }
 
-  /* Gracefully handle out-of-bounds pointers. Ideally this would do a BLI_assert() as well, but
+  /* Gracefully handle out-of-bounds pointers. Ideally this would do a BLD_assert() as well, but
    * then the unit tests would break in debug mode. */
   const ptrdiff_t offset = active_bezt - fcu->bezt;
   if (offset < 0 || offset >= fcu->totvert) {
@@ -836,7 +836,7 @@ void BLK_fcurve_active_keyframe_set(FCurve *fcu, const BezTriple *active_bezt)
   }
 
   /* The active keyframe should always be selected. */
-  BLI_assert_msg(BEZT_ISSEL_ANY(active_bezt), "active keyframe must be selected");
+  BLD_assert_msg(BEZT_ISSEL_ANY(active_bezt), "active keyframe must be selected");
 
   fcu->active_keyframe_index = int(offset);
 }
@@ -1675,7 +1675,7 @@ bool BLK_fcurve_bezt_subdivide_handles(BezTriple *bezt,
 
 void BLK_fcurve_bezt_resize(FCurve &fcu, const int new_totvert)
 {
-  BLI_assert(new_totvert >= 0);
+  BLD_assert(new_totvert >= 0);
 
   /* No early return when new_totvert == fcu->totvert. There is no way to know the intention of the
    * caller, nor the history of the FCurve so far, so `fcu->bezt` may actually have allocated space
@@ -1730,9 +1730,9 @@ void BLK_fcurve_delete_key(FCurve *fcu, int index)
 
 void BLK_fcurve_delete_keys(FCurve &fcu, uint2 index_range)
 {
-  BLI_assert(fcu.bezt != nullptr);
-  BLI_assert(index_range[1] > index_range[0]);
-  BLI_assert(index_range[1] <= fcu.totvert);
+  BLD_assert(fcu.bezt != nullptr);
+  BLD_assert(index_range[1] > index_range[0]);
+  BLD_assert(index_range[1] <= fcu.totvert);
 
   const int removed_index_count = index_range[1] - index_range[0];
   memmove(&fcu.bezt[index_range[0]],
@@ -1890,7 +1890,7 @@ void BLK_fcurve_merge_duplicate_keys(FCurve *fcu, const int sel_flag, const bool
         rk->val = bezt->vec[1][1];
         rk->tot_count = 1;
 
-        BLI_addtail(&retained_keys, rk);
+        BLD_addtail(&retained_keys, rk);
       }
     }
   }
@@ -1971,7 +1971,7 @@ void BLK_fcurve_deduplicate_keys(FCurve *fcu)
     return;
   }
 
-  BLI_assert_msg(fcu->bezt, "this function only works with regular (non-sampled) FCurves");
+  BLD_assert_msg(fcu->bezt, "this function only works with regular (non-sampled) FCurves");
   if (fcu->bezt == nullptr) {
     return;
   }
@@ -2186,146 +2186,146 @@ static float fcurve_eval_keyframes_interpolate(const FCurve *fcu,
     }
     case BEZT_IPO_LIN:
       /* Linear - simply linearly interpolate between values of the two keyframes. */
-      return BLI_easing_linear_ease(time, begin, change, duration);
+      return BLD_easing_linear_ease(time, begin, change, duration);
 
     /* Easing ............................................ */
     case BEZT_IPO_BACK:
       switch (prevbezt->easing) {
         case BEZT_IPO_EASE_IN:
-          return BLI_easing_back_ease_in(time, begin, change, duration, prevbezt->back);
+          return BLD_easing_back_ease_in(time, begin, change, duration, prevbezt->back);
         case BEZT_IPO_EASE_OUT:
-          return BLI_easing_back_ease_out(time, begin, change, duration, prevbezt->back);
+          return BLD_easing_back_ease_out(time, begin, change, duration, prevbezt->back);
         case BEZT_IPO_EASE_IN_OUT:
-          return BLI_easing_back_ease_in_out(time, begin, change, duration, prevbezt->back);
+          return BLD_easing_back_ease_in_out(time, begin, change, duration, prevbezt->back);
 
         default: /* Default/Auto: same as ease out. */
-          return BLI_easing_back_ease_out(time, begin, change, duration, prevbezt->back);
+          return BLD_easing_back_ease_out(time, begin, change, duration, prevbezt->back);
       }
       break;
 
     case BEZT_IPO_BOUNCE:
       switch (prevbezt->easing) {
         case BEZT_IPO_EASE_IN:
-          return BLI_easing_bounce_ease_in(time, begin, change, duration);
+          return BLD_easing_bounce_ease_in(time, begin, change, duration);
         case BEZT_IPO_EASE_OUT:
-          return BLI_easing_bounce_ease_out(time, begin, change, duration);
+          return BLD_easing_bounce_ease_out(time, begin, change, duration);
         case BEZT_IPO_EASE_IN_OUT:
-          return BLI_easing_bounce_ease_in_out(time, begin, change, duration);
+          return BLD_easing_bounce_ease_in_out(time, begin, change, duration);
 
         default: /* Default/Auto: same as ease out. */
-          return BLI_easing_bounce_ease_out(time, begin, change, duration);
+          return BLD_easing_bounce_ease_out(time, begin, change, duration);
       }
       break;
 
     case BEZT_IPO_CIRC:
       switch (prevbezt->easing) {
         case BEZT_IPO_EASE_IN:
-          return BLI_easing_circ_ease_in(time, begin, change, duration);
+          return BLD_easing_circ_ease_in(time, begin, change, duration);
         case BEZT_IPO_EASE_OUT:
-          return BLI_easing_circ_ease_out(time, begin, change, duration);
+          return BLD_easing_circ_ease_out(time, begin, change, duration);
         case BEZT_IPO_EASE_IN_OUT:
-          return BLI_easing_circ_ease_in_out(time, begin, change, duration);
+          return BLD_easing_circ_ease_in_out(time, begin, change, duration);
 
         default: /* Default/Auto: same as ease in. */
-          return BLI_easing_circ_ease_in(time, begin, change, duration);
+          return BLD_easing_circ_ease_in(time, begin, change, duration);
       }
       break;
 
     case BEZT_IPO_CUBIC:
       switch (prevbezt->easing) {
         case BEZT_IPO_EASE_IN:
-          return BLI_easing_cubic_ease_in(time, begin, change, duration);
+          return BLD_easing_cubic_ease_in(time, begin, change, duration);
         case BEZT_IPO_EASE_OUT:
-          return BLI_easing_cubic_ease_out(time, begin, change, duration);
+          return BLD_easing_cubic_ease_out(time, begin, change, duration);
         case BEZT_IPO_EASE_IN_OUT:
-          return BLI_easing_cubic_ease_in_out(time, begin, change, duration);
+          return BLD_easing_cubic_ease_in_out(time, begin, change, duration);
 
         default: /* Default/Auto: same as ease in. */
-          return BLI_easing_cubic_ease_in(time, begin, change, duration);
+          return BLD_easing_cubic_ease_in(time, begin, change, duration);
       }
       break;
 
     case BEZT_IPO_ELASTIC:
       switch (prevbezt->easing) {
         case BEZT_IPO_EASE_IN:
-          return BLI_easing_elastic_ease_in(time, begin, change, duration, amplitude, period);
+          return BLD_easing_elastic_ease_in(time, begin, change, duration, amplitude, period);
         case BEZT_IPO_EASE_OUT:
-          return BLI_easing_elastic_ease_out(time, begin, change, duration, amplitude, period);
+          return BLD_easing_elastic_ease_out(time, begin, change, duration, amplitude, period);
         case BEZT_IPO_EASE_IN_OUT:
-          return BLI_easing_elastic_ease_in_out(time, begin, change, duration, amplitude, period);
+          return BLD_easing_elastic_ease_in_out(time, begin, change, duration, amplitude, period);
 
         default: /* Default/Auto: same as ease out. */
-          return BLI_easing_elastic_ease_out(time, begin, change, duration, amplitude, period);
+          return BLD_easing_elastic_ease_out(time, begin, change, duration, amplitude, period);
       }
       break;
 
     case BEZT_IPO_EXPO:
       switch (prevbezt->easing) {
         case BEZT_IPO_EASE_IN:
-          return BLI_easing_expo_ease_in(time, begin, change, duration);
+          return BLD_easing_expo_ease_in(time, begin, change, duration);
         case BEZT_IPO_EASE_OUT:
-          return BLI_easing_expo_ease_out(time, begin, change, duration);
+          return BLD_easing_expo_ease_out(time, begin, change, duration);
         case BEZT_IPO_EASE_IN_OUT:
-          return BLI_easing_expo_ease_in_out(time, begin, change, duration);
+          return BLD_easing_expo_ease_in_out(time, begin, change, duration);
 
         default: /* Default/Auto: same as ease in. */
-          return BLI_easing_expo_ease_in(time, begin, change, duration);
+          return BLD_easing_expo_ease_in(time, begin, change, duration);
       }
       break;
 
     case BEZT_IPO_QUAD:
       switch (prevbezt->easing) {
         case BEZT_IPO_EASE_IN:
-          return BLI_easing_quad_ease_in(time, begin, change, duration);
+          return BLD_easing_quad_ease_in(time, begin, change, duration);
         case BEZT_IPO_EASE_OUT:
-          return BLI_easing_quad_ease_out(time, begin, change, duration);
+          return BLD_easing_quad_ease_out(time, begin, change, duration);
         case BEZT_IPO_EASE_IN_OUT:
-          return BLI_easing_quad_ease_in_out(time, begin, change, duration);
+          return BLD_easing_quad_ease_in_out(time, begin, change, duration);
 
         default: /* Default/Auto: same as ease in. */
-          return BLI_easing_quad_ease_in(time, begin, change, duration);
+          return BLD_easing_quad_ease_in(time, begin, change, duration);
       }
       break;
 
     case BEZT_IPO_QUART:
       switch (prevbezt->easing) {
         case BEZT_IPO_EASE_IN:
-          return BLI_easing_quart_ease_in(time, begin, change, duration);
+          return BLD_easing_quart_ease_in(time, begin, change, duration);
         case BEZT_IPO_EASE_OUT:
-          return BLI_easing_quart_ease_out(time, begin, change, duration);
+          return BLD_easing_quart_ease_out(time, begin, change, duration);
         case BEZT_IPO_EASE_IN_OUT:
-          return BLI_easing_quart_ease_in_out(time, begin, change, duration);
+          return BLD_easing_quart_ease_in_out(time, begin, change, duration);
 
         default: /* Default/Auto: same as ease in. */
-          return BLI_easing_quart_ease_in(time, begin, change, duration);
+          return BLD_easing_quart_ease_in(time, begin, change, duration);
       }
       break;
 
     case BEZT_IPO_QUINT:
       switch (prevbezt->easing) {
         case BEZT_IPO_EASE_IN:
-          return BLI_easing_quint_ease_in(time, begin, change, duration);
+          return BLD_easing_quint_ease_in(time, begin, change, duration);
         case BEZT_IPO_EASE_OUT:
-          return BLI_easing_quint_ease_out(time, begin, change, duration);
+          return BLD_easing_quint_ease_out(time, begin, change, duration);
         case BEZT_IPO_EASE_IN_OUT:
-          return BLI_easing_quint_ease_in_out(time, begin, change, duration);
+          return BLD_easing_quint_ease_in_out(time, begin, change, duration);
 
         default: /* Default/Auto: same as ease in. */
-          return BLI_easing_quint_ease_in(time, begin, change, duration);
+          return BLD_easing_quint_ease_in(time, begin, change, duration);
       }
       break;
 
     case BEZT_IPO_SINE:
       switch (prevbezt->easing) {
         case BEZT_IPO_EASE_IN:
-          return BLI_easing_sine_ease_in(time, begin, change, duration);
+          return BLD_easing_sine_ease_in(time, begin, change, duration);
         case BEZT_IPO_EASE_OUT:
-          return BLI_easing_sine_ease_out(time, begin, change, duration);
+          return BLD_easing_sine_ease_out(time, begin, change, duration);
         case BEZT_IPO_EASE_IN_OUT:
-          return BLI_easing_sine_ease_in_out(time, begin, change, duration);
+          return BLD_easing_sine_ease_in_out(time, begin, change, duration);
 
         default: /* Default/Auto: same as ease in. */
-          return BLI_easing_sine_ease_in(time, begin, change, duration);
+          return BLD_easing_sine_ease_in(time, begin, change, duration);
       }
       break;
 
@@ -2433,7 +2433,7 @@ static float evaluate_fcurve_ex(const FCurve *fcu, float evaltime, float cvalue)
 
 float evaluate_fcurve(const FCurve *fcu, float evaltime)
 {
-  BLI_assert(fcu->driver == nullptr);
+  BLD_assert(fcu->driver == nullptr);
 
   return evaluate_fcurve_ex(fcu, evaltime, 0.0);
 }
@@ -2455,7 +2455,7 @@ float evaluate_fcurve_unmodified(const FCurve *fcu, float evaltime)
     return fcurve_eval_samples(fcu, fcu->fpt, evaltime);
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0;
 }
 
@@ -2464,7 +2464,7 @@ float evaluate_fcurve_driver(PathResolvedRNA *anim_rna,
                              ChannelDriver *driver_orig,
                              const AnimationEvalContext *anim_eval_context)
 {
-  BLI_assert(fcu->driver != nullptr);
+  BLD_assert(fcu->driver != nullptr);
   float cvalue = 0.0f;
   float evaltime = anim_eval_context->eval_time;
 

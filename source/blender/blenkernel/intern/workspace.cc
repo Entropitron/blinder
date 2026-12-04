@@ -12,10 +12,10 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -75,7 +75,7 @@ static void workspace_copy_data(
     Main *bmain, std::optional<Library *> owner_library, ID *id_dst, const ID *id_src, int flag)
 {
   /* Workspaces should always be local data currently. */
-  BLI_assert(!owner_library || owner_library == nullptr);
+  BLD_assert(!owner_library || owner_library == nullptr);
   UNUSED_VARS_NDEBUG(owner_library);
 
   WorkSpace *workspace_dst = id_cast<WorkSpace *>(id_dst);
@@ -89,7 +89,7 @@ static void workspace_copy_data(
   workspace_dst->sequencer_scene = workspace_src->sequencer_scene;
   workspace_dst->object_mode = workspace_src->object_mode;
   workspace_dst->order = workspace_src->order;
-  BLI_duplicatelist(&workspace_dst->owner_ids, &workspace_src->owner_ids);
+  BLD_duplicatelist(&workspace_dst->owner_ids, &workspace_src->owner_ids);
 
   /* TODO(@ideasman42): tools */
   workspace_dst->tools.clear_no_delete();
@@ -108,7 +108,7 @@ static void workspace_copy_data(
     }
     else {
       /* Copying of screens should only be disabled in some `NO_MAIN` cases. */
-      BLI_assert(flag & LIB_ID_CREATE_NO_MAIN);
+      BLD_assert(flag & LIB_ID_CREATE_NO_MAIN);
       BLK_workspace_layout_add(bmain, *workspace_dst, *layout_src.screen, layout_src.name);
     }
   }
@@ -201,7 +201,7 @@ static void workspace_blend_read_after_liblink(BlendLibReader *reader, ID *id)
       }
     }
     if (relation.parent == nullptr) {
-      BLI_freelinkN(&workspace->hook_layout_relations, &relation);
+      BLD_freelinkN(&workspace->hook_layout_relations, &relation);
     }
   }
 
@@ -265,7 +265,7 @@ static void workspace_layout_name_set(WorkSpace *workspace,
                                       const char *new_name)
 {
   STRNCPY(layout->name, new_name);
-  BLI_uniquename(&workspace->layouts,
+  BLD_uniquename(&workspace->layouts,
                  layout,
                  "Layout",
                  '.',
@@ -282,7 +282,7 @@ static WorkSpaceLayout *workspace_layout_find_exec(const WorkSpace *workspace,
                                                    const bScreen *screen)
 {
   return static_cast<WorkSpaceLayout *>(
-      BLI_findptr(&workspace->layouts, screen, offsetof(WorkSpaceLayout, screen)));
+      BLD_findptr(&workspace->layouts, screen, offsetof(WorkSpaceLayout, screen)));
 }
 
 static void workspace_relation_add(ListBaseT<WorkSpaceDataRelation> *relation_list,
@@ -295,12 +295,12 @@ static void workspace_relation_add(ListBaseT<WorkSpaceDataRelation> *relation_li
   relation->parentid = parentid;
   relation->value = data;
   /* add to head, if we switch back to it soon we find it faster. */
-  BLI_addhead(relation_list, relation);
+  BLD_addhead(relation_list, relation);
 }
 static void workspace_relation_remove(ListBaseT<WorkSpaceDataRelation> *relation_list,
                                       WorkSpaceDataRelation *relation)
 {
-  BLI_remlink(relation_list, relation);
+  BLD_remlink(relation_list, relation);
   MEM_delete(relation);
 }
 
@@ -309,14 +309,14 @@ static void workspace_relation_ensure_updated(ListBaseT<WorkSpaceDataRelation> *
                                               const int parentid,
                                               void *data)
 {
-  WorkSpaceDataRelation *relation = static_cast<WorkSpaceDataRelation *>(BLI_listbase_bytes_find(
+  WorkSpaceDataRelation *relation = static_cast<WorkSpaceDataRelation *>(BLD_listbase_bytes_find(
       relation_list, &parentid, sizeof(parentid), offsetof(WorkSpaceDataRelation, parentid)));
   if (relation != nullptr) {
     relation->parent = parent;
     relation->value = data;
     /* reinsert at the head of the list, so that more commonly used relations are found faster. */
-    BLI_remlink(relation_list, relation);
-    BLI_addhead(relation_list, relation);
+    BLD_remlink(relation_list, relation);
+    BLD_addhead(relation_list, relation);
   }
   else {
     /* no matching relation found, add new one */
@@ -328,7 +328,7 @@ static void *workspace_relation_get_data_matching_parent(
     const ListBaseT<WorkSpaceDataRelation> *relation_list, const void *parent)
 {
   WorkSpaceDataRelation *relation = static_cast<WorkSpaceDataRelation *>(
-      BLI_findptr(relation_list, parent, offsetof(WorkSpaceDataRelation, parent)));
+      BLD_findptr(relation_list, parent, offsetof(WorkSpaceDataRelation, parent)));
   if (relation != nullptr) {
     return relation->value;
   }
@@ -402,7 +402,7 @@ void BLK_workspace_instance_hook_free(const Main *bmain, WorkSpaceInstanceHook *
   /* workspaces should never be freed before wm (during which we call this function).
    * However, when running in background mode, loading a blend file may allocate windows (that need
    * to be freed) without creating workspaces. This happens in BlendfileLoadingBaseTest. */
-  BLI_assert(!bmain->workspaces.is_empty() || G.background);
+  BLD_assert(!bmain->workspaces.is_empty() || G.background);
 
   /* Free relations for this hook */
   for (WorkSpace *workspace = bmain->workspaces.first(); workspace;
@@ -430,14 +430,14 @@ WorkSpaceLayout *BLK_workspace_layout_add(Main *bmain,
 {
   WorkSpaceLayout *layout = MEM_new<WorkSpaceLayout>(__func__);
 
-  BLI_assert(!bmain || !workspaces_is_screen_used(bmain, &screen));
+  BLD_assert(!bmain || !workspaces_is_screen_used(bmain, &screen));
 #ifdef NDEBUG
   UNUSED_VARS(bmain);
 #endif
   layout->screen = &screen;
   id_us_plus(&layout->screen->id);
   workspace_layout_name_set(&workspace, layout, name);
-  BLI_addtail(&workspace.layouts, layout);
+  BLD_addtail(&workspace.layouts, layout);
 
   return layout;
 }
@@ -477,7 +477,7 @@ void BLK_workspace_layout_remove(Main *bmain, WorkSpace *workspace, WorkSpaceLay
     id_us_min(&layout->screen->id);
     BLK_id_free(bmain, layout->screen);
   }
-  BLI_freelinkN(&workspace->layouts, layout);
+  BLD_freelinkN(&workspace->layouts, layout);
 }
 
 void BLK_workspace_relations_free(ListBaseT<WorkSpaceDataRelation> *relation_list)
@@ -574,7 +574,7 @@ void BLK_workspace_tool_remove(WorkSpace *workspace, bToolRef *tref)
   if (tref->properties) {
     IDP_FreeProperty(tref->properties);
   }
-  BLI_remlink(&workspace->tools, tref);
+  BLD_remlink(&workspace->tools, tref);
   MEM_delete(tref);
 }
 
@@ -599,7 +599,7 @@ void BLK_workspace_tool_id_replace_table(WorkSpace *workspace,
       }
       idname_suffix += idname_prefix_len;
     }
-    BLI_string_replace_table_exact(
+    BLD_string_replace_table_exact(
         idname_suffix, idname_suffix_maxncpy, replace_table, replace_table_num);
   }
 }
@@ -611,7 +611,7 @@ bool BLK_workspace_owner_id_check(const WorkSpace *workspace, const char *owner_
   }
 
   /* We could use hash lookup, for now this list is highly likely under < ~16 items. */
-  return BLI_findstring(&workspace->owner_ids, owner_id, offsetof(wmOwnerID, name)) != nullptr;
+  return BLD_findstring(&workspace->owner_ids, owner_id, offsetof(wmOwnerID, name)) != nullptr;
 }
 
 void BLK_workspace_id_tag_all_visible(Main *bmain, int tag)

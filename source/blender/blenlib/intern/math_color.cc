@@ -6,19 +6,19 @@
  * \ingroup bli
  */
 
-#include "BLI_math_color.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_simd.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_color.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_simd.hh"
+#include "BLD_utildefines.hh"
 
 #include <algorithm>
 #include <cstring>
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -73,14 +73,14 @@ void rgb_to_yuv(float r, float g, float b, float *r_y, float *r_u, float *r_v, i
   float y, u, v;
 
   switch (colorspace) {
-    case BLI_YUV_ITU_BT601:
+    case BLD_YUV_ITU_BT601:
       y = 0.299f * r + 0.587f * g + 0.114f * b;
       u = -0.147f * r - 0.289f * g + 0.436f * b;
       v = 0.615f * r - 0.515f * g - 0.100f * b;
       break;
-    case BLI_YUV_ITU_BT709:
+    case BLD_YUV_ITU_BT709:
     default:
-      BLI_assert(colorspace == BLI_YUV_ITU_BT709);
+      BLD_assert(colorspace == BLD_YUV_ITU_BT709);
       y = 0.2126f * r + 0.7152f * g + 0.0722f * b;
       u = -0.09991f * r - 0.33609f * g + 0.436f * b;
       v = 0.615f * r - 0.55861f * g - 0.05639f * b;
@@ -97,14 +97,14 @@ void yuv_to_rgb(float y, float u, float v, float *r_r, float *r_g, float *r_b, i
   float r, g, b;
 
   switch (colorspace) {
-    case BLI_YUV_ITU_BT601:
+    case BLD_YUV_ITU_BT601:
       r = y + 1.140f * v;
       g = y - 0.394f * u - 0.581f * v;
       b = y + 2.032f * u;
       break;
-    case BLI_YUV_ITU_BT709:
+    case BLD_YUV_ITU_BT709:
     default:
-      BLI_assert(colorspace == BLI_YUV_ITU_BT709);
+      BLD_assert(colorspace == BLD_YUV_ITU_BT709);
       r = y + 1.28033f * v;
       g = y - 0.21482f * u - 0.38059f * v;
       b = y + 2.12798f * u;
@@ -126,23 +126,23 @@ void rgb_to_ycc(float r, float g, float b, float *r_y, float *r_cb, float *r_cr,
   sb = 255.0f * b;
 
   switch (colorspace) {
-    case BLI_YCC_ITU_BT601:
+    case BLD_YCC_ITU_BT601:
       y = (0.257f * sr) + (0.504f * sg) + (0.098f * sb) + 16.0f;
       cb = (-0.148f * sr) - (0.291f * sg) + (0.439f * sb) + 128.0f;
       cr = (0.439f * sr) - (0.368f * sg) - (0.071f * sb) + 128.0f;
       break;
-    case BLI_YCC_ITU_BT709:
+    case BLD_YCC_ITU_BT709:
       y = (0.183f * sr) + (0.614f * sg) + (0.062f * sb) + 16.0f;
       cb = (-0.101f * sr) - (0.338f * sg) + (0.439f * sb) + 128.0f;
       cr = (0.439f * sr) - (0.399f * sg) - (0.040f * sb) + 128.0f;
       break;
-    case BLI_YCC_JFIF_0_255:
+    case BLD_YCC_JFIF_0_255:
       y = (0.299f * sr) + (0.587f * sg) + (0.114f * sb);
       cb = (-0.16874f * sr) - (0.33126f * sg) + (0.5f * sb) + 128.0f;
       cr = (0.5f * sr) - (0.41869f * sg) - (0.08131f * sb) + 128.0f;
       break;
     default:
-      BLI_assert_msg(0, "invalid colorspace");
+      BLD_assert_msg(0, "invalid colorspace");
       break;
   }
 
@@ -154,7 +154,7 @@ void rgb_to_ycc(float r, float g, float b, float *r_y, float *r_cb, float *r_cr,
 void ycc_to_rgb(float y, float cb, float cr, float *r_r, float *r_g, float *r_b, int colorspace)
 {
   /* FIXME the following comment must be wrong because:
-   * BLI_YCC_ITU_BT601 y 16.0 cr 16.0 -> r -0.7009. */
+   * BLD_YCC_ITU_BT601 y 16.0 cr 16.0 -> r -0.7009. */
 
   /* YCC input have a range of 16-235 and 16-240 except with JFIF_0_255 where the range is 0-255
    * RGB outputs are in the range 0 - 1.0f. */
@@ -162,23 +162,23 @@ void ycc_to_rgb(float y, float cb, float cr, float *r_r, float *r_g, float *r_b,
   float r = 128.0f, g = 128.0f, b = 128.0f;
 
   switch (colorspace) {
-    case BLI_YCC_ITU_BT601:
+    case BLD_YCC_ITU_BT601:
       r = 1.164f * (y - 16.0f) + 1.596f * (cr - 128.0f);
       g = 1.164f * (y - 16.0f) - 0.813f * (cr - 128.0f) - 0.392f * (cb - 128.0f);
       b = 1.164f * (y - 16.0f) + 2.017f * (cb - 128.0f);
       break;
-    case BLI_YCC_ITU_BT709:
+    case BLD_YCC_ITU_BT709:
       r = 1.164f * (y - 16.0f) + 1.793f * (cr - 128.0f);
       g = 1.164f * (y - 16.0f) - 0.534f * (cr - 128.0f) - 0.213f * (cb - 128.0f);
       b = 1.164f * (y - 16.0f) + 2.115f * (cb - 128.0f);
       break;
-    case BLI_YCC_JFIF_0_255:
+    case BLD_YCC_JFIF_0_255:
       r = y + 1.402f * cr - 179.456f;
       g = y - 0.34414f * cb - 0.71414f * cr + 135.45984f;
       b = y + 1.772f * cb - 226.816f;
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
   *r_r = r / 255.0f;
@@ -499,7 +499,7 @@ float linearrgb_to_srgb(float c)
 }
 
 /* SIMD code path, with pow 2.4 and 1/2.4 approximations. */
-#if BLI_HAVE_SSE2
+#if BLD_HAVE_SSE2
 
 /**
  * Calculate initial guess for `arg^exp` based on float representation
@@ -518,7 +518,7 @@ float linearrgb_to_srgb(float c)
  */
 MALWAYS_INLINE __m128i _bli_float_to_int_nearest(const __m128 a)
 {
-#  if BLI_HAVE_ARM_NEON
+#  if BLD_HAVE_ARM_NEON
   return vreinterpretq_m128i_s32(vcvtnq_s32_f32(a));
 #  else
   return _mm_cvtps_epi32(a);
@@ -605,7 +605,7 @@ MALWAYS_INLINE __m128 _bli_math_fastpow512(const __m128 arg)
 
 MALWAYS_INLINE __m128 _bli_math_blend_sse(const __m128 mask, const __m128 a, const __m128 b)
 {
-#  if BLI_HAVE_SSE4
+#  if BLD_HAVE_SSE4
   return _mm_blendv_ps(b, a, mask);
 #  else
   return _mm_or_ps(_mm_and_ps(mask, a), _mm_andnot_ps(mask, b));
@@ -699,7 +699,7 @@ MALWAYS_INLINE __m128i linearrgb_to_srgb_uchar4_block(const float (*linear)[4],
   return _mm_packus_epi16(lo, hi);
 }
 
-#else /* BLI_HAVE_SSE2 */
+#else /* BLD_HAVE_SSE2 */
 
 /* Non-SIMD code path, with the same pow approximations as SIMD one. */
 
@@ -796,14 +796,14 @@ void linearrgb_to_srgb_v3_v3(float srgb[3], const float linear[3])
   srgb[2] = linearrgb_to_srgb_approx(linear[2]);
 }
 
-#endif /* BLI_HAVE_SSE2 */
+#endif /* BLD_HAVE_SSE2 */
 
 void linearrgb_to_srgb_uchar4_n(uchar (*__restrict srgb)[4],
                                 const float (*__restrict linear)[4],
                                 const int size,
                                 const float (*__restrict matrix)[3])
 {
-#if BLI_HAVE_SSE2
+#if BLD_HAVE_SSE2
   if (size >= 4) {
     /* Process 4 pixels per SIMD operation. */
     int i = 0;
@@ -873,9 +873,9 @@ void rgb_byte_set_hue_float_offset(uchar rgb[3], float hue_offset)
   rgb_float_to_uchar(rgb, rgb_float);
 }
 
-float BLI_color_from_srgb_table[256];
+float BLD_color_from_srgb_table[256];
 
-void BLI_init_srgb_conversion()
+void BLD_init_srgb_conversion()
 {
   static bool initialized = false;
   if (initialized) {
@@ -886,7 +886,7 @@ void BLI_init_srgb_conversion()
   /* Fill in the lookup table to convert bytes to float: */
   for (int b = 0; b <= 255; b++) {
     float f = srgb_to_linearrgb(float(b) * (1.0f / 255.0f));
-    BLI_color_from_srgb_table[b] = f;
+    BLD_color_from_srgb_table[b] = f;
   }
 }
 

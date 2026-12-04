@@ -10,13 +10,13 @@
 
 #include <variant>
 
-#include "BLI_implicit_sharing_ptr.hh"
-#include "BLI_map.hh"
-#include "BLI_memory_counter_fwd.hh"
-#include "BLI_random_access_iterator_mixin.hh"
-#include "BLI_set.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_implicit_sharing_ptr.hh"
+#include "BLD_map.hh"
+#include "BLD_memory_counter_fwd.hh"
+#include "BLD_random_access_iterator_mixin.hh"
+#include "BLD_set.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_attribute_enums.hh"
 

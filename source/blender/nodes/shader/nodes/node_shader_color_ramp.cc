@@ -10,7 +10,7 @@
 
 #include "BLK_colorband.hh"
 
-#include "BLI_color_types.hh"
+#include "BLD_color_types.hh"
 
 #include "NOD_multi_function.hh"
 

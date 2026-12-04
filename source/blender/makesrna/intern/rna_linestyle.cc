@@ -8,7 +8,7 @@
 
 #include <cstdlib>
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -119,9 +119,9 @@ const EnumPropertyItem rna_enum_linestyle_geometry_modifier_type_items[] = {
 
 #  include <fmt/format.h>
 
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
-#  include "BLI_string_utils.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
+#  include "BLD_string_utils.hh"
 
 #  include "BLK_context.hh"
 #  include "BLK_linestyle.h"
@@ -257,7 +257,7 @@ static std::optional<std::string> rna_LineStyle_color_modifier_path(const Pointe
 {
   const LineStyleModifier *m = static_cast<LineStyleModifier *>(ptr->data);
   char name_esc[sizeof(m->name) * 2];
-  BLI_str_escape(name_esc, m->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, m->name, sizeof(name_esc));
   return fmt::format("color_modifiers[\"{}\"]", name_esc);
 }
 
@@ -265,7 +265,7 @@ static std::optional<std::string> rna_LineStyle_alpha_modifier_path(const Pointe
 {
   const LineStyleModifier *m = static_cast<LineStyleModifier *>(ptr->data);
   char name_esc[sizeof(m->name) * 2];
-  BLI_str_escape(name_esc, m->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, m->name, sizeof(name_esc));
   return fmt::format("alpha_modifiers[\"{}\"]", name_esc);
 }
 
@@ -273,7 +273,7 @@ static std::optional<std::string> rna_LineStyle_thickness_modifier_path(const Po
 {
   const LineStyleModifier *m = static_cast<LineStyleModifier *>(ptr->data);
   char name_esc[sizeof(m->name) * 2];
-  BLI_str_escape(name_esc, m->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, m->name, sizeof(name_esc));
   return fmt::format("thickness_modifiers[\"{}\"]", name_esc);
 }
 
@@ -281,7 +281,7 @@ static std::optional<std::string> rna_LineStyle_geometry_modifier_path(const Poi
 {
   const LineStyleModifier *m = static_cast<LineStyleModifier *>(ptr->data);
   char name_esc[sizeof(m->name) * 2];
-  BLI_str_escape(name_esc, m->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, m->name, sizeof(name_esc));
   return fmt::format("geometry_modifiers[\"{}\"]", name_esc);
 }
 
@@ -291,7 +291,7 @@ static void rna_LineStyleColorModifier_name_set(PointerRNA *ptr, const char *val
   LineStyleModifier *m = static_cast<LineStyleModifier *>(ptr->data);
 
   STRNCPY_UTF8(m->name, value);
-  BLI_uniquename(&linestyle->color_modifiers,
+  BLD_uniquename(&linestyle->color_modifiers,
                  m,
                  "ColorModifier",
                  '.',
@@ -305,7 +305,7 @@ static void rna_LineStyleAlphaModifier_name_set(PointerRNA *ptr, const char *val
   LineStyleModifier *m = static_cast<LineStyleModifier *>(ptr->data);
 
   STRNCPY_UTF8(m->name, value);
-  BLI_uniquename(&linestyle->alpha_modifiers,
+  BLD_uniquename(&linestyle->alpha_modifiers,
                  m,
                  "AlphaModifier",
                  '.',
@@ -319,7 +319,7 @@ static void rna_LineStyleThicknessModifier_name_set(PointerRNA *ptr, const char 
   LineStyleModifier *m = static_cast<LineStyleModifier *>(ptr->data);
 
   STRNCPY_UTF8(m->name, value);
-  BLI_uniquename(&linestyle->thickness_modifiers,
+  BLD_uniquename(&linestyle->thickness_modifiers,
                  m,
                  "ThicknessModifier",
                  '.',
@@ -333,7 +333,7 @@ static void rna_LineStyleGeometryModifier_name_set(PointerRNA *ptr, const char *
   LineStyleModifier *m = static_cast<LineStyleModifier *>(ptr->data);
 
   STRNCPY_UTF8(m->name, value);
-  BLI_uniquename(&linestyle->geometry_modifiers,
+  BLD_uniquename(&linestyle->geometry_modifiers,
                  m,
                  "GeometryModifier",
                  '.',

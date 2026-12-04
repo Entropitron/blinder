@@ -12,10 +12,10 @@
 
 #include <algorithm>
 
-#include "BLI_heap_simple.hh"
-#include "BLI_linklist.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_heap_simple.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "bmesh.hh"
 #include "bmesh_path_uv.hh" /* own include */
@@ -69,7 +69,7 @@ static void verttag_add_adjacent_uv(HeapSimple *heap,
                                     float *cost,
                                     const BMCalcPathUVParams *params)
 {
-  BLI_assert(params->aspect_y != 0.0f);
+  BLD_assert(params->aspect_y != 0.0f);
   const int cd_loop_uv_offset = params->cd_loop_uv_offset;
   const int l_a_index = BM_elem_index_get(l_a);
   const float *luv_a = BM_ELEM_CD_GET_FLOAT_P(l_a, cd_loop_uv_offset);
@@ -97,7 +97,7 @@ static void verttag_add_adjacent_uv(HeapSimple *heap,
             if (cost[l_b_index] > cost_new) {
               cost[l_b_index] = cost_new;
               loops_prev[l_b_index] = l_a;
-              BLI_heapsimple_insert(heap, cost_new, l_b);
+              BLD_heapsimple_insert(heap, cost_new, l_b);
             }
           }
           /* This means we only step onto `l->prev` & `l->next`. */
@@ -150,13 +150,13 @@ LinkNode *BM_mesh_calc_path_uv_vert(BMesh *bm,
   std::fill_n(cost, totloop, COST_INIT_MAX);
 
   /* Regular dijkstra shortest path, but over UV loops instead of vertices. */
-  heap = BLI_heapsimple_new();
-  BLI_heapsimple_insert(heap, 0.0f, l_src);
+  heap = BLD_heapsimple_new();
+  BLD_heapsimple_insert(heap, 0.0f, l_src);
   cost[BM_elem_index_get(l_src)] = 0.0f;
 
   BMLoop *l = nullptr;
-  while (!BLI_heapsimple_is_empty(heap)) {
-    l = static_cast<BMLoop *>(BLI_heapsimple_pop_min(heap));
+  while (!BLD_heapsimple_is_empty(heap)) {
+    l = static_cast<BMLoop *>(BLD_heapsimple_pop_min(heap));
 
     if ((l->v == l_dst->v) && BM_loop_uv_share_vert_check(l, l_dst, params->cd_loop_uv_offset)) {
       break;
@@ -171,13 +171,13 @@ LinkNode *BM_mesh_calc_path_uv_vert(BMesh *bm,
 
   if ((l->v == l_dst->v) && BM_loop_uv_share_vert_check(l, l_dst, params->cd_loop_uv_offset)) {
     do {
-      BLI_linklist_prepend(&path, l);
+      BLD_linklist_prepend(&path, l);
     } while ((l = loops_prev[BM_elem_index_get(l)]));
   }
 
   MEM_delete(loops_prev);
   MEM_delete(cost);
-  BLI_heapsimple_free(heap, nullptr);
+  BLD_heapsimple_free(heap, nullptr);
 
   return path;
 }
@@ -229,7 +229,7 @@ static void edgetag_add_adjacent_uv(HeapSimple *heap,
                                     float *cost,
                                     const BMCalcPathUVParams *params)
 {
-  BLI_assert(params->aspect_y != 0.0f);
+  BLD_assert(params->aspect_y != 0.0f);
   const int cd_loop_uv_offset = params->cd_loop_uv_offset;
   BMLoop *l_a_verts[2] = {l_a, l_a->next};
   const int l_a_index = BM_elem_index_get(l_a);
@@ -274,7 +274,7 @@ static void edgetag_add_adjacent_uv(HeapSimple *heap,
               if (cost[l_b_index] > cost_new) {
                 cost[l_b_index] = cost_new;
                 loops_prev[l_b_index] = l_a;
-                BLI_heapsimple_insert(heap, cost_new, l_b);
+                BLD_heapsimple_insert(heap, cost_new, l_b);
               }
             }
           }
@@ -312,7 +312,7 @@ static void edgetag_add_adjacent_uv(HeapSimple *heap,
           if (cost[l_b_index] > cost_new) {
             cost[l_b_index] = cost_new;
             loops_prev[l_b_index] = l_a;
-            BLI_heapsimple_insert(heap, cost_new, l_b);
+            BLD_heapsimple_insert(heap, cost_new, l_b);
           }
         }
       } while ((l_cycle_iter = l_cycle_iter->next) != l_cycle_end);
@@ -354,13 +354,13 @@ LinkNode *BM_mesh_calc_path_uv_edge(BMesh *bm,
   std::fill_n(cost, totloop, COST_INIT_MAX);
 
   /* Regular dijkstra shortest path, but over UV loops/edges instead of vertices. */
-  heap = BLI_heapsimple_new();
-  BLI_heapsimple_insert(heap, 0.0f, l_src);
+  heap = BLD_heapsimple_new();
+  BLD_heapsimple_insert(heap, 0.0f, l_src);
   cost[BM_elem_index_get(l_src)] = 0.0f;
 
   BMLoop *l = nullptr;
-  while (!BLI_heapsimple_is_empty(heap)) {
-    l = static_cast<BMLoop *>(BLI_heapsimple_pop_min(heap));
+  while (!BLD_heapsimple_is_empty(heap)) {
+    l = static_cast<BMLoop *>(BLD_heapsimple_pop_min(heap));
 
     if ((l->e == l_dst->e) && BM_loop_uv_share_edge_check(l, l_dst, params->cd_loop_uv_offset)) {
       break;
@@ -374,13 +374,13 @@ LinkNode *BM_mesh_calc_path_uv_edge(BMesh *bm,
 
   if ((l->e == l_dst->e) && BM_loop_uv_share_edge_check(l, l_dst, params->cd_loop_uv_offset)) {
     do {
-      BLI_linklist_prepend(&path, l);
+      BLD_linklist_prepend(&path, l);
     } while ((l = loops_prev[BM_elem_index_get(l)]));
   }
 
   MEM_delete(loops_prev);
   MEM_delete(cost);
-  BLI_heapsimple_free(heap, nullptr);
+  BLD_heapsimple_free(heap, nullptr);
 
   return path;
 }
@@ -499,7 +499,7 @@ static void facetag_add_adjacent_uv(HeapSimple *heap,
               if (cost[f_b_index] > cost_new) {
                 cost[f_b_index] = cost_new;
                 faces_prev[f_b_index] = f_a;
-                BLI_heapsimple_insert(heap, cost_new, f_b);
+                BLD_heapsimple_insert(heap, cost_new, f_b);
               }
             }
           }
@@ -532,7 +532,7 @@ static void facetag_add_adjacent_uv(HeapSimple *heap,
               if (cost[f_b_index] > cost_new) {
                 cost[f_b_index] = cost_new;
                 faces_prev[f_b_index] = f_a;
-                BLI_heapsimple_insert(heap, cost_new, f_b);
+                BLD_heapsimple_insert(heap, cost_new, f_b);
               }
             }
           }
@@ -582,13 +582,13 @@ LinkNode *BM_mesh_calc_path_uv_face(BMesh *bm,
   std::fill_n(cost, totface, COST_INIT_MAX);
 
   /* Regular dijkstra shortest path, but over UV faces instead of vertices. */
-  heap = BLI_heapsimple_new();
-  BLI_heapsimple_insert(heap, 0.0f, f_src);
+  heap = BLD_heapsimple_new();
+  BLD_heapsimple_insert(heap, 0.0f, f_src);
   cost[BM_elem_index_get(f_src)] = 0.0f;
 
   BMFace *f = nullptr;
-  while (!BLI_heapsimple_is_empty(heap)) {
-    f = static_cast<BMFace *>(BLI_heapsimple_pop_min(heap));
+  while (!BLD_heapsimple_is_empty(heap)) {
+    f = static_cast<BMFace *>(BLD_heapsimple_pop_min(heap));
 
     if (f == f_dst) {
       break;
@@ -603,13 +603,13 @@ LinkNode *BM_mesh_calc_path_uv_face(BMesh *bm,
 
   if (f == f_dst) {
     do {
-      BLI_linklist_prepend(&path, f);
+      BLD_linklist_prepend(&path, f);
     } while ((f = faces_prev[BM_elem_index_get(f)]));
   }
 
   MEM_delete(faces_prev);
   MEM_delete(cost);
-  BLI_heapsimple_free(heap, nullptr);
+  BLD_heapsimple_free(heap, nullptr);
 
   return path;
 }

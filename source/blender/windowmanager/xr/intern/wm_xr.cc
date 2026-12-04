@@ -146,7 +146,7 @@ bool wm_xr_init(bContext *C)
       WM_xr_session_context_ensure(&wm->xr, wm);
     }
   }
-  BLI_assert(wm->xr.runtime && wm->xr.runtime->ghost_context && wm->xr.runtime->b_context);
+  BLD_assert(wm->xr.runtime && wm->xr.runtime->ghost_context && wm->xr.runtime->b_context);
 
   return true;
 }
@@ -206,7 +206,7 @@ void wm_xr_runtime_data_free(wmXrRuntimeData **runtime)
   /* Free remaining runtime data. */
   if (*runtime != nullptr) {
     ScrArea *xr_offscreen_area = (*runtime)->offscreen_area;
-    BLI_assert(xr_offscreen_area);
+    BLD_assert(xr_offscreen_area);
 
     wmWindowManager *wm = G_MAIN->wm.first();
     wmWindow *xr_win = wm_xr_session_root_window_or_fallback_get(wm, (*runtime));

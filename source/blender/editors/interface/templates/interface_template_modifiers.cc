@@ -12,7 +12,7 @@
 #include "BLK_modifier.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "ED_object.hh"
 
@@ -69,7 +69,7 @@ void template_modifiers(Layout * /*layout*/, bContext *C)
       /* Move to the next instanced panel corresponding to the next modifier. */
       while ((panel->type == nullptr) || !(panel->type->flag & PANEL_TYPE_INSTANCED)) {
         panel = panel->next;
-        BLI_assert(panel !=
+        BLD_assert(panel !=
                    nullptr); /* There shouldn't be fewer panels than modifiers with UIs. */
       }
 

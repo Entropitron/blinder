@@ -15,7 +15,7 @@
 #ifdef BLR_RUNTIME
 #  include "BLD_curve_types.h"
 
-#  include "BLI_string.hh"
+#  include "BLD_string.hh"
 
 #  include "BLK_curve.hh"
 
@@ -61,7 +61,7 @@ static void rna_Nurb_valid_message(Nurb *nu, int direction, const char **r_resul
   char buf[64];
   if (BLK_nurb_valid_message(pnts, order, flag, type, is_surf, direction, buf, sizeof(buf))) {
     const int buf_len = strlen(buf);
-    *r_result = BLI_strdupn(buf, buf_len);
+    *r_result = BLD_strdupn(buf, buf_len);
     *result_len = buf_len;
   }
   else {

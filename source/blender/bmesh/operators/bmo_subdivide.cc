@@ -12,12 +12,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_noise_c.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_stack_c.hh"
-#include "BLI_vector.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_noise_c.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_stack_c.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_customdata.hh"
 
@@ -140,7 +140,7 @@ static BMEdge *connect_smallest_face(BMesh *bm, BMVert *v_a, BMVert *v_b, BMFace
     BMFace *f_new;
     BMLoop *l_new;
 
-    BLI_assert(!BM_loop_is_adjacent(l_a, l_b));
+    BLD_assert(!BM_loop_is_adjacent(l_a, l_b));
 
     f_new = BM_face_split(bm, f, l_a, l_b, &l_new, nullptr, false);
 
@@ -168,7 +168,7 @@ static void interp_slerp_co_no_v3(
   /* center of the sphere defined by both normals */
   float center[3];
 
-  BLI_assert(len_squared_v3v3(no_a, no_b) != 0);
+  BLD_assert(len_squared_v3v3(no_a, no_b) != 0);
 
   /* calculate sphere 'center' */
   {
@@ -334,11 +334,11 @@ static void alter_co(BMVert *v,
     mul_v3_fl(co2, 10.0f);
 
     tvec[0] = fac *
-              (BLI_noise_generic_turbulence(1.0, co2[0], co2[1], co2[2], 15, false, 2) - 0.5f);
+              (BLD_noise_generic_turbulence(1.0, co2[0], co2[1], co2[2], 15, false, 2) - 0.5f);
     tvec[1] = fac *
-              (BLI_noise_generic_turbulence(1.0, co2[1], co2[0], co2[2], 15, false, 2) - 0.5f);
+              (BLD_noise_generic_turbulence(1.0, co2[1], co2[0], co2[2], 15, false, 2) - 0.5f);
     tvec[2] = fac *
-              (BLI_noise_generic_turbulence(1.0, co2[1], co2[2], co2[0], 15, false, 2) - 0.5f);
+              (BLD_noise_generic_turbulence(1.0, co2[1], co2[2], co2[0], 15, false, 2) - 0.5f);
 
     /* add displacement */
     madd_v3_v3fl(co, normal, tvec[0]);
@@ -361,7 +361,7 @@ static void alter_co(BMVert *v,
     i = params->shape_info.totlayer - 1;
     co = static_cast<float *>(BM_ELEM_CD_GET_VOID_P(v, params->shape_info.cd_vert_shape_offset));
     while (i--) {
-      BLI_assert(co != BM_ELEM_CD_GET_VOID_P(v, params->shape_info.cd_vert_shape_offset_tmp));
+      BLD_assert(co != BM_ELEM_CD_GET_VOID_P(v, params->shape_info.cd_vert_shape_offset_tmp));
       sub_v3_v3(co += 3, tvec);
     }
   }
@@ -912,7 +912,7 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
   BMOpSlot *einput;
   const SubDPattern *pat;
   SubDParams params;
-  BLI_Stack *facedata;
+  BLD_Stack *facedata;
   BMIter viter, fiter, liter;
   BMVert *v;
   BMEdge *edge;
@@ -998,20 +998,20 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
   params.use_sphere = use_sphere;
 
   if (params.use_fractal) {
-    RNG *rng = BLI_rng_new_srandom(seed);
+    RNG *rng = BLD_rng_new_srandom(seed);
 
-    params.fractal_ofs[0] = BLI_rng_get_float(rng) * 200.0f;
-    params.fractal_ofs[1] = BLI_rng_get_float(rng) * 200.0f;
-    params.fractal_ofs[2] = BLI_rng_get_float(rng) * 200.0f;
+    params.fractal_ofs[0] = BLD_rng_get_float(rng) * 200.0f;
+    params.fractal_ofs[1] = BLD_rng_get_float(rng) * 200.0f;
+    params.fractal_ofs[2] = BLD_rng_get_float(rng) * 200.0f;
 
-    BLI_rng_free(rng);
+    BLD_rng_free(rng);
   }
 
   BMO_slot_map_to_flag(bm, op->slots_in, "custom_patterns", BM_FACE, FACE_CUSTOMFILL);
 
   BMO_slot_map_to_flag(bm, op->slots_in, "edge_percents", BM_EDGE, EDGE_PERCENT);
 
-  facedata = BLI_stack_new(sizeof(SubDFaceData), __func__);
+  facedata = BLD_stack_new(sizeof(SubDFaceData), __func__);
 
   Vector<BMVert *, BM_DEFAULT_ITER_STACK_SIZE> verts;
   Vector<BMEdge *, BM_DEFAULT_ITER_STACK_SIZE> edges;
@@ -1074,7 +1074,7 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
         if (matched) {
           SubDFaceData *fd;
 
-          fd = static_cast<SubDFaceData *>(BLI_stack_push_r(facedata));
+          fd = static_cast<SubDFaceData *>(BLD_stack_push_r(facedata));
           fd->pat = pat;
           fd->start = verts[i];
           fd->face = face;
@@ -1113,7 +1113,7 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
 
           BMO_face_flag_enable(bm, face, SUBD_SPLIT);
 
-          fd = static_cast<SubDFaceData *>(BLI_stack_push_r(facedata));
+          fd = static_cast<SubDFaceData *>(BLD_stack_push_r(facedata));
           fd->pat = pat;
           fd->start = verts[a];
           fd->face = face;
@@ -1129,7 +1129,7 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
       BMO_face_flag_enable(bm, face, SUBD_SPLIT);
 
       /* must initialize all members here */
-      fd = static_cast<SubDFaceData *>(BLI_stack_push_r(facedata));
+      fd = static_cast<SubDFaceData *>(BLD_stack_push_r(facedata));
       fd->start = nullptr;
       fd->pat = nullptr;
       fd->totedgesel = totesel;
@@ -1155,8 +1155,8 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
   using LoopPair = std::array<BMLoop *, 2>;
   Vector<BMLoop *, BM_DEFAULT_ITER_STACK_SIZE> loops;
   Vector<LoopPair, BM_DEFAULT_ITER_STACK_SIZE> loops_split;
-  for (; !BLI_stack_is_empty(facedata); BLI_stack_discard(facedata)) {
-    SubDFaceData *fd = static_cast<SubDFaceData *>(BLI_stack_peek(facedata));
+  for (; !BLD_stack_is_empty(facedata); BLD_stack_discard(facedata)) {
+    SubDFaceData *fd = static_cast<SubDFaceData *>(BLD_stack_peek(facedata));
 
     face = fd->face;
 
@@ -1183,7 +1183,7 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
         }
       }
       /* Failure to break means there is an internal error. */
-      BLI_assert(a < vlen);
+      BLD_assert(a < vlen);
 
       if (BMO_vert_flag_test(bm, loops[(a + numcuts + 1) % vlen]->v, ELE_INNER)) {
         b = (a + numcuts + 1) % vlen;
@@ -1224,8 +1224,8 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
             if (other_loop->f != face) {
               if (BM_vert_in_face(loops[b]->v, other_loop->f)) {
                 /* we assume that these verts are not making an edge in the face */
-                BLI_assert(other_loop->prev->v != loops[a]->v);
-                BLI_assert(other_loop->next->v != loops[a]->v);
+                BLD_assert(other_loop->prev->v != loops[a]->v);
+                BLD_assert(other_loop->next->v != loops[a]->v);
 
                 ok = false;
                 break;
@@ -1252,12 +1252,12 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
        * - concave corner of an ngon.
        * - 2 edges being used in 2+ ngons.
        */
-      //          BM_face_splits_check_legal(bm, face, loops_split, BLI_array_len(loops_split));
+      //          BM_face_splits_check_legal(bm, face, loops_split, BLD_array_len(loops_split));
 
       for (const LoopPair &loop_split : loops_split) {
         if (loop_split[0]) {
           BMFace *f_new;
-          BLI_assert(BM_edge_exists(loop_split[0]->v, loop_split[1]->v) == nullptr);
+          BLD_assert(BM_edge_exists(loop_split[0]->v, loop_split[1]->v) == nullptr);
           f_new = BM_face_split(bm, face, loop_split[0], loop_split[1], &l_new, nullptr, false);
           if (f_new) {
             BMO_edge_flag_enable(bm, l_new->e, ELE_INNER);
@@ -1310,7 +1310,7 @@ void bmo_subdivide_edges_exec(BMesh *bm, BMOperator *op)
     }
   }
 
-  BLI_stack_free(facedata);
+  BLD_stack_free(facedata);
 
   BMO_slot_buffer_from_enabled_flag(
       bm, op, op->slots_out, "geom_inner.out", BM_ALL_NOLOOP, ELE_INNER);

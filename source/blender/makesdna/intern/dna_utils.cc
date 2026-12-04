@@ -12,10 +12,10 @@
 
 #include "BLD_defs.h"
 
-#include "BLI_assert.hh"
-#include "BLI_linear_allocator.hh"
-#include "BLI_sys_types.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_assert.hh"
+#include "BLD_linear_allocator.hh"
+#include "BLD_sys_types.hh"
+#include "BLD_utildefines.hh"
 
 #include "dna_utils.h"
 
@@ -121,7 +121,7 @@ StringRef BLD_member_id_rename(LinearAllocator<> &mem_arena,
                                const StringRef member_full_src,
                                const uint member_full_src_offset_len)
 {
-  BLI_assert(BLD_member_id_offset_start(member_full_src) == member_full_src_offset_len);
+  BLD_assert(BLD_member_id_offset_start(member_full_src) == member_full_src_offset_len);
 
   const int64_t member_full_dst_len = (member_full_src.size() - member_id_src.size()) +
                                       member_id_dst.size();
@@ -134,7 +134,7 @@ StringRef BLD_member_id_rename(LinearAllocator<> &mem_arena,
   memcpy(&member_full_dst[i], member_id_dst.data(), member_id_dst.size());
   i += member_id_dst.size();
   const int64_t member_full_src_offset_end = member_full_src_offset_len + member_id_src.size();
-  BLI_assert(dna_member_id_length(member_full_src.drop_prefix(member_full_src_offset_len)) ==
+  BLD_assert(dna_member_id_length(member_full_src.drop_prefix(member_full_src_offset_len)) ==
              (member_full_src_offset_end - member_full_src_offset_len));
   if (member_full_src_offset_end != member_full_src.size()) {
     const int64_t member_full_tail_len = member_full_src.size() - member_full_src_offset_end;
@@ -144,7 +144,7 @@ StringRef BLD_member_id_rename(LinearAllocator<> &mem_arena,
     i += member_full_tail_len;
   }
   member_full_dst[i] = '\0';
-  BLI_assert(i == member_full_dst_len);
+  BLD_assert(i == member_full_dst_len);
   UNUSED_VARS_NDEBUG(i);
   return member_full_dst;
 }

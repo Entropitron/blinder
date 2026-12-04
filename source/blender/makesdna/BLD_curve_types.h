@@ -14,7 +14,7 @@
 #include "BLD_listBase.h"
 #include "BLD_object_types.h"
 
-#include "BLI_map.hh"
+#include "BLD_map.hh"
 
 #include <optional>
 
@@ -293,7 +293,7 @@ struct Curve {
   /* text data */
   /**
    * Number of characters (unicode code-points)
-   * This is the length of #Curve.strinfo and the result of `BLI_strlen_utf8(cu->str)`.
+   * This is the length of #Curve.strinfo and the result of `BLD_strlen_utf8(cu->str)`.
    */
   int len_char32 = 0;
   /** Number of bytes: `strlen(Curve.str)`. */

@@ -14,9 +14,9 @@
 #include "GPU_matrix.hh"
 #undef USE_GPU_PY_MATRIX_API
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -102,9 +102,9 @@ static void checkmat(const float *m)
   const int n = 16;
   for (int i = 0; i < n; i++) {
 #  ifdef _MSC_VER
-    BLI_assert(_finite(m[i]));
+    BLD_assert(_finite(m[i]));
 #  else
-    BLI_assert(!isinf(m[i]));
+    BLD_assert(!isinf(m[i]));
 #  endif
   }
 }
@@ -119,28 +119,28 @@ static void checkmat(const float *m)
 
 void GPU_matrix_push()
 {
-  BLI_assert(ModelViewStack.top + 1 < MATRIX_STACK_DEPTH);
+  BLD_assert(ModelViewStack.top + 1 < MATRIX_STACK_DEPTH);
   ModelViewStack.top++;
   copy_m4_m4(ModelView, ModelViewStack.stack[ModelViewStack.top - 1]);
 }
 
 void GPU_matrix_pop()
 {
-  BLI_assert(ModelViewStack.top > 0);
+  BLD_assert(ModelViewStack.top > 0);
   ModelViewStack.top--;
   gpu_matrix_state_active_set_dirty(true);
 }
 
 void GPU_matrix_push_projection()
 {
-  BLI_assert(ProjectionStack.top + 1 < MATRIX_STACK_DEPTH);
+  BLD_assert(ProjectionStack.top + 1 < MATRIX_STACK_DEPTH);
   ProjectionStack.top++;
   copy_m4_m4(Projection, ProjectionStack.stack[ProjectionStack.top - 1]);
 }
 
 void GPU_matrix_pop_projection()
 {
-  BLI_assert(ProjectionStack.top > 0);
+  BLD_assert(ProjectionStack.top > 0);
   ProjectionStack.top--;
   gpu_matrix_state_active_set_dirty(true);
 }
@@ -669,7 +669,7 @@ bool GPU_matrix_dirty_get()
 /** \name Python API Helpers
  * \{ */
 
-BLI_STATIC_ASSERT(GPU_PY_MATRIX_STACK_LEN + 1 == MATRIX_STACK_DEPTH, "define mismatch");
+BLD_STATIC_ASSERT(GPU_PY_MATRIX_STACK_LEN + 1 == MATRIX_STACK_DEPTH, "define mismatch");
 
 /* Return int since caller is may subtract. */
 

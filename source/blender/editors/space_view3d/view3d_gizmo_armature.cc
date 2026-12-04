@@ -6,9 +6,9 @@
  * \ingroup spview3d
  */
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_action.hh"
 #include "BLK_context.hh"
@@ -73,7 +73,7 @@ static void gizmo_bbone_offset_get(const wmGizmo * /*gz*/, wmGizmoProperty *gz_p
   Bone *pchan_bone = bh->pchan_bone;
 
   float *value = static_cast<float *>(value_p);
-  BLI_assert(gz_prop->type->array_length == 3);
+  BLD_assert(gz_prop->type->array_length == 3);
 
   if (bh->index == 0) {
     bh->co[1] = pchan_bone->ease1 / BBONE_SCALE_Y;
@@ -98,7 +98,7 @@ static void gizmo_bbone_offset_set(const wmGizmo * /*gz*/,
 
   const float *value = static_cast<const float *>(value_p);
 
-  BLI_assert(gz_prop->type->array_length == 3);
+  BLD_assert(gz_prop->type->array_length == 3);
   copy_v3_v3(bh->co, value);
 
   if (bh->index == 0) {

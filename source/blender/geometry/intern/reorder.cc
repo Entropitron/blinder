@@ -17,15 +17,15 @@
 #include "BLK_mesh.hh"
 #include "BLK_pointcloud.hh"
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_multi_value_map.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_sort.hh"
-#include "BLI_task.hh"
-#include "BLI_vector_set.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_multi_value_map.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_sort.hh"
+#include "BLD_task.hh"
+#include "BLD_vector_set.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLD_curves_types.h"
 #include "BLD_mesh_types.h"
@@ -336,7 +336,7 @@ static void copy_and_reorder_instaces(const bke::Instances &src_instances,
   for (const bke::InstanceReference &reference : src_instances.references()) {
     dst_instances.add_reference(reference);
   }
-  BLI_assert(src_instances.references() == dst_instances.references());
+  BLD_assert(src_instances.references() == dst_instances.references());
 
   const Span<float4x4> old_transforms = src_instances.transforms();
   MutableSpan<float4x4> new_transforms = dst_instances.transforms_for_write();
@@ -401,7 +401,7 @@ bke::GeometryComponentPtr reordered_component(const bke::GeometryComponent &src_
                                               const bke::AttrDomain domain,
                                               const bke::AttributeFilter &attribute_filter)
 {
-  BLI_assert(!src_component.is_empty());
+  BLD_assert(!src_component.is_empty());
 
   if (const bke::MeshComponent *src_mesh_component = dynamic_cast<const bke::MeshComponent *>(
           &src_component))
@@ -432,7 +432,7 @@ bke::GeometryComponentPtr reordered_component(const bke::GeometryComponent &src_
     return bke::GeometryComponentPtr(new bke::InstancesComponent(result_instances));
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 

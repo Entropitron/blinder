@@ -6,26 +6,26 @@
  * \ingroup bli
  */
 
-#include "BLI_array.hh"
-#include "BLI_linear_allocator.hh"
-#include "BLI_multi_value_map.hh"
-#include "BLI_span.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_search.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utf8_symbols.hh"
-#include "BLI_task.hh"
+#include "BLD_array.hh"
+#include "BLD_linear_allocator.hh"
+#include "BLD_multi_value_map.hh"
+#include "BLD_span.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_search.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utf8_symbols.hh"
+#include "BLD_task.hh"
 
 /* Right arrow, keep in sync with #UI_MENU_ARROW_SEP in `UI_interface_c.hh`. */
-#define UI_MENU_ARROW_SEP BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
+#define UI_MENU_ARROW_SEP BLD_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
 #define UI_MENU_ARROW_SEP_UNICODE 0x25b8
 
 namespace blinder::string_search {
 
 static int64_t count_utf8_code_points(StringRef str)
 {
-  return int64_t(BLI_strnlen_utf8(str.data(), size_t(str.size())));
+  return int64_t(BLD_strnlen_utf8(str.data(), size_t(str.size())));
 }
 
 int damerau_levenshtein_distance(StringRef a, StringRef b)
@@ -60,12 +60,12 @@ int damerau_levenshtein_distance(StringRef a, StringRef b)
   for (const int i : IndexRange(size_a)) {
     v2[0] = (i + 1) * deletion_cost;
 
-    const uint32_t unicode_a = BLI_str_utf8_as_unicode_step_safe(a.data(), a.size(), &offset_a);
+    const uint32_t unicode_a = BLD_str_utf8_as_unicode_step_safe(a.data(), a.size(), &offset_a);
 
     uint32_t prev_unicode_b;
     size_t offset_b = 0;
     for (const int j : IndexRange(size_b)) {
-      const uint32_t unicode_b = BLI_str_utf8_as_unicode_step_safe(b.data(), b.size(), &offset_b);
+      const uint32_t unicode_b = BLD_str_utf8_as_unicode_step_safe(b.data(), b.size(), &offset_b);
 
       /* Check how costly the different operations would be and pick the cheapest - the one with
        * minimal cost. */
@@ -105,7 +105,7 @@ int get_fuzzy_match_errors(StringRef query, StringRef full)
   if (query_size == 1) {
     return -1;
   }
-  BLI_assert(query.size() >= 2);
+  BLD_assert(query.size() >= 2);
 
   /* Allow more errors when the size grows larger. */
   const int max_errors = query_size <= 1 ? 0 : query_size / 8 + 1;
@@ -115,9 +115,9 @@ int get_fuzzy_match_errors(StringRef query, StringRef full)
     return -1;
   }
 
-  const uint32_t query_first_unicode = BLI_str_utf8_as_unicode_safe(query.data());
-  const uint32_t query_second_unicode = BLI_str_utf8_as_unicode_safe(
-      query.data() + BLI_str_utf8_size_safe(query.data()));
+  const uint32_t query_first_unicode = BLD_str_utf8_as_unicode_safe(query.data());
+  const uint32_t query_second_unicode = BLD_str_utf8_as_unicode_safe(
+      query.data() + BLD_str_utf8_size_safe(query.data()));
 
   const char *full_begin = full.begin();
   const char *full_end = full.end();
@@ -129,12 +129,12 @@ int get_fuzzy_match_errors(StringRef query, StringRef full)
   const int max_acceptable_distance = max_errors + extra_chars;
 
   for (int i = 0; i < window_size; i++) {
-    window_end += BLI_str_utf8_size_safe(window_end);
+    window_end += BLD_str_utf8_size_safe(window_end);
   }
 
   while (true) {
     StringRef window{window_begin, window_end};
-    const uint32_t window_begin_unicode = BLI_str_utf8_as_unicode_safe(window_begin);
+    const uint32_t window_begin_unicode = BLD_str_utf8_as_unicode_safe(window_begin);
     int distance = 0;
     /* Expect that the first or second character of the query is correct. This helps to avoid
      * computing the more expensive distance function. */
@@ -152,8 +152,8 @@ int get_fuzzy_match_errors(StringRef query, StringRef full)
      * distance can't possibly become as short as required. */
     const int window_offset = std::max(1, distance / 2);
     for (int i = 0; i < window_offset && window_end < full_end; i++) {
-      window_begin += BLI_str_utf8_size_safe(window_begin);
-      window_end += BLI_str_utf8_size_safe(window_end);
+      window_begin += BLD_str_utf8_size_safe(window_begin);
+      window_end += BLD_str_utf8_size_safe(window_end);
     }
   }
 }
@@ -206,7 +206,7 @@ static std::optional<InitialsMatch> match_word_initials(StringRef query,
   int first_found_word_index = -1;
 
   while (query_index < query.size()) {
-    const uint query_unicode = BLI_str_utf8_as_unicode_step_safe(
+    const uint query_unicode = BLD_str_utf8_as_unicode_step_safe(
         query.data(), query.size(), &query_index);
     while (true) {
       /* We are at the end of words, no complete match has been found yet. */
@@ -222,14 +222,14 @@ static std::optional<InitialsMatch> match_word_initials(StringRef query,
       /* Skip words that the caller does not want us to use. */
       if (word_match_map[word_index] != unused_word) {
         word_index++;
-        BLI_assert(char_index == 0);
+        BLD_assert(char_index == 0);
         continue;
       }
 
       StringRef word = words[word_index];
       /* Try to match the current character with the current word. */
       if (int(char_index) < word.size()) {
-        const uint32_t char_unicode = BLI_str_utf8_as_unicode_step_safe(
+        const uint32_t char_unicode = BLD_str_utf8_as_unicode_step_safe(
             word.data(), word.size(), &char_index);
         if (query_unicode == char_unicode) {
           match.matched_word_indices.append(word_index);
@@ -424,11 +424,11 @@ void extract_normalized_words(StringRef str,
   const uint32_t unicode_slash = uint32_t('/');
   const uint32_t unicode_right_triangle = UI_MENU_ARROW_SEP_UNICODE;
 
-  BLI_assert(unicode_space == BLI_str_utf8_as_unicode_safe(" "));
-  BLI_assert(unicode_dash == BLI_str_utf8_as_unicode_safe("-"));
-  BLI_assert(unicode_underscore == BLI_str_utf8_as_unicode_safe("_"));
-  BLI_assert(unicode_slash == BLI_str_utf8_as_unicode_safe("/"));
-  BLI_assert(unicode_right_triangle == BLI_str_utf8_as_unicode_safe(UI_MENU_ARROW_SEP));
+  BLD_assert(unicode_space == BLD_str_utf8_as_unicode_safe(" "));
+  BLD_assert(unicode_dash == BLD_str_utf8_as_unicode_safe("-"));
+  BLD_assert(unicode_underscore == BLD_str_utf8_as_unicode_safe("_"));
+  BLD_assert(unicode_slash == BLD_str_utf8_as_unicode_safe("/"));
+  BLD_assert(unicode_right_triangle == BLD_str_utf8_as_unicode_safe(UI_MENU_ARROW_SEP));
 
   auto is_separator = [&](uint32_t unicode) {
     return ELEM(unicode,
@@ -445,7 +445,7 @@ void extract_normalized_words(StringRef str,
   StringRef str_copy = allocator.copy_string(str);
   char *mutable_copy = const_cast<char *>(str_copy.data());
   const size_t str_size_in_bytes = size_t(str.size());
-  BLI_str_tolower_ascii(mutable_copy, str_size_in_bytes);
+  BLD_str_tolower_ascii(mutable_copy, str_size_in_bytes);
 
   /* Iterate over all unicode code points to split individual words. */
   int group_id = 0;
@@ -454,7 +454,7 @@ void extract_normalized_words(StringRef str,
   size_t offset = 0;
   while (offset < str_size_in_bytes) {
     size_t size = offset;
-    uint32_t unicode = BLI_str_utf8_as_unicode_step_safe(str.data(), str.size(), &size);
+    uint32_t unicode = BLD_str_utf8_as_unicode_step_safe(str.data(), str.size(), &size);
     size -= offset;
     if (is_separator(unicode)) {
       if (is_in_word) {
@@ -485,7 +485,7 @@ void extract_normalized_words(StringRef str,
 
 void StringSearchBase::add_impl(const StringRef str, void *user_data, const float weight)
 {
-  BLI_assert(BLI_str_utf8_invalid_byte(str.data(), str.size()) == -1);
+  BLD_assert(BLD_str_utf8_invalid_byte(str.data(), str.size()) == -1);
   Vector<StringRef, 64> words;
   Vector<int, 64> word_group_ids;
   string_search::extract_normalized_words(str, allocator_, words, word_group_ids);

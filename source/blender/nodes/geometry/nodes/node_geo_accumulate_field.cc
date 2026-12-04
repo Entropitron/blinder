@@ -4,9 +4,9 @@
 
 #include "BLK_attribute_math.hh"
 
-#include "BLI_array.hh"
-#include "BLI_generic_virtual_array.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_array.hh"
+#include "BLD_generic_virtual_array.hh"
+#include "BLD_virtual_array.hh"
 
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"
@@ -44,7 +44,7 @@ static void node_declare(NodeDeclarationBuilder &b)
         value_declaration = &b.add_input<decl::Matrix>("Value"_ustr);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
     value_declaration->structure_type(StructureType::Field)

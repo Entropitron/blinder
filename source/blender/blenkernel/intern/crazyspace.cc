@@ -12,12 +12,12 @@
 #include "BLD_modifier_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_linklist.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_crazyspace.hh"
 #include "BLK_curves.hh"
@@ -37,7 +37,7 @@
 
 namespace blinder {
 
-BLI_INLINE void tan_calc_quat_v3(float r_quat[4],
+BLD_INLINE void tan_calc_quat_v3(float r_quat[4],
                                  const float co_1[3],
                                  const float co_2[3],
                                  const float co_3[3])
@@ -261,7 +261,7 @@ int BLK_crazyspace_get_first_deform_matrices_editbmesh(Depsgraph *depsgraph,
         CDMaskLink *datamasks = BLK_modifier_calc_data_masks(
             scene, md, &cd_mask_extra, required_mode);
         cd_mask_extra = datamasks->mask;
-        BLI_linklist_free(reinterpret_cast<LinkNode *>(datamasks), nullptr);
+        BLD_linklist_free(reinterpret_cast<LinkNode *>(datamasks), nullptr);
 
         mesh = BLK_mesh_wrapper_from_editmesh(
             std::make_shared<BMEditMesh>(*em), &cd_mask_extra, me_input);
@@ -338,7 +338,7 @@ int BLK_sculpt_get_first_deform_matrices(Depsgraph *depsgraph,
   VirtualModifierData virtual_modifier_data;
   Object object_eval;
   crazyspace_init_object_for_eval(depsgraph, object, &object_eval);
-  BLI_SCOPED_DEFER([&]() { MEM_delete(object_eval.runtime); });
+  BLD_SCOPED_DEFER([&]() { MEM_delete(object_eval.runtime); });
   MultiresModifierData *mmd = get_multires_modifier(scene, &object_eval, false);
   const bool is_sculpt_mode = (object->mode & OB_MODE_SCULPT) != 0;
   const bool has_multires = mmd != nullptr && mmd->sculptlvl > 0;
@@ -380,7 +380,7 @@ int BLK_sculpt_get_first_deform_matrices(Depsgraph *depsgraph,
       else {
         /* More complex handling will continue in BLK_crazyspace_build_sculpt.
          * Exiting the loop on a non-deform modifier causes issues - #71213. */
-        BLI_assert(crazyspace_modifier_supports_deform(md));
+        BLD_assert(crazyspace_modifier_supports_deform(md));
         break;
       }
     }
@@ -431,7 +431,7 @@ void BLK_crazyspace_build_sculpt(Depsgraph *depsgraph,
     VirtualModifierData virtual_modifier_data;
     Object object_eval;
     crazyspace_init_object_for_eval(depsgraph, object, &object_eval);
-    BLI_SCOPED_DEFER([&]() { MEM_delete(object_eval.runtime); });
+    BLD_SCOPED_DEFER([&]() { MEM_delete(object_eval.runtime); });
     ModifierData *md = BLK_modifiers_get_virtual_modifierlist(&object_eval,
                                                               &virtual_modifier_data);
     const ModifierEvalContext mectx = {depsgraph, &object_eval, ModifierApplyFlag(0)};
@@ -571,7 +571,7 @@ namespace bke::crazyspace {
 
 GeometryDeformation get_evaluated_curves_deformation(const Object *ob_eval, const Object &ob_orig)
 {
-  BLI_assert(ob_orig.type == OB_CURVES);
+  BLD_assert(ob_orig.type == OB_CURVES);
   const Curves &curves_id_orig = *id_cast<const Curves *>(ob_orig.data);
   const CurvesGeometry &curves_orig = curves_id_orig.geometry.wrap();
   const int points_num = curves_orig.points_num();
@@ -596,12 +596,12 @@ GeometryDeformation get_evaluated_curves_deformation(const Object *ob_eval, cons
     const CurvesEditHints *edit_hints = edit_component_eval->curves_edit_hints_.get();
     if (edit_hints != nullptr && &edit_hints->curves_id_orig == &curves_id_orig) {
       if (const std::optional<Span<float3>> positions = edit_hints->positions()) {
-        BLI_assert(positions->size() == points_num);
+        BLD_assert(positions->size() == points_num);
         deformation.positions = *positions;
         uses_extra_positions = true;
       }
       if (edit_hints->deform_mats.has_value()) {
-        BLI_assert(edit_hints->deform_mats->size() == points_num);
+        BLD_assert(edit_hints->deform_mats->size() == points_num);
         deformation.deform_mats = *edit_hints->deform_mats;
       }
     }
@@ -644,7 +644,7 @@ static const GreasePencilDrawingEditHints *get_drawing_edit_hint_for_original_dr
 GeometryDeformation get_evaluated_grease_pencil_drawing_deformation(
     const Object *ob_eval, const Object &ob_orig, const bke::greasepencil::Drawing &drawing_orig)
 {
-  BLI_assert(ob_orig.type == OB_GREASE_PENCIL);
+  BLD_assert(ob_orig.type == OB_GREASE_PENCIL);
   const GreasePencil &grease_pencil_orig = *id_cast<const GreasePencil *>(ob_orig.data);
 
   GeometryDeformation deformation;

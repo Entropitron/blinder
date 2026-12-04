@@ -9,8 +9,8 @@
 
 #include "BLK_curves.hh"
 
-#include "BLI_offset_indices.hh"
-#include "BLI_span.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_span.hh"
 
 #include "BLD_curves_types.h"
 

@@ -79,16 +79,16 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_half.hh"
-#include "BLI_mmap.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_task.hh"
-#include "BLI_threads.hh"
+#include "BLD_fileops.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_half.hh"
+#include "BLD_mmap.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_task.hh"
+#include "BLD_threads.hh"
 
 #include "BLK_blender_version.h"
 #include "BLK_idprop.hh"
@@ -171,22 +171,22 @@ class IMMapStream : public Imf::IStream {
  public:
   IMMapStream(const char *filepath) : IStream(filepath)
   {
-    const int file = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
+    const int file = BLD_open(filepath, O_BINARY | O_RDONLY, 0);
     if (file < 0) {
       throw IEX_NAMESPACE::InputExc("file not found");
     }
     _exrpos = 0;
-    _mmap_file = BLI_mmap_open(file);
+    _mmap_file = BLD_mmap_open(file);
     close(file);
     if (_mmap_file == nullptr) {
-      throw IEX_NAMESPACE::InputExc("BLI_mmap_open failed");
+      throw IEX_NAMESPACE::InputExc("BLD_mmap_open failed");
     }
-    _exrsize = BLI_mmap_get_length(_mmap_file);
+    _exrsize = BLD_mmap_get_length(_mmap_file);
   }
 
   ~IMMapStream() override
   {
-    BLI_mmap_free(_mmap_file);
+    BLD_mmap_free(_mmap_file);
   }
 
   /**
@@ -199,7 +199,7 @@ class IMMapStream : public Imf::IStream {
       throw Iex::InputExc("Unexpected end of file.");
     }
 
-    if (!BLI_mmap_read(_mmap_file, c, _exrpos, n)) {
+    if (!BLD_mmap_read(_mmap_file, c, _exrpos, n)) {
       throw Iex::InputExc("Error reading file.");
     }
 
@@ -219,7 +219,7 @@ class IMMapStream : public Imf::IStream {
   }
 
  private:
-  BLI_mmap_file *_mmap_file;
+  BLD_mmap_file *_mmap_file;
   exr_file_offset_t _exrpos;
   exr_file_offset_t _exrsize;
 };
@@ -646,7 +646,7 @@ static void convert_input_to_half_rgba(const ImBuf *ibuf, RGBAHalf *dst)
     uint16_t color_to_half[256];
     uint16_t alpha_to_half[256];
     for (int v = 0; v < 256; v++) {
-      color_to_half[v] = math::float_to_half(BLI_color_from_srgb_table[v]);
+      color_to_half[v] = math::float_to_half(BLD_color_from_srgb_table[v]);
       alpha_to_half[v] = math::float_to_half(float(v) / 255.0f);
     }
 
@@ -1123,7 +1123,7 @@ bool IMB_exr_write_end(ExrWriteHandle *handle,
           echan.name, Channel(echan.use_half_float ? Imf::HALF : Imf::FLOAT));
     }
 
-    BLI_assert(!(handle->write_multipart == false && part_headers.size() > 1));
+    BLD_assert(!(handle->write_multipart == false && part_headers.size() > 1));
 
     /* Manually create `ofstream`, so we can handle UTF8 file-paths on windows. */
     handle->ofile_stream = new OFileStream(filepath);
@@ -1158,7 +1158,7 @@ bool IMB_exr_write_end(ExrWriteHandle *handle,
 ExrReadHandle *IMB_exr_open(const char *filepath)
 {
   /* 32 is arbitrary, but zero length files crashes exr. */
-  if (!(BLI_exists(filepath) && BLI_file_size(filepath) > 32)) {
+  if (!(BLD_exists(filepath) && BLD_file_size(filepath) > 32)) {
     return nullptr;
   }
 
@@ -1462,7 +1462,7 @@ void IMB_exr_read_passes(ExrReadHandle *handle,
           }
         }
         else {
-          BLI_assert(entry.ibuf->x == width && entry.ibuf->y == height);
+          BLD_assert(entry.ibuf->x == width && entry.ibuf->y == height);
         }
 
         /* Populate per channel pixel pointers.
@@ -1580,7 +1580,7 @@ static int imb_exr_split_token(const char *str, const char *end, const char **to
   const char delims[] = {'.', '\0'};
   const char *sep;
 
-  BLI_str_partition_ex(str, end, delims, &sep, token, true);
+  BLD_str_partition_ex(str, end, delims, &sep, token, true);
 
   if (!sep) {
     *token = str;
@@ -1596,17 +1596,17 @@ static void imb_exr_pass_name_from_channel(char *passname,
 {
   const int passname_maxncpy = EXR_TOT_MAXNAME;
 
-  if (echan.chan_id == 'Z' && (!has_xyz_channels || BLI_strcaseeq(channelname, "depth"))) {
-    BLI_strncpy_utf8(passname, "Depth", passname_maxncpy);
+  if (echan.chan_id == 'Z' && (!has_xyz_channels || BLD_strcaseeq(channelname, "depth"))) {
+    BLD_strncpy_utf8(passname, "Depth", passname_maxncpy);
   }
   else if (echan.chan_id == 'Y' && !has_xyz_channels) {
-    BLI_strncpy_utf8(passname, channelname, passname_maxncpy);
+    BLD_strncpy_utf8(passname, channelname, passname_maxncpy);
   }
   else if (ELEM(echan.chan_id, 'R', 'G', 'B', 'A', 'V', 'X', 'Y', 'Z')) {
-    BLI_strncpy_utf8(passname, "Combined", passname_maxncpy);
+    BLD_strncpy_utf8(passname, "Combined", passname_maxncpy);
   }
   else {
-    BLI_strncpy_utf8(passname, channelname, passname_maxncpy);
+    BLD_strncpy_utf8(passname, channelname, passname_maxncpy);
   }
 }
 
@@ -1622,7 +1622,7 @@ static void imb_exr_pass_name_from_channel_name(char *passname,
    * is when the channel name is more than 1 character, so perhaps using just channel ID is not
    * fully correct here. */
 
-  BLI_strncpy_utf8(passname, channelname, passname_maxncpy);
+  BLD_strncpy_utf8(passname, channelname, passname_maxncpy);
 }
 
 static int imb_exr_split_channel_name(ExrChannel &echan,
@@ -1644,7 +1644,7 @@ static int imb_exr_split_channel_name(ExrChannel &echan,
     /* Notice that we will be comparing with this upper-case version of the channel name, so the
      * below comparisons are effectively not case sensitive, and would also consider lowercase
      * versions of the listed channels. */
-    echan.chan_id = BLI_toupper_ascii(name[0]);
+    echan.chan_id = BLD_toupper_ascii(name[0]);
     layname[0] = '\0';
     imb_exr_pass_name_from_channel(passname, echan, name, has_xyz_channels);
     return 1;
@@ -1658,13 +1658,13 @@ static int imb_exr_split_channel_name(ExrChannel &echan,
   }
 
   char channelname[EXR_TOT_MAXNAME];
-  BLI_strncpy_utf8(channelname, token, std::min(len + 1, sizeof(channelname)));
+  BLD_strncpy_utf8(channelname, token, std::min(len + 1, sizeof(channelname)));
 
   if (len == 1) {
-    echan.chan_id = BLI_toupper_ascii(channelname[0]);
+    echan.chan_id = BLD_toupper_ascii(channelname[0]);
   }
   else {
-    BLI_assert(len > 1); /* Checks above ensure. */
+    BLD_assert(len > 1); /* Checks above ensure. */
     if (len == 2) {
       /* Some multi-layers are using two-letter channels name,
        * like, MX or NZ, which is basically has structure of
@@ -1674,7 +1674,7 @@ static int imb_exr_split_channel_name(ExrChannel &echan,
        *
        * Here we do some magic to distinguish such cases.
        */
-      const char chan_id = BLI_toupper_ascii(channelname[1]);
+      const char chan_id = BLD_toupper_ascii(channelname[1]);
       if (ELEM(chan_id, 'X', 'Y', 'Z', 'R', 'G', 'B', 'U', 'V', 'A')) {
         echan.chan_id = chan_id;
       }
@@ -1682,19 +1682,19 @@ static int imb_exr_split_channel_name(ExrChannel &echan,
         echan.chan_id = 'X'; /* Default to X if unknown. */
       }
     }
-    else if (BLI_strcaseeq(channelname, "red")) {
+    else if (BLD_strcaseeq(channelname, "red")) {
       echan.chan_id = 'R';
     }
-    else if (BLI_strcaseeq(channelname, "green")) {
+    else if (BLD_strcaseeq(channelname, "green")) {
       echan.chan_id = 'G';
     }
-    else if (BLI_strcaseeq(channelname, "blue")) {
+    else if (BLD_strcaseeq(channelname, "blue")) {
       echan.chan_id = 'B';
     }
-    else if (BLI_strcaseeq(channelname, "alpha")) {
+    else if (BLD_strcaseeq(channelname, "alpha")) {
       echan.chan_id = 'A';
     }
-    else if (BLI_strcaseeq(channelname, "depth")) {
+    else if (BLD_strcaseeq(channelname, "depth")) {
       echan.chan_id = 'Z';
     }
     else {
@@ -1710,7 +1710,7 @@ static int imb_exr_split_channel_name(ExrChannel &echan,
       CLOG_ERROR(&LOG, "Multilayer read: bad channel name: %s", name);
       return 0;
     }
-    BLI_strncpy_utf8(passname, token, std::min(passname_maxncpy, int(len) + 1));
+    BLD_strncpy_utf8(passname, token, std::min(passname_maxncpy, int(len) + 1));
     end -= len + 1; /* +1 to skip '.' separator */
   }
   else {
@@ -1720,7 +1720,7 @@ static int imb_exr_split_channel_name(ExrChannel &echan,
 
   /* all preceding tokens combined as layer name */
   if (end > name) {
-    BLI_strncpy_utf8(layname, name, std::min(layname_maxncpy, int(end - name) + 1));
+    BLD_strncpy_utf8(layname, name, std::min(layname_maxncpy, int(end - name) + 1));
   }
   else {
     layname[0] = '\0';
@@ -2019,7 +2019,7 @@ static const char *exr_rgba_channelname(MultiPartInputFile &file, const char *ch
     const char *str = i.name();
     int len = strlen(str);
     if (len) {
-      if (BLI_strcasecmp(chan, str + len - 1) == 0) {
+      if (BLD_strcasecmp(chan, str + len - 1) == 0) {
         return str;
       }
     }
@@ -2552,7 +2552,7 @@ ImBuf *imb_load_openexr(const uchar *mem,
                          &color[0],
                          &color[1],
                          &color[2],
-                         BLI_YCC_ITU_BT709);
+                         BLD_YCC_ITU_BT709);
             }
           }
           else if (!has_xyz && num_rgb_channels <= 1) {
@@ -2609,7 +2609,7 @@ ImBuf *imb_load_filepath_thumbnail_openexr(const char *filepath,
     /* The memory-mapped stream is faster, but don't use for huge files as it requires contiguous
      * address space and we are processing multiple files at once (typically one per processor
      * core). The 100 MB limit here is arbitrary, but seems reasonable and conservative. */
-    if (BLI_file_size(filepath) < 100 * 1024 * 1024) {
+    if (BLD_file_size(filepath) < 100 * 1024 * 1024) {
       stream = new IMMapStream(filepath);
     }
     else {
@@ -2711,7 +2711,7 @@ void imb_initopenexr()
   /* In a multithreaded program, staticInitialize() must be called once during startup, before the
    * program accesses any other functions or classes in the IlmImf library. */
   Imf::staticInitialize();
-  Imf::setGlobalThreadCount(BLI_system_thread_count());
+  Imf::setGlobalThreadCount(BLD_system_thread_count());
 }
 
 void imb_exitopenexr()

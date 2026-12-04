@@ -8,13 +8,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bitmap.hh"
-#include "BLI_kdtree.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_set.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_set.hh"
 
 #include "BLDT_translation.hh"
 
@@ -98,7 +98,7 @@ static int mesh_select_similar_compare_int(const int delta, const int compare)
     case SIM_CMP_LT:
       return (delta < 0);
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       return 0;
   }
 }
@@ -287,7 +287,7 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
     }
   }
 
-  BLI_assert((type != SIMFACE_FREESTYLE) || (face_data_value != SIMFACE_DATA_NONE));
+  BLD_assert((type != SIMFACE_FREESTYLE) || (face_data_value != SIMFACE_DATA_NONE));
 
   switch (type) {
     case SIMFACE_AREA:
@@ -435,7 +435,7 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
           case SIMFACE_FREESTYLE: {
 
             if (custom_data_offset == -1) {
-              BLI_assert(face_data_value == SIMFACE_DATA_FALSE);
+              BLD_assert(face_data_value == SIMFACE_DATA_FALSE);
               select = true;
               break;
             }
@@ -469,7 +469,7 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
 
   if (false) {
   face_select_all:
-    BLI_assert(ELEM(type, SIMFACE_SMOOTH, SIMFACE_FREESTYLE));
+    BLD_assert(ELEM(type, SIMFACE_SMOOTH, SIMFACE_FREESTYLE));
 
     for (Object *ob : objects) {
       BMEditMesh *em = BLK_editmesh_from_object(ob);
@@ -709,7 +709,7 @@ static wmOperatorStatus similar_edge_select_exec(bContext *C, wmOperator *op)
     }
   }
 
-  BLI_assert((type != SIMEDGE_FREESTYLE) || (edge_data_value != SIMEDGE_DATA_NONE));
+  BLD_assert((type != SIMEDGE_FREESTYLE) || (edge_data_value != SIMEDGE_DATA_NONE));
 
   switch (type) {
     case SIMEDGE_CREASE:
@@ -863,7 +863,7 @@ static wmOperatorStatus similar_edge_select_exec(bContext *C, wmOperator *op)
             break;
           case SIMEDGE_FREESTYLE: {
             if (!has_custom_data_layer) {
-              BLI_assert(edge_data_value == SIMEDGE_DATA_FALSE);
+              BLD_assert(edge_data_value == SIMEDGE_DATA_FALSE);
               select = true;
               break;
             }
@@ -912,7 +912,7 @@ static wmOperatorStatus similar_edge_select_exec(bContext *C, wmOperator *op)
 
   if (false) {
   edge_select_all:
-    BLI_assert(ELEM(type, SIMEDGE_SEAM, SIMEDGE_SHARP, SIMEDGE_FREESTYLE));
+    BLD_assert(ELEM(type, SIMEDGE_SEAM, SIMEDGE_SHARP, SIMEDGE_FREESTYLE));
 
     for (Object *ob : objects) {
       BMEditMesh *em = BLK_editmesh_from_object(ob);
@@ -993,7 +993,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
     BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
     int cd_dvert_offset = -1;
     int cd_crease_offset = -1;
-    BLI_bitmap *defbase_selected = nullptr;
+    BLD_bitmap *defbase_selected = nullptr;
     int defbase_len = 0;
 
     invert_m4_m4(ob->runtime->world_to_object.ptr(), ob->object_to_world().ptr());
@@ -1011,7 +1011,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
       if (defbase_len == 0) {
         continue;
       }
-      defbase_selected = BLI_BITMAP_NEW(defbase_len, __func__);
+      defbase_selected = BLD_BITMAP_NEW(defbase_len, __func__);
     }
     else if (type == SIMVERT_CREASE) {
       if (!CustomData_has_layer_named(&bm->vdata, CD_PROP_FLOAT, "crease_vert")) {
@@ -1050,7 +1050,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
             for (int i = 0; i < dvert->totweight; i++, dw++) {
               if (dw->weight > 0.0f) {
                 if (dw->def_nr < defbase_len) [[likely]] {
-                  BLI_BITMAP_ENABLE(defbase_selected, dw->def_nr);
+                  BLD_BITMAP_ENABLE(defbase_selected, dw->def_nr);
                 }
               }
             }
@@ -1073,7 +1073,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
 
       int i = 0;
       for (bDeformGroup &dg : *defbase) {
-        if (BLI_BITMAP_TEST(defbase_selected, i)) {
+        if (BLD_BITMAP_TEST(defbase_selected, i)) {
           selected_vertex_groups.add_as(dg.name);
         }
         i += 1;
@@ -1119,7 +1119,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
     bool has_crease_layer = false;
     int cd_dvert_offset = -1;
     int cd_crease_offset = -1;
-    BLI_bitmap *defbase_selected = nullptr;
+    BLD_bitmap *defbase_selected = nullptr;
     int defbase_len = 0;
 
     if (type == SIMVERT_VGROUP) {
@@ -1136,12 +1136,12 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
       /* We map back the names of the vertex groups to their corresponding indices
        * for this object. This is fast, and keep the logic for each vertex very simple. */
 
-      defbase_selected = BLI_BITMAP_NEW(defbase_len, __func__);
+      defbase_selected = BLD_BITMAP_NEW(defbase_len, __func__);
       bool found_any = false;
       for (const StringRef name : selected_vertex_groups) {
         int vgroup_id = BLK_defgroup_name_index(defbase, name);
         if (vgroup_id != -1) {
-          BLI_BITMAP_ENABLE(defbase_selected, vgroup_id);
+          BLD_BITMAP_ENABLE(defbase_selected, vgroup_id);
           found_any = true;
         }
       }
@@ -1216,7 +1216,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
             for (int i = 0; i < dvert->totweight; i++, dw++) {
               if (dw->weight > 0.0f) {
                 if (dw->def_nr < defbase_len) [[likely]] {
-                  if (BLI_BITMAP_TEST(defbase_selected, dw->def_nr)) {
+                  if (BLD_BITMAP_TEST(defbase_selected, dw->def_nr)) {
                     select = true;
                     break;
                   }

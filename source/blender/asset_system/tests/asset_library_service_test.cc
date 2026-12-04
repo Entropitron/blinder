@@ -4,9 +4,9 @@
 
 #include "asset_library_service.hh"
 
-#include "BLI_fileops.hh" /* For PATH_MAX (at least on Windows). */
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_fileops.hh" /* For PATH_MAX (at least on Windows). */
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLK_appdir.hh"
 #include "BLK_callbacks.hh"
@@ -52,7 +52,7 @@ class AssetLibraryServiceTest : public bke::BlenderGTestBase {
     AssetLibraryService::destroy();
 
     if (!temp_library_path_.empty()) {
-      BLI_delete(temp_library_path_.c_str(), true, true);
+      BLD_delete(temp_library_path_.c_str(), true, true);
       temp_library_path_ = "";
     }
 
@@ -73,7 +73,7 @@ class AssetLibraryServiceTest : public bke::BlenderGTestBase {
   CatalogFilePath create_temp_path()
   {
     CatalogFilePath path = use_temp_path();
-    BLI_dir_create_recursive(path.c_str());
+    BLD_dir_create_recursive(path.c_str());
     return path;
   }
 };
@@ -160,7 +160,7 @@ TEST_F(AssetLibraryServiceTest, library_path_trailing_slashes)
     asset_lib_no_slash[strlen(asset_lib_no_slash) - 1] = '\0';
   }
 
-  BLI_path_slash_ensure(asset_lib_with_slash, PATH_MAX);
+  BLD_path_slash_ensure(asset_lib_with_slash, PATH_MAX);
 
   AssetLibrary *const lib_no_slash = service->get_asset_library_on_disk_custom(__func__,
                                                                                asset_lib_no_slash);
@@ -217,8 +217,8 @@ TEST_F(AssetLibraryServiceTest, has_any_unsaved_catalogs_after_write)
   const CatalogFilePath original_cdf_file = asset_library_root_ + SEP_STR +
                                             "blender_assets.cats.txt";
   CatalogFilePath writable_cdf_file = writable_dir + AssetCatalogService::DEFAULT_CATALOG_FILENAME;
-  BLI_path_slash_native(writable_cdf_file.data());
-  ASSERT_EQ(0, BLI_copy(original_cdf_file.c_str(), writable_cdf_file.c_str()));
+  BLD_path_slash_native(writable_cdf_file.data());
+  ASSERT_EQ(0, BLD_copy(original_cdf_file.c_str(), writable_cdf_file.c_str()));
 
   AssetLibraryService *const service = AssetLibraryService::get();
   AssetLibrary *const lib = service->get_asset_library_on_disk_custom(__func__, writable_dir);
@@ -352,7 +352,7 @@ TEST_F(AssetLibraryServiceTest,
     AssetCatalogService &on_disk_catservice = on_disk_lib->catalog_service();
 
     EXPECT_NE(on_disk_lib, runtime_lib);
-    EXPECT_EQ(BLI_path_cmp_normalized(on_disk_lib->root_path().c_str(),
+    EXPECT_EQ(BLD_path_cmp_normalized(on_disk_lib->root_path().c_str(),
                                       (asset_library_root_ + SEP).c_str()),
               0);
 

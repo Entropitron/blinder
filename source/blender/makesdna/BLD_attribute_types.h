@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-#include "BLI_implicit_sharing.hh"
+#include "BLD_implicit_sharing.hh"
 
 namespace blinder {
 

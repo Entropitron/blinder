@@ -17,8 +17,8 @@
 #include "BLD_object_types.h"
 #include "BLD_screen_types.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -101,7 +101,7 @@ static int datadropper_init(bContext *C, wmOperator *op)
 
   type = BLR_property_pointer_type(&ddr->ptr, ddr->prop);
   ddr->idcode = BLR_type_to_ID_code(type);
-  BLI_assert(ddr->idcode != 0);
+  BLD_assert(ddr->idcode != 0);
   /* Note we can translate here (instead of on draw time),
    * because this struct has very short lifetime. */
   ddr->idcode_name = TIP_(BLK_idtype_idcode_to_name(ddr->idcode));

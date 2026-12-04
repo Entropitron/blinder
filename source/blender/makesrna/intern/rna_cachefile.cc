@@ -28,8 +28,8 @@ const EnumPropertyItem rna_enum_velocity_unit_items[] = {
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_base_c.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_base_c.hh"
 
 #  include "BLK_cachefile.hh"
 #  include "BLK_context.hh"
@@ -79,7 +79,7 @@ static PointerRNA rna_CacheFile_active_layer_get(PointerRNA *ptr)
 static void rna_CacheFile_active_layer_set(PointerRNA *ptr, PointerRNA value, ReportList *reports)
 {
   CacheFile *cache_file = id_cast<CacheFile *>(ptr->owner_id);
-  int index = BLI_findindex(&cache_file->layers, value.data);
+  int index = BLD_findindex(&cache_file->layers, value.data);
   if (index == -1) {
     BLK_reportf(reports,
                 RPT_ERROR,

@@ -12,8 +12,8 @@
 
 #include "BLD_mesh_types.h"
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_mesh.hh"
 #include "BLK_multires.hh"
@@ -24,7 +24,7 @@ namespace blinder {
 void multires_reshape_apply_base_update_mesh_coords(MultiresReshapeContext *reshape_context)
 {
   /* The original grids give the displacement to apply to the base mesh. */
-  BLI_assert(reshape_context->orig.mdisps != nullptr);
+  BLD_assert(reshape_context->orig.mdisps != nullptr);
 
   Mesh *base_mesh = reshape_context->base_mesh;
   MutableSpan<float3> base_positions = base_mesh->vert_positions_for_write();
@@ -159,9 +159,9 @@ void multires_reshape_apply_base_refine_from_deform(MultiresReshapeContext *resh
   Depsgraph *depsgraph = reshape_context->depsgraph;
   Object *object = reshape_context->object;
   MultiresModifierData *mmd = reshape_context->mmd;
-  BLI_assert(depsgraph != nullptr);
-  BLI_assert(object != nullptr);
-  BLI_assert(mmd != nullptr);
+  BLD_assert(depsgraph != nullptr);
+  BLD_assert(object != nullptr);
+  BLD_assert(mmd != nullptr);
 
   Array<float3> deformed_verts = BLK_multires_create_deformed_base_mesh_vert_coords(
       depsgraph, object, mmd);

@@ -12,7 +12,7 @@
 #  ifndef WIN32
 #    include <dirent.h>
 #  else
-#    include "BLI_winstuff.hh"
+#    include "BLD_winstuff.hh"
 #  endif
 
 #  include <cerrno>
@@ -28,10 +28,10 @@
 #  include "BLK_main.hh"
 #  include "BLK_report.hh"
 
-#  include "BLI_path_utils.hh"
-#  include "BLI_string_utf8.hh"
-#  include "BLI_utildefines.hh"
-#  include "BLI_vector.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string_utf8.hh"
+#  include "BLD_utildefines.hh"
+#  include "BLD_vector.hh"
 
 #  include "BLDT_translation.hh"
 
@@ -258,8 +258,8 @@ static bool wm_alembic_export_check(bContext * /*C*/, wmOperator *op)
   char filepath[FILE_MAX];
   BLR_string_get(op->ptr, "filepath", filepath);
 
-  if (!BLI_path_extension_check(filepath, ".abc")) {
-    BLI_path_extension_ensure(filepath, FILE_MAX, ".abc");
+  if (!BLD_path_extension_check(filepath, ".abc")) {
+    BLD_path_extension_ensure(filepath, FILE_MAX, ".abc");
     BLR_string_set(op->ptr, "filepath", filepath);
     return true;
   }
@@ -489,19 +489,19 @@ static int get_sequence_len(const char *filepath, int *ofs)
   int frame;
   int numdigit;
 
-  if (!BLI_path_frame_get(filepath, &frame, &numdigit)) {
+  if (!BLD_path_frame_get(filepath, &frame, &numdigit)) {
     return 1;
   }
 
   char dirpath[FILE_MAX];
-  BLI_path_split_dir_part(filepath, dirpath, FILE_MAX);
+  BLD_path_split_dir_part(filepath, dirpath, FILE_MAX);
 
   if (dirpath[0] == '\0') {
     /* The `filepath` had no directory component, so just use the blend files directory. */
-    BLI_path_split_dir_part(BLK_main_blendfile_path_from_global(), dirpath, sizeof(dirpath));
+    BLD_path_split_dir_part(BLK_main_blendfile_path_from_global(), dirpath, sizeof(dirpath));
   }
   else {
-    BLI_path_abs(dirpath, BLK_main_blendfile_path_from_global());
+    BLD_path_abs(dirpath, BLK_main_blendfile_path_from_global());
   }
 
   DIR *dir = opendir(dirpath);
@@ -514,7 +514,7 @@ static int get_sequence_len(const char *filepath, int *ofs)
   }
 
   const char *ext = ".abc";
-  const char *basename = BLI_path_basename(filepath);
+  const char *basename = BLD_path_basename(filepath);
   const int len = strlen(basename) - (numdigit + strlen(ext));
 
   Vector<CacheFrame> frames;
@@ -532,7 +532,7 @@ static int get_sequence_len(const char *filepath, int *ofs)
 
     CacheFrame cache_frame{};
 
-    BLI_path_frame_get(fname->d_name, &cache_frame.framenr, &numdigit);
+    BLD_path_frame_get(fname->d_name, &cache_frame.framenr, &numdigit);
 
     frames.append(cache_frame);
   }

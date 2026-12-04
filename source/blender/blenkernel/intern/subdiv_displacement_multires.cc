@@ -14,10 +14,10 @@
 #include "BLD_meshdata_types.h"
 #include "BLD_modifier_types.h"
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_offset_indices.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_offset_indices.hh"
 
 #include "BLK_customdata.hh"
 #include "BLK_multires.hh"
@@ -104,7 +104,7 @@ static const MDisps *displacement_get_other_grid(const Displacement &displacemen
   return &data.mdisps[face[next_corner]];
 }
 
-BLI_INLINE AverageWith read_displacement_grid(const MDisps &displacement_grid,
+BLD_INLINE AverageWith read_displacement_grid(const MDisps &displacement_grid,
                                               const int grid_size,
                                               const float grid_u,
                                               const float grid_v,
@@ -336,7 +336,7 @@ static void eval_displacement(Displacement *displacement,
 {
   MultiresDisplacementData &data = *static_cast<MultiresDisplacementData *>(
       displacement->user_data);
-  BLI_assert(data.is_initialized);
+  BLD_assert(data.is_initialized);
   const int grid_size = data.grid_size;
   /* Get displacement in tangent space. */
   const MDisps *displacement_grid;

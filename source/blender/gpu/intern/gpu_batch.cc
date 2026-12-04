@@ -9,8 +9,8 @@
  * Contains VAOs + VBOs + Shader representing a drawable entity.
  */
 
-#include "BLI_math_base_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_batch_presets.hh"
@@ -67,9 +67,9 @@ void GPU_batch_init_ex(Batch *batch,
                        GPUBatchFlag owns_flag)
 {
   /* Do not pass any other flag */
-  BLI_assert((owns_flag & ~(GPU_BATCH_OWNS_VBO | GPU_BATCH_OWNS_INDEX)) == 0);
+  BLD_assert((owns_flag & ~(GPU_BATCH_OWNS_VBO | GPU_BATCH_OWNS_INDEX)) == 0);
   /* Batch needs to be in cleared state. */
-  BLI_assert((batch->flag & GPU_BATCH_INIT) == 0);
+  BLD_assert((batch->flag & GPU_BATCH_INIT) == 0);
 
   batch->verts[0] = vertex_buf;
   for (int v = 1; v < GPU_BATCH_VBO_MAX_LEN; v++) {
@@ -84,7 +84,7 @@ void GPU_batch_init_ex(Batch *batch,
 
 Batch *GPU_batch_create_procedural(GPUPrimType primitive_type, int32_t vertex_count)
 {
-  BLI_assert(vertex_count >= 0);
+  BLD_assert(vertex_count >= 0);
   Batch *batch = GPU_batch_calloc();
   for (auto &v : batch->verts) {
     v = nullptr;
@@ -140,7 +140,7 @@ void GPU_batch_discard(Batch *batch)
 
 void GPU_batch_elembuf_set(Batch *batch, gpu::IndexBuf *index_buf, bool own_ibo)
 {
-  BLI_assert(index_buf);
+  BLD_assert(index_buf);
   batch->flag |= GPU_BATCH_DIRTY;
 
   if (batch->elem && (batch->flag & GPU_BATCH_OWNS_INDEX)) {
@@ -153,7 +153,7 @@ void GPU_batch_elembuf_set(Batch *batch, gpu::IndexBuf *index_buf, bool own_ibo)
 
 int GPU_batch_vertbuf_add(Batch *batch, VertBuf *vertex_buf, bool own_vbo)
 {
-  BLI_assert(vertex_buf);
+  BLD_assert(vertex_buf);
   batch->flag |= GPU_BATCH_DIRTY;
 
   for (uint v = 0; v < GPU_BATCH_VBO_MAX_LEN; v++) {
@@ -161,7 +161,7 @@ int GPU_batch_vertbuf_add(Batch *batch, VertBuf *vertex_buf, bool own_vbo)
       /* for now all VertexBuffers must have same vertex_len */
       if (batch->verts[0] != nullptr) {
         /* This is an issue for the HACK inside DRW_vbo_request(). */
-        // BLI_assert(verts->vertex_len == batch->verts[0]->vertex_len);
+        // BLD_assert(verts->vertex_len == batch->verts[0]->vertex_len);
       }
       batch->verts[v] = vertex_buf;
       SET_FLAG_FROM_TEST(batch->flag, own_vbo, (GPUBatchFlag)(GPU_BATCH_OWNS_VBO << v));
@@ -169,7 +169,7 @@ int GPU_batch_vertbuf_add(Batch *batch, VertBuf *vertex_buf, bool own_vbo)
     }
   }
   /* we only make it this far if there is no room for another VertBuf */
-  BLI_assert_msg(0, "Not enough VBO slot in batch");
+  BLD_assert_msg(0, "Not enough VBO slot in batch");
   return -1;
 }
 
@@ -206,7 +206,7 @@ static uint16_t bind_attribute_as_ssbo(const ShaderInterface *interface,
 
   /* We need to support GPU OpenSubdiv meshes. This assert can be enabled back after we refactor
    * our OpenSubdiv implementation to output the same layout as the regular mesh extraction. */
-  // BLI_assert_msg(format->attr_len == 1, "Multi attribute buffers are not supported for now");
+  // BLD_assert_msg(format->attr_len == 1, "Multi attribute buffers are not supported for now");
 
   char uniform_name[] = "gpu_attr_0";
   uint stride = format->stride;
@@ -237,8 +237,8 @@ static uint16_t bind_attribute_as_ssbo(const ShaderInterface *interface,
       uniform_name[9] = '0' + input->location;
 
       /* Only support 4byte aligned attributes. */
-      BLI_assert((stride % 4) == 0);
-      BLI_assert((offset % 4) == 0);
+      BLD_assert((stride % 4) == 0);
+      BLD_assert((offset % 4) == 0);
       int descriptor[2] = {int(stride) / 4, int(offset) / 4};
       GPU_shader_uniform_2iv(shader, uniform_name, descriptor);
       /* WORKAROUND: Fix for polyline workaround. Ideally should be fused with `gpu_attr_0`.
@@ -291,7 +291,7 @@ void GPU_batch_bind_as_resources(Batch *batch,
     }
   }
 
-  BLI_assert_msg(ssbo_attributes == 0, "Not all attribute storage buffer fulfilled");
+  BLD_assert_msg(ssbo_attributes == 0, "Not all attribute storage buffer fulfilled");
   UNUSED_VARS_NDEBUG(ssbo_attributes);
 }
 
@@ -338,7 +338,7 @@ IndexRange GPU_batch_draw_expanded_parameter_get(GPUPrimType input_prim_type,
   int prim_first = vertex_first / vert_per_original_primitive;
   int prim_len = vertex_count / vert_per_original_primitive;
 
-  BLI_assert_msg(vert_per_original_primitive != -1,
+  BLD_assert_msg(vert_per_original_primitive != -1,
                  "Primitive expansion only works for primitives with known amount of vertices");
 
   /* WORKAROUND: Needed for polyline_draw_workaround. */
@@ -360,7 +360,7 @@ static void polyline_draw_workaround(
     return;
   }
   /* Check compatible input primitive. */
-  BLI_assert(ELEM(batch->prim_type, GPU_PRIM_LINES, GPU_PRIM_LINE_STRIP, GPU_PRIM_LINE_LOOP));
+  BLD_assert(ELEM(batch->prim_type, GPU_PRIM_LINES, GPU_PRIM_LINE_STRIP, GPU_PRIM_LINE_LOOP));
 
   GPU_batch_bind_as_resources(batch, batch->shader);
   IndexRange range = GPU_batch_draw_expanded_parameter_get(
@@ -380,7 +380,7 @@ static void polyline_draw_workaround(
   if (id != -1) {
     const GPUVertAttr &attr = format->attrs[id];
     const bool is_unorm8 = attr.type.format == gpu::VertAttrType::UNORM_8_8_8_8;
-    BLI_assert_msg(is_unorm8 || attr.type.fetch_mode() == GPU_FETCH_FLOAT,
+    BLD_assert_msg(is_unorm8 || attr.type.fetch_mode() == GPU_FETCH_FLOAT,
                    "color attribute for polylines can only use GPU_FETCH_INT_TO_FLOAT_UNIT or "
                    "GPU_FETCH_FLOAT");
     GPU_shader_uniform_1b(batch->shader, "gpu_attr_1_fetch_unorm8", is_unorm8);
@@ -391,7 +391,7 @@ static void polyline_draw_workaround(
 
 void GPU_batch_draw(Batch *batch)
 {
-  BLI_assert(batch != nullptr);
+  BLD_assert(batch != nullptr);
   GPU_shader_bind(batch->shader);
   if (batch->shader->is_polyline) {
     polyline_draw_workaround(batch, 0, batch->vertex_count_get(), 0, 0);
@@ -403,7 +403,7 @@ void GPU_batch_draw(Batch *batch)
 
 void GPU_batch_draw_range(Batch *batch, int vertex_first, int vertex_count)
 {
-  BLI_assert(batch != nullptr);
+  BLD_assert(batch != nullptr);
   GPU_shader_bind(batch->shader);
   if (batch->shader->is_polyline) {
     polyline_draw_workaround(batch, vertex_first, vertex_count, 0, 0);
@@ -415,9 +415,9 @@ void GPU_batch_draw_range(Batch *batch, int vertex_first, int vertex_count)
 
 void GPU_batch_draw_instance_range(Batch *batch, int instance_first, int instance_count)
 {
-  BLI_assert(batch != nullptr);
+  BLD_assert(batch != nullptr);
   /* Not polyline shaders support instancing. */
-  BLI_assert(batch->shader->is_polyline == false);
+  BLD_assert(batch->shader->is_polyline == false);
 
   GPU_shader_bind(batch->shader);
   GPU_batch_draw_advanced(batch, 0, 0, instance_first, instance_count);
@@ -426,8 +426,8 @@ void GPU_batch_draw_instance_range(Batch *batch, int instance_first, int instanc
 void GPU_batch_draw_advanced(
     Batch *batch, int vertex_first, int vertex_count, int instance_first, int instance_count)
 {
-  BLI_assert(batch != nullptr);
-  BLI_assert(Context::get()->shader != nullptr);
+  BLD_assert(batch != nullptr);
+  BLD_assert(Context::get()->shader != nullptr);
   Context::get()->assert_framebuffer_shader_compatibility(Context::get()->shader);
 
   if (vertex_count == 0) {
@@ -459,9 +459,9 @@ void GPU_batch_draw_advanced(
 
 void GPU_batch_draw_indirect(Batch *batch, gpu::StorageBuf *indirect_buf, intptr_t offset)
 {
-  BLI_assert(batch != nullptr);
-  BLI_assert(indirect_buf != nullptr);
-  BLI_assert(Context::get()->shader != nullptr);
+  BLD_assert(batch != nullptr);
+  BLD_assert(indirect_buf != nullptr);
+  BLD_assert(Context::get()->shader != nullptr);
   Context::get()->assert_framebuffer_shader_compatibility(Context::get()->shader);
 
 #ifndef NDEBUG
@@ -474,9 +474,9 @@ void GPU_batch_draw_indirect(Batch *batch, gpu::StorageBuf *indirect_buf, intptr
 void GPU_batch_multi_draw_indirect(
     Batch *batch, gpu::StorageBuf *indirect_buf, int count, intptr_t offset, intptr_t stride)
 {
-  BLI_assert(batch != nullptr);
-  BLI_assert(indirect_buf != nullptr);
-  BLI_assert(Context::get()->shader != nullptr);
+  BLD_assert(batch != nullptr);
+  BLD_assert(indirect_buf != nullptr);
+  BLD_assert(Context::get()->shader != nullptr);
   Context::get()->assert_framebuffer_shader_compatibility(Context::get()->shader);
 
 #ifndef NDEBUG

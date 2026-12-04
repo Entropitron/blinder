@@ -9,8 +9,8 @@
  * This file contains access functions for the Mesh.runtime struct.
  */
 
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
 
 namespace blinder {
 

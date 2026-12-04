@@ -7,7 +7,7 @@
  */
 
 #include "BLK_global.hh"
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "GPU_texture.hh"
 #include "GPU_texture_pool.hh"
@@ -22,7 +22,7 @@ namespace blinder::gpu {
 
 TexturePool &TexturePool::get()
 {
-  BLI_assert(GPU_context_active_get() != nullptr);
+  BLD_assert(GPU_context_active_get() != nullptr);
   return *unwrap(GPU_context_active_get())->texture_pool;
 }
 
@@ -114,11 +114,11 @@ Texture *TexturePoolImpl::acquire_texture_impl(int3 extent,
       init_result = handle.texture->init_cubemap(extent.x, extent.y, mip_len, format);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
   UNUSED_VARS_NDEBUG(init_result);
-  BLI_assert(init_result);
+  BLD_assert(init_result);
 
   acquired_.add(handle);
   return handle.texture;
@@ -126,7 +126,7 @@ Texture *TexturePoolImpl::acquire_texture_impl(int3 extent,
 
 void TexturePoolImpl::release_texture(Texture *tex)
 {
-  BLI_assert_msg(acquired_.contains({tex}),
+  BLD_assert_msg(acquired_.contains({tex}),
                  "Unacquired texture passed to TexturePool::release_texture()");
   acquired_.remove({tex});
   pool_.append({tex});
@@ -134,7 +134,7 @@ void TexturePoolImpl::release_texture(Texture *tex)
 
 void TexturePoolImpl::offset_users_count(Texture *tex, int offset)
 {
-  BLI_assert_msg(acquired_.contains({tex}),
+  BLD_assert_msg(acquired_.contains({tex}),
                  "Unacquired texture passed to TexturePool::offset_users_count()");
   int users_count = acquired_.lookup_key({tex}).users_count;
   acquired_.add_overwrite({tex, users_count + offset, 0});
@@ -146,7 +146,7 @@ void TexturePoolImpl::reset(bool force_free)
   /* Iterate acquired textures, and ensure the internal counter equals 0; otherwise
    * this indicates a missing `::retain()` or `::release()`. */
   for (const TextureHandle &tex : acquired_) {
-    BLI_assert_msg(tex.users_count == 0,
+    BLD_assert_msg(tex.users_count == 0,
                    "Missing texture release/retain. Likely TextureFromPool::release(), "
                    "TextureFromPool::retain() or TexturePool::release_texture().");
   }

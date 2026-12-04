@@ -19,10 +19,10 @@
 #include "BLK_object.hh"
 #include "BLK_object_types.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
@@ -58,7 +58,7 @@ namespace {
 void deg_invalidate_iterator_work_data(DEGObjectIterData *data)
 {
 #ifdef INVALIDATE_WORK_DATA
-  BLI_assert(data != nullptr);
+  BLD_assert(data != nullptr);
   memset(static_cast<void *>(&data->temp_dupli_object), 0xff, sizeof(data->temp_dupli_object));
 #else
   (void)data;
@@ -92,9 +92,9 @@ void deg_iterator_duplis_init(DEGObjectIterData *data, Object *object)
 {
   /* This should have been set to default values at `DEG_iterator_objects_begin`, or at the end of
    * the previous `deg_iterator_duplis_step` cycle. */
-  BLI_assert(data->dupli_parent == nullptr);
-  BLI_assert(data->dupli_object_next == nullptr);
-  BLI_assert(data->dupli_object_next_index == -1);
+  BLD_assert(data->dupli_parent == nullptr);
+  BLD_assert(data->dupli_object_next == nullptr);
+  BLD_assert(data->dupli_object_next_index == -1);
   if (data->dupli_list.is_empty()) {
     return;
   }
@@ -224,7 +224,7 @@ bool deg_iterator_objects_step(DEGObjectIterData *data)
      * So it is required to perform the visibility checks prior to looking into any deeper into the
      * object. */
 
-    BLI_assert(deg::deg_eval_copy_is_expanded(&object->id));
+    BLD_assert(deg::deg_eval_copy_is_expanded(&object->id));
 
     object->runtime->select_id = object_orig->runtime->select_id;
 
@@ -249,14 +249,14 @@ bool deg_iterator_objects_step(DEGObjectIterData *data)
       if ((data->flag & DEG_ITER_OBJECT_FLAG_DUPLI) &&
           ((object->transflag & OB_DUPLI) || object->runtime->geometry_set_eval != nullptr))
       {
-        BLI_assert(deg::deg_validate_eval_copy_datablock(&object->id));
+        BLD_assert(deg::deg_validate_eval_copy_datablock(&object->id));
         object_duplilist(data->graph, object, data->settings->included_objects, data->dupli_list);
         deg_iterator_duplis_init(data, object);
       }
     }
 
     if (ob_visibility & (OB_VISIBLE_SELF | OB_VISIBLE_PARTICLES)) {
-      BLI_assert(deg::deg_validate_eval_copy_datablock(&object->id));
+      BLD_assert(deg::deg_validate_eval_copy_datablock(&object->id));
       data->next_object = object;
     }
     data->id_node_index++;
@@ -269,7 +269,7 @@ bool deg_iterator_objects_step(DEGObjectIterData *data)
 
 void DEGObjectIterData::transfer_from(DEGObjectIterData &other)
 {
-  BLI_assert(this != &other);
+  BLD_assert(this != &other);
 
   this->settings = other.settings;
   this->graph = other.graph;
@@ -321,7 +321,7 @@ static Object *find_object_with_preview_geometry(const ViewerPath &viewer_path)
   return reinterpret_cast<Object *>(id_elem->id);
 }
 
-void DEG_iterator_objects_begin(BLI_Iterator *iter, DEGObjectIterData *data)
+void DEG_iterator_objects_begin(BLD_Iterator *iter, DEGObjectIterData *data)
 {
   Depsgraph *depsgraph = data->graph;
   deg::Depsgraph *deg_graph = reinterpret_cast<deg::Depsgraph *>(depsgraph);
@@ -354,7 +354,7 @@ void DEG_iterator_objects_begin(BLI_Iterator *iter, DEGObjectIterData *data)
   DEG_iterator_objects_next(iter);
 }
 
-void DEG_iterator_objects_next(BLI_Iterator *iter)
+void DEG_iterator_objects_next(BLD_Iterator *iter)
 {
   DEGObjectIterData *data = static_cast<DEGObjectIterData *>(iter->data);
   while (true) {
@@ -374,7 +374,7 @@ void DEG_iterator_objects_next(BLI_Iterator *iter)
   }
 }
 
-void DEG_iterator_objects_end(BLI_Iterator *iter)
+void DEG_iterator_objects_end(BLD_Iterator *iter)
 {
   DEGObjectIterData *data = static_cast<DEGObjectIterData *>(iter->data);
   if (data != nullptr) {
@@ -386,7 +386,7 @@ void DEG_iterator_objects_end(BLI_Iterator *iter)
 
 /* ************************ DEG ID ITERATOR ********************* */
 
-static void DEG_iterator_ids_step(BLI_Iterator *iter, deg::IDNode *id_node, bool only_updated)
+static void DEG_iterator_ids_step(BLD_Iterator *iter, deg::IDNode *id_node, bool only_updated)
 {
   ID *id_cow = id_node->id_cow;
 
@@ -417,7 +417,7 @@ static void DEG_iterator_ids_step(BLI_Iterator *iter, deg::IDNode *id_node, bool
   iter->skip = false;
 }
 
-void DEG_iterator_ids_begin(BLI_Iterator *iter, DEGIDIterData *data)
+void DEG_iterator_ids_begin(BLD_Iterator *iter, DEGIDIterData *data)
 {
   Depsgraph *depsgraph = data->graph;
   deg::Depsgraph *deg_graph = reinterpret_cast<deg::Depsgraph *>(depsgraph);
@@ -441,7 +441,7 @@ void DEG_iterator_ids_begin(BLI_Iterator *iter, DEGIDIterData *data)
   }
 }
 
-void DEG_iterator_ids_next(BLI_Iterator *iter)
+void DEG_iterator_ids_next(BLD_Iterator *iter)
 {
   DEGIDIterData *data = static_cast<DEGIDIterData *>(iter->data);
   Depsgraph *depsgraph = data->graph;
@@ -461,7 +461,7 @@ void DEG_iterator_ids_next(BLI_Iterator *iter)
   } while (iter->skip);
 }
 
-void DEG_iterator_ids_end(BLI_Iterator * /*iter*/) {}
+void DEG_iterator_ids_end(BLD_Iterator * /*iter*/) {}
 
 bool DEG_iterator_object_is_visible(eEvaluationMode eval_mode, const Object *ob)
 {
@@ -528,7 +528,7 @@ bool evil::DEG_iterator_temp_object_from_dupli(const Object *dupli_parent,
                  r_temp_object->object_to_world().ptr());
   }
 
-  BLI_assert(deg::deg_validate_eval_copy_datablock(&r_temp_object->id));
+  BLD_assert(deg::deg_validate_eval_copy_datablock(&r_temp_object->id));
 
   return true;
 }

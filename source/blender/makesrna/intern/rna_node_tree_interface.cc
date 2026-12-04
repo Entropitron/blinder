@@ -103,7 +103,7 @@ static const EnumPropertyItem node_default_input_items[] = {
 
 #  include <fmt/format.h>
 
-#  include "BLI_string_ref.hh"
+#  include "BLD_string_ref.hh"
 
 #  include "BLK_attribute.hh"
 #  include "BLK_main_invariants.hh"
@@ -113,7 +113,7 @@ static const EnumPropertyItem node_default_input_items[] = {
 #  include "BLK_node_tree_interface.hh"
 #  include "BLK_node_tree_update.hh"
 
-#  include "BLI_set.hh"
+#  include "BLD_set.hh"
 
 #  include "BLDT_translation.hh"
 
@@ -456,7 +456,7 @@ static bool is_socket_type_supported(bke::bNodeTreeType *ntreetype,
   if (socket_type->type != SOCK_CUSTOM) {
     bke::bNodeSocketType *base_socket_type = bke::node_socket_type_find_static(socket_type->type,
                                                                                PROP_NONE);
-    BLI_assert(base_socket_type != nullptr);
+    BLD_assert(base_socket_type != nullptr);
     if (socket_type != base_socket_type) {
       return false;
     }
@@ -500,7 +500,7 @@ static void rna_NodeTreeInterfaceSocket_is_panel_toggle_set(PointerRNA *ptr, boo
   bNodeTree &ntree = *blinder::id_cast<bNodeTree *>(ptr->owner_id);
   bNodeTreeInterfaceSocket &io_socket = *static_cast<bNodeTreeInterfaceSocket *>(ptr->data);
   const bke::bNodeSocketType *base_typeinfo = bke::node_socket_type_find(io_socket.socket_type);
-  BLI_assert(base_typeinfo);
+  BLD_assert(base_typeinfo);
   bNodeTreeInterfacePanel *parent = ntree.tree_interface.find_item_parent(io_socket.item);
 
   /* Skip if called for a root socket. */
@@ -522,7 +522,7 @@ static void rna_NodeTreeInterfaceSocket_is_panel_toggle_set(PointerRNA *ptr, boo
     ntree.tree_interface.tag_items_changed();
   }
   else {
-    BLI_assert(base_typeinfo->type == SOCK_BOOLEAN);
+    BLD_assert(base_typeinfo->type == SOCK_BOOLEAN);
     if (!(io_socket.flag & NODE_INTERFACE_SOCKET_PANEL_TOGGLE)) {
       return;
     }

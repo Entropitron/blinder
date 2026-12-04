@@ -14,7 +14,7 @@
 
 #include "BLR_prototypes.hh"
 
-#include "BLI_span.hh"
+#include "BLD_span.hh"
 
 #include "BLO_read_write.hh"
 

@@ -8,7 +8,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix.hh"
+#include "BLD_math_matrix.hh"
 
 #include "BLD_material_types.h"
 #include "BLD_modifier_types.h"
@@ -401,7 +401,7 @@ static void modify_curves(ModifierData &md, const ModifierEvalContext &ctx, Draw
       modify_fill_color(*ctx.object, tmd, drawing, curves_mask);
       break;
     case MOD_GREASE_PENCIL_COLOR_HARDNESS:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }

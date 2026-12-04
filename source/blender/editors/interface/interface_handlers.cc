@@ -22,18 +22,18 @@
 #include "BLD_scene_types.h"
 #include "BLD_screen_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_array_utils_c.hh"
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_sort_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_cursor_utf8.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_array.hh"
+#include "BLD_array_utils_c.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_sort_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_cursor_utf8.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_animsys.hh"
 #include "BLK_blender_undo.hh"
@@ -630,7 +630,7 @@ void pan_to_scroll(const wmEvent *event, int *type, int *val)
 
   /* This event should be originally from event->type,
    * converting wrong event into wheel is bad, see #33803. */
-  BLI_assert(*type == MOUSEPAN);
+  BLD_assert(*type == MOUSEPAN);
 
   /* sign differs, reset */
   if ((dy > 0 && lastdy < 0) || (dy < 0 && lastdy > 0)) {
@@ -666,7 +666,7 @@ Button *button_find_select_in_enum(Button *but, int direction)
   Block *block = but->block;
   int i = block->but_index(but);
   Button *but_found = nullptr;
-  BLI_assert(ELEM(direction, -1, 1));
+  BLD_assert(ELEM(direction, -1, 1));
 
   while (i > 0 && but_find_select_in_enum__cmp(block->buttons_ptrs[i - 1].get(), but)) {
     i--;
@@ -857,7 +857,7 @@ static bool event_is_snap(const wmEvent *event)
 static void color_snap_hue(const eSnapType snap, float *r_hue)
 {
   const float snap_increment = (snap == SNAP_ON_SMALL) ? 24 : 12;
-  BLI_assert(snap != SNAP_OFF);
+  BLD_assert(snap != SNAP_OFF);
   *r_hue = roundf((*r_hue) * snap_increment) / snap_increment;
 }
 
@@ -873,10 +873,10 @@ static AfterFunc *afterfunc_new()
 {
   AfterFunc *after = MEM_new<AfterFunc>(__func__);
   /* Safety asserts to check if members were 0 initialized properly. */
-  BLI_assert(after->next == nullptr && after->prev == nullptr);
-  BLI_assert(after->undostr[0] == '\0');
+  BLD_assert(after->next == nullptr && after->prev == nullptr);
+  BLD_assert(after->undostr[0] == '\0');
 
-  BLI_addtail(&UIAfterFuncs, after);
+  BLD_addtail(&UIAfterFuncs, after);
 
   return after;
 }
@@ -1151,7 +1151,7 @@ static void apply_but_funcs_after(bContext *C)
 
   for (AfterFunc &afterf : funcs.items_mutable()) {
     AfterFunc after = afterf; /* Copy to avoid memory leak on exit(). */
-    BLI_remlink(&funcs, &afterf);
+    BLD_remlink(&funcs, &afterf);
     MEM_delete(&afterf);
 
     if (after.context) {
@@ -1163,7 +1163,7 @@ static void apply_but_funcs_after(bContext *C)
      * That popup may have been closed along with the menu, so check it still exists. */
     ARegion *region_popup_prev = nullptr;
     if (after.region_popup) {
-      if (BLI_findindex(&CTX_wm_screen(C)->regionbase, after.region_popup) != -1) {
+      if (BLD_findindex(&CTX_wm_screen(C)->regionbase, after.region_popup) != -1) {
         region_popup_prev = CTX_wm_region_popup(C);
         CTX_wm_region_popup_set(C, after.region_popup);
       }
@@ -1208,7 +1208,7 @@ static void apply_but_funcs_after(bContext *C)
       /* The operator may have freed the popup, for example by loading a file. */
       bScreen *screen = CTX_wm_screen(C);
       if (region_popup_prev &&
-          !(screen && BLI_findindex(&screen->regionbase, region_popup_prev) != -1))
+          !(screen && BLD_findindex(&screen->regionbase, region_popup_prev) != -1))
       {
         region_popup_prev = nullptr;
       }
@@ -1216,7 +1216,7 @@ static void apply_but_funcs_after(bContext *C)
     }
 
     if (after.rename_full_func) {
-      BLI_assert(!after.rename_func);
+      BLD_assert(!after.rename_func);
       after.rename_full_func(after.rename_full_new);
     }
 
@@ -1246,7 +1246,7 @@ static void apply_but_funcs_after(bContext *C)
 
     if (after.custom_interaction_handle != nullptr) {
       after.custom_interaction_handle->user_count--;
-      BLI_assert(after.custom_interaction_handle->user_count >= 0);
+      BLD_assert(after.custom_interaction_handle->user_count >= 0);
       if (after.custom_interaction_handle->user_count == 0) {
         block_interaction_update(
             C, &after.custom_interaction_callbacks, after.custom_interaction_handle);
@@ -1370,7 +1370,7 @@ static void apply_but_TEX(bContext *C, Button *but, HandleButtonData *data)
     if (data->text_edit.original_string && (but->flag & BUT_TEXTEDIT_UPDATE)) {
       /* In this case, we need to keep `original_string` available,
        * to restore real org string in case we cancel after having typed something already. */
-      text_button->rename_orig = BLI_strdup(data->text_edit.original_string);
+      text_button->rename_orig = BLD_strdup(data->text_edit.original_string);
     }
     else {
       text_button->rename_orig = data->text_edit.original_string;
@@ -1493,8 +1493,8 @@ static void apply_but_CURVEPROFILE(bContext *C, Button *but, HandleButtonData *d
 /* Small multi-but API. */
 static void multibut_add(HandleButtonData *data, Button *but)
 {
-  BLI_assert(but->flag & BUT_DRAG_MULTI);
-  BLI_assert(data->multi_data.has_mbuts);
+  BLD_assert(but->flag & BUT_DRAG_MULTI);
+  BLD_assert(data->multi_data.has_mbuts);
 
   ButtonMultiState *mbut_state = MEM_new<ButtonMultiState>(__func__);
   mbut_state->but = but;
@@ -1503,7 +1503,7 @@ static void multibut_add(HandleButtonData *data, Button *but)
   mbut_state->select_others.is_copy = data->select_others.is_copy;
 #  endif
 
-  BLI_linklist_prepend(&data->multi_data.mbuts, mbut_state);
+  BLD_linklist_prepend(&data->multi_data.mbuts, mbut_state);
 
   butstore_register(data->multi_data.bs_mbuts, &mbut_state->but);
 }
@@ -1556,7 +1556,7 @@ static void multibut_free(HandleButtonData *data, Block *block)
     }
   }
 #  else
-  BLI_linklist_freeN(data->multi_data.mbuts);
+  BLD_linklist_freeN(data->multi_data.mbuts);
 #  endif
 
   data->multi_data.mbuts = nullptr;
@@ -1578,7 +1578,7 @@ static bool multibut_states_tag(Button *but_active, HandleButtonData *data, cons
   seg[1][0] = event->xy[0];
   seg[1][1] = event->xy[1];
 
-  BLI_assert(data->multi_data.init == HandleButtonMulti::INIT_SETUP);
+  BLD_assert(data->multi_data.init == HandleButtonMulti::INIT_SETUP);
 
   window_to_block_fl(data->region, but_active->block, &seg[0][0], &seg[0][1]);
   window_to_block_fl(data->region, but_active->block, &seg[1][0], &seg[1][1]);
@@ -1602,10 +1602,10 @@ static bool multibut_states_tag(Button *but_active, HandleButtonData *data, cons
       if (but_active != &but) {
         if (button_is_compatible(but_active, &but)) {
 
-          BLI_assert(but.active == nullptr);
+          BLD_assert(but.active == nullptr);
 
           /* finally check for overlap */
-          if (BLI_rctf_isect_segment(&but.rect, seg[0], seg[1])) {
+          if (BLD_rctf_isect_segment(&but.rect, seg[0], seg[1])) {
 
             but.flag |= BUT_DRAG_MULTI;
             data->multi_data.has_mbuts = true;
@@ -1623,8 +1623,8 @@ static bool multibut_states_tag(Button *but_active, HandleButtonData *data, cons
 
 static void multibut_states_create(Button *but_active, HandleButtonData *data)
 {
-  BLI_assert(data->multi_data.init == HandleButtonMulti::INIT_SETUP);
-  BLI_assert(data->multi_data.has_mbuts);
+  BLD_assert(data->multi_data.init == HandleButtonMulti::INIT_SETUP);
+  BLD_assert(data->multi_data.has_mbuts);
 
   data->multi_data.bs_mbuts = butstore_create(but_active->block);
 
@@ -1653,8 +1653,8 @@ static void multibut_states_apply(bContext *C, HandleButtonData *data, Block *bl
   const double value_scale = data->multi_data.is_proportional ? (data->value / data->origvalue) :
                                                                 0.0;
 
-  BLI_assert(data->multi_data.init == HandleButtonMulti::INIT_ENABLE);
-  BLI_assert(data->multi_data.skip == false);
+  BLD_assert(data->multi_data.init == HandleButtonMulti::INIT_ENABLE);
+  BLD_assert(data->multi_data.skip == false);
 
   for (Button &but : block->buttons()) {
     if (!(but.flag & BUT_DRAG_MULTI)) {
@@ -1691,7 +1691,7 @@ static void multibut_states_apply(bContext *C, HandleButtonData *data, Block *bl
     but.active->select_others.do_free = false;
 #  endif
 
-    BLI_assert(active_back == nullptr);
+    BLD_assert(active_back == nullptr);
     /* No need to check 'data->state' here. */
     if (data->text_edit.edit_string) {
       /* Entering text (set all). */
@@ -1747,14 +1747,14 @@ static bool drag_toggle_but_is_supported(const Button *but)
  */
 static bool drag_toggle_but_pushed_state(Button *but)
 {
-  BLI_assert(drag_toggle_but_is_supported(but));
+  BLD_assert(drag_toggle_but_is_supported(but));
   if (button_is_decorator(but)) {
     return button_anim_decorate_pushed_state(static_cast<ButtonDecorator *>(but));
   }
   if (button_is_bool(but)) {
     return button_is_pushed(but);
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 
@@ -1799,7 +1799,7 @@ static bool drag_toggle_set_xy_xy(bContext *C,
       if (((but.flag & BUT_DRAG_LOCK_X) == BUT_DRAG_LOCK_X) && !drag_lock[0]) {
         continue;
       }
-      if (!BLI_rctf_isect_segment(&but.rect, xy_a_block, xy_b_block)) {
+      if (!BLD_rctf_isect_segment(&but.rect, xy_a_block, xy_b_block)) {
         continue;
       }
       if (!drag_toggle_but_is_supported(&but)) {
@@ -1849,8 +1849,8 @@ static void drag_toggle_set(bContext *C, uiDragToggleHandle *drag_info, const in
     if (but) {
       if (but->flag & BUT_DRAG_LOCK) {
         const float but_cent_new[2] = {
-            BLI_rctf_cent_x(&but->rect),
-            BLI_rctf_cent_y(&but->rect),
+            BLD_rctf_cent_x(&but->rect),
+            BLD_rctf_cent_y(&but->rect),
         };
 
         /* check if this is a different button,
@@ -2172,7 +2172,7 @@ static void selectcontext_apply(bContext *C,
       }
       else if (rna_type == PROP_ENUM) {
         const int other_value = std::get<int>(delta);
-        BLI_assert(!is_array);
+        BLD_assert(!is_array);
         BLR_property_enum_set(&lptr, lprop, other_value);
       }
       else if (rna_type == PROP_POINTER) {
@@ -2228,8 +2228,8 @@ static bool but_drag_init(bContext *C, Button *but, HandleButtonData *data, cons
       apply_but_autokey(C, but);
 
       drag_info->pushed_state = drag_toggle_but_pushed_state(but);
-      drag_info->but_cent_start[0] = BLI_rctf_cent_x(&but->rect);
-      drag_info->but_cent_start[1] = BLI_rctf_cent_y(&but->rect);
+      drag_info->but_cent_start[0] = BLD_rctf_cent_x(&but->rect);
+      drag_info->but_cent_start[1] = BLD_rctf_cent_y(&but->rect);
       if ((but->flag & BUT_DRAG_LOCK_X) == BUT_DRAG_LOCK_X) {
         drag_info->xy_lock[0] = true;
       }
@@ -2627,7 +2627,7 @@ static void but_set_float_array(
   BLR_property_float_set_array_at_most(&but->rnapoin, but->rnaprop, values, values_len);
   if (data) {
     if (but->type == ButtonType::Unitvec) {
-      BLI_assert(values_len == 3);
+      BLD_assert(values_len == 3);
       copy_v3_v3(data->vec, values);
     }
     else {
@@ -2647,7 +2647,7 @@ static void float_array_to_string(const float *values,
   int ofs = 0;
   output[ofs++] = '[';
   for (int i = 0; i < values_len; i++) {
-    ofs += BLI_snprintf_utf8_rlen(
+    ofs += BLD_snprintf_utf8_rlen(
         output + ofs, output_maxncpy - ofs, (i != values_end) ? "%f, " : "%f]", values[i]);
   }
 }
@@ -2663,7 +2663,7 @@ static void but_copy_numeric_array(Button *but, char *output, int output_maxncpy
 static bool parse_float_array(char *text, float *values, int values_len_expected)
 {
   /* can parse max 4 floats for now */
-  BLI_assert(0 <= values_len_expected && values_len_expected <= 4);
+  BLD_assert(0 <= values_len_expected && values_len_expected <= 4);
 
   float v[5];
   const int values_len_actual = sscanf(
@@ -2702,7 +2702,7 @@ static void but_copy_numeric_value(Button *but, char *output, int output_maxncpy
   /* Get many decimal places, then strip trailing zeros.
    * NOTE: too high values start to give strange results. */
   button_string_get_ex(but, output, output_maxncpy, UI_PRECISION_FLOAT_MAX, false, nullptr);
-  BLI_str_rstrip_float_zero(output, '\0');
+  BLD_str_rstrip_float_zero(output, '\0');
 }
 
 static void but_paste_numeric_value(bContext *C,
@@ -2798,7 +2798,7 @@ static void but_copy_text(Button *but, char *output, int output_maxncpy)
 
 static void but_paste_text(bContext *C, Button *but, HandleButtonData *data, char *buf_paste)
 {
-  BLI_assert(but->active == data);
+  BLD_assert(but->active == data);
   UNUSED_VARS_NDEBUG(data);
   button_set_string_interactive(C, but, buf_paste);
 }
@@ -2878,14 +2878,14 @@ static void but_copy_operator(bContext *C, Button *but, char *output, int output
   PointerRNA *opptr = button_operator_ptr_ensure(but);
 
   std::string str = WM_operator_pystring_ex(C, nullptr, false, true, but->optype, opptr);
-  BLI_strncpy_utf8(output, str.c_str(), output_maxncpy);
+  BLD_strncpy_utf8(output, str.c_str(), output_maxncpy);
 }
 
 static bool but_copy_menu(bContext *C, Button *but, char *output, int output_maxncpy)
 {
   MenuType *mt = button_menutype_get(but);
   if (mt) {
-    BLI_snprintf_utf8(output, output_maxncpy, "blinder.ops.wm.call_menu(name=\"%s\")", mt->idname);
+    BLD_snprintf_utf8(output, output_maxncpy, "blinder.ops.wm.call_menu(name=\"%s\")", mt->idname);
     return true;
   }
 
@@ -2914,7 +2914,7 @@ static bool but_copy_menu(bContext *C, Button *but, char *output, int output_max
     return false;
   }
 
-  BLI_strncpy_utf8(output, item.identifier, output_maxncpy);
+  BLD_strncpy_utf8(output, item.identifier, output_maxncpy);
   return true;
 }
 
@@ -2954,7 +2954,7 @@ static bool but_copy_popover(Button *but, char *output, int output_maxncpy)
 {
   PanelType *pt = button_paneltype_get(but);
   if (pt) {
-    BLI_snprintf_utf8(output, output_maxncpy, "blinder.ops.wm.call_panel(name=\"%s\")", pt->idname);
+    BLD_snprintf_utf8(output, output_maxncpy, "blinder.ops.wm.call_panel(name=\"%s\")", pt->idname);
     return true;
   }
   return false;
@@ -3068,7 +3068,7 @@ static bool but_copy(bContext *C, Button *but, const bool copy_array)
 
 static void but_paste(bContext *C, Button *but, HandleButtonData *data, const bool paste_array)
 {
-  BLI_assert((but->flag & BUT_DISABLED) == 0); /* caller should check */
+  BLD_assert((but->flag & BUT_DISABLED) == 0); /* caller should check */
 
   int buf_paste_len = 0;
   char *buf_paste;
@@ -3171,7 +3171,7 @@ static int text_position_from_hidden(Button *but, int pos)
   const char *strpos = butstr;
   const char *str_end = butstr + strlen(butstr);
   for (int i = 0; i < pos; i++) {
-    strpos = BLI_str_find_next_char_utf8(strpos, str_end);
+    strpos = BLD_str_find_next_char_utf8(strpos, str_end);
   }
 
   return (strpos - butstr);
@@ -3180,7 +3180,7 @@ static int text_position_from_hidden(Button *but, int pos)
 static int text_position_to_hidden(Button *but, int pos)
 {
   const char *butstr = (but->editstr) ? but->editstr : but->drawstr.c_str();
-  return BLI_strnlen_utf8(butstr, pos);
+  return BLD_strnlen_utf8(butstr, pos);
 }
 
 void button_text_password_hide(std::string &password_str, Button *but, const bool restore)
@@ -3204,7 +3204,7 @@ void button_text_password_hide(std::string &password_str, Button *but, const boo
   }
   else {
     /* convert text to hidden text using asterisks (e.g. pass -> ****) */
-    const size_t len = BLI_strlen_utf8(butstr);
+    const size_t len = BLD_strlen_utf8(butstr);
 
     /* remap cursor positions */
     if (but->pos >= 0) {
@@ -3229,7 +3229,7 @@ void button_text_password_hide(std::string &password_str, Button *but, const boo
 void button_set_string_interactive(bContext *C, Button *but, const char *value)
 {
   /* Caller should check. */
-  BLI_assert((but->flag & BUT_DISABLED) == 0);
+  BLD_assert((but->flag & BUT_DISABLED) == 0);
 
   button_activate_state(C, but, BUTTON_STATE_TEXT_EDITING);
   textedit_string_set(but, but->active->text_edit, value);
@@ -3260,8 +3260,8 @@ void button_active_string_clear_and_exit(bContext *C, Button *but)
 
 static void textedit_string_ensure_max_length(Button *but, TextEdit &text_edit, int str_maxncpy)
 {
-  BLI_assert(text_edit.is_str_dynamic);
-  BLI_assert(text_edit.edit_string == but->editstr);
+  BLD_assert(text_edit.is_str_dynamic);
+  BLD_assert(text_edit.edit_string == but->editstr);
 
   if (str_maxncpy > text_edit.max_string_size) {
     text_edit.edit_string = but->editstr = static_cast<char *>(
@@ -3277,10 +3277,10 @@ static void textedit_string_set(Button *but, TextEdit &text_edit, const char *st
   }
 
   if (but_is_utf8(but)) {
-    BLI_strncpy_utf8(text_edit.edit_string, str, text_edit.max_string_size);
+    BLD_strncpy_utf8(text_edit.edit_string, str, text_edit.max_string_size);
   }
   else {
-    BLI_strncpy(text_edit.edit_string, str, text_edit.max_string_size);
+    BLD_strncpy(text_edit.edit_string, str, text_edit.max_string_size);
   }
 }
 
@@ -3376,7 +3376,7 @@ static void textedit_set_cursor_pos(Button *but, const ARegion *region, const fl
     str_last = &str[but->ofs];
 
     while (i > 0) {
-      if (BLI_str_cursor_step_prev_utf8(str, but->ofs, &i)) {
+      if (BLD_str_cursor_step_prev_utf8(str, but->ofs, &i)) {
         /* 0.25 == scale factor for less sensitivity */
         if (BLDF_width(fstyle.uifont_id, str + i, (str_last - str) - i) > (startx - xy.x) * 0.25f) {
           break;
@@ -3440,7 +3440,7 @@ static bool textedit_insert_buf(Button *but, TextEdit &text_edit, const char *bu
     if ((len + step >= text_edit.max_string_size) && (text_edit.max_string_size - (len + 1) > 0)) {
       if (but_is_utf8(but)) {
         /* Shorten 'step' to a UTF8 aligned size that fits. */
-        BLI_strnlen_utf8_ex(buf, text_edit.max_string_size - (len + 1), &step);
+        BLD_strnlen_utf8_ex(buf, text_edit.max_string_size - (len + 1), &step);
       }
       else {
         step = text_edit.max_string_size - (len + 1);
@@ -3461,7 +3461,7 @@ static bool textedit_insert_buf(Button *but, TextEdit &text_edit, const char *bu
 #ifdef WITH_INPUT_IME
 static bool textedit_insert_ascii(Button *but, HandleButtonData *data, const char ascii)
 {
-  BLI_assert(isascii(ascii));
+  BLD_assert(isascii(ascii));
   const char buf[2] = {ascii, '\0'};
   return textedit_insert_buf(but, data->text_edit, buf, sizeof(buf) - 1);
 }
@@ -3505,7 +3505,7 @@ static void textedit_move(Button *but,
   }
   else {
     int pos_i = but->pos - (line_cursor.data() - str);
-    BLI_str_cursor_step_utf8(
+    BLD_str_cursor_step_utf8(
         line_cursor.data(), line_cursor.size(), &pos_i, direction, jump, true);
     but->pos = pos_i + (line_cursor.data() - str);
 
@@ -3554,7 +3554,7 @@ static bool textedit_delete(Button *but,
     else if (but->pos >= 0 && but->pos < len) {
       int pos = but->pos;
       int step;
-      BLI_str_cursor_step_utf8(str, len, &pos, direction, jump, true);
+      BLD_str_cursor_step_utf8(str, len, &pos, direction, jump, true);
       step = pos - but->pos;
       memmove(&str[but->pos], &str[but->pos + step], (len + 1) - (but->pos + step));
       changed = true;
@@ -3569,7 +3569,7 @@ static bool textedit_delete(Button *but,
         int pos = but->pos;
         int step;
 
-        BLI_str_cursor_step_utf8(str, len, &pos, direction, jump, true);
+        BLD_str_cursor_step_utf8(str, len, &pos, direction, jump, true);
         step = but->pos - pos;
         memmove(&str[but->pos - step], &str[but->pos], (len + 1) - but->pos);
         but->pos -= step;
@@ -3685,7 +3685,7 @@ void button_ime_reposition(Button *but, int x, int y)
   if (ELEM(but->type, ButtonType::Num, ButtonType::NumSlider)) {
     return;
   }
-  BLI_assert(but->active || but->semi_modal_state);
+  BLD_assert(but->active || but->semi_modal_state);
   HandleButtonData *data = but->semi_modal_state ? but->semi_modal_state : but->active;
 
   region_to_window(data->region, &x, &y);
@@ -3777,7 +3777,7 @@ static void button_edit_unit_hint_refresh(bContext *C, Button *but, HandleButton
     BLK_unit_system_get(unit_settings.system, unit_type, &usys, &len);
     const int unit_index = BLK_preffered_unit_of_type_or_base_get(unit_settings, unit_type);
     name_short = BLK_unit_display_name_short_get(usys, unit_index);
-    BLI_assert(!name_short.empty());
+    BLD_assert(!name_short.empty());
   }
   else if (subtype_hint) {
     /* Special handling for some subtypes. */
@@ -3785,7 +3785,7 @@ static void button_edit_unit_hint_refresh(bContext *C, Button *but, HandleButton
     /* If the string contains the unit already, don't add it as a hint.
      * Note: This is a simple sub-string check and may fail at times. */
     const StringRefNull str(data->text_edit.edit_string);
-    BLI_assert(!name_short.empty());
+    BLD_assert(!name_short.empty());
     if (str.find(name_short) != StringRef::not_found) {
       data->text_edit_unit_hint.clear();
       return;
@@ -3885,11 +3885,11 @@ static void textedit_begin(bContext *C, Button *but, HandleButtonData *data)
   if (button_is_float(but) && !button_is_unit(but) &&
       !button_anim_expression_get(but, nullptr, 0) && !no_zero_strip)
   {
-    BLI_str_rstrip_float_zero(text_edit.edit_string, '\0');
+    BLD_str_rstrip_float_zero(text_edit.edit_string, '\0');
   }
 
   if (is_num_but) {
-    BLI_assert(text_edit.is_str_dynamic == false);
+    BLD_assert(text_edit.is_str_dynamic == false);
     button_convert_to_unit_alt_name(but, text_edit.edit_string, text_edit.max_string_size);
 
     numedit_begin_set_values(but, data);
@@ -3898,7 +3898,7 @@ static void textedit_begin(bContext *C, Button *but, HandleButtonData *data)
   /* won't change from now on */
   const int len = strlen(text_edit.edit_string);
 
-  text_edit.original_string = BLI_strdupn(text_edit.edit_string, len);
+  text_edit.original_string = BLD_strdupn(text_edit.edit_string, len);
   text_edit.sel_pos_init = 0;
 
   /* set cursor pos to the end of the text */
@@ -3972,7 +3972,7 @@ static void textedit_end(bContext *C, Button *but, HandleButtonData *data)
 
   if (but) {
     if (but_is_utf8(but)) {
-      const int strip = BLI_str_utf8_invalid_strip(but->editstr, strlen(but->editstr));
+      const int strip = BLD_str_utf8_invalid_strip(but->editstr, strlen(but->editstr));
       /* Strip non-UTF8 characters unless buttons support this.
        * This should never happen as all text input should be valid UTF8,
        * there is a small chance existing data contains invalid sequences.
@@ -3985,7 +3985,7 @@ static void textedit_end(bContext *C, Button *but, HandleButtonData *data)
 
     if (data->searchbox) {
       if (data->cancel == false) {
-        BLI_assert(but->type == ButtonType::SearchMenu);
+        BLD_assert(but->type == ButtonType::SearchMenu);
         ButtonSearch *but_search = static_cast<ButtonSearch *>(but);
 
         if ((searchbox_apply(but, data->searchbox) == false) &&
@@ -4263,7 +4263,7 @@ static int do_but_textedit(
           CLAMP(but->pos, 0, str_len);
 
           int selsta, selend;
-          BLI_str_cursor_step_bounds_utf8(
+          BLD_str_cursor_step_bounds_utf8(
               text_edit.edit_string, str_len, but->pos, &selsta, &selend);
           but->pos = selend;
           but->selsta = selsta;
@@ -4496,8 +4496,8 @@ static int do_but_textedit(
       }
 
       if (utf8_buf[0]) {
-        const int utf8_buf_len = BLI_str_utf8_size_or_error(utf8_buf);
-        BLI_assert(utf8_buf_len != -1);
+        const int utf8_buf_len = BLD_str_utf8_size_or_error(utf8_buf);
+        BLD_assert(utf8_buf_len != -1);
         changed = textedit_insert_buf(but, text_edit, utf8_buf, utf8_buf_len);
       }
 
@@ -4602,7 +4602,7 @@ static int do_but_textedit_select(
       rect.ymax -= textbox_vertical_padding() / block->aspect;
       rect.ymin += textbox_vertical_padding() / block->aspect;
 
-      if (BLI_rctf_isect_y(&rect, event->xy[1])) {
+      if (BLD_rctf_isect_y(&rect, event->xy[1])) {
         break;
       }
       retval = WM_UI_HANDLER_BREAK;
@@ -4764,7 +4764,7 @@ static void numedit_begin(Button *but, HandleButtonData *data)
           break;
         }
         case PROP_SCALE_LOG: {
-          BLI_assert(log_min != 0.0f);
+          BLD_assert(log_min != 0.0f);
           const float base = softmax / log_min;
           data->dragfstart = logf(float(data->value) / log_min) / logf(base);
           break;
@@ -4882,7 +4882,7 @@ static void block_open_begin(bContext *C, Button *but, HandleButtonData *data)
       }
       break;
     case ButtonType::Menu:
-      BLI_assert(but->menu_create_func);
+      BLD_assert(but->menu_create_func);
       if (button_menu_draw_as_popover(but)) {
         const char *idname = static_cast<const char *>(but->func_argN);
         popover_panel_type = WM_paneltype_find(idname, false);
@@ -4897,7 +4897,7 @@ static void block_open_begin(bContext *C, Button *but, HandleButtonData *data)
       }
       break;
     case ButtonType::Popover:
-      BLI_assert(but->menu_create_func);
+      BLD_assert(but->menu_create_func);
       popoverfunc = but->menu_create_func;
       popover_panel_type = reinterpret_cast<PanelType *>(but->poin);
       break;
@@ -4978,7 +4978,7 @@ static void block_open_end(bContext *C, Button *but, HandleButtonData *data)
     but->editval = nullptr;
     but->editvec = nullptr;
 
-    but->block->auto_open_last = BLI_time_now_seconds();
+    but->block->auto_open_last = BLD_time_now_seconds();
   }
 
   ED_workspace_status_text(C, nullptr);
@@ -5042,11 +5042,11 @@ static ButtonExtraOpIcon *but_extra_operator_icon_mouse_over_get(Button *but,
 
   int x = event->xy[0], y = event->xy[1];
   window_to_block(region, but->block, &x, &y);
-  if (!BLI_rctf_isect_pt(&but->rect, x, y)) {
+  if (!BLD_rctf_isect_pt(&but->rect, x, y)) {
     return nullptr;
   }
 
-  const float icon_size = 0.8f * BLI_rctf_size_y(&but->rect); /* ICON_SIZE_FROM_BUTRECT */
+  const float icon_size = 0.8f * BLD_rctf_size_y(&but->rect); /* ICON_SIZE_FROM_BUTRECT */
   float xmax = but->rect.xmax;
   /* Same as in 'widget_draw_extra_icons', icon padding from the right edge. */
   xmax -= 0.2 * icon_size;
@@ -5085,7 +5085,7 @@ static bool do_but_extra_operator_icon(bContext *C,
   }
   if (event->type == event->prev_press_type) {
     /* Release should be close to the press. #151371. */
-    const float icon_size = 0.8f * BLI_rctf_size_y(&but->rect);
+    const float icon_size = 0.8f * BLD_rctf_size_y(&but->rect);
     if (abs(event->prev_press_xy[0] - event->xy[0]) > icon_size) {
       return true;
     }
@@ -5206,7 +5206,7 @@ static int do_but_BUT(bContext *C, Button *but, HandleButtonData *data, const wm
 static int do_but_HOTKEYEVT(bContext *C, Button *but, HandleButtonData *data, const wmEvent *event)
 {
   ButtonHotkeyEvent *hotkey_but = static_cast<ButtonHotkeyEvent *>(but);
-  BLI_assert(but->type == ButtonType::HotkeyEvent);
+  BLD_assert(but->type == ButtonType::HotkeyEvent);
 
   if (data->state == BUTTON_STATE_HIGHLIGHT) {
     if (ELEM(event->type, LEFTMOUSE, EVT_PADENTER, EVT_RETKEY, EVT_BUT_OPEN) &&
@@ -5356,7 +5356,7 @@ static int do_but_text_value_cycle(bContext *C,
 {
   /* The allocated string only increases in length by 1,
    * only support incrementing by one. */
-  BLI_assert(ELEM(inc_value, -1, 1));
+  BLD_assert(ELEM(inc_value, -1, 1));
 
   if (data->state != BUTTON_STATE_HIGHLIGHT) {
     /* This function assumes the mouse is only hovering over the input. */
@@ -5389,10 +5389,10 @@ static int do_but_text_value_cycle(bContext *C,
   ushort digits;
 
   /* Decode the string, parsing head, digits, tail. */
-  int num = BLI_path_sequence_decode(but_string, head, str_maxncpy, tail, str_maxncpy, &digits);
+  int num = BLD_path_sequence_decode(but_string, head, str_maxncpy, tail, str_maxncpy, &digits);
   MEM_delete(but_string);
   if (num == 0 && digits == 0) {
-    BLI_str_rstrip_digits(head);
+    BLD_str_rstrip_digits(head);
   }
 
   /* Increase or decrease the value. */
@@ -5400,7 +5400,7 @@ static int do_but_text_value_cycle(bContext *C,
 
   /* Encode the new string with the changed value. */
   char *string = MEM_new_array_zeroed<char>(str_maxncpy, __func__);
-  BLI_path_sequence_encode(string, str_maxncpy, head, tail, digits, num);
+  BLD_path_sequence_encode(string, str_maxncpy, head, tail, digits, num);
 
   /* Save this new string to the button. */
   button_set_string_interactive(C, but, string);
@@ -5515,7 +5515,7 @@ static int do_but_TEXTBOX(bContext *C,
 
       /* Update mouse cursor on mouse move. */
       if (ELEM(event->type, MOUSEMOVE, INBETWEEN_MOUSEMOVE)) {
-        if (BLI_rctf_isect_pt(&scroll_rect, UNPACK2(event->xy))) {
+        if (BLD_rctf_isect_pt(&scroll_rect, UNPACK2(event->xy))) {
           if (textbox->last_total_lines > textbox->visible_lines()) {
             WM_cursor_modal_restore(win);
             WM_cursor_set(win, WM_CURSOR_DEFAULT);
@@ -5523,7 +5523,7 @@ static int do_but_TEXTBOX(bContext *C,
             break;
           }
         }
-        if (BLI_rctf_isect_pt(&grip_rect, UNPACK2(event->xy))) {
+        if (BLD_rctf_isect_pt(&grip_rect, UNPACK2(event->xy))) {
           if (win->cursor != WM_CURSOR_NS_SCROLL) {
             WM_cursor_modal_set(win, WM_CURSOR_NS_SCROLL);
             data->changed_cursor = true;
@@ -5551,7 +5551,7 @@ static int do_but_TEXTBOX(bContext *C,
       }
       /* Try activate the text-box scroll-bar. */
       if (textbox->last_total_lines > textbox->visible_lines() &&
-          BLI_rctf_isect_pt(&scroll_rect, UNPACK2(event->xy)))
+          BLD_rctf_isect_pt(&scroll_rect, UNPACK2(event->xy)))
       {
         WM_cursor_modal_restore(win);
         WM_cursor_set(win, WM_CURSOR_DEFAULT);
@@ -5562,7 +5562,7 @@ static int do_but_TEXTBOX(bContext *C,
         return WM_UI_HANDLER_BREAK;
       }
       /* Try activate the text-box grip button. */
-      if (BLI_rctf_isect_pt(&grip_rect, UNPACK2(event->xy))) {
+      if (BLD_rctf_isect_pt(&grip_rect, UNPACK2(event->xy))) {
         button_activate_state(C, textbox, BUTTON_STATE_TEXTBOX_RESIZING);
         WM_cursor_modal_set(win, WM_CURSOR_NS_SCROLL);
         data->changed_cursor = true;
@@ -5727,7 +5727,7 @@ static int do_but_TOG(bContext *C, Button *but, HandleButtonData *data, const wm
             }
             else {
               /* shouldn't happen */
-              BLI_assert(0);
+              BLD_assert(0);
             }
           }
         }
@@ -5770,7 +5770,7 @@ static void force_activate_view_item_but(bContext *C,
 static int do_but_VIEW_ITEM(bContext *C, Button *but, HandleButtonData *data, const wmEvent *event)
 {
   ButtonViewItem *view_item_but = static_cast<ButtonViewItem *>(but);
-  BLI_assert(view_item_but->type == ButtonType::ViewItem);
+  BLD_assert(view_item_but->type == ButtonType::ViewItem);
 
   if (data->state == BUTTON_STATE_HIGHLIGHT) {
     if (event->type == LEFTMOUSE) {
@@ -5926,7 +5926,7 @@ static float numedit_apply_snapf(
       }
     }
 
-    BLI_assert(ELEM(snap, SNAP_ON, SNAP_ON_SMALL));
+    BLD_assert(ELEM(snap, SNAP_ON, SNAP_ON_SMALL));
     switch (scale_type) {
       case PROP_SCALE_LINEAR:
       case PROP_SCALE_CUBIC: {
@@ -6250,8 +6250,8 @@ static void numedit_set_active(Button *but)
 
   /* Ignore once we start dragging. */
   if (data->dragchange == false) {
-    const float handle_width = min_ff(BLI_rctf_size_x(&but->rect) / 3,
-                                      BLI_rctf_size_y(&but->rect) * 0.7f);
+    const float handle_width = min_ff(BLD_rctf_size_x(&but->rect) / 3,
+                                      BLD_rctf_size_y(&but->rect) * 0.7f);
     /* we can click on the side arrows to increment/decrement,
      * or click inside to edit the value directly */
     int mx = data->window->runtime->eventstate->xy[0];
@@ -6306,7 +6306,7 @@ static int do_but_NUM(
   /* Defer evaluation as it's rarely needed. */
   auto drag_threshold_fn = [event]() -> int { return WM_event_drag_threshold(event); };
 
-  BLI_assert(but->type == ButtonType::Num);
+  BLD_assert(but->type == ButtonType::Num);
 
   window_to_block(data->region, block, &mx, &my);
   numedit_set_active(but);
@@ -6449,7 +6449,7 @@ static int do_but_NUM(
 
         const int step = number_but->step_size * (event->modifier & KM_SHIFT ? 0.1 : 1);
         const int value_step = std::max(1, step);
-        BLI_assert(value_step > 0);
+        BLD_assert(value_step > 0);
         const int softmin = round_fl_to_int_clamp(but->softmin);
         const int softmax = round_fl_to_int_clamp(but->softmax);
         const double value_test = (but->drawflag & BUT_HOVER_LEFT) ?
@@ -6494,7 +6494,7 @@ static int do_but_NUM(
           value_step *= 0.1;
         }
 
-        BLI_assert(value_step > 0.0f);
+        BLD_assert(value_step > 0.0f);
         const double value_test =
             (but->drawflag & BUT_HOVER_LEFT) ?
                 double(max_ff(but->softmin, float(data->value - value_step))) :
@@ -6555,18 +6555,18 @@ static bool numedit_but_SLI(Button *but,
   mouse_scale_warp(data, mx, mx, &mx_fl, &my_fl, shift);
 
   if (but->type == ButtonType::NumSlider) {
-    cursor_x_range = BLI_rctf_size_x(&but->rect);
+    cursor_x_range = BLD_rctf_size_x(&but->rect);
   }
   else if (but->type == ButtonType::Scroll) {
     auto *scroll_but = reinterpret_cast<ButtonScrollBar *>(but);
-    const float size = (is_horizontal) ? BLI_rctf_size_x(&but->rect) :
-                                         -BLI_rctf_size_y(&but->rect);
+    const float size = (is_horizontal) ? BLD_rctf_size_x(&but->rect) :
+                                         -BLD_rctf_size_y(&but->rect);
     cursor_x_range = size * (but->softmax - but->softmin) /
                      (but->softmax - but->softmin + scroll_but->visual_height);
   }
   else {
-    const float ofs = (BLI_rctf_size_y(&but->rect) / 2.0f);
-    cursor_x_range = (BLI_rctf_size_x(&but->rect) - ofs);
+    const float ofs = (BLD_rctf_size_y(&but->rect) / 2.0f);
+    cursor_x_range = (BLD_rctf_size_x(&but->rect) - ofs);
   }
 
   f = (mx_fl - data->dragstartx) / cursor_x_range + data->dragfstart;
@@ -6578,13 +6578,13 @@ static bool numedit_but_SLI(Button *but,
     /* OK but can go outside bounds */
     if (is_horizontal) {
       data->ungrab_mval[0] = but->rect.xmin + (f * cursor_x_range);
-      data->ungrab_mval[1] = BLI_rctf_cent_y(&but->rect);
+      data->ungrab_mval[1] = BLD_rctf_cent_y(&but->rect);
     }
     else {
       data->ungrab_mval[1] = but->rect.ymin + (f * cursor_x_range);
-      data->ungrab_mval[0] = BLI_rctf_cent_x(&but->rect);
+      data->ungrab_mval[0] = BLD_rctf_cent_x(&but->rect);
     }
-    BLI_rctf_clamp_pt_v(&but->rect, data->ungrab_mval);
+    BLD_rctf_clamp_pt_v(&but->rect, data->ungrab_mval);
   }
 #endif
   /* done correcting mouse */
@@ -6712,7 +6712,7 @@ static int do_but_SLI(
       /* alt-click on sides to get "arrows" like in ButtonType::Num buttons,
        * and match wheel usage above */
       else if ((event->type == LEFTMOUSE) && (event->modifier & KM_ALT)) {
-        int halfpos = BLI_rctf_cent_x(&but->rect);
+        int halfpos = BLD_rctf_cent_x(&but->rect);
         click = 2;
         if (mx < halfpos) {
           mx = but->rect.xmin;
@@ -6832,12 +6832,12 @@ static int do_but_SLI(
 #if 0
       if (but->type == SLI) {
         /* same as below */
-        f = float(mx - but->rect.xmin) / (BLI_rctf_size_x(&but->rect));
+        f = float(mx - but->rect.xmin) / (BLD_rctf_size_x(&but->rect));
       }
       else
 #endif
       {
-        f = float(mx - but->rect.xmin) / BLI_rctf_size_x(&but->rect);
+        f = float(mx - but->rect.xmin) / BLD_rctf_size_x(&but->rect);
       }
 
       if (scale_type == PROP_SCALE_LOG) {
@@ -6908,7 +6908,7 @@ static int do_but_SCROLL(
     bContext *C, Block *block, Button *but, HandleButtonData *data, const wmEvent *event)
 {
   int retval = WM_UI_HANDLER_CONTINUE;
-  const bool horizontal = (BLI_rctf_size_x(&but->rect) > BLI_rctf_size_y(&but->rect));
+  const bool horizontal = (BLD_rctf_size_x(&but->rect) > BLD_rctf_size_y(&but->rect));
 
   int mx = event->xy[0];
   int my = event->xy[1];
@@ -6973,7 +6973,7 @@ static int do_but_GRIP(
     bContext *C, Block *block, Button *but, HandleButtonData *data, const wmEvent *event)
 {
   int retval = WM_UI_HANDLER_CONTINUE;
-  const bool horizontal = (BLI_rctf_size_x(&but->rect) < BLI_rctf_size_y(&but->rect));
+  const bool horizontal = (BLD_rctf_size_x(&but->rect) < BLD_rctf_size_y(&but->rect));
 
   /* NOTE: Having to store org point in window space and recompute it to block "space" each time
    *       is not ideal, but this is a way to hack around behavior of window_to_block(), which
@@ -7154,7 +7154,7 @@ static bool numedit_but_UNITVEC(
    * else we'll get a harmless but annoying jump when first clicking */
 
   float *fp = data->origvec;
-  const float rad = BLI_rctf_size_x(&but->rect);
+  const float rad = BLD_rctf_size_x(&but->rect);
   const float radsq = rad * rad;
 
   int mdx, mdy;
@@ -7225,13 +7225,13 @@ static void palette_set_active(ButtonColor *color_but)
   if (color_but->is_palette_color) {
     Palette *palette = id_cast<Palette *>(color_but->rnapoin.owner_id);
     const PaletteColor *color = static_cast<const PaletteColor *>(color_but->rnapoin.data);
-    palette->active_color = BLI_findindex(&palette->colors, color);
+    palette->active_color = BLD_findindex(&palette->colors, color);
   }
 }
 
 static int do_but_COLOR(bContext *C, Button *but, HandleButtonData *data, const wmEvent *event)
 {
-  BLI_assert(but->type == ButtonType::Color);
+  BLD_assert(but->type == ButtonType::Color);
   ButtonColor *color_but = static_cast<ButtonColor *>(but);
 
   if (data->state == BUTTON_STATE_HIGHLIGHT) {
@@ -7434,7 +7434,7 @@ static int do_but_UNITVEC(
 }
 
 /* scales a vector so no axis exceeds max
- * (could become BLI_math func) */
+ * (could become BLD_math func) */
 static void clamp_axis_max_v3(float v[3], const float max)
 {
   const float v_max = std::max({v[0], v[1], v[2]});
@@ -7502,7 +7502,7 @@ static bool numedit_but_HSVCUBE(Button *but,
       rcti rect_i;
       float xpos, ypos, hsvo[3];
 
-      BLI_rcti_rctf_copy(&rect_i, &but->rect);
+      BLD_rcti_rctf_copy(&rect_i, &but->rect);
       copy_v3_v3(rgb, data->vec);
       scene_linear_to_perceptual_space(but, rgb);
       copy_v3_v3(hsvo, hsv);
@@ -7520,12 +7520,12 @@ static bool numedit_but_HSVCUBE(Button *but,
 
   if (use_continuous_grab || shift) {
     rcti rect;
-    BLI_rcti_rctf_copy(&rect, &but->rect);
+    BLD_rcti_rctf_copy(&rect, &but->rect);
 
     const float fac = mouse_scale_warp_factor(shift);
     data->relative_drag.x += float(mx - data->draglastx) * fac;
     data->relative_drag.y += float(my - data->draglasty) * fac;
-    BLI_rctf_clamp_pt_v(&but->rect, data->relative_drag);
+    BLD_rctf_clamp_pt_v(&but->rect, data->relative_drag);
   }
   else {
     data->relative_drag.x = mx;
@@ -7545,8 +7545,8 @@ static bool numedit_but_HSVCUBE(Button *but,
   rgb_to_color_picker_HSVCUBE_compat_v(hsv_but, rgb, hsv);
 
   /* relative position within box */
-  x = (float(data->relative_drag.x) - but->rect.xmin) / BLI_rctf_size_x(&but->rect);
-  y = (float(data->relative_drag.y) - but->rect.ymin) / BLI_rctf_size_y(&but->rect);
+  x = (float(data->relative_drag.x) - but->rect.xmin) / BLD_rctf_size_x(&but->rect);
+  y = (float(data->relative_drag.y) - but->rect.ymin) / BLD_rctf_size_y(&but->rect);
   CLAMP(x, 0.0f, 1.0f);
   CLAMP(y, 0.0f, 1.0f);
 
@@ -7583,7 +7583,7 @@ static bool numedit_but_HSVCUBE(Button *but,
       break;
     }
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 
@@ -7658,7 +7658,7 @@ static void ndofedit_but_HSVCUBE(ButtonHSVCube *hsv_but,
       CLAMP(hsv[2], hsv_but->softmin, hsv_but->softmax);
       break;
     default:
-      BLI_assert_msg(0, "invalid hsv type");
+      BLD_assert_msg(0, "invalid hsv type");
       break;
   }
 
@@ -7797,7 +7797,7 @@ static bool numedit_but_HSVCIRCLE(Button *but,
   float *hsv = cpicker->hsv_perceptual;
 
   rcti rect;
-  BLI_rcti_rctf_copy(&rect, &but->rect);
+  BLD_rcti_rctf_copy(&rect, &but->rect);
   if (start_drag) {
     /* Allow start editing the original color if shift is pressed at start. */
     if (shift) {
@@ -7829,8 +7829,8 @@ static bool numedit_but_HSVCIRCLE(Button *but,
     data->relative_drag.x += (mx - float(data->draglastx)) * fac;
     data->relative_drag.y += (my - float(data->draglasty)) * fac;
 
-    const float radius = min_ff(BLI_rctf_size_x(&but->rect), BLI_rctf_size_y(&but->rect)) / 2.0f;
-    const float cent[2] = {BLI_rctf_cent_x(&but->rect), BLI_rctf_cent_y(&but->rect)};
+    const float radius = min_ff(BLD_rctf_size_x(&but->rect), BLD_rctf_size_y(&but->rect)) / 2.0f;
+    const float cent[2] = {BLD_rctf_cent_x(&but->rect), BLD_rctf_cent_y(&but->rect)};
     const float len = len_v2v2(cent, data->relative_drag);
 
     if (len > radius) {
@@ -8092,7 +8092,7 @@ static bool numedit_but_COLORBAND(Button *but, HandleButtonData *data, int mx)
     return changed;
   }
 
-  const float dx = float(mx - data->draglastx) / BLI_rctf_size_x(&but->rect);
+  const float dx = float(mx - data->draglastx) / BLD_rctf_size_x(&but->rect);
   data->dragcbd->pos += dx;
   CLAMP(data->dragcbd->pos, 0.0f, 1.0f);
 
@@ -8118,7 +8118,7 @@ static int do_but_COLORBAND(
 
       if (event->modifier & KM_CTRL) {
         /* insert new key on mouse location */
-        const float pos = float(mx - but->rect.xmin) / BLI_rctf_size_x(&but->rect);
+        const float pos = float(mx - but->rect.xmin) / BLD_rctf_size_x(&but->rect);
         BLK_colorband_element_add(coba, pos);
         button_activate_state(C, but, BUTTON_STATE_EXIT);
       }
@@ -8135,7 +8135,7 @@ static int do_but_COLORBAND(
         /* activate new key when mouse is close */
         int a;
         for (a = 0, cbd = coba->data; a < coba->tot; a++, cbd++) {
-          xco = but->rect.xmin + (cbd->pos * BLI_rctf_size_x(&but->rect));
+          xco = but->rect.xmin + (cbd->pos * BLD_rctf_size_x(&but->rect));
           xco = abs(xco - mx);
           if (a == coba->cur) {
             /* Selected one disadvantage. */
@@ -8203,8 +8203,8 @@ static bool numedit_but_CURVE(Block *block,
   int dragy = data->draglasty;
   window_to_block(data->region, block, &dragx, &dragy);
 
-  const float zoomx = BLI_rctf_size_x(&but->rect) / BLI_rctf_size_x(&cumap->curr);
-  const float zoomy = BLI_rctf_size_y(&but->rect) / BLI_rctf_size_y(&cumap->curr);
+  const float zoomx = BLD_rctf_size_x(&but->rect) / BLD_rctf_size_x(&cumap->curr);
+  const float zoomy = BLD_rctf_size_y(&but->rect) / BLD_rctf_size_y(&cumap->curr);
 
   if (snap) {
     float d[2];
@@ -8259,7 +8259,7 @@ static bool numedit_but_CURVE(Block *block,
         /* OK but can go outside bounds */
         data->ungrab_mval[0] = but->rect.xmin + ((cmp_last->x - cumap->curr.xmin) * zoomx);
         data->ungrab_mval[1] = but->rect.ymin + ((cmp_last->y - cumap->curr.ymin) * zoomy);
-        BLI_rctf_clamp_pt_v(&but->rect, data->ungrab_mval);
+        BLD_rctf_clamp_pt_v(&but->rect, data->ungrab_mval);
       }
 #endif
     }
@@ -8317,7 +8317,7 @@ static int do_but_CURVE(
 
       if (event->modifier & KM_CTRL) {
         float f_xy[2];
-        BLI_rctf_transform_pt_v(&cumap->curr, &but->rect, f_xy, m_xy);
+        BLD_rctf_transform_pt_v(&cumap->curr, &but->rect, f_xy, m_xy);
 
         BLK_curvemap_insert(cuma, f_xy[0], f_xy[1]);
         BLK_curvemapping_changed(cumap, false);
@@ -8328,7 +8328,7 @@ static int do_but_CURVE(
       CurveMapPoint *cmp = cuma->curve; /* ctrl adds point, new malloc */
       for (int a = 0; a < cuma->totpoint; a++) {
         float f_xy[2];
-        BLI_rctf_transform_pt_v(&but->rect, &cumap->curr, f_xy, &cmp[a].x);
+        BLD_rctf_transform_pt_v(&but->rect, &cumap->curr, f_xy, &cmp[a].x);
         const float dist_sq = len_squared_v2v2(m_xy, f_xy);
         if (dist_sq < dist_min_sq) {
           sel = a;
@@ -8343,7 +8343,7 @@ static int do_but_CURVE(
          * curve itself, and if so, add a point */
         cmp = cuma->table;
 
-        BLI_rctf_transform_pt_v(&but->rect, &cumap->curr, f_xy, &cmp[0].x);
+        BLD_rctf_transform_pt_v(&but->rect, &cumap->curr, f_xy, &cmp[0].x);
 
         /* with 160px height 8px should translate to the old 0.05 coefficient at no zoom */
         dist_min_sq = square_f(UI_SCALE_FAC * 8.0f);
@@ -8351,10 +8351,10 @@ static int do_but_CURVE(
         /* loop through the curve segment table and find what's near the mouse. */
         for (int i = 1; i <= CM_TABLE; i++) {
           copy_v2_v2(f_xy_prev, f_xy);
-          BLI_rctf_transform_pt_v(&but->rect, &cumap->curr, f_xy, &cmp[i].x);
+          BLD_rctf_transform_pt_v(&but->rect, &cumap->curr, f_xy, &cmp[i].x);
 
           if (dist_squared_to_line_segment_v2(m_xy, f_xy_prev, f_xy) < dist_min_sq) {
-            BLI_rctf_transform_pt_v(&cumap->curr, &but->rect, f_xy, m_xy);
+            BLD_rctf_transform_pt_v(&cumap->curr, &but->rect, f_xy, m_xy);
 
             CurveMapPoint *new_pt = BLK_curvemap_insert(cuma, f_xy[0], f_xy[1]);
             new_pt->flag &= ~CUMA_SELECT; /* deselect new point for now */
@@ -8489,8 +8489,8 @@ static bool numedit_but_CURVEPROFILE(Block *block,
   int dragy = data->draglasty;
   window_to_block(data->region, block, &dragx, &dragy);
 
-  const float zoomx = BLI_rctf_size_x(&but->rect) / BLI_rctf_size_x(&profile->view_rect);
-  const float zoomy = BLI_rctf_size_y(&but->rect) / BLI_rctf_size_y(&profile->view_rect);
+  const float zoomx = BLD_rctf_size_x(&but->rect) / BLD_rctf_size_x(&profile->view_rect);
+  const float zoomy = BLD_rctf_size_y(&but->rect) / BLD_rctf_size_y(&profile->view_rect);
 
   if (snap) {
     const float d[2] = {float(mx - data->dragstartx), float(data->dragstarty)};
@@ -8547,7 +8547,7 @@ static bool numedit_but_CURVEPROFILE(Block *block,
         /* OK but can go outside bounds */
         data->ungrab_mval[0] = but->rect.xmin + ((last_x - profile->view_rect.xmin) * zoomx);
         data->ungrab_mval[1] = but->rect.ymin + ((last_y - profile->view_rect.ymin) * zoomy);
-        BLI_rctf_clamp_pt_v(&but->rect, data->ungrab_mval);
+        BLD_rctf_clamp_pt_v(&but->rect, data->ungrab_mval);
       }
 #endif
     }
@@ -8642,7 +8642,7 @@ static int do_but_CURVEPROFILE(
 
       if (event->modifier & KM_CTRL) {
         float f_xy[2];
-        BLI_rctf_transform_pt_v(&profile->view_rect, &but->rect, f_xy, m_xy);
+        BLD_rctf_transform_pt_v(&profile->view_rect, &but->rect, f_xy, m_xy);
 
         BLK_curveprofile_insert(profile, f_xy[0], f_xy[1]);
         BLK_curveprofile_update(profile, PROF_UPDATE_CLIP);
@@ -8656,7 +8656,7 @@ static int do_but_CURVEPROFILE(
       eCurveProfilePoint_Flag selection_type = {}; /* For handle selection. */
       for (int i = 0; i < profile->path_len; i++) {
         float f_xy[2];
-        BLI_rctf_transform_pt_v(&but->rect, &profile->view_rect, f_xy, &pts[i].x);
+        BLD_rctf_transform_pt_v(&but->rect, &profile->view_rect, f_xy, &pts[i].x);
         float dist_sq = len_squared_v2v2(m_xy, f_xy);
         if (dist_sq < dist_min_sq) {
           i_selected = i;
@@ -8667,7 +8667,7 @@ static int do_but_CURVEPROFILE(
         /* Also select handles if the point is selected and it has the right handle type. */
         if (point_draw_handles(&pts[i])) {
           if (ELEM(profile->path[i].h1, HD_FREE, HD_ALIGN)) {
-            BLI_rctf_transform_pt_v(&but->rect, &profile->view_rect, f_xy, pts[i].h1_loc);
+            BLD_rctf_transform_pt_v(&but->rect, &profile->view_rect, f_xy, pts[i].h1_loc);
             dist_sq = len_squared_v2v2(m_xy, f_xy);
             if (dist_sq < dist_min_sq) {
               i_selected = i;
@@ -8676,7 +8676,7 @@ static int do_but_CURVEPROFILE(
             }
           }
           if (ELEM(profile->path[i].h2, HD_FREE, HD_ALIGN)) {
-            BLI_rctf_transform_pt_v(&but->rect, &profile->view_rect, f_xy, pts[i].h2_loc);
+            BLD_rctf_transform_pt_v(&but->rect, &profile->view_rect, f_xy, pts[i].h2_loc);
             dist_sq = len_squared_v2v2(m_xy, f_xy);
             if (dist_sq < dist_min_sq) {
               i_selected = i;
@@ -8691,17 +8691,17 @@ static int do_but_CURVEPROFILE(
       if (i_selected == -1) {
         float f_xy[2], f_xy_prev[2];
         CurveProfilePoint *table = profile->table;
-        BLI_rctf_transform_pt_v(&but->rect, &profile->view_rect, f_xy, &table[0].x);
+        BLD_rctf_transform_pt_v(&but->rect, &profile->view_rect, f_xy, &table[0].x);
 
         dist_min_sq = square_f(UI_SCALE_FAC * 8.0f); /* 8 pixel radius from each table point. */
 
         /* Loop through the path's high resolution table and find what's near the click. */
         for (int i = 1; i <= BLK_curveprofile_table_size(profile); i++) {
           copy_v2_v2(f_xy_prev, f_xy);
-          BLI_rctf_transform_pt_v(&but->rect, &profile->view_rect, f_xy, &table[i].x);
+          BLD_rctf_transform_pt_v(&but->rect, &profile->view_rect, f_xy, &table[i].x);
 
           if (dist_squared_to_line_segment_v2(m_xy, f_xy_prev, f_xy) < dist_min_sq) {
-            BLI_rctf_transform_pt_v(&profile->view_rect, &but->rect, f_xy, m_xy);
+            BLD_rctf_transform_pt_v(&profile->view_rect, &but->rect, f_xy, m_xy);
 
             CurveProfilePoint *new_pt = BLK_curveprofile_insert(profile, f_xy[0], f_xy[1]);
             new_pt->flag &= ~PROF_SELECT; /* Deselect new point for now. */
@@ -8709,7 +8709,7 @@ static int do_but_CURVEPROFILE(
 
             /* Get the index of the newly added point. */
             i_selected = int(new_pt - profile->path);
-            BLI_assert(i_selected >= 0 && i_selected <= profile->path_len);
+            BLD_assert(i_selected >= 0 && i_selected <= profile->path_len);
             selection_type = PROF_SELECT;
             break;
           }
@@ -8977,8 +8977,8 @@ static bool numedit_but_TRACKPREVIEW(
     }
 
     scopes->marker->flag &= ~(MARKER_DISABLED | MARKER_TRACKED);
-    scopes->marker->pos[0] += -dx * scopes->slide_scale[0] / BLI_rctf_size_x(&but->block->rect);
-    scopes->marker->pos[1] += -dy * scopes->slide_scale[1] / BLI_rctf_size_y(&but->block->rect);
+    scopes->marker->pos[0] += -dx * scopes->slide_scale[0] / BLD_rctf_size_x(&but->block->rect);
+    scopes->marker->pos[1] += -dy * scopes->slide_scale[1] / BLD_rctf_size_y(&but->block->rect);
 
     WM_event_add_notifier(C, NC_MOVIECLIP | NA_EDITED, nullptr);
   }
@@ -9046,7 +9046,7 @@ static int do_button(bContext *C, Block *block, Button *but, const wmEvent *even
   const bool is_disabled = but->flag & BUT_DISABLED || data->disable_force;
 
   /* If `but->pointype` is set, `but->poin` should be too. */
-  BLI_assert(!bool(but->pointype) || but->poin);
+  BLD_assert(!bool(but->pointype) || but->poin);
 
   /* Let disabled text-box buttons to be scrolled/resized. */
   if (is_disabled && but->type == ButtonType::TextBox) {
@@ -9511,7 +9511,7 @@ static void button_activate_state(bContext *C, Button *but, HandleButtonState st
 
   /* Only Text-box buttons can set
    * #BUTTON_STATE_TEXTBOX_SCROLLING or #BUTTON_STATE_TEXTBOX_RESIZING as state. */
-  BLI_assert(!ELEM(state, BUTTON_STATE_TEXTBOX_SCROLLING, BUTTON_STATE_TEXTBOX_RESIZING) ||
+  BLD_assert(!ELEM(state, BUTTON_STATE_TEXTBOX_SCROLLING, BUTTON_STATE_TEXTBOX_RESIZING) ||
              but->type == ButtonType::TextBox);
 
   /* text editing */
@@ -9542,7 +9542,7 @@ static void button_activate_state(bContext *C, Button *but, HandleButtonState st
         rctf rectf;
         block_to_window_rctf(data->region, but->block, &rectf, &but->rect);
         rcti bounds;
-        BLI_rcti_rctf_copy(&bounds, &rectf);
+        BLD_rcti_rctf_copy(&bounds, &rectf);
         WM_cursor_grab_enable(CTX_wm_window(C), WM_CURSOR_WRAP_XY, &bounds, true);
       }
       else {
@@ -9700,14 +9700,14 @@ static void button_activate_init(bContext *C,
     return;
   }
   /* Only ever one active button! */
-  BLI_assert(region_find_active_but(region) == nullptr);
+  BLD_assert(region_find_active_but(region) == nullptr);
 
   /* setup struct */
   HandleButtonData *data = MEM_new<HandleButtonData>(__func__);
   data->wm = CTX_wm_manager(C);
   data->window = CTX_wm_window(C);
   data->area = CTX_wm_area(C);
-  BLI_assert(region != nullptr);
+  BLD_assert(region != nullptr);
   data->region = region;
 
 #ifdef USE_CONT_MOUSE_CORRECT
@@ -9734,7 +9734,7 @@ static void button_activate_init(bContext *C,
    * want to allow auto opening adjacent menus even if no button is activated
    * in between going over to the other button, but only for a short while */
   if (type == BUTTON_ACTIVATE_OVER && but->block->auto_open == true) {
-    if (but->block->auto_open_last + BUTTON_AUTO_OPEN_THRESH < BLI_time_now_seconds()) {
+    if (but->block->auto_open_last + BUTTON_AUTO_OPEN_THRESH < BLD_time_now_seconds()) {
       but->block->auto_open = false;
     }
   }
@@ -9770,7 +9770,7 @@ static void button_activate_init(bContext *C,
   }
 
   if (but->type == ButtonType::Grip) {
-    const bool horizontal = (BLI_rctf_size_x(&but->rect) < BLI_rctf_size_y(&but->rect));
+    const bool horizontal = (BLD_rctf_size_x(&but->rect) < BLD_rctf_size_y(&but->rect));
     WM_cursor_modal_set(data->window, horizontal ? WM_CURSOR_X_MOVE : WM_CURSOR_Y_MOVE);
   }
   else if (but->type == ButtonType::Num) {
@@ -9780,7 +9780,7 @@ static void button_activate_init(bContext *C,
   if (but_has_quick_tooltip(but)) {
     /* Show a label for this button. */
     bScreen *screen = WM_window_get_active_screen(data->window);
-    if ((BLI_time_now_seconds() - WM_tooltip_time_closed()) < 0.1) {
+    if ((BLD_time_now_seconds() - WM_tooltip_time_closed()) < 0.1) {
       WM_tooltip_immediate_init(C, CTX_wm_window(C), data->area, region, but_tooltip_init);
       if (screen->tool_tip) {
         screen->tool_tip->pass = 1;
@@ -9907,10 +9907,10 @@ static void button_activate_exit(
   if ((but->flag & BUT_DRAG_MULTI) == 0) {
     if (data->custom_interaction_handle != nullptr) {
       /* Should only set when the button is modal. */
-      BLI_assert(but->active != nullptr);
+      BLD_assert(but->active != nullptr);
       data->custom_interaction_handle->user_count--;
 
-      BLI_assert(data->custom_interaction_handle->user_count >= 0);
+      BLD_assert(data->custom_interaction_handle->user_count >= 0);
       if (data->custom_interaction_handle->user_count == 0) {
         block_interaction_end(
             C, &but->block->custom_interaction_callbacks, data->custom_interaction_handle);
@@ -9919,7 +9919,7 @@ static void button_activate_exit(
     }
   }
 
-  BLI_assert(!but->semi_modal_state || but->semi_modal_state == but->active);
+  BLD_assert(!but->semi_modal_state || but->semi_modal_state == but->active);
   but->semi_modal_state = nullptr;
   /* clean up button */
   but_handle_data_free(&but->active);
@@ -10296,15 +10296,15 @@ void button_activate_over(bContext *C, ARegion *region, Button *but)
 
 void button_execute_begin(bContext * /*C*/, ARegion *region, Button *but, void **active_back)
 {
-  BLI_assert(region != nullptr);
-  BLI_assert(BLI_findindex(&region->runtime->uiblocks, but->block) != -1);
+  BLD_assert(region != nullptr);
+  BLD_assert(BLD_findindex(&region->runtime->uiblocks, but->block) != -1);
   /* NOTE: ideally we would not have to change 'but->active' however
    * some functions we call don't use data (as they should be doing) */
   HandleButtonData *data;
   *active_back = but->active;
   data = MEM_new<HandleButtonData>(__func__);
   but->active = data;
-  BLI_assert(region != nullptr);
+  BLD_assert(region != nullptr);
   data->region = region;
 }
 
@@ -10376,7 +10376,7 @@ static void with_but_active_as_semi_modal(bContext *C,
                                           Button *but,
                                           FunctionRef<void()> fn)
 {
-  BLI_assert(but->active == nullptr);
+  BLD_assert(but->active == nullptr);
 
   Button *prev_active_but = region_find_active_but(region);
   HandleButtonData *prev_active_data = prev_active_but ? prev_active_but->active : nullptr;
@@ -10540,7 +10540,7 @@ static int handle_button_event(bContext *C, const wmEvent *event, Button *but)
               /* Tooltip is showing. Only reset with motion on large buttons.
                * Otherwise the tooltip follows the mouse while it is moved. */
               const bool large_button = but->type == ButtonType::Label &&
-                                        BLI_rctf_size_y(&but->rect) > UI_UNIT_Y;
+                                        BLD_rctf_size_y(&but->rect) > UI_UNIT_Y;
               reenable_tooltip = (large_button && movement > threshold);
             }
             else {
@@ -11107,7 +11107,7 @@ static void handle_button_return_submenu(bContext *C, const wmEvent *event, Butt
 
 static void mouse_motion_towards_init_ex(PopupBlockHandle *menu, const int xy[2], const bool force)
 {
-  BLI_assert(((Block *)menu->region->runtime->uiblocks.first_)->flag &
+  BLD_assert(((Block *)menu->region->runtime->uiblocks.first_)->flag &
              (BLOCK_MOVEMOUSE_QUIT | BLOCK_POPOVER));
 
   if (!menu->dotowards || force) {
@@ -11119,7 +11119,7 @@ static void mouse_motion_towards_init_ex(PopupBlockHandle *menu, const int xy[2]
       menu->towardstime = DBL_MAX; /* unlimited time */
     }
     else {
-      menu->towardstime = BLI_time_now_seconds();
+      menu->towardstime = BLD_time_now_seconds();
     }
   }
 }
@@ -11139,7 +11139,7 @@ static bool mouse_motion_towards_check(Block *block,
                                        const int xy[2],
                                        const bool use_wiggle_room)
 {
-  BLI_assert(block->flag & (BLOCK_MOVEMOUSE_QUIT | BLOCK_POPOVER));
+  BLD_assert(block->flag & (BLOCK_MOVEMOUSE_QUIT | BLOCK_POPOVER));
 
   /* annoying fix for #36269, this is a bit odd but in fact works quite well
    * don't mouse-out of a menu if another menu has been created after it.
@@ -11182,7 +11182,7 @@ static bool mouse_motion_towards_check(Block *block,
   /* allow for some wiggle room, if the user moves a few pixels away,
    * don't immediately quit (only for top level menus) */
   if (use_wiggle_room) {
-    const float cent[2] = {BLI_rctf_cent_x(&rect_px), BLI_rctf_cent_y(&rect_px)};
+    const float cent[2] = {BLD_rctf_cent_x(&rect_px), BLD_rctf_cent_y(&rect_px)};
     float delta[2];
 
     sub_v2_v2v2(delta, oldp, cent);
@@ -11199,7 +11199,7 @@ static bool mouse_motion_towards_check(Block *block,
   }
 
   /* 1 second timer */
-  if (BLI_time_now_seconds() - menu->towardstime > BUTTON_MOUSE_TOWARDS_THRESH) {
+  if (BLD_time_now_seconds() - menu->towardstime > BUTTON_MOUSE_TOWARDS_THRESH) {
     menu->dotowards = false;
   }
 
@@ -11238,8 +11238,8 @@ static char menu_scroll_test(Block *block, int2 xy)
 {
   rctf auto_scroll_bounds = block->rect;
   const float shadow_width = theme::get_menu_shadow_width() / block->aspect;
-  BLI_rctf_pad(&auto_scroll_bounds, shadow_width, shadow_width);
-  if (!BLI_rctf_isect_pt(&auto_scroll_bounds, UNPACK2(xy))) {
+  BLD_rctf_pad(&auto_scroll_bounds, shadow_width, shadow_width);
+  if (!BLD_rctf_isect_pt(&auto_scroll_bounds, UNPACK2(xy))) {
     return 0;
   }
   if (block->flag & (BLOCK_CLIPTOP | BLOCK_CLIPBOTTOM)) {
@@ -11259,7 +11259,7 @@ static char menu_scroll_test(Block *block, int2 xy)
 
 static void menu_scroll_apply_offset_y(ARegion *region, Block *block, float dy)
 {
-  BLI_assert(dy != 0.0f);
+  BLD_assert(dy != 0.0f);
 
   /* remember scroll offset for refreshes */
   const float prev_scroll = block->handle->scrolloffset;
@@ -11306,7 +11306,7 @@ static bool menu_scroll_to_but(ARegion *region, Block *block, Button *but_target
 static bool menu_scroll_to_y(ARegion *region, Block *block, int y)
 {
   const char test = menu_scroll_test(block,
-                                     {int(BLI_rctf_cent_x(&block->rect)),
+                                     {int(BLD_rctf_cent_x(&block->rect)),
                                       std::clamp<int>(y, block->rect.ymin, block->rect.ymax)});
   float dy = 0.0f;
   if (test == 't') {
@@ -11338,7 +11338,7 @@ static bool menu_scroll_step(ARegion *region, Block *block, const int scroll_dir
     my = block->rect.ymin - UI_UNIT_Y / block->aspect;
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
     return false;
   }
 
@@ -11379,7 +11379,7 @@ static bool menu_pass_event_to_parent_if_nonactive(PopupBlockHandle *menu,
   if ((level != 0) && (but == nullptr) && (is_parent_menu || menu->popup == false)) {
     menu->menuretval = RETURN_OUT | RETURN_OUT_PARENT;
     (void)retval; /* so release builds with strict flags are happy as well */
-    BLI_assert(retval == WM_UI_HANDLER_CONTINUE);
+    BLD_assert(retval == WM_UI_HANDLER_CONTINUE);
     return true;
   }
   return false;
@@ -11477,7 +11477,7 @@ static void set_initial_search_query_from_event(const wmEvent *event,
     return;
   }
   /* Forward all keys except space-bar to the search. */
-  const int num_bytes = BLI_str_utf8_size_or_error(event->utf8_buf);
+  const int num_bytes = BLD_str_utf8_size_or_error(event->utf8_buf);
   if (num_bytes == -1) {
     return;
   }
@@ -11519,7 +11519,7 @@ static int handle_menu_mmb_event(bContext *C,
   window_to_block(region, block, &mx, &my);
 
   /* Check if mouse is inside the menu. */
-  const bool inside = BLI_rctf_isect_pt(&block->rect, mx, my);
+  const bool inside = BLD_rctf_isect_pt(&block->rect, mx, my);
 
   int retval = WM_UI_HANDLER_CONTINUE;
   /* Remove the #menu::keep_open_timer once the mouse is within the popup. */
@@ -11585,7 +11585,7 @@ static int handle_menu_mmb_event(bContext *C,
       rctf rectf;
       block_to_window_rctf(menu->region, block, &rectf, &block->rect);
       rcti bounds;
-      BLI_rcti_rctf_copy(&bounds, &rectf);
+      BLD_rcti_rctf_copy(&bounds, &rectf);
       WM_cursor_set(win, WM_CURSOR_NS_SCROLL);
       if (U.uiflag & USER_CONTINUOUS_MOUSE && !WM_event_is_tablet(event)) {
         WM_cursor_grab_enable(CTX_wm_window(C), WM_CURSOR_WRAP_XY, &bounds, false);
@@ -11618,7 +11618,7 @@ static int handle_menu_event(bContext *C,
   window_to_block(region, block, &mx, &my);
 
   /* check if mouse is inside block */
-  const bool inside = BLI_rctf_isect_pt(&block->rect, mx, my);
+  const bool inside = BLD_rctf_isect_pt(&block->rect, mx, my);
   /* check for title dragging */
   const bool inside_title = inside && ((my + (UI_UNIT_Y * 1.4f)) > block->rect.ymax);
 
@@ -12148,7 +12148,7 @@ static int handle_menu_event(bContext *C,
                 menu->menuretval = RETURN_OUT;
               }
             }
-            else if (saferct && !BLI_rctf_isect_pt(
+            else if (saferct && !BLD_rctf_isect_pt(
                                     &saferct->parent, float(event->xy[0]), float(event->xy[1])))
             {
               if (block->flag & BLOCK_OUT_1) {
@@ -12247,10 +12247,10 @@ static int handle_menu_event(bContext *C,
              * events we check all preceding block rects too to make
              * arrow keys navigation work */
             if (event->type != MOUSEMOVE || saferct == block->saferct.first()) {
-              if (BLI_rctf_isect_pt(&saferct->parent, float(event->xy[0]), float(event->xy[1]))) {
+              if (BLD_rctf_isect_pt(&saferct->parent, float(event->xy[0]), float(event->xy[1]))) {
                 break;
               }
-              if (BLI_rctf_isect_pt(&saferct->safety, float(event->xy[0]), float(event->xy[1]))) {
+              if (BLD_rctf_isect_pt(&saferct->safety, float(event->xy[0]), float(event->xy[1]))) {
                 break;
               }
             }
@@ -12321,7 +12321,7 @@ static int handle_menu_return_submenu(bContext *C, const wmEvent *event, PopupBl
 
   Button *but = region_find_active_but(region);
 
-  BLI_assert(but);
+  BLD_assert(but);
 
   HandleButtonData *data = but->active;
   PopupBlockHandle *submenu = data->menu;
@@ -12496,15 +12496,15 @@ static int pie_handler(bContext *C, const wmEvent *event, PopupBlockHandle *menu
               center[0] = (vec[0] > 0.01f) ? 0.5f : ((vec[0] < -0.01f) ? -0.5f : 0.0f);
               center[1] = (vec[1] > 0.99f) ? 0.5f : ((vec[1] < -0.99f) ? -0.5f : 0.0f);
 
-              center[0] *= BLI_rctf_size_x(&but.rect);
-              center[1] *= BLI_rctf_size_y(&but.rect);
+              center[0] *= BLD_rctf_size_x(&but.rect);
+              center[1] *= BLD_rctf_size_y(&but.rect);
 
               mul_v2_fl(vec, pie_radius);
               add_v2_v2(vec, center);
               mul_v2_fl(vec, fac);
               add_v2_v2(vec, block->pie_data->pie_center_spawned);
 
-              BLI_rctf_recenter(&but.rect, vec[0], vec[1]);
+              BLD_rctf_recenter(&but.rect, vec[0], vec[1]);
             }
           }
           block->pie_data->alphafac = fac;
@@ -12726,7 +12726,7 @@ static int handle_menus_recursive(bContext *C,
         int mx = event->xy[0];
         int my = event->xy[1];
         window_to_block(menu->region, block, &mx, &my);
-        inside = BLI_rctf_isect_pt(&block->rect, mx, my);
+        inside = BLD_rctf_isect_pt(&block->rect, mx, my);
       }
 
       retval = handle_menus_recursive(
@@ -12925,7 +12925,7 @@ static void region_handler_remove(bContext *C, void * /*userdata*/)
   /* delayed apply callbacks, but not for screen level regions, those
    * we rather do at the very end after closing them all, which will
    * be done in region_handler/window */
-  if (BLI_findindex(&screen->regionbase, region) == -1) {
+  if (BLD_findindex(&screen->regionbase, region) == -1) {
     apply_but_funcs_after(C);
   }
 }
@@ -12934,7 +12934,7 @@ static int handle_region_semi_modal_buttons(bContext *C, const wmEvent *event, A
 {
   /* If there's a fully modal button, it has priority. */
   if (const Button *active_but = region_find_active_but(region)) {
-    BLI_assert(active_but->semi_modal_state == nullptr);
+    BLD_assert(active_but->semi_modal_state == nullptr);
     if (button_modal_state(active_but->active->state)) {
       return WM_UI_HANDLER_CONTINUE;
     }
@@ -12972,7 +12972,7 @@ static bool can_activate_other_menu(Button *but, Button *but_other, const wmEven
   }
 
   if (data->menu && data->menu->region &&
-      (BLI_rcti_size_x(&data->menu->region->winrct) > (600.0f * UI_SCALE_FAC)))
+      (BLD_rcti_size_x(&data->menu->region->winrct) > (600.0f * UI_SCALE_FAC)))
   {
     /* If the open menu is super wide then don't switch to any neighbors. */
     return false;
@@ -13057,9 +13057,9 @@ static int handler_region_menu(bContext *C, const wmEvent *event, void * /*userd
         /* Hover-opening menu's doesn't work well for buttons over one another
          * along the same axis the menu is opening on (see #71719). */
         (((data->menu->direction & (UI_DIR_LEFT | UI_DIR_RIGHT)) &&
-          BLI_rctf_isect_rect_x(&but->rect, &but_other->rect, nullptr)) ||
+          BLD_rctf_isect_rect_x(&but->rect, &but_other->rect, nullptr)) ||
          ((data->menu->direction & (UI_DIR_DOWN | UI_DIR_UP)) &&
-          BLI_rctf_isect_rect_y(&but->rect, &but_other->rect, nullptr))))
+          BLD_rctf_isect_rect_y(&but->rect, &but_other->rect, nullptr))))
     {
       /* if mouse moves to a different root-level menu button,
        * open it to replace the current menu */
@@ -13445,7 +13445,7 @@ void refresh_for_srna_unregister(Main *bmain, StructRNA *srna_to_unreg)
       if (handler->remove_fn) {
         handler->remove_fn(C, handler->user_data);
       }
-      BLI_remlink(&handlers, handler);
+      BLD_remlink(&handlers, handler);
       wm_event_free_handler(&handler->head);
     }
   };
@@ -13657,7 +13657,7 @@ static BlockInteraction_Handle *block_interaction_begin(bContext *C,
                                                         Block *block,
                                                         const bool is_click)
 {
-  BLI_assert(block->custom_interaction_callbacks.begin_fn != nullptr);
+  BLD_assert(block->custom_interaction_callbacks.begin_fn != nullptr);
   BlockInteraction_Handle *interaction = MEM_new_zeroed<BlockInteraction_Handle>(__func__);
 
   int unique_retval_ids_len = 0;
@@ -13676,8 +13676,8 @@ static BlockInteraction_Handle *block_interaction_begin(bContext *C,
   }
 
   if (unique_retval_ids_len > 1) {
-    qsort(unique_retval_ids, unique_retval_ids_len, sizeof(int), BLI_sortutil_cmp_int);
-    unique_retval_ids_len = BLI_array_deduplicate_ordered(unique_retval_ids,
+    qsort(unique_retval_ids, unique_retval_ids_len, sizeof(int), BLD_sortutil_cmp_int);
+    unique_retval_ids_len = BLD_array_deduplicate_ordered(unique_retval_ids,
                                                           unique_retval_ids_len);
     unique_retval_ids = static_cast<int *>(MEM_realloc_uninitialized(
         unique_retval_ids, sizeof(*unique_retval_ids) * unique_retval_ids_len));
@@ -13696,7 +13696,7 @@ static void block_interaction_end(bContext *C,
                                   BlockInteraction_CallbackData *callbacks,
                                   BlockInteraction_Handle *interaction)
 {
-  BLI_assert(callbacks->end_fn != nullptr);
+  BLD_assert(callbacks->end_fn != nullptr);
   callbacks->end_fn(C, &interaction->params, callbacks->arg1, interaction->user_data);
   MEM_delete(interaction->params.unique_retval_ids);
   MEM_delete(interaction);
@@ -13706,7 +13706,7 @@ static void block_interaction_update(bContext *C,
                                      BlockInteraction_CallbackData *callbacks,
                                      BlockInteraction_Handle *interaction)
 {
-  BLI_assert(callbacks->update_fn != nullptr);
+  BLD_assert(callbacks->update_fn != nullptr);
   callbacks->update_fn(C, &interaction->params, callbacks->arg1, interaction->user_data);
 }
 
@@ -13815,7 +13815,7 @@ std::optional<int2> try_activate_rna_button(bContext *C,
     but_ensure_in_view(C, region, button);
   }
 
-  const int2 xy{BLI_rcti_cent_x(&region->winrct), BLI_rcti_cent_y(&region->winrct)};
+  const int2 xy{BLD_rcti_cent_x(&region->winrct), BLD_rcti_cent_y(&region->winrct)};
 
   ED_screen_areas_iter (win, screen, area) {
     for (ARegion &other_region : area->regionbase) {
@@ -13829,7 +13829,7 @@ std::optional<int2> try_activate_rna_button(bContext *C,
   ARegion *current_popup_region = CTX_wm_region_popup(C);
   const rctf button_rect = button->rect;
 
-  BLI_SCOPED_DEFER([&]() {
+  BLD_SCOPED_DEFER([&]() {
     CTX_wm_area_set(C, current_screen);
     CTX_wm_region_set(C, current_region);
     CTX_wm_region_popup_set(C, current_popup_region);
@@ -13844,13 +13844,13 @@ std::optional<int2> try_activate_rna_button(bContext *C,
   handle_button_activate(C, region, button, BUTTON_ACTIVATE);
 
   /* Temporally override button position so its already in view when putting mouse over. */
-  BLI_rctf_translate(
+  BLD_rctf_translate(
       &button->rect, region->v2d.cur.xmin - old_view_xy.x, old_view_xy.y - region->v2d.cur.ymin);
   rctf button_view_rect;
   block_to_window_rctf(region, button->block, &button_view_rect, &button->rect);
 
   if (warp_cursor_at_button) {
-    WM_cursor_warp(win, BLI_rctf_cent_x(&button_view_rect), BLI_rctf_cent_y(&button_view_rect));
+    WM_cursor_warp(win, BLD_rctf_cent_x(&button_view_rect), BLD_rctf_cent_y(&button_view_rect));
   }
 
   /* Disable text-search interactive mode. */
@@ -13881,8 +13881,8 @@ std::optional<int2> try_activate_rna_button(bContext *C,
     wmEvent event = *win->runtime->eventstate;
     event.type = LEFTMOUSE;
     event.val = KM_PRESS;
-    event.xy[0] = BLI_rctf_cent_x(&button_view_rect);
-    event.xy[1] = BLI_rctf_cent_y(&button_view_rect);
+    event.xy[0] = BLD_rctf_cent_x(&button_view_rect);
+    event.xy[1] = BLD_rctf_cent_y(&button_view_rect);
     /* Use `ui_do_button` for #BUTTON_STATE_NUM_EDITING with a dummy event, some buttons do some
      * additional configurations on left click to start editing. */
     do_button(C, button->block, button, &event);
@@ -13894,7 +13894,7 @@ std::optional<int2> try_activate_rna_button(bContext *C,
     button_activate_state(C, button, BUTTON_STATE_WAIT_KEY_EVENT);
   }
 
-  return int2{int(BLI_rctf_cent_x(&button_view_rect)), int(BLI_rctf_cent_y(&button_view_rect))};
+  return int2{int(BLD_rctf_cent_x(&button_view_rect)), int(BLD_rctf_cent_y(&button_view_rect))};
 }
 
 }  // namespace blinder::ui

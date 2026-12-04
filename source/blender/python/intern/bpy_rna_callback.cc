@@ -72,7 +72,7 @@ static PyObject *PyC_Tuple_CopySized(PyObject *src, int len_dst)
 {
   PyObject *dst = PyTuple_New(len_dst);
   const int len_src = PyTuple_GET_SIZE(src);
-  BLI_assert(len_src <= len_dst);
+  BLD_assert(len_src <= len_dst);
   for (int i = 0; i < len_src; i++) {
     PyObject *item = PyTuple_GET_ITEM(src, i);
     PyTuple_SET_ITEM(dst, i, item);
@@ -385,7 +385,7 @@ PyObject *pyrna_callback_classmethod_add(PyObject * /*self*/, PyObject *args)
 
   PyObject *ret = PyCapsule_New(handle, rna_capsule_id, nullptr);
   /* Failure to create `ret` means the system is likely out of memory. */
-  BLI_assert(ret != nullptr);
+  BLD_assert(ret != nullptr);
 
   /* Store 'args' in context as well for simple access. */
   PyCapsule_SetDestructor(ret, cb_rna_capsule_destructor);

@@ -17,12 +17,12 @@
 
 #include <fmt/format.h>
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_set.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_set.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_idprop.hh"
 #include "BLK_idprop_hash.hh"
@@ -34,7 +34,7 @@
 
 #include "BLO_read_write.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -114,7 +114,7 @@ IDProperty *IDP_NewIDPArray(const StringRef name)
 IDProperty *IDP_CopyIDPArray(const IDProperty *array, const int flag)
 {
   /* don't use MEM_dupalloc because this may be part of an array */
-  BLI_assert(array->type == IDP_IDPARRAY);
+  BLD_assert(array->type == IDP_IDPARRAY);
 
   IDProperty *narray = MEM_new<IDProperty>(__func__, *array);
 
@@ -136,7 +136,7 @@ IDProperty *IDP_CopyIDPArray(const IDProperty *array, const int flag)
 
 static void IDP_FreeIDPArray(IDProperty *prop, const bool do_id_user, const int recursion_depth)
 {
-  BLI_assert(prop->type == IDP_IDPARRAY);
+  BLD_assert(prop->type == IDP_IDPARRAY);
 
   for (int i = 0; i < prop->len; i++) {
     idp_free_property_content_recurse(GETPROP(prop, i), do_id_user, recursion_depth + 1);
@@ -148,7 +148,7 @@ static void IDP_FreeIDPArray(IDProperty *prop, const bool do_id_user, const int 
 }
 void IDP_SetIndexArray(IDProperty *prop, int index, IDProperty *item)
 {
-  BLI_assert(prop->type == IDP_IDPARRAY);
+  BLD_assert(prop->type == IDP_IDPARRAY);
 
   if (index >= prop->len || index < 0) {
     return;
@@ -164,14 +164,14 @@ void IDP_SetIndexArray(IDProperty *prop, int index, IDProperty *item)
 
 IDProperty *IDP_GetIndexArray(IDProperty *prop, int index)
 {
-  BLI_assert(prop->type == IDP_IDPARRAY);
+  BLD_assert(prop->type == IDP_IDPARRAY);
 
   return GETPROP(prop, index);
 }
 
 void IDP_AppendArray(IDProperty *prop, IDProperty *item)
 {
-  BLI_assert(prop->type == IDP_IDPARRAY);
+  BLD_assert(prop->type == IDP_IDPARRAY);
 
   IDP_ResizeIDPArray(prop, prop->len + 1);
   IDP_SetIndexArray(prop, prop->len - 1, item);
@@ -179,7 +179,7 @@ void IDP_AppendArray(IDProperty *prop, IDProperty *item)
 
 static void idp_group_children_map_ensure(IDProperty &prop)
 {
-  BLI_assert(prop.type == IDP_GROUP);
+  BLD_assert(prop.type == IDP_GROUP);
   if (!prop.data.children_map) {
     prop.data.children_map = MEM_new<bke::idprop::IDPropertyGroupChildrenSet>(__func__);
   }
@@ -202,7 +202,7 @@ static int idp_resize_grow_size_calc(const int newsize)
 
 void IDP_ResizeIDPArray(IDProperty *prop, int newlen)
 {
-  BLI_assert(prop->type == IDP_IDPARRAY);
+  BLD_assert(prop->type == IDP_IDPARRAY);
 
   /* first check if the array buffer size has room */
   if (newlen <= prop->totallen) {
@@ -320,9 +320,9 @@ IDPropertyUIData *IDP_ui_data_copy(const IDProperty *prop)
       for (const int64_t i : IndexRange(src->enum_items_num)) {
         const IDPropertyUIDataEnumItem &src_item = src->enum_items[i];
         IDPropertyUIDataEnumItem &dst_item = dst->enum_items[i];
-        dst_item.identifier = BLI_strdup(src_item.identifier);
-        dst_item.name = BLI_strdup_null(src_item.name);
-        dst_item.description = BLI_strdup_null(src_item.description);
+        dst_item.identifier = BLD_strdup(src_item.identifier);
+        dst_item.name = BLD_strdup_null(src_item.name);
+        dst_item.description = BLD_strdup_null(src_item.description);
       }
       break;
     }
@@ -369,7 +369,7 @@ static IDProperty *idp_generic_copy(const IDProperty *prop, const int /*flag*/)
 
 static IDProperty *IDP_CopyArray(const IDProperty *prop, const int flag)
 {
-  BLI_assert(prop->type == IDP_ARRAY);
+  BLD_assert(prop->type == IDP_ARRAY);
   IDProperty *newp = idp_generic_copy(prop, flag);
 
   if (prop->data.pointer) {
@@ -415,7 +415,7 @@ IDProperty *IDP_NewStringMaxSize(const char *st,
     /* Include null terminator '\0'. */
     size_t stlen_bytes;
     if (st_maxncpy > 0) {
-      BLI_strnlen_utf8_ex(st, st_maxncpy - 1, &stlen_bytes);
+      BLD_strnlen_utf8_ex(st, st_maxncpy - 1, &stlen_bytes);
     }
     else {
       stlen_bytes = strlen(st);
@@ -426,7 +426,7 @@ IDProperty *IDP_NewStringMaxSize(const char *st,
     prop->len = prop->totallen = stlen;
 
     /* Ensured above, must always be true otherwise null terminator assignment will be invalid. */
-    BLI_assert(stlen > 0);
+    BLD_assert(stlen > 0);
     if (stlen > 1) {
       memcpy(prop->data.pointer, st, size_t(stlen));
     }
@@ -447,14 +447,14 @@ IDProperty *IDP_NewString(const char *st, const StringRef name, const eIDPropert
 
 IDProperty *IDP_NewString(const StringRef value, const StringRef name, const eIDPropertyFlag flags)
 {
-  BLI_assert(value.size() >= 0);
+  BLD_assert(value.size() >= 0);
   /* Adding one is needed for the null byte. */
   return IDP_NewStringMaxSize(value.data(), size_t(value.size()) + 1, name, flags);
 }
 
 static IDProperty *IDP_CopyString(const IDProperty *prop, const int flag)
 {
-  BLI_assert(prop->type == IDP_STRING);
+  BLD_assert(prop->type == IDP_STRING);
   IDProperty *newp = idp_generic_copy(prop, flag);
 
   if (prop->data.pointer) {
@@ -472,13 +472,13 @@ void IDP_AssignStringMaxSize(IDProperty *prop, const char *st, const size_t st_m
   /* FIXME: This function is broken for bytes (in case there are null chars in it),
    * needs a dedicated function which takes directly the size of the byte buffer. */
 
-  BLI_assert(prop->type == IDP_STRING);
+  BLD_assert(prop->type == IDP_STRING);
 
   if (prop->subtype != IDP_STRING_SUB_BYTE) {
     /* Ensure strings remain valid UTF8. */
     size_t src_len;
     if (st_maxncpy > 0) {
-      BLI_strnlen_utf8_ex(st, st_maxncpy - 1, &src_len);
+      BLD_strnlen_utf8_ex(st, st_maxncpy - 1, &src_len);
     }
     else {
       src_len = strlen(st);
@@ -491,7 +491,7 @@ void IDP_AssignStringMaxSize(IDProperty *prop, const char *st, const size_t st_m
   }
 
   const bool is_byte = prop->subtype == IDP_STRING_SUB_BYTE;
-  const int stlen = int((st_maxncpy > 0) ? BLI_strnlen(st, st_maxncpy - 1) : strlen(st)) +
+  const int stlen = int((st_maxncpy > 0) ? BLD_strnlen(st, st_maxncpy - 1) : strlen(st)) +
                     (is_byte ? 0 : 1);
   IDP_ResizeArray(prop, stlen);
   if (stlen > 0) {
@@ -511,7 +511,7 @@ void IDP_AssignString(IDProperty *prop, const char *st)
 
 void IDP_FreeString(IDProperty *prop)
 {
-  BLI_assert(prop->type == IDP_STRING);
+  BLD_assert(prop->type == IDP_STRING);
 
   if (prop->data.pointer) {
     MEM_delete(static_cast<char *>(prop->data.pointer));
@@ -542,7 +542,7 @@ static void IDP_int_ui_data_free_enum_items(IDPropertyUIDataInt *ui_data)
 
 const IDPropertyUIDataEnumItem *IDP_EnumItemFind(const IDProperty *prop)
 {
-  BLI_assert(prop->type == IDP_INT);
+  BLD_assert(prop->type == IDP_INT);
   const IDPropertyUIDataInt *ui_data = reinterpret_cast<const IDPropertyUIDataInt *>(
       prop->ui_data);
 
@@ -602,7 +602,7 @@ bool IDP_EnumItemsValidate(const IDPropertyUIDataEnumItem *items,
 
 static IDProperty *IDP_CopyID(const IDProperty *prop, const int flag)
 {
-  BLI_assert(prop->type == IDP_ID);
+  BLD_assert(prop->type == IDP_ID);
   IDProperty *newp = idp_generic_copy(prop, flag);
 
   newp->data.pointer = prop->data.pointer;
@@ -615,9 +615,9 @@ static IDProperty *IDP_CopyID(const IDProperty *prop, const int flag)
 
 void IDP_AssignID(IDProperty *prop, ID *id, const int flag)
 {
-  BLI_assert(prop->type == IDP_ID);
+  BLD_assert(prop->type == IDP_ID);
   /* Do not assign embedded IDs to IDProperties. */
-  BLI_assert(!id || (id->flag & ID_FLAG_EMBEDDED_DATA) == 0);
+  BLD_assert(!id || (id->flag & ID_FLAG_EMBEDDED_DATA) == 0);
 
   if ((flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0 && IDP_ID_get(prop) != nullptr) {
     id_us_min(IDP_ID_get(prop));
@@ -641,7 +641,7 @@ void IDP_AssignID(IDProperty *prop, ID *id, const int flag)
  */
 static IDProperty *IDP_CopyGroup(const IDProperty *prop, const int flag)
 {
-  BLI_assert(prop->type == IDP_GROUP);
+  BLD_assert(prop->type == IDP_GROUP);
   IDProperty *newp = idp_generic_copy(prop, flag);
   newp->subtype = prop->subtype;
 
@@ -654,8 +654,8 @@ static IDProperty *IDP_CopyGroup(const IDProperty *prop, const int flag)
 
 void IDP_SyncGroupValues(IDProperty *dest, const IDProperty *src)
 {
-  BLI_assert(dest->type == IDP_GROUP);
-  BLI_assert(src->type == IDP_GROUP);
+  BLD_assert(dest->type == IDP_GROUP);
+  BLD_assert(src->type == IDP_GROUP);
 
   for (IDProperty &prop : src->data.group) {
     IDProperty *other = IDP_GetPropertyFromGroup(dest, prop.name);
@@ -704,8 +704,8 @@ void IDP_SyncGroupTypes(IDProperty *dest, const IDProperty *src, const bool do_a
 
 void IDP_ReplaceGroupInGroup(IDProperty *dest, const IDProperty *src)
 {
-  BLI_assert(dest->type == IDP_GROUP);
-  BLI_assert(src->type == IDP_GROUP);
+  BLD_assert(dest->type == IDP_GROUP);
+  BLD_assert(src->type == IDP_GROUP);
 
   for (IDProperty &prop : src->data.group) {
     IDProperty *old_dest_prop = IDP_GetPropertyFromGroup(dest, prop.name);
@@ -718,13 +718,13 @@ void IDP_ReplaceInGroup_ex(IDProperty *group,
                            IDProperty *prop_exist,
                            const int flag)
 {
-  BLI_assert(group->type == IDP_GROUP);
-  BLI_assert(prop_exist == IDP_GetPropertyFromGroup(group, prop->name));
+  BLD_assert(group->type == IDP_GROUP);
+  BLD_assert(prop_exist == IDP_GetPropertyFromGroup(group, prop->name));
 
   if (prop_exist != nullptr) {
     /* Insert the new property at the same position as the old one in the linked list. */
-    BLI_insertlinkreplace(&group->data.group, prop_exist, prop);
-    BLI_assert(group->data.children_map);
+    BLD_insertlinkreplace(&group->data.group, prop_exist, prop);
+    BLD_assert(group->data.children_map);
     group->data.children_map->children.remove_contained(prop_exist);
     group->data.children_map->children.add_new(prop);
     IDP_FreeProperty_ex(prop_exist, (flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0);
@@ -746,8 +746,8 @@ void IDP_MergeGroup_ex(IDProperty *dest,
                        const bool do_overwrite,
                        const int flag)
 {
-  BLI_assert(dest->type == IDP_GROUP);
-  BLI_assert(src->type == IDP_GROUP);
+  BLD_assert(dest->type == IDP_GROUP);
+  BLD_assert(src->type == IDP_GROUP);
 
   if (do_overwrite) {
     for (IDProperty &prop : src->data.group) {
@@ -787,12 +787,12 @@ void IDP_MergeGroup(IDProperty *dest, const IDProperty *src, const bool do_overw
 
 bool IDP_AddToGroup(IDProperty *group, IDProperty *prop)
 {
-  BLI_assert(group->type == IDP_GROUP);
+  BLD_assert(group->type == IDP_GROUP);
 
   idp_group_children_map_ensure(*group);
   if (group->data.children_map->children.add(prop)) {
     group->len++;
-    BLI_addtail(&group->data.group, prop);
+    BLD_addtail(&group->data.group, prop);
     return true;
   }
   return false;
@@ -800,12 +800,12 @@ bool IDP_AddToGroup(IDProperty *group, IDProperty *prop)
 
 void IDP_RemoveFromGroup(IDProperty *group, IDProperty *prop)
 {
-  BLI_assert(group->type == IDP_GROUP);
-  BLI_assert(BLI_findindex(&group->data.group, prop) != -1);
+  BLD_assert(group->type == IDP_GROUP);
+  BLD_assert(BLD_findindex(&group->data.group, prop) != -1);
 
   group->len--;
-  BLI_remlink(&group->data.group, prop);
-  BLI_assert(group->data.children_map);
+  BLD_remlink(&group->data.group, prop);
+  BLD_assert(group->data.children_map);
   group->data.children_map->children.remove_contained(prop);
 }
 
@@ -817,14 +817,14 @@ void IDP_FreeFromGroup(IDProperty *group, IDProperty *prop)
 
 IDProperty *IDP_GetPropertyFromGroup(const IDProperty *prop, const StringRef name)
 {
-  BLI_assert(prop->type == IDP_GROUP);
+  BLD_assert(prop->type == IDP_GROUP);
   if (prop->len == 0) {
-    BLI_assert(prop->data.children_map == nullptr || prop->data.children_map->children.is_empty());
+    BLD_assert(prop->data.children_map == nullptr || prop->data.children_map->children.is_empty());
     return nullptr;
   }
   /* If there is at least one item, the map is expected to exist. */
-  BLI_assert(prop->data.children_map);
-  BLI_assert(prop->data.children_map->children.size() == prop->len);
+  BLD_assert(prop->data.children_map);
+  BLD_assert(prop->data.children_map->children.size() == prop->len);
   return prop->data.children_map->children.lookup_key_default_as(name, nullptr);
 }
 
@@ -850,7 +850,7 @@ IDProperty *IDP_GetPropertyTypeFromGroup(const IDProperty *prop,
  * direct data. */
 static void IDP_FreeGroup(IDProperty *prop, const bool do_id_user, const int recursion_depth)
 {
-  BLI_assert(prop->type == IDP_GROUP);
+  BLD_assert(prop->type == IDP_GROUP);
 
   MEM_SAFE_DELETE(prop->data.children_map);
   for (IDProperty &loop : prop->data.group) {
@@ -1117,7 +1117,7 @@ bool IDP_EqualsProperties_ex(const IDProperty *prop1,
     case IDP_ID:
       return (IDP_ID_get(prop1) == IDP_ID_get(prop2));
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -1201,7 +1201,7 @@ IDProperty *IDP_New(const char type,
           prop->len = 1;
         }
         else {
-          BLI_assert(int(val->string.len) <= int(strlen(st)) + 1);
+          BLD_assert(int(val->string.len) <= int(strlen(st)) + 1);
           prop->data.pointer = MEM_new_array_uninitialized<char>(size_t(val->string.len),
                                                                  "id property string 3");
           memcpy(prop->data.pointer, st, size_t(val->string.len) - 1);
@@ -1532,7 +1532,7 @@ static void write_ui_data(const IDProperty *prop, BlendWriter *writer)
       break;
     }
     case IDP_UI_DATA_TYPE_UNSUPPORTED: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
     }
   }
@@ -1570,7 +1570,7 @@ static void IDP_WriteArray(const IDProperty *prop, BlendWriter *writer, const in
       case IDP_ARRAY:
       case IDP_ID:
       case IDP_IDPARRAY:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   }
@@ -1770,7 +1770,7 @@ static void read_ui_data(IDProperty *prop, BlendDataReader *reader)
       break;
     }
     case IDP_UI_DATA_TYPE_UNSUPPORTED: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       /* Do not attempt to read unknown data. */
       prop->ui_data = nullptr;
       break;
@@ -1841,7 +1841,7 @@ static void IDP_DirectLinkArray(IDProperty *prop,
     case IDP_ARRAY:
     case IDP_ID:
     case IDP_IDPARRAY:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -2024,7 +2024,7 @@ static IDPropertyUIData *ui_data_alloc(const eIDPropertyUIDataType type)
     }
     case IDP_UI_DATA_TYPE_UNSUPPORTED: {
       /* UI data not supported for remaining types, this shouldn't be called in those cases. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
     }
   }
@@ -2308,20 +2308,20 @@ void hash(const IDProperty &base_prop, XXH3_state_t *hash_state)
 #ifndef NDEBUG
 const IDProperty *_IDP_assert_type(const IDProperty *prop, const char ty)
 {
-  BLI_assert(prop->type == ty);
+  BLD_assert(prop->type == ty);
   return prop;
 }
 const IDProperty *_IDP_assert_type_and_subtype(const IDProperty *prop,
                                                const char ty,
                                                const char sub_ty)
 {
-  BLI_assert((prop->type == ty) && (prop->subtype == sub_ty));
+  BLD_assert((prop->type == ty) && (prop->subtype == sub_ty));
   return prop;
 }
 
 const IDProperty *_IDP_assert_type_mask(const IDProperty *prop, const int ty_mask)
 {
-  BLI_assert(1 << int(prop->type) & ty_mask);
+  BLD_assert(1 << int(prop->type) & ty_mask);
   return prop;
 }
 #endif /* !NDEBUG */

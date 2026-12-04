@@ -4,7 +4,7 @@
 
 #include "usd_reader_utils.hh"
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLK_idprop.hh"
 

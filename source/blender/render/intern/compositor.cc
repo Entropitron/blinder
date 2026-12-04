@@ -11,11 +11,11 @@
 #include <cstring>
 #include <string>
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memory_utils.hh"
-#include "BLI_threads.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memory_utils.hh"
+#include "BLD_threads.hh"
+#include "BLD_vector.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -279,7 +279,7 @@ class Context : public compositor::Context {
       BLK_image_ensure_viewer_views(&input_data_.render_data, image, &image_user);
     }
 
-    BLI_thread_lock(LOCK_DRAW_IMAGE);
+    BLD_thread_lock(LOCK_DRAW_IMAGE);
 
     void *lock;
     ImBuf *image_buffer = BLK_image_acquire_ibuf_gpu(image, &image_user, &lock);
@@ -394,7 +394,7 @@ class Context : public compositor::Context {
 
     IMB_partial_update_mark_full(image_buffer);
     BLK_image_release_ibuf(image, image_buffer, lock);
-    BLI_thread_unlock(LOCK_DRAW_IMAGE);
+    BLD_thread_unlock(LOCK_DRAW_IMAGE);
   }
 
   void write_viewer(compositor::Result &viewer_result) override
@@ -443,7 +443,7 @@ class Context : public compositor::Context {
         break;
     }
 
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return compositor::ResultType::Float;
   }
 
@@ -472,7 +472,7 @@ class Context : public compositor::Context {
         break;
     }
 
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return compositor::ResultType::Float;
   }
 
@@ -494,7 +494,7 @@ class Context : public compositor::Context {
     }
 
     ViewLayer *view_layer = static_cast<ViewLayer *>(
-        BLI_findlink(&scene->view_layers, view_layer_id));
+        BLD_findlink(&scene->view_layers, view_layer_id));
     if (!view_layer) {
       return this->get_invalid_pass();
     }
@@ -504,7 +504,7 @@ class Context : public compositor::Context {
       return this->get_invalid_pass();
     }
 
-    BLI_SCOPED_DEFER([&]() { RE_ReleaseResult(render); });
+    BLD_SCOPED_DEFER([&]() { RE_ReleaseResult(render); });
 
     RenderResult *render_result = RE_AcquireResultRead(render);
     if (!render_result) {
@@ -621,7 +621,7 @@ class Context : public compositor::Context {
         return compositor::ResultPrecision::Full;
     }
 
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return compositor::ResultPrecision::Full;
   }
 
@@ -679,7 +679,7 @@ class Context : public compositor::Context {
       BLK_image_ensure_viewer_views(&input_data_.render_data, image, &image_user);
     }
 
-    BLI_thread_lock(LOCK_DRAW_IMAGE);
+    BLD_thread_lock(LOCK_DRAW_IMAGE);
 
     void *lock;
     ImBuf *image_buffer = BLK_image_acquire_ibuf_gpu(image, &image_user, &lock);
@@ -719,7 +719,7 @@ class Context : public compositor::Context {
 
     IMB_partial_update_mark_full(image_buffer);
     BLK_image_release_ibuf(image, image_buffer, lock);
-    BLI_thread_unlock(LOCK_DRAW_IMAGE);
+    BLD_thread_unlock(LOCK_DRAW_IMAGE);
 
     return true;
   }
@@ -789,7 +789,7 @@ class Compositor {
     if (last_evaluation_used_gpu_) {
       /* Free resources with GPU context enabled. Cleanup may happen from the main thread, and we
        * must use the main context there. */
-      if (BLI_thread_is_main()) {
+      if (BLD_thread_is_main()) {
         DRW_gpu_context_enable();
       }
       else {
@@ -801,7 +801,7 @@ class Compositor {
 
     /* See comment above on context enabling. */
     if (last_evaluation_used_gpu_) {
-      if (BLI_thread_is_main()) {
+      if (BLD_thread_is_main()) {
         DRW_gpu_context_disable();
       }
       else {
@@ -821,7 +821,7 @@ class Compositor {
        * we have a render system GPU context, use the render's system GPU context to avoid blocking
        * with the global DST. */
       GHOST_IContext *re_system_gpu_context = RE_system_gpu_context_get(&render_);
-      if (BLI_thread_is_main() || re_system_gpu_context == nullptr) {
+      if (BLD_thread_is_main() || re_system_gpu_context == nullptr) {
         DRW_gpu_context_enable();
         context.set_gpu_supported(DRW_gpu_context_is_enabled());
       }
@@ -857,7 +857,7 @@ class Compositor {
       gpu::TexturePool::get().reset();
 
       GHOST_IContext *re_system_gpu_context = RE_system_gpu_context_get(&render_);
-      if (BLI_thread_is_main() || re_system_gpu_context == nullptr) {
+      if (BLD_thread_is_main() || re_system_gpu_context == nullptr) {
         DRW_gpu_context_disable();
       }
       else {

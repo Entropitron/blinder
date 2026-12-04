@@ -4,10 +4,10 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_utility_mixins.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_utility_mixins.hh"
 
 namespace blinder {
 namespace gpu {

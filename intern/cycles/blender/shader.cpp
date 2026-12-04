@@ -21,7 +21,7 @@
 #include "util/string.h"
 #include "util/task.h"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_duplilist.hh"
 #include "BLK_node.hh"
@@ -169,7 +169,7 @@ int blender_attribute_name_split_type(ustring name, string *r_real_name)
 static ustring get_node_input_string(const blinder::bNode &b_node, const string &name)
 {
   const blinder::bNodeSocket *b_sock = b_node.input_by_identifier(blinder::UString(name));
-  BLI_assert(b_sock->type == blinder::SOCK_STRING);
+  BLD_assert(b_sock->type == blinder::SOCK_STRING);
   const auto &default_value = *b_sock->default_value_typed<blinder::bNodeSocketValueString>();
   return ustring(default_value.value);
 }
@@ -177,7 +177,7 @@ static ustring get_node_input_string(const blinder::bNode &b_node, const string 
 static float3 get_node_output_rgba(blinder::bNode &b_node, const string &name)
 {
   blinder::bNodeSocket *b_sock = b_node.output_by_identifier(blinder::UString(name));
-  BLI_assert(b_sock->type == blinder::SOCK_RGBA);
+  BLD_assert(b_sock->type == blinder::SOCK_RGBA);
   const auto &default_value = *b_sock->default_value_typed<blinder::bNodeSocketValueRGBA>();
   return make_float3(default_value.value[0], default_value.value[1], default_value.value[2]);
 }
@@ -185,7 +185,7 @@ static float3 get_node_output_rgba(blinder::bNode &b_node, const string &name)
 static float get_node_output_value(blinder::bNode &b_node, const string &name)
 {
   blinder::bNodeSocket *b_sock = b_node.output_by_identifier(blinder::UString(name));
-  BLI_assert(b_sock->type == blinder::SOCK_FLOAT);
+  BLD_assert(b_sock->type == blinder::SOCK_FLOAT);
   const auto &default_value = *b_sock->default_value_typed<blinder::bNodeSocketValueFloat>();
   return default_value.value;
 }
@@ -193,7 +193,7 @@ static float get_node_output_value(blinder::bNode &b_node, const string &name)
 static float3 get_node_output_vector(blinder::bNode &b_node, const string &name)
 {
   blinder::bNodeSocket *b_sock = b_node.output_by_identifier(blinder::UString(name));
-  BLI_assert(b_sock->type == blinder::SOCK_VECTOR);
+  BLD_assert(b_sock->type == blinder::SOCK_VECTOR);
   const auto &default_value = *b_sock->default_value_typed<blinder::bNodeSocketValueVector>();
   return make_float3(default_value.value[0], default_value.value[1], default_value.value[2]);
 }

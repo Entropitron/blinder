@@ -8,7 +8,7 @@
 
 #include "multires_reshape.hh"
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_subdiv_foreach.hh"
 #include "BLK_subdiv_mesh.hh"
@@ -36,7 +36,7 @@ static void multires_reshape_vertcos_foreach_single_vert(
 
   ReshapeGridElement grid_element = multires_reshape_grid_element_for_grid_coord(
       reshape_vertcos_context->reshape_context, grid_coord);
-  BLI_assert(grid_element.displacement != nullptr);
+  BLD_assert(grid_element.displacement != nullptr);
   *grid_element.displacement = coordinate;
 }
 

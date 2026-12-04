@@ -10,7 +10,7 @@
 #include "GPU_vertex_buffer.hh"
 #include "GPU_vertex_format.hh"
 
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "gpu_testing.hh"
 

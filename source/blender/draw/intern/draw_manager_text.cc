@@ -8,15 +8,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_linear_allocator.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
+#include "BLD_linear_allocator.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
 
 #include "BLK_editmesh.hh"
 #include "BLK_editmesh_cache.hh"
@@ -98,7 +98,7 @@ void DRW_text_cache_add(DRWTextStore *dt,
   ViewCachedString vos;
 
   if (flag & DRW_TEXT_CACHE_STRING_PTR) {
-    BLI_assert(str_len == strlen(str));
+    BLD_assert(str_len == strlen(str));
     vos.str = StringRef(str);
   }
   else {
@@ -216,7 +216,7 @@ void DRW_text_cache_draw(DRWTextStore *dt, const ARegion *region, const View3D *
     const View2D *v2d = &region->v2d;
     float viewmat[4][4];
     rctf region_space = {0.0f, float(region->winx), 0.0f, float(region->winy)};
-    BLI_rctf_transform_calc_m4_pivot_min(&v2d->cur, &region_space, viewmat);
+    BLD_rctf_transform_calc_m4_pivot_min(&v2d->cur, &region_space, viewmat);
 
     for (ViewCachedString &vos : dt->cache_strings) {
       float p[3];
@@ -419,7 +419,7 @@ void DRW_text_edit_mesh_measure_stats(const ARegion *region,
             const size_t numstr_len = SNPRINTF_RLEN(numstr,
                                                     "%.3f%s",
                                                     (is_rad) ? angle : RAD2DEGF(angle),
-                                                    (is_rad) ? "r" : BLI_STR_UTF8_DEGREE_SIGN);
+                                                    (is_rad) ? "r" : BLD_STR_UTF8_DEGREE_SIGN);
 
             DRW_text_cache_add(dt, co, numstr, numstr_len, 0, -edge_tex_sep, txt_flag, col);
           }
@@ -548,7 +548,7 @@ void DRW_text_edit_mesh_measure_stats(const ARegion *region,
             const size_t numstr_len = SNPRINTF_RLEN(numstr,
                                                     "%.3f%s",
                                                     (is_rad) ? angle : RAD2DEGF(angle),
-                                                    (is_rad) ? "r" : BLI_STR_UTF8_DEGREE_SIGN);
+                                                    (is_rad) ? "r" : BLD_STR_UTF8_DEGREE_SIGN);
             const float3 co = math::transform_point(ob->object_to_world(),
                                                     math::interpolate(vmid, v2_local, 0.8f));
             DRW_text_cache_add(dt, co, numstr, numstr_len, 0, 0, txt_flag, col);

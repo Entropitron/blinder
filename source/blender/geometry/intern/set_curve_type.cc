@@ -13,7 +13,7 @@
 #include "BLK_deform.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_task.hh"
+#include "BLD_task.hh"
 
 #include "GEO_set_curve_type.hh"
 
@@ -805,7 +805,7 @@ bke::CurvesGeometry convert_curves(const bke::CurvesGeometry &src_curves,
       return convert_curves_to_nurbs(src_curves, selection, attribute_filter);
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 

@@ -10,8 +10,8 @@
 
 #include <optional>
 
-#include "BLI_compiler_compat.hh"
-#include "BLI_span.hh"
+#include "BLD_compiler_compat.hh"
+#include "BLD_span.hh"
 
 #include "BLK_node_socket_value_fwd.hh"
 #include "BLK_volume_enums.hh"
@@ -21,8 +21,8 @@
 
 #include "BLR_types.hh"
 
-#include "BLI_map.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_map.hh"
+#include "BLD_string_ref.hh"
 
 namespace blinder {
 
@@ -1342,7 +1342,7 @@ const bNodeZoneType *zone_type_by_node_type(const int node_type);
 inline bool bNodeType::is_type(const UString query_idname) const
 {
   /* Ensure that the given idname exists to check for typos. */
-  BLI_assert(node_type_find(query_idname) != nullptr);
+  BLD_assert(node_type_find(query_idname) != nullptr);
   return this->idname == query_idname;
 }
 

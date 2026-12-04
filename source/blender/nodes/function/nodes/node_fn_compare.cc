@@ -4,9 +4,9 @@
 
 #include <cmath>
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -191,7 +191,7 @@ static eNodeSocketDatatype op_type_to_socket_type(const NodeCompareOperation val
     case NODE_COMPARE_COLOR_DARKER:
       return SOCK_RGBA;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return SOCK_RGBA;
 }
 
@@ -263,7 +263,7 @@ static void node_label(const bNodeTree * /*tree*/,
   if (!enum_label) {
     name = N_("Unknown");
   }
-  BLI_strncpy_utf8(label, IFACE_(name), label_maxncpy);
+  BLD_strncpy_utf8(label, IFACE_(name), label_maxncpy);
 }
 
 static float component_average(float3 a)
@@ -288,7 +288,7 @@ static auto to_static_data_block_type(const eNodeSocketDatatype socket_type, Fn 
     case SOCK_SOUND:
       return fn.template operator()<bSound>();
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return fn.template operator()<Object>();
   }
 }
@@ -914,7 +914,7 @@ static const char *gpu_shader_get_name(const eNodeSocketDatatype data_type,
       break;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 

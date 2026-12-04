@@ -20,12 +20,12 @@
 #include FT_TRUETYPE_IDS_H    /* Code-point coverage constants. */
 #include FT_TRUETYPE_TABLES_H /* For TT_OS2 */
 
-#include "BLI_math_bits.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_bits.hh"
+#include "BLD_utildefines.hh"
 
 #include "blf_internal_types.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -277,7 +277,7 @@ static const char32_t *blf_get_sample_text(const FT_Face face)
       /* OS/2 Table contains 4 contiguous integers of script coverage bit flags. */
       const FT_ULong *unicode_range = &os2_table->ulUnicodeRange1;
       const int index = (s->field - 1);
-      BLI_assert(index < 4);
+      BLD_assert(index < 4);
       if (!(unicode_range[index] & s->mask)) {
         continue;
       }

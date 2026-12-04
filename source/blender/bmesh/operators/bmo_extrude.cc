@@ -12,9 +12,9 @@
 
 #include "BLD_meshdata_types.h"
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_vector.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_customdata.hh"
 
@@ -63,7 +63,7 @@ void bmo_extrude_discrete_faces_exec(BMesh *bm, BMOperator *op)
 
     if (select_history_map) {
       BMEditSelection *ese;
-      ese = static_cast<BMEditSelection *>(BLI_ghash_lookup(select_history_map, f_org));
+      ese = static_cast<BMEditSelection *>(BLD_ghash_lookup(select_history_map, f_org));
       if (ese) {
         ese->ele = reinterpret_cast<BMElem *>(f_new);
       }
@@ -94,11 +94,11 @@ void bmo_extrude_discrete_faces_exec(BMesh *bm, BMOperator *op)
       if (select_history_map) {
         BMEditSelection *ese;
 
-        ese = static_cast<BMEditSelection *>(BLI_ghash_lookup(select_history_map, l_org->v));
+        ese = static_cast<BMEditSelection *>(BLD_ghash_lookup(select_history_map, l_org->v));
         if (ese) {
           ese->ele = reinterpret_cast<BMElem *>(l_new->v);
         }
-        ese = static_cast<BMEditSelection *>(BLI_ghash_lookup(select_history_map, l_org->e));
+        ese = static_cast<BMEditSelection *>(BLD_ghash_lookup(select_history_map, l_org->e));
         if (ese) {
           ese->ele = reinterpret_cast<BMElem *>(l_new->e);
         }
@@ -108,7 +108,7 @@ void bmo_extrude_discrete_faces_exec(BMesh *bm, BMOperator *op)
   }
 
   if (select_history_map) {
-    BLI_ghash_free(select_history_map, nullptr, nullptr);
+    BLD_ghash_free(select_history_map, nullptr, nullptr);
   }
 
   BMO_op_callf(bm, op->flag, "delete geom=%ff context=%i", EXT_DEL, DEL_ONLYFACES);
@@ -257,7 +257,7 @@ void bmo_extrude_vert_indiv_exec(BMesh *bm, BMOperator *op)
 
     if (select_history_map) {
       BMEditSelection *ese;
-      ese = static_cast<BMEditSelection *>(BLI_ghash_lookup(select_history_map, v));
+      ese = static_cast<BMEditSelection *>(BLD_ghash_lookup(select_history_map, v));
       if (ese) {
         ese->ele = reinterpret_cast<BMElem *>(dupev);
       }
@@ -275,7 +275,7 @@ void bmo_extrude_vert_indiv_exec(BMesh *bm, BMOperator *op)
   }
 
   if (select_history_map) {
-    BLI_ghash_free(select_history_map, nullptr, nullptr);
+    BLD_ghash_free(select_history_map, nullptr, nullptr);
   }
 
   BMO_slot_buffer_from_enabled_flag(bm, op, op->slots_out, "verts.out", BM_VERT, EXT_KEEP);
@@ -621,7 +621,7 @@ void bmo_extrude_face_region_exec(BMesh *bm, BMOperator *op)
         BM_edge_collapse(bm, BMO_elem_flag_test(bm, e, EXT_TAG) ? e : e_other, v, true, true);
       }
       else {
-        BLI_assert(!BM_vert_is_edge_pair(v));
+        BLD_assert(!BM_vert_is_edge_pair(v));
       }
     }
     MEM_delete(dissolve_verts);
@@ -725,13 +725,13 @@ static void calc_solidify_normals(BMesh *bm)
           f1 = f;
         }
         else {
-          BLI_assert(f2 == nullptr);
+          BLD_assert(f2 == nullptr);
           f2 = f;
         }
       }
     }
 
-    BLI_assert(f1 != nullptr);
+    BLD_assert(f1 != nullptr);
 
     if (f2 != nullptr) {
       const float angle = angle_normalized_v3v3(f1->no, f2->no);

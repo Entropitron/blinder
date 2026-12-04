@@ -5,10 +5,10 @@
 
 #include "usd.hh"
 
-#include "BLI_map.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_map.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include <pxr/usd/usdShade/material.h>
 

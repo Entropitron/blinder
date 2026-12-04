@@ -13,9 +13,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_library.hh"
 #include "BLK_report.hh"
@@ -34,7 +34,7 @@ static void createTransCursor_2D_impl(TransInfo *t, float cursor_location[2])
   TransData *td;
   TransData2D *td2d;
   {
-    BLI_assert(t->data_container_len == 1);
+    BLD_assert(t->data_container_len == 1);
     TransDataContainer *tc = t->data_container;
     tc->data_len = 1;
     td = tc->data = MEM_new_zeroed<TransData>("TransTexspace");
@@ -134,7 +134,7 @@ static void createTransCursor_view3d(bContext * /*C*/, TransInfo *t)
 
   View3DCursor *cursor = &scene->cursor;
   {
-    BLI_assert(t->data_container_len == 1);
+    BLD_assert(t->data_container_len == 1);
     TransDataContainer *tc = t->data_container;
     tc->data_len = 1;
     td = tc->data = MEM_new_zeroed<TransData>("TransTexspace");

@@ -7,8 +7,8 @@
 
 #include "BLK_duplilist.hh"
 
-#include "BLI_map.hh"
-#include "BLI_set.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
 
 namespace blinder::io {
 

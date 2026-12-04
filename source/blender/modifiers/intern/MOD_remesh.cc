@@ -8,9 +8,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_mutex.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_mutex.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -36,7 +36,7 @@
 #include <cstring>
 
 #ifdef WITH_MOD_REMESH
-#  include "BLI_math_vector_c.hh"
+#  include "BLD_math_vector_c.hh"
 
 #  include "dualcon.h"
 #endif
@@ -102,7 +102,7 @@ static void dualcon_add_vert(void *output_v, const float co[3])
 {
   DualConOutput *output = static_cast<DualConOutput *>(output_v);
 
-  BLI_assert(output->curvert < output->mesh->verts_num);
+  BLD_assert(output->curvert < output->mesh->verts_num);
 
   copy_v3_v3(output->vert_positions[output->curvert], co);
   output->curvert++;
@@ -114,7 +114,7 @@ static void dualcon_add_quad(void *output_v, const int vert_indices[4])
   Mesh *mesh = output->mesh;
   int i;
 
-  BLI_assert(output->curface < mesh->faces_num);
+  BLD_assert(output->curface < mesh->faces_num);
   UNUSED_VARS_NDEBUG(mesh);
 
   output->face_offsets[output->curface] = output->curface * 4;
@@ -171,7 +171,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
         break;
       case MOD_REMESH_VOXEL:
         /* Should have been processed before as an OpenVDB operation. */
-        BLI_assert(false);
+        BLD_assert(false);
         break;
     }
     /* TODO(jbakker): Dualcon crashes when run in parallel. Could be related to incorrect

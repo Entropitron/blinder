@@ -6,7 +6,7 @@
 
 #include "BLD_mesh_types.h"
 
-#include "BLI_index_mask.hh"
+#include "BLD_index_mask.hh"
 
 #include "BLK_curves.hh"
 #include "BLK_grease_pencil.hh"

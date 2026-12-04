@@ -10,10 +10,10 @@
 
 #pragma once
 
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_task.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_task.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLD_scene_types.h"
 
@@ -135,7 +135,7 @@ inline const Mesh &editmesh_final_or_this(const Object &object, const Mesh &mesh
   return mesh;
 }
 
-BLI_INLINE BMFace *bm_original_face_get(const MeshRenderData &mr, int idx)
+BLD_INLINE BMFace *bm_original_face_get(const MeshRenderData &mr, int idx)
 {
   return ((mr.orig_index_face != nullptr) && (mr.orig_index_face[idx] != ORIGINDEX_NONE) &&
           mr.bm) ?
@@ -143,7 +143,7 @@ BLI_INLINE BMFace *bm_original_face_get(const MeshRenderData &mr, int idx)
              nullptr;
 }
 
-BLI_INLINE BMEdge *bm_original_edge_get(const MeshRenderData &mr, int idx)
+BLD_INLINE BMEdge *bm_original_edge_get(const MeshRenderData &mr, int idx)
 {
   return ((mr.orig_index_edge != nullptr) && (mr.orig_index_edge[idx] != ORIGINDEX_NONE) &&
           mr.bm) ?
@@ -151,7 +151,7 @@ BLI_INLINE BMEdge *bm_original_edge_get(const MeshRenderData &mr, int idx)
              nullptr;
 }
 
-BLI_INLINE BMVert *bm_original_vert_get(const MeshRenderData &mr, int idx)
+BLD_INLINE BMVert *bm_original_vert_get(const MeshRenderData &mr, int idx)
 {
   return ((mr.orig_index_vert != nullptr) && (mr.orig_index_vert[idx] != ORIGINDEX_NONE) &&
           mr.bm) ?
@@ -159,7 +159,7 @@ BLI_INLINE BMVert *bm_original_vert_get(const MeshRenderData &mr, int idx)
              nullptr;
 }
 
-BLI_INLINE const float *bm_vert_co_get(const MeshRenderData &mr, const BMVert *eve)
+BLD_INLINE const float *bm_vert_co_get(const MeshRenderData &mr, const BMVert *eve)
 {
   if (!mr.bm_vert_coords.is_empty()) {
     return mr.bm_vert_coords[BM_elem_index_get(eve)];
@@ -167,7 +167,7 @@ BLI_INLINE const float *bm_vert_co_get(const MeshRenderData &mr, const BMVert *e
   return eve->co;
 }
 
-BLI_INLINE const float *bm_vert_no_get(const MeshRenderData &mr, const BMVert *eve)
+BLD_INLINE const float *bm_vert_no_get(const MeshRenderData &mr, const BMVert *eve)
 {
   if (mr.bm_free_normal_offset_vert != -1) {
     return BM_ELEM_CD_GET_FLOAT_P(eve, mr.bm_free_normal_offset_vert);
@@ -178,7 +178,7 @@ BLI_INLINE const float *bm_vert_no_get(const MeshRenderData &mr, const BMVert *e
   return eve->no;
 }
 
-BLI_INLINE const float *bm_face_no_get(const MeshRenderData &mr, const BMFace *efa)
+BLD_INLINE const float *bm_face_no_get(const MeshRenderData &mr, const BMFace *efa)
 {
   if (mr.bm_free_normal_offset_face != -1) {
     return BM_ELEM_CD_GET_FLOAT_P(efa, mr.bm_free_normal_offset_face);
@@ -292,7 +292,7 @@ void loose_data_upload(const MeshRenderData &mr, const Span<T> loose_data, gpu::
   if (loose_data.is_empty()) {
     return;
   }
-  BLI_assert(GPU_vertbuf_get_format(&dst)->stride == sizeof(T));
+  BLD_assert(GPU_vertbuf_get_format(&dst)->stride == sizeof(T));
   GPU_vertbuf_use(&dst);
   GPU_vertbuf_update_sub(
       &dst, mr.corners_num * sizeof(T), loose_data.size_in_bytes(), loose_data.data());

@@ -12,7 +12,7 @@
 
 #include "BLK_editmesh.hh"
 #include "BLK_mesh_types.hh"
-#include "BLI_math_matrix_c.hh"
+#include "BLD_math_matrix_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -127,7 +127,7 @@ struct Instance : public DrawEngine {
 
     if (e_data.context.select_mode == -1) {
       e_data.context.select_mode = get_object_select_mode(draw_ctx->scene, draw_ctx->obact);
-      BLI_assert(e_data.context.select_mode != 0);
+      BLD_assert(e_data.context.select_mode != 0);
     }
 
     DRWState state = DRW_STATE_DEFAULT;
@@ -340,7 +340,7 @@ struct Instance : public DrawEngine {
   ElemIndexRanges object_sync(
       View3D *v3d, Object *ob, ResourceHandleRange res_handle, short select_mode, uint index_start)
   {
-    BLI_assert_msg(index_start > 0, "Index 0 is reserved for no selection");
+    BLD_assert_msg(index_start > 0, "Index 0 is reserved for no selection");
 
     switch (ob->type) {
       case OB_MESH: {
@@ -363,7 +363,7 @@ struct Instance : public DrawEngine {
       default:
         break;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return ElemIndexRanges{};
   }
 

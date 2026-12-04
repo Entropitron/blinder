@@ -12,15 +12,15 @@
 #include "BLK_main.hh"
 #include "BLK_main_namemap.hh"
 
-#include "BLI_assert.hh"
-#include "BLI_bit_span_ops.hh"
-#include "BLI_bit_vector.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_base.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_assert.hh"
+#include "BLD_bit_span_ops.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_base.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLD_ID.h"
 
@@ -70,7 +70,7 @@ struct UniqueName_Value {
 
   void mark_used(const int number)
   {
-    BLI_assert(number >= 0);
+    BLD_assert(number >= 0);
     if (number >= 0 && number <= max_exact_tracking) {
       if (this->mask.size() <= number) {
         this->mask.resize(number + 1);
@@ -80,7 +80,7 @@ struct UniqueName_Value {
           this->numbers_multi_usages.emplace();
         }
         int &multi_usages_num = this->numbers_multi_usages->lookup_or_add(number, 1);
-        BLI_assert(multi_usages_num >= 1);
+        BLD_assert(multi_usages_num >= 1);
         multi_usages_num++;
       }
       else {
@@ -99,15 +99,15 @@ struct UniqueName_Value {
 
   void mark_unused(const int number)
   {
-    BLI_assert(number >= 0);
+    BLD_assert(number >= 0);
     if (number >= 0 && number <= max_exact_tracking) {
-      BLI_assert_msg(number < this->mask.size(),
+      BLD_assert_msg(number < this->mask.size(),
                      "Trying to unregister a number suffix higher than current size of the bit "
                      "vector, should never happen.");
 
       if (this->numbers_multi_usages.has_value() && this->numbers_multi_usages->contains(number)) {
         int &multi_usages_num = this->numbers_multi_usages->lookup(number);
-        BLI_assert(multi_usages_num > 1);
+        BLD_assert(multi_usages_num > 1);
         multi_usages_num--;
         if (multi_usages_num == 1) {
           this->numbers_multi_usages->remove_contained(number);
@@ -220,7 +220,7 @@ struct UniqueName_Map {
           /* Do not assert, this code is also used by #BLK_main_namemap_validate_and_fix, where
            * duplicates are expected. */
 #if 0
-      BLI_assert_msg(false,
+      BLD_assert_msg(false,
                      "The key (name) already exists in the namemap, should only happen when "
                      "`do_global` is true.");
 #endif
@@ -230,7 +230,7 @@ struct UniqueName_Map {
 
       /* Get the name and number parts ("name.number"). */
       int number = 0;
-      const std::string name_base = BLI_string_split_name_number(BLK_id_name(*id), '.', number);
+      const std::string name_base = BLD_string_split_name_number(BLK_id_name(*id), '.', number);
 
       /* Get and update the entry for this base name. */
       std::unique_ptr<UniqueName_Value> &val = type_map.base_name_to_num_suffix.lookup_or_add_as(
@@ -247,7 +247,7 @@ struct UniqueName_Map {
                 StringRef name_base,
                 const int number)
   {
-    BLI_assert(name_full.size() < MAX_ID_NAME - 2);
+    BLD_assert(name_full.size() < MAX_ID_NAME - 2);
 
     if (this->is_global) {
       /* By definition adding to global map is always successful. */
@@ -262,7 +262,7 @@ struct UniqueName_Map {
     }
 
     if (!type_map.full_names.add(name_full, 1)) {
-      BLI_assert_msg(
+      BLD_assert_msg(
           false, "Adding a name to Main namemaps that was already in it, should never happen.");
       return;
     }
@@ -280,17 +280,17 @@ struct UniqueName_Map {
    * (unregistered) name_full is an error. */
   void remove_full_name(UniqueName_TypeMap &type_map, StringRef name_full)
   {
-    BLI_assert(name_full.size() < MAX_ID_NAME - 2);
+    BLD_assert(name_full.size() < MAX_ID_NAME - 2);
 
     int number = 0;
-    const std::string name_base = BLI_string_split_name_number(name_full, '.', number);
+    const std::string name_base = BLD_string_split_name_number(name_full, '.', number);
     std::unique_ptr<UniqueName_Value> *val = nullptr;
 
     if (this->is_global) {
       /* By definition adding to global map is always successful. */
       int *count = type_map.full_names.lookup_ptr(name_full);
       if (!count) {
-        BLI_assert_msg(
+        BLD_assert_msg(
             false, "Removing a name from Main namemaps that was not in it, should never happen.");
         return;
       }
@@ -300,24 +300,24 @@ struct UniqueName_Map {
          * global map, so do not lookup for the #UniqueName_Value of its basename. */
       }
       else {
-        BLI_assert(*count == 1);
+        BLD_assert(*count == 1);
         type_map.full_names.remove_contained(name_full);
         val = type_map.base_name_to_num_suffix.lookup_ptr(name_base);
         if (!val) {
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           return;
         }
       }
     }
     else {
       if (!type_map.full_names.remove(name_full)) {
-        BLI_assert_msg(
+        BLD_assert_msg(
             false, "Removing a name from Main namemaps that was not in it, should never happen.");
         return;
       }
       val = type_map.base_name_to_num_suffix.lookup_ptr(name_base);
       if (!val) {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         return;
       }
     }
@@ -368,7 +368,7 @@ void BLK_main_namemap_clear(Main &bmain)
   };
 
   if (bmain.split_mains) {
-    BLI_assert_msg(bmain.split_mains->contains(&bmain),
+    BLD_assert_msg(bmain.split_mains->contains(&bmain),
                    "Main should always be part of its own `split_mains`");
     for (Main *bmain_iter : *bmain.split_mains) {
       bmain_namemap_clear(bmain_iter);
@@ -420,8 +420,8 @@ static UniqueName_Map *get_namemap_for(Main &bmain,
 bool BLK_main_global_namemap_contain_name(Main &bmain, const short id_type, StringRef name)
 {
   UniqueName_Map *name_map = get_global_namemap_for(bmain, nullptr, true);
-  BLI_assert(name_map != nullptr);
-  BLI_assert(name.size() < MAX_ID_NAME - 2);
+  BLD_assert(name_map != nullptr);
+  BLD_assert(name.size() < MAX_ID_NAME - 2);
   UniqueName_TypeMap &type_map = name_map->find_by_type(id_type);
 
   return type_map.full_names.contains(name);
@@ -430,8 +430,8 @@ bool BLK_main_global_namemap_contain_name(Main &bmain, const short id_type, Stri
 bool BLK_main_namemap_contain_name(Main &bmain, Library *lib, const short id_type, StringRef name)
 {
   UniqueName_Map *name_map = get_namemap_for(bmain, lib, nullptr, true);
-  BLI_assert(name_map != nullptr);
-  BLI_assert(name.size() < MAX_ID_NAME - 2);
+  BLD_assert(name_map != nullptr);
+  BLD_assert(name.size() < MAX_ID_NAME - 2);
   UniqueName_TypeMap &type_map = name_map->find_by_type(id_type);
 
   return type_map.full_names.contains(name);
@@ -457,7 +457,7 @@ static bool id_name_final_build(UniqueName_TypeMap &type_map,
   /* In case no number value is available, current base name cannot be used to generate a final
    * full name. */
   if (number != NO_AVAILABLE_NUMBER) {
-    BLI_assert(number >= 0 && number <= MAX_NUMBER);
+    BLD_assert(number >= 0 && number <= MAX_NUMBER);
     r_name_final = fmt::format("{}.{:03}", base_name, number);
     /* Most common case, there is a valid number suffix value and it fits in the #MAX_ID_NAME - 2
      * length limit.
@@ -476,11 +476,11 @@ static bool id_name_final_build(UniqueName_TypeMap &type_map,
   while (r_name_final.size() > 8) {
     char base_name_modified[MAX_ID_NAME - 2];
 
-    BLI_strncpy(base_name_modified, r_name_final.c_str(), r_name_final.size() + 1);
+    BLD_strncpy(base_name_modified, r_name_final.c_str(), r_name_final.size() + 1);
     base_name_modified[r_name_final.size() - 1] = '\0';
     /* Raw truncation of an UTF8 string may generate invalid UTF8 char-code at the end.
      * Ensure we get a valid one now. */
-    BLI_str_utf8_invalid_strip(base_name_modified, r_name_final.size() - 1);
+    BLD_str_utf8_invalid_strip(base_name_modified, r_name_final.size() - 1);
 
     r_name_final = base_name_modified;
     std::unique_ptr<UniqueName_Value> *val = type_map.base_name_to_num_suffix.lookup_ptr(
@@ -513,7 +513,7 @@ static bool id_name_final_build(UniqueName_TypeMap &type_map,
              "name. This should never happen in real-life scenarii. Now trying to brute-force "
              "generate random names until a free one is found.",
              base_name.c_str());
-  BLI_assert(new_base_name.size() <= 8);
+  BLD_assert(new_base_name.size() <= 8);
   while (true) {
     r_name_final = fmt::format("{}_{}", new_base_name, uint32_t(get_default_hash(r_name_final)));
     std::unique_ptr<UniqueName_Value> *val = type_map.base_name_to_num_suffix.lookup_ptr(
@@ -534,8 +534,8 @@ static bool namemap_get_name(Main &bmain,
   UniqueName_Map *name_map_other = do_unique_in_bmain ?
                                        get_namemap_for(bmain, id.lib, &id, false) :
                                        get_global_namemap_for(bmain, &id, false);
-  BLI_assert(name_map != nullptr);
-  BLI_assert(r_name_full.size() < MAX_ID_NAME - 2);
+  BLD_assert(name_map != nullptr);
+  BLD_assert(r_name_full.size() < MAX_ID_NAME - 2);
   UniqueName_TypeMap &type_map = name_map->find_by_type(GS(id.name));
 
   bool is_name_changed = false;
@@ -543,7 +543,7 @@ static bool namemap_get_name(Main &bmain,
   while (true) {
     /* Get the name and number parts ("name.number"). */
     int number = 0;
-    const std::string name_base = BLI_string_split_name_number(r_name_full, '.', number);
+    const std::string name_base = BLD_string_split_name_number(r_name_full, '.', number);
     std::unique_ptr<UniqueName_Value> &val = type_map.base_name_to_num_suffix.lookup_or_add_as(
         name_base, std::make_unique<UniqueName_Value>(UniqueName_Value{}));
 
@@ -593,19 +593,19 @@ static bool namemap_get_name(Main &bmain,
 bool BLK_main_namemap_get_unique_name(Main &bmain, ID &id, char *r_name)
 {
   std::string r_name_full = r_name;
-  BLI_assert(r_name_full.size() < MAX_ID_NAME - 2);
+  BLD_assert(r_name_full.size() < MAX_ID_NAME - 2);
   const bool is_name_modified = namemap_get_name(bmain, id, r_name_full, false);
-  BLI_assert(r_name_full.size() < MAX_ID_NAME - 2);
-  BLI_strncpy(r_name, r_name_full.c_str(), MAX_ID_NAME - 2);
+  BLD_assert(r_name_full.size() < MAX_ID_NAME - 2);
+  BLD_strncpy(r_name, r_name_full.c_str(), MAX_ID_NAME - 2);
   return is_name_modified;
 }
 bool BLK_main_global_namemap_get_unique_name(Main &bmain, ID &id, char *r_name)
 {
   std::string r_name_full = r_name;
-  BLI_assert(r_name_full.size() < MAX_ID_NAME - 2);
+  BLD_assert(r_name_full.size() < MAX_ID_NAME - 2);
   const bool is_name_modified = namemap_get_name(bmain, id, r_name_full, true);
-  BLI_assert(r_name_full.size() < MAX_ID_NAME - 2);
-  BLI_strncpy(r_name, r_name_full.c_str(), MAX_ID_NAME - 2);
+  BLD_assert(r_name_full.size() < MAX_ID_NAME - 2);
+  BLD_strncpy(r_name, r_name_full.c_str(), MAX_ID_NAME - 2);
   return is_name_modified;
 }
 
@@ -775,7 +775,7 @@ static bool main_namemap_validate_and_fix(Main &bmain, const bool do_fix)
 bool BLK_main_namemap_validate_and_fix(Main &bmain)
 {
   const bool is_valid = main_namemap_validate_and_fix(bmain, true);
-  BLI_assert(main_namemap_validate_and_fix(bmain, false));
+  BLD_assert(main_namemap_validate_and_fix(bmain, false));
   return is_valid;
 }
 

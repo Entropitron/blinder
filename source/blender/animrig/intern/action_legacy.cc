@@ -9,7 +9,7 @@
 #include "ANIM_action.hh"
 #include "ANIM_action_legacy.hh"
 
-#include "BLI_listbase_wrapper.hh"
+#include "BLD_listbase_wrapper.hh"
 
 #include "BLK_fcurve.hh"
 
@@ -133,7 +133,7 @@ bool action_fcurves_remove(bAction &action,
                            const slot_handle_t slot_handle,
                            const StringRefNull rna_path_prefix)
 {
-  BLI_assert(!rna_path_prefix.is_empty());
+  BLD_assert(!rna_path_prefix.is_empty());
   if (rna_path_prefix.is_empty()) {
     return false;
   }

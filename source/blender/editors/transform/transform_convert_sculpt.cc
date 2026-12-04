@@ -8,9 +8,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 #include "BLK_layer.hh"
@@ -59,7 +59,7 @@ static void createTransSculpt(bContext *C, TransInfo *t)
 #  endif
 
   {
-    BLI_assert(t->data_container_len == 1);
+    BLD_assert(t->data_container_len == 1);
     TransDataContainer *tc = t->data_container;
     tc->data_len = 1;
     tc->is_active = true;
@@ -102,7 +102,7 @@ static void createTransSculpt(bContext *C, TransInfo *t)
   copy_m3_m4(td->axismtx, ob.object_to_world().ptr());
   normalize_m3(td->axismtx);
 
-  BLI_assert(!(t->options & CTX_PAINT_CURVE));
+  BLD_assert(!(t->options & CTX_PAINT_CURVE));
 #  ifdef WITH_SCULPT_PAINT
   sculpt_paint::init_transform(C, ob, t->mval, t->undo_name);
 #  endif
@@ -141,7 +141,7 @@ static void special_aftertrans_update__sculpt(bContext *C, TransInfo *t)
 
   BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
   Object *ob = BLK_view_layer_active_object_get(t->view_layer);
-  BLI_assert(!(t->options & CTX_PAINT_CURVE));
+  BLD_assert(!(t->options & CTX_PAINT_CURVE));
 #  ifdef WITH_SCULPT_PAINT
   sculpt_paint::end_transform(C, *ob);
 #  else

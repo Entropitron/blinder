@@ -18,9 +18,9 @@
 #include "BLD_anim_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
-#include "BLI_string_utf8_symbols.hh"
+#include "BLD_string_utf8_symbols.hh"
 
 #include "UI_resources.hh"
 
@@ -65,10 +65,10 @@ const EnumPropertyItem rna_enum_color_sets_items[] = {
 
 #  include <fmt/format.h>
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "MEM_guardedalloc.h"
 
@@ -208,7 +208,7 @@ static void rna_Pose_ik_solver_update(Main *bmain, Scene * /*scene*/, PointerRNA
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
   bPose *pose = static_cast<bPose *>(ptr->data);
-  BLI_assert(ob->pose == pose);
+  BLD_assert(ob->pose == pose);
 
   BLK_pose_tag_recalc(bmain, pose); /* checks & sorts pose channels */
   DEG_relations_tag_update(bmain);
@@ -287,8 +287,8 @@ static void rna_PoseChannel_name_set(PointerRNA *ptr, const char *value)
   STRNCPY_UTF8(newname, value);
   STRNCPY(oldname, pchan->name); /* Allow non UTF8 encoding for the old name. */
 
-  BLI_assert(BLK_id_is_in_global_main(&ob->id));
-  BLI_assert(BLK_id_is_in_global_main(ob->data));
+  BLD_assert(BLK_id_is_in_global_main(&ob->id));
+  BLD_assert(BLK_id_is_in_global_main(ob->data));
   ED_armature_bone_rename(G_MAIN, id_cast<bArmature *>(ob->data), oldname, newname);
 }
 
@@ -415,7 +415,7 @@ static void rna_PoseChannel_constraints_remove(
   const bool is_ik = ELEM(con->type, CONSTRAINT_TYPE_KINEMATIC, CONSTRAINT_TYPE_SPLINEIK);
   Object *ob = id_cast<Object *>(id);
 
-  if (BLI_findindex(&pchan->constraints, con) == -1) {
+  if (BLD_findindex(&pchan->constraints, con) == -1) {
     BLK_reportf(
         reports, RPT_ERROR, "Constraint '%s' not found in pose bone '%s'", con->name, pchan->name);
     return;
@@ -446,7 +446,7 @@ static void rna_PoseChannel_constraints_move(
     return;
   }
 
-  if (!BLI_listbase_move_index(&pchan->constraints, from, to)) {
+  if (!BLD_listbase_move_index(&pchan->constraints, from, to)) {
     BLK_reportf(reports, RPT_ERROR, "Could not move constraint from index '%d' to '%d'", from, to);
     return;
   }
@@ -479,7 +479,7 @@ bool rna_PoseChannel_constraints_override_apply(Main *bmain,
   PropertyRNA *prop_dst = rnaapply_ctx.prop_dst;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert_msg(opop->operation == LIBOVERRIDE_OP_INSERT_AFTER,
+  BLD_assert_msg(opop->operation == LIBOVERRIDE_OP_INSERT_AFTER,
                  "Unsupported RNA override operation on constraints collection");
 
   bPoseChannel *pchan_dst = static_cast<bPoseChannel *>(ptr_dst->data);
@@ -490,24 +490,24 @@ bool rna_PoseChannel_constraints_override_apply(Main *bmain,
    * So we should always find 'anchor' constraint in both _src *and* _dst */
   const size_t name_offset = offsetof(bConstraint, name);
   bConstraint *con_anchor = static_cast<bConstraint *>(
-      BLI_listbase_string_or_index_find(&pchan_dst->constraints,
+      BLD_listbase_string_or_index_find(&pchan_dst->constraints,
                                         opop->subitem_reference_name,
                                         name_offset,
                                         opop->subitem_reference_index));
   /* If `con_anchor` is nullptr, `con_src` will be inserted in first position. */
 
-  bConstraint *con_src = static_cast<bConstraint *>(BLI_listbase_string_or_index_find(
+  bConstraint *con_src = static_cast<bConstraint *>(BLD_listbase_string_or_index_find(
       &pchan_src->constraints, opop->subitem_local_name, name_offset, opop->subitem_local_index));
 
   if (con_src == nullptr) {
-    BLI_assert(con_src != nullptr);
+    BLD_assert(con_src != nullptr);
     return false;
   }
 
   bConstraint *con_dst = BLK_constraint_duplicate_ex(con_src, 0, true);
 
   /* This handles nullptr anchor as expected by adding at head of list. */
-  BLI_insertlinkafter(&pchan_dst->constraints, con_anchor, con_dst);
+  BLD_insertlinkafter(&pchan_dst->constraints, con_anchor, con_dst);
 
   /* This should actually *not* be needed in typical cases.
    * However, if overridden source was edited,
@@ -686,7 +686,7 @@ void rna_Pose_custom_shape_set(PointerRNA *ptr, PointerRNA value, struct ReportL
   }
 
   /* This should be ensured by the RNA property type. */
-  BLI_assert(GS(custom_shape->id.name) == ID_OB);
+  BLD_assert(GS(custom_shape->id.name) == ID_OB);
 
   if (custom_shape->type == OB_ARMATURE) {
     BLK_report(reports, RPT_ERROR, "Cannot use armature object as custom bone shape");
@@ -709,10 +709,10 @@ static void rna_Pose_select_update(Main * /*bmain*/, Scene * /*scene*/, PointerR
 
   if (!id) {
     /* There shouldn't be a pose bone without an object. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
-  BLI_assert(GS(id->name) == ID_OB);
+  BLD_assert(GS(id->name) == ID_OB);
   Object *ob = id_cast<Object *>(id);
   bArmature *arm = id_cast<bArmature *>(ob->data);
 
@@ -1019,7 +1019,7 @@ static void rna_def_pose_channel(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_ui_text(prop,
                            "Channel Matrix",
-                           "4" BLI_STR_UTF8_MULTIPLICATION_SIGN
+                           "4" BLD_STR_UTF8_MULTIPLICATION_SIGN
                            "4 matrix of the bone's location/rotation/scale channels (including "
                            "animation and drivers) and the effect of bone constraints");
 
@@ -1042,7 +1042,7 @@ static void rna_def_pose_channel(BlenderRNA *brna)
   BLR_def_property_float_funcs(prop, nullptr, "rna_PoseChannel_matrix_set", nullptr);
   BLR_def_property_ui_text(prop,
                            "Pose Matrix",
-                           "Final 4" BLI_STR_UTF8_MULTIPLICATION_SIGN
+                           "Final 4" BLD_STR_UTF8_MULTIPLICATION_SIGN
                            "4 matrix after constraints and drivers are applied, in "
                            "the armature object space");
   BLR_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");

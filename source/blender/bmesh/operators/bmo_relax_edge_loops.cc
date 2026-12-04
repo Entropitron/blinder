@@ -8,14 +8,14 @@
  * Relaxes vertices along edge loops so they are smoother.
  */
 
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_length_parameterize.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_solvers.hh"
-#include "BLI_vector.hh"
+#include "BLD_length_parameterize.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_solvers.hh"
+#include "BLD_vector.hh"
 #include <array>
 
 #include "bmesh.hh"
@@ -67,8 +67,8 @@ constexpr float RELAX_EPSILON = 1e-8f;
 
 /**
  * Compute cubic spline coefficients for one coordinate axis.
- * Uses `BLI_tridiagonal_solve` for open chains and
- * `BLI_tridiagonal_solve_cyclic` for closed loops.
+ * Uses `BLD_tridiagonal_solve` for open chains and
+ * `BLD_tridiagonal_solve_cyclic` for closed loops.
  */
 static void calculate_splines_axis(Span<float> distances,
                                    Span<float> coords,
@@ -93,9 +93,9 @@ static void calculate_splines_axis(Span<float> distances,
    * condition defines the first and last points as zero. */
   Array<float> c_vals(verts_num, 0.0f);
 
-  /* The Thomas algorithm used in `BLI_tridiagonal_solve` can't properly solve
+  /* The Thomas algorithm used in `BLD_tridiagonal_solve` can't properly solve
    * a cyclic tridiagonal system so in this case, we use the Sherman-Morrison formula
-   * via `BLI_tridiagonal_solve_cyclic`. */
+   * via `BLD_tridiagonal_solve_cyclic`. */
   if (is_closed) {
     Array<float> lower_diag(verts_num);
     Array<float> diag(verts_num);
@@ -110,7 +110,7 @@ static void calculate_splines_axis(Span<float> distances,
       rhs[i] = 3.0f * (((coords[i_next] - coords[i]) / segment_length[i]) -
                        ((coords[i] - coords[i_prev]) / segment_length[i_prev]));
     }
-    BLI_tridiagonal_solve_cyclic(
+    BLD_tridiagonal_solve_cyclic(
         lower_diag.data(), diag.data(), upper_diag.data(), rhs.data(), c_vals.data(), verts_num);
   }
   else {
@@ -130,7 +130,7 @@ static void calculate_splines_axis(Span<float> distances,
       rhs[i_curr] = 3.0f * (((coords[i_next + 1] - coords[i_next]) / segment_length[i_next]) -
                             ((coords[i_next] - coords[i_curr]) / segment_length[i_curr]));
     }
-    BLI_tridiagonal_solve(lower_diag.data(),
+    BLD_tridiagonal_solve(lower_diag.data(),
                           diag.data(),
                           upper_diag.data(),
                           rhs.data(),

@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_math_matrix.hh"
+#include "BLD_math_matrix.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -37,7 +37,7 @@ static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 
 static float3 get_orthogonal_of_non_zero_vector(const float3 &v)
 {
-  BLI_assert(!math::is_zero(v));
+  BLD_assert(!math::is_zero(v));
   if (v.x != -v.y) {
     return float3{-v.y, v.x, 0.0f};
   }
@@ -57,7 +57,7 @@ class AxesToRotationFunction : public mf::MultiFunction {
   AxesToRotationFunction(const math::Axis primary_axis, const math::Axis secondary_axis)
       : primary_axis_(primary_axis), secondary_axis_(secondary_axis)
   {
-    BLI_assert(primary_axis_ != secondary_axis_);
+    BLD_assert(primary_axis_ != secondary_axis_);
 
     /* Through cancellation this will set the last axis to be the one that's neither the primary
      * nor secondary axis. */
@@ -120,8 +120,8 @@ class AxesToRotationFunction : public mf::MultiFunction {
       mat[primary_axis_.as_int()] = primary;
       mat[secondary_axis_.as_int()] = secondary;
       mat[tertiary_axis_.as_int()] = tertiary_factor * tertiary;
-      BLI_assert(math::is_orthonormal(mat));
-      BLI_assert(std::abs(math::determinant(mat) - 1.0f) < 0.0001f);
+      BLD_assert(math::is_orthonormal(mat));
+      BLD_assert(std::abs(math::determinant(mat) - 1.0f) < 0.0001f);
 
       r_rotations[i] = math::to_quaternion(mat);
     });

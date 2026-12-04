@@ -11,8 +11,8 @@
 
 #include <optional>
 
-#include "BLI_math_base.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "ED_numinput.hh"
 
@@ -114,7 +114,7 @@ void axis_angle_normalized_to_mat3_with_quadrant(float mat[3][3],
                                                  const std::optional<int> quadrant)
 {
   if (quadrant.has_value()) {
-    BLI_assert(*quadrant >= 0 && *quadrant < 4);
+    BLD_assert(*quadrant >= 0 && *quadrant < 4);
     const float sin_lut[4] = {0.0f, 1.0f, 0.0f, -1.0f};
     const float cos_lut[4] = {1.0f, 0.0f, -1.0f, 0.0f};
     axis_angle_normalized_to_mat3_ex(mat, axis, sin_lut[*quadrant], cos_lut[*quadrant]);

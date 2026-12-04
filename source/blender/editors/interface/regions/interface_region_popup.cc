@@ -19,11 +19,11 @@
 
 #include "BLDF_api.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_context.hh"
 #include "BLK_screen.hh"
@@ -44,7 +44,7 @@ namespace blinder::ui {
 
 void popup_translate(ARegion *region, const int mdiff[2])
 {
-  BLI_rcti_translate(&region->winrct, UNPACK2(mdiff));
+  BLD_rcti_translate(&region->winrct, UNPACK2(mdiff));
 
   ED_region_update_rect(region);
 
@@ -54,11 +54,11 @@ void popup_translate(ARegion *region, const int mdiff[2])
   for (Block &block : region->runtime->uiblocks) {
     PopupBlockHandle *handle = block.handle;
     /* Make empty, will be initialized on next use, see #60608. */
-    BLI_rctf_init(&handle->prev_block_rect, 0, 0, 0, 0);
+    BLD_rctf_init(&handle->prev_block_rect, 0, 0, 0, 0);
 
     for (SafetyRect &saferct : block.saferct) {
-      BLI_rctf_translate(&saferct.parent, UNPACK2(mdiff));
-      BLI_rctf_translate(&saferct.safety, UNPACK2(mdiff));
+      BLD_rctf_translate(&saferct.parent, UNPACK2(mdiff));
+      BLD_rctf_translate(&saferct.safety, UNPACK2(mdiff));
     }
   }
 }
@@ -94,13 +94,13 @@ static void popup_block_position(wmWindow *window, ARegion *butregion, Button *b
   /* Compute block size in window space, based on buttons contained in it. */
   if (block->rect.xmin == 0.0f && block->rect.xmax == 0.0f) {
     if (!block->buttons_ptrs.is_empty()) {
-      BLI_rctf_init_minmax(&block->rect);
+      BLD_rctf_init_minmax(&block->rect);
 
       for (Button &bt : block->buttons()) {
         if (block->content_hints & BLOCK_CONTAINS_SUBMENU_BUT) {
           bt.rect.xmax += UI_MENU_SUBMENU_PADDING;
         }
-        BLI_rctf_union(&block->rect, &bt.rect);
+        BLD_rctf_union(&block->rect, &bt.rect);
       }
     }
     else {
@@ -112,7 +112,7 @@ static void popup_block_position(wmWindow *window, ARegion *butregion, Button *b
 
   /* Trim the popup and its contents to the width of the button if the size difference
    * is small. This avoids cases where the rounded corner clips underneath the button. */
-  const int delta = BLI_rctf_size_x(&block->rect) - BLI_rctf_size_x(&butrct);
+  const int delta = BLD_rctf_size_x(&block->rect) - BLD_rctf_size_x(&butrct);
   const float max_radius = (0.5f * U.widget_unit);
 
   if (delta >= 0 && delta < max_radius) {
@@ -141,8 +141,8 @@ static void popup_block_position(wmWindow *window, ARegion *butregion, Button *b
   }
 
   /* Compute direction relative to button, based on available space. */
-  const int size_x = BLI_rctf_size_x(&block->rect) + 0.2f * UI_UNIT_X; /* 4 for shadow */
-  const int size_y = BLI_rctf_size_y(&block->rect) + 0.2f * UI_UNIT_Y;
+  const int size_x = BLD_rctf_size_x(&block->rect) + 0.2f * UI_UNIT_X; /* 4 for shadow */
+  const int size_y = BLD_rctf_size_y(&block->rect) + 0.2f * UI_UNIT_Y;
   const int center_x = (block->direction & UI_DIR_CENTER_X) ? size_x / 2 : 0;
   const int center_y = (block->direction & UI_DIR_CENTER_Y) ? size_y / 2 : 0;
 
@@ -225,7 +225,7 @@ static void popup_block_position(wmWindow *window, ARegion *butregion, Button *b
       if (dir1 == UI_DIR_DOWN && down == 0) {
         dir1 = UI_DIR_UP;
       }
-      BLI_assert(dir2 != UI_DIR_UP);
+      BLD_assert(dir2 != UI_DIR_UP);
       //          if (dir2 == UI_DIR_UP   && top == 0)  { dir2 = UI_DIR_DOWN; }
       if (dir2 == UI_DIR_DOWN && down == 0) {
         dir2 = UI_DIR_UP;
@@ -307,25 +307,25 @@ static void popup_block_position(wmWindow *window, ARegion *butregion, Button *b
 
   /* Center over popovers for eg. */
   if (block->direction & UI_DIR_CENTER_X) {
-    offset_x += BLI_rctf_size_x(&butrct) / ((dir2 == UI_DIR_LEFT) ? 2 : -2);
+    offset_x += BLD_rctf_size_x(&butrct) / ((dir2 == UI_DIR_LEFT) ? 2 : -2);
   }
 
   /* Apply offset, buttons in window coords. */
   for (Button &bt : block->buttons()) {
     block_to_window_rctf(butregion, but->block, &bt.rect, &bt.rect);
 
-    BLI_rctf_translate(&bt.rect, offset_x, offset_y);
+    BLD_rctf_translate(&bt.rect, offset_x, offset_y);
 
     /* ui_but_update recalculates drawstring size in pixels */
     button_update(&bt);
   }
 
-  BLI_rctf_translate(&block->rect, offset_x, offset_y);
+  BLD_rctf_translate(&block->rect, offset_x, offset_y);
 
   /* Safety calculus. */
   {
-    const float midx = BLI_rctf_cent_x(&butrct);
-    const float midy = BLI_rctf_cent_y(&butrct);
+    const float midx = BLD_rctf_cent_x(&butrct);
+    const float midy = BLD_rctf_cent_y(&butrct);
 
     /* when you are outside parent button, safety there should be smaller */
 
@@ -372,8 +372,8 @@ static void popup_block_position(wmWindow *window, ARegion *butregion, Button *b
       }
     }
 
-    const bool fully_aligned_with_button = BLI_rctf_size_x(&block->rect) <=
-                                           BLI_rctf_size_x(&butrct) + 1;
+    const bool fully_aligned_with_button = BLD_rctf_size_x(&block->rect) <=
+                                           BLD_rctf_size_x(&butrct) + 1;
     const bool off_screen_left = (block->rect.xmin < 0);
     const bool off_screen_right = (block->rect.xmax > win_size[0]);
 
@@ -399,8 +399,8 @@ static void popup_block_position(wmWindow *window, ARegion *butregion, Button *b
   saferct->parent = butrct;
   saferct->safety = block->safety;
   block->saferct.free_no_destruct();
-  BLI_duplicatelist(&block->saferct, &but->block->saferct);
-  BLI_addhead(&block->saferct, saferct);
+  BLD_duplicatelist(&block->saferct, &but->block->saferct);
+  BLD_addhead(&block->saferct, saferct);
 }
 
 /** \} */
@@ -411,7 +411,7 @@ static void popup_block_position(wmWindow *window, ARegion *butregion, Button *b
 
 static void block_region_refresh(const bContext *C, ARegion *region)
 {
-  BLI_assert(region->regiontype == RGN_TYPE_TEMPORARY);
+  BLD_assert(region->regiontype == RGN_TYPE_TEMPORARY);
 
   ScrArea *ctx_area = CTX_wm_area(C);
   ARegion *ctx_region = CTX_wm_region(C);
@@ -562,17 +562,17 @@ static void popup_block_remove(bContext *C, PopupBlockHandle *handle)
 
   /* There may actually be a different window active than the one showing the popup, so lookup real
    * one. */
-  if (BLI_findindex(&screen->regionbase, handle->region) == -1) {
+  if (BLD_findindex(&screen->regionbase, handle->region) == -1) {
     for (wmWindow &win_iter : wm->windows) {
       screen = WM_window_get_active_screen(&win_iter);
-      if (BLI_findindex(&screen->regionbase, handle->region) != -1) {
+      if (BLD_findindex(&screen->regionbase, handle->region) != -1) {
         win = &win_iter;
         break;
       }
     }
   }
 
-  BLI_assert(win && screen);
+  BLD_assert(win && screen);
 
   CTX_wm_window_set(C, win);
   region_temp_remove(C, screen, handle->region);
@@ -631,7 +631,7 @@ struct PopupLayoutPanelStates {
   ~PopupLayoutPanelStates()
   {
     for (LayoutPanelState &state : states.items_mutable()) {
-      BLI_remlink(&states, &state);
+      BLD_remlink(&states, &state);
       MEM_delete(state.idname);
       MEM_delete(&state);
     }
@@ -688,7 +688,7 @@ Block *popup_block_refresh(bContext *C, PopupBlockHandle *handle, ARegion *butre
 
   handle->refresh = (block_old != nullptr);
 
-  BLI_assert(!handle->refresh || handle->can_refresh);
+  BLD_assert(!handle->refresh || handle->can_refresh);
 
 #ifndef NDEBUG
   wmEvent *event_back = window->runtime->eventstate;
@@ -710,7 +710,7 @@ Block *popup_block_refresh(bContext *C, PopupBlockHandle *handle, ARegion *butre
   }
 
   /* callbacks _must_ leave this for us, otherwise we can't call block_update_from_old */
-  BLI_assert(!block->endblock);
+  BLD_assert(!block->endblock);
 
   /* Ensure we don't use mouse coords here.
    *
@@ -773,7 +773,7 @@ Block *popup_block_refresh(bContext *C, PopupBlockHandle *handle, ARegion *butre
     /* Keep a list of these, needed for pull-down menus. */
     SafetyRect *saferct = MEM_new<SafetyRect>(__func__);
     saferct->safety = block->safety;
-    BLI_addhead(&block->saferct, saferct);
+    BLD_addhead(&block->saferct, saferct);
   }
 
   if (block->flag & BLOCK_PIE_MENU) {
@@ -785,7 +785,7 @@ Block *popup_block_refresh(bContext *C, PopupBlockHandle *handle, ARegion *butre
 
     /* only try translation if area is large enough */
     int x_offset = 0;
-    if (BLI_rctf_size_x(&block->rect) < win_size[0] - (2.0f * win_width)) {
+    if (BLD_rctf_size_x(&block->rect) < win_size[0] - (2.0f * win_width)) {
       if (block->rect.xmin < win_width) {
         x_offset += win_width - block->rect.xmin;
       }
@@ -795,7 +795,7 @@ Block *popup_block_refresh(bContext *C, PopupBlockHandle *handle, ARegion *butre
     }
 
     int y_offset = 0;
-    if (BLI_rctf_size_y(&block->rect) < win_size[1] - (2.0f * win_width)) {
+    if (BLD_rctf_size_y(&block->rect) < win_size[1] - (2.0f * win_width)) {
       if (block->rect.ymin < win_width) {
         y_offset += win_width - block->rect.ymin;
       }
@@ -827,7 +827,7 @@ Block *popup_block_refresh(bContext *C, PopupBlockHandle *handle, ARegion *butre
     if (U.pie_animation_timeout > 0) {
       for (Button &but_iter : block->buttons()) {
         if (but_iter.pie_dir != UI_RADIAL_NONE) {
-          BLI_rctf_recenter(&but_iter.rect, UNPACK2(block->pie_data->pie_center_spawned));
+          BLD_rctf_recenter(&but_iter.rect, UNPACK2(block->pie_data->pie_center_spawned));
         }
       }
     }

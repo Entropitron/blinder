@@ -8,8 +8,8 @@
 
 #include "pipeline.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_time.hh"
+#include "BLD_listbase.hh"
+#include "BLD_time.hh"
 
 #include "CLG_log.h"
 
@@ -93,7 +93,7 @@ void AbstractBuilderPipeline::build()
 {
   double start_time = 0.0;
   if (G.debug & (G_DEBUG_DEPSGRAPH_BUILD | G_DEBUG_DEPSGRAPH_TIME)) {
-    start_time = BLI_time_now_seconds();
+    start_time = BLD_time_now_seconds();
   }
 
   build_step_sanity_check();
@@ -106,15 +106,15 @@ void AbstractBuilderPipeline::build()
   }
 
   if (G.debug & (G_DEBUG_DEPSGRAPH_BUILD | G_DEBUG_DEPSGRAPH_TIME)) {
-    printf("Depsgraph built in %f seconds.\n", BLI_time_now_seconds() - start_time);
+    printf("Depsgraph built in %f seconds.\n", BLD_time_now_seconds() - start_time);
   }
 }
 
 void AbstractBuilderPipeline::build_step_sanity_check()
 {
-  BLI_assert(BLI_findindex(&scene_->view_layers, view_layer_) != -1);
-  BLI_assert(deg_graph_->scene == scene_);
-  BLI_assert(deg_graph_->view_layer == view_layer_);
+  BLD_assert(BLD_findindex(&scene_->view_layers, view_layer_) != -1);
+  BLD_assert(deg_graph_->scene == scene_);
+  BLD_assert(deg_graph_->view_layer == view_layer_);
 }
 
 void AbstractBuilderPipeline::build_step_nodes()

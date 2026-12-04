@@ -10,15 +10,15 @@
 #include <algorithm>
 #include <climits>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_bitmap.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_span.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_span.hh"
 
 #include "BLDT_translation.hh"
 
@@ -48,7 +48,7 @@
 
 #include "GEO_mesh_merge_verts.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -129,7 +129,7 @@ static Mesh *mesh_remove_doubles_on_axis(Mesh *result,
                                          const float axis_offset[3],
                                          const float merge_threshold)
 {
-  BLI_bitmap *vert_tag = BLI_BITMAP_NEW(totvert, __func__);
+  BLD_bitmap *vert_tag = BLD_BITMAP_NEW(totvert, __func__);
 
   const float merge_threshold_sq = square_f(merge_threshold);
   const bool use_offset = axis_offset != nullptr;
@@ -147,7 +147,7 @@ static Mesh *mesh_remove_doubles_on_axis(Mesh *result,
     }
     const float dist_sq = len_squared_v3v3(axis_co, vert_positions_new[i]);
     if (dist_sq <= merge_threshold_sq) {
-      BLI_BITMAP_ENABLE(vert_tag, i);
+      BLD_BITMAP_ENABLE(vert_tag, i);
       tot_doubles += 1;
       copy_v3_v3(vert_positions_new[i], axis_co);
     }
@@ -161,7 +161,7 @@ static Mesh *mesh_remove_doubles_on_axis(Mesh *result,
 
     uint tot_doubles_left = tot_doubles;
     for (uint i = 0; i < totvert; i += 1) {
-      if (BLI_BITMAP_TEST(vert_tag, i)) {
+      if (BLD_BITMAP_TEST(vert_tag, i)) {
         int *doubles_map = &full_doubles_map[totvert + i];
         for (uint step = 1; step < step_tot; step += 1) {
           *doubles_map = int(i);

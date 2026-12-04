@@ -23,10 +23,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_index_range.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_set.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_index_range.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_set.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_genfile.h"
 #include "BLD_print.hh"
@@ -272,7 +272,7 @@ bool BLD_struct_exists_with_alias(const SDNA *sdna, const StringRef str)
 
 /* ************************* READ DNA ********************** */
 
-BLI_INLINE const char *pad_up_4(const char *ptr)
+BLD_INLINE const char *pad_up_4(const char *ptr)
 {
   return reinterpret_cast<const char *>((uintptr_t(ptr) + 3) & ~3);
 }
@@ -283,9 +283,9 @@ static T sdna_data_pointer_read(T &data,
                                 const void *const data_pointer_end,
                                 const char **r_error_message)
 {
-  BLI_STATIC_ASSERT(std::is_pointer_v<T> && std::is_const_v<std::remove_pointer_t<T>>,
+  BLD_STATIC_ASSERT(std::is_pointer_v<T> && std::is_const_v<std::remove_pointer_t<T>>,
                     "Data type for this util must be a pointer to const data")
-  BLI_assert_msg(num >= 0, "Caller should ensure read size is always >= 0");
+  BLD_assert_msg(num >= 0, "Caller should ensure read size is always >= 0");
   if ((data + num) > data_pointer_end) [[unlikely]] {
     *r_error_message = "Invalid data in SDNA file";
     return nullptr;
@@ -301,7 +301,7 @@ static bool sdna_data_validate_array_size(const int64_t size,
                                           const void *const data_pointer_end,
                                           const char **r_error_message)
 {
-  BLI_STATIC_ASSERT(std::is_pointer_v<T> && std::is_const_v<std::remove_pointer_t<T>>,
+  BLD_STATIC_ASSERT(std::is_pointer_v<T> && std::is_const_v<std::remove_pointer_t<T>>,
                     "Data type for this util must be a pointer to const data")
   if (size < 0 || size > (static_cast<T>(data_pointer_end) - data_pointer_current)) [[unlikely]] {
     *r_error_message = "Invalid array size data in SDNA file";
@@ -314,7 +314,7 @@ static const StringRef sdna_data_pointer_read_string(const char *&data,
                                                      const void *const data_pointer_end,
                                                      const char **r_error_message)
 {
-  BLI_assert(static_cast<const char *>(data_pointer_end) >= data);
+  BLD_assert(static_cast<const char *>(data_pointer_end) >= data);
   const char *str_end = std::char_traits<char>::find(
       data, size_t(static_cast<const char *>(data_pointer_end) - data), '\0');
   if (!str_end) [[unlikely]] {
@@ -322,7 +322,7 @@ static const StringRef sdna_data_pointer_read_string(const char *&data,
     return nullptr;
   }
   const int64_t string_size = str_end - data;
-  BLI_assert(string_size >= 0);
+  BLD_assert(string_size >= 0);
   /* Non-empty string is a hard requirement by all use-cases currently. */
   if (!string_size) [[unlikely]] {
     *r_error_message = "Invalid string data in SDNA file";
@@ -534,7 +534,7 @@ static bool init_structDNA(SDNA *sdna, const char **r_error_message)
     SDNA_Struct *struct_info = reinterpret_cast<SDNA_Struct *>(const_cast<short *>(short_data));
 
     /* Now validate the size of the SDNA_StructMember array and consume it in the buffer too. */
-    BLI_STATIC_ASSERT_ALIGN(SDNA_StructMember, sizeof(short))
+    BLD_STATIC_ASSERT_ALIGN(SDNA_StructMember, sizeof(short))
     constexpr int64_t struct_member_short_size = (sizeof(SDNA_StructMember) / sizeof(short));
     const int64_t struct_members_size = struct_member_short_size * struct_info->members_num;
     if (!sdna_data_validate_array_size(
@@ -821,7 +821,7 @@ const char *BLD_struct_get_compareflags(const SDNA *oldsdna, const SDNA *newsdna
   /* Set correct flag for every struct. */
   for (const int old_struct_index : oldsdna->structs.index_range()) {
     set_compare_flags_for_struct(oldsdna, newsdna, compare_flags, old_struct_index);
-    BLI_assert(compare_flags[old_struct_index] != SDNA_CMP_UNKNOWN);
+    BLD_assert(compare_flags[old_struct_index] != SDNA_CMP_UNKNOWN);
   }
 
   /* First struct is the fake 'raw data' one (see the #SDNA_TYPE_RAW_DATA 'basic type' definition
@@ -847,7 +847,7 @@ const char *BLD_struct_get_compareflags(const SDNA *oldsdna, const SDNA *newsdna
    * code have likely been dead/never used in practice for many years, and has been removed in
    * Blender 5.0.
    */
-  BLI_STATIC_ASSERT(SDNA_RAW_DATA_STRUCT_INDEX == 0, "'raw data' SDNA struct index should be 0")
+  BLD_STATIC_ASSERT(SDNA_RAW_DATA_STRUCT_INDEX == 0, "'raw data' SDNA struct index should be 0")
   compare_flags[SDNA_RAW_DATA_STRUCT_INDEX] = SDNA_CMP_EQUAL;
 
 /* This code can be enabled to see which structs have changed. */
@@ -956,7 +956,7 @@ static void cast_primitive_type(const eSDNA_Type old_type,
       }
       case SDNA_TYPE_VOID:
       case SDNA_TYPE_RAW_DATA:
-        BLI_assert_msg(false,
+        BLD_assert_msg(false,
                        "Conversion from SDNA_TYPE_VOID/SDNA_TYPE_RAW_DATA is not supported");
         break;
     }
@@ -1000,7 +1000,7 @@ static void cast_primitive_type(const eSDNA_Type old_type,
         break;
       case SDNA_TYPE_VOID:
       case SDNA_TYPE_RAW_DATA:
-        BLI_assert_msg(false, "Conversion to SDNA_TYPE_VOID/SDNA_TYPE_RAW_DATA is not supported");
+        BLD_assert_msg(false, "Conversion to SDNA_TYPE_VOID/SDNA_TYPE_RAW_DATA is not supported");
         break;
     }
 
@@ -1440,10 +1440,10 @@ static void init_reconstruct_step_for_member(const SDNA *oldsdna,
     case STRUCT_MEMBER_CATEGORY_STRUCT: {
       if (new_type_name == old_type_name) {
         const int old_struct_index = BLD_struct_find_index_without_alias(oldsdna, old_type_name);
-        BLI_assert(old_struct_index != -1);
+        BLD_assert(old_struct_index != -1);
         enum eSDNA_StructCompare compare_flag = eSDNA_StructCompare(
             compare_flags[old_struct_index]);
-        BLI_assert(compare_flag != SDNA_CMP_REMOVED);
+        BLD_assert(compare_flag != SDNA_CMP_REMOVED);
         if (compare_flag == SDNA_CMP_EQUAL) {
           /* The old and new members are identical, just do a #memcpy. */
           r_step->type = RECONSTRUCT_STEP_MEMCPY;
@@ -1454,11 +1454,11 @@ static void init_reconstruct_step_for_member(const SDNA *oldsdna,
         }
         else {
           const int new_struct_index = BLD_struct_find_index_without_alias(newsdna, new_type_name);
-          BLI_assert(new_struct_index != -1);
+          BLD_assert(new_struct_index != -1);
 
           /* The old and new members are different, use recursion to reconstruct the
            * nested struct. */
-          BLI_assert(compare_flag == SDNA_CMP_NOT_EQUAL);
+          BLD_assert(compare_flag == SDNA_CMP_NOT_EQUAL);
           r_step->type = RECONSTRUCT_STEP_SUBSTRUCT;
           r_step->data.substruct.new_offset = new_member_offset;
           r_step->data.substruct.old_offset = old_member_offset;
@@ -1516,7 +1516,7 @@ static void init_reconstruct_step_for_member(const SDNA *oldsdna,
         r_step->data.cast_pointer.array_len = shared_array_length;
       }
       else {
-        BLI_assert_msg(0, "invalid pointer size");
+        BLD_assert_msg(0, "invalid pointer size");
         r_step->type = RECONSTRUCT_STEP_INIT_ZERO;
       }
       break;
@@ -1722,7 +1722,7 @@ int BLD_struct_member_offset_by_name_without_alias(const SDNA *sdna,
                                                    const StringRef name)
 {
   const int struct_index = BLD_struct_find_index_without_alias(sdna, stype);
-  BLI_assert(struct_index != -1);
+  BLD_assert(struct_index != -1);
   const SDNA_Struct *const struct_info = sdna->structs[struct_index];
   return elem_offset_without_alias(sdna, vartype, name, struct_info);
 }
@@ -1733,7 +1733,7 @@ int BLD_struct_member_offset_by_name_with_alias(const SDNA *sdna,
                                                 const StringRef name)
 {
   const int struct_index = BLD_struct_find_with_alias(sdna, stype);
-  BLI_assert(struct_index != -1);
+  BLD_assert(struct_index != -1);
   const SDNA_Struct *const struct_info = sdna->structs[struct_index];
   return elem_offset_with_alias(sdna, vartype, name, struct_info);
 }
@@ -1800,7 +1800,7 @@ int BLD_elem_type_size(const eSDNA_Type elem_nr)
     case SDNA_TYPE_VOID:
       return 0;
     case SDNA_TYPE_RAW_DATA:
-      BLI_assert_msg(false, "Operations on the size of SDNA_TYPE_RAW_DATA is not supported");
+      BLD_assert_msg(false, "Operations on the size of SDNA_TYPE_RAW_DATA is not supported");
       return 0;
   }
 
@@ -1828,7 +1828,7 @@ static bool BLD_sdna_patch_struct(SDNA *sdna,
                                   const int struct_index,
                                   const StringRef new_type_name)
 {
-  BLI_assert(BLD_struct_find_index_without_alias(BLD_sdna_current_get(), new_type_name) != -1);
+  BLD_assert(BLD_struct_find_index_without_alias(BLD_sdna_current_get(), new_type_name) != -1);
   const SDNA_Struct *struct_info = sdna->structs[struct_index];
 #ifdef WITH_DNA_GHASH
   sdna->types_to_structs_map.remove(sdna->types[struct_info->type_index]);
@@ -1856,8 +1856,8 @@ static bool BLD_sdna_patch_struct_member(SDNA *sdna,
 {
   /* These names aren't handled here (it's not used).
    * Ensure they are never used or we get out of sync arrays. */
-  BLI_assert(sdna->alias.members.is_empty());
-  BLI_assert(!new_member_name.is_empty());
+  BLD_assert(sdna->alias.members.is_empty());
+  BLD_assert(!new_member_name.is_empty());
   SDNA_Struct *struct_info = sdna->structs[struct_index];
   for (int struct_member_index = struct_info->members_num; struct_member_index > 0;
        struct_member_index--)
@@ -1942,7 +1942,7 @@ static void sdna_expand_names(SDNA *sdna)
       names_array_len_expand[names_expand_index] =
           sdna->members_array_num[member_old->member_index];
 
-      BLI_assert(names_expand_index < SHRT_MAX);
+      BLD_assert(names_expand_index < SHRT_MAX);
       member_new->member_index = names_expand_index;
       names_expand_index++;
     }
@@ -2259,7 +2259,7 @@ static void print_single_struct_recursive(const SDNA &sdna,
               }
               case SDNA_TYPE_VOID:
               case SDNA_TYPE_RAW_DATA: {
-                BLI_assert_unreachable();
+                BLD_assert_unreachable();
                 break;
               }
             }

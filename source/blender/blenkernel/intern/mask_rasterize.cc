@@ -44,7 +44,7 @@
  *
  * This is getting a bit complicated with the addition of unfilled splines and end capping -
  * If large changes are needed here we would be better off using an iterable
- * BLI_mempool for triangles and converting to a contiguous array afterwards.
+ * BLD_mempool for triangles and converting to a contiguous array afterwards.
  */
 
 #include <algorithm>
@@ -58,24 +58,24 @@
 #include "BLD_scene_types.h"
 #include "BLD_vec_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_delaunay_2d.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memarena.hh"
-#include "BLI_scanfill.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_delaunay_2d.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memarena.hh"
+#include "BLD_scanfill.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_rect.hh"
-#include "BLI_task_c.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
+#include "BLD_rect.hh"
+#include "BLD_task_c.hh"
 
 #include "BLK_mask.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -105,10 +105,10 @@ static constexpr int BUCKET_PIXELS_PER_CELL = 8;
 #  define FACE_ASSERT(face, vert_max) \
     { \
       uint *_t = face; \
-      BLI_assert(_t[0] < vert_max); \
-      BLI_assert(_t[1] < vert_max); \
-      BLI_assert(_t[2] < vert_max); \
-      BLI_assert(_t[3] < vert_max || _t[3] == TRI_VERT); \
+      BLD_assert(_t[0] < vert_max); \
+      BLD_assert(_t[1] < vert_max); \
+      BLD_assert(_t[2] < vert_max); \
+      BLD_assert(_t[3] < vert_max || _t[3] == TRI_VERT); \
       UNUSED_VARS_NDEBUG(vert_max); \
     } \
     (void)0
@@ -139,7 +139,7 @@ static void rotate_point_v2(
   r_p[1] = p_new[1] + cent[1];
 }
 
-BLI_INLINE uint clampis_uint(const uint v, const uint min, const uint max)
+BLD_INLINE uint clampis_uint(const uint v, const uint min, const uint max)
 {
   return v < min ? min : (v > max ? max : v);
 }
@@ -149,7 +149,7 @@ static ScanFillVert *scanfill_vert_add_v2_with_depth(ScanFillContext *sf_ctx,
                                                      const float co_z)
 {
   const float co[3] = {co_xy[0], co_xy[1], co_z};
-  return BLI_scanfill_vert_add(sf_ctx, co);
+  return BLD_scanfill_vert_add(sf_ctx, co);
 }
 
 /* --------------------------------------------------------------------- */
@@ -236,7 +236,7 @@ static uint maskrasterize_layer_fill_open_spline_feather_quads(
     /* subtract one since we reference next vertex triple */
     for (k = 0; k < vertex_total - 1; k++, j += 3) {
 
-      BLI_assert(j == vertex_offset + (k * 3));
+      BLD_assert(j == vertex_offset + (k * 3));
 
       *(face++) = j + 3; /* next span */ /* z 1 */
       *(face++) = j + 0;                 /* z 1 */
@@ -538,15 +538,15 @@ static void layer_bucket_init_dummy(MaskRasterLayer *layer)
 
   layer->buckets_face = nullptr;
 
-  BLI_rctf_init(&layer->bounds, -1.0f, -1.0f, -1.0f, -1.0f);
+  BLD_rctf_init(&layer->bounds, -1.0f, -1.0f, -1.0f, -1.0f);
 }
 
 static void layer_bucket_init(MaskRasterLayer *layer, const float pixel_size)
 {
-  MemArena *arena = BLI_memarena_new(MEM_SIZE_OPTIMAL(1 << 16), __func__);
+  MemArena *arena = BLD_memarena_new(MEM_SIZE_OPTIMAL(1 << 16), __func__);
 
-  const float bucket_dim_x = BLI_rctf_size_x(&layer->bounds);
-  const float bucket_dim_y = BLI_rctf_size_y(&layer->bounds);
+  const float bucket_dim_x = BLD_rctf_size_x(&layer->bounds);
+  const float bucket_dim_y = BLD_rctf_size_y(&layer->bounds);
 
   layer->buckets_x = uint((bucket_dim_x / pixel_size) / float(BUCKET_PIXELS_PER_CELL));
   layer->buckets_y = uint((bucket_dim_y / pixel_size) / float(BUCKET_PIXELS_PER_CELL));
@@ -637,14 +637,14 @@ static void layer_bucket_init(MaskRasterLayer *layer, const float pixel_size)
             uint bucket_index = (layer->buckets_x * yi) + xi_min;
             for (xi = xi_min; xi <= xi_max; xi++, bucket_index++) {
 
-              BLI_assert(xi < layer->buckets_x);
-              BLI_assert(yi < layer->buckets_y);
-              BLI_assert(bucket_index < bucket_tot);
+              BLD_assert(xi < layer->buckets_x);
+              BLD_assert(yi < layer->buckets_y);
+              BLD_assert(bucket_index < bucket_tot);
 
               /* Check if the bucket intersects with the face. */
               if (layer_bucket_isect_test(layer, face_index, xi, yi, bucket_size_x, bucket_size_y))
               {
-                BLI_linklist_prepend_arena(&bucketstore[bucket_index], face_index_void, arena);
+                BLD_linklist_prepend_arena(&bucketstore[bucket_index], face_index_void, arena);
                 bucketstore_tot[bucket_index]++;
               }
             }
@@ -685,7 +685,7 @@ static void layer_bucket_init(MaskRasterLayer *layer, const float pixel_size)
     MEM_delete(bucketstore_tot);
   }
 
-  BLI_memarena_free(arena);
+  BLD_memarena_free(arena);
 }
 
 static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
@@ -725,7 +725,7 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
   tot_splines = uint(masklay->splines.count());
   open_spline_ranges = MEM_new_array<MaskRasterSplineInfo>(tot_splines, __func__);
 
-  BLI_scanfill_begin_arena(&sf_ctx, sf_arena);
+  BLD_scanfill_begin_arena(&sf_ctx, sf_arena);
 
   for (MaskSpline &spline : masklay->splines) {
     const bool is_cyclic = (spline.flag & MASK_SPLINE_CYCLIC) != 0;
@@ -747,7 +747,7 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
     if (do_feather) {
       diff_feather_points = BLK_mask_spline_feather_differentiated_points_with_resolution(
           &spline, resol, false, &tot_diff_feather_points);
-      BLI_assert(diff_feather_points);
+      BLD_assert(diff_feather_points);
     }
     else {
       tot_diff_feather_points = 0;
@@ -831,7 +831,7 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
         sf_vert_prev = sf_ctx.fillvertbase.last();
 
         for (j = 0; j < tot_diff_point; j++) {
-          ScanFillEdge *sf_edge = BLI_scanfill_edge_add(&sf_ctx, sf_vert_prev, sf_vert);
+          ScanFillEdge *sf_edge = BLD_scanfill_edge_add(&sf_ctx, sf_vert_prev, sf_vert);
 
 #ifdef USE_SCANFILL_EDGE_WORKAROUND
           if (diff_feather_points) {
@@ -846,7 +846,7 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
         }
 
         if (diff_feather_points) {
-          BLI_assert(tot_diff_feather_points == tot_diff_point);
+          BLD_assert(tot_diff_feather_points == tot_diff_point);
 
           /* NOTE: only added for convenience, we don't in fact use these to scan-fill,
            * only to create feather faces after scan-fill. */
@@ -1022,7 +1022,7 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
     face_coords = MEM_new_array_zeroed<float[3]>(vert_num, "maskrast_face_coords");
 
     /* init bounds */
-    BLI_rctf_init_minmax(&bounds);
+    BLD_rctf_init_minmax(&bounds);
 
     /* coords */
     cos = reinterpret_cast<float *>(face_coords);
@@ -1032,11 +1032,11 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
 
       /* remove so as not to interfere with fill (called after) */
       if (sf_vert->keyindex == SF_KEYINDEX_TEMP_ID) {
-        BLI_remlink(&sf_ctx.fillvertbase, sf_vert);
+        BLD_remlink(&sf_ctx.fillvertbase, sf_vert);
       }
 
       /* bounds */
-      BLI_rctf_do_minmax_v(&bounds, cos);
+      BLD_rctf_do_minmax_v(&bounds, cos);
 
       cos += 3;
     }
@@ -1046,7 +1046,7 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
      * so just realloc and add entirely new vertices - the result of the self-intersect check.
      */
     if ((masklay->flag & MASK_LAYERFLAG_FILL_OVERLAP) &&
-        (is_isect = BLI_scanfill_calc_self_isect(&sf_ctx, &isect_remvertbase, &isect_remedgebase)))
+        (is_isect = BLD_scanfill_calc_self_isect(&sf_ctx, &isect_remvertbase, &isect_remedgebase)))
     {
       uint sf_vert_tot_isect = uint(sf_ctx.fillvertbase.count());
       uint i = vert_num;
@@ -1065,13 +1065,13 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
       vert_num += sf_vert_tot_isect;
 
       /* we need to calc polys after self intersect */
-      scanfill_flag |= BLI_SCANFILL_CALC_POLYS;
+      scanfill_flag |= BLD_SCANFILL_CALC_POLYS;
     }
     /* --- end inefficient code --- */
 
     /* main scan-fill */
     if ((masklay->flag & MASK_LAYERFLAG_FILL_DISCRETE) == 0) {
-      scanfill_flag |= BLI_SCANFILL_CALC_HOLES;
+      scanfill_flag |= BLD_SCANFILL_CALC_HOLES;
     }
 
     /* Store an array of edges from `sf_ctx.filledgebase`
@@ -1099,17 +1099,17 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
             }
           }
         }
-        BLI_assert(edge_index == sf_edge_array_num);
+        BLD_assert(edge_index == sf_edge_array_num);
       }
     }
 
-    sf_tri_tot = uint(BLI_scanfill_calc_ex(&sf_ctx, scanfill_flag, zvec));
+    sf_tri_tot = uint(BLD_scanfill_calc_ex(&sf_ctx, scanfill_flag, zvec));
 
     if (is_isect) {
       /* add removed data back, we only need edges for feather,
        * but add verts back so they get freed along with others */
-      BLI_movelisttolist(&sf_ctx.fillvertbase, &isect_remvertbase);
-      BLI_movelisttolist(&sf_ctx.filledgebase, &isect_remedgebase);
+      BLD_movelisttolist(&sf_ctx.fillvertbase, &isect_remvertbase);
+      BLD_movelisttolist(&sf_ctx.filledgebase, &isect_remedgebase);
     }
 
     face_array = MEM_new_array_uninitialized<uint[4]>(
@@ -1130,14 +1130,14 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
     /* start of feather faces... if we have this set,
      * 'face_index' is kept from loop above */
 
-    BLI_assert(face_index == sf_tri_tot);
+    BLD_assert(face_index == sf_tri_tot);
     UNUSED_VARS_NDEBUG(face_index);
 
     if (sf_edge_array) {
-      BLI_assert(tot_feather_quads);
+      BLD_assert(tot_feather_quads);
       for (uint i = 0; i < sf_edge_array_num; i++) {
         ScanFillEdge *sf_edge = sf_edge_array[i];
-        BLI_assert(sf_edge->tmp.c == SF_EDGE_IS_BOUNDARY);
+        BLD_assert(sf_edge->tmp.c == SF_EDGE_IS_BOUNDARY);
         *(face++) = sf_edge->v1->tmp.u;
         *(face++) = sf_edge->v2->tmp.u;
         *(face++) = sf_edge->v2->keyindex;
@@ -1154,7 +1154,7 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
 
 #ifdef USE_SCANFILL_EDGE_WORKAROUND
     if (tot_boundary_found != tot_boundary_used) {
-      BLI_assert(tot_boundary_found < tot_boundary_used);
+      BLD_assert(tot_boundary_found < tot_boundary_used);
     }
 #endif
 
@@ -1178,16 +1178,16 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
 #endif
 
 #ifdef USE_SCANFILL_EDGE_WORKAROUND
-    BLI_assert(face_index + (tot_boundary_used - tot_boundary_found) ==
+    BLD_assert(face_index + (tot_boundary_used - tot_boundary_found) ==
                sf_tri_tot + tot_feather_quads);
 #else
-    BLI_assert(face_index == sf_tri_tot + tot_feather_quads);
+    BLD_assert(face_index == sf_tri_tot + tot_feather_quads);
 #endif
     {
       MaskRasterLayer *layer = &mr_handle->layers[masklay_index];
       maskrasterize_layer_init_from_mask_layer(layer, masklay);
 
-      if (BLI_rctf_isect(&default_bounds, &bounds, &bounds)) {
+      if (BLD_rctf_isect(&default_bounds, &bounds, &bounds)) {
 #ifdef USE_SCANFILL_EDGE_WORKAROUND
         layer->face_tot = (sf_tri_tot + tot_feather_quads) -
                           (tot_boundary_used - tot_boundary_found);
@@ -1200,7 +1200,7 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
 
         layer_bucket_init(layer, pixel_size);
 
-        BLI_rctf_union(&mr_handle->bounds, &bounds);
+        BLD_rctf_union(&mr_handle->bounds, &bounds);
       }
       else {
         MEM_delete(face_coords);
@@ -1214,7 +1214,7 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
   }
 
   /* Add triangles. */
-  BLI_scanfill_end_arena(&sf_ctx, sf_arena);
+  BLD_scanfill_end_arena(&sf_ctx, sf_arena);
 }
 
 static void maskrasterize_layer_init_cdt(MaskRasterHandle *mr_handle,
@@ -1278,7 +1278,7 @@ static void maskrasterize_layer_init_cdt(MaskRasterHandle *mr_handle,
     if (do_feather) {
       diff_feather_points = BLK_mask_spline_feather_differentiated_points_with_resolution(
           &spline, resol, false, &tot_diff_feather_points);
-      BLI_assert(diff_feather_points);
+      BLD_assert(diff_feather_points);
     }
     else {
       tot_diff_feather_points = 0;
@@ -1355,7 +1355,7 @@ static void maskrasterize_layer_init_cdt(MaskRasterHandle *mr_handle,
 
         /* Feather: only when feather points exist. */
         if (diff_feather_points) {
-          BLI_assert(tot_diff_feather_points == tot_diff_point);
+          BLD_assert(tot_diff_feather_points == tot_diff_point);
           int feather_offset = int(feather_coords.size());
           for (j = 0; j < tot_diff_feather_points; j++) {
             feather_coords.append(float2(diff_feather_points[j][0], diff_feather_points[j][1]));
@@ -1568,9 +1568,9 @@ static void maskrasterize_layer_init_cdt(MaskRasterHandle *mr_handle,
     }
 
     /* Bounds. */
-    BLI_rctf_init_minmax(&bounds);
+    BLD_rctf_init_minmax(&bounds);
     for (uint i = 0; i < vert_num; i++) {
-      BLI_rctf_do_minmax_v(&bounds, face_coords[i]);
+      BLD_rctf_do_minmax_v(&bounds, face_coords[i]);
     }
 
     /* Allocate face array. */
@@ -1581,7 +1581,7 @@ static void maskrasterize_layer_init_cdt(MaskRasterHandle *mr_handle,
     /* CDT triangles (CCW output, used directly without reversal). */
     for (uint i = 0; i < cdt_tri_num; i++) {
       const Vector<int> &tri = result.face[int(i)];
-      BLI_assert(tri.size() == 3);
+      BLD_assert(tri.size() == 3);
       *(face++) = uint(tri[0]);
       *(face++) = uint(tri[1]);
       *(face++) = uint(tri[2]);
@@ -1608,7 +1608,7 @@ static void maskrasterize_layer_init_cdt(MaskRasterHandle *mr_handle,
           int out_a = input_to_output[range.vert_start + j];
           int out_b = input_to_output[range.vert_start + j_next];
 
-          BLI_assert(out_a != -1 && out_b != -1);
+          BLD_assert(out_a != -1 && out_b != -1);
 
           *(face++) = uint(out_a);
           *(face++) = uint(out_b);
@@ -1629,10 +1629,10 @@ static void maskrasterize_layer_init_cdt(MaskRasterHandle *mr_handle,
 
     MEM_delete(open_spline_ranges);
 
-    BLI_assert(face_index == face_num);
+    BLD_assert(face_index == face_num);
     UNUSED_VARS_NDEBUG(face_index);
 
-    if (BLI_rctf_isect(&default_bounds, &bounds, &bounds)) {
+    if (BLD_rctf_isect(&default_bounds, &bounds, &bounds)) {
       layer->face_tot = face_num;
       layer->face_coords = face_coords;
       layer->face_array = face_array;
@@ -1640,7 +1640,7 @@ static void maskrasterize_layer_init_cdt(MaskRasterHandle *mr_handle,
 
       layer_bucket_init(layer, pixel_size);
 
-      BLI_rctf_union(&mr_handle->bounds, &bounds);
+      BLD_rctf_union(&mr_handle->bounds, &bounds);
     }
     else {
       MEM_delete(face_coords);
@@ -1667,7 +1667,7 @@ void BLK_maskrasterize_handle_init(MaskRasterHandle *mr_handle,
 
   mr_handle->layers_tot = uint(mask->masklayers.count());
   mr_handle->layers = MEM_new_array<MaskRasterLayer>(mr_handle->layers_tot, "MaskRasterLayer");
-  BLI_rctf_init_minmax(&mr_handle->bounds);
+  BLD_rctf_init_minmax(&mr_handle->bounds);
 
   /* Arena shared across scan-fill layers for efficiency. */
   MemArena *sf_arena = nullptr;
@@ -1695,7 +1695,7 @@ void BLK_maskrasterize_handle_init(MaskRasterHandle *mr_handle,
     }
     else {
       if (sf_arena == nullptr) {
-        sf_arena = BLI_memarena_new(BLI_SCANFILL_ARENA_SIZE, __func__);
+        sf_arena = BLD_memarena_new(BLD_SCANFILL_ARENA_SIZE, __func__);
       }
       maskrasterize_layer_init_scanfill(mr_handle,
                                         masklay,
@@ -1715,7 +1715,7 @@ void BLK_maskrasterize_handle_init(MaskRasterHandle *mr_handle,
   }
 
   if (sf_arena) {
-    BLI_memarena_free(sf_arena);
+    BLD_memarena_free(sf_arena);
   }
 }
 
@@ -1806,9 +1806,9 @@ static float maskrasterize_layer_isect(const uint *face,
   return 1.0f;
 }
 
-BLI_INLINE uint layer_bucket_index_from_xy(MaskRasterLayer *layer, const float xy[2])
+BLD_INLINE uint layer_bucket_index_from_xy(MaskRasterLayer *layer, const float xy[2])
 {
-  BLI_assert(BLI_rctf_isect_pt_v(&layer->bounds, xy));
+  BLD_assert(BLD_rctf_isect_pt_v(&layer->bounds, xy));
 
   return uint((xy[0] - layer->bounds.xmin) * layer->buckets_xy_scalar[0]) +
          (uint((xy[1] - layer->bounds.ymin) * layer->buckets_xy_scalar[1]) * layer->buckets_x);
@@ -1845,7 +1845,7 @@ static float layer_bucket_depth_from_xy(MaskRasterLayer *layer, const float xy[2
 float BLK_maskrasterize_handle_sample(MaskRasterHandle *mr_handle, const float xy[2])
 {
   /* can't do this because some layers may invert */
-  /* if (BLI_rctf_isect_pt_v(&mr_handle->bounds, xy)) */
+  /* if (BLD_rctf_isect_pt_v(&mr_handle->bounds, xy)) */
 
   const uint layers_tot = mr_handle->layers_tot;
   MaskRasterLayer *layer = mr_handle->layers;
@@ -1857,7 +1857,7 @@ float BLK_maskrasterize_handle_sample(MaskRasterHandle *mr_handle, const float x
     float value_layer;
 
     /* also used as signal for unused layer (when render is disabled) */
-    if (layer->alpha != 0.0f && BLI_rctf_isect_pt_v(&layer->bounds, xy)) {
+    if (layer->alpha != 0.0f && BLD_rctf_isect_pt_v(&layer->bounds, xy)) {
       value_layer = 1.0f - layer_bucket_depth_from_xy(layer, xy);
 
       switch (layer->falloff) {
@@ -1926,7 +1926,7 @@ float BLK_maskrasterize_handle_sample(MaskRasterHandle *mr_handle, const float x
         break;
       default: /* same as add */
         CLOG_ERROR(&LOG, "unhandled blend type: %d", layer->blend);
-        BLI_assert(0);
+        BLD_assert(0);
         value += value_layer;
         break;
     }
@@ -1990,9 +1990,9 @@ void BLK_maskrasterize_buffer(MaskRasterHandle *mr_handle,
   data.width = width;
   data.buffer = buffer;
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (size_t(height) * width > 10000);
-  BLI_task_parallel_range(0, int(height), &data, maskrasterize_buffer_cb, &settings);
+  BLD_task_parallel_range(0, int(height), &data, maskrasterize_buffer_cb, &settings);
 }
 
 }  // namespace blinder

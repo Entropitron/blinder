@@ -34,17 +34,17 @@
 #include "BLD_workspace_types.h"
 #include "BLD_world_types.h"
 
-#include "BLI_function_ref.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_set.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_set.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_animsys.hh"
@@ -97,7 +97,7 @@ namespace blinder {
 
 static void idprops_process(IDProperty *idprops, IDProperty **system_idprops)
 {
-  BLI_assert(*system_idprops == nullptr);
+  BLD_assert(*system_idprops == nullptr);
   if (idprops) {
     /* Other ID pointers have not yet been relinked, do not try to access them for refcounting. */
     *system_idprops = IDP_CopyProperty_ex(idprops, LIB_ID_CREATE_NO_USER_REFCOUNT);
@@ -234,7 +234,7 @@ static void rename_mesh_uv_seam_attribute(Mesh &mesh)
 
   /* If the new UV name is already taken, still rename the attribute so it becomes visible in the
    * list. Then the user can deal with the name conflict themselves. */
-  const std::string new_name = BLI_uniquename_cb(
+  const std::string new_name = BLD_uniquename_cb(
       [&](const StringRef name) { return names.contains(name); }, '.', "uv_seam");
   STRNCPY_UTF8(old_seam_layer->name, new_name.c_str());
 }
@@ -875,7 +875,7 @@ static void version_seq_text_from_legacy(Main *bmain)
         if (strip->type == STRIP_TYPE_TEXT && strip->effectdata != nullptr) {
           TextVars *data = static_cast<TextVars *>(strip->effectdata);
           if (data->text_ptr == nullptr) {
-            data->text_ptr = BLI_strdup(data->text_legacy);
+            data->text_ptr = BLD_strdup(data->text_legacy);
             data->text_len_bytes = strlen(data->text_ptr);
           }
         }
@@ -921,9 +921,9 @@ static void copy_unified_paint_settings(Scene &scene, Paint *paint)
   ups.color_jitter_flag = scene_ups.color_jitter_flag;
   copy_v3_v3(ups.hsv_jitter, scene_ups.hsv_jitter);
 
-  BLI_assert(ups.curve_rand_hue == nullptr);
-  BLI_assert(ups.curve_rand_saturation == nullptr);
-  BLI_assert(ups.curve_rand_value == nullptr);
+  BLD_assert(ups.curve_rand_hue == nullptr);
+  BLD_assert(ups.curve_rand_saturation == nullptr);
+  BLD_assert(ups.curve_rand_value == nullptr);
   ups.curve_rand_hue = BLK_curvemapping_copy(scene_ups.curve_rand_hue);
   ups.curve_rand_saturation = BLK_curvemapping_copy(scene_ups.curve_rand_saturation);
   ups.curve_rand_value = BLK_curvemapping_copy(scene_ups.curve_rand_value);
@@ -971,9 +971,9 @@ static void do_version_mix_color_use_alpha(bNodeTree *node_tree, bNode *node)
   multiply_node->flag |= NODE_COLLAPSED;
 
   bNodeSocket *multiply_input_a = static_cast<bNodeSocket *>(
-      BLI_findlink(&multiply_node->inputs, 0));
+      BLD_findlink(&multiply_node->inputs, 0));
   bNodeSocket *multiply_input_b = static_cast<bNodeSocket *>(
-      BLI_findlink(&multiply_node->inputs, 1));
+      BLD_findlink(&multiply_node->inputs, 1));
   bNodeSocket *multiply_output = bke::node_find_socket(*multiply_node, SOCK_OUT, "Value"_ustr);
 
   /* Connect the output of the multiply node to the math node. */
@@ -1326,7 +1326,7 @@ static void do_version_convert_to_generic_nodes_after_linking(Main *bmain, bNode
   const DriverMap driver_map = BLK_animdata_build_driver_target_map(*bmain);
   for (bNode &node : node_tree->nodes.items_mutable()) {
     char escaped_node_name[sizeof(node.name) * 2 + 1];
-    BLI_str_escape(escaped_node_name, node.name, sizeof(escaped_node_name));
+    BLD_str_escape(escaped_node_name, node.name, sizeof(escaped_node_name));
     const std::string rna_path_prefix = fmt::format("nodes[\"{}\"].inputs", escaped_node_name);
 
     switch (node.type_legacy) {
@@ -1604,7 +1604,7 @@ static bNode *do_version_composite_node_in_scene_tree(bNodeTree &node_tree, bNod
   group_output_node->location[1] = node.location[1];
 
   bNodeSocket *image_input = group_output_node->inputs.first();
-  BLI_assert(StringRef(image_input->name) == "Image");
+  BLD_assert(StringRef(image_input->name) == "Image");
   copy_v4_v4(image_input->default_value_typed<bNodeSocketValueRGBA>()->value,
              old_image_input->default_value_typed<bNodeSocketValueRGBA>()->value);
 
@@ -1633,9 +1633,9 @@ static void do_version_file_output_node(bNode &node)
   /* The directory previously stored both the directory and the file name. */
   char directory[FILE_MAX] = "";
   char file_name[FILE_MAX] = "";
-  BLI_path_split_dir_file(data->directory, directory, FILE_MAX, file_name, FILE_MAX);
+  BLD_path_split_dir_file(data->directory, directory, FILE_MAX, file_name, FILE_MAX);
   STRNCPY(data->directory, directory);
-  data->file_name = BLI_strdup_null(file_name);
+  data->file_name = BLD_strdup_null(file_name);
 
   data->items_count = node.inputs.count();
   data->items = MEM_new_array<NodeCompositorFileOutputItem>(data->items_count, __func__);
@@ -1657,10 +1657,10 @@ static void do_version_file_output_node(bNode &node)
     }
 
     if (data->format.imtype == R_IMF_IMTYPE_MULTILAYER) {
-      item_data->name = BLI_strdup(old_item_data->layer);
+      item_data->name = BLD_strdup(old_item_data->layer);
     }
     else {
-      item_data->name = BLI_strdup(old_item_data->path);
+      item_data->name = BLD_strdup(old_item_data->path);
     }
 
     const std::string identifier = "Item_" + std::to_string(item_data->identifier);
@@ -1685,7 +1685,7 @@ static void update_format_media_type(ImageFormatData *format)
     format->media_type = MEDIA_TYPE_VIDEO;
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 }
 
@@ -2421,11 +2421,11 @@ static void version_dynamic_viewer_node_items(bNodeTree &ntree)
     storage->items_num = 2;
     storage->items = MEM_new_array<NodeGeometryViewerItem>(2, __func__);
     NodeGeometryViewerItem &geometry_item = storage->items[0];
-    geometry_item.name = BLI_strdup("Geometry");
+    geometry_item.name = BLD_strdup("Geometry");
     geometry_item.socket_type = SOCK_GEOMETRY;
     geometry_item.identifier = 0;
     NodeGeometryViewerItem &value_item = storage->items[1];
-    value_item.name = BLI_strdup("Value");
+    value_item.name = BLD_strdup("Value");
     value_item.socket_type = bke::custom_data_type_to_socket_type(
                                  eCustomDataType(storage->data_type_legacy))
                                  .value_or(SOCK_FLOAT);
@@ -2729,7 +2729,7 @@ static void version_bone_hide_property_driver(AnimData *arm_adt, Vector<Object *
     const StringRefNull rna_path = fcurve.rna_path();
     int quoted_bone_name_start = 0;
     int quoted_bone_name_end = 0;
-    const bool is_prefix_found = BLI_str_quoted_substr_range(
+    const bool is_prefix_found = BLD_str_quoted_substr_range(
         rna_path.c_str(), hide_prop_prefix, &quoted_bone_name_start, &quoted_bone_name_end);
     if (is_prefix_found && STREQ(rna_path.c_str() + quoted_bone_name_end, hide_prop_suffix)) {
       drivers_to_fix.append(&fcurve);
@@ -2745,14 +2745,14 @@ static void version_bone_hide_property_driver(AnimData *arm_adt, Vector<Object *
     for (FCurve *original : drivers_to_fix) {
       /* Has to be a copy in case there is more than 1 object using the armature. */
       FCurve *copy = BLK_fcurve_copy(original);
-      char *fixed_path = BLI_string_joinN("pose.", copy->rna_path().c_str());
+      char *fixed_path = BLD_string_joinN("pose.", copy->rna_path().c_str());
       copy->rna_path_set_move(fixed_path);
-      BLI_addtail(&ob_adt->drivers, copy);
+      BLD_addtail(&ob_adt->drivers, copy);
     }
   }
 
   for (FCurve *original : drivers_to_fix) {
-    BLI_remlink(&arm_adt->drivers, original);
+    BLD_remlink(&arm_adt->drivers, original);
     BLK_fcurve_free(original);
   }
 }
@@ -2962,14 +2962,14 @@ static void remove_in_and_out_node_panel_recursive(bNodeTreeInterfacePanel &pane
 
     bNodeTreeInterfaceSocket *new_output = MEM_new<bNodeTreeInterfaceSocket>(__func__);
     new_output->item.item_type = NodeTreeInterfaceItemType::Socket;
-    new_output->name_ = BLI_strdup_null(socket->name_);
-    new_output->description_ = BLI_strdup_null(socket->description_);
-    new_output->socket_type = BLI_strdup_null(socket->socket_type);
+    new_output->name_ = BLD_strdup_null(socket->name_);
+    new_output->description_ = BLD_strdup_null(socket->description_);
+    new_output->socket_type = BLD_strdup_null(socket->socket_type);
     new_output->flag = socket->flag & ~NODE_INTERFACE_SOCKET_INPUT;
     new_output->attribute_domain = socket->attribute_domain;
     new_output->default_input = socket->default_input;
-    new_output->default_attribute_name = BLI_strdup_null(socket->default_attribute_name);
-    new_output->identifier = BLI_strdup(socket->identifier);
+    new_output->default_attribute_name = BLD_strdup_null(socket->default_attribute_name);
+    new_output->identifier = BLD_strdup(socket->identifier);
     if (socket->properties) {
       new_output->properties = IDP_CopyProperty_ex(socket->properties,
                                                    LIB_ID_CREATE_NO_USER_REFCOUNT);
@@ -4090,7 +4090,7 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
     /* Old files created on WIN32 use `\r`. */
     for (Curve &cu : bmain->curves) {
       if (cu.str) {
-        BLI_string_replace_char(cu.str, '\r', '\n');
+        BLD_string_replace_char(cu.str, '\r', '\n');
       }
     }
   }

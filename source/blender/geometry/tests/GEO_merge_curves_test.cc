@@ -22,9 +22,9 @@ class MergeCurvesTest : public bke::BlenderGTestBase {};
 
 static bke::CurvesGeometry create_test_curves(Span<int> offsets, Span<bool> cyclic)
 {
-  BLI_assert(!offsets.is_empty());
+  BLD_assert(!offsets.is_empty());
   const int curves_num = offsets.size() - 1;
-  BLI_assert(cyclic.size() == curves_num);
+  BLD_assert(cyclic.size() == curves_num);
   const int points_num = offsets.last();
 
   bke::CurvesGeometry curves(points_num, curves_num);

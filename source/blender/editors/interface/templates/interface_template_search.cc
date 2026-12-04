@@ -6,7 +6,7 @@
  * \ingroup edinterface
  */
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLR_access.hh"
 #include "BLR_prototypes.hh"

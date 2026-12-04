@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "BLI_cpp_type.hh"
+#include "BLD_cpp_type.hh"
 
 #include <sstream>
 

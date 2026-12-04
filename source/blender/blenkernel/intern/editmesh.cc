@@ -11,9 +11,9 @@
 #include "BLD_mesh_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_bitmap.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_customdata.hh"
 #include "BLK_editmesh.hh"
@@ -58,7 +58,7 @@ BMEditMesh *BLK_editmesh_copy(BMEditMesh *em)
 
 BMEditMesh *BLK_editmesh_from_object(Object *ob)
 {
-  BLI_assert(ob->type == OB_MESH);
+  BLD_assert(ob->type == OB_MESH);
   return (id_cast<Mesh *>(ob->data))->runtime->edit_mesh.get();
 }
 
@@ -134,8 +134,8 @@ void BLK_editmesh_looptris_calc_with_partial_ex(BMEditMesh *em,
                                                 BMPartialUpdate *bmpinfo,
                                                 const BMeshCalcTessellation_Params *params)
 {
-  BLI_assert(em->looptris.size() == poly_to_tri_count(bm->totface, bm->totloop));
-  BLI_assert(!(bm->totface && em->looptris.is_empty()));
+  BLD_assert(em->looptris.size() == poly_to_tri_count(bm->totface, bm->totloop));
+  BLD_assert(!(bm->totface && em->looptris.is_empty()));
 
   BM_mesh_calc_tessellation_with_partial_ex(bm, em->looptris, bmpinfo, params);
 }
@@ -171,7 +171,7 @@ void BLK_editmesh_free_data(BMEditMesh *em)
 struct CageUserData {
   int totvert;
   MutableSpan<float3> positions_cage;
-  BLI_bitmap *visit_bitmap;
+  BLD_bitmap *visit_bitmap;
 };
 
 static void cage_mapped_verts_callback(void *user_data,
@@ -181,8 +181,8 @@ static void cage_mapped_verts_callback(void *user_data,
 {
   CageUserData *data = static_cast<CageUserData *>(user_data);
 
-  if ((index >= 0 && index < data->totvert) && !BLI_BITMAP_TEST(data->visit_bitmap, index)) {
-    BLI_BITMAP_ENABLE(data->visit_bitmap, index);
+  if ((index >= 0 && index < data->totvert) && !BLD_BITMAP_TEST(data->visit_bitmap, index)) {
+    BLD_BITMAP_ENABLE(data->visit_bitmap, index);
     copy_v3_v3(data->positions_cage[index], co);
   }
 }
@@ -197,7 +197,7 @@ Array<float3> BLK_editmesh_vert_coords_alloc(Depsgraph *depsgraph,
 
   /* When initializing cage verts, we only want the first cage coordinate for each vertex,
    * so that e.g. mirror or array use original vertex coordinates and not mirrored or duplicate. */
-  BLI_bitmap *visit_bitmap = BLI_BITMAP_NEW(bm->totvert, __func__);
+  BLD_bitmap *visit_bitmap = BLD_BITMAP_NEW(bm->totvert, __func__);
 
   CageUserData data;
   data.totvert = bm->totvert;
@@ -224,7 +224,7 @@ Span<float3> BLK_editmesh_vert_coords_when_deformed(Depsgraph *depsgraph,
 
   Span<float3> vert_positions;
   if (mesh_cage && mesh_cage->runtime->deformed_only) {
-    BLI_assert(BLK_mesh_wrapper_vert_len(mesh_cage) == bm->totvert);
+    BLD_assert(BLK_mesh_wrapper_vert_len(mesh_cage) == bm->totvert);
     /* Deformed, and we have deformed coords already. */
     vert_positions = BLK_mesh_wrapper_vert_coords(mesh_cage);
   }
@@ -235,7 +235,7 @@ Span<float3> BLK_editmesh_vert_coords_when_deformed(Depsgraph *depsgraph,
 
     /* If this is not empty, it's value should be assigned to `vert_positions`
      * however the `mesh_cage` check above should handle this case. */
-    BLI_assert(BLK_mesh_wrapper_vert_coords(mesh_cage).is_empty());
+    BLD_assert(BLK_mesh_wrapper_vert_coords(mesh_cage).is_empty());
   }
   else {
     /* Constructive modifiers have been used, we need to allocate coordinates. */

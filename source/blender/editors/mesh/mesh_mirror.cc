@@ -16,7 +16,7 @@
 #include "BLK_mesh.hh"
 #include "BLK_mesh_types.hh"
 
-#include "BLI_kdtree.hh"
+#include "BLD_kdtree.hh"
 
 #include "ED_mesh.hh"
 
@@ -166,7 +166,7 @@ void ED_mesh_mirrtopo_init(BMesh *bm,
                            const bool skip_bm_vert_array_init)
 {
   if (bm) {
-    BLI_assert(mesh == nullptr);
+    BLD_assert(mesh == nullptr);
   }
   const bool is_editmode = (bm != nullptr);
 
@@ -361,8 +361,8 @@ void ED_mesh_mirrtopo_free(MirrTopoStore_t *mesh_topo_store)
 std::optional<EditMeshSymmetryHelper> EditMeshSymmetryHelper::create_if_needed(Object *ob,
                                                                                uchar htype)
 {
-  BLI_assert(htype != 0);
-  BLI_assert((htype & ~(BM_VERT | BM_EDGE | BM_FACE)) == 0);
+  BLD_assert(htype != 0);
+  BLD_assert((htype & ~(BM_VERT | BM_EDGE | BM_FACE)) == 0);
 
   if (!ob || !ob->data) {
     return std::nullopt;
@@ -464,7 +464,7 @@ EditMeshSymmetryHelper::EditMeshSymmetryHelper(Object *ob, uchar htype)
 }
 void EditMeshSymmetryHelper::apply_on_mirror_verts(BMVert *v, FunctionRef<void(BMVert *)> op) const
 {
-  BLI_assert((this->htype_ & BM_VERT) != 0);
+  BLD_assert((this->htype_ & BM_VERT) != 0);
   const Vector<BMVert *> *mirrors = this->vert_to_mirror_map_.lookup_ptr(v);
   if (mirrors) {
     for (BMVert *v_mirr : *mirrors) {
@@ -475,7 +475,7 @@ void EditMeshSymmetryHelper::apply_on_mirror_verts(BMVert *v, FunctionRef<void(B
 
 void EditMeshSymmetryHelper::apply_on_mirror_edges(BMEdge *e, FunctionRef<void(BMEdge *)> op) const
 {
-  BLI_assert((this->htype_ & BM_EDGE) != 0);
+  BLD_assert((this->htype_ & BM_EDGE) != 0);
   const Vector<BMEdge *> *mirrors = this->edge_to_mirror_map_.lookup_ptr(e);
   if (mirrors) {
     for (BMEdge *e_mirr : *mirrors) {
@@ -486,7 +486,7 @@ void EditMeshSymmetryHelper::apply_on_mirror_edges(BMEdge *e, FunctionRef<void(B
 
 void EditMeshSymmetryHelper::apply_on_mirror_faces(BMFace *f, FunctionRef<void(BMFace *)> op) const
 {
-  BLI_assert((this->htype_ & BM_FACE) != 0);
+  BLD_assert((this->htype_ & BM_FACE) != 0);
   const Vector<BMFace *> *mirrors = this->face_to_mirror_map_.lookup_ptr(f);
   if (mirrors) {
     for (BMFace *f_mirr : *mirrors) {
@@ -497,7 +497,7 @@ void EditMeshSymmetryHelper::apply_on_mirror_faces(BMFace *f, FunctionRef<void(B
 
 bool EditMeshSymmetryHelper::any_mirror_vert_selected(BMVert *v, const char hflag) const
 {
-  BLI_assert((this->htype_ & BM_VERT) != 0);
+  BLD_assert((this->htype_ & BM_VERT) != 0);
   const Vector<BMVert *> *mirrors = this->vert_to_mirror_map_.lookup_ptr(v);
   if (mirrors) {
     for (BMVert *v_mirr : *mirrors) {
@@ -511,7 +511,7 @@ bool EditMeshSymmetryHelper::any_mirror_vert_selected(BMVert *v, const char hfla
 
 bool EditMeshSymmetryHelper::any_mirror_edge_selected(BMEdge *e, const char hflag) const
 {
-  BLI_assert((this->htype_ & BM_EDGE) != 0);
+  BLD_assert((this->htype_ & BM_EDGE) != 0);
   const Vector<BMEdge *> *mirrors = this->edge_to_mirror_map_.lookup_ptr(e);
   if (mirrors) {
     for (BMEdge *e_mirr : *mirrors) {
@@ -525,7 +525,7 @@ bool EditMeshSymmetryHelper::any_mirror_edge_selected(BMEdge *e, const char hfla
 
 bool EditMeshSymmetryHelper::any_mirror_face_selected(BMFace *f, const char hflag) const
 {
-  BLI_assert((this->htype_ & BM_FACE) != 0);
+  BLD_assert((this->htype_ & BM_FACE) != 0);
   const Vector<BMFace *> *mirrors = this->face_to_mirror_map_.lookup_ptr(f);
   if (mirrors) {
     for (BMFace *f_mirr : *mirrors) {

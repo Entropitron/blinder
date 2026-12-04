@@ -11,7 +11,7 @@
 #include "BLDT_translation.hh"
 #include "BLD_curves_types.h"
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_curves.hh"
@@ -142,8 +142,8 @@ void CurvesModule::evaluate_curve_attribute(const bool has_catmull,
                                             gpu::VertBuf *input2_buf /* = nullptr */,
                                             float4x4 transform /* = float4x4::identity() */)
 {
-  BLI_assert(input_buf != nullptr);
-  BLI_assert(output_buf != nullptr);
+  BLD_assert(input_buf != nullptr);
+  BLD_assert(output_buf != nullptr);
 
   gpu::Shader *shader = DRW_shader_curves_refine_get(shader_type);
 
@@ -503,7 +503,7 @@ gpu::Batch *curves_sub_pass_setup_implementation(PassT &sub_ps,
                                                  const char *&r_error,
                                                  GPUMaterial *gpu_material = nullptr)
 {
-  BLI_assert(ob->type == OB_CURVES);
+  BLD_assert(ob->type == OB_CURVES);
   Curves &curves_id = DRW_object_get_data_for_drawing<Curves>(*ob);
   const bke::CurvesGeometry &curves = curves_id.geometry.wrap();
 

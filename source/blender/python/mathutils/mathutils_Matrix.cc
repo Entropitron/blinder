@@ -12,17 +12,17 @@
 
 #include "mathutils.hh"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_utildefines.hh"
 
 #ifndef MATH_STANDALONE
-#  include "BLI_dynstr.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_dynstr.hh"
+#  include "BLD_string_utf8.hh"
 #endif
 
 namespace blinder {
@@ -94,8 +94,8 @@ void matrix_as_3x3(float mat[3][3], MatrixObject *self)
 
 static void matrix_copy(MatrixObject *mat_dst, const MatrixObject *mat_src)
 {
-  BLI_assert((mat_dst->col_num == mat_src->col_num) && (mat_dst->row_num == mat_src->row_num));
-  BLI_assert(mat_dst != mat_src);
+  BLD_assert((mat_dst->col_num == mat_src->col_num) && (mat_dst->row_num == mat_src->row_num));
+  BLD_assert(mat_dst != mat_src);
 
   memcpy(mat_dst->matrix, mat_src->matrix, sizeof(float) * (mat_dst->col_num * mat_dst->row_num));
 }
@@ -168,7 +168,7 @@ static void adjoint_matrix_n(float *mat_dst, const float *mat_src, const ushort 
       break;
     }
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }
@@ -181,7 +181,7 @@ static void matrix_invert_with_det_n_internal(float *mat_dst,
   float mat[MATRIX_MAX_DIM * MATRIX_MAX_DIM];
   ushort i, j, k;
 
-  BLI_assert(det != 0.0f);
+  BLD_assert(det != 0.0f);
 
   adjoint_matrix_n(mat, mat_src, dim);
 
@@ -200,7 +200,7 @@ static void matrix_invert_with_det_n_internal(float *mat_dst,
 static bool matrix_invert_internal(const MatrixObject *self, float *r_mat)
 {
   float det;
-  BLI_assert(self->col_num == self->row_num);
+  BLD_assert(self->col_num == self->row_num);
   det = matrix_determinant_internal(self);
 
   if (det != 0.0f) {
@@ -219,7 +219,7 @@ static void matrix_invert_safe_internal(const MatrixObject *self, float *r_mat)
 {
   float det;
   float *in_mat = self->matrix;
-  BLI_assert(self->col_num == self->row_num);
+  BLD_assert(self->col_num == self->row_num);
   det = matrix_determinant_internal(self);
 
   if (det == 0.0f) {
@@ -281,7 +281,7 @@ static void matrix_invert_safe_internal(const MatrixObject *self, float *r_mat)
         break;
       }
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
   }
 
@@ -2299,7 +2299,7 @@ static PyObject *Matrix_zero(MatrixObject *self)
 
 static void matrix_identity_internal(MatrixObject *self)
 {
-  BLI_assert((self->col_num == self->row_num) && (self->row_num <= 4));
+  BLD_assert((self->col_num == self->row_num) && (self->row_num <= 4));
 
   if (self->col_num == 2) {
     unit_m2(reinterpret_cast<float (*)[2]>(self->matrix));
@@ -2466,7 +2466,7 @@ static PyObject *Matrix_str(MatrixObject *self)
     return nullptr;
   }
 
-  ds = BLI_dynstr_new();
+  ds = BLD_dynstr_new();
 
   /* First determine the maximum width for each column */
   for (col = 0; col < self->col_num; col++) {
@@ -2478,14 +2478,14 @@ static PyObject *Matrix_str(MatrixObject *self)
   }
 
   /* Now write the unicode string to be printed */
-  BLI_dynstr_appendf(ds, "<Matrix %dx%d (", self->row_num, self->col_num);
+  BLD_dynstr_appendf(ds, "<Matrix %dx%d (", self->row_num, self->col_num);
   for (row = 0; row < self->row_num; row++) {
     for (col = 0; col < self->col_num; col++) {
-      BLI_dynstr_appendf(ds, col ? ", %*.4f" : "%*.4f", maxsize[col], MATRIX_ITEM(self, row, col));
+      BLD_dynstr_appendf(ds, col ? ", %*.4f" : "%*.4f", maxsize[col], MATRIX_ITEM(self, row, col));
     }
-    BLI_dynstr_append(ds, row + 1 != self->row_num ? ")\n            (" : ")");
+    BLD_dynstr_append(ds, row + 1 != self->row_num ? ")\n            (" : ")");
   }
-  BLI_dynstr_append(ds, ">");
+  BLD_dynstr_append(ds, ">");
 
   return mathutils_dynstr_to_py(ds); /* frees ds */
 }
@@ -2756,7 +2756,7 @@ static PyObject *Matrix_slice(MatrixObject *self,
   PyObject *tuple = PyTuple_New(slice_length);
   Py_ssize_t index = start;
   for (Py_ssize_t i = 0; i < slice_length; i++, index += step) {
-    BLI_assert(index >= 0 && index < self->row_num);
+    BLD_assert(index >= 0 && index < self->row_num);
     PyTuple_SET_ITEM(tuple,
                      i,
                      Vector_CreatePyObject_cb(
@@ -2805,8 +2805,8 @@ static int Matrix_ass_slice(MatrixObject *self,
 
   /* Stage parsed rows so a mid-sequence parse failure cannot leave the matrix
    * half-written: only commit after every row has parsed successfully. */
-  BLI_assert(slice_length <= MATRIX_MAX_DIM);
-  BLI_assert(self->col_num <= MATRIX_MAX_DIM);
+  BLD_assert(slice_length <= MATRIX_MAX_DIM);
+  BLD_assert(self->col_num <= MATRIX_MAX_DIM);
   float staging[MATRIX_MAX_DIM][MATRIX_MAX_DIM];
   PyObject **value_fast_items = PySequence_Fast_ITEMS(value_fast);
 
@@ -2827,7 +2827,7 @@ static int Matrix_ass_slice(MatrixObject *self,
   /* Commit. */
   Py_ssize_t index = start;
   for (Py_ssize_t i = 0; i < slice_length; i++, index += step) {
-    BLI_assert(index >= 0 && index < self->row_num);
+    BLD_assert(index >= 0 && index < self->row_num);
     for (int col = 0; col < self->col_num; col++) {
       MATRIX_ITEM(self, index, col) = staging[i][col];
     }
@@ -3879,7 +3879,7 @@ PyObject *Matrix_CreatePyObject_cb(
     self->cb_user = cb_user;
     self->cb_type = cb_type;
     self->cb_subtype = cb_subtype;
-    BLI_assert(!PyObject_GC_IsTracked((PyObject *)self));
+    BLD_assert(!PyObject_GC_IsTracked((PyObject *)self));
     PyObject_GC_Track(self);
   }
   return reinterpret_cast<PyObject *>(self);
@@ -4056,7 +4056,7 @@ static PyObject *MatrixAccess_slice(MatrixAccessObject *self,
   PyObject *tuple = PyTuple_New(slice_length);
   Py_ssize_t index = start;
   for (Py_ssize_t i = 0; i < slice_length; i++, index += step) {
-    BLI_assert(index >= 0 && index < matrix_access_len);
+    BLD_assert(index >= 0 && index < matrix_access_len);
     UNUSED_VARS_NDEBUG(matrix_access_len);
     PyTuple_SET_ITEM(tuple, i, Matrix_item_new(matrix_user, index));
   }
@@ -4117,8 +4117,8 @@ static int MatrixAccess_ass_slice(MatrixAccessObject *self,
 
   /* Stage parsed rows/cols so a mid-sequence parse failure cannot leave the
    * matrix half-written: only commit after every item has parsed successfully. */
-  BLI_assert(slice_length <= MATRIX_MAX_DIM);
-  BLI_assert(axis_size <= MATRIX_MAX_DIM);
+  BLD_assert(slice_length <= MATRIX_MAX_DIM);
+  BLD_assert(axis_size <= MATRIX_MAX_DIM);
   float staging[MATRIX_MAX_DIM][MATRIX_MAX_DIM];
   PyObject **value_fast_items = PySequence_Fast_ITEMS(value_fast);
 
@@ -4140,7 +4140,7 @@ static int MatrixAccess_ass_slice(MatrixAccessObject *self,
   Py_ssize_t index = start;
   if (self->type == MAT_ACCESS_ROW) {
     for (Py_ssize_t i = 0; i < slice_length; i++, index += step) {
-      BLI_assert(index >= 0 && index < matrix_access_len);
+      BLD_assert(index >= 0 && index < matrix_access_len);
       for (int col = 0; col < axis_size; col++) {
         MATRIX_ITEM(matrix_user, index, col) = staging[i][col];
       }
@@ -4148,7 +4148,7 @@ static int MatrixAccess_ass_slice(MatrixAccessObject *self,
   }
   else { /* MAT_ACCESS_COL */
     for (Py_ssize_t i = 0; i < slice_length; i++, index += step) {
-      BLI_assert(index >= 0 && index < matrix_access_len);
+      BLD_assert(index >= 0 && index < matrix_access_len);
       for (int row = 0; row < axis_size; row++) {
         MATRIX_ITEM(matrix_user, row, index) = staging[i][row];
       }

@@ -10,7 +10,7 @@
 #include <cstring>
 #include <ctime>
 
-/* #include "BLI_sys_types.hh" */
+/* #include "BLD_sys_types.hh" */
 
 #include "BLR_define.hh"
 #include "BLR_types.hh"
@@ -27,8 +27,8 @@
 #  include "BLD_anim_types.h"
 #  include "BLD_armature_types.h"
 
-#  include "BLI_ghash.hh"
-#  include "BLI_math_matrix_c.hh"
+#  include "BLD_ghash.hh"
+#  include "BLD_math_matrix_c.hh"
 
 #  include "ANIM_action.hh"
 #  include "ANIM_pose.hh"
@@ -137,7 +137,7 @@ static void rna_Pose_apply_pose_from_action(ID *pose_owner,
                                             bAction *action,
                                             const float evaluation_time)
 {
-  BLI_assert(GS(pose_owner->name) == ID_OB);
+  BLD_assert(GS(pose_owner->name) == ID_OB);
   Object *pose_owner_ob = id_cast<Object *>(pose_owner);
 
   AnimationEvalContext anim_eval_context = {CTX_data_depsgraph_pointer(C), evaluation_time};
@@ -154,7 +154,7 @@ static void rna_Pose_blend_pose_from_action(ID *pose_owner,
                                             const float blend_factor,
                                             const float evaluation_time)
 {
-  BLI_assert(GS(pose_owner->name) == ID_OB);
+  BLD_assert(GS(pose_owner->name) == ID_OB);
   Object *pose_owner_ob = id_cast<Object *>(pose_owner);
 
   AnimationEvalContext anim_eval_context = {CTX_data_depsgraph_pointer(C), evaluation_time};
@@ -167,7 +167,7 @@ static void rna_Pose_blend_pose_from_action(ID *pose_owner,
 
 static void rna_Pose_backup_create(ID *pose_owner, bAction *action)
 {
-  BLI_assert(GS(pose_owner->name) == ID_OB);
+  BLD_assert(GS(pose_owner->name) == ID_OB);
   if (!action || action->wrap().slot_array_num == 0) {
     /* A pose asset without slots has no data, this usually doesn't happen but can happen by
      * tagging an empty action as a pose asset. */
@@ -179,7 +179,7 @@ static void rna_Pose_backup_create(ID *pose_owner, bAction *action)
 
 static bool rna_Pose_backup_restore(ID *pose_owner, bContext *C)
 {
-  BLI_assert(GS(pose_owner->name) == ID_OB);
+  BLD_assert(GS(pose_owner->name) == ID_OB);
   Object *pose_owner_ob = id_cast<Object *>(pose_owner);
 
   const bool success = BLK_pose_backup_restore_on_object(pose_owner_ob);
@@ -196,7 +196,7 @@ static bool rna_Pose_backup_restore(ID *pose_owner, bContext *C)
 
 static void rna_Pose_backup_clear(ID *pose_owner)
 {
-  BLI_assert(GS(pose_owner->name) == ID_OB);
+  BLD_assert(GS(pose_owner->name) == ID_OB);
   Object *pose_owner_ob = id_cast<Object *>(pose_owner);
 
   BLK_pose_backup_clear(pose_owner_ob);

@@ -91,7 +91,7 @@ void AssetCatalogTree::insert_item(const AssetCatalog &catalog,
    * added to (if not there yet). */
   AssetCatalogTreeItem::ChildMap *current_item_children = &root_items_;
 
-  BLI_assert_msg(!ELEM(catalog.path.str()[0], '/', '\\'),
+  BLD_assert_msg(!ELEM(catalog.path.str()[0], '/', '\\'),
                  "Malformed catalog path; should not start with a separator");
 
   const CatalogID nil_id{};
@@ -120,7 +120,7 @@ void AssetCatalogTree::insert_item(const AssetCatalog &catalog,
     /* If full path of this catalog already exists as parent path of a previously read catalog,
      * we can ensure this tree item's UUID is set here. */
     if (is_last_component) {
-      if (BLI_uuid_is_nil(item.catalog_id_) || catalog.flags.is_first_loaded) {
+      if (BLD_uuid_is_nil(item.catalog_id_) || catalog.flags.is_first_loaded) {
         item.catalog_id_ = catalog.catalog_id;
       }
       item.has_unsaved_changes_ = catalog.flags.has_unsaved_changes;

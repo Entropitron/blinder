@@ -11,7 +11,7 @@
 #include "BLK_node.hh"
 #include "BLK_node_runtime.hh"
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #include "ED_screen.hh"
 #include "ED_undo.hh"

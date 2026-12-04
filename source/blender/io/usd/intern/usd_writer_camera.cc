@@ -9,7 +9,7 @@
 #include <pxr/usd/usdGeom/tokens.h>
 
 #include "BLK_camera.h"
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -51,7 +51,7 @@ static void camera_sensor_size_for_render(const Camera *camera,
       *r_sensor_y = sensor_size;
       break;
     case CAMERA_SENSOR_FIT_AUTO:
-      BLI_assert_msg(0, "Camera fit should be either horizontal or vertical");
+      BLD_assert_msg(0, "Camera fit should be either horizontal or vertical");
       break;
   }
 }

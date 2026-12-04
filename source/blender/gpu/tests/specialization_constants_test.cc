@@ -14,7 +14,7 @@
 #include "GPU_storage_buffer.hh"
 #include "GPU_vertex_format.hh"
 
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 #include "gpu_shader_create_info.hh"
 #include "gpu_shader_create_info_private.hh"

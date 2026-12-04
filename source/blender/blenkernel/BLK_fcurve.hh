@@ -8,9 +8,9 @@
  * \ingroup bke
  */
 
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLD_curve_types.h"
 #include "BLD_listBase.h"
@@ -234,7 +234,7 @@ int BLK_fcm_envelope_find_index(FCM_EnvelopeData *array,
 /* -------- Data Management  -------- */
 FCurve *BLK_fcurve_create();
 /**
- * Frees the F-Curve itself too, so make sure #BLI_remlink is called before calling this.
+ * Frees the F-Curve itself too, so make sure #BLD_remlink is called before calling this.
  */
 void BLK_fcurve_free(FCurve *fcu);
 /**

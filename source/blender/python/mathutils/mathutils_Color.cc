@@ -12,7 +12,7 @@
 
 #include "mathutils.hh"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_utildefines.hh"
@@ -22,7 +22,7 @@
 #endif
 
 #ifndef MATH_STANDALONE
-#  include "BLI_dynstr.hh"
+#  include "BLD_dynstr.hh"
 #endif
 
 #define COLOR_SIZE 3
@@ -380,9 +380,9 @@ static PyObject *Color_str(ColorObject *self)
     return nullptr;
   }
 
-  ds = BLI_dynstr_new();
+  ds = BLD_dynstr_new();
 
-  BLI_dynstr_appendf(
+  BLD_dynstr_appendf(
       ds, "<Color (r=%.4f, g=%.4f, b=%.4f)>", self->col[0], self->col[1], self->col[2]);
 
   return mathutils_dynstr_to_py(ds); /* frees ds */
@@ -583,7 +583,7 @@ static PyObject *Color_slice(ColorObject *self,
   PyObject *tuple = PyTuple_New(slice_length);
   Py_ssize_t index = start;
   for (Py_ssize_t i = 0; i < slice_length; i++, index += step) {
-    BLI_assert(index >= 0 && index < COLOR_SIZE);
+    BLD_assert(index >= 0 && index < COLOR_SIZE);
     PyTuple_SET_ITEM(tuple, i, PyFloat_FromDouble(self->col[index]));
   }
   return tuple;
@@ -619,7 +619,7 @@ static int Color_ass_slice(
 
   Py_ssize_t index = start;
   for (Py_ssize_t i = 0; i < slice_length; i++, index += step) {
-    BLI_assert(index >= 0 && index < COLOR_SIZE);
+    BLD_assert(index >= 0 && index < COLOR_SIZE);
     self->col[index] = col[i];
   }
 
@@ -837,7 +837,7 @@ static PyObject *Color_mul(PyObject *v1, PyObject *v2)
     }
   }
   else {
-    BLI_assert_msg(0, "internal error");
+    BLD_assert_msg(0, "internal error");
   }
 
   PyErr_Format(PyExc_TypeError,
@@ -1476,7 +1476,7 @@ PyObject *Color_CreatePyObject_cb(PyObject *cb_user, uchar cb_type, uchar cb_sub
     self->cb_user = cb_user;
     self->cb_type = cb_type;
     self->cb_subtype = cb_subtype;
-    BLI_assert(!PyObject_GC_IsTracked((PyObject *)self));
+    BLD_assert(!PyObject_GC_IsTracked((PyObject *)self));
     PyObject_GC_Track(self);
   }
 

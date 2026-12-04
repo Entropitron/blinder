@@ -11,10 +11,10 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_curve_types.h"
 #include "BLD_meshdata_types.h"
@@ -206,7 +206,7 @@ static void curve_deform_coords_impl(const Object *ob_curve,
                                      const short defaxis,
                                      const BMesh *bm_target)
 {
-  BLI_assert(ushort(defaxis) < 6);
+  BLD_assert(ushort(defaxis) < 6);
   Curve *cu;
   int a;
   CurveDeform cd;

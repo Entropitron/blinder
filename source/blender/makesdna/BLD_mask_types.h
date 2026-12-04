@@ -15,7 +15,7 @@
 #include "BLD_curve_types.h"
 #include "BLD_listBase.h"
 
-#include "BLI_enum_flags.hh"
+#include "BLD_enum_flags.hh"
 
 namespace blinder {
 
@@ -123,7 +123,7 @@ ENUM_OPERATORS(MaskAnimFlag)
 enum MaskLayerFillSolverType : char {
   /**
    * Fast filling without support for self-intersections.
-   * Uses `BLI_scanfill`.
+   * Uses `BLD_scanfill`.
    */
   MASK_FILL_SOLVER_SWEEP_LINE = 0,
   /**

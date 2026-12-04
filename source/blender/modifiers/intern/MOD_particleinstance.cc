@@ -8,13 +8,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_color_types.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_color_types.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -72,7 +72,7 @@ static bool is_disabled(const Scene *scene, ModifierData *md, bool use_render_pa
     return true;
   }
 
-  psys = static_cast<ParticleSystem *>(BLI_findlink(&pimd->ob->particlesystem, pimd->psys - 1));
+  psys = static_cast<ParticleSystem *>(BLD_findlink(&pimd->ob->particlesystem, pimd->psys - 1));
   if (psys == nullptr) {
     return true;
   }
@@ -212,7 +212,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   }
 
   if (pimd->ob) {
-    psys = static_cast<ParticleSystem *>(BLI_findlink(&pimd->ob->particlesystem, pimd->psys - 1));
+    psys = static_cast<ParticleSystem *>(BLD_findlink(&pimd->ob->particlesystem, pimd->psys - 1));
     if (psys == nullptr || psys->totpart == 0) {
       return mesh;
     }
@@ -272,7 +272,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
       break;
     default:
       /* should not happen */
-      BLI_assert(false);
+      BLD_assert(false);
       break;
   }
 
@@ -376,7 +376,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
       {
         float ran = 0.0f;
         if (pimd->random_position != 0.0f) {
-          ran = pimd->random_position * BLI_hash_frand(psys->seed + p);
+          ran = pimd->random_position * BLD_hash_frand(psys->seed + p);
         }
 
         if (pimd->flag & eParticleInstanceFlag_KeepShape) {

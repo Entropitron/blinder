@@ -10,11 +10,11 @@
 
 #include "FN_multi_function_builder.hh"
 
-#include "BLI_color.hh"
-#include "BLI_cpp_type.hh"
-#include "BLI_math_euler.hh"
-#include "BLI_math_quaternion.hh"
-#include "BLI_math_vector.hh"
+#include "BLD_color.hh"
+#include "BLD_cpp_type.hh"
+#include "BLD_math_euler.hh"
+#include "BLD_math_quaternion.hh"
+#include "BLD_math_vector.hh"
 #include "IMB_colormanagement.hh"
 
 namespace blinder::bke {
@@ -807,7 +807,7 @@ void DataTypeConversions::convert_to_uninitialized(const CPPType &from_type,
 
   const ConversionFunctions *functions = this->get_conversion_functions(
       DataType::ForSingle(from_type), DataType::ForSingle(to_type));
-  BLI_assert(functions != nullptr);
+  BLD_assert(functions != nullptr);
 
   functions->convert_single_to_uninitialized(from_value, to_value);
 }
@@ -836,8 +836,8 @@ void DataTypeConversions::convert_to_initialized_n(GSpan from_span, GMutableSpan
   const CPPType &from_type = from_span.type();
   const CPPType &to_type = to_span.type();
 
-  BLI_assert(from_span.size() == to_span.size());
-  BLI_assert(this->is_convertible(from_type, to_type));
+  BLD_assert(from_span.size() == to_span.size());
+  BLD_assert(this->is_convertible(from_type, to_type));
 
   const mf::MultiFunction *fn = this->get_conversion_multi_function(DataType::ForSingle(from_type),
                                                                     DataType::ForSingle(to_type));

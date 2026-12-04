@@ -14,8 +14,8 @@
 
 #include <Python.h>
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "bmesh.hh"
 
@@ -229,10 +229,10 @@ static PyObject *bpy_bmeditselseq_subscript_int(BLPy_BMEditSelSeq *self, Py_ssiz
   BPY_BM_CHECK_OBJ(self);
 
   if (keynum < 0) {
-    ese = static_cast<BMEditSelection *>(BLI_rfindlink(&self->bm->selected, -1 - keynum));
+    ese = static_cast<BMEditSelection *>(BLD_rfindlink(&self->bm->selected, -1 - keynum));
   }
   else {
-    ese = static_cast<BMEditSelection *>(BLI_findlink(&self->bm->selected, keynum));
+    ese = static_cast<BMEditSelection *>(BLD_findlink(&self->bm->selected, keynum));
   }
 
   if (ese) {

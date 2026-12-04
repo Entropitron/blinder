@@ -27,8 +27,8 @@
 
 #pragma once
 
-#include "BLI_bit_vector.hh"
-#include "BLI_vector.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_vec_types.h"
 

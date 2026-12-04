@@ -10,11 +10,11 @@
 
 #include "BLD_vec_types.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_sort_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_sort_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_batch_utils.hh" /* own include */
@@ -31,7 +31,7 @@ gpu::Batch *GPU_batch_tris_from_poly_2d_encoded(const uchar *polys_flat,
 {
   const uchar(*polys)[2] = reinterpret_cast<const uchar(*)[2]>(polys_flat);
   const uint polys_len = polys_flat_len / 2;
-  BLI_assert(polys_flat_len == polys_len * 2);
+  BLD_assert(polys_flat_len == polys_len * 2);
 
   /* Over alloc in both cases */
   float (*verts)[2] = MEM_new_array_uninitialized<float[2]>(polys_len, __func__);
@@ -58,9 +58,9 @@ gpu::Batch *GPU_batch_tris_from_poly_2d_encoded(const uchar *polys_flat,
     i_poly++;
     if (polys[i_poly - 1][0] == polys[i_poly][0] && polys[i_poly - 1][1] == polys[i_poly][1]) {
       const uint verts_step_len = (&verts[i_vert]) - verts_step;
-      BLI_assert(verts_step_len >= 3);
+      BLD_assert(verts_step_len >= 3);
       const uint tris_len = (verts_step_len - 2);
-      BLI_polyfill_calc(verts_step, verts_step_len, -1, tris_step);
+      BLD_polyfill_calc(verts_step, verts_step_len, -1, tris_step);
       /* offset indices */
       if (verts_step != verts) {
         uint *t = tris_step[0];
@@ -70,7 +70,7 @@ gpu::Batch *GPU_batch_tris_from_poly_2d_encoded(const uchar *polys_flat,
           *t += offset;
           t++;
         }
-        BLI_assert(t == tris_step[tris_len]);
+        BLD_assert(t == tris_step[tris_len]);
       }
       verts_step += verts_step_len;
       tris_step += tris_len;
@@ -120,7 +120,7 @@ gpu::Batch *GPU_batch_wire_from_poly_2d_encoded(const uchar *polys_flat,
 {
   const uchar(*polys)[2] = reinterpret_cast<const uchar(*)[2]>(polys_flat);
   const uint polys_len = polys_flat_len / 2;
-  BLI_assert(polys_flat_len == polys_len * 2);
+  BLD_assert(polys_flat_len == polys_len * 2);
 
   /* Over alloc */
   /* Lines are pairs of (x, y) byte locations packed into an int32_t. */
@@ -143,7 +143,7 @@ gpu::Batch *GPU_batch_wire_from_poly_2d_encoded(const uchar *polys_flat,
     if (polys[i_poly - 1][0] == polys[i_poly][0] && polys[i_poly - 1][1] == polys[i_poly][1]) {
       const uchar(*polys_step)[2] = polys + i_poly_prev;
       const uint polys_step_len = i_poly - i_poly_prev;
-      BLI_assert(polys_step_len >= 2);
+      BLD_assert(polys_step_len >= 2);
       for (uint i_prev = polys_step_len - 1, i = 0; i < polys_step_len; i_prev = i++) {
         union {
           uint16_t as_u16[2];
@@ -167,7 +167,7 @@ gpu::Batch *GPU_batch_wire_from_poly_2d_encoded(const uchar *polys_flat,
 
   /* Hide Lines (we could make optional) */
   {
-    qsort(lines, lines_len, sizeof(int32_t), BLI_sortutil_cmp_int);
+    qsort(lines, lines_len, sizeof(int32_t), BLD_sortutil_cmp_int);
     lines_step = lines;
     for (uint i_prev = 0, i = 1; i < lines_len; i_prev = i++) {
       if (lines[i] != lines[i_prev]) {
@@ -210,7 +210,7 @@ gpu::Batch *GPU_batch_wire_from_poly_2d_encoded(const uchar *polys_flat,
       }
     }
   }
-  BLI_assert(vbo_len_capacity == GPU_vertbuf_raw_used(&pos_step));
+  BLD_assert(vbo_len_capacity == GPU_vertbuf_raw_used(&pos_step));
   MEM_delete(lines);
   return GPU_batch_create_ex(GPU_PRIM_LINES, vbo, nullptr, GPU_BATCH_OWNS_VBO);
 }

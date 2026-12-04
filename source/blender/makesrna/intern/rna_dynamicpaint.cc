@@ -10,7 +10,7 @@
 
 #include "BLK_modifier.hh"
 
-#include "BLI_string_utf8_symbols.hh"
+#include "BLD_string_utf8_symbols.hh"
 
 #include "BLDT_translation.hh"
 
@@ -39,8 +39,8 @@ const EnumPropertyItem rna_enum_prop_dynamicpaint_type_items[] = {
 
 #  include <fmt/format.h>
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
 
 #  include "BLK_context.hh"
 #  include "BLK_dynamicpaint.h"
@@ -58,7 +58,7 @@ static std::optional<std::string> rna_DynamicPaintCanvasSettings_path(const Poin
   const ModifierData *md = reinterpret_cast<ModifierData *>(settings->pmd);
   char name_esc[sizeof(md->name) * 2];
 
-  BLI_str_escape(name_esc, md->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, md->name, sizeof(name_esc));
   return fmt::format("modifiers[\"{}\"].canvas_settings", name_esc);
 }
 
@@ -68,7 +68,7 @@ static std::optional<std::string> rna_DynamicPaintBrushSettings_path(const Point
   const ModifierData *md = reinterpret_cast<ModifierData *>(settings->pmd);
   char name_esc[sizeof(md->name) * 2];
 
-  BLI_str_escape(name_esc, md->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, md->name, sizeof(name_esc));
   return fmt::format("modifiers[\"{}\"].brush_settings", name_esc);
 }
 
@@ -79,8 +79,8 @@ static std::optional<std::string> rna_DynamicPaintSurface_path(const PointerRNA 
   char name_esc[sizeof(md->name) * 2];
   char name_esc_surface[sizeof(surface->name) * 2];
 
-  BLI_str_escape(name_esc, md->name, sizeof(name_esc));
-  BLI_str_escape(name_esc_surface, surface->name, sizeof(name_esc_surface));
+  BLD_str_escape(name_esc, md->name, sizeof(name_esc));
+  BLD_str_escape(name_esc_surface, surface->name, sizeof(name_esc_surface));
   return fmt::format(
       "modifiers[\"{}\"].canvas_settings.canvas_surfaces[\"{}\"]", name_esc, name_esc_surface);
 }
@@ -478,7 +478,7 @@ static void rna_def_canvas_surface(BlenderRNA *brna)
   BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_ANTIALIAS);
   BLR_def_property_ui_text(prop,
                            "Anti-Aliasing",
-                           "Use 5" BLI_STR_UTF8_MULTIPLICATION_SIGN
+                           "Use 5" BLD_STR_UTF8_MULTIPLICATION_SIGN
                            " multisampling to smooth paint edges");
   BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_DynamicPaintSurface_reset");
 

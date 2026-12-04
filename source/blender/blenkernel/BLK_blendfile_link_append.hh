@@ -10,9 +10,9 @@
 #include <list>
 #include <string>
 
-#include "BLI_bit_vector.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_map.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_map.hh"
 
 #include "BLO_readfile.hh"
 

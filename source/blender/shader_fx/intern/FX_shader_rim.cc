@@ -9,7 +9,7 @@
 #include "BLD_screen_types.h"
 #include "BLD_shader_fx_types.h"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 

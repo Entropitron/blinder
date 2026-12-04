@@ -7,18 +7,18 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_index_mask_expression.hh"
-#include "BLI_index_ranges_builder.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_polyfill_2d_beautify.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_index_mask_expression.hh"
+#include "BLD_index_ranges_builder.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_polyfill_2d.hh"
+#include "BLD_polyfill_2d_beautify.hh"
+#include "BLD_vector_set.hh"
 
-#include "BLI_heap.hh"
-#include "BLI_memarena.hh"
+#include "BLD_heap.hh"
+#include "BLD_memarena.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_math.hh"
@@ -111,7 +111,7 @@ static QuadDirection calc_quad_direction_beauty(const float3 &v0,
   if (flip_flag & (1 << 1)) [[unlikely]] {
     return QuadDirection::Edge_1_3;
   }
-  return BLI_polyfill_edge_calc_rotate_beauty__area(v1, v2, v3, v0, false) > 0.0f ?
+  return BLD_polyfill_edge_calc_rotate_beauty__area(v1, v2, v3, v0, false) > 0.0f ?
              QuadDirection::Edge_0_2 :
              QuadDirection::Edge_1_3;
 }
@@ -262,10 +262,10 @@ static void calc_corner_tris(const Span<float3> positions,
     ~LocalData()
     {
       if (arena) {
-        BLI_memarena_free(arena);
+        BLD_memarena_free(arena);
       }
       if (heap) {
-        BLI_heap_free(heap, nullptr);
+        BLD_heap_free(heap, nullptr);
       }
     }
   };
@@ -314,10 +314,10 @@ static void calc_corner_tris(const Span<float3> positions,
 
         if (ngon_mode == TriangulateNGonMode::Beauty) {
           if (!data.arena) {
-            data.arena = BLI_memarena_new(BLI_POLYFILL_ARENA_SIZE, "calc_corner_tris data.arena");
+            data.arena = BLD_memarena_new(BLD_POLYFILL_ARENA_SIZE, "calc_corner_tris data.arena");
           }
           if (!data.heap) {
-            data.heap = BLI_heap_new_ex(BLI_POLYFILL_ALLOC_NGON_RESERVE);
+            data.heap = BLD_heap_new_ex(BLD_POLYFILL_ALLOC_NGON_RESERVE);
           }
         }
 
@@ -326,17 +326,17 @@ static void calc_corner_tris(const Span<float3> positions,
           const Span<float2> positions_2d = projected_positions.slice(local_corner_offsets[i]);
           const IndexRange tris_range = tris_by_ngon[pos + i];
           MutableSpan<int> map = corner_tris.slice(tris_range).cast<int>();
-          BLI_polyfill_calc(reinterpret_cast<const float (*)[2]>(positions_2d.data()),
+          BLD_polyfill_calc(reinterpret_cast<const float (*)[2]>(positions_2d.data()),
                             positions_2d.size(),
                             1,
                             reinterpret_cast<uint(*)[3]>(map.data()));
           if (ngon_mode == TriangulateNGonMode::Beauty) {
-            BLI_polyfill_beautify(reinterpret_cast<const float (*)[2]>(positions_2d.data()),
+            BLD_polyfill_beautify(reinterpret_cast<const float (*)[2]>(positions_2d.data()),
                                   positions_2d.size(),
                                   reinterpret_cast<uint(*)[3]>(map.data()),
                                   data.arena,
                                   data.heap);
-            BLI_memarena_clear(data.arena);
+            BLD_memarena_clear(data.arena);
           }
         }
 
@@ -366,7 +366,7 @@ struct TriKey {
       : tri_index(tri_index), tri_lower_vert(tris[tri_index][0])
   {
     [[maybe_unused]] const int3 &tri_verts = tris[tri_index];
-    BLI_assert(std::is_sorted(&tri_verts[0], &tri_verts[0] + 3));
+    BLD_assert(std::is_sorted(&tri_verts[0], &tri_verts[0] + 3));
   }
 };
 
@@ -378,7 +378,7 @@ struct FaceHash {
 
   uint64_t operator()(const int3 value) const
   {
-    BLI_assert(std::is_sorted(&value[0], &value[0] + 3));
+    BLD_assert(std::is_sorted(&value[0], &value[0] + 3));
     return uint64_t(value[0]);
   }
 };
@@ -392,7 +392,7 @@ struct FacesEquality {
 
   bool operator()(const int3 a, const TriKey b) const
   {
-    BLI_assert(std::is_sorted(&a[0], &a[0] + 3));
+    BLD_assert(std::is_sorted(&a[0], &a[0] + 3));
     return b.tri_lower_vert == a[0] && tris[b.tri_index] == a;
   }
 };
@@ -458,7 +458,7 @@ static IndexMask tris_in_set(const IndexMask &tri_mask,
                              IndexMaskMemory &memory)
 {
   return IndexMask::from_predicate(tri_mask, memory, [&](const int face_i) {
-    BLI_assert(faces[face_i].size() == 3);
+    BLD_assert(faces[face_i].size() == 3);
     const int3 corner_tri(&corner_verts[faces[face_i].start()]);
     return unique_tris.contains_as(tri_to_ordered(corner_tri));
   });
@@ -466,7 +466,7 @@ static IndexMask tris_in_set(const IndexMask &tri_mask,
 
 static void face_keys_to_face_indices(const Span<TriKey> faces, MutableSpan<int> indices)
 {
-  BLI_assert(faces.size() == indices.size());
+  BLD_assert(faces.size() == indices.size());
   threading::parallel_for(faces.index_range(), 4096, [&](const IndexRange range) {
     for (const int face_i : range) {
       indices[face_i] = faces[face_i].tri_index;
@@ -476,7 +476,7 @@ static void face_keys_to_face_indices(const Span<TriKey> faces, MutableSpan<int>
 
 static void quad_indices_of_tris(const IndexMask &quads, MutableSpan<int> indices)
 {
-  BLI_assert(quads.size() * 2 == indices.size());
+  BLD_assert(quads.size() * 2 == indices.size());
   quads.foreach_index_optimized<int>(
       [&](const int index, const int pos) {
         indices[2 * pos + 0] = index;
@@ -489,8 +489,8 @@ static void ngon_indices_of_tris(const IndexMask &ngons,
                                  const OffsetIndices<int> tris_by_ngon,
                                  MutableSpan<int> indices)
 {
-  BLI_assert(tris_by_ngon.size() == ngons.size());
-  BLI_assert(tris_by_ngon.total_size() == indices.size());
+  BLD_assert(tris_by_ngon.size() == ngons.size());
+  BLD_assert(tris_by_ngon.total_size() == indices.size());
   ngons.foreach_index_optimized<int>(
       [&](const int index, const int pos) { indices.slice(tris_by_ngon[pos]).fill(index); },
       exec_mode::grain_size(4096));
@@ -723,7 +723,7 @@ std::optional<Mesh *> mesh_triangulate(const Mesh &src_mesh,
   if (src_mesh.no_overlapping_topology()) {
     mesh->tag_overlapping_none();
   }
-  BLI_assert(bke::mesh_is_valid(*mesh));
+  BLD_assert(bke::mesh_is_valid(*mesh));
   return mesh;
 }
 

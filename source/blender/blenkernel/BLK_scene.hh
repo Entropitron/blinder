@@ -7,8 +7,8 @@
  * \ingroup bke
  */
 
-#include "BLI_function_ref.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLK_duplilist.hh"
 

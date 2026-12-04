@@ -10,8 +10,8 @@
 
 #include "NOD_node_in_compute_context.hh"
 
-#include "BLI_function_ref.hh"
-#include "BLI_set.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_set.hh"
 
 #include "BLK_compute_context_cache.hh"
 

@@ -19,19 +19,19 @@
 
 #include "BLK_global.hh"
 
-#include "BLI_array.hh"
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -154,7 +154,7 @@ void geometry::UVPackIsland_Params::setUDIMOffsetFromSpaceImage(const SpaceImage
   const Image *image = sima->image;
   if (image && image->source == IMA_SRC_TILED) {
     ImageTile *active_tile = static_cast<ImageTile *>(
-        BLI_findlink(&image->tiles, image->active_tile_index));
+        BLD_findlink(&image->tiles, image->active_tile_index));
     if (active_tile) {
       udim_base_offset[0] = (active_tile->tile_number - 1001) % 10;
       udim_base_offset[1] = (active_tile->tile_number - 1001) / 10;
@@ -348,7 +348,7 @@ static bool rna_property_sync_flag(
     BLR_property_boolean_set(ptr, prop, ((*value_p & flag) > T{}) ^ flipped);
     return false;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 
@@ -362,7 +362,7 @@ static bool rna_property_sync_enum(PointerRNA *ptr, const char *prop_name, int *
     BLR_property_enum_set(ptr, prop, *value_p);
     return false;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 
@@ -387,7 +387,7 @@ static bool rna_property_sync_int(PointerRNA *ptr, const char *prop_name, int *v
     BLR_property_int_set(ptr, prop, *value_p);
     return false;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 
@@ -401,7 +401,7 @@ static bool rna_property_sync_float(PointerRNA *ptr, const char *prop_name, floa
     BLR_property_float_set(ptr, prop, *value_p);
     return false;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 
@@ -415,7 +415,7 @@ static bool rna_property_sync_string(PointerRNA *ptr, const char *prop_name, cha
     BLR_property_string_set(ptr, prop, value_p);
     return false;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return false;
 }
 
@@ -515,7 +515,7 @@ void ED_uvedit_get_aspect_from_material(Object *ob,
 void ED_uvedit_get_aspect(Object *ob, float *r_aspx, float *r_aspy)
 {
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
-  BLI_assert(bm != nullptr);
+  BLD_assert(bm != nullptr);
   bool sloppy = true;
   bool selected = false;
   BMFace *efa = BM_mesh_active_face_get(bm, sloppy, selected);
@@ -834,7 +834,7 @@ static Mesh *subdivide_edit_mesh(const Object *object, BMesh *bm, const SubsurfM
   bke::subdiv::Settings settings = BLK_subsurf_modifier_settings_init(smd, false);
   /* A zero level must be prevented by #modifier_unwrap_state
    * since necessary data won't be available, see: #128958. */
-  BLI_assert(settings.level > 0);
+  BLD_assert(settings.level > 0);
 
   /* Level 1 causes disconnected triangles, force level 2 to prevent this, see: #129503. */
   if (settings.level == 1) {
@@ -955,7 +955,7 @@ static ParamHandle *construct_param_handle_subsurfed(const Scene *scene,
     const Span<int> poly_corner_verts = subsurf_corner_verts.slice(subsurf_facess[i]);
 
     /* We will not check for v4 here. Sub-surface faces always have 4 vertices. */
-    BLI_assert(poly_corner_verts.size() == 4);
+    BLD_assert(poly_corner_verts.size() == 4);
     key = ParamKey(i);
     vkeys[0] = ParamKey(poly_corner_verts[0]);
     vkeys[1] = ParamKey(poly_corner_verts[1]);
@@ -1089,7 +1089,7 @@ static bool minimize_stretch_init(bContext *C, wmOperator *op)
   ms->iterations = BLR_int_get(op->ptr, "iterations");
   ms->i = 0;
   ms->handle = construct_param_handle_multi(scene, objects, &options);
-  ms->lasttime = BLI_time_now_seconds();
+  ms->lasttime = BLD_time_now_seconds();
 
   geometry::uv_parametrizer_stretch_begin(ms->handle);
   if (ms->blend != 0.0f) {
@@ -1115,7 +1115,7 @@ static void minimize_stretch_iteration(bContext *C, wmOperator *op, bool interac
   ms->i++;
   BLR_int_set(op->ptr, "iterations", ms->i);
 
-  if (interactive && (BLI_time_now_seconds() - ms->lasttime > 0.5)) {
+  if (interactive && (BLD_time_now_seconds() - ms->lasttime > 0.5)) {
     char str[UI_MAX_DRAW_STR];
 
     geometry::uv_parametrizer_flush(ms->handle);
@@ -1126,7 +1126,7 @@ static void minimize_stretch_iteration(bContext *C, wmOperator *op, bool interac
       ED_workspace_status_text(C, IFACE_("Press + and -, or scroll wheel to set blending"));
     }
 
-    ms->lasttime = BLI_time_now_seconds();
+    ms->lasttime = BLD_time_now_seconds();
 
     for (Object *obedit : ms->objects_edit) {
       BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
@@ -1251,11 +1251,11 @@ static wmOperatorStatus minimize_stretch_modal(bContext *C, wmOperator *op, cons
       break;
     case TIMER:
       if (ms->timer == event->customdata) {
-        double start = BLI_time_now_seconds();
+        double start = BLD_time_now_seconds();
 
         do {
           minimize_stretch_iteration(C, op, true);
-        } while (BLI_time_now_seconds() - start < 0.01);
+        } while (BLD_time_now_seconds() - start < 0.01);
       }
       break;
     default: {
@@ -1463,7 +1463,7 @@ static void uvedit_pack_islands_multi(const Scene *scene,
     else {
       bm = BLK_editmesh_bmesh_get_for_write(obedit);
     }
-    BLI_assert(bm);
+    BLD_assert(bm);
 
     const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
     if (offsets.uv == -1) {
@@ -1491,7 +1491,7 @@ static void uvedit_pack_islands_multi(const Scene *scene,
 
     /* Remove from linked list and append to Vector. */
     for (FaceIsland &island : island_list.items_mutable()) {
-      BLI_remlink(&island_list, &island);
+      BLD_remlink(&island_list, &island);
       const bool pinned = island_has_pins(scene, bm, &island, params);
       if (ignore_pinned && pinned) {
         MEM_delete(island.faces);
@@ -1536,10 +1536,10 @@ static void uvedit_pack_islands_multi(const Scene *scene,
     }
   }
   else if (custom_region) {
-    if (!BLI_rctf_is_empty(custom_region)) {
+    if (!BLD_rctf_is_empty(custom_region)) {
       const float2 custom_region_size = {
-          BLI_rctf_size_x(custom_region),
-          BLI_rctf_size_y(custom_region),
+          BLD_rctf_size_x(custom_region),
+          BLD_rctf_size_y(custom_region),
       };
       ARRAY_SET_ITEMS(params->udim_base_offset, custom_region->xmin, custom_region->ymin);
       params->target_extent = custom_region_size.y;
@@ -1547,8 +1547,8 @@ static void uvedit_pack_islands_multi(const Scene *scene,
     }
   }
 
-  MemArena *arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
-  Heap *heap = BLI_heap_new();
+  MemArena *arena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
+  Heap *heap = BLD_heap_new();
 
   Vector<geometry::PackIsland *> pack_island_vector;
   for (int i = 0; i < island_vector.size(); i++) {
@@ -1575,11 +1575,11 @@ static void uvedit_pack_islands_multi(const Scene *scene,
 
       pack_island->add_polygon(uvs, arena, heap);
 
-      BLI_memarena_clear(arena);
+      BLD_memarena_clear(arena);
     }
   }
-  BLI_heap_free(heap, nullptr);
-  BLI_memarena_free(arena);
+  BLD_heap_free(heap, nullptr);
+  BLD_memarena_free(arena);
 
   const float scale = pack_islands(pack_island_vector, *params);
   const bool is_cancelled = params->isCancelled();
@@ -2140,7 +2140,7 @@ static bool uvedit_live_unwrap_timer_validate(const wmWindowManager *wm)
   if (g_live_unwrap.timer == nullptr) {
     return false;
   }
-  if (BLI_findindex(&wm->runtime->timers, g_live_unwrap.timer) != -1) {
+  if (BLD_findindex(&wm->runtime->timers, g_live_unwrap.timer) != -1) {
     return false;
   }
   g_live_unwrap.timer = nullptr;
@@ -2176,7 +2176,7 @@ void ED_uvedit_live_unwrap_begin(Scene *scene, Object *obedit, wmWindow *win_mod
       wmWindowManager *wm = G_MAIN->wm.first();
       /* Clear in the unlikely event this is still set. */
       uvedit_live_unwrap_timer_validate(wm);
-      BLI_assert(!g_live_unwrap.timer);
+      BLD_assert(!g_live_unwrap.timer);
       g_live_unwrap.timer = WM_event_timer_add(wm, win_modal, TIMER, 0.01f);
     }
   }
@@ -2501,8 +2501,8 @@ static void shrink_loop_uv_by_aspect_ratio(BMFace *efa,
                                            const int cd_loop_uv_offset,
                                            const float aspect_y)
 {
-  BLI_assert(aspect_y != 1.0f); /* Nothing to do, should be handled by caller. */
-  BLI_assert(aspect_y > 0.0f);  /* Negative aspect ratios are not supported. */
+  BLD_assert(aspect_y != 1.0f); /* Nothing to do, should be handled by caller. */
+  BLD_assert(aspect_y > 0.0f);  /* Negative aspect ratios are not supported. */
 
   BMLoop *l;
   BMIter iter;
@@ -3261,7 +3261,7 @@ static wmOperatorStatus smart_project_exec(bContext *C, wmOperator *op)
   const float project_angle_limit_half_cos = cosf(project_angle_limit / 2);
 
   /* Memory arena for list links (cleared for each object). */
-  MemArena *arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+  MemArena *arena = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
 
   Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, v3d);
@@ -3281,7 +3281,7 @@ static wmOperatorStatus smart_project_exec(bContext *C, wmOperator *op)
     }
 
     const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
-    BLI_assert(offsets.uv >= 0);
+    BLD_assert(offsets.uv >= 0);
     ThickFace *thick_faces = MEM_new_array_uninitialized<ThickFace>(bm->totface, __func__);
 
     uint thick_faces_len = 0;
@@ -3338,7 +3338,7 @@ static wmOperatorStatus smart_project_exec(bContext *C, wmOperator *op)
     LinkNode **thickface_project_groups = MEM_new_array_zeroed<LinkNode *>(
         project_normal_array.size(), __func__);
 
-    BLI_memarena_clear(arena);
+    BLD_memarena_clear(arena);
 
     for (int f_index = thick_faces_len - 1; f_index >= 0; f_index--) {
       const float *f_normal = thick_faces[f_index].efa->no;
@@ -3354,7 +3354,7 @@ static wmOperatorStatus smart_project_exec(bContext *C, wmOperator *op)
         }
       }
 
-      BLI_linklist_prepend_arena(
+      BLD_linklist_prepend_arena(
           &thickface_project_groups[angle_best_index], &thick_faces[f_index], arena);
     }
 
@@ -3388,7 +3388,7 @@ static wmOperatorStatus smart_project_exec(bContext *C, wmOperator *op)
     }
   }
 
-  BLI_memarena_free(arena);
+  BLD_memarena_free(arena);
 
   /* Pack islands & Stretch to UV bounds */
   if (!objects_changed.is_empty()) {

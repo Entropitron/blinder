@@ -9,7 +9,7 @@
 #include <cerrno>
 #include <cstdlib>
 
-#include "BLI_path_utils.hh" /* For assertions. */
+#include "BLD_path_utils.hh" /* For assertions. */
 
 #include "IMB_colormanagement.hh"
 #include "IMB_filetype.hh"
@@ -41,7 +41,7 @@ bool IMB_save_image(ImBuf *ibuf, const char *filepath, ImBufFlags flags)
 {
   errno = 0;
 
-  BLI_assert(!BLI_path_is_rel(filepath));
+  BLD_assert(!BLD_path_is_rel(filepath));
 
   if (ibuf == nullptr) {
     return false;
@@ -54,7 +54,7 @@ bool IMB_save_image(ImBuf *ibuf, const char *filepath, ImBufFlags flags)
     return false;
   }
 
-  BLI_assert((type->capability_write & eImFileTypeCapability::File) !=
+  BLD_assert((type->capability_write & eImFileTypeCapability::File) !=
              eImFileTypeCapability::Zero);
 
   ensure_byte_buffer(ibuf, type);
@@ -74,7 +74,7 @@ Vector<uint8_t> IMB_save_image_to_buffer(ImBuf *ibuf, ImBufFlags flags)
     return {};
   }
 
-  BLI_assert((type->capability_write & eImFileTypeCapability::Memory) !=
+  BLD_assert((type->capability_write & eImFileTypeCapability::Memory) !=
              eImFileTypeCapability::Zero);
 
   ensure_byte_buffer(ibuf, type);

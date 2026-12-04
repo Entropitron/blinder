@@ -14,10 +14,10 @@
 #include "BLD_mesh_types.h"
 #include "BLD_meshdata_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_array.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLK_attribute.h"
 #include "BLK_customdata.hh"

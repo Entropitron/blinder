@@ -8,8 +8,8 @@
 
 #include "CLG_log.h"
 
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
 
 /* Required for proxy to liboverrides conversion code. */
 #define BLD_DEPRECATED_ALLOW
@@ -124,14 +124,14 @@ void BLK_lib_override_library_main_proxy_convert(Main *bmain, BlendFileReadRepor
 
     FOREACH_SCENE_OBJECT_BEGIN (&scene, object) {
       if (object->proxy_group != nullptr) {
-        BLI_linklist_append(&proxy_objects, object);
+        BLD_linklist_append(&proxy_objects, object);
       }
     }
     FOREACH_SCENE_OBJECT_END;
 
     FOREACH_SCENE_OBJECT_BEGIN (&scene, object) {
       if (object->proxy != nullptr && object->proxy_group == nullptr) {
-        BLI_linklist_append(&proxy_objects, object);
+        BLD_linklist_append(&proxy_objects, object);
       }
     }
     FOREACH_SCENE_OBJECT_END;
@@ -143,7 +143,7 @@ void BLK_lib_override_library_main_proxy_convert(Main *bmain, BlendFileReadRepor
       lib_override_library_proxy_convert_do(bmain, &scene, proxy_object, reports);
     }
 
-    BLI_linklist_free(proxy_objects.list, nullptr);
+    BLD_linklist_free(proxy_objects.list, nullptr);
   }
 
   for (Object &object : bmain->objects) {

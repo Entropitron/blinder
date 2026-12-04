@@ -485,7 +485,7 @@ void template_bone_collection_tree(Layout *layout, bContext *C)
   if (armature == nullptr) {
     return;
   }
-  BLI_assert(GS(armature->id.name) == ID_AR);
+  BLD_assert(GS(armature->id.name) == ID_AR);
   Object *armature_object = CTX_data_active_object(C);
   if (armature_object && armature_object->data != &armature->id) {
     /* With pinning, the armature may not be from the active object. */

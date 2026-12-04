@@ -14,10 +14,10 @@
 
 #include <algorithm>
 
-#include "BLI_heap_simple.hh"
-#include "BLI_linklist.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_heap_simple.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "bmesh.hh"
 #include "bmesh_path.hh" /* own include */
@@ -84,7 +84,7 @@ static void verttag_add_adjacent(HeapSimple *heap,
         if (cost[v_b_index] > cost_new) {
           cost[v_b_index] = cost_new;
           verts_prev[v_b_index] = v_a;
-          BLI_heapsimple_insert(heap, cost_new, v_b);
+          BLD_heapsimple_insert(heap, cost_new, v_b);
         }
       }
     }
@@ -110,7 +110,7 @@ static void verttag_add_adjacent(HeapSimple *heap,
             if (cost[v_b_index] > cost_new) {
               cost[v_b_index] = cost_new;
               verts_prev[v_b_index] = v_a;
-              BLI_heapsimple_insert(heap, cost_new, v_b);
+              BLD_heapsimple_insert(heap, cost_new, v_b);
             }
           }
         } while ((l_iter = l_iter->next) != l->prev);
@@ -163,12 +163,12 @@ LinkNode *BM_mesh_calc_path_vert(BMesh *bm,
    */
 
   /* Regular dijkstra shortest path, but over faces instead of vertices. */
-  heap = BLI_heapsimple_new();
-  BLI_heapsimple_insert(heap, 0.0f, v_src);
+  heap = BLD_heapsimple_new();
+  BLD_heapsimple_insert(heap, 0.0f, v_src);
   cost[BM_elem_index_get(v_src)] = 0.0f;
 
-  while (!BLI_heapsimple_is_empty(heap)) {
-    v = static_cast<BMVert *>(BLI_heapsimple_pop_min(heap));
+  while (!BLD_heapsimple_is_empty(heap)) {
+    v = static_cast<BMVert *>(BLD_heapsimple_pop_min(heap));
 
     if (v == v_dst) {
       break;
@@ -182,13 +182,13 @@ LinkNode *BM_mesh_calc_path_vert(BMesh *bm,
 
   if (v == v_dst) {
     do {
-      BLI_linklist_prepend(&path, v);
+      BLD_linklist_prepend(&path, v);
     } while ((v = verts_prev[BM_elem_index_get(v)]));
   }
 
   MEM_delete(verts_prev);
   MEM_delete(cost);
-  BLI_heapsimple_free(heap, nullptr);
+  BLD_heapsimple_free(heap, nullptr);
 
   return path;
 }
@@ -257,7 +257,7 @@ static void edgetag_add_adjacent(HeapSimple *heap,
           if (cost[e_b_index] > cost_new) {
             cost[e_b_index] = cost_new;
             edges_prev[e_b_index] = e_a;
-            BLI_heapsimple_insert(heap, cost_new, e_b);
+            BLD_heapsimple_insert(heap, cost_new, e_b);
           }
         }
       }
@@ -294,7 +294,7 @@ static void edgetag_add_adjacent(HeapSimple *heap,
           if (cost[e_b_index] > cost_new) {
             cost[e_b_index] = cost_new;
             edges_prev[e_b_index] = e_a;
-            BLI_heapsimple_insert(heap, cost_new, e_b);
+            BLD_heapsimple_insert(heap, cost_new, e_b);
           }
         }
       } while ((l_cycle_iter = l_cycle_iter->next) != l_cycle_end);
@@ -354,13 +354,13 @@ LinkNode *BM_mesh_calc_path_edge(BMesh *bm,
    */
 
   /* Regular dijkstra shortest path, but over edges instead of vertices. */
-  heap = BLI_heapsimple_new();
-  BLI_heapsimple_insert(heap, 0.0f, e_src);
+  heap = BLD_heapsimple_new();
+  BLD_heapsimple_insert(heap, 0.0f, e_src);
   cost[BM_elem_index_get(e_src)] = 0.0f;
 
   BMEdge *e = nullptr;
-  while (!BLI_heapsimple_is_empty(heap)) {
-    e = static_cast<BMEdge *>(BLI_heapsimple_pop_min(heap));
+  while (!BLD_heapsimple_is_empty(heap)) {
+    e = static_cast<BMEdge *>(BLD_heapsimple_pop_min(heap));
 
     if (e == e_dst) {
       break;
@@ -379,13 +379,13 @@ LinkNode *BM_mesh_calc_path_edge(BMesh *bm,
 
   if (e == e_dst) {
     do {
-      BLI_linklist_prepend(&path, e);
+      BLD_linklist_prepend(&path, e);
     } while ((e = edges_prev[BM_elem_index_get(e)]));
   }
 
   MEM_delete(edges_prev);
   MEM_delete(cost);
-  BLI_heapsimple_free(heap, nullptr);
+  BLD_heapsimple_free(heap, nullptr);
 
   return path;
 }
@@ -477,7 +477,7 @@ static void facetag_add_adjacent(HeapSimple *heap,
           if (cost[f_b_index] > cost_new) {
             cost[f_b_index] = cost_new;
             faces_prev[f_b_index] = f_a;
-            BLI_heapsimple_insert(heap, cost_new, f_b);
+            BLD_heapsimple_insert(heap, cost_new, f_b);
           }
         }
       } while ((l_iter = l_iter->radial_next) != l_first);
@@ -505,7 +505,7 @@ static void facetag_add_adjacent(HeapSimple *heap,
             if (cost[f_b_index] > cost_new) {
               cost[f_b_index] = cost_new;
               faces_prev[f_b_index] = f_a;
-              BLI_heapsimple_insert(heap, cost_new, f_b);
+              BLD_heapsimple_insert(heap, cost_new, f_b);
             }
           }
         }
@@ -561,12 +561,12 @@ LinkNode *BM_mesh_calc_path_face(BMesh *bm,
    */
 
   /* Regular dijkstra shortest path, but over faces instead of vertices. */
-  heap = BLI_heapsimple_new();
-  BLI_heapsimple_insert(heap, 0.0f, f_src);
+  heap = BLD_heapsimple_new();
+  BLD_heapsimple_insert(heap, 0.0f, f_src);
   cost[BM_elem_index_get(f_src)] = 0.0f;
 
-  while (!BLI_heapsimple_is_empty(heap)) {
-    f = static_cast<BMFace *>(BLI_heapsimple_pop_min(heap));
+  while (!BLD_heapsimple_is_empty(heap)) {
+    f = static_cast<BMFace *>(BLD_heapsimple_pop_min(heap));
 
     if (f == f_dst) {
       break;
@@ -580,13 +580,13 @@ LinkNode *BM_mesh_calc_path_face(BMesh *bm,
 
   if (f == f_dst) {
     do {
-      BLI_linklist_prepend(&path, f);
+      BLD_linklist_prepend(&path, f);
     } while ((f = faces_prev[BM_elem_index_get(f)]));
   }
 
   MEM_delete(faces_prev);
   MEM_delete(cost);
-  BLI_heapsimple_free(heap, nullptr);
+  BLD_heapsimple_free(heap, nullptr);
 
   return path;
 }

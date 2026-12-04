@@ -7,10 +7,10 @@
  * \brief lower level node drawing for nodes (boarders, headers etc), also node layout.
  */
 
-#include "BLI_color_types.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_threads.hh"
+#include "BLD_color_types.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_threads.hh"
 
 #include "BLD_node_types.h"
 #include "BLD_screen_types.h"
@@ -256,7 +256,7 @@ NodeResizeDirection node_get_resize_direction(const SpaceNode &snode,
 
     if (node_is_collapsed) {
       /* Prevent conflict with the collapse/expand icon. */
-      if ((abs(y - BLI_rctf_cent_y(&bounds)) < 0.4f * U.widget_unit) &&
+      if ((abs(y - BLD_rctf_cent_y(&bounds)) < 0.4f * U.widget_unit) &&
           (x > (bounds.xmin + 0.4f * U.widget_unit)))
       {
         dir = NODE_RESIZE_NONE;
@@ -1055,8 +1055,8 @@ static const float std_node_socket_colors[][4] = {
 
 void std_node_socket_colors_get(int socket_type, float *r_color)
 {
-  BLI_assert(socket_type >= 0);
-  BLI_assert(socket_type < std::size(std_node_socket_colors));
+  BLD_assert(socket_type >= 0);
+  BLD_assert(socket_type < std::size(std_node_socket_colors));
 
   copy_v4_v4(r_color, std_node_socket_colors[socket_type]);
 }
@@ -1533,7 +1533,7 @@ static void std_node_socket_interface_draw(ID *id,
   PointerRNA ptr = BLR_pointer_create_discrete(id, BLR_NodeTreeInterfaceSocket, interface_socket);
 
   const bke::bNodeSocketType *typeinfo = interface_socket->socket_typeinfo();
-  BLI_assert(typeinfo != nullptr);
+  BLD_assert(typeinfo != nullptr);
   eNodeSocketDatatype type = typeinfo->type;
 
   ui::Layout *col = &layout->column(false);
@@ -1615,7 +1615,7 @@ static void std_node_socket_interface_draw(ID *id,
       break;
 
     case SOCK_CUSTOM:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -1709,7 +1709,7 @@ void ED_node_type_draw_color(const char *idname, float *r_color)
     return;
   }
 
-  BLI_assert(typeinfo->type < ARRAY_SIZE(std_node_socket_colors));
+  BLD_assert(typeinfo->type < ARRAY_SIZE(std_node_socket_colors));
   copy_v4_v4(r_color, std_node_socket_colors[typeinfo->type]);
 }
 
@@ -1759,9 +1759,9 @@ void draw_nodespace_back_pix(const bContext &C,
   /* The draw manager is used to draw the backdrop image. */
   gpu::FrameBuffer *old_fb = GPU_framebuffer_active_get();
   GPU_framebuffer_restore();
-  BLI_thread_lock(LOCK_DRAW_IMAGE);
+  BLD_thread_lock(LOCK_DRAW_IMAGE);
   DRW_draw_view(&C);
-  BLI_thread_unlock(LOCK_DRAW_IMAGE);
+  BLD_thread_unlock(LOCK_DRAW_IMAGE);
   GPU_framebuffer_bind_no_srgb(old_fb);
   /* Draw manager changes the depth state. Set it back to NONE. Without this the
    * node preview images aren't drawn correctly. */
@@ -1952,13 +1952,13 @@ static void nodesocket_cache_flush()
 
 void nodesocket_batch_start()
 {
-  BLI_assert(g_batch_nodesocket().enabled == false);
+  BLD_assert(g_batch_nodesocket().enabled == false);
   g_batch_nodesocket().enabled = true;
 }
 
 void nodesocket_batch_end()
 {
-  BLI_assert(g_batch_nodesocket().enabled == true);
+  BLD_assert(g_batch_nodesocket().enabled == true);
   g_batch_nodesocket().enabled = false;
 
   GPU_blend(GPU_BLEND_ALPHA);
@@ -1994,7 +1994,7 @@ void node_draw_nodesocket(const rctf *rect,
 {
   /* WATCH: This is assuming the ModelViewProjectionMatrix is area pixel space.
    * If it has been scaled, then it's no longer valid. */
-  BLI_assert((color_inner != nullptr) && (color_outline != nullptr));
+  BLD_assert((color_inner != nullptr) && (color_outline != nullptr));
 
   NodeSocketShaderParameters socket_params = {};
   socket_params.rect[0] = rect->xmin;
@@ -2253,11 +2253,11 @@ static void nodelink_batch_add_link(const SpaceNode &snode,
                                     const NodeLinkDrawConfig &draw_config)
 {
   /* Only allow these colors. If more is needed, you need to modify the shader accordingly. */
-  BLI_assert(
+  BLD_assert(
       ELEM(draw_config.th_col1, TH_WIRE_INNER, TH_WIRE, TH_ACTIVE, TH_EDGE_SELECT, TH_REDALERT));
-  BLI_assert(
+  BLD_assert(
       ELEM(draw_config.th_col2, TH_WIRE_INNER, TH_WIRE, TH_ACTIVE, TH_EDGE_SELECT, TH_REDALERT));
-  BLI_assert(ELEM(draw_config.th_col3, TH_WIRE, TH_REDALERT, -1));
+  BLD_assert(ELEM(draw_config.th_col3, TH_WIRE, TH_REDALERT, -1));
 
   NodeLinkData &data = g_batch_link.data[g_batch_link.count++];
   data.bezier_P0 = points[0];
@@ -2291,7 +2291,7 @@ static void node_draw_link_end_marker(const float2 center,
                                       const ColorTheme4f &color)
 {
   rctf rect;
-  BLI_rctf_init(&rect, center.x - radius, center.x + radius, center.y - radius, center.y + radius);
+  BLD_rctf_init(&rect, center.x - radius, center.x + radius, center.y - radius, center.y + radius);
 
   ui::draw_roundbox_corner_set(ui::CNR_ALL);
   ui::draw_roundbox_4fv(&rect, true, radius, color);

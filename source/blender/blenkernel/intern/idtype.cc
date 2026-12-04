@@ -9,8 +9,8 @@
 #include <array>
 #include <cstring>
 
-#include "BLI_ghash.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_ghash.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -30,8 +30,8 @@ namespace blinder {
 uint BLK_idtype_cache_key_hash(const void *key_v)
 {
   const IDCacheKey *key = static_cast<const IDCacheKey *>(key_v);
-  size_t hash = BLI_ghashutil_uinthash(key->id_session_uid);
-  hash = BLI_ghashutil_combine_hash(hash, BLI_ghashutil_uinthash(uint(key->identifier)));
+  size_t hash = BLD_ghashutil_uinthash(key->id_session_uid);
+  hash = BLD_ghashutil_combine_hash(hash, BLD_ghashutil_uinthash(uint(key->identifier)));
   return uint(hash);
 }
 
@@ -134,8 +134,8 @@ static void id_type_init()
 
 #define INIT_TYPE(_id_code) \
   { \
-    BLI_assert(IDType_##_id_code.main_listbase_index == INDEX_##_id_code); \
-    BLI_assert(id_type_is_valid(IDType_##_id_code)); \
+    BLD_assert(IDType_##_id_code.main_listbase_index == INDEX_##_id_code); \
+    BLD_assert(id_type_is_valid(IDType_##_id_code)); \
     id_types[INDEX_##_id_code] = &IDType_##_id_code; \
     init_types_num++; \
   } \
@@ -182,11 +182,11 @@ static void id_type_init()
   INIT_TYPE(ID_GP);
 
   /* Special case. */
-  BLI_assert(IDType_ID_LINK_PLACEHOLDER.main_listbase_index == INDEX_ID_NULL);
+  BLD_assert(IDType_ID_LINK_PLACEHOLDER.main_listbase_index == INDEX_ID_NULL);
   id_types[INDEX_ID_NULL] = &IDType_ID_LINK_PLACEHOLDER;
   init_types_num++;
 
-  BLI_assert_msg(init_types_num == INDEX_ID_MAX, "Some IDTypeInfo initialization is missing");
+  BLD_assert_msg(init_types_num == INDEX_ID_MAX, "Some IDTypeInfo initialization is missing");
   UNUSED_VARS_NDEBUG(init_types_num);
 
   { /* Inspect which ID types can be animated, so that IDType_ID_AC.dependencies_id_types can be
@@ -215,7 +215,7 @@ const IDTypeInfo *BLK_idtype_get_info_from_idtype_index(const int idtype_index)
   if (idtype_index >= 0 && idtype_index < int(id_types.size())) {
     const IDTypeInfo *id_type = id_types[size_t(idtype_index)];
     if (id_type && id_type->name[0] != '\0') {
-      BLI_assert_msg(BLK_idtype_idcode_to_index(id_type->id_code) == idtype_index,
+      BLD_assert_msg(BLK_idtype_idcode_to_index(id_type->id_code) == idtype_index,
                      "Critical inconsistency in ID type information");
       return id_type;
     }
@@ -261,35 +261,35 @@ static const IDTypeInfo *idtype_get_info_from_name_case_insensitive(const char *
 const char *BLK_idtype_idcode_to_name(const short idcode)
 {
   const IDTypeInfo *id_type = BLK_idtype_get_info_from_idcode(idcode);
-  BLI_assert(id_type != nullptr);
+  BLD_assert(id_type != nullptr);
   return id_type != nullptr ? id_type->name : nullptr;
 }
 
 const char *BLK_idtype_idcode_to_name_plural(const short idcode)
 {
   const IDTypeInfo *id_type = BLK_idtype_get_info_from_idcode(idcode);
-  BLI_assert(id_type != nullptr);
+  BLD_assert(id_type != nullptr);
   return id_type != nullptr ? id_type->name_plural : nullptr;
 }
 
 const char *BLK_idtype_idcode_to_translation_context(const short idcode)
 {
   const IDTypeInfo *id_type = BLK_idtype_get_info_from_idcode(idcode);
-  BLI_assert(id_type != nullptr);
+  BLD_assert(id_type != nullptr);
   return id_type != nullptr ? id_type->translation_context : BLDT_I18NCONTEXT_DEFAULT;
 }
 
 short BLK_idtype_idcode_from_name(const char *idtype_name)
 {
   const IDTypeInfo *id_type = idtype_get_info_from_name(idtype_name);
-  BLI_assert(id_type);
+  BLD_assert(id_type);
   return id_type != nullptr ? id_type->id_code : 0;
 }
 
 short BLK_idtype_idcode_from_name_case_insensitive(const char *idtype_name)
 {
   const IDTypeInfo *id_type = idtype_get_info_from_name_case_insensitive(idtype_name);
-  BLI_assert(id_type);
+  BLD_assert(id_type);
   return id_type != nullptr ? id_type->id_code : 0;
 }
 
@@ -307,17 +307,17 @@ bool BLK_idtype_idcode_is_valid(const short idcode)
 bool BLK_idtype_idcode_is_linkable(const short idcode)
 {
   const IDTypeInfo *id_type = BLK_idtype_get_info_from_idcode(idcode);
-  BLI_assert(id_type != nullptr);
+  BLD_assert(id_type != nullptr);
   return id_type != nullptr ? (id_type->flags & IDTYPE_FLAGS_NO_LIBLINKING) == 0 : false;
 }
 
 bool BLK_idtype_idcode_is_only_appendable(const short idcode)
 {
   const IDTypeInfo *id_type = BLK_idtype_get_info_from_idcode(idcode);
-  BLI_assert(id_type != nullptr);
+  BLD_assert(id_type != nullptr);
   if (id_type != nullptr && (id_type->flags & IDTYPE_FLAGS_ONLY_APPEND) != 0) {
     /* Only appendable ID types should also always be linkable. */
-    BLI_assert((id_type->flags & IDTYPE_FLAGS_NO_LIBLINKING) == 0);
+    BLD_assert((id_type->flags & IDTYPE_FLAGS_NO_LIBLINKING) == 0);
     return true;
   }
   return false;
@@ -326,10 +326,10 @@ bool BLK_idtype_idcode_is_only_appendable(const short idcode)
 bool BLK_idtype_idcode_append_is_reusable(const short idcode)
 {
   const IDTypeInfo *id_type = BLK_idtype_get_info_from_idcode(idcode);
-  BLI_assert(id_type != nullptr);
+  BLD_assert(id_type != nullptr);
   if (id_type != nullptr && (id_type->flags & IDTYPE_FLAGS_APPEND_IS_REUSABLE) != 0) {
     /* All appendable ID types should also always be linkable. */
-    BLI_assert((id_type->flags & IDTYPE_FLAGS_NO_LIBLINKING) == 0);
+    BLD_assert((id_type->flags & IDTYPE_FLAGS_NO_LIBLINKING) == 0);
     return true;
   }
   return false;
@@ -455,7 +455,7 @@ short BLK_idtype_index_to_idcode(const int idtype_index)
     return id_type->id_code;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 
@@ -466,7 +466,7 @@ uint64_t BLK_idtype_index_to_idfilter(const int idtype_index)
     return id_type->id_filter;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0;
 }
 

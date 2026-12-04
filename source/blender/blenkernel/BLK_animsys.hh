@@ -10,11 +10,11 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_bit_vector.hh"
-#include "BLI_map.hh"
-#include "BLI_span.hh"
-#include "BLI_string.hh"
-#include "BLI_sys_types.hh" /* for bool */
+#include "BLD_bit_vector.hh"
+#include "BLD_map.hh"
+#include "BLD_span.hh"
+#include "BLD_string.hh"
+#include "BLD_sys_types.hh" /* for bool */
 
 #include "BLR_path_fwd.hh"
 

@@ -11,13 +11,13 @@
 
 #include <optional>
 
-#include "BLI_generic_virtual_array.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_memory_counter_fwd.hh"
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_sys_types.hh"
-#include "BLI_vector.hh"
+#include "BLD_generic_virtual_array.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_memory_counter_fwd.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_sys_types.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_volume_enums.hh"
 
@@ -454,7 +454,7 @@ void CustomData_bmesh_interp(
 void CustomData_swap_corners(CustomData *data, int index, const int *corner_indices);
 
 /**
- * Custom data layers can be shared through implicit sharing (`BLI_implicit_sharing.hh`). This
+ * Custom data layers can be shared through implicit sharing (`BLD_implicit_sharing.hh`). This
  * function makes sure that the layer is unshared if it was shared, which makes it mutable.
  */
 void CustomData_ensure_data_is_mutable(CustomDataLayer *layer, int totelem);

@@ -28,10 +28,10 @@
 
 #  include "BLD_movieclip_types.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_global.hh"
 #  include "BLK_mask.hh"
@@ -163,7 +163,7 @@ static std::optional<std::string> rna_MaskLayer_path(const PointerRNA *ptr)
 {
   const MaskLayer *masklay = static_cast<MaskLayer *>(ptr->data);
   char name_esc[sizeof(masklay->name) * 2];
-  BLI_str_escape(name_esc, masklay->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, masklay->name, sizeof(name_esc));
   return fmt::format("layers[\"{}\"]", name_esc);
 }
 
@@ -216,7 +216,7 @@ static void rna_MaskLayer_active_spline_set(PointerRNA *ptr,
 {
   MaskLayer *masklay = static_cast<MaskLayer *>(ptr->data);
   MaskSpline *spline = static_cast<MaskSpline *>(value.data);
-  int index = BLI_findindex(&masklay->splines, spline);
+  int index = BLD_findindex(&masklay->splines, spline);
 
   if (index != -1) {
     masklay->act_spline = spline;
@@ -389,7 +389,7 @@ static MaskLayer *rna_Mask_layers_new(Mask *mask, const char *name)
 static void rna_Mask_layers_remove(Mask *mask, ReportList *reports, PointerRNA *masklay_ptr)
 {
   MaskLayer *masklay = static_cast<MaskLayer *>(masklay_ptr->data);
-  if (BLI_findindex(&mask->masklayers, masklay) == -1) {
+  if (BLD_findindex(&mask->masklayers, masklay) == -1) {
     BLK_reportf(reports,
                 RPT_ERROR,
                 "Mask layer '%s' not found in mask '%s'",
@@ -495,14 +495,14 @@ static void rna_MaskSpline_points_add(ID *id, MaskSpline *spline, int count)
   }
 
   for (layer = mask->masklayers.first(); layer; layer = layer->next) {
-    if (BLI_findindex(&layer->splines, spline) != -1) {
+    if (BLD_findindex(&layer->splines, spline) != -1) {
       break;
     }
   }
 
   if (!layer) {
     /* Shall not happen actually */
-    BLI_assert_msg(0, "No layer found for the spline");
+    BLD_assert_msg(0, "No layer found for the spline");
     return;
   }
 
@@ -548,7 +548,7 @@ static void rna_MaskSpline_point_remove(ID *id,
   int point_index;
 
   for (layer = mask->masklayers.first(); layer; layer = layer->next) {
-    if (BLI_findindex(&layer->splines, spline) != -1) {
+    if (BLD_findindex(&layer->splines, spline) != -1) {
       break;
     }
   }

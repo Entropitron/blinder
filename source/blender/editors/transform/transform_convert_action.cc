@@ -14,10 +14,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_set.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_set.hh"
 
 #include "BLK_annotations.h"
 #include "BLK_context.hh"
@@ -430,7 +430,7 @@ static void TimeToTransData(
   /* Set flags to move handles as necessary. */
   td->flag |= TD_MOVEHANDLE1 | TD_MOVEHANDLE2;
 
-  BLI_assert(!is_td2d_int(td2d));
+  BLD_assert(!is_td2d_int(td2d));
 }
 
 /* This function advances the address to which td points to, so it must return
@@ -513,7 +513,7 @@ static int GPLayerToTransData(TransData *td,
           td->flag = TD_SELECTED;
         }
 
-        BLI_assert(is_td2d_int(td2d));
+        BLD_assert(is_td2d_int(td2d));
 
         /* Advance `td` now. */
         td++;
@@ -573,7 +573,7 @@ static int GreasePencilLayerToTransData(TransData *td,
     td->flag |= TD_GREASE_PENCIL_FRAME;
     td->extra = layer;
 
-    BLI_assert(!is_td2d_int(td2d));
+    BLD_assert(!is_td2d_int(td2d));
 
     /* Advance `td` now. */
     td++;
@@ -631,7 +631,7 @@ static int MaskLayerToTransData(TransData *td,
         td->center[0] = td->ival;
         td->center[1] = ypos;
 
-        BLI_assert(is_td2d_int(td2d));
+        BLD_assert(is_td2d_int(td2d));
 
         /* Advance td now. */
         td++;
@@ -660,11 +660,11 @@ static void createTransActionData(bContext *C, TransInfo *t)
   if (t->region) {
     const rcti *mask = &t->region->v2d.mask;
     const rctf *datamask = &t->region->v2d.cur;
-    xsize = BLI_rctf_size_x(datamask);
-    ysize = BLI_rctf_size_y(datamask);
-    xmask = BLI_rcti_size_x(mask);
-    ymask = BLI_rcti_size_y(mask);
-    view_center_y = BLI_rctf_cent_y(datamask);
+    xsize = BLD_rctf_size_x(datamask);
+    ysize = BLD_rctf_size_y(datamask);
+    xmask = BLD_rcti_size_x(mask);
+    ymask = BLD_rcti_size_y(mask);
+    view_center_y = BLD_rctf_cent_y(datamask);
   }
   else {
     xsize = ysize = xmask = ymask = 1.0f;
@@ -768,7 +768,7 @@ static void createTransActionData(bContext *C, TransInfo *t)
       case ANIMTYPE_NLAACTION:
       case ANIMTYPE_PALETTE:
       case ANIMTYPE_NUM_TYPES:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
 
@@ -1118,7 +1118,7 @@ static void posttrans_mask_clean(Mask *mask)
     MaskLayerShape *masklay_shape, *masklay_shape_next;
     bool is_double = false;
 
-    BLI_listbase_sort_r(&masklay.splines_shapes, masklay_shape_cmp_frame, &is_double);
+    BLD_listbase_sort_r(&masklay.splines_shapes, masklay_shape_cmp_frame, &is_double);
 
     if (is_double) {
       for (masklay_shape = masklay.splines_shapes.first(); masklay_shape;
@@ -1135,7 +1135,7 @@ static void posttrans_mask_clean(Mask *mask)
     for (masklay_shape = masklay.splines_shapes.first(); masklay_shape;
          masklay_shape = masklay_shape->next)
     {
-      BLI_assert(!masklay_shape->next || masklay_shape->frame < masklay_shape->next->frame);
+      BLD_assert(!masklay_shape->next || masklay_shape->frame < masklay_shape->next->frame);
     }
 #endif
   }
@@ -1167,7 +1167,7 @@ static void posttrans_gpd_clean(bGPdata *gpd)
 
 #ifndef NDEBUG
     for (gpf = gpl.frames.first(); gpf; gpf = gpf->next) {
-      BLI_assert(!gpf->next || gpf->framenum < gpf->next->framenum);
+      BLD_assert(!gpf->next || gpf->framenum < gpf->next->framenum);
     }
 #endif
   }
@@ -1271,7 +1271,7 @@ static void special_aftertrans_update__actedit(bContext *C, TransInfo *t)
           break;
         }
         default:
-          BLI_assert_msg(false, "Keys cannot be transformed into this animation type.");
+          BLD_assert_msg(false, "Keys cannot be transformed into this animation type.");
       }
     }
 

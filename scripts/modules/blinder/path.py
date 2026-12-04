@@ -58,7 +58,7 @@ def abspath(path, *, start=None, library=None):
     :return: The absolute path.
     :rtype: str
     """
-    # NOTE(@ideasman42): unlike C++ `BLI_path_abs`, the resulting path is not normalized.
+    # NOTE(@ideasman42): unlike C++ `BLD_path_abs`, the resulting path is not normalized.
     # We may want to support it or use a shared code-path.
     if isinstance(path, bytes):
         if path.startswith(b"//"):

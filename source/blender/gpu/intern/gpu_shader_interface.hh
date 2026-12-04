@@ -15,8 +15,8 @@
 
 #include <cstring> /* required for STREQ later on. */
 
-#include "BLI_hash_c.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_hash_c.hh"
+#include "BLD_sys_types.hh"
 
 #include "GPU_format.hh"
 #include "GPU_shader.hh"
@@ -162,14 +162,14 @@ class ShaderInterface {
   /* Returns uniform location. */
   int32_t uniform_builtin(const GPUUniformBuiltin builtin) const
   {
-    BLI_assert(builtin >= 0 && builtin < GPU_NUM_UNIFORMS);
+    BLD_assert(builtin >= 0 && builtin < GPU_NUM_UNIFORMS);
     return builtins_[builtin];
   }
 
   /* Returns binding position. */
   int32_t ubo_builtin(const GPUUniformBlockBuiltin builtin) const
   {
-    BLI_assert(builtin >= 0 && builtin < GPU_NUM_UNIFORM_BLOCKS);
+    BLD_assert(builtin >= 0 && builtin < GPU_NUM_UNIFORM_BLOCKS);
     return builtin_blocks_[builtin];
   }
 
@@ -312,7 +312,7 @@ inline uint32_t ShaderInterface::set_input_name(ShaderInput *input,
   }
 
   input->name_offset = uint32_t(name - name_buffer_);
-  input->name_hash = BLI_hash_string(name);
+  input->name_hash = BLD_hash_string(name);
   return name_len + 1; /* include NULL terminator */
 }
 
@@ -331,7 +331,7 @@ inline const ShaderInput *ShaderInterface::input_lookup(const ShaderInput *const
                                                         const uint inputs_len,
                                                         const StringRefNull name) const
 {
-  const uint name_hash = BLI_hash_string(name.c_str());
+  const uint name_hash = BLD_hash_string(name.c_str());
   /* Simple linear search for now. */
   for (int i = inputs_len - 1; i >= 0; i--) {
     if (inputs[i].name_hash == name_hash) {
@@ -348,7 +348,7 @@ inline const ShaderInput *ShaderInterface::input_lookup(const ShaderInput *const
       /* This is a bit dangerous since we could have a hash collision.
        * where the asked uniform that does not exist has the same hash
        * as a real uniform. */
-      BLI_assert(name == (name_buffer_ + inputs[i].name_offset));
+      BLD_assert(name == (name_buffer_ + inputs[i].name_offset));
       return inputs + i;
     }
   }

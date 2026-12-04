@@ -6,8 +6,8 @@
  * \ingroup edscene
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -268,9 +268,9 @@ static wmOperatorStatus move_compositor_effect_to_index_exec(bContext *C, wmOper
     return OPERATOR_CANCELLED;
   }
 
-  const int current_index = BLI_findindex(&scene->compositor_effects, effect);
+  const int current_index = BLD_findindex(&scene->compositor_effects, effect);
   const int new_index = BLR_int_get(op->ptr, "index");
-  const bool successful = BLI_listbase_move_index(
+  const bool successful = BLD_listbase_move_index(
       &scene->compositor_effects, current_index, new_index);
   if (!successful) {
     BLK_report(op->reports, RPT_ERROR, "Index is out of range");

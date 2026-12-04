@@ -10,12 +10,12 @@
 #include "BLK_object.hh"
 #include "BLK_object_types.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
 
 #include "BLD_ID.h"
 #include "BLD_action_types.h"
@@ -374,9 +374,9 @@ class BLK_armature_find_selected_bones_test : public testing::Test {
     STRNCPY(bone2.name, "bone2");
     STRNCPY(bone3.name, "bone3");
 
-    BLI_addtail(&arm.bonebase, &bone1);    /* bone1 is root bone. */
-    BLI_addtail(&arm.bonebase, &bone2);    /* bone2 is root bone. */
-    BLI_addtail(&bone2.childbase, &bone3); /* bone3 has bone2 as parent. */
+    BLD_addtail(&arm.bonebase, &bone1);    /* bone1 is root bone. */
+    BLD_addtail(&arm.bonebase, &bone2);    /* bone2 is root bone. */
+    BLD_addtail(&bone2.childbase, &bone3); /* bone3 has bone2 as parent. */
   }
 };
 
@@ -454,9 +454,9 @@ class BoneIndexTestBase {
     STRNCPY(bone_child1->name, "bone_child1");
     STRNCPY(bone_child2->name, "bone_child2");
 
-    BLI_addtail(&armature->bonebase, bone_root);
-    BLI_addtail(&bone_root->childbase, bone_child1);
-    BLI_addtail(&bone_root->childbase, bone_child2);
+    BLD_addtail(&armature->bonebase, bone_root);
+    BLD_addtail(&bone_root->childbase, bone_child1);
+    BLD_addtail(&bone_root->childbase, bone_child2);
   }
 };
 
@@ -610,7 +610,7 @@ TEST_F(PoseBoneIndexTest, pose_rebuild_test)
   bPoseChannel *pchan_child1 = BLK_pose_channel_find_name(object->pose, bone_child1->name);
 
   /* Mimic going into Armature Edit mode and deleting bone 'child2'. */
-  BLI_remlink(&bone_root->childbase, bone_child2);
+  BLD_remlink(&bone_root->childbase, bone_child2);
   MEM_delete(bone_child2);
   bone_child2 = nullptr;
   armature->runtime->bones_tag_rebuild();

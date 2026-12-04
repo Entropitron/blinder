@@ -16,12 +16,12 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_link_utils.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_rect.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_link_utils.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_rect.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -50,7 +50,7 @@ static void view2d_curRect_validate_resize(View2D *v2d, bool resize);
 /** \name Internal Utilities
  * \{ */
 
-BLI_INLINE int clamp_float_to_int(const float f)
+BLD_INLINE int clamp_float_to_int(const float f)
 {
   const float min = float(INT_MIN);
   const float max = float(INT_MAX);
@@ -65,10 +65,10 @@ BLI_INLINE int clamp_float_to_int(const float f)
 }
 
 /**
- * use instead of #BLI_rcti_rctf_copy so we have consistent behavior
+ * use instead of #BLD_rcti_rctf_copy so we have consistent behavior
  * with users of #clamp_float_to_int.
  */
-BLI_INLINE void clamp_rctf_to_rcti(rcti *dst, const rctf *src)
+BLD_INLINE void clamp_rctf_to_rcti(rcti *dst, const rctf *src)
 {
   dst->xmin = clamp_float_to_int(src->xmin);
   dst->xmax = clamp_float_to_int(src->xmax);
@@ -78,7 +78,7 @@ BLI_INLINE void clamp_rctf_to_rcti(rcti *dst, const rctf *src)
 
 float view2d_page_size_y(const View2D &v2d)
 {
-  return v2d.page_size_y ? v2d.page_size_y : BLI_rcti_size_y(&v2d.mask);
+  return v2d.page_size_y ? v2d.page_size_y : BLD_rcti_size_y(&v2d.mask);
 }
 
 /* XXX still unresolved: scrolls hide/unhide vs region mask handling */
@@ -134,7 +134,7 @@ static void view2d_masks(View2D *v2d, const rcti *mask_scroll)
   /* check size if hiding flag is set: */
   if (v2d->scroll & V2D_SCROLL_HORIZONTAL_HIDE) {
     if (!(v2d->scroll & V2D_SCROLL_HORIZONTAL_HANDLES)) {
-      if (BLI_rctf_size_x(&v2d->tot) > BLI_rctf_size_x(&v2d->cur)) {
+      if (BLD_rctf_size_x(&v2d->tot) > BLD_rctf_size_x(&v2d->cur)) {
         v2d->scroll &= ~V2D_SCROLL_HORIZONTAL_FULLR;
       }
       else {
@@ -144,7 +144,7 @@ static void view2d_masks(View2D *v2d, const rcti *mask_scroll)
   }
   if (v2d->scroll & V2D_SCROLL_VERTICAL_HIDE) {
     if (!(v2d->scroll & V2D_SCROLL_VERTICAL_HANDLES)) {
-      if (BLI_rctf_size_y(&v2d->tot) + 0.01f > BLI_rctf_size_y(&v2d->cur)) {
+      if (BLD_rctf_size_y(&v2d->tot) + 0.01f > BLD_rctf_size_y(&v2d->cur)) {
         v2d->scroll &= ~V2D_SCROLL_VERTICAL_FULLR;
       }
       else {
@@ -393,8 +393,8 @@ static void view2d_curRect_validate_resize(View2D *v2d, bool resize)
 
   /* use mask as size of region that View2D resides in, as it takes into account
    * scroll-bars already - keep in sync with `zoomx/zoomy` in #view_zoomstep_apply_ex! */
-  winx = float(BLI_rcti_size_x(&v2d->mask) + 1);
-  winy = float(BLI_rcti_size_y(&v2d->mask) + 1);
+  winx = float(BLD_rcti_size_x(&v2d->mask) + 1);
+  winy = float(BLD_rcti_size_y(&v2d->mask) + 1);
 
   /* get pointers to rcts for less typing */
   rctf *cur = &v2d->cur;
@@ -413,8 +413,8 @@ static void view2d_curRect_validate_resize(View2D *v2d, bool resize)
    * - curwidth and curheight are saved as reference... modify width and height values here
    */
   /* Keep in sync with `zoomx/zoomy` in #view_zoomstep_apply_ex! */
-  curwidth = width = BLI_rctf_size_x(cur);
-  curheight = height = BLI_rctf_size_y(cur);
+  curwidth = width = BLD_rctf_size_x(cur);
+  curheight = height = BLD_rctf_size_y(cur);
 
   /* if zoom is locked, size on the appropriate axis is reset to mask size */
   if (v2d->keepzoom & V2D_LOCKZOOM_X) {
@@ -581,18 +581,18 @@ static void view2d_curRect_validate_resize(View2D *v2d, bool resize)
     /* Resize from center-point, unless otherwise specified. */
     if (width != curwidth) {
       if (v2d->keepofs & V2D_LOCKOFS_X) {
-        cur->xmax += width - BLI_rctf_size_x(cur);
+        cur->xmax += width - BLD_rctf_size_x(cur);
       }
       else if ((v2d->keepofs & V2D_KEEPOFS_X) && do_keepofs) {
         if (v2d->align & V2D_ALIGN_NO_POS_X) {
-          cur->xmin -= width - BLI_rctf_size_x(cur);
+          cur->xmin -= width - BLD_rctf_size_x(cur);
         }
         else {
-          cur->xmax += width - BLI_rctf_size_x(cur);
+          cur->xmax += width - BLD_rctf_size_x(cur);
         }
       }
       else {
-        temp = BLI_rctf_cent_x(cur);
+        temp = BLD_rctf_cent_x(cur);
         dh = width * 0.5f;
 
         cur->xmin = temp - dh;
@@ -601,18 +601,18 @@ static void view2d_curRect_validate_resize(View2D *v2d, bool resize)
     }
     if (height != curheight) {
       if (v2d->keepofs & V2D_LOCKOFS_Y) {
-        cur->ymax += height - BLI_rctf_size_y(cur);
+        cur->ymax += height - BLD_rctf_size_y(cur);
       }
       else if ((v2d->keepofs & V2D_KEEPOFS_Y) && do_keepofs) {
         if (v2d->align & V2D_ALIGN_NO_POS_Y) {
-          cur->ymin -= height - BLI_rctf_size_y(cur);
+          cur->ymin -= height - BLD_rctf_size_y(cur);
         }
         else {
-          cur->ymax += height - BLI_rctf_size_y(cur);
+          cur->ymax += height - BLD_rctf_size_y(cur);
         }
       }
       else {
-        temp = BLI_rctf_cent_y(cur);
+        temp = BLD_rctf_cent_y(cur);
         dh = height * 0.5f;
 
         cur->ymin = temp - dh;
@@ -621,16 +621,16 @@ static void view2d_curRect_validate_resize(View2D *v2d, bool resize)
     }
   }
 
-  const float totwidth = BLI_rctf_size_x(tot);
-  const float totheight = BLI_rctf_size_y(tot);
+  const float totwidth = BLD_rctf_size_x(tot);
+  const float totheight = BLD_rctf_size_y(tot);
 
   /* Step 3: adjust so that it doesn't fall outside of bounds of 'tot' */
   if (v2d->keeptot) {
     float temp, diff;
 
     /* recalculate extents of cur */
-    curwidth = BLI_rctf_size_x(cur);
-    curheight = BLI_rctf_size_y(cur);
+    curwidth = BLD_rctf_size_x(cur);
+    curheight = BLD_rctf_size_y(cur);
 
     /* width */
     if ((curwidth > totwidth) &&
@@ -684,7 +684,7 @@ static void view2d_curRect_validate_resize(View2D *v2d, bool resize)
       if ((cur->xmin < tot->xmin) && (cur->xmax > tot->xmax)) {
         /* outside boundaries on both sides,
          * so take middle-point of tot, and place in balanced way */
-        temp = BLI_rctf_cent_x(tot);
+        temp = BLD_rctf_cent_x(tot);
         diff = curwidth * 0.5f;
 
         cur->xmin = temp - diff;
@@ -737,7 +737,7 @@ static void view2d_curRect_validate_resize(View2D *v2d, bool resize)
       if ((cur->ymin < tot->ymin) && (cur->ymax > tot->ymax)) {
         /* outside boundaries on both sides,
          * so take middle-point of tot, and place in balanced way */
-        temp = BLI_rctf_cent_y(tot);
+        temp = BLD_rctf_cent_y(tot);
         diff = curheight * 0.5f;
 
         cur->ymin = temp - diff;
@@ -828,9 +828,9 @@ void view2d_curRect_changed(const bContext *C, View2D *v2d)
 
 void view2d_curRect_clamp_y(View2D *v2d)
 {
-  const float cur_height_y = BLI_rctf_size_y(&v2d->cur);
+  const float cur_height_y = BLD_rctf_size_y(&v2d->cur);
 
-  if (BLI_rctf_size_y(&v2d->cur) > BLI_rctf_size_y(&v2d->tot)) {
+  if (BLD_rctf_size_y(&v2d->cur) > BLD_rctf_size_y(&v2d->tot)) {
     v2d->cur.ymin = -cur_height_y;
     v2d->cur.ymax = 0;
   }
@@ -915,8 +915,8 @@ void view2d_curRect_reset(View2D *v2d)
   float width, height;
 
   /* assume width and height of 'cur' rect by default, should be same size as mask */
-  width = float(BLI_rcti_size_x(&v2d->mask) + 1);
-  height = float(BLI_rcti_size_y(&v2d->mask) + 1);
+  width = float(BLD_rcti_size_x(&v2d->mask) + 1);
+  height = float(BLD_rcti_size_y(&v2d->mask) + 1);
 
   /* handle width - posx and negx flags are mutually exclusive, so watch out */
   if ((v2d->align & V2D_ALIGN_NO_POS_X) && !(v2d->align & V2D_ALIGN_NO_NEG_X)) {
@@ -1051,14 +1051,14 @@ static void view2d_map_cur_using_mask(const View2D *v2d, rctf *r_curmasked)
   *r_curmasked = v2d->cur;
 
   if (view2d_scroll_mapped(v2d->scroll)) {
-    const float sizex = BLI_rcti_size_x(&v2d->mask);
-    const float sizey = BLI_rcti_size_y(&v2d->mask);
+    const float sizex = BLD_rcti_size_x(&v2d->mask);
+    const float sizey = BLD_rcti_size_y(&v2d->mask);
 
     /* prevent tiny or narrow regions to get
      * invalid coordinates - mask can get negative even... */
     if (sizex > 0.0f && sizey > 0.0f) {
-      const float dx = BLI_rctf_size_x(&v2d->cur) / (sizex + 1);
-      const float dy = BLI_rctf_size_y(&v2d->cur) / (sizey + 1);
+      const float dx = BLD_rctf_size_x(&v2d->cur) / (sizex + 1);
+      const float dy = BLD_rctf_size_y(&v2d->cur) / (sizey + 1);
 
       if (v2d->mask.xmin != 0) {
         r_curmasked->xmin -= dx * float(v2d->mask.xmin);
@@ -1080,8 +1080,8 @@ static void view2d_map_cur_using_mask(const View2D *v2d, rctf *r_curmasked)
 void view2d_view_ortho(const View2D *v2d)
 {
   rctf curmasked;
-  const int sizex = BLI_rcti_size_x(&v2d->mask);
-  const int sizey = BLI_rcti_size_y(&v2d->mask);
+  const int sizex = BLD_rcti_size_x(&v2d->mask);
+  const int sizey = BLD_rcti_size_y(&v2d->mask);
   const float eps = 0.001f;
   float xofs = 0.0f, yofs = 0.0f;
 
@@ -1092,17 +1092,17 @@ void view2d_view_ortho(const View2D *v2d)
   /* XXX(@brecht): instead of zero at least use a tiny offset, otherwise
    * pixel rounding is effectively random due to float inaccuracy */
   if (sizex > 0) {
-    xofs = eps * BLI_rctf_size_x(&v2d->cur) / sizex;
+    xofs = eps * BLD_rctf_size_x(&v2d->cur) / sizex;
   }
   if (sizey > 0) {
-    yofs = eps * BLI_rctf_size_y(&v2d->cur) / sizey;
+    yofs = eps * BLD_rctf_size_y(&v2d->cur) / sizey;
   }
 
   /* apply mask-based adjustments to cur rect (due to scrollers),
    * to eliminate scaling artifacts */
   view2d_map_cur_using_mask(v2d, &curmasked);
 
-  BLI_rctf_translate(&curmasked, -xofs, -yofs);
+  BLD_rctf_translate(&curmasked, -xofs, -yofs);
 
   /* XXX ton: this flag set by outliner, for icons */
   if (v2d->flag & V2D_PIXELOFS_X) {
@@ -1147,8 +1147,8 @@ void view2d_view_orthoSpecial(ARegion *region, View2D *v2d, const bool xaxis)
 void view2d_view_restore(const bContext *C)
 {
   ARegion *region = CTX_wm_region(C);
-  const int width = BLI_rcti_size_x(&region->winrct) + 1;
-  const int height = BLI_rcti_size_y(&region->winrct) + 1;
+  const int width = BLD_rcti_size_x(&region->winrct) + 1;
+  const int height = BLD_rcti_size_y(&region->winrct) + 1;
 
   wmOrtho2(0.0f, float(width), 0.0f, float(height));
   GPU_matrix_identity_set();
@@ -1273,12 +1273,12 @@ void view2d_dot_grid_draw(const View2D *v2d,
                           const float min_step,
                           const int grid_subdivisions)
 {
-  BLI_assert(grid_subdivisions >= 0 && grid_subdivisions < 4);
+  BLD_assert(grid_subdivisions >= 0 && grid_subdivisions < 4);
   if (grid_subdivisions == 0) {
     return;
   }
 
-  const float zoom_x = float(BLI_rcti_size_x(&v2d->mask) + 1) / BLI_rctf_size_x(&v2d->cur);
+  const float zoom_x = float(BLD_rcti_size_x(&v2d->mask) + 1) / BLD_rctf_size_x(&v2d->cur);
 
   GPUVertFormat *format = immVertexFormat();
   const uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
@@ -1414,8 +1414,8 @@ void view2d_scrollers_calc(View2D *v2d, const rcti *mask_custom, View2DScrollers
   /* horizontal scrollers */
   if (scroll & V2D_SCROLL_HORIZONTAL) {
     /* scroller 'button' extents */
-    totsize = BLI_rctf_size_x(&v2d->tot);
-    scrollsize = float(BLI_rcti_size_x(&hor));
+    totsize = BLD_rctf_size_x(&v2d->tot);
+    scrollsize = float(BLD_rcti_size_x(&hor));
     if (totsize == 0.0f) {
       totsize = 1.0f; /* avoid divide by zero */
     }
@@ -1450,8 +1450,8 @@ void view2d_scrollers_calc(View2D *v2d, const rcti *mask_custom, View2DScrollers
   /* vertical scrollers */
   if (scroll & V2D_SCROLL_VERTICAL) {
     /* scroller 'button' extents */
-    totsize = BLI_rctf_size_y(&v2d->tot);
-    scrollsize = float(BLI_rcti_size_y(&vert));
+    totsize = BLD_rctf_size_y(&v2d->tot);
+    scrollsize = float(BLD_rcti_size_y(&vert));
     if (totsize == 0.0f) {
       totsize = 1.0f; /* avoid divide by zero */
     }
@@ -1539,7 +1539,7 @@ void view2d_scrollers_draw(View2D *v2d, const rcti *mask_custom)
      *   and only the time-grids with their zoom-ability can do so).
      */
     if ((v2d->keepzoom & V2D_LOCKZOOM_X) == 0 && (v2d->scroll & V2D_SCROLL_HORIZONTAL_HANDLES) &&
-        (BLI_rcti_size_x(&slider) > V2D_SCROLL_HANDLE_SIZE_HOTSPOT))
+        (BLD_rcti_size_x(&slider) > V2D_SCROLL_HANDLE_SIZE_HOTSPOT))
     {
       state |= SCROLL_ARROWS;
     }
@@ -1583,7 +1583,7 @@ void view2d_scrollers_draw(View2D *v2d, const rcti *mask_custom)
      *   and only the time-grids with their zoomability can do so)
      */
     if ((v2d->keepzoom & V2D_LOCKZOOM_Y) == 0 && (v2d->scroll & V2D_SCROLL_VERTICAL_HANDLES) &&
-        (BLI_rcti_size_y(&slider) > V2D_SCROLL_HANDLE_SIZE_HOTSPOT))
+        (BLD_rcti_size_y(&slider) > V2D_SCROLL_HANDLE_SIZE_HOTSPOT))
     {
       state |= SCROLL_ARROWS;
     }
@@ -1640,12 +1640,12 @@ void view2d_listview_view_to_cell(float columnwidth,
 float view2d_region_to_view_x(const View2D *v2d, float x)
 {
   return (v2d->cur.xmin +
-          (BLI_rctf_size_x(&v2d->cur) * (x - v2d->mask.xmin) / BLI_rcti_size_x(&v2d->mask)));
+          (BLD_rctf_size_x(&v2d->cur) * (x - v2d->mask.xmin) / BLD_rcti_size_x(&v2d->mask)));
 }
 float view2d_region_to_view_y(const View2D *v2d, float y)
 {
   return (v2d->cur.ymin +
-          (BLI_rctf_size_y(&v2d->cur) * (y - v2d->mask.ymin) / BLI_rcti_size_y(&v2d->mask)));
+          (BLD_rctf_size_y(&v2d->cur) * (y - v2d->mask.ymin) / BLD_rcti_size_y(&v2d->mask)));
 }
 
 void view2d_region_to_view(const View2D *v2d, float x, float y, float *r_view_x, float *r_view_y)
@@ -1656,9 +1656,9 @@ void view2d_region_to_view(const View2D *v2d, float x, float y, float *r_view_x,
 
 void view2d_region_to_view_rctf(const View2D *v2d, const rctf *rect_src, rctf *rect_dst)
 {
-  const float cur_size[2] = {BLI_rctf_size_x(&v2d->cur), BLI_rctf_size_y(&v2d->cur)};
-  const float mask_size[2] = {float(BLI_rcti_size_x(&v2d->mask)),
-                              float(BLI_rcti_size_y(&v2d->mask))};
+  const float cur_size[2] = {BLD_rctf_size_x(&v2d->cur), BLD_rctf_size_y(&v2d->cur)};
+  const float mask_size[2] = {float(BLD_rcti_size_x(&v2d->mask)),
+                              float(BLD_rcti_size_y(&v2d->mask))};
 
   rect_dst->xmin = (v2d->cur.xmin +
                     (cur_size[0] * (rect_src->xmin - v2d->mask.xmin) / mask_size[0]));
@@ -1672,26 +1672,26 @@ void view2d_region_to_view_rctf(const View2D *v2d, const rctf *rect_src, rctf *r
 
 float view2d_view_to_region_x(const View2D *v2d, float x)
 {
-  return (v2d->mask.xmin + (((x - v2d->cur.xmin) / BLI_rctf_size_x(&v2d->cur)) *
-                            float(BLI_rcti_size_x(&v2d->mask) + 1)));
+  return (v2d->mask.xmin + (((x - v2d->cur.xmin) / BLD_rctf_size_x(&v2d->cur)) *
+                            float(BLD_rcti_size_x(&v2d->mask) + 1)));
 }
 float view2d_view_to_region_y(const View2D *v2d, float y)
 {
-  return (v2d->mask.ymin + (((y - v2d->cur.ymin) / BLI_rctf_size_y(&v2d->cur)) *
-                            float(BLI_rcti_size_y(&v2d->mask) + 1)));
+  return (v2d->mask.ymin + (((y - v2d->cur.ymin) / BLD_rctf_size_y(&v2d->cur)) *
+                            float(BLD_rcti_size_y(&v2d->mask) + 1)));
 }
 
 bool view2d_view_to_region_clip(
     const View2D *v2d, float x, float y, int *r_region_x, int *r_region_y)
 {
   /* express given coordinates as proportional values */
-  x = (x - v2d->cur.xmin) / BLI_rctf_size_x(&v2d->cur);
-  y = (y - v2d->cur.ymin) / BLI_rctf_size_y(&v2d->cur);
+  x = (x - v2d->cur.xmin) / BLD_rctf_size_x(&v2d->cur);
+  y = (y - v2d->cur.ymin) / BLD_rctf_size_y(&v2d->cur);
 
   /* check if values are within bounds */
   if ((x >= 0.0f) && (x <= 1.0f) && (y >= 0.0f) && (y <= 1.0f)) {
-    *r_region_x = int(v2d->mask.xmin + (x * BLI_rcti_size_x(&v2d->mask)));
-    *r_region_y = int(v2d->mask.ymin + (y * BLI_rcti_size_y(&v2d->mask)));
+    *r_region_x = int(v2d->mask.xmin + (x * BLD_rcti_size_x(&v2d->mask)));
+    *r_region_y = int(v2d->mask.ymin + (y * BLD_rcti_size_y(&v2d->mask)));
 
     return true;
   }
@@ -1705,12 +1705,12 @@ bool view2d_view_to_region_clip(
 void view2d_view_to_region(const View2D *v2d, float x, float y, int *r_region_x, int *r_region_y)
 {
   /* Step 1: express given coordinates as proportional values. */
-  x = (x - v2d->cur.xmin) / BLI_rctf_size_x(&v2d->cur);
-  y = (y - v2d->cur.ymin) / BLI_rctf_size_y(&v2d->cur);
+  x = (x - v2d->cur.xmin) / BLD_rctf_size_x(&v2d->cur);
+  y = (y - v2d->cur.ymin) / BLD_rctf_size_y(&v2d->cur);
 
   /* Step 2: convert proportional distances to screen coordinates. */
-  x = v2d->mask.xmin + (x * BLI_rcti_size_x(&v2d->mask));
-  y = v2d->mask.ymin + (y * BLI_rcti_size_y(&v2d->mask));
+  x = v2d->mask.xmin + (x * BLD_rcti_size_x(&v2d->mask));
+  y = v2d->mask.ymin + (y * BLD_rcti_size_y(&v2d->mask));
 
   /* Although we don't clamp to lie within region bounds, we must avoid exceeding size of ints. */
   *r_region_x = clamp_float_to_int(x);
@@ -1721,12 +1721,12 @@ void view2d_view_to_region_fl(
     const View2D *v2d, float x, float y, float *r_region_x, float *r_region_y)
 {
   /* express given coordinates as proportional values */
-  x = (x - v2d->cur.xmin) / BLI_rctf_size_x(&v2d->cur);
-  y = (y - v2d->cur.ymin) / BLI_rctf_size_y(&v2d->cur);
+  x = (x - v2d->cur.xmin) / BLD_rctf_size_x(&v2d->cur);
+  y = (y - v2d->cur.ymin) / BLD_rctf_size_y(&v2d->cur);
 
   /* convert proportional distances to screen coordinates */
-  *r_region_x = v2d->mask.xmin + (x * BLI_rcti_size_x(&v2d->mask));
-  *r_region_y = v2d->mask.ymin + (y * BLI_rcti_size_y(&v2d->mask));
+  *r_region_x = v2d->mask.xmin + (x * BLD_rcti_size_x(&v2d->mask));
+  *r_region_y = v2d->mask.ymin + (y * BLD_rcti_size_y(&v2d->mask));
 }
 
 bool view2d_view_to_region_segment_clip(const View2D *v2d,
@@ -1741,22 +1741,22 @@ bool view2d_view_to_region_segment_clip(const View2D *v2d,
 
   /* Express given coordinates as proportional values. */
   const float s_a[2] = {
-      (xy_a[0] - v2d->cur.xmin) / BLI_rctf_size_x(&v2d->cur),
-      (xy_a[1] - v2d->cur.ymin) / BLI_rctf_size_y(&v2d->cur),
+      (xy_a[0] - v2d->cur.xmin) / BLD_rctf_size_x(&v2d->cur),
+      (xy_a[1] - v2d->cur.ymin) / BLD_rctf_size_y(&v2d->cur),
   };
   const float s_b[2] = {
-      (xy_b[0] - v2d->cur.xmin) / BLI_rctf_size_x(&v2d->cur),
-      (xy_b[1] - v2d->cur.ymin) / BLI_rctf_size_y(&v2d->cur),
+      (xy_b[0] - v2d->cur.xmin) / BLD_rctf_size_x(&v2d->cur),
+      (xy_b[1] - v2d->cur.ymin) / BLD_rctf_size_y(&v2d->cur),
   };
 
   /* Set initial value in case coordinates lie outside bounds. */
   r_region_a[0] = r_region_b[0] = r_region_a[1] = r_region_b[1] = V2D_IS_CLIPPED;
 
-  if (BLI_rctf_isect_segment(&rect_unit, s_a, s_b)) {
-    r_region_a[0] = int(v2d->mask.xmin + (s_a[0] * BLI_rcti_size_x(&v2d->mask)));
-    r_region_a[1] = int(v2d->mask.ymin + (s_a[1] * BLI_rcti_size_y(&v2d->mask)));
-    r_region_b[0] = int(v2d->mask.xmin + (s_b[0] * BLI_rcti_size_x(&v2d->mask)));
-    r_region_b[1] = int(v2d->mask.ymin + (s_b[1] * BLI_rcti_size_y(&v2d->mask)));
+  if (BLD_rctf_isect_segment(&rect_unit, s_a, s_b)) {
+    r_region_a[0] = int(v2d->mask.xmin + (s_a[0] * BLD_rcti_size_x(&v2d->mask)));
+    r_region_a[1] = int(v2d->mask.ymin + (s_a[1] * BLD_rcti_size_y(&v2d->mask)));
+    r_region_b[0] = int(v2d->mask.xmin + (s_b[0] * BLD_rcti_size_x(&v2d->mask)));
+    r_region_b[1] = int(v2d->mask.ymin + (s_b[1] * BLD_rcti_size_y(&v2d->mask)));
 
     return true;
   }
@@ -1766,9 +1766,9 @@ bool view2d_view_to_region_segment_clip(const View2D *v2d,
 
 void view2d_view_to_region_rcti(const View2D *v2d, const rctf *rect_src, rcti *rect_dst)
 {
-  const float cur_size[2] = {BLI_rctf_size_x(&v2d->cur), BLI_rctf_size_y(&v2d->cur)};
-  const float mask_size[2] = {float(BLI_rcti_size_x(&v2d->mask)),
-                              float(BLI_rcti_size_y(&v2d->mask))};
+  const float cur_size[2] = {BLD_rctf_size_x(&v2d->cur), BLD_rctf_size_y(&v2d->cur)};
+  const float mask_size[2] = {float(BLD_rcti_size_x(&v2d->mask)),
+                              float(BLD_rcti_size_y(&v2d->mask))};
   rctf rect_tmp;
 
   /* Step 1: express given coordinates as proportional values. */
@@ -1790,18 +1790,18 @@ void view2d_view_to_region_m4(const View2D *v2d, float matrix[4][4])
 {
   rctf mask;
   unit_m4(matrix);
-  BLI_rctf_rcti_copy(&mask, &v2d->mask);
-  BLI_rctf_transform_calc_m4_pivot_min(&v2d->cur, &mask, matrix);
+  BLD_rctf_rcti_copy(&mask, &v2d->mask);
+  BLD_rctf_transform_calc_m4_pivot_min(&v2d->cur, &mask, matrix);
 }
 
 bool view2d_view_to_region_rcti_clip(const View2D *v2d, const rctf *rect_src, rcti *rect_dst)
 {
-  const float cur_size[2] = {BLI_rctf_size_x(&v2d->cur), BLI_rctf_size_y(&v2d->cur)};
-  const float mask_size[2] = {float(BLI_rcti_size_x(&v2d->mask) + 1),
-                              float(BLI_rcti_size_y(&v2d->mask) + 1)};
+  const float cur_size[2] = {BLD_rctf_size_x(&v2d->cur), BLD_rctf_size_y(&v2d->cur)};
+  const float mask_size[2] = {float(BLD_rcti_size_x(&v2d->mask) + 1),
+                              float(BLD_rcti_size_y(&v2d->mask) + 1)};
   rctf rect_tmp;
 
-  BLI_assert(rect_src->xmin <= rect_src->xmax && rect_src->ymin <= rect_src->ymax);
+  BLD_assert(rect_src->xmin <= rect_src->xmax && rect_src->ymin <= rect_src->ymax);
 
   /* Step 1: express given coordinates as proportional values. */
   rect_tmp.xmin = (rect_src->xmin - v2d->cur.xmin) / cur_size[0];
@@ -1901,11 +1901,11 @@ void view2d_scale_get(const View2D *v2d, float *r_x, float *r_y)
 }
 float view2d_scale_get_x(const View2D *v2d)
 {
-  return BLI_rcti_size_x(&v2d->mask) / BLI_rctf_size_x(&v2d->cur);
+  return BLD_rcti_size_x(&v2d->mask) / BLD_rctf_size_x(&v2d->cur);
 }
 float view2d_scale_get_y(const View2D *v2d)
 {
-  return BLI_rcti_size_y(&v2d->mask) / BLI_rctf_size_y(&v2d->cur);
+  return BLD_rcti_size_y(&v2d->mask) / BLD_rctf_size_y(&v2d->cur);
 }
 
 void view2d_pixel_size_get(const View2D *v2d, float *r_x, float *r_y)
@@ -1919,26 +1919,26 @@ void view2d_pixel_size_get(const View2D *v2d, float *r_x, float *r_y)
 }
 float view2d_pixel_size_get_x(const View2D *v2d)
 {
-  return BLI_rctf_size_x(&v2d->cur) / (BLI_rcti_size_x(&v2d->mask) + 1);
+  return BLD_rctf_size_x(&v2d->cur) / (BLD_rcti_size_x(&v2d->mask) + 1);
 }
 float view2d_pixel_size_get_y(const View2D *v2d)
 {
-  return BLI_rctf_size_y(&v2d->cur) / (BLI_rcti_size_y(&v2d->mask) + 1);
+  return BLD_rctf_size_y(&v2d->cur) / (BLD_rcti_size_y(&v2d->mask) + 1);
 }
 
 void view2d_center_get(const View2D *v2d, float *r_x, float *r_y)
 {
   /* get center */
   if (r_x) {
-    *r_x = BLI_rctf_cent_x(&v2d->cur);
+    *r_x = BLD_rctf_cent_x(&v2d->cur);
   }
   if (r_y) {
-    *r_y = BLI_rctf_cent_y(&v2d->cur);
+    *r_y = BLD_rctf_cent_y(&v2d->cur);
   }
 }
 void view2d_center_set(View2D *v2d, float x, float y)
 {
-  BLI_rctf_recenter(&v2d->cur, x, y);
+  BLD_rctf_recenter(&v2d->cur, x, y);
 
   /* make sure that 'cur' rect is in a valid state as a result of these changes */
   view2d_curRect_validate(v2d);
@@ -1946,15 +1946,15 @@ void view2d_center_set(View2D *v2d, float x, float y)
 
 void view2d_size_x_set(View2D *v2d, float size_x)
 {
-  BLI_assert(BLI_rctf_size_y(&v2d->cur) != 0.0f);
-  const float aspect = BLI_rctf_size_x(&v2d->cur) / BLI_rctf_size_y(&v2d->cur);
-  BLI_rctf_resize(&v2d->cur, size_x, size_x / aspect);
+  BLD_assert(BLD_rctf_size_y(&v2d->cur) != 0.0f);
+  const float aspect = BLD_rctf_size_x(&v2d->cur) / BLD_rctf_size_y(&v2d->cur);
+  BLD_rctf_resize(&v2d->cur, size_x, size_x / aspect);
 }
 
 void view2d_offset(View2D *v2d, float xfac, float yfac)
 {
   if (xfac != -1.0f) {
-    const float xsize = BLI_rctf_size_x(&v2d->cur);
+    const float xsize = BLD_rctf_size_x(&v2d->cur);
     const float xmin = v2d->tot.xmin;
     const float xmax = v2d->tot.xmax - xsize;
 
@@ -1963,7 +1963,7 @@ void view2d_offset(View2D *v2d, float xfac, float yfac)
   }
 
   if (yfac != -1.0f) {
-    const float ysize = BLI_rctf_size_y(&v2d->cur);
+    const float ysize = BLD_rctf_size_y(&v2d->cur);
     const float ymin = v2d->tot.ymin;
     const float ymax = v2d->tot.ymax - ysize;
 
@@ -1976,7 +1976,7 @@ void view2d_offset(View2D *v2d, float xfac, float yfac)
 
 void view2d_offset_y_snap_to_closest_page(View2D *v2d)
 {
-  const float cur_size_y = BLI_rctf_size_y(&v2d->cur);
+  const float cur_size_y = BLD_rctf_size_y(&v2d->cur);
   const float page_size_y = view2d_page_size_y(*v2d);
 
   v2d->cur.ymax = roundf(v2d->cur.ymax / page_size_y) * page_size_y;
@@ -2025,7 +2025,7 @@ char view2d_rect_in_scrollers_ex(const ARegion *region,
   if (scroll) {
     /* Move to region-coordinates. */
     rcti rect_region = *rect;
-    BLI_rcti_translate(&rect_region, -region->winrct.xmin, region->winrct.ymin);
+    BLD_rcti_translate(&rect_region, -region->winrct.xmin, region->winrct.ymin);
     if (scroll & V2D_SCROLL_HORIZONTAL) {
       if (IN_2D_HORIZ_SCROLL_RECT(v2d, &rect_region)) {
         return 'h';
@@ -2081,19 +2081,19 @@ void view2d_text_cache_add(
 {
   int mval[2];
 
-  BLI_assert(str_len == strlen(str));
+  BLD_assert(str_len == strlen(str));
 
   if (view2d_view_to_region_clip(v2d, x, y, &mval[0], &mval[1])) {
     const int alloc_len = str_len + 1;
 
     if (g_v2d_strings_arena == nullptr) {
-      g_v2d_strings_arena = BLI_memarena_new(MEM_SIZE_OPTIMAL(1 << 14), __func__);
+      g_v2d_strings_arena = BLD_memarena_new(MEM_SIZE_OPTIMAL(1 << 14), __func__);
     }
 
     View2DString *v2s = static_cast<View2DString *>(
-        BLI_memarena_alloc(g_v2d_strings_arena, sizeof(View2DString) + alloc_len));
+        BLD_memarena_alloc(g_v2d_strings_arena, sizeof(View2DString) + alloc_len));
 
-    BLI_LINKS_PREPEND(g_v2d_strings, v2s);
+    BLD_LINKS_PREPEND(g_v2d_strings, v2s);
 
     v2s->col.pack = *(reinterpret_cast<const int *>(col));
 
@@ -2111,19 +2111,19 @@ void view2d_text_cache_add_rectf(
 {
   rcti rect;
 
-  BLI_assert(str_len == strlen(str));
+  BLD_assert(str_len == strlen(str));
 
   if (view2d_view_to_region_rcti_clip(v2d, rect_view, &rect)) {
     const int alloc_len = str_len + 1;
 
     if (g_v2d_strings_arena == nullptr) {
-      g_v2d_strings_arena = BLI_memarena_new(MEM_SIZE_OPTIMAL(1 << 14), __func__);
+      g_v2d_strings_arena = BLD_memarena_new(MEM_SIZE_OPTIMAL(1 << 14), __func__);
     }
 
     View2DString *v2s = static_cast<View2DString *>(
-        BLI_memarena_alloc(g_v2d_strings_arena, sizeof(View2DString) + alloc_len));
+        BLD_memarena_alloc(g_v2d_strings_arena, sizeof(View2DString) + alloc_len));
 
-    BLI_LINKS_PREPEND(g_v2d_strings, v2s);
+    BLD_LINKS_PREPEND(g_v2d_strings, v2s);
 
     v2s->col.pack = *(reinterpret_cast<const int *>(col));
 
@@ -2152,7 +2152,7 @@ void view2d_text_cache_draw(ARegion *region)
   for (v2s = g_v2d_strings; v2s; v2s = v2s->next) {
     int xofs = 0, yofs;
 
-    yofs = ceil(0.5f * (BLI_rcti_size_y(&v2s->rect) - default_height));
+    yofs = ceil(0.5f * (BLD_rcti_size_y(&v2s->rect) - default_height));
     yofs = std::max(yofs, 1);
 
     if (col_pack_prev != v2s->col.pack) {
@@ -2161,7 +2161,7 @@ void view2d_text_cache_draw(ARegion *region)
     }
 
     /* Don't use clipping if `v2s->rect` is not set. */
-    if (BLI_rcti_size_x(&v2s->rect) == 0 && BLI_rcti_size_y(&v2s->rect) == 0) {
+    if (BLD_rcti_size_x(&v2s->rect) == 0 && BLD_rcti_size_y(&v2s->rect) == 0) {
       BLDF_draw_default(float(v2s->mval[0] + xofs),
                        float(v2s->mval[1] + yofs),
                        0.0,
@@ -2180,7 +2180,7 @@ void view2d_text_cache_draw(ARegion *region)
   g_v2d_strings = nullptr;
 
   if (g_v2d_strings_arena) {
-    BLI_memarena_free(g_v2d_strings_arena);
+    BLD_memarena_free(g_v2d_strings_arena);
     g_v2d_strings_arena = nullptr;
   }
 }

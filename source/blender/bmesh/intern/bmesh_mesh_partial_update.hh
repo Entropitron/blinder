@@ -8,9 +8,9 @@
  * \ingroup bmesh
  */
 
-#include "BLI_bit_span.hh"
-#include "BLI_compiler_attrs.hh"
-#include "BLI_vector.hh"
+#include "BLD_bit_span.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_vector.hh"
 
 #include "bmesh_class.hh"
 

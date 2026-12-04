@@ -56,8 +56,8 @@ const EnumPropertyItem rna_enum_color_space_interop_id_default_items[] = {
 
 #  include "MEM_guardedalloc.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_colorband.hh"
 #  include "BLK_colortools.hh"

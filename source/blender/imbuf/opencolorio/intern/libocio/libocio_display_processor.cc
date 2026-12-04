@@ -6,8 +6,8 @@
 #include <optional>
 #include <sstream>
 
-#include "BLI_colorspace.hh"
-#include "BLI_math_matrix.hh"
+#include "BLD_colorspace.hh"
+#include "BLD_math_matrix.hh"
 
 #include "OCIO_config.hh"
 #include "OCIO_matrix.hh"

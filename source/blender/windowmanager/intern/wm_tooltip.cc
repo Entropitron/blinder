@@ -10,8 +10,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_time.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_time.hh"
 
 #include "BLK_context.hh"
 
@@ -89,7 +89,7 @@ void WM_tooltip_clear(bContext *C, wmWindow *win)
     if (screen->tool_tip->region) {
       ui::tooltip_free(C, screen, screen->tool_tip->region);
       screen->tool_tip->region = nullptr;
-      g_tooltip_time_closed = BLI_time_now_seconds();
+      g_tooltip_time_closed = BLD_time_now_seconds();
     }
     MEM_delete(screen->tool_tip);
     screen->tool_tip = nullptr;

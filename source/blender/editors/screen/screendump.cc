@@ -12,10 +12,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_path_utils.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -113,7 +113,7 @@ static wmOperatorStatus screenshot_exec(bContext *C, wmOperator *op)
       char filepath[FILE_MAX];
 
       BLR_string_get(op->ptr, "filepath", filepath);
-      BLI_path_abs(filepath, BLK_main_blendfile_path_from_global());
+      BLD_path_abs(filepath, BLK_main_blendfile_path_from_global());
 
       /* operator ensures the extension */
       ibuf = IMB_allocImBuf(scd->dumpsx, scd->dumpsy, ImBufFlags::Zero);
@@ -125,7 +125,7 @@ static wmOperatorStatus screenshot_exec(bContext *C, wmOperator *op)
       if (use_crop) {
         IMB_crop(ibuf,
                  int2(scd->crop.xmin, scd->crop.ymin),
-                 int2(BLI_rcti_size_x(&scd->crop) + 1, BLI_rcti_size_y(&scd->crop) + 1));
+                 int2(BLD_rcti_size_x(&scd->crop) + 1, BLD_rcti_size_y(&scd->crop) + 1));
       }
 
       if ((scd->im_format.color_mode == ImColorMode::BW) &&
@@ -173,7 +173,7 @@ static wmOperatorStatus screenshot_invoke(bContext *C, wmOperator *op, const wmE
     const char *blendfile_path = BLK_main_blendfile_path_from_global();
     if (blendfile_path[0] != '\0') {
       STRNCPY(filepath, blendfile_path);
-      BLI_path_extension_strip(filepath); /* Strip `.blend`. */
+      BLD_path_extension_strip(filepath); /* Strip `.blend`. */
     }
     else {
       /* As the file isn't saved, only set the name and let the file selector pick a directory. */

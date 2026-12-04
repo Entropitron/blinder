@@ -12,8 +12,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "BLD_userdef_types.h"
 
@@ -47,7 +47,7 @@ bUserMenu *BLK_blender_user_menu_ensure(ListBaseT<bUserMenu> *lb,
     um = MEM_new<bUserMenu>(__func__);
     um->space_type = space_type;
     STRNCPY(um->context, context);
-    BLI_addhead(lb, um);
+    BLD_addhead(lb, um);
   }
   return um;
 }
@@ -76,11 +76,11 @@ bUserMenuItem *BLK_blender_user_menu_item_add(ListBaseT<bUserMenuItem> *lb, eUse
   }
   else {
     umi = MEM_new<bUserMenuItem>(__func__);
-    BLI_assert(0);
+    BLD_assert(0);
   }
 
   umi->type = type;
-  BLI_addtail(lb, umi);
+  BLD_addtail(lb, umi);
   return umi;
 }
 

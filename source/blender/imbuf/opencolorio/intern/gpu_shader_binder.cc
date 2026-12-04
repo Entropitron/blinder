@@ -8,10 +8,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_assert.hh"
-#include "BLI_build_config.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_vector.hh"
+#include "BLD_assert.hh"
+#include "BLD_build_config.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_colortools.hh"
 
@@ -241,7 +241,7 @@ static std::string process_source(std::string source, gpu::shader::ShaderCreateI
    * speed.
    *
    * NOTE: The syntax works for all backends Blender supports. */
-  BLI_string_replace(
+  BLD_string_replace(
       source, "if ( gamma != vec3(1., 1., 1.) )", "if (! all(equal(gamma, vec3(1., 1., 1.))) )");
 
   return source;
@@ -411,7 +411,7 @@ bool GPUShaderBinder::display_bind(const GPUDisplayParameters &display_parameter
 
   if (!display_shader) {
     display_shader = &display_cache_->create_default();
-    BLI_assert(display_shader);
+    BLD_assert(display_shader);
 
     display_shader->from_colorspace = display_parameters.from_colorspace;
     display_shader->view = display_parameters.view;
@@ -459,7 +459,7 @@ bool GPUShaderBinder::to_scene_linear_bind(const StringRefNull from_colorspace,
 
   if (!shader) {
     shader = &scene_linear_cache_->create_default();
-    BLI_assert(shader);
+    BLD_assert(shader);
 
     shader->from_colorspace = display_parameters.from_colorspace;
 

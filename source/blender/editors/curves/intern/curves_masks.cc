@@ -6,7 +6,7 @@
  * \ingroup edcurves
  */
 
-#include "BLI_offset_indices.hh"
+#include "BLD_offset_indices.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_curves.hh"

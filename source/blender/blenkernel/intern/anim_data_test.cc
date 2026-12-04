@@ -14,7 +14,7 @@
 #include "BLD_action_types.h"
 #include "BLD_anim_types.h"
 
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 #include "CLG_log.h"
 

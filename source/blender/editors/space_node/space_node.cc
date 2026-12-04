@@ -9,11 +9,11 @@
 #include "AS_asset_representation.hh"
 
 #include "BLK_node_socket_value.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_stack.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_stack.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLD_ID.h"
 #include "BLD_gpencil_legacy_types.h"
@@ -103,7 +103,7 @@ void ED_node_tree_start(ARegion *region, SpaceNode *snode, bNodeTree *ntree, ID 
       STRNCPY_UTF8(path->display_name, id->name + 2);
     }
 
-    BLI_addtail(&snode->treepath, path);
+    BLD_addtail(&snode->treepath, path);
 
     if (ntree->type != NTREE_GEOMETRY) {
       /* This can probably be removed for all node tree types. It mainly exists because it was not
@@ -154,7 +154,7 @@ void ED_node_tree_push(ARegion *region, SpaceNode *snode, bNodeTree *ntree, bNod
     ui::view2d_center_set(&region->v2d, ntree->view_center[0], ntree->view_center[1]);
   }
 
-  BLI_addtail(&snode->treepath, path);
+  BLD_addtail(&snode->treepath, path);
 
   id_us_ensure_real(&ntree->id);
 
@@ -176,7 +176,7 @@ void ED_node_tree_pop(ARegion *region, SpaceNode *snode)
     return;
   }
 
-  BLI_remlink(&snode->treepath, path);
+  BLD_remlink(&snode->treepath, path);
   MEM_delete(path);
 
   /* update current tree */
@@ -243,7 +243,7 @@ void ED_node_tree_path_get(SpaceNode *snode, char *value)
     value += len;
   }
   *value = '\0';
-  BLI_assert(ptrdiff_t(ED_node_tree_path_length(snode)) == ptrdiff_t(value - value_orig));
+  BLD_assert(ptrdiff_t(ED_node_tree_path_length(snode)) == ptrdiff_t(value - value_orig));
 }
 
 void ED_node_set_active_viewer_key(SpaceNode *snode)
@@ -288,7 +288,7 @@ float2 space_node_group_offset(const SpaceNode &snode)
 std::optional<nodes::FoundNestedNodeID> find_nested_node_id_in_root(const SpaceNode &snode,
                                                                     const bNode &query_node)
 {
-  BLI_assert(snode.edittree->runtime->nodes_by_id.contains(const_cast<bNode *>(&query_node)));
+  BLD_assert(snode.edittree->runtime->nodes_by_id.contains(const_cast<bNode *>(&query_node)));
   bke::ComputeContextCache compute_context_cache;
   const ComputeContext *compute_context = compute_context_for_edittree_node(
       snode, compute_context_cache, query_node);
@@ -663,14 +663,14 @@ static SpaceLink *node_create(const ScrArea * /*area*/, const Scene * /*scene*/)
   /* header */
   ARegion *region = BLK_area_region_new();
 
-  BLI_addtail(&snode->regionbase, region);
+  BLD_addtail(&snode->regionbase, region);
   region->regiontype = RGN_TYPE_HEADER;
   region->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
 
   /* asset shelf */
   region = BLK_area_region_new();
 
-  BLI_addtail(&snode->regionbase, region);
+  BLD_addtail(&snode->regionbase, region);
   region->regiontype = RGN_TYPE_ASSET_SHELF;
   region->alignment = RGN_ALIGN_BOTTOM;
   region->flag |= RGN_FLAG_HIDDEN;
@@ -678,21 +678,21 @@ static SpaceLink *node_create(const ScrArea * /*area*/, const Scene * /*scene*/)
   /* asset shelf header */
   region = BLK_area_region_new();
 
-  BLI_addtail(&snode->regionbase, region);
+  BLD_addtail(&snode->regionbase, region);
   region->regiontype = RGN_TYPE_ASSET_SHELF_HEADER;
   region->alignment = RGN_ALIGN_BOTTOM | RGN_ALIGN_HIDE_WITH_PREV;
 
   /* buttons/list view */
   region = BLK_area_region_new();
 
-  BLI_addtail(&snode->regionbase, region);
+  BLD_addtail(&snode->regionbase, region);
   region->regiontype = RGN_TYPE_UI;
   region->alignment = RGN_ALIGN_RIGHT;
 
   /* toolbar */
   region = BLK_area_region_new();
 
-  BLI_addtail(&snode->regionbase, region);
+  BLD_addtail(&snode->regionbase, region);
   region->regiontype = RGN_TYPE_TOOLS;
   region->alignment = RGN_ALIGN_LEFT;
 
@@ -701,7 +701,7 @@ static SpaceLink *node_create(const ScrArea * /*area*/, const Scene * /*scene*/)
   /* main region */
   region = BLK_area_region_new();
 
-  BLI_addtail(&snode->regionbase, region);
+  BLD_addtail(&snode->regionbase, region);
   region->regiontype = RGN_TYPE_WINDOW;
 
   region->v2d.tot.xmin = -12.8f * U.widget_unit;
@@ -928,7 +928,7 @@ static SpaceLink *node_duplicate(SpaceLink *sl)
   SpaceNode *snode = reinterpret_cast<SpaceNode *>(sl);
   SpaceNode *snoden = MEM_dupalloc(snode);
 
-  BLI_duplicatelist(&snoden->treepath, &snode->treepath);
+  BLD_duplicatelist(&snoden->treepath, &snode->treepath);
 
   snoden->runtime = MEM_new<SpaceNode_Runtime>(__func__);
 
@@ -1550,7 +1550,7 @@ static void node_id_remap(ID *old_id, ID *new_id, SpaceNode *snode)
     for (; path; path = path_next) {
       path_next = path->next;
 
-      BLI_remlink(&snode->treepath, path);
+      BLD_remlink(&snode->treepath, path);
       MEM_delete(path);
     }
 
@@ -1600,7 +1600,7 @@ static void node_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
   BLK_LIB_FOREACHID_PROCESS_ID(data, snode->from, IDWALK_CB_DIRECT_WEAK_LINK);
 
   bNodeTreePath *path = snode->treepath.first();
-  BLI_assert(path == nullptr || path->nodetree == snode->nodetree);
+  BLD_assert(path == nullptr || path->nodetree == snode->nodetree);
 
   if (is_embedded_nodetree) {
     BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, snode->nodetree, IDWALK_CB_EMBEDDED_NOT_OWNING);
@@ -1632,7 +1632,7 @@ static void node_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
 
   /* Both `snode->id` and `snode->nodetree` have been remapped now, so their data can be
    * accessed. */
-  BLI_assert(snode->id == nullptr || snode->nodetree == nullptr ||
+  BLD_assert(snode->id == nullptr || snode->nodetree == nullptr ||
              (snode->nodetree->id.flag & ID_FLAG_EMBEDDED_DATA) == 0 ||
              snode->nodetree == bke::node_tree_from_id(snode->id));
 
@@ -1649,27 +1649,27 @@ static void node_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
 
   if (path != nullptr) {
     for (path = path->next; path != nullptr; path = path->next) {
-      BLI_assert(path->nodetree != nullptr);
+      BLD_assert(path->nodetree != nullptr);
       if (allow_pointer_access) {
-        BLI_assert((path->nodetree->id.flag & ID_FLAG_EMBEDDED_DATA) == 0);
+        BLD_assert((path->nodetree->id.flag & ID_FLAG_EMBEDDED_DATA) == 0);
       }
 
       BLK_LIB_FOREACHID_PROCESS_IDSUPER(
           data, path->nodetree, IDWALK_CB_USER_ONE | IDWALK_CB_DIRECT_WEAK_LINK);
 
       if (path->nodetree == nullptr) {
-        BLI_assert(!is_readonly);
+        BLD_assert(!is_readonly);
         /* Remaining path entries are invalid, remove them. */
         for (bNodeTreePath *path_next; path; path = path_next) {
           path_next = path->next;
-          BLI_remlink(&snode->treepath, path);
+          BLD_remlink(&snode->treepath, path);
           MEM_delete(path);
         }
         break;
       }
     }
   }
-  BLI_assert(path == nullptr);
+  BLD_assert(path == nullptr);
 
   if (!is_readonly) {
     /* `edittree` is just the last in the path, set this directly since the path may have
@@ -1821,7 +1821,7 @@ void ED_spacetype_node()
   art->clip_gizmo_events_by_ui = true;
   art->lock = REGION_DRAW_LOCK_ALL;
 
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   /* regions: header */
   art = MEM_new_zeroed<ARegionType>("spacetype node region");
@@ -1832,7 +1832,7 @@ void ED_spacetype_node()
   art->init = node_header_region_init;
   art->draw = node_header_region_draw;
 
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   /* regions: asset shelf */
   art = MEM_new_zeroed<ARegionType>("spacetype node asset shelf region");
@@ -1840,7 +1840,7 @@ void ED_spacetype_node()
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_ASSET_SHELF | ED_KEYMAP_FRAMES;
   art->init = node_asset_shelf_region_init;
   art->draw = node_asset_shelf_region_draw;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   /* regions: asset shelf header */
   art = MEM_new_zeroed<ARegionType>("spacetype node asset shelf header region");
@@ -1848,7 +1848,7 @@ void ED_spacetype_node()
   art->prefsizey = HEADERY;
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_ASSET_SHELF | ED_KEYMAP_VIEW2D | ED_KEYMAP_FOOTER;
   art->draw = node_asset_shelf_region_draw;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   /* regions: list-view/buttons */
   art = MEM_new_zeroed<ARegionType>("spacetype node region");
@@ -1861,7 +1861,7 @@ void ED_spacetype_node()
   art->init = node_buttons_region_init;
   art->snap_size = ED_region_generic_panel_region_snap_size;
   art->draw = node_buttons_region_draw;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   node_tree_interface_panel_register(art);
 
@@ -1876,7 +1876,7 @@ void ED_spacetype_node()
   art->snap_size = ED_region_generic_tools_region_snap_size;
   art->init = node_toolbar_region_init;
   art->draw = node_toolbar_region_draw;
-  BLI_addhead(&st->regiontypes, art);
+  BLD_addhead(&st->regiontypes, art);
 
   WM_menutype_add(MEM_new<MenuType>(__func__, catalog_assets_menu_type()));
   WM_menutype_add(MEM_new<MenuType>(__func__, unassigned_assets_menu_type()));

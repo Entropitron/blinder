@@ -15,9 +15,9 @@
 #include "BLD_movieclip_types.h"
 #include "BLD_text_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 namespace blinder {
 
@@ -72,7 +72,7 @@ TEST_F(BPathTest, rebase_on_relative)
 {
   /* Test on relative paths, should be modified. */
   Text *text = bmain->texts.first_as<Text>();
-  text->filepath = BLI_strdup(TEXT_PATH_RELATIVE);
+  text->filepath = BLD_strdup(TEXT_PATH_RELATIVE);
 
   MovieClip *movie_clip = bmain->movieclips.first_as<MovieClip>();
   STRNCPY(movie_clip->filepath, MOVIECLIP_PATH_RELATIVE);
@@ -87,7 +87,7 @@ TEST_F(BPathTest, rebase_on_absolute)
 {
   /* Test on absolute paths, should not be modified. */
   Text *text = bmain->texts.first_as<Text>();
-  text->filepath = BLI_strdup(TEXT_PATH_ABSOLUTE);
+  text->filepath = BLD_strdup(TEXT_PATH_ABSOLUTE);
 
   MovieClip *movie_clip = bmain->movieclips.first_as<MovieClip>();
   STRNCPY(movie_clip->filepath, MOVIECLIP_PATH_ABSOLUTE);
@@ -101,7 +101,7 @@ TEST_F(BPathTest, rebase_on_absolute)
 TEST_F(BPathTest, convert_to_relative)
 {
   Text *text = bmain->texts.first_as<Text>();
-  text->filepath = BLI_strdup(TEXT_PATH_RELATIVE);
+  text->filepath = BLD_strdup(TEXT_PATH_RELATIVE);
 
   MovieClip *movie_clip = bmain->movieclips.first_as<MovieClip>();
   STRNCPY(movie_clip->filepath, MOVIECLIP_PATH_ABSOLUTE);
@@ -117,7 +117,7 @@ TEST_F(BPathTest, convert_to_relative)
 TEST_F(BPathTest, convert_to_absolute)
 {
   Text *text = bmain->texts.first_as<Text>();
-  text->filepath = BLI_strdup(TEXT_PATH_RELATIVE);
+  text->filepath = BLD_strdup(TEXT_PATH_RELATIVE);
 
   MovieClip *movie_clip = bmain->movieclips.first_as<MovieClip>();
   STRNCPY(movie_clip->filepath, MOVIECLIP_PATH_ABSOLUTE);
@@ -133,7 +133,7 @@ TEST_F(BPathTest, convert_to_absolute)
 TEST_F(BPathTest, list_backup_restore)
 {
   Text *text = bmain->texts.first_as<Text>();
-  text->filepath = BLI_strdup(TEXT_PATH_RELATIVE);
+  text->filepath = BLD_strdup(TEXT_PATH_RELATIVE);
 
   MovieClip *movie_clip = bmain->movieclips.first_as<MovieClip>();
   STRNCPY(movie_clip->filepath, MOVIECLIP_PATH_ABSOLUTE);
@@ -144,7 +144,7 @@ TEST_F(BPathTest, list_backup_restore)
   EXPECT_EQ(path_list->count(), 2);
 
   MEM_delete(text->filepath);
-  text->filepath = BLI_strdup(TEXT_PATH_ABSOLUTE);
+  text->filepath = BLD_strdup(TEXT_PATH_ABSOLUTE);
   STRNCPY(movie_clip->filepath, MOVIECLIP_PATH_RELATIVE);
 
   BLK_bpath_list_restore(bmain, static_cast<eBPathForeachFlag>(0), path_list_handle);

@@ -12,9 +12,9 @@
 #include "BLD_modifier_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_assert.hh"
-#include "BLI_listbase.hh"
-#include "BLI_stack.hh"
+#include "BLD_assert.hh"
+#include "BLD_listbase.hh"
+#include "BLD_stack.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -29,7 +29,7 @@ namespace blinder::deg {
 
 void deg_evaluate_object_node_visibility(blinder::Depsgraph *depsgraph, IDNode *id_node)
 {
-  BLI_assert(GS(id_node->id_cow->name) == ID_OB);
+  BLD_assert(GS(id_node->id_cow->name) == ID_OB);
 
   Depsgraph *graph = reinterpret_cast<Depsgraph *>(depsgraph);
   const Object *object = reinterpret_cast<const Object *>(id_node->id_cow);
@@ -54,7 +54,7 @@ void deg_evaluate_object_node_visibility(blinder::Depsgraph *depsgraph, IDNode *
 void deg_evaluate_object_modifiers_mode_node_visibility(blinder::Depsgraph *depsgraph,
                                                         IDNode *id_node)
 {
-  BLI_assert(GS(id_node->id_cow->name) == ID_OB);
+  BLD_assert(GS(id_node->id_cow->name) == ID_OB);
 
   Depsgraph *graph = reinterpret_cast<Depsgraph *>(depsgraph);
   const Object *object = reinterpret_cast<const Object *>(id_node->id_cow);
@@ -73,7 +73,7 @@ void deg_evaluate_object_modifiers_mode_node_visibility(blinder::Depsgraph *deps
     OperationNode *modifier_node = geometry_component->find_operation(OperationCode::MODIFIER,
                                                                       modifier.name);
 
-    BLI_assert_msg(modifier_node != nullptr,
+    BLD_assert_msg(modifier_node != nullptr,
                    "Modifier node in depsgraph is not found. Likely due to missing "
                    "DEG_relations_tag_update().");
 
@@ -209,7 +209,7 @@ void deg_graph_flush_visibility_flags(Depsgraph *graph)
       if (rel->from->type == NodeType::OPERATION) {
         OperationNode *op_from = static_cast<OperationNode *>(rel->from);
         if ((rel->flag & RELATION_FLAG_CYCLIC) == 0) {
-          BLI_assert(op_from->num_links_pending > 0);
+          BLD_assert(op_from->num_links_pending > 0);
           --op_from->num_links_pending;
         }
         if ((op_from->num_links_pending == 0) && (op_from->custom_flags & DEG_NODE_VISITED) == 0) {

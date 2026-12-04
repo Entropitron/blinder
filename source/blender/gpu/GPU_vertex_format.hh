@@ -10,11 +10,11 @@
 
 #pragma once
 
-#include "BLI_assert.hh"
-#include "BLI_compiler_compat.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_assert.hh"
+#include "BLD_compiler_compat.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_sys_types.hh"
 
 #include "GPU_format.hh"
 
@@ -213,7 +213,7 @@ struct GPUVertAttr {
   uchar names[GPU_VERT_ATTR_MAX_NAMES];
 };
 
-BLI_STATIC_ASSERT(GPU_VERT_ATTR_NAMES_BUF_LEN <= 256,
+BLD_STATIC_ASSERT(GPU_VERT_ATTR_NAMES_BUF_LEN <= 256,
                   "We use uchar as index inside the name buffer "
                   "so GPU_VERT_ATTR_NAMES_BUF_LEN needs to be "
                   "smaller than GPUVertFormat->name_offset and "
@@ -242,8 +242,8 @@ struct GPUVertFormat {
 
 #define GPU_VERTEX_FORMAT_ADD_ATTR(attr) \
   format.attribute_add(#attr, gpu::AttrType<decltype(attr)>::type, offsetof(VertT, attr)); \
-  BLI_STATIC_ASSERT(offsetof(VertT, attr) < 255, #attr " has offset greater than 255") \
-  BLI_STATIC_ASSERT(offsetof(VertT, attr) % 4 == 0, #attr " is not aligned to 4 bytes")
+  BLD_STATIC_ASSERT(offsetof(VertT, attr) < 255, #attr " has offset greater than 255") \
+  BLD_STATIC_ASSERT(offsetof(VertT, attr) % 4 == 0, #attr " is not aligned to 4 bytes")
 
 #define _ATTR_EXPAND1(a) GPU_VERTEX_FORMAT_ADD_ATTR(a)
 #define _ATTR_EXPAND2(a, b) \
@@ -303,9 +303,9 @@ struct GPUVertFormat {
     if (format.attr_len == 0) { \
       GPU_VERTEX_FORMAT_ADD_ATTR_EXPAND(__VA_ARGS__) \
       format.stride = sizeof(VertT); \
-      BLI_STATIC_ASSERT(sizeof(VertT) < 1024, "Vertex format is too big") \
+      BLD_STATIC_ASSERT(sizeof(VertT) < 1024, "Vertex format is too big") \
       format.packed = true; \
-      BLI_STATIC_ASSERT_ALIGN(VertT, 4) \
+      BLD_STATIC_ASSERT_ALIGN(VertT, 4) \
     } \
     return format; \
   }
@@ -393,7 +393,7 @@ void GPU_vertformat_deinterleave(GPUVertFormat *format);
 
 int GPU_vertformat_attr_id_get(const GPUVertFormat *, StringRef name);
 
-BLI_INLINE const char *GPU_vertformat_attr_name_get(const GPUVertFormat *format,
+BLD_INLINE const char *GPU_vertformat_attr_name_get(const GPUVertFormat *format,
                                                     const GPUVertAttr *attr,
                                                     uint n_idx)
 {

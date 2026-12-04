@@ -10,7 +10,7 @@
  * This file contains common utilities for actually executing a lazy-function.
  */
 
-#include "BLI_generic_pointer.hh"
+#include "BLD_generic_pointer.hh"
 
 #include "FN_lazy_function.hh"
 
@@ -123,7 +123,7 @@ inline void execute_lazy_function_eagerly_impl(const LazyFunction &fn,
   fn.destruct_storage(context.storage);
 
   /* Make sure all outputs have been computed. */
-  BLI_assert(!Span<bool>(set_outputs).contains(false));
+  BLD_assert(!Span<bool>(set_outputs).contains(false));
 }
 
 }  // namespace detail
@@ -144,8 +144,8 @@ inline void execute_lazy_function_eagerly(const LazyFunction &fn,
                                           std::tuple<Inputs...> inputs,
                                           std::tuple<Outputs *...> outputs)
 {
-  BLI_assert(fn.inputs().size() == sizeof...(Inputs));
-  BLI_assert(fn.outputs().size() == sizeof...(Outputs));
+  BLD_assert(fn.inputs().size() == sizeof...(Inputs));
+  BLD_assert(fn.outputs().size() == sizeof...(Outputs));
   detail::execute_lazy_function_eagerly_impl(fn,
                                              user_data,
                                              local_user_data,

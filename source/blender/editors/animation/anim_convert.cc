@@ -13,9 +13,9 @@
 #include "BLR_access.hh"
 #include "BLR_prototypes.hh"
 
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_set.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_set.hh"
 
 #include "BLK_context.hh"
 #include "BLK_fcurve.hh"
@@ -39,7 +39,7 @@ void SortedFCurveBuffer::insert_fcurve(FCurve &fcurve)
 {
   int insert_index = 0;
   for (FCurve *existing_fcurve : fcurves_) {
-    BLI_assert_msg(fcurve.array_index != existing_fcurve->array_index,
+    BLD_assert_msg(fcurve.array_index != existing_fcurve->array_index,
                    "An FCurve with that index was already inserted");
     if (existing_fcurve->array_index > fcurve.array_index) {
       break;
@@ -74,7 +74,7 @@ FCurve *SortedFCurveBuffer::get_fcurve_by_array_index(const int array_index) con
  * one entry with the starting mode. */
 static Vector<std::pair<float, eRotationModes>> get_rotation_mode_ranges(const FCurve &fcurve)
 {
-  BLI_assert(fcurve.rna_path().endswith("rotation_mode"));
+  BLD_assert(fcurve.rna_path().endswith("rotation_mode"));
   if (!fcurve.bezt) {
     return {};
   }
@@ -271,7 +271,7 @@ static void convert_rotation_mode_range(const Span<const FCurve *> evaluation_bu
      * in a visual jump after the conversion. */
     for (const int i : insertion_buffer.index_range()) {
       FCurve *fcurve = insertion_buffer[i];
-      BLI_assert_msg(fcurve, "For insertion all FCurves are expected to be created before");
+      BLD_assert_msg(fcurve, "For insertion all FCurves are expected to be created before");
       insert_vert_fcurve(
           fcurve, {range.min, previous_conversion.values[i]}, settings, INSERTKEY_FAST);
     }
@@ -292,7 +292,7 @@ static void convert_rotation_mode_range(const Span<const FCurve *> evaluation_bu
                                                                         &previous_conversion);
     for (const int i : insertion_buffer.index_range()) {
       FCurve *fcurve = insertion_buffer[i];
-      BLI_assert_msg(fcurve, "For insertion all FCurves are expected to be created before");
+      BLD_assert_msg(fcurve, "For insertion all FCurves are expected to be created before");
       insert_vert_fcurve(fcurve, {frame, converted_rotation.values[i]}, settings, INSERTKEY_FAST);
     }
     previous_conversion = std::move(converted_rotation);
@@ -408,7 +408,7 @@ bool convert_rotation_keys(const ed::AnimTransformable &transformable,
     Vector<std::pair<float, eRotationModes>> rotation_mode_ranges;
     FCurve *rotation_mode_fcurve = nullptr;
     if (const SortedFCurveBuffer *rotation_mode_buffer = fcu_map.lookup_ptr(rotation_mode_path)) {
-      BLI_assert(rotation_mode_buffer->fcurves().size() == 1);
+      BLD_assert(rotation_mode_buffer->fcurves().size() == 1);
       rotation_mode_fcurve = rotation_mode_buffer->fcurves()[0];
       rotation_mode_ranges = get_rotation_mode_ranges(*rotation_mode_fcurve);
     }

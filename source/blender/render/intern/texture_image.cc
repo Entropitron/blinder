@@ -23,10 +23,10 @@
 #include "BLD_image_types.h"
 #include "BLD_texture_types.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_image.hh"
 
@@ -410,8 +410,8 @@ static float square_rctf(const rctf *rf)
 {
   float x, y;
 
-  x = BLI_rctf_size_x(rf);
-  y = BLI_rctf_size_y(rf);
+  x = BLD_rctf_size_x(rf);
+  y = BLD_rctf_size_y(rf);
   return x * y;
 }
 
@@ -419,7 +419,7 @@ static float clipx_rctf(rctf *rf, float x1, float x2)
 {
   float size;
 
-  size = BLI_rctf_size_x(rf);
+  size = BLD_rctf_size_x(rf);
 
   rf->xmin = std::max(rf->xmin, x1);
   rf->xmax = std::min(rf->xmax, x2);
@@ -428,7 +428,7 @@ static float clipx_rctf(rctf *rf, float x1, float x2)
     return 0.0;
   }
   if (size != 0.0f) {
-    return BLI_rctf_size_x(rf) / size;
+    return BLD_rctf_size_x(rf) / size;
   }
   return 1.0;
 }
@@ -437,7 +437,7 @@ static float clipy_rctf(rctf *rf, float y1, float y2)
 {
   float size;
 
-  size = BLI_rctf_size_y(rf);
+  size = BLD_rctf_size_y(rf);
 
   rf->ymin = std::max(rf->ymin, y1);
   rf->ymax = std::min(rf->ymax, y2);
@@ -447,7 +447,7 @@ static float clipy_rctf(rctf *rf, float y1, float y2)
     return 0.0;
   }
   if (size != 0.0f) {
-    return BLI_rctf_size_y(rf) / size;
+    return BLD_rctf_size_y(rf) / size;
   }
   return 1.0;
 }

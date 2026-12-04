@@ -11,9 +11,9 @@
 #include "BLD_scene_types.h"
 #include "BLD_sequence_types.h"
 
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8_symbols.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8_symbols.hh"
 
 #include "BLDT_translation.hh"
 
@@ -175,12 +175,12 @@ const EnumPropertyItem rna_enum_pitch_quality_items[] = {
 #  include "BLD_node_types.h"
 #  include "BLD_vfont_types.h"
 
-#  include "BLI_iterator.hh"
-#  include "BLI_listbase.hh"
-#  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
-#  include "BLI_string_utils.hh"
+#  include "BLD_iterator.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
+#  include "BLD_string_utils.hh"
 
 #  include "BLK_anim_data.hh"
 #  include "BLK_context.hh"
@@ -310,7 +310,7 @@ static void rna_SceneStrip_scene_set(PointerRNA *ptr, PointerRNA value, ReportLi
 
   MEM_SAFE_DELETE(strip->scene_view_layer_name);
   if (new_scene != nullptr) {
-    strip->scene_view_layer_name = BLI_strdup(BLK_view_layer_default_render(new_scene)->name);
+    strip->scene_view_layer_name = BLD_strdup(BLK_view_layer_default_render(new_scene)->name);
   }
 }
 
@@ -362,12 +362,12 @@ static void rna_SceneStrip_view_layer_set(PointerRNA *ptr,
   const ViewLayer *view_layer = static_cast<const ViewLayer *>(value.data);
   if (view_layer == nullptr) {
     MEM_delete(strip->scene_view_layer_name);
-    strip->scene_view_layer_name = BLI_strdup(BLK_view_layer_default_render(strip->scene)->name);
+    strip->scene_view_layer_name = BLD_strdup(BLK_view_layer_default_render(strip->scene)->name);
     return;
   }
 
   MEM_delete(strip->scene_view_layer_name);
-  strip->scene_view_layer_name = BLI_strdup(view_layer->name);
+  strip->scene_view_layer_name = BLD_strdup(view_layer->name);
 }
 
 static bool rna_SceneStrip_view_layer_poll(PointerRNA *ptr, PointerRNA value)
@@ -427,7 +427,7 @@ static void rna_SequenceEditor_strips_all_begin(CollectionPropertyIterator *iter
   strip_iter->index = 0;
   add_strips_from_seqbase(&ed->seqbase, strip_iter->strips);
 
-  BLI_Iterator *bli_iter = MEM_new_zeroed<BLI_Iterator>(__func__);
+  BLD_Iterator *bli_iter = MEM_new_zeroed<BLD_Iterator>(__func__);
   iter->internal.custom = bli_iter;
   bli_iter->data = strip_iter;
 
@@ -438,7 +438,7 @@ static void rna_SequenceEditor_strips_all_begin(CollectionPropertyIterator *iter
 
 static void rna_SequenceEditor_strips_all_next(CollectionPropertyIterator *iter)
 {
-  BLI_Iterator *bli_iter = static_cast<BLI_Iterator *>(iter->internal.custom);
+  BLD_Iterator *bli_iter = static_cast<BLD_Iterator *>(iter->internal.custom);
   StripsAllIterator *strip_iter = static_cast<StripsAllIterator *>(bli_iter->data);
 
   strip_iter->index++;
@@ -451,13 +451,13 @@ static void rna_SequenceEditor_strips_all_next(CollectionPropertyIterator *iter)
 static PointerRNA rna_SequenceEditor_strips_all_get(CollectionPropertyIterator *iter)
 {
   Strip *strip = static_cast<Strip *>(
-      (static_cast<BLI_Iterator *>(iter->internal.custom))->current);
+      (static_cast<BLD_Iterator *>(iter->internal.custom))->current);
   return BLR_pointer_create_with_parent(iter->parent, BLR_Strip, strip);
 }
 
 static void rna_SequenceEditor_strips_all_end(CollectionPropertyIterator *iter)
 {
-  BLI_Iterator *bli_iter = static_cast<BLI_Iterator *>(iter->internal.custom);
+  BLD_Iterator *bli_iter = static_cast<BLD_Iterator *>(iter->internal.custom);
   StripsAllIterator *strip_iter = static_cast<StripsAllIterator *>(bli_iter->data);
 
   MEM_delete(strip_iter);
@@ -556,7 +556,7 @@ static std::optional<std::string> rna_Strip_retiming_key_path(const PointerRNA *
   }
 
   char name_esc[(sizeof(strip->name) - 2) * 2];
-  BLI_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
+  BLD_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
   return fmt::format("sequence_editor.strips_all[\"{}\"].retiming_keys[{}]",
                      name_esc,
                      seq::retiming_key_index_get(strip, key));
@@ -919,7 +919,7 @@ static void rna_Strip_active_modifier_set(PointerRNA *ptr, PointerRNA value, Rep
     return;
   }
 
-  if (BLI_findindex(&strip->modifiers, smd) == -1) {
+  if (BLD_findindex(&strip->modifiers, smd) == -1) {
     BLK_reportf(
         reports, RPT_ERROR, "Modifier \"%s\" is not in the strip's modifier list", smd->name);
     return;
@@ -960,7 +960,7 @@ static std::optional<std::string> rna_StripTransform_path(const PointerRNA *ptr)
 
   if (strip) {
     char name_esc[(sizeof(strip->name) - 2) * 2];
-    BLI_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
+    BLD_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
     return fmt::format("sequence_editor.strips_all[\"{}\"].transform", name_esc);
   }
   return "";
@@ -1008,7 +1008,7 @@ static std::optional<std::string> rna_StripCrop_path(const PointerRNA *ptr)
 
   if (strip) {
     char name_esc[(sizeof(strip->name) - 2) * 2];
-    BLI_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
+    BLD_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
     return fmt::format("sequence_editor.strips_all[\"{}\"].crop", name_esc);
   }
   return "";
@@ -1055,7 +1055,7 @@ static void rna_Strip_name_set(PointerRNA *ptr, const char *value)
   seq::prefetch_stop(scene);
 
   /* make a copy of the old name first */
-  BLI_strncpy(oldname, strip->name + 2, sizeof(strip->name) - 2);
+  BLD_strncpy(oldname, strip->name + 2, sizeof(strip->name) - 2);
 
   /* copy the new name into the name slot */
   seq::edit_strip_name_set(scene, strip, value);
@@ -1094,11 +1094,11 @@ static void rna_Strip_text_set(PointerRNA *ptr, const char *value)
   if (text->text_ptr) {
     MEM_delete(text->text_ptr);
   }
-  text->text_ptr = BLI_strdup(value);
+  text->text_ptr = BLD_strdup(value);
   text->text_len_bytes = strlen(text->text_ptr);
   /* We cannot know where the user's cursor is if they edit text from the properties panel,
    * so just reset it to the end to avoid the cursor getting out of sync with text length. */
-  text->cursor_offset = BLI_strlen_utf8(text->text_ptr);
+  text->cursor_offset = BLD_strlen_utf8(text->text_ptr);
   /* Also clear any selection to avoid weird behavior. */
   text->selection_start_offset = 0;
   text->selection_end_offset = 0;
@@ -1171,7 +1171,7 @@ static std::optional<std::string> rna_Strip_path(const PointerRNA *ptr)
    */
   char name_esc[(sizeof(strip->name) - 2) * 2];
 
-  BLI_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
+  BLD_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
   return fmt::format("sequence_editor.strips_all[\"{}\"]", name_esc);
 }
 
@@ -1234,7 +1234,7 @@ static PointerRNA rna_SequenceEditor_meta_stack_get(CollectionPropertyIterator *
 static void rna_Strip_filepath_set(PointerRNA *ptr, const char *value)
 {
   Strip *strip = static_cast<Strip *>(ptr->data);
-  BLI_path_split_dir_file(value,
+  BLD_path_split_dir_file(value,
                           strip->data->dirpath,
                           sizeof(strip->data->dirpath),
                           strip->data->stripdata->filename,
@@ -1246,7 +1246,7 @@ static void rna_Strip_filepath_get(PointerRNA *ptr, char *value)
   Strip *strip = static_cast<Strip *>(ptr->data);
   char filepath[FILE_MAX];
 
-  BLI_path_join(
+  BLD_path_join(
       filepath, sizeof(filepath), strip->data->dirpath, strip->data->stripdata->filename);
   strcpy(value, filepath);
 }
@@ -1256,14 +1256,14 @@ static int rna_Strip_filepath_length(PointerRNA *ptr)
   Strip *strip = static_cast<Strip *>(ptr->data);
   char filepath[FILE_MAX];
 
-  return BLI_path_join(
+  return BLD_path_join(
       filepath, sizeof(filepath), strip->data->dirpath, strip->data->stripdata->filename);
 }
 
 static void rna_Strip_proxy_filepath_set(PointerRNA *ptr, const char *value)
 {
   StripProxy *proxy = static_cast<StripProxy *>(ptr->data);
-  BLI_path_split_dir_file(
+  BLD_path_split_dir_file(
       value, proxy->dirpath, sizeof(proxy->dirpath), proxy->filename, sizeof(proxy->filename));
   if (proxy->anim) {
     MOV_close(proxy->anim);
@@ -1276,7 +1276,7 @@ static void rna_Strip_proxy_filepath_get(PointerRNA *ptr, char *value)
   StripProxy *proxy = static_cast<StripProxy *>(ptr->data);
   char filepath[FILE_MAX];
 
-  BLI_path_join(filepath, sizeof(filepath), proxy->dirpath, proxy->filename);
+  BLD_path_join(filepath, sizeof(filepath), proxy->dirpath, proxy->filename);
   strcpy(value, filepath);
 }
 
@@ -1285,7 +1285,7 @@ static int rna_Strip_proxy_filepath_length(PointerRNA *ptr)
   StripProxy *proxy = static_cast<StripProxy *>(ptr->data);
   char filepath[FILE_MAX];
 
-  return BLI_path_join(filepath, sizeof(filepath), proxy->dirpath, proxy->filename);
+  return BLD_path_join(filepath, sizeof(filepath), proxy->dirpath, proxy->filename);
 }
 
 static void rna_Strip_audio_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
@@ -1356,7 +1356,7 @@ static PointerRNA rna_Strip_connections_get(CollectionPropertyIterator *iter)
 static void rna_SoundStrip_filename_set(PointerRNA *ptr, const char *value)
 {
   Strip *strip = (Strip *)(ptr->data);
-  BLI_path_split_dir_file(value,
+  BLD_path_split_dir_file(value,
                           strip->data->dirpath,
                           sizeof(strip->data->dirpath),
                           strip->data->stripdata->name,
@@ -1366,7 +1366,7 @@ static void rna_SoundStrip_filename_set(PointerRNA *ptr, const char *value)
 static void rna_StripElement_filename_set(PointerRNA *ptr, const char *value)
 {
   StripElem *elem = (StripElem *)(ptr->data);
-  BLI_path_split_file_part(value, elem->name, sizeof(elem->name));
+  BLD_path_split_file_part(value, elem->name, sizeof(elem->name));
 }
 #  endif
 
@@ -1500,7 +1500,7 @@ static std::optional<std::string> rna_StripColorBalance_path(const PointerRNA *p
   if (strip) {
     char name_esc[(sizeof(strip->name) - 2) * 2];
 
-    BLI_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
+    BLD_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
 
     if (!smd) {
       /* Path to old filter color balance. */
@@ -1509,7 +1509,7 @@ static std::optional<std::string> rna_StripColorBalance_path(const PointerRNA *p
     /* Path to modifier. */
     char name_esc_smd[sizeof(smd->name) * 2];
 
-    BLI_str_escape(name_esc_smd, smd->name, sizeof(name_esc_smd));
+    BLD_str_escape(name_esc_smd, smd->name, sizeof(name_esc_smd));
     return fmt::format("sequence_editor.strips_all[\"{}\"].modifiers[\"{}\"].color_balance",
                        name_esc,
                        name_esc_smd);
@@ -1626,7 +1626,7 @@ static bool modifier_strip_cmp_fn(Strip *strip, void *arg_pt)
 {
   StripSearchData *data = static_cast<StripSearchData *>(arg_pt);
 
-  if (BLI_findindex(&strip->modifiers, data->data) != -1) {
+  if (BLD_findindex(&strip->modifiers, data->data) != -1) {
     data->strip = strip;
     return false; /* done so bail out */
   }
@@ -1690,8 +1690,8 @@ static std::optional<std::string> rna_StripModifier_path(const PointerRNA *ptr)
     char name_esc[(sizeof(strip->name) - 2) * 2];
     char name_esc_smd[sizeof(smd->name) * 2];
 
-    BLI_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
-    BLI_str_escape(name_esc_smd, smd->name, sizeof(name_esc_smd));
+    BLD_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
+    BLD_str_escape(name_esc_smd, smd->name, sizeof(name_esc_smd));
     return fmt::format(
         "sequence_editor.strips_all[\"{}\"].modifiers[\"{}\"]", name_esc, name_esc_smd);
   }
@@ -1937,7 +1937,7 @@ static void rna_SequenceTimelineChannel_name_set(PointerRNA *ptr, const char *va
   }
 
   STRNCPY_UTF8(channel->name, value);
-  BLI_uniquename(channels_base,
+  BLD_uniquename(channels_base,
                  channel,
                  "Channel",
                  '.',
@@ -1983,13 +1983,13 @@ static std::optional<std::string> rna_SeqTimelineChannel_path(const PointerRNA *
   Strip *channel_owner = seq::lookup_strip_by_channel_owner(scene->ed, channel);
 
   char channel_name_esc[(sizeof(channel->name)) * 2];
-  BLI_str_escape(channel_name_esc, channel->name, sizeof(channel_name_esc));
+  BLD_str_escape(channel_name_esc, channel->name, sizeof(channel_name_esc));
 
   if (channel_owner == nullptr) {
     return fmt::format("sequence_editor.channels[\"{}\"]", channel_name_esc);
   }
   char owner_name_esc[(sizeof(channel_owner->name) - 2) * 2];
-  BLI_str_escape(owner_name_esc, channel_owner->name + 2, sizeof(owner_name_esc));
+  BLD_str_escape(owner_name_esc, channel_owner->name + 2, sizeof(owner_name_esc));
   return fmt::format(
       "sequence_editor.strips_all[\"{}\"].channels[\"{}\"]", owner_name_esc, channel_name_esc);
 }
@@ -2080,7 +2080,7 @@ static StructRNA *rna_SequencerCompositorModifierProperties_refine(PointerRNA *p
   if (!cmd->node_group || ID_MISSING(cmd->node_group)) {
     return BLR_SequencerCompositorModifierPropertiesEmpty;
   }
-  BLI_assert(cmd->node_group->runtime->compositor_nodes_srna_data);
+  BLD_assert(cmd->node_group->runtime->compositor_nodes_srna_data);
   return cmd->node_group->runtime->compositor_nodes_srna_data->properties_struct;
 }
 
@@ -2088,7 +2088,7 @@ static std::optional<std::string> rna_SequencerCompositorModifierProperties_path
     const PointerRNA *ptr)
 {
   const auto *cmd = ptr->data_as<SequencerCompositorModifierData>();
-  return fmt::format("modifiers[\"{}\"].properties", BLI_str_escape(cmd->modifier.name));
+  return fmt::format("modifiers[\"{}\"].properties", BLD_str_escape(cmd->modifier.name));
 }
 
 static IDProperty **rna_SequencerCompositorModifier_idprops(PointerRNA *ptr)
@@ -2113,7 +2113,7 @@ static StructRNA *rna_SequencerCompositorEffectProperties_refine(PointerRNA *ptr
   if (!comp->node_group || ID_MISSING(comp->node_group)) {
     return BLR_SequencerCompositorEffectPropertiesEmpty;
   }
-  BLI_assert(comp->node_group->runtime->compositor_effect_nodes_srna_data);
+  BLD_assert(comp->node_group->runtime->compositor_effect_nodes_srna_data);
   return comp->node_group->runtime->compositor_effect_nodes_srna_data->properties_struct;
 }
 
@@ -2257,17 +2257,17 @@ static const EnumPropertyItem transform_filter_items[] = {
      "BILINEAR",
      0,
      "Bilinear",
-     "Interpolate between 2" BLI_STR_UTF8_MULTIPLICATION_SIGN "2 samples"},
+     "Interpolate between 2" BLD_STR_UTF8_MULTIPLICATION_SIGN "2 samples"},
     {SEQ_TRANSFORM_FILTER_CUBIC_MITCHELL,
      "CUBIC_MITCHELL",
      0,
      "Cubic Mitchell",
-     "Cubic Mitchell filter on 4" BLI_STR_UTF8_MULTIPLICATION_SIGN "4 samples"},
+     "Cubic Mitchell filter on 4" BLD_STR_UTF8_MULTIPLICATION_SIGN "4 samples"},
     {SEQ_TRANSFORM_FILTER_CUBIC_BSPLINE,
      "CUBIC_BSPLINE",
      0,
      "Cubic B-Spline",
-     "Cubic B-Spline filter (blurry but no ringing) on 4" BLI_STR_UTF8_MULTIPLICATION_SIGN
+     "Cubic B-Spline filter (blurry but no ringing) on 4" BLD_STR_UTF8_MULTIPLICATION_SIGN
      "4 samples"},
     {SEQ_TRANSFORM_FILTER_BOX,
      "BOX",
@@ -4332,8 +4332,8 @@ static void rna_def_effects(BlenderRNA *brna)
 
 static void rna_def_modifier_panel_open_prop(StructRNA *srna, const char *identifier, const int id)
 {
-  BLI_assert(id >= 0);
-  BLI_assert(id < sizeof(StripModifierData::layout_panel_open_flag) * 8);
+  BLD_assert(id >= 0);
+  BLD_assert(id < sizeof(StripModifierData::layout_panel_open_flag) * 8);
 
   PropertyRNA *prop;
   prop = BLR_def_property(srna, identifier, PROP_BOOLEAN, PROP_NONE);

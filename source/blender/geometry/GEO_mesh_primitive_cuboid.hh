@@ -10,8 +10,8 @@
 
 #include <optional>
 
-#include "BLI_math_vector_types.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string_ref.hh"
 
 namespace blinder {
 

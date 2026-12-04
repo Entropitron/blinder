@@ -7,10 +7,10 @@
  *
  * This file defines a #PyStructSequence accessed via `blinder.app.handlers`,
  * which exposes various lists that the script author can add callback
- * functions into (called via blenders generic BLI_cb API)
+ * functions into (called via blenders generic BLD_cb API)
  */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 #include <Python.h>
 
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
@@ -342,7 +342,7 @@ PyObject *BPY_app_handlers_struct()
 #endif
 
   if (PyType_Ready(&BPyPersistent_Type) < 0) {
-    BLI_assert_msg(0, "error initializing 'blinder.app.handlers.persistent'");
+    BLD_assert_msg(0, "error initializing 'blinder.app.handlers.persistent'");
   }
 
   PyStructSequence_InitType(&BlenderAppCbType, &app_cb_info_desc);

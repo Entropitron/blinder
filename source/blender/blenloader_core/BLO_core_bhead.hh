@@ -6,8 +6,8 @@
 
 #include <optional>
 
-#include "BLI_endian_switch.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_endian_switch.hh"
+#include "BLD_sys_types.hh"
 
 namespace blinder {
 

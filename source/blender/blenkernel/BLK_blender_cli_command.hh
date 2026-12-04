@@ -12,7 +12,7 @@
  * when `--help` is passed in as the first argument to a command.
  */
 
-#include "BLI_utility_mixins.hh"
+#include "BLD_utility_mixins.hh"
 
 #include <memory>
 #include <string>

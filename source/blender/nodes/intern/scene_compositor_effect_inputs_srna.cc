@@ -8,8 +8,8 @@
 
 #include <fmt/format.h>
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "NOD_compositor_nodes_srna.hh"
 #include "NOD_scene_compositor_effect_inputs_srna.hh"
@@ -32,7 +32,7 @@ static std::optional<std::string> rna_SceneCompositorEffectInputProperty_path(
   const char *identifier = BLR_struct_identifier(property_ptr->type);
   const SceneCompositorEffect *effect = bke::compositor::get_effect_from_property(*property_ptr);
   return fmt::format(
-      "compositor_effects[\"{}\"].properties.inputs.{}", BLI_str_escape(effect->name), identifier);
+      "compositor_effects[\"{}\"].properties.inputs.{}", BLD_str_escape(effect->name), identifier);
 }
 
 static StructRNA *get_input_socket_struct_rna(const bNodeTree &node_group,

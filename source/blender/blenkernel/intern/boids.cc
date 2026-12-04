@@ -14,22 +14,22 @@
 #include "BLD_object_force_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_kdtree.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_boids.h"
 #include "BLK_collision.h"
 #include "BLK_effect.h"
 #include "BLK_particle.h"
-#include "BLI_kdopbvh.hh"
+#include "BLD_kdopbvh.hh"
 
 #include "BLDT_translation.hh"
 
@@ -250,7 +250,7 @@ static bool rule_avoid_collision(BoidRule *rule,
       col.md = coll.collmd;
 
       if (col.md && col.md->bvhtree) {
-        BLI_bvhtree_ray_cast_ex(col.md->bvhtree,
+        BLD_bvhtree_ray_cast_ex(col.md->bvhtree,
                                 col.co1,
                                 ray_dir,
                                 radius,
@@ -268,9 +268,9 @@ static bool rule_avoid_collision(BoidRule *rule,
       if (dot_v3v3(col.pce.nor, pa->prev_state.ave) < -0.99f) {
         /* don't know why, but uneven range [0.0, 1.0] */
         /* works much better than even [-1.0, 1.0] */
-        bbd->wanted_co[0] = BLI_rng_get_float(bbd->rng);
-        bbd->wanted_co[1] = BLI_rng_get_float(bbd->rng);
-        bbd->wanted_co[2] = BLI_rng_get_float(bbd->rng);
+        bbd->wanted_co[0] = BLD_rng_get_float(bbd->rng);
+        bbd->wanted_co[1] = BLD_rng_get_float(bbd->rng);
+        bbd->wanted_co[2] = BLD_rng_get_float(bbd->rng);
       }
       else {
         copy_v3_v3(bbd->wanted_co, col.pce.nor);
@@ -340,7 +340,7 @@ static bool rule_avoid_collision(BoidRule *rule,
     ParticleSystem *epsys = psys_get_target_system(bbd->sim->ob, &pt);
 
     if (epsys) {
-      BLI_assert(epsys->tree != nullptr);
+      BLD_assert(epsys->tree != nullptr);
       neighbors = kdtree_range_search_with_len_squared_cb<float3>(
           epsys->tree,
           pa->prev_state.co,
@@ -487,7 +487,7 @@ static bool rule_follow_leader(BoidRule *rule,
   float vec[3] = {0.0f, 0.0f, 0.0f}, loc[3] = {0.0f, 0.0f, 0.0f};
   float mul, len;
   const int n = (flbr->queue_size <= 1) ? bbd->sim->psys->totpart : flbr->queue_size;
-  BLI_assert(ARRAY_HAS_ITEM(pa, bbd->sim->psys->particles, bbd->sim->psys->totpart));
+  BLD_assert(ARRAY_HAS_ITEM(pa, bbd->sim->psys->particles, bbd->sim->psys->totpart));
   const int p = int(pa - bbd->sim->psys->particles);
   int i;
   bool ret = false;
@@ -631,9 +631,9 @@ static bool rule_average_speed(BoidRule *rule,
 
   if (asbr->wander > 0.0f) {
     /* abuse pa->r_ave for wandering */
-    bpa->wander[0] += asbr->wander * (-1.0f + 2.0f * BLI_rng_get_float(bbd->rng));
-    bpa->wander[1] += asbr->wander * (-1.0f + 2.0f * BLI_rng_get_float(bbd->rng));
-    bpa->wander[2] += asbr->wander * (-1.0f + 2.0f * BLI_rng_get_float(bbd->rng));
+    bpa->wander[0] += asbr->wander * (-1.0f + 2.0f * BLD_rng_get_float(bbd->rng));
+    bpa->wander[1] += asbr->wander * (-1.0f + 2.0f * BLD_rng_get_float(bbd->rng));
+    bpa->wander[2] += asbr->wander * (-1.0f + 2.0f * BLD_rng_get_float(bbd->rng));
 
     normalize_v3(bpa->wander);
 
@@ -659,9 +659,9 @@ static bool rule_average_speed(BoidRule *rule,
 
     /* may happen at birth */
     if (dot_v2v2(bbd->wanted_co, bbd->wanted_co) == 0.0f) {
-      bbd->wanted_co[0] = 2.0f * (0.5f - BLI_rng_get_float(bbd->rng));
-      bbd->wanted_co[1] = 2.0f * (0.5f - BLI_rng_get_float(bbd->rng));
-      bbd->wanted_co[2] = 2.0f * (0.5f - BLI_rng_get_float(bbd->rng));
+      bbd->wanted_co[0] = 2.0f * (0.5f - BLD_rng_get_float(bbd->rng));
+      bbd->wanted_co[1] = 2.0f * (0.5f - BLD_rng_get_float(bbd->rng));
+      bbd->wanted_co[2] = 2.0f * (0.5f - BLD_rng_get_float(bbd->rng));
     }
 
     /* leveling */
@@ -738,7 +738,7 @@ static bool rule_fight(BoidRule *rule, BoidBrainData *bbd, BoidValues *val, Part
 
     /* attack if in range */
     if (closest_dist <= bbd->part->boids->range + pa->size + enemy_pa->size) {
-      float damage = BLI_rng_get_float(bbd->rng);
+      float damage = BLD_rng_get_float(bbd->rng);
       float enemy_dir[3];
 
       normalize_v3_v3(enemy_dir, bbd->wanted_co);
@@ -877,7 +877,7 @@ static Object *boid_find_ground(BoidBrainData *bbd,
     col.fac1 = col.fac2 = 0.0f;
 
     if (col.md && col.md->bvhtree) {
-      BLI_bvhtree_ray_cast_ex(col.md->bvhtree,
+      BLD_bvhtree_ray_cast_ex(col.md->bvhtree,
                               col.co1,
                               ray_dir,
                               radius,
@@ -909,7 +909,7 @@ static Object *boid_find_ground(BoidBrainData *bbd,
     col.md = coll.collmd;
 
     if (col.md && col.md->bvhtree) {
-      BLI_bvhtree_ray_cast_ex(col.md->bvhtree,
+      BLD_bvhtree_ray_cast_ex(col.md->bvhtree,
                               col.co1,
                               ray_dir,
                               radius,
@@ -1101,7 +1101,7 @@ void boid_brain(BoidBrainData *bbd, int p, ParticleData *pa)
       /* use random rule for each particle (always same for same particle though) */
       const int n = state->rules.count();
       if (n) {
-        rule = static_cast<BoidRule *>(BLI_findlink(&state->rules, rand % n));
+        rule = static_cast<BoidRule *>(BLD_findlink(&state->rules, rand % n));
         apply_boid_rule(bbd, rule, &val, pa, -1.0);
       }
       break;
@@ -1294,9 +1294,9 @@ void boid_body(BoidBrainData *bbd, ParticleData *pa)
       /* choose random direction to turn if wanted velocity */
       /* is directly behind regardless of z-coordinate */
       if (dot_v2v2(old_dir2, wanted_dir2) < -0.99f) {
-        wanted_dir[0] = 2.0f * (0.5f - BLI_rng_get_float(bbd->rng));
-        wanted_dir[1] = 2.0f * (0.5f - BLI_rng_get_float(bbd->rng));
-        wanted_dir[2] = 2.0f * (0.5f - BLI_rng_get_float(bbd->rng));
+        wanted_dir[0] = 2.0f * (0.5f - BLD_rng_get_float(bbd->rng));
+        wanted_dir[1] = 2.0f * (0.5f - BLD_rng_get_float(bbd->rng));
+        wanted_dir[2] = 2.0f * (0.5f - BLD_rng_get_float(bbd->rng));
         normalize_v3(wanted_dir);
       }
 
@@ -1683,9 +1683,9 @@ BoidState *boid_duplicate_state(BoidSettings *boids, BoidState *state)
 {
   BoidState *staten = MEM_dupalloc(state);
 
-  BLI_duplicatelist(&staten->rules, &state->rules);
-  BLI_duplicatelist(&staten->conditions, &state->conditions);
-  BLI_duplicatelist(&staten->actions, &state->actions);
+  BLD_duplicatelist(&staten->rules, &state->rules);
+  BLD_duplicatelist(&staten->conditions, &state->conditions);
+  BLD_duplicatelist(&staten->actions, &state->actions);
 
   staten->id = boids->last_state_id++;
 
@@ -1698,8 +1698,8 @@ void boid_free_settings(BoidSettings *boids)
 
     for (; state; state = state->next) {
       state->rules.free_no_destruct();
-      BLI_freelistN(&state->conditions);
-      BLI_freelistN(&state->actions);
+      BLD_freelistN(&state->conditions);
+      BLD_freelistN(&state->actions);
     }
 
     boids->states.free_no_destruct();
@@ -1717,14 +1717,14 @@ BoidSettings *boid_copy_settings(const BoidSettings *boids)
 
     nboids = MEM_dupalloc(boids);
 
-    BLI_duplicatelist(&nboids->states, &boids->states);
+    BLD_duplicatelist(&nboids->states, &boids->states);
 
     state = boids->states.first();
     nstate = nboids->states.first();
     for (; state; state = state->next, nstate = nstate->next) {
-      BLI_duplicatelist(&nstate->rules, &state->rules);
-      BLI_duplicatelist(&nstate->conditions, &state->conditions);
-      BLI_duplicatelist(&nstate->actions, &state->actions);
+      BLD_duplicatelist(&nstate->rules, &state->rules);
+      BLD_duplicatelist(&nstate->conditions, &state->conditions);
+      BLD_duplicatelist(&nstate->actions, &state->actions);
     }
   }
 

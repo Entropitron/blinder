@@ -15,21 +15,21 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
-#include "BLI_array.hh"
-#include "BLI_hash_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_set.hh"
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector_list.hh"
+#include "BLD_array.hh"
+#include "BLD_hash_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_set.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector_list.hh"
 
 #include "BLD_collection_types.h"
 #include "BLD_curves_types.h"
@@ -316,19 +316,19 @@ static DupliObject *make_dupli(const DupliContext *ctx,
   /* Random number per instance.
    * The root object in the scene, persistent ID up to the instance object, and the instance object
    * name together result in a unique random number. */
-  dob->random_id = BLI_hash_string(dob->ob->id.name + 2);
+  dob->random_id = BLD_hash_string(dob->ob->id.name + 2);
 
   if (dob->persistent_id[0] != INT_MAX) {
     for (i = 0; i < ctx->level + 1; i++) {
-      dob->random_id = BLI_hash_int_2d(dob->random_id, uint(dob->persistent_id[i]));
+      dob->random_id = BLD_hash_int_2d(dob->random_id, uint(dob->persistent_id[i]));
     }
   }
   else {
-    dob->random_id = BLI_hash_int_2d(dob->random_id, 0);
+    dob->random_id = BLD_hash_int_2d(dob->random_id, 0);
   }
 
   if (ctx->root_object != ob) {
-    dob->random_id ^= BLI_hash_int(BLI_hash_string(ctx->root_object->id.name + 2));
+    dob->random_id ^= BLD_hash_int(BLD_hash_string(ctx->root_object->id.name + 2));
   }
 
   return dob;
@@ -792,15 +792,15 @@ static Object *find_family_object(
 {
   void *ch_key = POINTER_FROM_UINT(ch);
 
-  Object **ob_pt = reinterpret_cast<Object **>(BLI_ghash_lookup_p(family_gh, ch_key));
+  Object **ob_pt = reinterpret_cast<Object **>(BLD_ghash_lookup_p(family_gh, ch_key));
   if (ob_pt) {
     return *ob_pt;
   }
 
-  char ch_utf8[BLI_UTF8_MAX + 1];
+  char ch_utf8[BLD_UTF8_MAX + 1];
   size_t ch_utf8_len;
 
-  ch_utf8_len = BLI_str_utf8_from_unicode(ch, ch_utf8, sizeof(ch_utf8) - 1);
+  ch_utf8_len = BLD_str_utf8_from_unicode(ch, ch_utf8, sizeof(ch_utf8) - 1);
   ch_utf8[ch_utf8_len] = '\0';
   ch_utf8_len += 1; /* Compare with null terminator. */
 
@@ -808,7 +808,7 @@ static Object *find_family_object(
     if (STREQLEN(ob.id.name + 2 + family_len, ch_utf8, ch_utf8_len)) {
       if (STREQLEN(ob.id.name + 2, family, family_len)) {
         /* Inserted value can be nullptr, just to save searches in future. */
-        BLI_ghash_insert(family_gh, ch_key, &ob);
+        BLD_ghash_insert(family_gh, ch_key, &ob);
         return &ob;
       }
     }
@@ -853,12 +853,12 @@ static void make_duplis_font(const DupliContext *ctx)
 
   /* Cache result. */
   family_len = strlen(cu->family);
-  family_gh = BLI_ghash_int_new_ex(__func__, 256);
+  family_gh = BLD_ghash_int_new_ex(__func__, 256);
 
   /* Safety check even if it might fail badly when called for original object. */
   const bool is_eval_curve = DEG_is_evaluated(cu);
 
-  /* Advance matching BLI_str_utf8_as_utf32. */
+  /* Advance matching BLD_str_utf8_as_utf32. */
   for (a = 0; a < text_len; a++, ct++) {
 
     /* XXX That G.main is *really* ugly, but not sure what to do here.
@@ -898,7 +898,7 @@ static void make_duplis_font(const DupliContext *ctx)
     MEM_delete(text);
   }
 
-  BLI_ghash_free(family_gh, nullptr, nullptr);
+  BLD_ghash_free(family_gh, nullptr, nullptr);
 
   MEM_delete(chartransdata);
 }
@@ -1298,7 +1298,7 @@ static void make_child_duplis_faces_from_editmesh(const DupliContext *ctx,
 
   const Span<float3> vert_positions_deform = fdd->vert_positions_deform;
 
-  BLI_assert(vert_positions_deform.is_empty() || (bm->elem_index_dirty & BM_VERT) == 0);
+  BLD_assert(vert_positions_deform.is_empty() || (bm->elem_index_dirty & BM_VERT) == 0);
 
   invert_m4_m4(inst_ob->runtime->world_to_object.ptr(), inst_ob->object_to_world().ptr());
   /* Relative transform from parent to child space. */
@@ -1457,7 +1457,7 @@ static void make_duplis_particle_system(const DupliContext *ctx, ParticleSystem 
         return;
       }
 
-      if (BLI_findptr(&dup_collection_objects, par, offsetof(Base, object))) {
+      if (BLD_findptr(&dup_collection_objects, par, offsetof(Base, object))) {
         return;
       }
     }
@@ -1476,7 +1476,7 @@ static void make_duplis_particle_system(const DupliContext *ctx, ParticleSystem 
       totpart = psys->totcached;
     }
 
-    RNG *rng = BLI_rng_new_srandom(31415926u + uint(psys->seed));
+    RNG *rng = BLD_rng_new_srandom(31415926u + uint(psys->seed));
 
     psys_sim_data_init(&sim);
 
@@ -1586,7 +1586,7 @@ static void make_duplis_particle_system(const DupliContext *ctx, ParticleSystem 
 
         /* For collections, pick the object based on settings. */
         if (part->draw & PART_DRAW_RAND_GR && !use_whole_collection) {
-          b = BLI_rng_get_int(rng) % totcollection;
+          b = BLD_rng_get_int(rng) % totcollection;
         }
         else {
           b = a % totcollection;
@@ -1701,7 +1701,7 @@ static void make_duplis_particle_system(const DupliContext *ctx, ParticleSystem 
       }
     }
 
-    BLI_rng_free(rng);
+    BLD_rng_free(rng);
     psys_sim_data_free(&sim);
   }
 
@@ -1894,7 +1894,7 @@ bke::Instances object_duplilist_legacy_instances(Depsgraph &depsgraph, Object &o
 
   Vector<DupliObject *> top_level_duplis;
   for (DupliObject &dob : duplilist) {
-    BLI_assert(dob.ob != &ob);
+    BLD_assert(dob.ob != &ob);
     /* We only need the top level instances in the end, because when #Instances references an
      * object, it implicitly also references all instances of that object. */
     if (dob.level == level_to_use) {

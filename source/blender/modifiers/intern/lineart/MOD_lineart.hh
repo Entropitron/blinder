@@ -8,12 +8,12 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
-#include "BLI_linklist.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_set.hh"
-#include "BLI_threads.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_set.hh"
+#include "BLD_threads.hh"
 
 #include "ED_grease_pencil.hh"
 
@@ -646,7 +646,7 @@ struct LineartBoundingArea {
  * segment a is shared with segment b. If it's a1 then r_ratio is 0, else then r_ratio is 1. This
  * extra information is needed for line art occlusion stage to work correctly in such cases.
  */
-BLI_INLINE int lineart_intersect_seg_seg(const double a1[2],
+BLD_INLINE int lineart_intersect_seg_seg(const double a1[2],
                                          const double a2[2],
                                          const double b1[2],
                                          const double b2[2],
@@ -798,7 +798,7 @@ BLI_INLINE int lineart_intersect_seg_seg(const double a1[2],
 
 /* This is a special convenience function to lineart_intersect_seg_seg which will return true when
  * the intersection point falls in the range of a1-a2 but not necessarily in the range of b1-b2. */
-BLI_INLINE int lineart_line_isec_2d_ignore_line2pos(const double a1[2],
+BLD_INLINE int lineart_line_isec_2d_ignore_line2pos(const double a1[2],
                                                     const double a2[2],
                                                     const double b1[2],
                                                     const double b2[2],

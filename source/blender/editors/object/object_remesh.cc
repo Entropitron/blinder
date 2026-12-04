@@ -14,11 +14,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bounds.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_bounds.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_object_types.h"
 #include "BLD_userdef_types.h"
@@ -334,7 +334,7 @@ static void voxel_size_edit_draw(const bContext *C, ARegion * /*region*/, void *
 
   BLK_unit_value_as_string_scaled(
       str, sizeof(str), cd->voxel_size, -3, B_UNIT_LENGTH, unit, true, true);
-  strdrawlen = BLI_strlen_utf8(str);
+  strdrawlen = BLD_strlen_utf8(str);
 
   immUnbindProgram();
 

@@ -8,16 +8,16 @@
 
 #include <fmt/format.h>
 
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_multi_value_map.hh"
-#include "BLI_noise.hh"
-#include "BLI_rand.hh"
-#include "BLI_set.hh"
-#include "BLI_stack.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8_symbols.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_multi_value_map.hh"
+#include "BLD_noise.hh"
+#include "BLD_rand.hh"
+#include "BLD_set.hh"
+#include "BLD_stack.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8_symbols.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLD_anim_types.h"
 #include "BLD_modifier_types.h"
@@ -377,31 +377,31 @@ struct NodeTreeRelations {
 
   Span<ObjectModifierPair> get_modifier_users(bNodeTree *ntree)
   {
-    BLI_assert(modifiers_users_.has_value());
+    BLD_assert(modifiers_users_.has_value());
     return modifiers_users_->lookup(ntree);
   }
 
   Span<StripModifierPair> get_strip_modifier_users(bNodeTree *ntree)
   {
-    BLI_assert(strip_modifier_users_.has_value());
+    BLD_assert(strip_modifier_users_.has_value());
     return strip_modifier_users_->lookup(ntree);
   }
 
   Span<StripEffectPair> get_compositor_effect_users(bNodeTree *ntree)
   {
-    BLI_assert(strip_effect_users_.has_value());
+    BLD_assert(strip_effect_users_.has_value());
     return strip_effect_users_->lookup(ntree);
   }
 
   Span<SceneCompositorEffectPair> get_scene_compositor_effects_users(bNodeTree *ntree)
   {
-    BLI_assert(scene_compositor_effects_users_.has_value());
+    BLD_assert(scene_compositor_effects_users_.has_value());
     return scene_compositor_effects_users_->lookup(ntree);
   }
 
   Span<TreeNodePair> get_group_node_users(bNodeTree *ntree)
   {
-    BLI_assert(group_node_users_.has_value());
+    BLD_assert(group_node_users_.has_value());
     return group_node_users_->lookup(ntree);
   }
 
@@ -600,7 +600,7 @@ class NodeTreeMainUpdater {
         const bool cycle_detected = !this->get_tree_update_order__visit_recursive(
             ntree, marks, sorted_ntrees);
         /* This should be prevented by higher level operators. */
-        BLI_assert(!cycle_detected);
+        BLD_assert(!cycle_detected);
         UNUSED_VARS_NDEBUG(cycle_detected);
       }
     }
@@ -746,9 +746,9 @@ class NodeTreeMainUpdater {
     const Span<const bNode *> nodes = ntree.all_nodes();
     for (const int i : nodes.index_range()) {
       const bNode &node = *nodes[i];
-      BLI_assert(node.identifier > 0);
+      BLD_assert(node.identifier > 0);
       node_identifiers.add_new(node.identifier);
-      BLI_assert(node.runtime->index_in_tree == i);
+      BLD_assert(node.runtime->index_in_tree == i);
     }
 #endif
 
@@ -790,7 +790,7 @@ class NodeTreeMainUpdater {
         }
         if (ntype.declare) {
           /* Should have been created when the node was registered. */
-          BLI_assert(ntype.static_declaration != nullptr);
+          BLD_assert(ntype.static_declaration != nullptr);
           if (ntype.static_declaration->is_context_dependent) {
             nodes::update_node_declaration_and_sockets(ntree, *node, bmain_);
           }
@@ -1074,7 +1074,7 @@ class NodeTreeMainUpdater {
       case StructureType::List:
         return SOCK_DISPLAY_SHAPE_LIST;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return SOCK_DISPLAY_SHAPE_CIRCLE;
   }
 
@@ -1216,7 +1216,7 @@ class NodeTreeMainUpdater {
       Vector<bNodeSocket *> locally_defined_enums;
       if (node->is_type("GeometryNodeMenuSwitch"_ustr)) {
         bNodeSocket &enum_input = node->input_socket(0);
-        BLI_assert(enum_input.is_available() && enum_input.type == SOCK_MENU);
+        BLD_assert(enum_input.is_available() && enum_input.type == SOCK_MENU);
         /* Generate new enum items when the node has changed, otherwise keep existing items. */
         if (node_updated) {
           const NodeMenuSwitch &storage = *static_cast<NodeMenuSwitch *>(node->storage);
@@ -1288,9 +1288,9 @@ class NodeTreeMainUpdater {
         for (const int socket_i : group_tree->interface_inputs().index_range()) {
           bNodeSocket &input = *node->input_sockets()[socket_i];
           const bNodeTreeInterfaceSocket &iosocket = *group_tree->interface_inputs()[socket_i];
-          BLI_assert(STREQ(input.identifier, iosocket.identifier));
+          BLD_assert(STREQ(input.identifier, iosocket.identifier));
           if (input.is_available() && input.type == SOCK_MENU) {
-            BLI_assert(STREQ(iosocket.socket_type, "NodeSocketMenu"));
+            BLD_assert(STREQ(iosocket.socket_type, "NodeSocketMenu"));
             this->update_socket_enum_definition(
                 *input.default_value_typed<bNodeSocketValueMenu>(),
                 *static_cast<bNodeSocketValueMenu *>(iosocket.socket_data));
@@ -1310,7 +1310,7 @@ class NodeTreeMainUpdater {
       }
       else if (node->is_type("GeometryNodeForeachGeometryElementInput"_ustr)) {
         /* Propagate menu from element inputs to field inputs. */
-        BLI_assert(node->input_sockets().size() == node->output_sockets().size());
+        BLD_assert(node->input_sockets().size() == node->output_sockets().size());
         /* Inputs Geometry, Selection and outputs Index, Element are ignored. */
         const IndexRange sockets = node->input_sockets().index_range().drop_front(2);
         for (const int socket_i : sockets) {
@@ -1458,7 +1458,7 @@ class NodeTreeMainUpdater {
 
   void clear_enum_reference(bNodeSocket &socket)
   {
-    BLI_assert(socket.is_available() && socket.type == SOCK_MENU);
+    BLD_assert(socket.is_available() && socket.type == SOCK_MENU);
     bNodeSocketValueMenu &default_value = *socket.default_value_typed<bNodeSocketValueMenu>();
     this->reset_enum_ptr(default_value);
     default_value.runtime_flag &= ~NODE_MENU_ITEMS_CONFLICT;
@@ -1468,7 +1468,7 @@ class NodeTreeMainUpdater {
   {
     if (dst.has_conflict()) {
       /* Target enum already has a conflict. */
-      BLI_assert(dst.enum_items == nullptr);
+      BLD_assert(dst.enum_items == nullptr);
       return;
     }
 
@@ -1672,7 +1672,7 @@ class NodeTreeMainUpdater {
           link.flag &= ~NODE_LINK_VALID;
           ntree.runtime->link_errors.add(
               NodeLinkKey{link},
-              NodeLinkError{fmt::format("{}: {} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
+              NodeLinkError{fmt::format("{}: {} " BLD_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
                                         " {}",
                                         TIP_("Conversion is not supported"),
                                         TIP_(link.fromsock->typeinfo->label),
@@ -1888,7 +1888,7 @@ class NodeTreeMainUpdater {
   Array<uint32_t> get_socket_topology_hashes(const bNodeTree &tree,
                                              const Span<const bNodeSocket *> sockets)
   {
-    BLI_assert(!tree.has_available_link_cycle());
+    BLD_assert(!tree.has_available_link_cycle());
     Array<std::optional<uint32_t>> hash_by_socket_id(tree.all_sockets().size());
     Stack<const bNodeSocket *> sockets_to_check = sockets;
 
@@ -1995,9 +1995,9 @@ class NodeTreeMainUpdater {
           /* The Image Texture node has a special case. The behavior of the color output changes
            * depending on whether the Alpha output is linked. */
           if (node.is_type("ShaderNodeTexImage"_ustr) && socket.index() == 0) {
-            BLI_assert(STREQ(socket.name, "Color"));
+            BLD_assert(STREQ(socket.name, "Color"));
             const bNodeSocket &alpha_socket = node.output_socket(1);
-            BLI_assert(STREQ(alpha_socket.name, "Alpha"));
+            BLD_assert(STREQ(alpha_socket.name, "Alpha"));
             if (alpha_socket.is_directly_linked()) {
               socket_hash = noise::hash(socket_hash);
             }
@@ -2006,7 +2006,7 @@ class NodeTreeMainUpdater {
       }
       hash_by_socket_id[socket.index_in_tree()] = socket_hash;
       /* Check that nothing has been pushed in the meantime. */
-      BLI_assert(sockets_to_check.peek() == &socket);
+      BLD_assert(sockets_to_check.peek() == &socket);
       sockets_to_check.pop();
     }
 
@@ -2104,9 +2104,9 @@ class NodeTreeMainUpdater {
         if ((node.is_type("ShaderNodeNormal"_ustr) || node.is_type("CompositorNodeNormal"_ustr)) &&
             socket.index() == 1)
         {
-          BLI_assert(STREQ(socket.name, "Dot"));
+          BLD_assert(STREQ(socket.name, "Dot"));
           const bNodeSocket &normal_output = node.output_socket(0);
-          BLI_assert(STREQ(normal_output.name, "Normal"));
+          BLD_assert(STREQ(normal_output.name, "Normal"));
           bool &pushed = pushed_by_socket_id[normal_output.index_in_tree()];
           if (!pushed) {
             sockets_to_check.push(&normal_output);
@@ -2262,7 +2262,7 @@ class NodeTreeMainUpdater {
       if (bNodeTreeInterfaceSocket *toggle_socket = panel->header_toggle_socket()) {
         if (!STREQ(panel->name_, toggle_socket->name_)) {
           MEM_SAFE_DELETE(toggle_socket->name_);
-          toggle_socket->name_ = BLI_strdup_null(panel->name_);
+          toggle_socket->name_ = BLD_strdup_null(panel->name_);
           changed = true;
         }
       }
@@ -2427,7 +2427,7 @@ void BLK_ntree_update_after_single_tree_change(Main &bmain,
 
 void BLK_ntree_update_without_main(bNodeTree &tree)
 {
-  BLI_assert(tree.id.tag & ID_TAG_NO_MAIN);
+  BLD_assert(tree.id.tag & ID_TAG_NO_MAIN);
 
   /* Protect from recursive calls, see #BLK_ntree_update. */
   if (tree.runtime->is_updating) {

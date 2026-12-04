@@ -17,11 +17,11 @@
  * - Take face normals into account.
  */
 
-#include "BLI_heap.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_polyfill_2d_beautify.hh"
-#include "BLI_set.hh"
+#include "BLD_heap.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_polyfill_2d_beautify.hh"
+#include "BLD_set.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -31,8 +31,8 @@
 // #define DEBUG_TIME
 
 #ifdef DEBUG_TIME
-#  include "BLI_time.hh"
-#  include "BLI_time_utildefines.hh"
+#  include "BLD_time.hh"
+#  include "BLD_time_utildefines.hh"
 #endif
 
 namespace blinder {
@@ -62,11 +62,11 @@ struct EdRotState {
 };
 
 #if 0
-/* use BLI_ghashutil_inthash_v4 direct */
+/* use BLD_ghashutil_inthash_v4 direct */
 static uint erot_gsetutil_hash(const void *ptr)
 {
   const EdRotState *e_state = (const EdRotState *)ptr;
-  return BLI_ghashutil_inthash_v4(&e_state->v_pair[0]);
+  return BLD_ghashutil_inthash_v4(&e_state->v_pair[0]);
 }
 #endif
 #if 0
@@ -111,9 +111,9 @@ static int erot_gsetutil_cmp(const void *a, const void *b)
 
 static void erot_state_ex(const BMEdge *e, int v_index[2], int f_index[2])
 {
-  BLI_assert(BM_edge_is_manifold(e));
-  BLI_assert(BM_vert_in_edge(e, e->l->prev->v) == false);
-  BLI_assert(BM_vert_in_edge(e, e->l->radial_next->prev->v) == false);
+  BLD_assert(BM_edge_is_manifold(e));
+  BLD_assert(BM_vert_in_edge(e, e->l->prev->v) == false);
+  BLD_assert(BM_vert_in_edge(e, e->l->radial_next->prev->v) == false);
 
   /* verts of the edge */
   v_index[0] = BM_elem_index_get(e->v1);
@@ -191,7 +191,7 @@ float BM_verts_calc_rotate_beauty(const BMVert *v1,
 
     switch (method) {
       case 0:
-        return BLI_polyfill_edge_calc_rotate_beauty__area(
+        return BLD_polyfill_edge_calc_rotate_beauty__area(
             v1->co, v2->co, v3->co, v4->co, flag & EDGE_RESTRICT_DEGENERATE);
       default:
         return bm_edge_calc_rotate_beauty__angle(v1->co, v2->co, v3->co, v4->co);
@@ -215,7 +215,7 @@ static float bm_edge_calc_rotate_beauty(const BMEdge *e, const short flag, const
 /* -------------------------------------------------------------------- */
 /* Update the edge cost of rotation in the heap */
 
-BLI_INLINE bool edge_in_array(const BMEdge *e, const BMEdge **edge_array, const int edge_array_len)
+BLD_INLINE bool edge_in_array(const BMEdge *e, const BMEdge **edge_array, const int edge_array_len)
 {
   const int index = BM_elem_index_get(e);
   return ((index >= 0) && (index < edge_array_len) && (e == edge_array[index]));
@@ -238,12 +238,12 @@ static void bm_edge_update_beauty_cost_single(BMEdge *e,
     const Set<EdRotState> &e_state_set = edge_state_arr[i];
 
     if (eheap_table[i]) {
-      BLI_heap_remove(eheap, eheap_table[i]);
+      BLD_heap_remove(eheap, eheap_table[i]);
       eheap_table[i] = nullptr;
     }
 
     /* check if we can add it back */
-    BLI_assert(BM_edge_is_manifold(e) == true);
+    BLD_assert(BM_edge_is_manifold(e) == true);
 
     /* check we're not moving back into a state we have been in before */
     EdRotState e_state_alt;
@@ -257,7 +257,7 @@ static void bm_edge_update_beauty_cost_single(BMEdge *e,
       /* recalculate edge */
       const float cost = bm_edge_calc_rotate_beauty(e, flag, method);
       if (cost < 0.0f) {
-        eheap_table[i] = BLI_heap_insert(eheap, cost, e);
+        eheap_table[i] = BLD_heap_insert(eheap, cost, e);
       }
       else {
         eheap_table[i] = nullptr;
@@ -286,9 +286,9 @@ static void bm_edge_update_beauty_cost(BMEdge *e,
       e->l->radial_next->prev->e,
   };
 
-  BLI_assert(e->l->f->len == 3 && e->l->radial_next->f->len == 3);
+  BLD_assert(e->l->f->len == 3 && e->l->radial_next->f->len == 3);
 
-  BLI_assert(BM_edge_face_count_is_equal(e, 2));
+  BLD_assert(BM_edge_face_count_is_equal(e, 2));
 
   for (i = 0; i < 4; i++) {
     bm_edge_update_beauty_cost_single(
@@ -311,14 +311,14 @@ void BM_mesh_beautify_fill(BMesh *bm,
   HeapNode **eheap_table; /* edge index aligned table pointing to the eheap */
 
   Array<Set<EdRotState>> edge_state_arr(edge_array_len);
-  BLI_mempool *edge_state_pool = BLI_mempool_create(sizeof(EdRotState), 0, 512, BLI_MEMPOOL_NOP);
+  BLD_mempool *edge_state_pool = BLD_mempool_create(sizeof(EdRotState), 0, 512, BLD_MEMPOOL_NOP);
   int i;
 
 #ifdef DEBUG_TIME
   TIMEIT_START(beautify_fill);
 #endif
 
-  eheap = BLI_heap_new_ex(uint(edge_array_len));
+  eheap = BLD_heap_new_ex(uint(edge_array_len));
   eheap_table = MEM_new_array_uninitialized<HeapNode *>(size_t(edge_array_len), __func__);
 
   /* build heap */
@@ -326,7 +326,7 @@ void BM_mesh_beautify_fill(BMesh *bm,
     BMEdge *e = edge_array[i];
     const float cost = bm_edge_calc_rotate_beauty(e, flag, method);
     if (cost < 0.0f) {
-      eheap_table[i] = BLI_heap_insert(eheap, cost, e);
+      eheap_table[i] = BLD_heap_insert(eheap, cost, e);
     }
     else {
       eheap_table[i] = nullptr;
@@ -336,16 +336,16 @@ void BM_mesh_beautify_fill(BMesh *bm,
   }
   bm->elem_index_dirty |= BM_EDGE;
 
-  while (BLI_heap_is_empty(eheap) == false) {
-    BMEdge *e = static_cast<BMEdge *>(BLI_heap_pop_min(eheap));
+  while (BLD_heap_is_empty(eheap) == false) {
+    BMEdge *e = static_cast<BMEdge *>(BLD_heap_pop_min(eheap));
     i = BM_elem_index_get(e);
     eheap_table[i] = nullptr;
 
-    BLI_assert(BM_edge_face_count_is_equal(e, 2));
+    BLD_assert(BM_edge_face_count_is_equal(e, 2));
 
     e = BM_edge_rotate(bm, e, false, BM_EDGEROT_CHECK_EXISTS);
 
-    BLI_assert(e == nullptr || BM_edge_face_count_is_equal(e, 2));
+    BLD_assert(e == nullptr || BM_edge_face_count_is_equal(e, 2));
 
     if (e) [[likely]] {
       Set<EdRotState> &e_state_set = edge_state_arr[i];
@@ -353,9 +353,9 @@ void BM_mesh_beautify_fill(BMesh *bm,
       /* add the new state into the set so we don't move into this state again
        * NOTE: we could add the previous state too but this isn't essential
        *       for avoiding eternal loops */
-      EdRotState *e_state = static_cast<EdRotState *>(BLI_mempool_alloc(edge_state_pool));
+      EdRotState *e_state = static_cast<EdRotState *>(BLD_mempool_alloc(edge_state_pool));
       erot_state_current(e, e_state);
-      BLI_assert(!e_state_set.contains(*e_state));
+      BLD_assert(!e_state_set.contains(*e_state));
       e_state_set.add(*e_state);
 
       // printf("  %d -> %d, %d\n", i, BM_elem_index_get(e->v1), BM_elem_index_get(e->v2));
@@ -386,10 +386,10 @@ void BM_mesh_beautify_fill(BMesh *bm,
     }
   }
 
-  BLI_heap_free(eheap, nullptr);
+  BLD_heap_free(eheap, nullptr);
   MEM_delete(eheap_table);
 
-  BLI_mempool_destroy(edge_state_pool);
+  BLD_mempool_destroy(edge_state_pool);
 
 #ifdef DEBUG_TIME
   TIMEIT_END(beautify_fill);

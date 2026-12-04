@@ -151,7 +151,7 @@ void Bundle::add_path_override(const Span<BundleKey> path, const BundleItemValue
 
 void Bundle::add_path_override(const StringRef path, const BundleItemValue &value)
 {
-  BLI_assert(is_valid_path(path));
+  BLD_assert(is_valid_path(path));
   const Vector<BundleKey> path_elems = *split_path(path);
   this->add_path_override(path_elems, value);
 }
@@ -167,7 +167,7 @@ bool Bundle::add_path(StringRef path, const BundleItemValue &value)
 
 void Bundle::add_path_new(StringRef path, const BundleItemValue &value)
 {
-  BLI_assert(!this->contains_path(path));
+  BLD_assert(!this->contains_path(path));
   this->add_path_override(path, value);
 }
 
@@ -195,7 +195,7 @@ BundleItemValue *Bundle::lookup(const BundleKey key)
 
 const BundleItemValue *Bundle::lookup_path(const Span<BundleKey> path) const
 {
-  BLI_assert(!path.is_empty());
+  BLD_assert(!path.is_empty());
   const BundleKey first_elem = path[0];
   const BundleItemValue *item = this->lookup(first_elem);
   if (!item) {
@@ -213,14 +213,14 @@ const BundleItemValue *Bundle::lookup_path(const Span<BundleKey> path) const
 
 const BundleItemValue *Bundle::lookup_path(const StringRef path) const
 {
-  BLI_assert(is_valid_path(path));
+  BLD_assert(is_valid_path(path));
   const Vector<BundleKey> path_elems = *split_path(path);
   return this->lookup_path(path_elems);
 }
 
 BundleItemValue *Bundle::lookup_path_for_write(Span<BundleKey> path)
 {
-  BLI_assert(!path.is_empty());
+  BLD_assert(!path.is_empty());
   const BundleKey first_elem = path[0];
   BundleItemValue *item = this->lookup(first_elem);
   if (!item) {
@@ -242,7 +242,7 @@ BundleItemValue *Bundle::lookup_path_for_write(Span<BundleKey> path)
 
 BundleItemValue *Bundle::lookup_path_for_write(StringRef path)
 {
-  BLI_assert(is_valid_path(path));
+  BLD_assert(is_valid_path(path));
   const Vector<BundleKey> path_elems = *split_path(path);
   return this->lookup_path_for_write(path_elems);
 }
@@ -297,15 +297,15 @@ bool Bundle::remove(const BundleKey key)
 
 bool Bundle::remove_path(const StringRef path)
 {
-  BLI_assert(is_valid_path(path));
+  BLD_assert(is_valid_path(path));
   const Vector<BundleKey> path_elems = *split_path(path);
   return this->remove_path(path_elems);
 }
 
 bool Bundle::remove_path(const Span<BundleKey> path)
 {
-  BLI_assert(this->is_mutable());
-  BLI_assert(!path.is_empty());
+  BLD_assert(this->is_mutable());
+  BLD_assert(!path.is_empty());
   if (!this->contains_path(path)) {
     return false;
   }
@@ -386,14 +386,14 @@ NodeSocketInterfaceStructureType get_structure_type_for_bundle_signature(
 void BundleSignature::add(std::string key, const eNodeSocketDatatype socket_type)
 {
   const bke::bNodeSocketType *stype = bke::node_socket_type_find_static(socket_type);
-  BLI_assert(stype);
+  BLD_assert(stype);
   items.add({std::move(key), stype});
 }
 
 BundleSignature BundleSignature::from_combine_bundle_node(const bNode &node,
                                                           const bool allow_auto_structure_type)
 {
-  BLI_assert(node.is_type("NodeCombineBundle"_ustr));
+  BLD_assert(node.is_type("NodeCombineBundle"_ustr));
   const auto &storage = *static_cast<const NodeCombineBundle *>(node.storage);
   BundleSignature signature;
   for (const int i : IndexRange(storage.items_num)) {
@@ -412,7 +412,7 @@ BundleSignature BundleSignature::from_combine_bundle_node(const bNode &node,
 BundleSignature BundleSignature::from_separate_bundle_node(const bNode &node,
                                                            const bool allow_auto_structure_type)
 {
-  BLI_assert(node.is_type("NodeSeparateBundle"_ustr));
+  BLD_assert(node.is_type("NodeSeparateBundle"_ustr));
   const auto &storage = *static_cast<const NodeSeparateBundle *>(node.storage);
   BundleSignature signature;
   for (const int i : IndexRange(storage.items_num)) {
@@ -465,7 +465,7 @@ static void foreach_nested_bundle_item_recursive(
 {
   for (const auto &child_item : bundle.items()) {
     r_path.append(child_item.key);
-    BLI_SCOPED_DEFER([&]() { r_path.pop_last(); });
+    BLD_SCOPED_DEFER([&]() { r_path.pop_last(); });
 
     if (const BundlePtr *child_bundle_ptr = child_item.value.as_pointer<BundlePtr>()) {
       if (*child_bundle_ptr) {

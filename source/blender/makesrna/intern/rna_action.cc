@@ -90,10 +90,10 @@ const EnumPropertyItem default_ActionSlot_target_id_type_items[] = {
 
 #  include <algorithm>
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_base_c.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_base_c.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_animsys.hh"
 #  include "BLK_fcurve.hh"
@@ -125,7 +125,7 @@ static animrig::Action &rna_action(const PointerRNA *ptr)
 
 static animrig::Slot &rna_data_slot(const PointerRNA *ptr)
 {
-  BLI_assert(ptr->type == BLR_ActionSlot);
+  BLD_assert(ptr->type == BLR_ActionSlot);
   return reinterpret_cast<ActionSlot *>(ptr->data)->wrap();
 }
 
@@ -295,7 +295,7 @@ static std::optional<std::string> rna_ActionSlot_path(const PointerRNA *ptr)
   animrig::Slot &slot = rna_data_slot(ptr);
 
   char identifier_esc[sizeof(slot.identifier) * 2];
-  BLI_str_escape(identifier_esc, slot.identifier, sizeof(identifier_esc));
+  BLD_str_escape(identifier_esc, slot.identifier, sizeof(identifier_esc));
   return fmt::format("slots[\"{}\"]", identifier_esc);
 }
 
@@ -344,7 +344,7 @@ static void rna_ActionSlot_identifier_set(PointerRNA *ptr, const char *identifie
   }
 
   /* Sanity check. These should never be out of sync in higher-level code. */
-  BLI_assert(slot.idtype_string() == slot.identifier_prefix());
+  BLD_assert(slot.idtype_string() == slot.identifier_prefix());
 
   const std::string identifier_with_correct_prefix = slot.idtype_string() +
                                                      identifier_ref.substr(2);
@@ -397,7 +397,7 @@ static std::optional<std::string> rna_ActionLayer_path(const PointerRNA *ptr)
   animrig::Layer &layer = rna_data_layer(ptr);
 
   char name_esc[sizeof(layer.name) * 2];
-  BLI_str_escape(name_esc, layer.name, sizeof(name_esc));
+  BLD_str_escape(name_esc, layer.name, sizeof(name_esc));
   return fmt::format("layers[\"{}\"]", name_esc);
 }
 
@@ -475,7 +475,7 @@ static std::optional<std::string> rna_ActionStrip_path(const PointerRNA *ptr)
   {
     /* Get the layer from the RNA ancestors. */
     layer_ptr = {&action.id, layer_ancestor_ptr->type, layer_ancestor_ptr->data};
-    BLI_assert_msg(layer_ptr.has_data(), "PointerRNA ancestors should not be nullptr");
+    BLD_assert_msg(layer_ptr.has_data(), "PointerRNA ancestors should not be nullptr");
     const animrig::Layer *layer = layer_ptr.data_as<animrig::Layer>();
     strip_index = layer->strips().first_index_try(&strip_to_find);
   }
@@ -500,7 +500,7 @@ static std::optional<std::string> rna_ActionStrip_path(const PointerRNA *ptr)
 
   /* Use the path to the layer to construct the path to the strip. */
   const std::optional<std::string> layer_path = rna_ActionLayer_path(&layer_ptr);
-  BLI_assert_msg(layer_path, "Every animation layer should have a valid RNA path.");
+  BLD_assert_msg(layer_path, "Every animation layer should have a valid RNA path.");
   const std::string strip_path = fmt::format("{}.strips[{}]", *layer_path, strip_index);
   return strip_path;
 }
@@ -611,11 +611,11 @@ std::optional<std::string> rna_Channelbag_path(const PointerRNA *ptr)
      * rna_ActionStrip_path() direct access to the containing ActionLayer. */
     const PointerRNA strip_ptr = {
         &action.id, strip_ancestor_ptr->type, strip_ancestor_ptr->data, ptr->ancestors};
-    BLI_assert_msg(strip_ptr.has_data(), "PointerRNA ancestors should not be nullptr");
+    BLD_assert_msg(strip_ptr.has_data(), "PointerRNA ancestors should not be nullptr");
 
     const animrig::Strip *strip = strip_ptr.data_as<animrig::Strip>();
     std::optional<std::string> strip_path = rna_ActionStrip_path(&strip_ptr);
-    BLI_assert_msg(strip_path, "ActionStrip instances should have an RNA path");
+    BLD_assert_msg(strip_path, "ActionStrip instances should have an RNA path");
 
     /* Find the channelbag index. */
     const animrig::StripKeyframeData &strip_data = strip->data<animrig::StripKeyframeData>(action);
@@ -642,7 +642,7 @@ std::optional<std::string> rna_Channelbag_path(const PointerRNA *ptr)
 
       PointerRNA layer_ptr = BLR_pointer_create_discrete(&action.id, BLR_ActionLayer, layer);
       const std::optional<std::string> layer_path = rna_ActionLayer_path(&layer_ptr);
-      BLI_assert_msg(layer_path, "Every animation layer should have a valid RNA path.");
+      BLD_assert_msg(layer_path, "Every animation layer should have a valid RNA path.");
       return fmt::format("{}.strips[{}].channelbags[{}]", *layer_path, strip_index, index);
     }
   }
@@ -655,7 +655,7 @@ static PointerRNA rna_Channelbag_slot_get(PointerRNA *ptr)
   animrig::Action &action = rna_action(ptr);
   animrig::Channelbag &channelbag = rna_data_channelbag(ptr);
   animrig::Slot *slot = action.slot_for_handle(channelbag.slot_handle);
-  BLI_assert(slot);
+  BLD_assert(slot);
 
   return BLR_pointer_create_with_parent(*ptr, BLR_ActionSlot, slot);
 }
@@ -680,7 +680,7 @@ static FCurve *rna_Channelbag_fcurve_new(ActionChannelbag *dna_channelbag,
                                          const int index,
                                          const char *group_name)
 {
-  BLI_assert(data_path != nullptr);
+  BLD_assert(data_path != nullptr);
   if (data_path[0] == '\0') {
     BLK_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
     return nullptr;
@@ -740,7 +740,7 @@ static FCurve *rna_Channelbag_fcurve_ensure(ActionChannelbag *dna_channelbag,
                                             const int index,
                                             const char *group_name)
 {
-  BLI_assert(data_path != nullptr);
+  BLD_assert(data_path != nullptr);
   if (data_path[0] == '\0') {
     BLK_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
     return nullptr;
@@ -811,7 +811,7 @@ static int rna_iterator_Channelbag_groups_length(PointerRNA *ptr)
 
 static bActionGroup *rna_Channelbag_group_new(ActionChannelbag *dna_channelbag, const char *name)
 {
-  BLI_assert(name != nullptr);
+  BLD_assert(name != nullptr);
 
   animrig::Channelbag &self = dna_channelbag->wrap();
   return &self.channel_group_create(name);
@@ -879,7 +879,7 @@ static std::optional<std::string> rna_ActionGroup_path(const PointerRNA *ptr)
                       channelbag_ancestor_ptr->type,
                       channelbag_ancestor_ptr->data,
                       ptr->ancestors};
-    BLI_assert_msg(channelbag_ptr.has_data(), "PointerRNA ancestors should not be nullptr");
+    BLD_assert_msg(channelbag_ptr.has_data(), "PointerRNA ancestors should not be nullptr");
   }
   else {
     /* Go over all layers, strips, and channelbags to find the group. */
@@ -907,10 +907,10 @@ static std::optional<std::string> rna_ActionGroup_path(const PointerRNA *ptr)
   }
 
   std::optional<std::string> channelbag_path = rna_Channelbag_path(&channelbag_ptr);
-  BLI_assert_msg(channelbag_path, "ActionChannelbag instances should have an RNA path");
+  BLD_assert_msg(channelbag_path, "ActionChannelbag instances should have an RNA path");
 
   char name_esc[sizeof(group->name) * 2];
-  BLI_str_escape(name_esc, group->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, group->name, sizeof(name_esc));
 
   return fmt::format("{}.groups[\"{}\"]", *channelbag_path, name_esc);
 }
@@ -966,8 +966,8 @@ static void rna_ActionGroup_channels_end(CollectionPropertyIterator *iter)
 
 static void rna_ActionGroup_channels_next(CollectionPropertyIterator *iter)
 {
-  BLI_assert(iter->internal.custom != nullptr);
-  BLI_assert(iter->valid);
+  BLD_assert(iter->internal.custom != nullptr);
+  BLD_assert(iter->valid);
 
   ActionGroupChannelsIterator *custom_iter = static_cast<ActionGroupChannelsIterator *>(
       iter->internal.custom);
@@ -1001,8 +1001,8 @@ static void rna_ActionGroup_channels_next(CollectionPropertyIterator *iter)
 
 static PointerRNA rna_ActionGroup_channels_get(CollectionPropertyIterator *iter)
 {
-  BLI_assert(iter->internal.custom != nullptr);
-  BLI_assert(iter->valid);
+  BLD_assert(iter->internal.custom != nullptr);
+  BLD_assert(iter->valid);
   ActionGroupChannelsIterator *custom_iter = static_cast<ActionGroupChannelsIterator *>(
       iter->internal.custom);
 
@@ -1025,7 +1025,7 @@ static TimeMarker *rna_Action_pose_markers_new(bAction *act, const char name[])
   marker->flag = SELECT;
   marker->frame = 1;
   STRNCPY_UTF8(marker->name, name);
-  BLI_addtail(&act->markers, marker);
+  BLD_addtail(&act->markers, marker);
   return marker;
 }
 
@@ -1034,7 +1034,7 @@ static void rna_Action_pose_markers_remove(bAction *act,
                                            PointerRNA *marker_ptr)
 {
   TimeMarker *marker = static_cast<TimeMarker *>(marker_ptr->data);
-  if (!BLI_remlink_safe(&act->markers, marker)) {
+  if (!BLD_remlink_safe(&act->markers, marker)) {
     BLK_reportf(reports,
                 RPT_ERROR,
                 "Timeline marker '%s' not found in action '%s'",
@@ -1051,7 +1051,7 @@ static PointerRNA rna_Action_active_pose_marker_get(PointerRNA *ptr)
 {
   bAction *act = static_cast<bAction *>(ptr->data);
   return BLR_pointer_create_with_parent(
-      *ptr, BLR_TimelineMarker, BLI_findlink(&act->markers, act->active_marker - 1));
+      *ptr, BLR_TimelineMarker, BLD_findlink(&act->markers, act->active_marker - 1));
 }
 
 static void rna_Action_active_pose_marker_set(PointerRNA *ptr,
@@ -1059,7 +1059,7 @@ static void rna_Action_active_pose_marker_set(PointerRNA *ptr,
                                               ReportList * /*reports*/)
 {
   bAction *act = static_cast<bAction *>(ptr->data);
-  act->active_marker = BLI_findindex(&act->markers, value.data) + 1;
+  act->active_marker = BLD_findindex(&act->markers, value.data) + 1;
 }
 
 static int rna_Action_active_pose_marker_index_get(PointerRNA *ptr)
@@ -1185,7 +1185,7 @@ static FCurve *rna_Action_fcurve_ensure_for_datablock(bAction *_self,
       return nullptr;
     }
 
-    BLI_assert(data_path != nullptr);
+    BLD_assert(data_path != nullptr);
     if (data_path[0] == '\0') {
       BLK_report(reports, RPT_ERROR_INVALID_INPUT, "F-Curve data path empty, invalid argument");
       return nullptr;
@@ -1216,7 +1216,7 @@ bool rna_Action_id_poll(PointerRNA * /* ptr */, PointerRNA value)
   }
 
   /* Layered Actions can always be assigned. */
-  BLI_assert(dna_action->idroot == 0);
+  BLD_assert(dna_action->idroot == 0);
   return true;
 }
 

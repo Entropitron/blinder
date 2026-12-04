@@ -34,12 +34,12 @@
 #include "BLD_windowmanager_types.h"
 #include "BLD_world_types.h"
 
-#include "BLI_alloca.hh"
-#include "BLI_dynstr.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_alloca.hh"
+#include "BLD_dynstr.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -190,16 +190,16 @@ void BLK_animdata_free(ID *id, const bool do_id_user)
 
     if (adt->action) {
       const bool unassign_ok = animrig::unassign_action(*id);
-      BLI_assert_msg(unassign_ok,
+      BLD_assert_msg(unassign_ok,
                      "Expecting action un-assignment to always work when not in NLA tweak mode");
       UNUSED_VARS_NDEBUG(unassign_ok);
     }
     /* same goes for the temporarily displaced action */
     if (adt->tmpact) {
       /* This should never happen, as we _just_ exited tweak mode. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       const bool unassign_ok = animrig::assign_tmpaction(nullptr, {*id, *adt});
-      BLI_assert_msg(unassign_ok, "Expecting tmpaction un-assignment to always work");
+      BLD_assert_msg(unassign_ok, "Expecting tmpaction un-assignment to always work");
       UNUSED_VARS_NDEBUG(unassign_ok);
     }
   }
@@ -291,8 +291,8 @@ AnimData *BLK_animdata_copy_in_lib(Main *bmain,
     const int id_copy_flag = (flag & LIB_ID_CREATE_NO_MAIN) == 0 ?
                                  flag & ~LIB_ID_CREATE_NO_USER_REFCOUNT :
                                  flag;
-    BLI_assert(bmain != nullptr);
-    BLI_assert(dadt->action == nullptr || dadt->action != dadt->tmpact);
+    BLD_assert(bmain != nullptr);
+    BLD_assert(dadt->action == nullptr || dadt->action != dadt->tmpact);
     dadt->action = reinterpret_cast<bAction *>(
         BLK_id_copy_in_lib(bmain,
                            owner_library,
@@ -387,8 +387,8 @@ static void animdata_copy_id_action(Main *bmain,
       /* The Action was cloned, so this should find the same-named slot automatically. */
       const slot_handle_t orig_slot_handle = adt->slot_handle;
       const bool assign_ok = assign_action(&cloned_action->wrap(), *id);
-      BLI_assert_msg(assign_ok, "Expected action assignment to work when copying animdata");
-      BLI_assert(orig_slot_handle == adt->slot_handle);
+      BLD_assert_msg(assign_ok, "Expected action assignment to work when copying animdata");
+      BLD_assert(orig_slot_handle == adt->slot_handle);
       UNUSED_VARS_NDEBUG(assign_ok, orig_slot_handle);
     }
     else if (!adt->action) {
@@ -407,8 +407,8 @@ static void animdata_copy_id_action(Main *bmain,
       /* The Action was cloned, so this should find the same-named slot automatically. */
       const slot_handle_t orig_slot_handle = adt->tmp_slot_handle;
       const bool assign_ok = assign_tmpaction(&cloned_action->wrap(), {*id, *adt});
-      BLI_assert_msg(assign_ok, "Expected tmp-action assignment to work when copying animdata");
-      BLI_assert(orig_slot_handle == adt->tmp_slot_handle);
+      BLD_assert_msg(assign_ok, "Expected tmp-action assignment to work when copying animdata");
+      BLD_assert(orig_slot_handle == adt->tmp_slot_handle);
       UNUSED_VARS_NDEBUG(assign_ok, orig_slot_handle);
     }
     else if (!adt->tmpact) {
@@ -483,7 +483,7 @@ void BLK_animdata_merge_copy(
     ListBaseT<NlaTrack> tracks = {nullptr, nullptr};
 
     BLK_nla_tracks_copy(bmain, &tracks, &src->nla_tracks, 0);
-    BLI_movelisttolist(&dst->nla_tracks, &tracks);
+    BLD_movelisttolist(&dst->nla_tracks, &tracks);
   }
 
   /* duplicate drivers (F-Curves) */
@@ -509,7 +509,7 @@ void BLK_animdata_merge_copy(
       }
     }
 
-    BLI_movelisttolist(&dst->drivers, &drivers);
+    BLD_movelisttolist(&dst->drivers, &drivers);
   }
 }
 
@@ -531,7 +531,7 @@ static void animpath_update_basepath(FCurve *fcu,
                                      const StringRef old_basepath,
                                      const StringRef new_basepath)
 {
-  BLI_assert(animpath_matches_basepath(fcu->rna_path(), old_basepath));
+  BLD_assert(animpath_matches_basepath(fcu->rna_path(), old_basepath));
   if (old_basepath == new_basepath) {
     return;
   }
@@ -590,7 +590,7 @@ static bool animdata_copy_drivers_by_basepath(AnimData &src_adt,
     if (animpath_matches_basepath(fcurve.rna_path(), src_basepath)) {
       FCurve *fcurve_copy = BLK_fcurve_copy(&fcurve);
       animpath_update_basepath(fcurve_copy, src_basepath, dst_basepath);
-      BLI_addtail(&dst_adt.drivers, fcurve_copy);
+      BLD_addtail(&dst_adt.drivers, fcurve_copy);
 
       result = true;
     }
@@ -627,9 +627,9 @@ static std::pair<AnimData *, AnimData *> ensure_animdata_pair(Main &bmain,
     new_action.slot_add_for_id(dst_id);
 
     const bool assign_ok = animrig::assign_action(&new_action, dst_owned_adt);
-    BLI_assert_msg(assign_ok, "Expected Action assignment to work");
+    BLD_assert_msg(assign_ok, "Expected Action assignment to work");
     UNUSED_VARS_NDEBUG(assign_ok);
-    BLI_assert(dst_adt->slot_handle != animrig::Slot::unassigned);
+    BLD_assert(dst_adt->slot_handle != animrig::Slot::unassigned);
 
     DEG_relations_tag_update(&bmain);
   }
@@ -653,7 +653,7 @@ void BLK_animdata_copy_by_basepath(Main &bmain,
 
   /* Copy data from the source action. */
   if (src_adt->action) {
-    BLI_assert(dst_adt->action);
+    BLD_assert(dst_adt->action);
 
     /* Copy F-curves for each base path. */
     for (const AnimationBasePathChange &basepath_change : basepaths) {
@@ -759,10 +759,10 @@ static std::optional<std::string> rna_path_rename_fix(ID &owner_id,
 static std::string infix_to_name(const StringRef infix)
 {
   /* An empty name infix would be `[""]` so four characters. */
-  BLI_assert(infix.size() >= 4);
+  BLD_assert(infix.size() >= 4);
   std::string unescaped;
   unescaped.resize(infix.size() - 4);
-  size_t string_size = BLI_str_unescape(unescaped.data(), infix.data() + 2, unescaped.size());
+  size_t string_size = BLD_str_unescape(unescaped.data(), infix.data() + 2, unescaped.size());
   unescaped.resize(string_size);
   return unescaped;
 }
@@ -904,7 +904,7 @@ char *BLK_animsys_fix_rna_path_rename(ID *owner_id,
   if (!new_path.has_value()) {
     return nullptr;
   }
-  return BLI_strdup(new_path->c_str());
+  return BLD_strdup(new_path->c_str());
 }
 
 void BLK_action_fix_paths_rename(ID *owner_id,
@@ -947,7 +947,7 @@ static bool driver_target_path_fix(ID &owner_id,
 
   bool is_changed = false;
   for (DriverTarget *target : *target_uses) {
-    BLI_assert_msg(target->id == &owner_id,
+    BLD_assert_msg(target->id == &owner_id,
                    "Driver Map for this ID contains targets for another ID.");
     if (target->rna_path) {
       /* This cannot verify paths because driver paths are not always valid rna paths. They can end
@@ -956,7 +956,7 @@ static bool driver_target_path_fix(ID &owner_id,
           owner_id, prefix, old_infix, new_infix, target->rna_path, /*verify_paths=*/false);
       if (fixed_path.has_value()) {
         MEM_delete(target->rna_path);
-        target->rna_path = BLI_strdup(fixed_path->c_str());
+        target->rna_path = BLD_strdup(fixed_path->c_str());
         is_changed = true;
       }
     }
@@ -964,7 +964,7 @@ static bool driver_target_path_fix(ID &owner_id,
     if (owner_id.id_type() == ID_OB && target->pchan_name[0] && prefix.find("bones")) {
       /* If the target is a bone we can assume that the infix will be surrounded with square
        * brackets and escaped. */
-      BLI_assert(old_infix.size() >= 4);
+      BLD_assert(old_infix.size() >= 4);
       const std::string old_bone_name = infix_to_name(old_infix);
       if (old_bone_name == StringRef(target->pchan_name)) {
         const std::string new_bone_name = infix_to_name(new_infix);
@@ -1068,7 +1068,7 @@ static bool fcurves_path_remove_from_listbase(const char *prefix, ListBaseT<FCur
     fcn = fcu->next;
     const StringRefNull rna_path = fcu->rna_path();
     if (rna_path.startswith(prefix)) {
-      BLI_remlink(curves, fcu);
+      BLD_remlink(curves, fcu);
       BLK_fcurve_free(fcu);
       any_removed = true;
     }
@@ -1142,7 +1142,7 @@ bool BLK_animdata_drivers_remove_for_rna_struct(ID &owner_id, StructRNA &type, v
   const std::optional<std::string> base_path = BLR_path_from_ID_to_struct(&constraint_ptr);
   if (!base_path.has_value()) {
     /* The data should exist, so the path should always resolve. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   return BLK_animdata_driver_path_remove(&owner_id, base_path.value());
@@ -1186,7 +1186,7 @@ static bool nlastrips_apply_all_curves_cb(ID *id,
 {
   for (NlaStrip &strip : *strips) {
     if (strip.act) {
-      BLI_assert_msg(strip.act->curves.is_empty(), "Legacy Actions are not supported here");
+      BLD_assert_msg(strip.act->curves.is_empty(), "Legacy Actions are not supported here");
       const Vector<FCurve *> fcurves = animrig::fcurves_for_action_slot(strip.act->wrap(),
                                                                         strip.action_slot_handle);
       if (!fcurves_apply_cb(id, fcurves, func)) {
@@ -1212,7 +1212,7 @@ static bool nlastrips_apply_all_curves_cb(ID *id,
 static bool adt_apply_all_fcurves_cb(ID *id, AnimData *adt, const IDFCurveCallback func)
 {
   if (adt->action) {
-    BLI_assert_msg(adt->action->curves.is_empty(), "Legacy Actions are not supported here");
+    BLD_assert_msg(adt->action->curves.is_empty(), "Legacy Actions are not supported here");
     if (!fcurves_apply_cb(
             id, animrig::fcurves_for_action_slot(adt->action->wrap(), adt->slot_handle), func))
     {
@@ -1221,7 +1221,7 @@ static bool adt_apply_all_fcurves_cb(ID *id, AnimData *adt, const IDFCurveCallba
   }
 
   if (adt->tmpact) {
-    BLI_assert_msg(adt->tmpact->curves.is_empty(), "Legacy Actions are not supported here");
+    BLD_assert_msg(adt->tmpact->curves.is_empty(), "Legacy Actions are not supported here");
     if (!fcurves_apply_cb(
             id, animrig::fcurves_for_action_slot(adt->tmpact->wrap(), adt->tmp_slot_handle), func))
     {

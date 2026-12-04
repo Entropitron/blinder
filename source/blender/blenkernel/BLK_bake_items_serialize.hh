@@ -8,11 +8,11 @@
 
 #pragma once
 
-#include "BLI_fileops.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_mutex.hh"
-#include "BLI_serialize.hh"
+#include "BLD_fileops.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_mutex.hh"
+#include "BLD_serialize.hh"
 
 #include "BLK_bake_values.hh"
 

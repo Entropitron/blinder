@@ -9,13 +9,13 @@
 
 #include <type_traits>
 
-#include "BLI_math_color_c.hh"
-#include "BLI_math_interp.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_task.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_interp.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_task.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_interp.hh"
@@ -67,7 +67,7 @@ struct TransformContext {
     /* Transform the src_crop to the destination buffer with a margin. */
     const int2 margin(2);
     rcti rect;
-    BLI_rcti_init_minmax(&rect);
+    BLD_rcti_init_minmax(&rect);
     float3x3 inverse = math::invert(transform_matrix);
     const int2 src_coords[4] = {int2(src_crop.xmin, src_crop.ymin),
                                 int2(src_crop.xmax, src_crop.ymin),
@@ -78,16 +78,16 @@ struct TransformContext {
       float2 dst_co = math::transform_point(inverse, float2(src_co));
       src_corners[i] = float2(dst_co.x, dst_co.y);
 
-      BLI_rcti_do_minmax_v(&rect, int2(dst_co) + margin);
-      BLI_rcti_do_minmax_v(&rect, int2(dst_co) - margin);
+      BLD_rcti_do_minmax_v(&rect, int2(dst_co) + margin);
+      BLD_rcti_do_minmax_v(&rect, int2(dst_co) - margin);
     }
 
     /* Clamp rect to fit inside the image buffer. */
     rcti dest_rect;
-    BLI_rcti_init(&dest_rect, 0, dst->x, 0, dst->y);
-    BLI_rcti_isect(&rect, &dest_rect, &rect);
-    dst_region_x_range = IndexRange(rect.xmin, BLI_rcti_size_x(&rect));
-    dst_region_y_range = IndexRange(rect.ymin, BLI_rcti_size_y(&rect));
+    BLD_rcti_init(&dest_rect, 0, dst->x, 0, dst->y);
+    BLD_rcti_isect(&rect, &dest_rect, &rect);
+    dst_region_x_range = IndexRange(rect.xmin, BLD_rcti_size_x(&rect));
+    dst_region_y_range = IndexRange(rect.ymin, BLD_rcti_size_y(&rect));
   }
 };
 
@@ -187,7 +187,7 @@ static void sample_image(const ImBuf *source, float u, float v, T *r_sample)
   }
   else {
     /* Unsupported sampler. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 }
 
@@ -215,7 +215,7 @@ static void store_premul_float_sample(const float sample[4], uchar dst[4])
 
 template<int SrcChannels> static void store_sample(const uchar *sample, uchar *dst)
 {
-  BLI_STATIC_ASSERT(SrcChannels == 4, "Unsigned chars always have 4 channels.");
+  BLD_STATIC_ASSERT(SrcChannels == 4, "Unsigned chars always have 4 channels.");
   copy_v4_v4_uchar(dst, sample);
 }
 
@@ -235,7 +235,7 @@ template<int SrcChannels> static void store_sample(const float *sample, float *d
     copy_v4_fl4(dst, sample[0], sample[0], sample[0], 1.0f);
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 }
 
@@ -330,7 +330,7 @@ static void transform_scanlines(const TransformContext &ctx, IndexRange y_range)
       process_scanlines<Filter, T, SrcChannels, false, true>(ctx, y_range);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }
@@ -464,10 +464,10 @@ void IMB_transform(const ImBuf *src,
                    const float3x3 &transform_matrix,
                    const rctf *src_crop)
 {
-  BLI_assert_msg(mode != IMB_TRANSFORM_MODE_CROP_SRC || src_crop != nullptr,
+  BLD_assert_msg(mode != IMB_TRANSFORM_MODE_CROP_SRC || src_crop != nullptr,
                  "No source crop rect given, but crop source is requested. Or source crop rect "
                  "was given, but crop source was not requested.");
-  BLI_assert_msg(dst->channels == 4, "Destination image must have 4 channels.");
+  BLD_assert_msg(dst->channels == 4, "Destination image must have 4 channels.");
 
   TransformContext ctx;
   ctx.src = src;

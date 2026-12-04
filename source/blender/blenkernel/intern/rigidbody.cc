@@ -17,11 +17,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_mutex.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_mutex.hh"
 
 #ifdef WITH_BULLET
 #  include "RBI_api.h"
@@ -260,7 +260,7 @@ bool BLK_rigidbody_is_affected_by_simulation(Object *ob)
 /* get the appropriate evaluated mesh based on rigid body mesh source */
 static const Mesh *rigidbody_get_mesh(Object *ob)
 {
-  BLI_assert(ob->type == OB_MESH);
+  BLD_assert(ob->type == OB_MESH);
 
   switch (ob->rigidbody_object->mesh_source) {
     case RBO_MESH_DEFORM:
@@ -271,12 +271,12 @@ static const Mesh *rigidbody_get_mesh(Object *ob)
       /* This mesh may be used for computing corner_tris, which should be done
        * on the original; otherwise every time the evaluated copy is recreated it will
        * have to be recomputed. */
-      BLI_assert(ob->rigidbody_object->mesh_source == RBO_MESH_BASE);
+      BLD_assert(ob->rigidbody_object->mesh_source == RBO_MESH_BASE);
       return (Mesh *)ob->runtime->data_orig;
   }
 
   /* Just return something sensible so that at least Blender won't crash. */
-  BLI_assert_msg(0, "Unknown mesh source");
+  BLD_assert_msg(0, "Unknown mesh source");
   return BLK_object_get_evaluated_mesh(ob);
 }
 
@@ -1772,7 +1772,7 @@ static void rigidbody_update_simulation(Depsgraph *depsgraph,
       /* TODO: remove this whole block once we are sure we never get nullptr rbo here anymore. */
       /* This cannot be done in copy-on-eval evaluation context anymore... */
       if (rbo == nullptr) {
-        BLI_assert_msg(0,
+        BLD_assert_msg(0,
                        "Evaluated object part of RBW object collection without RB object data, "
                        "should not happen.\n");
         /* Since this object is included in the sim group but doesn't have
@@ -1832,7 +1832,7 @@ static void rigidbody_update_simulation(Depsgraph *depsgraph,
     /* TODO: remove this whole block once we are sure we never get nullptr rbo here anymore. */
     /* This cannot be done in copy-on-eval evaluation context anymore... */
     if (rbc == nullptr) {
-      BLI_assert_msg(
+      BLD_assert_msg(
           0,
           "Evaluated object part of RBW constraints collection without RB constraint data, "
           "should not happen.\n");
@@ -1905,8 +1905,8 @@ static ListBaseT<LinkData> rigidbody_create_substep_data(RigidBodyWorld *rbw)
 
       data->scale_changed = !compare_size_v3v3(data->old_scale, data->new_scale, 0.001f);
 
-      LinkData *ob_link = BLI_genericNodeN(data);
-      BLI_addtail(&substep_targets, ob_link);
+      LinkData *ob_link = BLD_genericNodeN(data);
+      BLD_addtail(&substep_targets, ob_link);
     }
   }
   FOREACH_COLLECTION_OBJECT_RECURSIVE_END;

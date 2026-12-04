@@ -18,9 +18,9 @@
 #include "UI_interface_layout.hh"
 #include "UI_view2d.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_multi_value_map.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_multi_value_map.hh"
+#include "BLD_string.hh"
 
 #include "UI_tree_view.hh"
 
@@ -98,7 +98,7 @@ void TreeViewItemContainer::sort_alpha()
                        const std::unique_ptr<AbstractTreeViewItem> &b) {
                       StringRefNull a_name = a->label();
                       StringRefNull b_name = b->label();
-                      return BLI_strcasecmp_natural(a_name.c_str(), b_name.c_str()) < 0;
+                      return BLD_strcasecmp_natural(a_name.c_str(), b_name.c_str()) < 0;
                     });
 
   for (std::unique_ptr<AbstractTreeViewItem> &item : children_) {
@@ -233,7 +233,7 @@ void AbstractTreeView::page_scroll(bContext * /*C*/, PageScrollDirection directi
 
 void AbstractTreeView::set_default_rows(int default_rows)
 {
-  BLI_assert_msg(default_rows >= MIN_ROWS,
+  BLD_assert_msg(default_rows >= MIN_ROWS,
                  "Default value is smaller than the minimum rows. Limit is required to prevent "
                  "resizing below specific height.");
   custom_height_ = std::make_unique<int>(default_rows * padded_item_height());
@@ -275,7 +275,7 @@ void AbstractTreeView::persistent_state_apply(const uiViewState &state)
   *show_display_options_ = (state.flag & UI_VIEW_SHOW_FILTER_OPTIONS) != 0;
   *sort_alpha_ = (state.flag & UI_VIEW_SORT_ALPHA) != 0;
   *invert_search_filter_ = (state.flag & UI_VIEW_FILTER_INVERT) != 0;
-  BLI_strncpy(search_string_.get(), state.search_string, UI_MAX_NAME_STR);
+  BLD_strncpy(search_string_.get(), state.search_string, UI_MAX_NAME_STR);
   *invert_sort_type_ = TreeViewSortOrder(state.invert_sort_type);
 }
 
@@ -317,7 +317,7 @@ void AbstractTreeView::get_hierarchy_lines(const TreeViewOrItem &parent,
       continue;
     }
     if (item->children_.is_empty()) {
-      BLI_assert(item->is_always_collapsible_);
+      BLD_assert(item->is_always_collapsible_);
       continue;
     }
 
@@ -388,8 +388,8 @@ static ButtonViewItem *find_first_view_item_but(const Block &block, const Abstra
 void AbstractTreeView::draw_hierarchy_lines(const ARegion &region, const Block &block) const
 {
   const float aspect = (region.v2d.flag & V2D_IS_INIT) ?
-                           BLI_rctf_size_y(&region.v2d.cur) /
-                               (BLI_rcti_size_y(&region.v2d.mask) + 1) :
+                           BLD_rctf_size_y(&region.v2d.cur) /
+                               (BLD_rcti_size_y(&region.v2d.mask) + 1) :
                            1.0f;
 
   ButtonViewItem *first_item_but = find_first_view_item_but(block, *this);
@@ -569,12 +569,12 @@ std::optional<DropLocation> TreeViewItemDropTarget::choose_drop_location(
 
   std::optional<rctf> win_rect = view_item_.get_win_rect(region);
   if (!win_rect) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return std::nullopt;
   }
-  const float item_height = BLI_rctf_size_y(&*win_rect);
+  const float item_height = BLD_rctf_size_y(&*win_rect);
 
-  BLI_assert(ELEM(behavior_, DropBehavior::Reorder, DropBehavior::ReorderAndInsert));
+  BLD_assert(ELEM(behavior_, DropBehavior::Reorder, DropBehavior::ReorderAndInsert));
 
   const int segment_count =
       (behavior_ == DropBehavior::Reorder) ?
@@ -601,7 +601,7 @@ std::optional<DropLocation> TreeViewItemDropTarget::choose_drop_location(
     return DropLocation::After;
   }
 
-  BLI_assert(behavior_ == DropBehavior::ReorderAndInsert);
+  BLD_assert(behavior_ == DropBehavior::ReorderAndInsert);
   return DropLocation::Into;
 }
 
@@ -668,7 +668,7 @@ void AbstractTreeViewItem::collapse_chevron_click_fn(bContext *C,
       *region, win->runtime->eventstate->xy);
 
   auto *hovered_item = reinterpret_cast<AbstractTreeViewItem *>(hovered_abstract_item);
-  BLI_assert(hovered_item != nullptr);
+  BLD_assert(hovered_item != nullptr);
 
   hovered_item->toggle_collapsed_from_view(*C);
   /* When collapsing an item with an active child, make this collapsed item active instead so the
@@ -827,7 +827,7 @@ bool AbstractTreeViewItem::set_state_active()
 
 bool AbstractTreeViewItem::is_collapsed() const
 {
-  BLI_assert_msg(get_tree_view().is_reconstructed(),
+  BLD_assert_msg(get_tree_view().is_reconstructed(),
                  "State cannot be queried until reconstruction is completed");
   return this->is_collapsible() && !is_open_;
 }
@@ -869,16 +869,16 @@ std::optional<bool> AbstractTreeViewItem::should_be_collapsed() const
 
 void AbstractTreeViewItem::uncollapse_by_default()
 {
-  BLI_assert_msg(this->get_tree_view().is_reconstructed() == false,
+  BLD_assert_msg(this->get_tree_view().is_reconstructed() == false,
                  "Default state should only be set while building the tree");
-  BLI_assert(this->supports_collapsing());
+  BLD_assert(this->supports_collapsing());
   /* Set the open state. Note that this may be overridden later by #should_be_collapsed(). */
   is_open_ = true;
 }
 
 bool AbstractTreeViewItem::is_collapsible() const
 {
-  BLI_assert_msg(get_tree_view().is_reconstructed(),
+  BLD_assert_msg(get_tree_view().is_reconstructed(),
                  "State can't be queried until reconstruction is completed");
   if (is_always_collapsible_) {
     return true;
@@ -938,7 +938,7 @@ bool AbstractTreeViewItem::matches(const AbstractViewItem &other) const
 
 void AbstractTreeViewItem::on_filter()
 {
-  BLI_assert(this->get_tree_view().search_string_ && this->get_tree_view().search_string_[0]);
+  BLD_assert(this->get_tree_view().search_string_ && this->get_tree_view().search_string_[0]);
 
   if (is_filtered_visible_) {
     foreach_parent([&](AbstractTreeViewItem &item) {
@@ -1299,7 +1299,7 @@ void TreeViewBuilder::build_tree_view(const bContext &C,
   {
     /* Setup search string to filter out elements with matching characters. */
     char string[UI_MAX_NAME_STR];
-    BLI_strncpy_ensure_pad(string, tree_view.search_string_.get(), '*', sizeof(string));
+    BLD_strncpy_ensure_pad(string, tree_view.search_string_.get(), '*', sizeof(string));
     tree_view.filter(tree_view.search_string_ ? std::optional{string} : std::nullopt);
   }
   ensure_min_rows_items(tree_view);

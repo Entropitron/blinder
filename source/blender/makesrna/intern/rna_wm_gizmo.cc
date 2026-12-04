@@ -25,10 +25,10 @@
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
-#  include "BLI_string_utils.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
+#  include "BLD_string_utils.hh"
 
 #  include "WM_api.hh"
 
@@ -220,10 +220,10 @@ static void rna_Gizmo_bl_idname_set(PointerRNA *ptr, const char *value)
     /* Calling UTF8 copy is disputable since registering ensures the value isn't truncated.
      * Use a UTF8 copy to ensure truncating never causes an incomplete UTF8 sequence,
      * even before registration. */
-    BLI_strncpy_utf8(str, value, MAX_NAME);
+    BLD_strncpy_utf8(str, value, MAX_NAME);
   }
   else {
-    BLI_assert_msg(0, "setting the bl_idname on a non-builtin operator");
+    BLD_assert_msg(0, "setting the bl_idname on a non-builtin operator");
   }
 }
 
@@ -484,7 +484,7 @@ static StructRNA *rna_Gizmo_register(Main *bmain,
 
   { /* allocate the idname */
     /* For multiple strings see GizmoGroup. */
-    dummy_gt.idname = BLI_strdup(temp_buffers.idname);
+    dummy_gt.idname = BLD_strdup(temp_buffers.idname);
   }
 
   /* create a new gizmo type */
@@ -508,7 +508,7 @@ static StructRNA *rna_Gizmo_register(Main *bmain,
     dummy_gt.exit = (have_function[i++]) ? rna_gizmo_exit_cb : nullptr;
     dummy_gt.select_refresh = (have_function[i++]) ? rna_gizmo_select_refresh_cb : nullptr;
 
-    BLI_assert(i == ARRAY_SIZE(have_function));
+    BLD_assert(i == ARRAY_SIZE(have_function));
   }
 
   WM_gizmotype_append_ptr(BPY_RNA_gizmo_wrapper, static_cast<void *>(&dummy_gt));
@@ -640,10 +640,10 @@ static void rna_GizmoGroup_bl_idname_set(PointerRNA *ptr, const char *value)
     /* Calling UTF8 copy is disputable since registering ensures the value isn't truncated.
      * Use a UTF8 copy to ensure truncating never causes an incomplete UTF8 sequence,
      * even before registration. */
-    BLI_strncpy_utf8(str, value, MAX_NAME);
+    BLD_strncpy_utf8(str, value, MAX_NAME);
   }
   else {
-    BLI_assert_msg(0, "setting the bl_idname on a non-builtin operator");
+    BLD_assert_msg(0, "setting the bl_idname on a non-builtin operator");
   }
 }
 
@@ -652,10 +652,10 @@ static void rna_GizmoGroup_bl_label_set(PointerRNA *ptr, const char *value)
   wmGizmoGroup *data = static_cast<wmGizmoGroup *>(ptr->data);
   char *str = const_cast<char *>(data->type->name);
   if (!str[0]) {
-    BLI_strncpy_utf8(str, value, MAX_NAME);
+    BLD_strncpy_utf8(str, value, MAX_NAME);
   }
   else {
-    BLI_assert_msg(0, "setting the bl_label on a non-builtin operator");
+    BLD_assert_msg(0, "setting the bl_label on a non-builtin operator");
   }
 }
 
@@ -875,12 +875,12 @@ static StructRNA *rna_GizmoGroup_register(Main *bmain,
         temp_buffers.name,
     };
     char *strings_table[ARRAY_SIZE(strings)];
-    BLI_string_join_array_by_sep_char_with_tableN(
+    BLD_string_join_array_by_sep_char_with_tableN(
         '\0', strings_table, strings, ARRAY_SIZE(strings));
 
     dummy_wgt.idname = strings_table[0]; /* allocated string stored here */
     dummy_wgt.name = strings_table[1];
-    BLI_STATIC_ASSERT(ARRAY_SIZE(strings) == 2, "Unexpected number of strings")
+    BLD_STATIC_ASSERT(ARRAY_SIZE(strings) == 2, "Unexpected number of strings")
   }
 
   /* create a new gizmogroup type */

@@ -108,7 +108,7 @@ int BLK_copybuffer_paste(bContext *C,
   const int id_tag_extra = 0;
 
   /* NOTE: No recursive append here, external linked data should remain linked. */
-  BLI_assert((flag & BLO_LIBLINK_APPEND_RECURSIVE) == 0);
+  BLD_assert((flag & BLO_LIBLINK_APPEND_RECURSIVE) == 0);
 
   LibraryLink_Params liblink_params;
   BLO_library_link_params_init_with_context(

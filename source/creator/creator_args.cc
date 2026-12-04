@@ -19,21 +19,21 @@
 #  include "CLG_log.h"
 
 #  ifdef WIN32
-#    include "BLI_winstuff.hh"
+#    include "BLD_winstuff.hh"
 #  endif
 
-#  include "BLI_args.hh"
-#  include "BLI_dynstr.hh"
-#  include "BLI_fileops.hh"
-#  include "BLI_listbase.hh"
-#  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
-#  include "BLI_system.hh"
-#  include "BLI_threads.hh"
-#  include "BLI_utildefines.hh"
+#  include "BLD_args.hh"
+#  include "BLD_dynstr.hh"
+#  include "BLD_fileops.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
+#  include "BLD_system.hh"
+#  include "BLD_threads.hh"
+#  include "BLD_utildefines.hh"
 #  ifndef NDEBUG
-#    include "BLI_mempool.hh"
+#    include "BLD_mempool.hh"
 #  endif
 
 #  include "BLK_appdir.hh"
@@ -456,7 +456,7 @@ static char **argv_duplicate(const char **argv, int argc)
 {
   char **argv_copy = MEM_new_array_uninitialized<char *>(size_t(argc), __func__);
   for (int i = 0; i < argc; i++) {
-    argv_copy[i] = BLI_strdup(argv[i]);
+    argv_copy[i] = BLD_strdup(argv[i]);
   }
   return argv_copy;
 }
@@ -486,7 +486,7 @@ static bool main_arg_deferred_is_set()
 
 static void main_arg_deferred_setup(BA_ArgCallback func, int argc, const char **argv, void *data)
 {
-  BLI_assert(app_state.main_arg_deferred == nullptr);
+  BLD_assert(app_state.main_arg_deferred == nullptr);
   BA_ArgCallback_Deferred *d = MEM_new_zeroed<BA_ArgCallback_Deferred>(__func__);
   d->func = func;
   d->argc = argc;
@@ -512,7 +512,7 @@ void main_arg_deferred_free()
 static void main_arg_deferred_exit_code_set(int exit_code)
 {
   BA_ArgCallback_Deferred *d = app_state.main_arg_deferred;
-  BLI_assert(d != nullptr);
+  BLD_assert(d != nullptr);
   d->exit_code = exit_code;
 }
 
@@ -560,14 +560,14 @@ static void arg_py_context_restore(bContext *C, BlendePyContextStore *c_py)
 {
   /* Script may load a file, check old data is valid before using. */
   if (c_py->has_win) {
-    if ((c_py->win == nullptr) || ((BLI_findindex(&G_MAIN->wm, c_py->wm) != -1) &&
-                                   (BLI_findindex(&c_py->wm->windows, c_py->win) != -1)))
+    if ((c_py->win == nullptr) || ((BLD_findindex(&G_MAIN->wm, c_py->wm) != -1) &&
+                                   (BLD_findindex(&c_py->wm->windows, c_py->win) != -1)))
     {
       CTX_wm_window_set(C, c_py->win);
     }
   }
 
-  if ((c_py->scene == nullptr) || BLI_findindex(&G_MAIN->scenes, c_py->scene) != -1) {
+  if ((c_py->scene == nullptr) || BLD_findindex(&G_MAIN->scenes, c_py->scene) != -1) {
     CTX_data_scene_set(C, c_py->scene);
   }
 }
@@ -647,7 +647,7 @@ static int arg_handle_print_version(int /*argc*/, const char ** /*argv*/, void *
   BLK_blender_atexit();
 
   exit(EXIT_SUCCESS);
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0;
 }
 
@@ -659,23 +659,23 @@ static void print_help(bArgs *ba, bool all)
 /* All printing must go via `PRINT` macro. */
 #  define printf __ERROR__
 
-#  define PRINT(...) BLI_args_printf(ba, __VA_ARGS__)
+#  define PRINT(...) BLD_args_printf(ba, __VA_ARGS__)
 
   PRINT("Blinder %s\n", BLK_blender_version_string());
   PRINT("Usage: blinder [args ...] [file] [args ...]\n");
   PRINT("\n");
 
   PRINT("Render Options:\n");
-  BLI_args_print_arg_doc(ba, "--background");
-  BLI_args_print_arg_doc(ba, "--render-anim");
-  BLI_args_print_arg_doc(ba, "--scene");
-  BLI_args_print_arg_doc(ba, "--render-frame");
-  BLI_args_print_arg_doc(ba, "--frame-start");
-  BLI_args_print_arg_doc(ba, "--frame-end");
-  BLI_args_print_arg_doc(ba, "--frame-jump");
-  BLI_args_print_arg_doc(ba, "--render-output");
-  BLI_args_print_arg_doc(ba, "--engine");
-  BLI_args_print_arg_doc(ba, "--threads");
+  BLD_args_print_arg_doc(ba, "--background");
+  BLD_args_print_arg_doc(ba, "--render-anim");
+  BLD_args_print_arg_doc(ba, "--scene");
+  BLD_args_print_arg_doc(ba, "--render-frame");
+  BLD_args_print_arg_doc(ba, "--frame-start");
+  BLD_args_print_arg_doc(ba, "--frame-end");
+  BLD_args_print_arg_doc(ba, "--frame-jump");
+  BLD_args_print_arg_doc(ba, "--render-output");
+  BLD_args_print_arg_doc(ba, "--engine");
+  BLD_args_print_arg_doc(ba, "--threads");
 
   if (defs.with_cycles) {
     PRINT("Cycles Render Options:\n");
@@ -695,161 +695,161 @@ static void print_help(bArgs *ba, bool all)
 
   PRINT("\n");
   PRINT("Format Options:\n");
-  BLI_args_print_arg_doc(ba, "--render-format");
-  BLI_args_print_arg_doc(ba, "--use-extension");
+  BLD_args_print_arg_doc(ba, "--render-format");
+  BLD_args_print_arg_doc(ba, "--use-extension");
 
   PRINT("\n");
   PRINT("Animation Playback Options:\n");
-  BLI_args_print_arg_doc(ba, "-a");
+  BLD_args_print_arg_doc(ba, "-a");
 
   PRINT("\n");
   PRINT("Window Options:\n");
-  BLI_args_print_arg_doc(ba, "--window-border");
-  BLI_args_print_arg_doc(ba, "--window-maximized");
-  BLI_args_print_arg_doc(ba, "--window-fullscreen");
-  BLI_args_print_arg_doc(ba, "--window-geometry");
-  BLI_args_print_arg_doc(ba, "--start-console");
-  BLI_args_print_arg_doc(ba, "--no-native-pixels");
-  BLI_args_print_arg_doc(ba, "--no-window-frame");
-  BLI_args_print_arg_doc(ba, "--no-window-focus");
+  BLD_args_print_arg_doc(ba, "--window-border");
+  BLD_args_print_arg_doc(ba, "--window-maximized");
+  BLD_args_print_arg_doc(ba, "--window-fullscreen");
+  BLD_args_print_arg_doc(ba, "--window-geometry");
+  BLD_args_print_arg_doc(ba, "--start-console");
+  BLD_args_print_arg_doc(ba, "--no-native-pixels");
+  BLD_args_print_arg_doc(ba, "--no-window-frame");
+  BLD_args_print_arg_doc(ba, "--no-window-focus");
 
   PRINT("\n");
   PRINT("Python Options:\n");
-  BLI_args_print_arg_doc(ba, "--enable-autoexec");
-  BLI_args_print_arg_doc(ba, "--disable-autoexec");
+  BLD_args_print_arg_doc(ba, "--enable-autoexec");
+  BLD_args_print_arg_doc(ba, "--disable-autoexec");
 
   PRINT("\n");
 
-  BLI_args_print_arg_doc(ba, "--python");
-  BLI_args_print_arg_doc(ba, "--python-text");
-  BLI_args_print_arg_doc(ba, "--python-expr");
-  BLI_args_print_arg_doc(ba, "--python-console");
-  BLI_args_print_arg_doc(ba, "--python-exit-code");
-  BLI_args_print_arg_doc(ba, "--python-use-system-env");
-  BLI_args_print_arg_doc(ba, "--python-use-user-env");
-  BLI_args_print_arg_doc(ba, "--addons");
+  BLD_args_print_arg_doc(ba, "--python");
+  BLD_args_print_arg_doc(ba, "--python-text");
+  BLD_args_print_arg_doc(ba, "--python-expr");
+  BLD_args_print_arg_doc(ba, "--python-console");
+  BLD_args_print_arg_doc(ba, "--python-exit-code");
+  BLD_args_print_arg_doc(ba, "--python-use-system-env");
+  BLD_args_print_arg_doc(ba, "--python-use-user-env");
+  BLD_args_print_arg_doc(ba, "--addons");
 
   PRINT("\n");
   PRINT("Network Options:\n");
-  BLI_args_print_arg_doc(ba, "--online-mode");
-  BLI_args_print_arg_doc(ba, "--offline-mode");
+  BLD_args_print_arg_doc(ba, "--online-mode");
+  BLD_args_print_arg_doc(ba, "--offline-mode");
 
   PRINT("\n");
   PRINT("Logging Options:\n");
-  BLI_args_print_arg_doc(ba, "--log");
-  BLI_args_print_arg_doc(ba, "--log-level");
-  BLI_args_print_arg_doc(ba, "--log-show-memory");
-  BLI_args_print_arg_doc(ba, "--log-show-source");
-  BLI_args_print_arg_doc(ba, "--log-show-backtrace");
-  BLI_args_print_arg_doc(ba, "--log-file");
-  BLI_args_print_arg_doc(ba, "--log-list-categories");
+  BLD_args_print_arg_doc(ba, "--log");
+  BLD_args_print_arg_doc(ba, "--log-level");
+  BLD_args_print_arg_doc(ba, "--log-show-memory");
+  BLD_args_print_arg_doc(ba, "--log-show-source");
+  BLD_args_print_arg_doc(ba, "--log-show-backtrace");
+  BLD_args_print_arg_doc(ba, "--log-file");
+  BLD_args_print_arg_doc(ba, "--log-list-categories");
 
   PRINT("\n");
   PRINT("Debug Options:\n");
-  BLI_args_print_arg_doc(ba, "--debug");
-  BLI_args_print_arg_doc(ba, "--debug-value");
+  BLD_args_print_arg_doc(ba, "--debug");
+  BLD_args_print_arg_doc(ba, "--debug-value");
 
   PRINT("\n");
-  BLI_args_print_arg_doc(ba, "--debug-events");
-  BLI_args_print_arg_doc(ba, "--debug-handlers");
+  BLD_args_print_arg_doc(ba, "--debug-events");
+  BLD_args_print_arg_doc(ba, "--debug-handlers");
   if (defs.with_libmv) {
-    BLI_args_print_arg_doc(ba, "--debug-libmv");
+    BLD_args_print_arg_doc(ba, "--debug-libmv");
   }
-  BLI_args_print_arg_doc(ba, "--debug-memory");
-  BLI_args_print_arg_doc(ba, "--debug-jobs");
-  BLI_args_print_arg_doc(ba, "--debug-python");
-  BLI_args_print_arg_doc(ba, "--debug-depsgraph");
-  BLI_args_print_arg_doc(ba, "--debug-depsgraph-eval");
-  BLI_args_print_arg_doc(ba, "--debug-depsgraph-build");
-  BLI_args_print_arg_doc(ba, "--debug-depsgraph-tag");
-  BLI_args_print_arg_doc(ba, "--debug-depsgraph-no-threads");
-  BLI_args_print_arg_doc(ba, "--debug-depsgraph-time");
-  BLI_args_print_arg_doc(ba, "--debug-depsgraph-pretty");
-  BLI_args_print_arg_doc(ba, "--debug-depsgraph-uid");
-  BLI_args_print_arg_doc(ba, "--debug-ghost");
-  BLI_args_print_arg_doc(ba, "--debug-wintab");
-  BLI_args_print_arg_doc(ba, "--debug-gpu");
-  BLI_args_print_arg_doc(ba, "--debug-gpu-force-workarounds");
-  BLI_args_print_arg_doc(ba, "--debug-gpu-compile-shaders");
-  BLI_args_print_arg_doc(ba, "--debug-gpu-shader-debug-info");
-  BLI_args_print_arg_doc(ba, "--debug-gpu-scope-capture");
-  BLI_args_print_arg_doc(ba, "--debug-gpu-shader-source");
-  BLI_args_print_arg_doc(ba, "--debug-gpu-shader-no-preprocessor");
-  BLI_args_print_arg_doc(ba, "--debug-gpu-shader-no-dce");
-  BLI_args_print_arg_doc(ba, "--debug-gpu-no-texture-pool");
-  BLI_args_print_arg_doc(ba, "--debug-gpu-backend-no-fallback");
+  BLD_args_print_arg_doc(ba, "--debug-memory");
+  BLD_args_print_arg_doc(ba, "--debug-jobs");
+  BLD_args_print_arg_doc(ba, "--debug-python");
+  BLD_args_print_arg_doc(ba, "--debug-depsgraph");
+  BLD_args_print_arg_doc(ba, "--debug-depsgraph-eval");
+  BLD_args_print_arg_doc(ba, "--debug-depsgraph-build");
+  BLD_args_print_arg_doc(ba, "--debug-depsgraph-tag");
+  BLD_args_print_arg_doc(ba, "--debug-depsgraph-no-threads");
+  BLD_args_print_arg_doc(ba, "--debug-depsgraph-time");
+  BLD_args_print_arg_doc(ba, "--debug-depsgraph-pretty");
+  BLD_args_print_arg_doc(ba, "--debug-depsgraph-uid");
+  BLD_args_print_arg_doc(ba, "--debug-ghost");
+  BLD_args_print_arg_doc(ba, "--debug-wintab");
+  BLD_args_print_arg_doc(ba, "--debug-gpu");
+  BLD_args_print_arg_doc(ba, "--debug-gpu-force-workarounds");
+  BLD_args_print_arg_doc(ba, "--debug-gpu-compile-shaders");
+  BLD_args_print_arg_doc(ba, "--debug-gpu-shader-debug-info");
+  BLD_args_print_arg_doc(ba, "--debug-gpu-scope-capture");
+  BLD_args_print_arg_doc(ba, "--debug-gpu-shader-source");
+  BLD_args_print_arg_doc(ba, "--debug-gpu-shader-no-preprocessor");
+  BLD_args_print_arg_doc(ba, "--debug-gpu-shader-no-dce");
+  BLD_args_print_arg_doc(ba, "--debug-gpu-no-texture-pool");
+  BLD_args_print_arg_doc(ba, "--debug-gpu-backend-no-fallback");
   if (defs.with_renderdoc) {
-    BLI_args_print_arg_doc(ba, "--debug-gpu-renderdoc");
+    BLD_args_print_arg_doc(ba, "--debug-gpu-renderdoc");
   }
   if (defs.with_vulkan_backend) {
-    BLI_args_print_arg_doc(ba, "--debug-gpu-vulkan-local-read");
+    BLD_args_print_arg_doc(ba, "--debug-gpu-vulkan-local-read");
   }
-  BLI_args_print_arg_doc(ba, "--debug-gpu-no-hw-raytracing");
-  BLI_args_print_arg_doc(ba, "--debug-wm");
+  BLD_args_print_arg_doc(ba, "--debug-gpu-no-hw-raytracing");
+  BLD_args_print_arg_doc(ba, "--debug-wm");
   if (defs.with_xr_openxr) {
-    BLI_args_print_arg_doc(ba, "--debug-xr");
-    BLI_args_print_arg_doc(ba, "--debug-xr-time");
+    BLD_args_print_arg_doc(ba, "--debug-xr");
+    BLD_args_print_arg_doc(ba, "--debug-xr-time");
   }
-  BLI_args_print_arg_doc(ba, "--debug-all");
-  BLI_args_print_arg_doc(ba, "--debug-io");
+  BLD_args_print_arg_doc(ba, "--debug-all");
+  BLD_args_print_arg_doc(ba, "--debug-io");
 
   PRINT("\n");
-  BLI_args_print_arg_doc(ba, "--debug-fpe");
-  BLI_args_print_arg_doc(ba, "--debug-exit-on-error");
+  BLD_args_print_arg_doc(ba, "--debug-fpe");
+  BLD_args_print_arg_doc(ba, "--debug-exit-on-error");
   if (defs.with_freestyle) {
-    BLI_args_print_arg_doc(ba, "--debug-freestyle");
+    BLD_args_print_arg_doc(ba, "--debug-freestyle");
   }
-  BLI_args_print_arg_doc(ba, "--console-crash-handler");
-  BLI_args_print_arg_doc(ba, "--disable-crash-handler");
-  BLI_args_print_arg_doc(ba, "--disable-abort-handler");
+  BLD_args_print_arg_doc(ba, "--console-crash-handler");
+  BLD_args_print_arg_doc(ba, "--disable-crash-handler");
+  BLD_args_print_arg_doc(ba, "--disable-abort-handler");
 
-  BLI_args_print_arg_doc(ba, "--verbose");
-  BLI_args_print_arg_doc(ba, "--quiet");
+  BLD_args_print_arg_doc(ba, "--verbose");
+  BLD_args_print_arg_doc(ba, "--quiet");
 
   PRINT("\n");
   PRINT("GPU Options:\n");
-  BLI_args_print_arg_doc(ba, "--gpu-backend");
-  BLI_args_print_arg_doc(ba, "--gpu-device");
-  BLI_args_print_arg_doc(ba, "--gpu-device-no-fallback");
-  BLI_args_print_arg_doc(ba, "--gpu-vsync");
+  BLD_args_print_arg_doc(ba, "--gpu-backend");
+  BLD_args_print_arg_doc(ba, "--gpu-device");
+  BLD_args_print_arg_doc(ba, "--gpu-device-no-fallback");
+  BLD_args_print_arg_doc(ba, "--gpu-vsync");
   if (defs.with_opengl_backend) {
-    BLI_args_print_arg_doc(ba, "--gpu-compilation-subprocesses");
+    BLD_args_print_arg_doc(ba, "--gpu-compilation-subprocesses");
   }
-  BLI_args_print_arg_doc(ba, "--profile-gpu");
+  BLD_args_print_arg_doc(ba, "--profile-gpu");
 
   PRINT("\n");
   PRINT("Misc Options:\n");
-  BLI_args_print_arg_doc(ba, "--open-last");
-  BLI_args_print_arg_doc(ba, "--app-template");
-  BLI_args_print_arg_doc(ba, "--factory-startup");
-  BLI_args_print_arg_doc(ba, "--enable-event-simulate");
+  BLD_args_print_arg_doc(ba, "--open-last");
+  BLD_args_print_arg_doc(ba, "--app-template");
+  BLD_args_print_arg_doc(ba, "--factory-startup");
+  BLD_args_print_arg_doc(ba, "--enable-event-simulate");
   PRINT("\n");
-  BLI_args_print_arg_doc(ba, "--env-system-datafiles");
-  BLI_args_print_arg_doc(ba, "--env-system-scripts");
-  BLI_args_print_arg_doc(ba, "--env-system-extensions");
-  BLI_args_print_arg_doc(ba, "--env-system-python");
+  BLD_args_print_arg_doc(ba, "--env-system-datafiles");
+  BLD_args_print_arg_doc(ba, "--env-system-scripts");
+  BLD_args_print_arg_doc(ba, "--env-system-extensions");
+  BLD_args_print_arg_doc(ba, "--env-system-python");
   PRINT("\n");
-  BLI_args_print_arg_doc(ba, "-noaudio");
-  BLI_args_print_arg_doc(ba, "-setaudio");
+  BLD_args_print_arg_doc(ba, "-noaudio");
+  BLD_args_print_arg_doc(ba, "-setaudio");
   PRINT("\n");
-  BLI_args_print_arg_doc(ba, "--command");
+  BLD_args_print_arg_doc(ba, "--command");
 
   PRINT("\n");
 
-  BLI_args_print_arg_doc(ba, "--help");
-  BLI_args_print_arg_doc(ba, "/?");
+  BLD_args_print_arg_doc(ba, "--help");
+  BLD_args_print_arg_doc(ba, "/?");
 
   /* File type registration (Windows & Linux only). */
-  BLI_args_print_arg_doc(ba, "--register");
-  BLI_args_print_arg_doc(ba, "--register-allusers");
-  BLI_args_print_arg_doc(ba, "--unregister");
-  BLI_args_print_arg_doc(ba, "--unregister-allusers");
+  BLD_args_print_arg_doc(ba, "--register");
+  BLD_args_print_arg_doc(ba, "--register-allusers");
+  BLD_args_print_arg_doc(ba, "--unregister");
+  BLD_args_print_arg_doc(ba, "--unregister-allusers");
   /* Windows only. */
-  BLI_args_print_arg_doc(ba, "--qos");
+  BLD_args_print_arg_doc(ba, "--qos");
 
-  BLI_args_print_arg_doc(ba, "--version");
+  BLD_args_print_arg_doc(ba, "--version");
 
-  BLI_args_print_arg_doc(ba, "--");
+  BLD_args_print_arg_doc(ba, "--");
 
   // PRINT("\n");
   // PRINT("Experimental Features:\n");
@@ -858,10 +858,10 @@ static void print_help(bArgs *ba, bool all)
    *
    * Note that it's good practice for this to remain empty,
    * nevertheless print if any exist. */
-  if (BLI_args_has_other_doc(ba)) {
+  if (BLD_args_has_other_doc(ba)) {
     PRINT("\n");
     PRINT("Other Options:\n");
-    BLI_args_print_other_doc(ba);
+    BLD_args_print_other_doc(ba);
   }
 
   PRINT("\n");
@@ -932,21 +932,21 @@ ATTR_PRINTF_FORMAT(2, 0)
 static void help_print_ds_fn(void *ds_v, const char *format, va_list args)
 {
   DynStr *ds = static_cast<DynStr *>(ds_v);
-  BLI_dynstr_vappendf(ds, format, args);
+  BLD_dynstr_vappendf(ds, format, args);
 }
 
 static char *main_args_help_as_string(bool all)
 {
-  DynStr *ds = BLI_dynstr_new();
+  DynStr *ds = BLD_dynstr_new();
   {
-    bArgs *ba = BLI_args_create(0, nullptr);
+    bArgs *ba = BLD_args_create(0, nullptr);
     main_args_setup(nullptr, ba, all);
-    BLI_args_print_fn_set(ba, help_print_ds_fn, ds);
+    BLD_args_print_fn_set(ba, help_print_ds_fn, ds);
     print_help(ba, all);
-    BLI_args_destroy(ba);
+    BLD_args_destroy(ba);
   }
-  char *buf = BLI_dynstr_get_cstring(ds);
-  BLI_dynstr_free(ds);
+  char *buf = BLD_dynstr_get_cstring(ds);
+  BLD_dynstr_free(ds);
   return buf;
 }
 
@@ -966,7 +966,7 @@ static int arg_handle_print_help(int /*argc*/, const char ** /*argv*/, void *dat
   BLK_blender_atexit();
 
   exit(EXIT_SUCCESS);
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
 
   return 0;
 }
@@ -1062,7 +1062,7 @@ static int arg_handle_abort_handler_disable(int /*argc*/, const char ** /*argv*/
 
 static void clog_abort_on_error_callback(void *fp)
 {
-  BLI_system_backtrace(static_cast<FILE *>(fp));
+  BLD_system_backtrace(static_cast<FILE *>(fp));
   fflush(static_cast<FILE *>(fp));
   abort();
 }
@@ -1138,7 +1138,7 @@ static int arg_handle_command_set(int argc, const char **argv, void *data)
       fprintf(
           stderr, "%s requires at least one argument, see 'help' for all commands.\n", argv[0]);
       exit(EXIT_FAILURE);
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
     /* Application "info" messages get in the way of command line output, suppress them. */
     CLG_quiet_set(true);
@@ -1268,7 +1268,7 @@ static const char arg_handle_log_show_backtrace_set_doc[] =
 static int arg_handle_log_show_backtrace_set(int /*argc*/, const char ** /*argv*/, void * /*data*/)
 {
   /* Ensure types don't become incompatible. */
-  void (*fn)(FILE *fp) = BLI_system_backtrace;
+  void (*fn)(FILE *fp) = BLD_system_backtrace;
   CLG_backtrace_fn_set(reinterpret_cast<void (*)(void *)>(fn));
   return 0;
 }
@@ -1290,7 +1290,7 @@ static int arg_handle_log_file_set(int argc, const char **argv, void * /*data*/)
   const char *arg_id = "--log-file";
   if (argc > 1) {
     errno = 0;
-    FILE *fp = BLI_fopen(argv[1], "w");
+    FILE *fp = BLD_fopen(argv[1], "w");
     if (fp == nullptr) {
       const char *err_msg = errno ? strerror(errno) : "unknown";
       fprintf(stderr, "\nError: %s '%s %s'.\n", err_msg, arg_id, argv[1]);
@@ -1376,14 +1376,14 @@ static int arg_handle_debug_mode_set(int /*argc*/, const char ** /*argv*/, void 
   printf("Blinder %s\n", BLK_blender_version_string());
   MEM_set_memory_debug();
 #  ifndef NDEBUG
-  BLI_mempool_set_memory_debug();
+  BLD_mempool_set_memory_debug();
 #  endif
 
 #  ifdef WITH_BUILDINFO
   printf("Build: %s %s %s %s\n", build_date, build_time, build_platform, build_type);
 #  endif
 
-  BLI_args_print(static_cast<bArgs *>(data));
+  BLD_args_print(static_cast<bArgs *>(data));
   return 0;
 }
 
@@ -1645,7 +1645,7 @@ static int arg_handle_debug_gpu_renderdoc_set(int /*argc*/,
 #  ifdef WITH_RENDERDOC
   G.debug |= G_DEBUG_GPU_RENDERDOC | G_DEBUG_GPU | G_DEBUG_GPU_SHADER_DEBUG_INFO;
 #  else
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
 #  endif
   return 0;
 }
@@ -1735,7 +1735,7 @@ static void arg_handle_gpu_device_exit(const int exit_code)
   BLK_appdir_init();
   BLK_blender_atexit();
   exit(exit_code);
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
 }
 
 static const char arg_handle_gpu_device_set_doc[] =
@@ -1878,7 +1878,7 @@ static int arg_handle_gpu_compilation_subprocesses_set(int argc,
                                                        void * /*data*/)
 {
   const char *arg_id = "--gpu-compilation-subprocesses";
-  const int min = 0, max = BLI_system_thread_count();
+  const int min = 0, max = BLD_system_thread_count();
   if (argc > 1) {
     const char *err_msg = nullptr;
     int subprocesses;
@@ -1897,7 +1897,7 @@ static int arg_handle_gpu_compilation_subprocesses_set(int argc,
     GPU_compilation_subprocess_override_set(subprocesses);
 #  else
     UNUSED_VARS(subprocesses);
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
 #  endif
     return 1;
   }
@@ -1975,7 +1975,7 @@ static int arg_handle_env_system_set(int argc, const char **argv, void * /*data*
   if (argc < 2) {
     fprintf(stderr, "%s requires one argument\n", argv[0]);
     exit(EXIT_FAILURE);
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   for (; *ch_src; ch_src++, ch_dst++) {
@@ -1983,7 +1983,7 @@ static int arg_handle_env_system_set(int argc, const char **argv, void * /*data*
   }
 
   *ch_dst = '\0';
-  BLI_setenv(env, argv[1]);
+  BLD_setenv(env, argv[1]);
   return 1;
 }
 
@@ -2118,10 +2118,10 @@ static bool arg_handle_extension_registration(const bool do_register, const bool
   /* This process has been launched with the permissions needed
    * to register or unregister, so just do it now and then exit. */
   if (do_register) {
-    BLI_windows_register_blend_extension(all_users);
+    BLD_windows_register_blend_extension(all_users);
   }
   else {
-    BLI_windows_unregister_blend_extension(all_users);
+    BLD_windows_unregister_blend_extension(all_users);
   }
   TerminateProcess(GetCurrentProcess(), 0);
   return true;
@@ -2242,7 +2242,7 @@ static int arg_handle_qos_set(int argc, const char **argv, void * /*data*/)
       fprintf(stderr, "\nError: Invalid QoS level '%s %s'.\n", arg_id, argv[1]);
       return 1;
     }
-    BLI_windows_process_set_qos(qos_mode, QoSPrecedence::CMDLINE_ARG);
+    BLD_windows_process_set_qos(qos_mode, QoSPrecedence::CMDLINE_ARG);
 #  else
     UNUSED_VARS(argv);
     fprintf(stderr, "\nError: '%s' is Windows only.\n", arg_id);
@@ -2345,7 +2345,7 @@ static int arg_handle_engine_set(int argc, const char **argv, void *data)
           engine_name = "BLENDER_EEVEE";
         }
 
-        if (BLI_findstring(&R_engines, engine_name, offsetof(RenderEngineType, idname))) {
+        if (BLD_findstring(&R_engines, engine_name, offsetof(RenderEngineType, idname))) {
           STRNCPY_UTF8(scene->r.engine, engine_name);
           DEG_id_tag_update(&scene->id, ID_RECALC_SYNC_TO_EVAL);
         }
@@ -2428,7 +2428,7 @@ static int arg_handle_threads_set(int argc, const char **argv, void * /*data*/)
       return 1;
     }
 
-    BLI_system_num_threads_override_set(threads);
+    BLD_system_num_threads_override_set(threads);
     return 1;
   }
   fprintf(stderr,
@@ -2750,7 +2750,7 @@ static int arg_handle_python_file_run(int argc, const char **argv, void *data)
     /* Make the path absolute because its needed for relative linked blends to be found. */
     char filepath[FILE_MAX];
     STRNCPY(filepath, argv[1]);
-    BLI_path_canonicalize_native(filepath, sizeof(filepath));
+    BLD_path_canonicalize_native(filepath, sizeof(filepath));
 
     bool ok;
     BPY_CTX_SETUP(ok = BPY_run_filepath(C, filepath, nullptr));
@@ -2926,9 +2926,9 @@ static int arg_handle_addons_set(int argc, const char **argv, void *data)
     const int slen = strlen(argv[1]) + (sizeof(script_str) - 2);
     char *str = static_cast<char *>(malloc(slen));
     bContext *C = static_cast<bContext *>(data);
-    BLI_snprintf(str, slen, script_str, argv[1]);
+    BLD_snprintf(str, slen, script_str, argv[1]);
 
-    BLI_assert(strlen(str) + 1 == slen);
+    BLD_assert(strlen(str) + 1 == slen);
     BPY_CTX_SETUP(BPY_run_string_exec(C, nullptr, str));
     free(str);
 #  else
@@ -2959,9 +2959,9 @@ static bool handle_load_file(bContext *C, const char *filepath_arg, const bool l
   /* Make the path absolute because its needed for relative linked blends to be found. */
   char filepath[FILE_MAX];
   STRNCPY(filepath, filepath_arg);
-  BLI_path_canonicalize_native(filepath, sizeof(filepath));
+  BLD_path_canonicalize_native(filepath, sizeof(filepath));
 
-  const bool is_directory = BLI_is_dir(filepath);
+  const bool is_directory = BLD_is_dir(filepath);
 
   /* Load the file. */
   ReportList reports;
@@ -3012,7 +3012,7 @@ static bool handle_load_file(bContext *C, const char *filepath_arg, const bool l
     G_MAIN->is_read_invalid = true;
     return true;
   }
-  else if (BLI_exists(filepath)) {
+  else if (BLD_exists(filepath)) {
     /* When a file is found but can't be loaded, handling it as a new file
      * could cause it to be unintentionally overwritten (data loss).
      * Further this is almost certainly not that a user would expect or want.
@@ -3088,352 +3088,352 @@ void main_args_setup(bContext *C, bArgs *ba, bool all)
   build_defs_init(&defs, all);
 
   /* end argument processing after -- */
-  BLI_args_pass_set(ba, -1);
-  BLI_args_add(ba, "--", nullptr, CB(arg_handle_arguments_end), nullptr);
+  BLD_args_pass_set(ba, -1);
+  BLD_args_add(ba, "--", nullptr, CB(arg_handle_arguments_end), nullptr);
 
   /* Pass: Environment Setup
    *
    * It's important these run before any initialization is done, since they set up
    * the environment used to access data-files, which are be used when initializing
    * sub-systems such as color management. */
-  BLI_args_pass_set(ba, ARG_PASS_ENVIRONMENT);
-  BLI_args_add(
+  BLD_args_pass_set(ba, ARG_PASS_ENVIRONMENT);
+  BLD_args_add(
       ba, nullptr, "--python-use-system-env", CB(arg_handle_python_use_system_env_set), nullptr);
-  BLI_args_add(
+  BLD_args_add(
       ba, nullptr, "--python-use-user-env", CB(arg_handle_python_use_user_env_set), nullptr);
 
   /* Note that we could add used environment variables too. */
-  BLI_args_add(
+  BLD_args_add(
       ba, nullptr, "--env-system-datafiles", CB_EX(arg_handle_env_system_set, datafiles), nullptr);
-  BLI_args_add(
+  BLD_args_add(
       ba, nullptr, "--env-system-scripts", CB_EX(arg_handle_env_system_set, scripts), nullptr);
-  BLI_args_add(
+  BLD_args_add(
       ba, nullptr, "--env-system-python", CB_EX(arg_handle_env_system_set, python), nullptr);
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--env-system-extensions",
                CB_EX(arg_handle_env_system_set, extensions),
                nullptr);
 
-  BLI_args_add(ba, "-t", "--threads", CB(arg_handle_threads_set), nullptr);
+  BLD_args_add(ba, "-t", "--threads", CB(arg_handle_threads_set), nullptr);
 
   /* Include in the environment pass so it's possible display errors initializing subsystems,
    * especially `blinder.appdir` since it's useful to show errors finding paths on startup. */
-  BLI_args_add(ba, nullptr, "--log", CB(arg_handle_log_set), ba);
-  BLI_args_add(ba, nullptr, "--log-level", CB(arg_handle_log_level_set), ba);
-  BLI_args_add(ba, nullptr, "--log-show-source", CB(arg_handle_log_show_source_set), ba);
-  BLI_args_add(ba, nullptr, "--log-show-backtrace", CB(arg_handle_log_show_backtrace_set), ba);
-  BLI_args_add(ba, nullptr, "--log-show-memory", CB(arg_handle_log_show_memory_set), ba);
-  BLI_args_add(ba, nullptr, "--log-file", CB(arg_handle_log_file_set), ba);
+  BLD_args_add(ba, nullptr, "--log", CB(arg_handle_log_set), ba);
+  BLD_args_add(ba, nullptr, "--log-level", CB(arg_handle_log_level_set), ba);
+  BLD_args_add(ba, nullptr, "--log-show-source", CB(arg_handle_log_show_source_set), ba);
+  BLD_args_add(ba, nullptr, "--log-show-backtrace", CB(arg_handle_log_show_backtrace_set), ba);
+  BLD_args_add(ba, nullptr, "--log-show-memory", CB(arg_handle_log_show_memory_set), ba);
+  BLD_args_add(ba, nullptr, "--log-file", CB(arg_handle_log_file_set), ba);
 
   /* GPU backend selection should be part of #ARG_PASS_ENVIRONMENT for correct GPU context
    * selection for animation player. */
-  BLI_args_add(ba, nullptr, "--gpu-backend", CB_ALL(arg_handle_gpu_backend_set), nullptr);
-  BLI_args_add(ba, nullptr, "--gpu-device", CB(arg_handle_gpu_device_set), nullptr);
-  BLI_args_add(ba,
+  BLD_args_add(ba, nullptr, "--gpu-backend", CB_ALL(arg_handle_gpu_backend_set), nullptr);
+  BLD_args_add(ba, nullptr, "--gpu-device", CB(arg_handle_gpu_device_set), nullptr);
+  BLD_args_add(ba,
                nullptr,
                "--gpu-device-no-fallback",
                CB_EX(arg_handle_debug_mode_generic_set, gpu_device_no_fallback),
                reinterpret_cast<void *>(G_DEBUG_GPU_DEVICE_NO_FALLBACK));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-gpu-backend-no-fallback",
                CB_EX(arg_handle_debug_mode_generic_set, gpu_backend_no_fallback),
                reinterpret_cast<void *>(G_DEBUG_GPU_BACKEND_NO_FALLBACK));
-  BLI_args_add(ba, nullptr, "--gpu-vsync", CB(arg_handle_gpu_vsync_set), nullptr);
+  BLD_args_add(ba, nullptr, "--gpu-vsync", CB(arg_handle_gpu_vsync_set), nullptr);
   if (defs.with_opengl_backend) {
-    BLI_args_add(ba,
+    BLD_args_add(ba,
                  nullptr,
                  "--gpu-compilation-subprocesses",
                  CB(arg_handle_gpu_compilation_subprocesses_set),
                  nullptr);
   }
-  BLI_args_add(ba, nullptr, "--profile-gpu", CB(arg_handle_profile_gpu_set), nullptr);
+  BLD_args_add(ba, nullptr, "--profile-gpu", CB(arg_handle_profile_gpu_set), nullptr);
 
   /* Pass: Background Mode & Settings
    *
    * Also and commands that exit after usage. */
-  BLI_args_pass_set(ba, ARG_PASS_SETTINGS);
-  BLI_args_add(ba, "-h", "--help", CB(arg_handle_print_help), ba);
+  BLD_args_pass_set(ba, ARG_PASS_SETTINGS);
+  BLD_args_add(ba, "-h", "--help", CB(arg_handle_print_help), ba);
 
   /* MS-Windows only. */
-  BLI_args_add(ba, "/?", nullptr, CB_EX(arg_handle_print_help, win32), ba);
+  BLD_args_add(ba, "/?", nullptr, CB_EX(arg_handle_print_help, win32), ba);
 
-  BLI_args_add(ba, "-v", "--version", CB(arg_handle_print_version), nullptr);
-  BLI_args_add(ba, nullptr, "--log-list-categories", CB(arg_handle_list_clog_cats), nullptr);
+  BLD_args_add(ba, "-v", "--version", CB(arg_handle_print_version), nullptr);
+  BLD_args_add(ba, nullptr, "--log-list-categories", CB(arg_handle_list_clog_cats), nullptr);
 
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                "-y",
                "--enable-autoexec",
                CB_EX(arg_handle_python_set, enable),
                reinterpret_cast<void *>(true));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                "-Y",
                "--disable-autoexec",
                CB_EX(arg_handle_python_set, disable),
                reinterpret_cast<void *>(false));
 
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--offline-mode",
                CB_EX(arg_handle_internet_allow_set, offline),
                reinterpret_cast<void *>(false));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--online-mode",
                CB_EX(arg_handle_internet_allow_set, online),
                reinterpret_cast<void *>(true));
 
-  BLI_args_add(
+  BLD_args_add(
       ba, nullptr, "--console-crash-handler", CB(arg_handle_crash_handler_console), nullptr);
-  BLI_args_add(
+  BLD_args_add(
       ba, nullptr, "--disable-crash-handler", CB(arg_handle_crash_handler_disable), nullptr);
-  BLI_args_add(
+  BLD_args_add(
       ba, nullptr, "--disable-abort-handler", CB(arg_handle_abort_handler_disable), nullptr);
 
-  BLI_args_add(ba, "-q", "--quiet", CB(arg_handle_quiet_set), nullptr);
-  BLI_args_add(ba, "-b", "--background", CB(arg_handle_background_mode_set), nullptr);
+  BLD_args_add(ba, "-q", "--quiet", CB(arg_handle_quiet_set), nullptr);
+  BLD_args_add(ba, "-b", "--background", CB(arg_handle_background_mode_set), nullptr);
   /* Command implies background mode (defers execution). */
-  BLI_args_add(ba, "-c", "--command", CB(arg_handle_command_set), C);
+  BLD_args_add(ba, "-c", "--command", CB(arg_handle_command_set), C);
 
-  BLI_args_add(ba, nullptr, "--qos", CB(arg_handle_qos_set), nullptr);
+  BLD_args_add(ba, nullptr, "--qos", CB(arg_handle_qos_set), nullptr);
 
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--disable-depsgraph-on-file-load",
                CB(arg_handle_disable_depsgraph_on_file_load),
                nullptr);
 
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--disable-liboverride-auto-resync",
                CB(arg_handle_disable_liboverride_auto_resync),
                nullptr);
 
-  BLI_args_add(ba, "-a", nullptr, CB(arg_handle_playback_mode), nullptr);
+  BLD_args_add(ba, "-a", nullptr, CB(arg_handle_playback_mode), nullptr);
 
-  BLI_args_add(ba, "-d", "--debug", CB(arg_handle_debug_mode_set), ba);
+  BLD_args_add(ba, "-d", "--debug", CB(arg_handle_debug_mode_set), ba);
 
   if (defs.with_ffmpeg) {
-    BLI_args_add(ba, nullptr, "--debug-ffmpeg", CB(arg_handle_debug_mode_ffmpeg), nullptr);
+    BLD_args_add(ba, nullptr, "--debug-ffmpeg", CB(arg_handle_debug_mode_ffmpeg), nullptr);
   }
 
   if (defs.with_freestyle) {
-    BLI_args_add(ba,
+    BLD_args_add(ba,
                  nullptr,
                  "--debug-freestyle",
                  CB_EX(arg_handle_debug_mode_generic_set, freestyle),
                  reinterpret_cast<void *>(G_DEBUG_FREESTYLE));
   }
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-python",
                CB_EX(arg_handle_debug_mode_generic_set, python),
                reinterpret_cast<void *>(G_DEBUG_PYTHON));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-events",
                CB_EX(arg_handle_debug_mode_generic_set, events),
                reinterpret_cast<void *>(G_DEBUG_EVENTS));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-handlers",
                CB_EX(arg_handle_debug_mode_generic_set, handlers),
                reinterpret_cast<void *>(G_DEBUG_HANDLERS));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-wm",
                CB_EX(arg_handle_debug_mode_generic_set, wm),
                reinterpret_cast<void *>(G_DEBUG_WM));
   if (defs.with_xr_openxr) {
-    BLI_args_add(ba,
+    BLD_args_add(ba,
                  nullptr,
                  "--debug-xr",
                  CB_EX(arg_handle_debug_mode_generic_set, xr),
                  reinterpret_cast<void *>(G_DEBUG_XR));
-    BLI_args_add(ba,
+    BLD_args_add(ba,
                  nullptr,
                  "--debug-xr-time",
                  CB_EX(arg_handle_debug_mode_generic_set, xr_time),
                  reinterpret_cast<void *>(G_DEBUG_XR_TIME));
   }
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-ghost",
                CB_EX(arg_handle_debug_mode_generic_set, ghost),
                reinterpret_cast<void *>(G_DEBUG_GHOST));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-wintab",
                CB_EX(arg_handle_debug_mode_generic_set, wintab),
                reinterpret_cast<void *>(G_DEBUG_WINTAB));
-  BLI_args_add(ba, nullptr, "--debug-all", CB(arg_handle_debug_mode_all), nullptr);
+  BLD_args_add(ba, nullptr, "--debug-all", CB(arg_handle_debug_mode_all), nullptr);
 
-  BLI_args_add(ba, nullptr, "--debug-io", CB(arg_handle_debug_mode_io), nullptr);
+  BLD_args_add(ba, nullptr, "--debug-io", CB(arg_handle_debug_mode_io), nullptr);
 
-  BLI_args_add(ba, nullptr, "--debug-fpe", CB(arg_handle_debug_fpe_set), nullptr);
+  BLD_args_add(ba, nullptr, "--debug-fpe", CB(arg_handle_debug_fpe_set), nullptr);
 
   if (defs.with_libmv) {
-    BLI_args_add(ba, nullptr, "--debug-libmv", CB(arg_handle_debug_mode_libmv), nullptr);
+    BLD_args_add(ba, nullptr, "--debug-libmv", CB(arg_handle_debug_mode_libmv), nullptr);
   }
   if (defs.with_cycles) {
-    BLI_args_add(ba, nullptr, "--debug-cycles", CB(arg_handle_debug_mode_cycles), nullptr);
+    BLD_args_add(ba, nullptr, "--debug-cycles", CB(arg_handle_debug_mode_cycles), nullptr);
   }
-  BLI_args_add(ba, nullptr, "--debug-memory", CB(arg_handle_debug_mode_memory_set), nullptr);
+  BLD_args_add(ba, nullptr, "--debug-memory", CB(arg_handle_debug_mode_memory_set), nullptr);
 
-  BLI_args_add(ba, nullptr, "--debug-value", CB(arg_handle_debug_value_set), nullptr);
-  BLI_args_add(ba,
+  BLD_args_add(ba, nullptr, "--debug-value", CB(arg_handle_debug_value_set), nullptr);
+  BLD_args_add(ba,
                nullptr,
                "--debug-jobs",
                CB_EX(arg_handle_debug_mode_generic_set, jobs),
                reinterpret_cast<void *>(G_DEBUG_JOBS));
-  BLI_args_add(ba, nullptr, "--debug-gpu", CB(arg_handle_debug_gpu_set), nullptr);
-  BLI_args_add(ba,
+  BLD_args_add(ba, nullptr, "--debug-gpu", CB(arg_handle_debug_gpu_set), nullptr);
+  BLD_args_add(ba,
                nullptr,
                "--debug-gpu-compile-shaders",
                CB(arg_handle_debug_gpu_compile_shaders_set),
                nullptr);
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-gpu-no-texture-pool",
                CB(arg_handle_debug_gpu_no_texture_pool_set),
                nullptr);
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-gpu-scope-capture",
                CB(arg_handle_debug_gpu_scope_capture_set),
                nullptr);
-  BLI_args_add(
+  BLD_args_add(
       ba, nullptr, "--debug-gpu-shader-source", CB(arg_handle_debug_gpu_shader_source), nullptr);
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-gpu-shader-no-preprocessor",
                CB(arg_handle_debug_gpu_shader_no_preprocessor),
                nullptr);
-  BLI_args_add(
+  BLD_args_add(
       ba, nullptr, "--debug-gpu-shader-no-dce", CB(arg_handle_debug_gpu_shader_no_dce), nullptr);
   if (defs.with_renderdoc) {
-    BLI_args_add(
+    BLD_args_add(
         ba, nullptr, "--debug-gpu-renderdoc", CB(arg_handle_debug_gpu_renderdoc_set), nullptr);
   }
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-gpu-shader-debug-info",
                CB(arg_handle_debug_gpu_shader_debug_info_set),
                nullptr);
 
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-depsgraph",
                CB_EX(arg_handle_debug_mode_generic_set, depsgraph),
                reinterpret_cast<void *>(G_DEBUG_DEPSGRAPH));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-depsgraph-build",
                CB_EX(arg_handle_debug_mode_generic_set, depsgraph_build),
                reinterpret_cast<void *>(G_DEBUG_DEPSGRAPH_BUILD));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-depsgraph-eval",
                CB_EX(arg_handle_debug_mode_generic_set, depsgraph_eval),
                reinterpret_cast<void *>(G_DEBUG_DEPSGRAPH_EVAL));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-depsgraph-tag",
                CB_EX(arg_handle_debug_mode_generic_set, depsgraph_tag),
                reinterpret_cast<void *>(G_DEBUG_DEPSGRAPH_TAG));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-depsgraph-time",
                CB_EX(arg_handle_debug_mode_generic_set, depsgraph_time),
                reinterpret_cast<void *>(G_DEBUG_DEPSGRAPH_TIME));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
 
                nullptr,
                "--debug-depsgraph-no-threads",
                CB_EX(arg_handle_debug_mode_generic_set, depsgraph_no_threads),
                reinterpret_cast<void *>(G_DEBUG_DEPSGRAPH_NO_THREADS));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-depsgraph-pretty",
                CB_EX(arg_handle_debug_mode_generic_set, depsgraph_pretty),
                reinterpret_cast<void *>(G_DEBUG_DEPSGRAPH_PRETTY));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-depsgraph-uid",
                CB_EX(arg_handle_debug_mode_generic_set, depsgraph_uid),
                reinterpret_cast<void *>(G_DEBUG_DEPSGRAPH_UID));
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-gpu-force-workarounds",
                CB_EX(arg_handle_debug_mode_generic_set, gpu_force_workarounds),
                reinterpret_cast<void *>(G_DEBUG_GPU_FORCE_WORKAROUNDS));
   if (defs.with_vulkan_backend) {
-    BLI_args_add(ba,
+    BLD_args_add(ba,
                  nullptr,
                  "--debug-gpu-vulkan-local-read",
                  CB_EX(arg_handle_debug_mode_generic_set, gpu_force_vulkan_local_read),
                  reinterpret_cast<void *>(G_DEBUG_GPU_FORCE_VULKAN_LOCAL_READ));
   }
-  BLI_args_add(ba,
+  BLD_args_add(ba,
                nullptr,
                "--debug-gpu-no-hw-raytracing",
                CB_EX(arg_handle_debug_mode_generic_set, gpu_no_hw_raytracing_set_doc),
                reinterpret_cast<void *>(G_DEBUG_GPU_NO_HW_RAYTRACING));
-  BLI_args_add(ba, nullptr, "--debug-exit-on-error", CB(arg_handle_debug_exit_on_error), nullptr);
+  BLD_args_add(ba, nullptr, "--debug-exit-on-error", CB(arg_handle_debug_exit_on_error), nullptr);
 
-  BLI_args_add(ba, nullptr, "--verbose", CB(arg_handle_verbosity_set), nullptr);
+  BLD_args_add(ba, nullptr, "--verbose", CB(arg_handle_verbosity_set), nullptr);
 
-  BLI_args_add(ba, nullptr, "--app-template", CB(arg_handle_app_template), nullptr);
-  BLI_args_add(ba, "-X", "--factory-startup", CB(arg_handle_factory_startup_set), nullptr);
-  BLI_args_add(
+  BLD_args_add(ba, nullptr, "--app-template", CB(arg_handle_app_template), nullptr);
+  BLD_args_add(ba, "-X", "--factory-startup", CB(arg_handle_factory_startup_set), nullptr);
+  BLD_args_add(
       ba, nullptr, "--enable-event-simulate", CB(arg_handle_enable_event_simulate), nullptr);
 
   /* Pass: Custom Window Stuff. */
-  BLI_args_pass_set(ba, ARG_PASS_SETTINGS_GUI);
-  BLI_args_add(ba, "-p", "--window-geometry", CB(arg_handle_window_geometry), nullptr);
-  BLI_args_add(ba, "-w", "--window-border", CB(arg_handle_window_border), nullptr);
-  BLI_args_add(ba, "-W", "--window-fullscreen", CB(arg_handle_window_fullscreen), nullptr);
-  BLI_args_add(ba, "-M", "--window-maximized", CB(arg_handle_window_maximized), nullptr);
-  BLI_args_add(ba, nullptr, "--no-window-frame", CB(arg_handle_no_window_frame), nullptr);
-  BLI_args_add(ba, nullptr, "--no-window-focus", CB(arg_handle_no_window_focus), nullptr);
-  BLI_args_add(ba, "-con", "--start-console", CB(arg_handle_start_with_console), nullptr);
-  BLI_args_add(ba, "-r", "--register", CB(arg_handle_register_extension), nullptr);
-  BLI_args_add(ba, nullptr, "--register-allusers", CB(arg_handle_register_extension_all), nullptr);
-  BLI_args_add(ba, nullptr, "--unregister", CB(arg_handle_unregister_extension), nullptr);
-  BLI_args_add(
+  BLD_args_pass_set(ba, ARG_PASS_SETTINGS_GUI);
+  BLD_args_add(ba, "-p", "--window-geometry", CB(arg_handle_window_geometry), nullptr);
+  BLD_args_add(ba, "-w", "--window-border", CB(arg_handle_window_border), nullptr);
+  BLD_args_add(ba, "-W", "--window-fullscreen", CB(arg_handle_window_fullscreen), nullptr);
+  BLD_args_add(ba, "-M", "--window-maximized", CB(arg_handle_window_maximized), nullptr);
+  BLD_args_add(ba, nullptr, "--no-window-frame", CB(arg_handle_no_window_frame), nullptr);
+  BLD_args_add(ba, nullptr, "--no-window-focus", CB(arg_handle_no_window_focus), nullptr);
+  BLD_args_add(ba, "-con", "--start-console", CB(arg_handle_start_with_console), nullptr);
+  BLD_args_add(ba, "-r", "--register", CB(arg_handle_register_extension), nullptr);
+  BLD_args_add(ba, nullptr, "--register-allusers", CB(arg_handle_register_extension_all), nullptr);
+  BLD_args_add(ba, nullptr, "--unregister", CB(arg_handle_unregister_extension), nullptr);
+  BLD_args_add(
       ba, nullptr, "--unregister-allusers", CB(arg_handle_unregister_extension_all), nullptr);
-  BLI_args_add(ba, nullptr, "--no-native-pixels", CB(arg_handle_native_pixels_set), ba);
+  BLD_args_add(ba, nullptr, "--no-native-pixels", CB(arg_handle_native_pixels_set), ba);
 
   /* Pass: Disabling Things & Forcing Settings. */
-  BLI_args_pass_set(ba, ARG_PASS_SETTINGS_FORCE);
-  BLI_args_add_case(ba, "-noaudio", 1, nullptr, 0, CB(arg_handle_audio_disable), nullptr);
-  BLI_args_add_case(ba, "-setaudio", 1, nullptr, 0, CB(arg_handle_audio_set), nullptr);
+  BLD_args_pass_set(ba, ARG_PASS_SETTINGS_FORCE);
+  BLD_args_add_case(ba, "-noaudio", 1, nullptr, 0, CB(arg_handle_audio_disable), nullptr);
+  BLD_args_add_case(ba, "-setaudio", 1, nullptr, 0, CB(arg_handle_audio_set), nullptr);
 
   /* Pass: Processing Arguments. */
   /* NOTE: Use #WM_exit for these callbacks, not `exit()`
    * so temporary files are properly cleaned up. */
-  BLI_args_pass_set(ba, ARG_PASS_FINAL);
-  BLI_args_add(ba, "-f", "--render-frame", CB(arg_handle_render_frame), C);
-  BLI_args_add(ba, "-a", "--render-anim", CB(arg_handle_render_animation), C);
-  BLI_args_add(ba, "-S", "--scene", CB(arg_handle_scene_set), C);
-  BLI_args_add(ba, "-s", "--frame-start", CB(arg_handle_frame_start_set), C);
-  BLI_args_add(ba, "-e", "--frame-end", CB(arg_handle_frame_end_set), C);
-  BLI_args_add(ba, "-j", "--frame-jump", CB(arg_handle_frame_skip_set), C);
-  BLI_args_add(ba, "-P", "--python", CB(arg_handle_python_file_run), C);
-  BLI_args_add(ba, nullptr, "--python-text", CB(arg_handle_python_text_run), C);
-  BLI_args_add(ba, nullptr, "--python-expr", CB(arg_handle_python_expr_run), C);
-  BLI_args_add(ba, nullptr, "--python-console", CB(arg_handle_python_console_run), C);
-  BLI_args_add(ba, nullptr, "--python-exit-code", CB(arg_handle_python_exit_code_set), nullptr);
-  BLI_args_add(ba, nullptr, "--addons", CB(arg_handle_addons_set), C);
+  BLD_args_pass_set(ba, ARG_PASS_FINAL);
+  BLD_args_add(ba, "-f", "--render-frame", CB(arg_handle_render_frame), C);
+  BLD_args_add(ba, "-a", "--render-anim", CB(arg_handle_render_animation), C);
+  BLD_args_add(ba, "-S", "--scene", CB(arg_handle_scene_set), C);
+  BLD_args_add(ba, "-s", "--frame-start", CB(arg_handle_frame_start_set), C);
+  BLD_args_add(ba, "-e", "--frame-end", CB(arg_handle_frame_end_set), C);
+  BLD_args_add(ba, "-j", "--frame-jump", CB(arg_handle_frame_skip_set), C);
+  BLD_args_add(ba, "-P", "--python", CB(arg_handle_python_file_run), C);
+  BLD_args_add(ba, nullptr, "--python-text", CB(arg_handle_python_text_run), C);
+  BLD_args_add(ba, nullptr, "--python-expr", CB(arg_handle_python_expr_run), C);
+  BLD_args_add(ba, nullptr, "--python-console", CB(arg_handle_python_console_run), C);
+  BLD_args_add(ba, nullptr, "--python-exit-code", CB(arg_handle_python_exit_code_set), nullptr);
+  BLD_args_add(ba, nullptr, "--addons", CB(arg_handle_addons_set), C);
 
-  BLI_args_add(ba, "-o", "--render-output", CB(arg_handle_output_set), C);
-  BLI_args_add(ba, "-E", "--engine", CB(arg_handle_engine_set), C);
+  BLD_args_add(ba, "-o", "--render-output", CB(arg_handle_output_set), C);
+  BLD_args_add(ba, "-E", "--engine", CB(arg_handle_engine_set), C);
 
-  BLI_args_add(ba, "-F", "--render-format", CB(arg_handle_image_type_set), C);
-  BLI_args_add(ba, "-x", "--use-extension", CB(arg_handle_extension_set), C);
+  BLD_args_add(ba, "-F", "--render-format", CB(arg_handle_image_type_set), C);
+  BLD_args_add(ba, "-x", "--use-extension", CB(arg_handle_extension_set), C);
 
-  BLI_args_add(ba, nullptr, "--open-last", CB(arg_handle_load_last_file), C);
+  BLD_args_add(ba, nullptr, "--open-last", CB(arg_handle_load_last_file), C);
 
 #  undef CB
 #  undef CB_EX

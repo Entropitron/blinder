@@ -6,8 +6,8 @@
  * \ingroup edmesh
  */
 
-#include "BLI_math_angle_types.hh"
-#include "BLI_math_vector.hh"
+#include "BLD_math_angle_types.hh"
+#include "BLD_math_vector.hh"
 
 #include "BLD_mesh_types.h"
 

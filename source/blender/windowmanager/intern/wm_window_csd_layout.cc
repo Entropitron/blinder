@@ -10,7 +10,7 @@
 
 #include "GHOST_IWindow.hh"
 
-#include "BLI_rect.hh"
+#include "BLD_rect.hh"
 
 #include "WM_api.hh"
 #include "wm_window.hh"
@@ -40,7 +40,7 @@ int WM_window_csd_layout_callback(const int window_size[2],
   const int title = WM_window_csd_fractional_scale_apply(csd_title_height, fractional_scale);
 
   /* The caller is expected not to run the callback for full screen windows. */
-  BLI_assert(window_state != GHOST_kWindowStateFullScreen);
+  BLD_assert(window_state != GHOST_kWindowStateFullScreen);
   UNUSED_VARS_NDEBUG(window_state);
   int decor_num = 0;
 
@@ -132,8 +132,8 @@ void WM_window_csd_rect_calc(const wmWindow *win, rcti *r_rect)
     }
   }
   if (elem == nullptr) {
-    BLI_assert_msg(0, "unexpected, no window contents");
-    BLI_rcti_init(r_rect, 0, win_size[0], 0, win_size[1]);
+    BLD_assert_msg(0, "unexpected, no window contents");
+    BLD_rcti_init(r_rect, 0, win_size[0], 0, win_size[1]);
   }
 
   /* Flip the Y. */

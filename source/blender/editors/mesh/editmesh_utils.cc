@@ -14,11 +14,11 @@
 #include "BLD_mesh_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_kdtree.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_array.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_attribute.h"
 #include "BLK_context.hh"
@@ -172,7 +172,7 @@ bool EDBM_op_finish(BMesh *bm, BMOperator *bmop, wmOperator *op, const bool do_r
 
 #ifndef NDEBUG
   if (changed == false) {
-    BLI_assert(
+    BLD_assert(
         (em_state_prev.verts_len == bm->totvert) && (em_state_prev.edges_len == bm->totedge) &&
         (em_state_prev.loops_len == bm->totloop) && (em_state_prev.faces_len == bm->totface));
   }
@@ -218,7 +218,7 @@ bool EDBM_op_vcall_and_selectf(BMesh *bm,
 
   BMOpSlot *slot_select_out = BMO_slot_get(bmop.slots_out, select_slot_out);
   char hflag = slot_select_out->slot_subtype.elem & BM_ALL_NOLOOP;
-  BLI_assert(hflag != 0);
+  BLD_assert(hflag != 0);
 
   if (select_extend == false) {
     BM_mesh_elem_hflag_disable_all(bm, BM_VERT | BM_EDGE | BM_FACE, BM_ELEM_SELECT, false);
@@ -343,11 +343,11 @@ void EDBM_mesh_make_from_mesh(Object *ob,
   /* Conversion to edit-mesh may have modified the attribute layers.
    * Re-resolve the active attribute by name to keep it stable. */
   if (!attributes_active_name.empty()) {
-    BLI_assert(bke::allow_procedural_attribute_access(attributes_active_name));
+    BLD_assert(bke::allow_procedural_attribute_access(attributes_active_name));
     BLK_attributes_active_set(owner, attributes_active_name);
   }
   else {
-    BLI_assert(mesh->attributes_active_index == -1);
+    BLD_assert(mesh->attributes_active_index == -1);
     mesh->attributes_active_index = -1;
   }
 }
@@ -662,8 +662,8 @@ int *BM_uv_element_map_ensure_unique_index(UvElementMap *element_map)
       if (!element->separate) {
         continue;
       }
-      BLI_assert(0 <= j);
-      BLI_assert(j < element_map->total_unique_uvs);
+      BLD_assert(0 <= j);
+      BLD_assert(j < element_map->total_unique_uvs);
       while (element) {
         element_map->unique_index_table[element - element_map->storage] = j;
         element = element->next;
@@ -673,7 +673,7 @@ int *BM_uv_element_map_ensure_unique_index(UvElementMap *element_map)
       }
       j++;
     }
-    BLI_assert(j == element_map->total_unique_uvs);
+    BLD_assert(j == element_map->total_unique_uvs);
   }
 
   return element_map->unique_index_table;
@@ -683,8 +683,8 @@ int BM_uv_element_get_unique_index(UvElementMap *element_map, UvElement *child)
 {
   int *unique_index = BM_uv_element_map_ensure_unique_index(element_map);
   int index = child - element_map->storage;
-  BLI_assert(0 <= index);
-  BLI_assert(index < element_map->total_uvs);
+  BLD_assert(0 <= index);
+  BLD_assert(index < element_map->total_uvs);
   return unique_index[index];
 }
 
@@ -735,7 +735,7 @@ static int bm_uv_edge_select_build_islands(UvElementMap *element_map,
 
     /* Create a new island, i.e. nislands++. */
 
-    BLI_assert(element->separate); /* Ensure we're the head of this unique UV. */
+    BLD_assert(element->separate); /* Ensure we're the head of this unique UV. */
 
     /* Seed the graph search. */
     stack_uv[stacksize_uv++] = element;
@@ -749,7 +749,7 @@ static int bm_uv_edge_select_build_islands(UvElementMap *element_map,
 
     /* Traverse the graph. */
     while (stacksize_uv) {
-      BLI_assert(stacksize_uv < stack_upper_bound);
+      BLD_assert(stacksize_uv < stack_upper_bound);
       element = stack_uv[--stacksize_uv];
       while (element) {
 
@@ -794,7 +794,7 @@ static int bm_uv_edge_select_build_islands(UvElementMap *element_map,
     }
     nislands++;
   }
-  BLI_assert(islandbufsize == total_uvs);
+  BLD_assert(islandbufsize == total_uvs);
 
   MEM_SAFE_DELETE(stack_uv);
   MEM_SAFE_DELETE(element_map->head_table);
@@ -902,7 +902,7 @@ static void bm_uv_build_islands(UvElementMap *element_map,
       j++;
       element_map->island_indices[j] = i;
     }
-    BLI_assert(islandbuf[i].island == j);
+    BLD_assert(islandbuf[i].island == j);
     element_map->island_total_uvs[j]++;
     if (islandbuf[i].separate) {
       element_map->island_total_unique_uvs[j]++;
@@ -955,7 +955,7 @@ static bool seam_connected_recursive(BMEdge *edge,
                                      const int cd_loop_uv_offset)
 {
   BMVert *anchor = needle->v;
-  BLI_assert(edge->v1 == anchor || edge->v2 == anchor);
+  BLD_assert(edge->v1 == anchor || edge->v2 == anchor);
 
   if (BM_elem_flag_test(edge, BM_ELEM_SEAM)) {
     return false; /* Edge is a seam, don't traverse. */
@@ -985,7 +985,7 @@ static bool seam_connected_recursive(BMEdge *edge,
       }
     }
     else {
-      BLI_assert(loop->next->v == anchor);
+      BLD_assert(loop->next->v == anchor);
       if (!loop_uv_match(loop, luv_fan, luv_anchor, cd_loop_uv_offset)) {
         continue; /* `loop` is disjoint in UV space. */
       }
@@ -1017,9 +1017,9 @@ static bool seam_connected(BMLoop *loop_a,
                            Set<const BMEdge *> &visited,
                            int cd_loop_uv_offset)
 {
-  BLI_assert(loop_a && loop_b);
-  BLI_assert(loop_a != loop_b);
-  BLI_assert(loop_a->v == loop_b->v);
+  BLD_assert(loop_a && loop_b);
+  BLD_assert(loop_a != loop_b);
+  BLD_assert(loop_a->v == loop_b->v);
 
   visited.clear();
 
@@ -1204,7 +1204,7 @@ UvElementMap *BM_uv_element_map_create(BMesh *bm,
   }
 
   if (!use_seams) {
-    BLI_assert(seam_visited_set.is_empty());
+    BLD_assert(seam_visited_set.is_empty());
   }
   MEM_SAFE_DELETE(winding);
 
@@ -1409,7 +1409,7 @@ void EDBM_verts_mirror_cache_begin_ex(BMEditMesh *em,
       continue;
     }
 
-    BLI_assert(BM_elem_index_get(v) == i);
+    BLD_assert(BM_elem_index_get(v) == i);
     BMVert *v_mirr;
     int *idx = VERT_INTPTR(v, i);
 
@@ -1483,7 +1483,7 @@ BMVert *EDBM_verts_mirror_get(BMEditMesh *em, BMesh *bm, BMVert *v)
   const int *mirr = static_cast<const int *>(
       CustomData_bmesh_get_layer_n(&bm->vdata, v->head.data, em->mirror_cdlayer));
 
-  BLI_assert(em->mirror_cdlayer != -1); /* invalid use */
+  BLD_assert(em->mirror_cdlayer != -1); /* invalid use */
 
   if (mirr && *mirr >= 0 && *mirr < bm->totvert) {
     if (!bm->vtable) {
@@ -1535,7 +1535,7 @@ void EDBM_verts_mirror_cache_clear(BMEditMesh *em, BMesh *bm, BMVert *v)
   int *mirr = static_cast<int *>(
       CustomData_bmesh_get_layer_n(&bm->vdata, v->head.data, em->mirror_cdlayer));
 
-  BLI_assert(em->mirror_cdlayer != -1); /* invalid use */
+  BLD_assert(em->mirror_cdlayer != -1); /* invalid use */
 
   if (mirr) {
     *mirr = -1;
@@ -1552,7 +1552,7 @@ void EDBM_verts_mirror_apply(BMEditMesh *em, BMesh *bm, const int sel_from, cons
   BMIter iter;
   BMVert *v;
 
-  BLI_assert((bm->vtable != nullptr) && ((bm->elem_table_dirty & BM_VERT) == 0));
+  BLD_assert((bm->vtable != nullptr) && ((bm->elem_table_dirty & BM_VERT) == 0));
 
   BM_ITER_MESH (v, &iter, bm, BM_VERTS_OF_MESH) {
     if (BM_elem_flag_test(v, BM_ELEM_SELECT) == sel_from) {
@@ -1831,7 +1831,7 @@ void EDBM_update(Mesh *mesh, const EDBMUpdate_Params *params)
   }
   else {
     /* in debug mode double check we didn't need to recalculate */
-    BLI_assert(BM_mesh_elem_table_check(bm) == true);
+    BLD_assert(BM_mesh_elem_table_check(bm) == true);
   }
   if (bm->spacearr_dirty & BM_SPACEARR_BMO_SET) {
     BM_lnorspace_invalidate(bm, false);
@@ -1841,7 +1841,7 @@ void EDBM_update(Mesh *mesh, const EDBMUpdate_Params *params)
 #ifndef NDEBUG
   {
     for (BMEditSelection &ese : bm->selected) {
-      BLI_assert(BM_elem_flag_test(ese.ele, BM_ELEM_SELECT));
+      BLD_assert(BM_elem_flag_test(ese.ele, BM_ELEM_SELECT));
     }
   }
 #endif
@@ -1906,18 +1906,18 @@ int EDBM_elem_to_index_any(BMesh *bm, BMElem *ele)
   int index = BM_elem_index_get(ele);
 
   if (ele->head.htype == BM_VERT) {
-    BLI_assert(!(bm->elem_index_dirty & BM_VERT));
+    BLD_assert(!(bm->elem_index_dirty & BM_VERT));
   }
   else if (ele->head.htype == BM_EDGE) {
-    BLI_assert(!(bm->elem_index_dirty & BM_EDGE));
+    BLD_assert(!(bm->elem_index_dirty & BM_EDGE));
     index += bm->totvert;
   }
   else if (ele->head.htype == BM_FACE) {
-    BLI_assert(!(bm->elem_index_dirty & BM_FACE));
+    BLD_assert(!(bm->elem_index_dirty & BM_FACE));
     index += bm->totvert + bm->totedge;
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
 
   return index;

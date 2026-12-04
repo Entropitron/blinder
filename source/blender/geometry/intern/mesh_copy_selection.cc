@@ -8,9 +8,9 @@
 
 #include "BLD_object_types.h"
 
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_listbase.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_listbase.hh"
 #include "PRF_profile.hh"
 
 #include "BLK_attribute.hh"
@@ -194,7 +194,7 @@ std::optional<Mesh *> mesh_copy_selection(const Mesh &src_mesh,
       break;
     }
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -334,7 +334,7 @@ std::optional<Mesh *> mesh_copy_selection_keep_verts(const Mesh &src_mesh,
       break;
     }
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -431,7 +431,7 @@ std::optional<Mesh *> mesh_copy_selection_keep_edges(const Mesh &src_mesh,
       face_mask = IndexMask::from_bools(selection, memory);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 

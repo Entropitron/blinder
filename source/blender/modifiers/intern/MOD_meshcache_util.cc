@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
 #include "BLD_modifier_types.h"
 

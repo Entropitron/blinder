@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 struct DRWInstanceDataList;
 class GHOST_IContext;
 

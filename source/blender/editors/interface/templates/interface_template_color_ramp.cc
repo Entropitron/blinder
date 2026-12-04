@@ -10,9 +10,9 @@
 #include "BLK_context.hh"
 #include "BLK_library.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLDT_translation.hh"
 
@@ -241,7 +241,7 @@ static void colorband_buttons_layout(Layout &layout,
                                      int expand)
 {
   Button *bt;
-  const float unit = BLI_rctf_size_x(butr) / 14.0f;
+  const float unit = BLD_rctf_size_x(butr) / 14.0f;
   const float xs = butr->xmin;
   const float ys = butr->ymin;
 
@@ -323,7 +323,7 @@ static void colorband_buttons_layout(Layout &layout,
   row = &layout.row(false);
 
   bt = uiDefBut(
-      block, ButtonType::ColorBand, "", xs, ys, BLI_rctf_size_x(butr), UI_UNIT_Y, coba, 0, 0, "");
+      block, ButtonType::ColorBand, "", xs, ys, BLD_rctf_size_x(butr), UI_UNIT_Y, coba, 0, 0, "");
   bt->rnapoin = cb.ptr;
   bt->rnaprop = cb.prop;
   button_func_set(bt, [cb](bContext &C) { rna_update_cb(C, cb); });

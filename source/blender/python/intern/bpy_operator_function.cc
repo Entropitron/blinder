@@ -16,8 +16,8 @@
 #include "BLD_windowmanager_types.h"
 #include "BLR_types.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "../generic/py_capi_rna.hh"
 #include "../generic/py_capi_utils.hh"
@@ -907,11 +907,11 @@ PyObject *pyop_create_function(PyObject * /*self*/, PyObject *args)
   /* Construct the Blender `idname` (e.g., `OBJECT_OT_select_all`). */
   char op_mod_str_upper[OP_MAX_TYPENAME];
   STRNCPY(op_mod_str_upper, op_mod_str);
-  BLI_str_toupper_ascii(op_mod_str_upper, sizeof(op_mod_str_upper));
+  BLD_str_toupper_ascii(op_mod_str_upper, sizeof(op_mod_str_upper));
 
   const size_t idname_len = SNPRINTF(op_fn->idname, "%s_OT_%s", op_mod_str_upper, op_fn_str);
   /* Prevented by the #OP_MAX_TYPENAME check. */
-  BLI_assert(idname_len < sizeof(op_fn->idname));
+  BLD_assert(idname_len < sizeof(op_fn->idname));
   UNUSED_VARS_NDEBUG(idname_len);
   return reinterpret_cast<PyObject *>(op_fn);
 }

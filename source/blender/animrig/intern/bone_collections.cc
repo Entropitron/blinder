@@ -6,12 +6,12 @@
  * \ingroup animrig
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -74,7 +74,7 @@ BoneCollection *ANIM_bonecoll_new(const char *name)
 
 void ANIM_bonecoll_free(BoneCollection *bcoll, const bool do_id_user_count)
 {
-  BLI_assert_msg(bcoll->bones.is_empty(),
+  BLD_assert_msg(bcoll->bones.is_empty(),
                  "bone collection still has bones assigned to it, will cause dangling pointers in "
                  "bone runtime data");
   if (bcoll->prop) {
@@ -97,7 +97,7 @@ static void add_reverse_pointers(BoneCollection *bcoll)
   for (BoneCollectionMember &member : bcoll->bones) {
     BoneCollectionReference *ref = MEM_new<BoneCollectionReference>(__func__);
     ref->bcoll = bcoll;
-    BLI_addtail(&member.bone->runtime.collections, ref);
+    BLD_addtail(&member.bone->runtime.collections, ref);
   }
 }
 
@@ -132,7 +132,7 @@ void ANIM_armature_runtime_free(bArmature *armature)
 static void bonecoll_ensure_name_unique(bArmature *armature, BoneCollection *bcoll)
 {
   /* Cannot capture armature & bcoll by reference in the lambda, as that would change its signature
-   * and no longer be compatible with BLI_uniquename_cb(). */
+   * and no longer be compatible with BLD_uniquename_cb(). */
   auto bonecoll_name_is_duplicate = [&](const StringRef name) -> bool {
     for (BoneCollection *bcoll_iter : armature->collections_span()) {
       if (bcoll_iter != bcoll && bcoll_iter->name == name) {
@@ -142,7 +142,7 @@ static void bonecoll_ensure_name_unique(bArmature *armature, BoneCollection *bco
     return false;
   };
 
-  BLI_uniquename_cb(bonecoll_name_is_duplicate,
+  BLD_uniquename_cb(bonecoll_name_is_duplicate,
                     DATA_(bonecoll_default_name),
                     '.',
                     bcoll->name,
@@ -158,7 +158,7 @@ static void bonecoll_ensure_name_unique(bArmature *armature, BoneCollection *bco
  */
 static void bonecoll_insert_at_index(bArmature *armature, BoneCollection *bcoll, const int index)
 {
-  BLI_assert(index <= armature->collection_array_num);
+  BLD_assert(index <= armature->collection_array_num);
 
   armature->collection_array = reinterpret_cast<BoneCollection **>(
       MEM_realloc_uninitialized_id(armature->collection_array,
@@ -181,8 +181,8 @@ static void bonecoll_insert_at_index(bArmature *armature, BoneCollection *bcoll,
 
 static void bonecoll_insert_as_root(bArmature *armature, BoneCollection *bcoll, int at_index)
 {
-  BLI_assert(at_index >= -1);
-  BLI_assert(at_index <= armature->collection_root_count);
+  BLD_assert(at_index >= -1);
+  BLD_assert(at_index <= armature->collection_root_count);
   if (at_index < 0) {
     at_index = armature->collection_root_count;
   }
@@ -197,8 +197,8 @@ static int bonecoll_insert_as_child(bArmature *armature,
                                     BoneCollection *bcoll,
                                     const int parent_index)
 {
-  BLI_assert_msg(parent_index >= 0, "Armature bone collection index should be 0 or larger");
-  BLI_assert_msg(parent_index < armature->collection_array_num,
+  BLD_assert_msg(parent_index >= 0, "Armature bone collection index should be 0 or larger");
+  BLD_assert_msg(parent_index < armature->collection_array_num,
                  "Parent bone collection index should not point beyond the end of the array");
 
   BoneCollection *parent = armature->collection_array[parent_index];
@@ -273,8 +273,8 @@ static BoneCollection *copy_and_update_ownership(const bArmature *armature_dst,
 
   /* Remap the bone pointers to the given armature, as `bcoll_to_copy` is
    * assumed to be owned by another armature. */
-  BLI_duplicatelist(&bcoll->bones, &bcoll->bones);
-  BLI_assert_msg(armature_dst->bonehash, "Expected armature bone hash to be there");
+  BLD_duplicatelist(&bcoll->bones, &bcoll->bones);
+  BLD_assert_msg(armature_dst->bonehash, "Expected armature bone hash to be there");
   for (BoneCollectionMember &member : bcoll->bones) {
     member.bone = BLK_armature_find_bone_name(const_cast<bArmature *>(armature_dst),
                                               member.bone->name);
@@ -297,7 +297,7 @@ static void liboverride_recursively_add_children(bArmature *armature_dst,
                                                  const int parent_bcoll_dst_index,
                                                  const BoneCollection *parent_bcoll_src)
 {
-  BLI_assert_msg(parent_bcoll_dst_index >= 0,
+  BLD_assert_msg(parent_bcoll_dst_index >= 0,
                  "this function can only add children to another collection, it cannot add roots");
 
   /* Iterate over the children in `armature_src`, and clone them one by one into `armature_dst`.
@@ -327,7 +327,7 @@ static void liboverride_recursively_add_children(bArmature *armature_dst,
 
 #ifndef NDEBUG
     /* Check that the above Big Fat Assumption holds. */
-    BLI_assert_msg(bcoll_index_dst > parent_bcoll_dst_index,
+    BLD_assert_msg(bcoll_index_dst > parent_bcoll_dst_index,
                    "expecting children to be added to the array AFTER their parent");
 #else
     (void)bcoll_index_dst;
@@ -340,12 +340,12 @@ static void liboverride_recursively_add_children(bArmature *armature_dst,
 #ifndef NDEBUG
   const int new_parent_bcoll_dst_index = armature_bonecoll_find_index(armature_dst,
                                                                       parent_bcoll_dst);
-  BLI_assert_msg(new_parent_bcoll_dst_index == parent_bcoll_dst_index,
+  BLD_assert_msg(new_parent_bcoll_dst_index == parent_bcoll_dst_index,
                  "did not expect parent_bcoll_dst_index to change");
 #endif
 
   /* Recurse into the children to copy grandchildren. */
-  BLI_assert_msg(parent_bcoll_dst->child_count == parent_bcoll_src->child_count,
+  BLD_assert_msg(parent_bcoll_dst->child_count == parent_bcoll_src->child_count,
                  "all children should have been copied");
   for (int child_num = 0; child_num < parent_bcoll_dst->child_count; child_num++) {
     const int bcoll_src_index = parent_bcoll_src->child_index + child_num;
@@ -379,7 +379,7 @@ BoneCollection *ANIM_armature_bonecoll_insert_copy_after(bArmature *armature_dst
 
   const int anchor_index = armature_bonecoll_find_index(armature_dst, anchor_in_dst);
   const int bcoll_index = anchor_index + 1;
-  BLI_assert_msg(
+  BLD_assert_msg(
       bcoll_index <= armature_dst->collection_root_count,
       "did not expect library override to add a child bone collection, only roots are expected");
   bonecoll_insert_as_root(armature_dst, bcoll, bcoll_index);
@@ -632,7 +632,7 @@ void ANIM_armature_bonecoll_name_set(Main &bmain,
 
 void ANIM_armature_bonecoll_remove_from_index(bArmature *armature, int index)
 {
-  BLI_assert(0 <= index && index < armature->collection_array_num);
+  BLD_assert(0 <= index && index < armature->collection_array_num);
 
   BoneCollection *bcoll = armature->collection_array[index];
 
@@ -661,12 +661,12 @@ void ANIM_armature_bonecoll_remove_from_index(bArmature *armature, int index)
 
     /* Both 'index' and 'parent_bcoll_index' can change each iteration. */
     index = animrig::internal::bonecolls_find_index_near(armature, bcoll, index);
-    BLI_assert_msg(index >= 0, "could not find bone collection after moving things around");
+    BLD_assert_msg(index >= 0, "could not find bone collection after moving things around");
 
     if (parent_bcoll_index >= 0) { /* If there is no parent, its index should stay -1. */
       parent_bcoll_index = animrig::internal::bonecolls_find_index_near(
           armature, parent_bcoll, parent_bcoll_index);
-      BLI_assert_msg(parent_bcoll_index >= 0,
+      BLD_assert_msg(parent_bcoll_index >= 0,
                      "could not find bone collection parent after moving things around");
     }
 
@@ -677,7 +677,7 @@ void ANIM_armature_bonecoll_remove_from_index(bArmature *armature, int index)
   if (parent_bcoll_index < 0) {
     /* Removing a root, so the armature itself needs to be updated. */
     armature->collection_root_count--;
-    BLI_assert_msg(armature->collection_root_count >= 0, "armature root count cannot be negative");
+    BLD_assert_msg(armature->collection_root_count >= 0, "armature root count cannot be negative");
   }
   else {
     parent_bcoll->child_count--;
@@ -891,14 +891,14 @@ static void add_membership(BoneCollection *bcoll, Bone *bone)
 {
   BoneCollectionMember *member = MEM_new<BoneCollectionMember>(__func__);
   member->bone = bone;
-  BLI_addtail(&bcoll->bones, member);
+  BLD_addtail(&bcoll->bones, member);
 }
 /* Store reverse membership on the bone. */
 static void add_reference(Bone *bone, BoneCollection *bcoll)
 {
   BoneCollectionReference *ref = MEM_new<BoneCollectionReference>(__func__);
   ref->bcoll = bcoll;
-  BLI_addtail(&bone->runtime.collections, ref);
+  BLD_addtail(&bone->runtime.collections, ref);
 }
 
 bool ANIM_armature_bonecoll_assign(BoneCollection *bcoll, Bone *bone)
@@ -930,7 +930,7 @@ bool ANIM_armature_bonecoll_assign_editbone(BoneCollection *bcoll, EditBone *ebo
    * the actual collection on the Armature. */
   BoneCollectionReference *ref = MEM_new<BoneCollectionReference>(__func__);
   ref->bcoll = bcoll;
-  BLI_addtail(&ebone->bone_collections, ref);
+  BLD_addtail(&ebone->bone_collections, ref);
 
   return true;
 }
@@ -961,7 +961,7 @@ bool ANIM_armature_bonecoll_unassign(BoneCollection *bcoll, Bone *bone)
   /* Remove membership from collection. */
   for (BoneCollectionMember &member : bcoll->bones.items_mutable()) {
     if (member.bone == bone) {
-      BLI_freelinkN(&bcoll->bones, &member);
+      BLD_freelinkN(&bcoll->bones, &member);
       was_found = true;
       break;
     }
@@ -972,7 +972,7 @@ bool ANIM_armature_bonecoll_unassign(BoneCollection *bcoll, Bone *bone)
    * above loop found the membership. */
   for (BoneCollectionReference &ref : bone->runtime.collections.items_mutable()) {
     if (ref.bcoll == bcoll) {
-      BLI_freelinkN(&bone->runtime.collections, &ref);
+      BLD_freelinkN(&bone->runtime.collections, &ref);
       break;
     }
   }
@@ -1003,7 +1003,7 @@ bool ANIM_armature_bonecoll_unassign_editbone(BoneCollection *bcoll, EditBone *e
   /* Edit bone membership is only stored on the edit bone itself. */
   for (BoneCollectionReference &ref : ebone->bone_collections.items_mutable()) {
     if (ref.bcoll == bcoll) {
-      BLI_freelinkN(&ebone->bone_collections, &ref);
+      BLD_freelinkN(&ebone->bone_collections, &ref);
       was_found = true;
       break;
     }
@@ -1230,7 +1230,7 @@ int armature_bonecoll_child_number_set(bArmature *armature,
 
 bool armature_bonecoll_is_root(const bArmature *armature, const int bcoll_index)
 {
-  BLI_assert(bcoll_index >= 0);
+  BLD_assert(bcoll_index >= 0);
   return bcoll_index < armature->collection_root_count;
 }
 
@@ -1257,7 +1257,7 @@ bool armature_bonecoll_is_descendant_of(const bArmature *armature,
                                         const int potential_parent_index,
                                         const int potential_descendant_index)
 {
-  BLI_assert_msg(potential_descendant_index >= 0,
+  BLD_assert_msg(potential_descendant_index >= 0,
                  "Potential descendant has to exist for this function call to make sense.");
 
   if (armature_bonecoll_is_child_of(armature, potential_parent_index, potential_descendant_index))
@@ -1328,9 +1328,9 @@ int armature_bonecoll_move_to_parent(bArmature *armature,
                                      const int from_parent_index,
                                      const int to_parent_index)
 {
-  BLI_assert(0 <= from_bcoll_index && from_bcoll_index < armature->collection_array_num);
-  BLI_assert(-1 <= from_parent_index && from_parent_index < armature->collection_array_num);
-  BLI_assert(-1 <= to_parent_index && to_parent_index < armature->collection_array_num);
+  BLD_assert(0 <= from_bcoll_index && from_bcoll_index < armature->collection_array_num);
+  BLD_assert(-1 <= from_parent_index && from_parent_index < armature->collection_array_num);
+  BLD_assert(-1 <= to_parent_index && to_parent_index < armature->collection_array_num);
 
   if (from_parent_index == to_parent_index) {
     /* TODO: use `to_child_num` to still move the child to the desired position. */
@@ -1351,7 +1351,7 @@ int armature_bonecoll_move_to_parent(bArmature *armature,
   BoneCollection *to_parent = to_parent_index >= 0 ? armature->collection_array[to_parent_index] :
                                                      &armature_root;
 
-  BLI_assert_msg(-1 <= to_child_num && to_child_num <= to_parent->child_count,
+  BLD_assert_msg(-1 <= to_child_num && to_child_num <= to_parent->child_count,
                  "to_child_num must point to an index of a child of the new parent, or the index "
                  "of the last child + 1, or be -1 to indicate 'after last child'");
   if (to_child_num < 0) {
@@ -1409,7 +1409,7 @@ int armature_bonecoll_move_to_parent(bArmature *armature,
 
   /* Copy the information from the 'fake' BoneCollection back to the armature. */
   armature->collection_root_count = armature_root.child_count;
-  BLI_assert(armature_root.child_index == 0);
+  BLD_assert(armature_root.child_index == 0);
 
   /* Since the parent changed, the effective visibility might change too. */
   ancestors_visible_update(armature, to_parent, armature->collection_array[to_bcoll_index]);
@@ -1426,8 +1426,8 @@ Map<BoneCollection *, BoneCollection *> ANIM_bonecoll_array_copy_no_membership(
     const int bcoll_array_src_num,
     const bool do_id_user)
 {
-  BLI_assert(*bcoll_array_dst == nullptr);
-  BLI_assert(*bcoll_array_dst_num == 0);
+  BLD_assert(*bcoll_array_dst == nullptr);
+  BLD_assert(*bcoll_array_dst_num == 0);
 
   *bcoll_array_dst = MEM_new_array_uninitialized<BoneCollection *>(bcoll_array_src_num, __func__);
   *bcoll_array_dst_num = bcoll_array_src_num;
@@ -1493,7 +1493,7 @@ void bonecolls_rotate_block(bArmature *armature,
                             const int count,
                             const int direction)
 {
-  BLI_assert_msg(ELEM(direction, 1, -1), "`direction` must be either -1 or +1");
+  BLD_assert_msg(ELEM(direction, 1, -1), "`direction` must be either -1 or +1");
 
   if (count == 0) {
     return;
@@ -1551,10 +1551,10 @@ void bonecolls_move_to_index(bArmature *armature, const int from_index, const in
     return;
   }
 
-  BLI_assert(0 <= from_index);
-  BLI_assert(from_index < armature->collection_array_num);
-  BLI_assert(0 <= to_index);
-  BLI_assert(to_index < armature->collection_array_num);
+  BLD_assert(0 <= from_index);
+  BLD_assert(from_index < armature->collection_array_num);
+  BLD_assert(0 <= to_index);
+  BLD_assert(to_index < armature->collection_array_num);
 
   if (from_index < to_index) {
     const int block_start_index = from_index + 1;

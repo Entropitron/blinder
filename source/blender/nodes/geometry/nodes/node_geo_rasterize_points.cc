@@ -8,8 +8,8 @@
 #include "BLK_volume_grid.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_generic_array.hh"
-#include "BLI_math_matrix.hh"
+#include "BLD_generic_array.hh"
+#include "BLD_math_matrix.hh"
 
 #include "BLO_read_write.hh"
 
@@ -88,7 +88,7 @@ static geometry::PointRasterizeType get_rasterize_item_type(
     case GEO_NODE_RASTERIZE_POINTS_ITEM_TYPE_VECTOR:
       return geometry::PointRasterizeType::Vector;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return geometry::PointRasterizeType::Scalar;
 }
 
@@ -287,7 +287,7 @@ static void node_geo_exec(GeoNodeExecParams params)
     if (points.is_empty()) {
       continue;
     }
-    BLI_assert(component != nullptr);
+    BLD_assert(component != nullptr);
 
     const bke::GeometryFieldContext field_context{*component, AttrDomain::Point};
     fn::FieldEvaluator evaluator{field_context, points.size()};

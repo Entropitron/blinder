@@ -15,7 +15,7 @@
 #include "BLD_meta_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -294,9 +294,9 @@ const EnumPropertyItem rna_enum_object_axis_flip_items[] = {
 
 #  include <fmt/format.h>
 
-#  include "BLI_bounds.hh"
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
+#  include "BLD_bounds.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
 
 #  include "BLD_ID.h"
 #  include "BLD_constraint_types.h"
@@ -307,8 +307,8 @@ const EnumPropertyItem rna_enum_object_axis_flip_items[] = {
 #  include "BLD_material_types.h"
 #  include "BLD_node_types.h"
 
-#  include "BLI_math_matrix_c.hh"
-#  include "BLI_math_vector_c.hh"
+#  include "BLD_math_matrix_c.hh"
+#  include "BLD_math_vector_c.hh"
 
 #  include "BLK_armature.hh"
 #  include "BLK_brush.hh"
@@ -569,7 +569,7 @@ static void rna_Object_data_set(PointerRNA *ptr, PointerRNA value, ReportList *r
     }
 
     /* no need to type-check here ID. this is done in the _typef() function */
-    BLI_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
+    BLD_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
     id_us_plus(id);
 
     ob->data = id;
@@ -652,8 +652,8 @@ static bool rna_Object_parent_override_apply(Main *bmain,
   const int len_storage = rnaapply_ctx.len_storage;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert(len_dst == len_src && (!ptr_storage || len_dst == len_storage) && len_dst == 0);
-  BLI_assert(opop->operation == LIBOVERRIDE_OP_REPLACE &&
+  BLD_assert(len_dst == len_src && (!ptr_storage || len_dst == len_storage) && len_dst == 0);
+  BLD_assert(opop->operation == LIBOVERRIDE_OP_REPLACE &&
              "Unsupported RNA override operation on object parent pointer");
   UNUSED_VARS_NDEBUG(ptr_storage, len_dst, len_src, len_storage, opop);
 
@@ -704,8 +704,8 @@ static bool rna_Object_parent_type_override_apply(Main *bmain,
   const int len_storage = rnaapply_ctx.len_storage;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert(len_dst == len_src && (!ptr_storage || len_dst == len_storage) && len_dst == 0);
-  BLI_assert(opop->operation == LIBOVERRIDE_OP_REPLACE &&
+  BLD_assert(len_dst == len_src && (!ptr_storage || len_dst == len_storage) && len_dst == 0);
+  BLD_assert(opop->operation == LIBOVERRIDE_OP_REPLACE &&
              "Unsupported RNA override operation on object parent pointer");
   UNUSED_VARS_NDEBUG(ptr_storage, len_dst, len_src, len_storage, opop);
 
@@ -787,8 +787,8 @@ static bool rna_Object_parent_bone_override_apply(Main *bmain,
   const int len_storage = rnaapply_ctx.len_storage;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert(len_dst == len_src && (!ptr_storage || len_dst == len_storage) && len_dst == 0);
-  BLI_assert(opop->operation == LIBOVERRIDE_OP_REPLACE &&
+  BLD_assert(len_dst == len_src && (!ptr_storage || len_dst == len_storage) && len_dst == 0);
+  BLD_assert(opop->operation == LIBOVERRIDE_OP_REPLACE &&
              "Unsupported RNA override operation on object parent bone property");
   UNUSED_VARS_NDEBUG(ptr_storage, len_dst, len_src, len_storage, opop);
 
@@ -897,7 +897,7 @@ static int rna_VertexGroup_index_get(PointerRNA *ptr)
   }
 
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-  return BLI_findindex(defbase, ptr->data);
+  return BLD_findindex(defbase, ptr->data);
 }
 
 static PointerRNA rna_Object_active_vertex_group_get(PointerRNA *ptr)
@@ -910,7 +910,7 @@ static PointerRNA rna_Object_active_vertex_group_get(PointerRNA *ptr)
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
 
   return BLR_pointer_create_with_parent(
-      *ptr, BLR_VertexGroup, BLI_findlink(defbase, BLK_object_defgroup_active_index_get(ob) - 1));
+      *ptr, BLR_VertexGroup, BLD_findlink(defbase, BLK_object_defgroup_active_index_get(ob) - 1));
 }
 
 static void rna_Object_active_vertex_group_set(PointerRNA *ptr,
@@ -924,7 +924,7 @@ static void rna_Object_active_vertex_group_set(PointerRNA *ptr,
 
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
 
-  int index = BLI_findindex(defbase, value.data);
+  int index = BLD_findindex(defbase, value.data);
   if (index == -1) {
     BLK_reportf(reports,
                 RPT_ERROR,
@@ -980,7 +980,7 @@ void rna_object_vgroup_name_index_get(PointerRNA *ptr, char *value, int index)
   }
 
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-  const bDeformGroup *dg = static_cast<bDeformGroup *>(BLI_findlink(defbase, index - 1));
+  const bDeformGroup *dg = static_cast<bDeformGroup *>(BLD_findlink(defbase, index - 1));
 
   if (dg) {
     strcpy(value, dg->name);
@@ -998,7 +998,7 @@ int rna_object_vgroup_name_index_length(PointerRNA *ptr, int index)
   }
 
   const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
-  bDeformGroup *dg = static_cast<bDeformGroup *>(BLI_findlink(defbase, index - 1));
+  bDeformGroup *dg = static_cast<bDeformGroup *>(BLD_findlink(defbase, index - 1));
   return (dg) ? strlen(dg->name) : 0;
 }
 
@@ -1026,8 +1026,8 @@ void rna_object_vgroup_name_set(PointerRNA *ptr,
 
   bDeformGroup *dg = BLK_object_defgroup_find_name(ob, value);
   if (dg) {
-    /* No need for BLI_strncpy_utf8, since this matches an existing group. */
-    BLI_strncpy(result, value, result_maxncpy);
+    /* No need for BLD_strncpy_utf8, since this matches an existing group. */
+    BLD_strncpy(result, value, result_maxncpy);
     return;
   }
 
@@ -1046,7 +1046,7 @@ void rna_object_uvlayer_name_set(PointerRNA *ptr,
     mesh = id_cast<Mesh *>(ob->data);
 
     if (mesh->uv_map_names().contains(value)) {
-      BLI_strncpy(result, value, result_maxncpy);
+      BLD_strncpy(result, value, result_maxncpy);
       return;
     }
   }
@@ -1071,7 +1071,7 @@ void rna_object_vcollayer_name_set(PointerRNA *ptr,
       layer = &mesh->fdata_legacy.layers[a];
 
       if (layer->type == CD_MCOL && STREQ(layer->name, value)) {
-        BLI_strncpy(result, value, result_maxncpy);
+        BLD_strncpy(result, value, result_maxncpy);
         return;
       }
     }
@@ -1127,8 +1127,8 @@ static void rna_Object_active_material_set(PointerRNA *ptr,
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
 
   DEG_id_tag_update(static_cast<ID *>(value.data), 0);
-  BLI_assert(BLK_id_is_in_global_main(&ob->id));
-  BLI_assert(BLK_id_is_in_global_main(static_cast<ID *>(value.data)));
+  BLD_assert(BLK_id_is_in_global_main(&ob->id));
+  BLD_assert(BLK_id_is_in_global_main(static_cast<ID *>(value.data)));
   BLK_object_material_assign(
       G_MAIN, ob, static_cast<Material *>(value.data), ob->actcol, BLK_MAT_ASSIGN_EXISTING);
 }
@@ -1365,8 +1365,8 @@ static void rna_MaterialSlot_material_set(PointerRNA *ptr,
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
   int index = rna_MaterialSlot_index(ptr);
 
-  BLI_assert(BLK_id_is_in_global_main(&ob->id));
-  BLI_assert(BLK_id_is_in_global_main(static_cast<ID *>(value.data)));
+  BLD_assert(BLK_id_is_in_global_main(&ob->id));
+  BLD_assert(BLK_id_is_in_global_main(static_cast<ID *>(value.data)));
   BLK_object_material_assign(
       G_MAIN, ob, static_cast<Material *>(value.data), index + 1, BLK_MAT_ASSIGN_EXISTING);
 }
@@ -1558,7 +1558,7 @@ static PointerRNA rna_Object_active_shape_key_get(PointerRNA *ptr)
     return {};
   }
 
-  kb = static_cast<KeyBlock *>(BLI_findlink(&key->block, ob->shapenr - 1));
+  kb = static_cast<KeyBlock *>(BLD_findlink(&key->block, ob->shapenr - 1));
   PointerRNA keyptr = BLR_pointer_create_discrete(reinterpret_cast<ID *>(key), BLR_ShapeKey, kb);
   return keyptr;
 }
@@ -1618,7 +1618,7 @@ static void rna_Object_constraints_remove(Object *object,
                                           PointerRNA *con_ptr)
 {
   bConstraint *con = static_cast<bConstraint *>(con_ptr->data);
-  if (BLI_findindex(&object->constraints, con) == -1) {
+  if (BLD_findindex(&object->constraints, con) == -1) {
     BLK_reportf(reports,
                 RPT_ERROR,
                 "Constraint '%s' not found in object '%s'",
@@ -1652,7 +1652,7 @@ static void rna_Object_constraints_move(
     return;
   }
 
-  if (!BLI_listbase_move_index(&object->constraints, from, to)) {
+  if (!BLD_listbase_move_index(&object->constraints, from, to)) {
     BLK_reportf(reports, RPT_ERROR, "Could not move constraint from index '%d' to '%d'", from, to);
     return;
   }
@@ -1681,7 +1681,7 @@ bool rna_Object_constraints_override_apply(Main *bmain,
   PropertyRNA *prop_dst = rnaapply_ctx.prop_dst;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert(opop->operation == LIBOVERRIDE_OP_INSERT_AFTER &&
+  BLD_assert(opop->operation == LIBOVERRIDE_OP_INSERT_AFTER &&
              "Unsupported RNA override operation on constraints collection");
 
   Object *ob_dst = reinterpret_cast<Object *>(ptr_dst->owner_id);
@@ -1692,24 +1692,24 @@ bool rna_Object_constraints_override_apply(Main *bmain,
    * So we should always find 'anchor' constraint in both _src *and* _dst. */
   const size_t name_offset = offsetof(bConstraint, name);
   bConstraint *con_anchor = static_cast<bConstraint *>(
-      BLI_listbase_string_or_index_find(&ob_dst->constraints,
+      BLD_listbase_string_or_index_find(&ob_dst->constraints,
                                         opop->subitem_reference_name,
                                         name_offset,
                                         opop->subitem_reference_index));
   /* If `con_anchor` is nullptr, `con_src` will be inserted in first position. */
 
-  bConstraint *con_src = static_cast<bConstraint *>(BLI_listbase_string_or_index_find(
+  bConstraint *con_src = static_cast<bConstraint *>(BLD_listbase_string_or_index_find(
       &ob_src->constraints, opop->subitem_local_name, name_offset, opop->subitem_local_index));
 
   if (con_src == nullptr) {
-    BLI_assert(con_src != nullptr);
+    BLD_assert(con_src != nullptr);
     return false;
   }
 
   bConstraint *con_dst = BLK_constraint_duplicate_ex(con_src, 0, true);
 
   /* This handles nullptr anchor as expected by adding at head of list. */
-  BLI_insertlinkafter(&ob_dst->constraints, con_anchor, con_dst);
+  BLD_insertlinkafter(&ob_dst->constraints, con_anchor, con_dst);
 
   /* This should actually *not* be needed in typical cases.
    * However, if overridden source was edited, we *may* have some new conflicting names. */
@@ -1758,7 +1758,7 @@ static void rna_Object_modifier_clear(Object *object, bContext *C)
 
 static void rna_Object_modifier_move(Object *object, ReportList *reports, int from, int to)
 {
-  ModifierData *md = static_cast<ModifierData *>(BLI_findlink(&object->modifiers, from));
+  ModifierData *md = static_cast<ModifierData *>(BLD_findlink(&object->modifiers, from));
 
   if (!md) {
     BLK_reportf(reports, RPT_ERROR, "Invalid original modifier index '%d'", from);
@@ -1787,7 +1787,7 @@ static void rna_Object_active_modifier_set(PointerRNA *ptr, PointerRNA value, Re
     return;
   }
 
-  if (BLI_findindex(&ob->modifiers, md) == -1) {
+  if (BLD_findindex(&ob->modifiers, md) == -1) {
     BLK_reportf(
         reports, RPT_ERROR, "Modifier \"%s\" is not in the object's modifier list", md->name);
     return;
@@ -1804,7 +1804,7 @@ bool rna_Object_modifiers_override_apply(Main *bmain,
   PropertyRNA *prop_dst = rnaapply_ctx.prop_dst;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert(opop->operation == LIBOVERRIDE_OP_INSERT_AFTER &&
+  BLD_assert(opop->operation == LIBOVERRIDE_OP_INSERT_AFTER &&
              "Unsupported RNA override operation on modifiers collection");
 
   Object *ob_dst = reinterpret_cast<Object *>(ptr_dst->owner_id);
@@ -1815,17 +1815,17 @@ bool rna_Object_modifiers_override_apply(Main *bmain,
    * So we should always find 'anchor' modifier in both _src *and* _dst. */
   const size_t name_offset = offsetof(ModifierData, name);
   ModifierData *mod_anchor = static_cast<ModifierData *>(
-      BLI_listbase_string_or_index_find(&ob_dst->modifiers,
+      BLD_listbase_string_or_index_find(&ob_dst->modifiers,
                                         opop->subitem_reference_name,
                                         name_offset,
                                         opop->subitem_reference_index));
   /* If `mod_anchor` is nullptr, `mod_src` will be inserted in first position. */
 
-  ModifierData *mod_src = static_cast<ModifierData *>(BLI_listbase_string_or_index_find(
+  ModifierData *mod_src = static_cast<ModifierData *>(BLD_listbase_string_or_index_find(
       &ob_src->modifiers, opop->subitem_local_name, name_offset, opop->subitem_local_index));
 
   if (mod_src == nullptr) {
-    BLI_assert(mod_src != nullptr);
+    BLD_assert(mod_src != nullptr);
     return false;
   }
 
@@ -1848,7 +1848,7 @@ bool rna_Object_modifiers_override_apply(Main *bmain,
     }
 
     if (mod_dst == nullptr) {
-      BLI_assert(mod_src != nullptr);
+      BLD_assert(mod_src != nullptr);
       return false;
     }
   }
@@ -1870,9 +1870,9 @@ bool rna_Object_modifiers_override_apply(Main *bmain,
     (reinterpret_cast<ParticleSystemModifierData *>(mod_dst))->psys = psys_dst;
   }
 
-  BLI_remlink(&ob_dst->modifiers, mod_dst);
+  BLD_remlink(&ob_dst->modifiers, mod_dst);
   /* This handles nullptr anchor as expected by adding at head of list. */
-  BLI_insertlinkafter(&ob_dst->modifiers, mod_anchor, mod_dst);
+  BLD_insertlinkafter(&ob_dst->modifiers, mod_anchor, mod_dst);
 
   //  printf("%s: We inserted a modifier '%s'...\n", __func__, mod_dst->name);
   BLR_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
@@ -1962,7 +1962,7 @@ static void rna_Object_vgroup_remove(Object *ob,
   bDeformGroup *defgroup = static_cast<bDeformGroup *>(defgroup_ptr->data);
   ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list_mutable(ob);
 
-  if (BLI_findindex(defbase, defgroup) == -1) {
+  if (BLD_findindex(defbase, defgroup) == -1) {
     BLK_reportf(reports,
                 RPT_ERROR,
                 "DeformGroup '%s' not in object '%s'",
@@ -2217,8 +2217,8 @@ bool rna_Object_light_linking_override_apply(Main *bmain,
   const int len_storage = rnaapply_ctx.len_storage;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert(len_dst == len_src && (!ptr_storage || len_dst == len_storage) && len_dst == 0);
-  BLI_assert_msg(opop->operation == LIBOVERRIDE_OP_REPLACE,
+  BLD_assert(len_dst == len_src && (!ptr_storage || len_dst == len_storage) && len_dst == 0);
+  BLD_assert_msg(opop->operation == LIBOVERRIDE_OP_REPLACE,
                  "Unsupported RNA override operation on object light linking pointer");
   UNUSED_VARS_NDEBUG(ptr_storage, len_dst, len_src, len_storage, opop);
 
@@ -2244,7 +2244,7 @@ bool rna_Object_light_linking_override_apply(Main *bmain,
     return true;
   }
   else {
-    BLI_assert(ob_dst->light_linking != nullptr && ob_src->light_linking != nullptr);
+    BLD_assert(ob_dst->light_linking != nullptr && ob_src->light_linking != nullptr);
     /* Override had to create a light linking data, but now its reference also has one, need to
      * merge them by keeping the overridable data from the liboverride, while using the light
      * linking of the reference.

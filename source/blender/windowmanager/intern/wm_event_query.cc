@@ -15,11 +15,11 @@
 #include "BLD_userdef_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLR_access.hh"
 
@@ -49,16 +49,16 @@ static void event_ids_from_flag(char *str,
                                 const uint flag)
 {
   int ofs = 0;
-  ofs += BLI_strncpy_rlen(str + ofs, "{", str_maxncpy - ofs);
+  ofs += BLD_strncpy_rlen(str + ofs, "{", str_maxncpy - ofs);
   for (int i = 0; i < flag_data_len; i++) {
     if (flag & flag_data[i].flag) {
       if (ofs != 1) {
-        ofs += BLI_strncpy_rlen(str + ofs, "|", str_maxncpy - ofs);
+        ofs += BLD_strncpy_rlen(str + ofs, "|", str_maxncpy - ofs);
       }
-      ofs += BLI_strncpy_rlen(str + ofs, flag_data[i].id, str_maxncpy - ofs);
+      ofs += BLD_strncpy_rlen(str + ofs, flag_data[i].id, str_maxncpy - ofs);
     }
   }
-  ofs += BLI_strncpy_rlen(str + ofs, "}", str_maxncpy - ofs);
+  ofs += BLD_strncpy_rlen(str + ofs, "}", str_maxncpy - ofs);
   UNUSED_VARS(ofs); /* Quiet warning. */
 }
 
@@ -129,7 +129,7 @@ void WM_event_print(const wmEvent *event)
         flag_id,
         event->xy[0],
         event->xy[1],
-        BLI_str_utf8_size_or_error(event->utf8_buf),
+        BLD_str_utf8_size_or_error(event->utf8_buf),
         event->utf8_buf,
         static_cast<const void *>(event));
 
@@ -407,7 +407,7 @@ bool WM_event_consecutive_gesture_test_break(const wmWindow *win, const wmEvent 
 int WM_event_drag_threshold(const wmEvent *event)
 {
   int drag_threshold;
-  BLI_assert(event->prev_press_type != MOUSEMOVE);
+  BLD_assert(event->prev_press_type != MOUSEMOVE);
   if (ISMOUSE_BUTTON(event->prev_press_type)) {
     /* Using the previous type is important is we want to check the last pressed/released button,
      * The `event->type` would include #MOUSEMOVE which is always the case when dragging
@@ -466,7 +466,7 @@ void WM_event_drag_start_xy(const wmEvent *event, int r_xy[2])
 
 char WM_event_utf8_to_ascii(const wmEvent *event)
 {
-  if (BLI_str_utf8_size_or_error(event->utf8_buf) == 1) {
+  if (BLD_str_utf8_size_or_error(event->utf8_buf) == 1) {
     return event->utf8_buf[0];
   }
   return '\0';

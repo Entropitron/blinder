@@ -10,7 +10,7 @@
 
 #include <optional>
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 
 /* so modifier types match their defines */
 #include "MOD_modifiertypes.hh"

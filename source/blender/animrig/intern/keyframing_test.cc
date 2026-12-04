@@ -27,8 +27,8 @@
 #include "BLR_access.hh"
 #include "BLR_prototypes.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "testing/testing.h"
 
@@ -70,7 +70,7 @@ class KeyframingTest : public bke::BlenderGTestBase {
     STRNCPY(bone->name, "Bone");
 
     armature = BLK_armature_add(bmain, "Armature");
-    BLI_addtail(&armature->bonebase, bone);
+    BLD_addtail(&armature->bonebase, bone);
 
     armature_object = BLK_object_add_only_object(bmain, OB_ARMATURE, "Armature");
     armature_object->data = id_cast<ID *>(armature);
@@ -129,7 +129,7 @@ class KeyframingTest : public bke::BlenderGTestBase {
       return nullptr;
     }
     Strip *strip = layer->strip(0);
-    BLI_assert(strip->type() == Strip::Type::Keyframe);
+    BLD_assert(strip->type() == Strip::Type::Keyframe);
     StripKeyframeData &strip_data = strip->data<animrig::StripKeyframeData>(action);
     return strip_data.channelbag_for_slot(object.adt->slot_handle);
   }
@@ -958,7 +958,7 @@ TEST_F(KeyframingTest, insert_keyframes__nla_time_remapping)
   Action &act = nla_action->wrap();
   Layer *layer = act.layer(0);
   Strip *strip = layer->strip(0);
-  BLI_assert(strip->type() == Strip::Type::Keyframe);
+  BLD_assert(strip->type() == Strip::Type::Keyframe);
   StripKeyframeData &strip_data = strip->data<animrig::StripKeyframeData>(act);
   Channelbag *channelbag = strip_data.channelbag_for_slot(nla_action->wrap().slots()[0]->handle);
   EXPECT_EQ(1, channelbag->fcurve_array_num);

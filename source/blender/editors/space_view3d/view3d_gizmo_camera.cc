@@ -6,12 +6,12 @@
  * \ingroup spview3d
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_camera.h"
 #include "BLK_context.hh"
@@ -140,7 +140,7 @@ static void gizmo_orthoscale_prop_matrix_get(const wmGizmo * /*gz*/,
                                              wmGizmoProperty *gz_prop,
                                              void *value_p)
 {
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   float (*matrix)[4] = static_cast<float (*)[4]>(value_p);
 
   const bContext *C = static_cast<const bContext *>(gz_prop->custom_func.user_data);
@@ -172,7 +172,7 @@ static void gizmo_orthoscale_prop_matrix_set(const wmGizmo * /*gz*/,
                                              const void *value_p)
 {
   const float (*matrix)[4] = static_cast<const float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
 
   const bContext *C = static_cast<const bContext *>(gz_prop->custom_func.user_data);
   const Main *bmain = CTX_data_main(C);
@@ -455,16 +455,16 @@ static void gizmo_render_border_prop_matrix_get(const wmGizmo * /*gz*/,
                                                 void *value_p)
 {
   float (*matrix)[4] = static_cast<float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   CameraViewWidgetGroup *viewgroup = static_cast<CameraViewWidgetGroup *>(
       gz_prop->custom_func.user_data);
   const rctf *border = viewgroup->state.edit_border;
 
   unit_m4(matrix);
-  matrix[0][0] = BLI_rctf_size_x(border);
-  matrix[1][1] = BLI_rctf_size_y(border);
-  matrix[3][0] = BLI_rctf_cent_x(border);
-  matrix[3][1] = BLI_rctf_cent_y(border);
+  matrix[0][0] = BLD_rctf_size_x(border);
+  matrix[1][1] = BLD_rctf_size_y(border);
+  matrix[3][0] = BLD_rctf_cent_x(border);
+  matrix[3][1] = BLD_rctf_cent_y(border);
 }
 
 static void gizmo_render_border_prop_matrix_set(const wmGizmo * /*gz*/,
@@ -475,16 +475,16 @@ static void gizmo_render_border_prop_matrix_set(const wmGizmo * /*gz*/,
   CameraViewWidgetGroup *viewgroup = static_cast<CameraViewWidgetGroup *>(
       gz_prop->custom_func.user_data);
   rctf *border = viewgroup->state.edit_border;
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
 
   rctf rect{};
   rect.xmin = 0;
   rect.ymin = 0;
   rect.xmax = 1;
   rect.ymax = 1;
-  BLI_rctf_resize(border, len_v3(matrix[0]), len_v3(matrix[1]));
-  BLI_rctf_recenter(border, matrix[3][0], matrix[3][1]);
-  BLI_rctf_isect(&rect, border, border);
+  BLD_rctf_resize(border, len_v3(matrix[0]), len_v3(matrix[1]));
+  BLD_rctf_recenter(border, matrix[3][0], matrix[3][1]);
+  BLD_rctf_isect(&rect, border, border);
 
   if (viewgroup->is_camera) {
     DEG_id_tag_update(&viewgroup->scene->id, ID_RECALC_SYNC_TO_EVAL);
@@ -576,8 +576,8 @@ static void WIDGETGROUP_camera_view_draw_prepare(const bContext *C, wmGizmoGroup
 
   wmGizmo *gz = viewgroup->border;
   unit_m4(gz->matrix_space);
-  mul_v3_fl(gz->matrix_space[0], BLI_rctf_size_x(&viewgroup->state.view_border));
-  mul_v3_fl(gz->matrix_space[1], BLI_rctf_size_y(&viewgroup->state.view_border));
+  mul_v3_fl(gz->matrix_space[0], BLD_rctf_size_x(&viewgroup->state.view_border));
+  mul_v3_fl(gz->matrix_space[1], BLD_rctf_size_y(&viewgroup->state.view_border));
   gz->matrix_space[3][0] = viewgroup->state.view_border.xmin;
   gz->matrix_space[3][1] = viewgroup->state.view_border.ymin;
 

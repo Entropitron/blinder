@@ -9,11 +9,11 @@
  * This header encapsulates necessary code to build a BVH.
  */
 
-#include "BLI_index_mask_fwd.hh"
-#include "BLI_kdopbvh.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_span.hh"
+#include "BLD_index_mask_fwd.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_span.hh"
 
 namespace blinder {
 

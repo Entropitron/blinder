@@ -45,7 +45,7 @@ struct ForeachGeometryElementInputItemsAccessor
   static void copy_item(const ItemT &src, ItemT &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(ItemT *item)
@@ -131,7 +131,7 @@ struct ForeachGeometryElementMainItemsAccessor : public socket_items::SocketItem
   static void copy_item(const ItemT &src, ItemT &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(ItemT *item)
@@ -217,7 +217,7 @@ struct ForeachGeometryElementGenerationItemsAccessor
   static void copy_item(const ItemT &src, ItemT &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(ItemT *item)

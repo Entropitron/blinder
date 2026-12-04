@@ -10,17 +10,17 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_bounds_types.hh"
-#include "BLI_implicit_sharing_ptr.hh"
-#include "BLI_index_mask_fwd.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memory_counter_fwd.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_shared_cache.hh"
-#include "BLI_span.hh"
-#include "BLI_vector.hh"
-#include "BLI_virtual_array_fwd.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_implicit_sharing_ptr.hh"
+#include "BLD_index_mask_fwd.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memory_counter_fwd.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_shared_cache.hh"
+#include "BLD_span.hh"
+#include "BLD_vector.hh"
+#include "BLD_virtual_array_fwd.hh"
 
 #include "BLK_attribute_math.hh"
 #include "BLK_attribute_storage.hh"
@@ -573,13 +573,13 @@ namespace curves {
  */
 inline int segments_num(const int points_num, const bool cyclic)
 {
-  BLI_assert(points_num > 0);
+  BLD_assert(points_num > 0);
   return (cyclic && points_num > 1) ? points_num : points_num - 1;
 }
 
 inline float2 encode_surface_bary_coord(const float3 &v)
 {
-  BLI_assert(std::abs(v.x + v.y + v.z - 1.0f) < 0.00001f);
+  BLD_assert(std::abs(v.x + v.y + v.z - 1.0f) < 0.00001f);
   return {v.x, v.y};
 }
 
@@ -841,7 +841,7 @@ float4 calculate_basis(const float parameter);
 template<typename T>
 T interpolate(const T &a, const T &b, const T &c, const T &d, const float parameter)
 {
-  BLI_assert(0.0f <= parameter && parameter <= 1.0f);
+  BLD_assert(0.0f <= parameter && parameter <= 1.0f);
   const float4 weights = calculate_basis(parameter);
   if constexpr (is_same_any_v<T, float, float2, float3>) {
     /* Save multiplications by adjusting weights after mix. */
@@ -1013,7 +1013,7 @@ inline bool CurvesGeometry::nurbs_has_custom_knots() const
 inline bool CurvesGeometry::is_empty() const
 {
   /* Each curve must have at least one point. */
-  BLI_assert((this->curve_num == 0) == (this->point_num == 0));
+  BLD_assert((this->curve_num == 0) == (this->point_num == 0));
   return this->curve_num == 0;
 }
 inline IndexRange CurvesGeometry::points_range() const
@@ -1048,7 +1048,7 @@ inline const std::array<int, CURVE_TYPES_NUM> &CurvesGeometry::curve_type_counts
   if (this->runtime->check_type_counts) {
     const std::array<int, CURVE_TYPES_NUM> actual_type_counts = calculate_type_counts(
         this->curve_types());
-    BLI_assert(this->runtime->type_counts == actual_type_counts);
+    BLD_assert(this->runtime->type_counts == actual_type_counts);
     this->runtime->check_type_counts = false;
   }
 #endif
@@ -1079,7 +1079,7 @@ inline Span<int> CurvesGeometry::bezier_evaluated_offsets_for_curve(const int cu
 inline IndexRange CurvesGeometry::lengths_range_for_curve(const int curve_index,
                                                           const bool cyclic) const
 {
-  BLI_assert(cyclic == this->cyclic()[curve_index]);
+  BLD_assert(cyclic == this->cyclic()[curve_index]);
   const IndexRange points = this->evaluated_points_by_curve()[curve_index];
   const int start = points.start() + curve_index;
   return {start, curves::segments_num(points.size(), cyclic)};

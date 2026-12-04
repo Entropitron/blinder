@@ -8,9 +8,9 @@
 
 #include <fmt/format.h>
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "NOD_compositor_nodes_srna.hh"
 #include "NOD_socket.hh"
@@ -66,7 +66,7 @@ find_strip_and_modifier_data_from_system_property(const PointerRNA *ptr)
 #ifdef WITH_SEQUENCER
   const Scene *sequencer_scene = id_cast<const Scene *>(ptr->owner_id);
   const Editing *ed = seq::editing_get(sequencer_scene);
-  BLI_assert(ed);
+  BLD_assert(ed);
   for (Strip *strip : seq::query_all_strips_recursive(&ed->seqbase)) {
     for (StripModifierData &md : strip->modifiers) {
       bool found = false;
@@ -95,7 +95,7 @@ static const Strip *find_effect_strip_from_system_property(const PointerRNA *ptr
 #ifdef WITH_SEQUENCER
   const Scene *sequencer_scene = id_cast<const Scene *>(ptr->owner_id);
   const Editing *ed = seq::editing_get(sequencer_scene);
-  BLI_assert(ed);
+  BLD_assert(ed);
   for (Strip *strip : seq::query_all_strips_recursive(&ed->seqbase)) {
     if (strip->type != STRIP_TYPE_COMPOSITOR || strip->effectdata == nullptr) {
       continue;
@@ -122,9 +122,9 @@ static std::optional<std::string> rna_CompositorNodesModifierPropertyInput_path(
   StructRNA *srna = ptr->type;
   const char *identifier = BLR_struct_identifier(srna);
   const auto [strip, smd] = find_strip_and_modifier_data_from_system_property(ptr);
-  BLI_assert(strip && smd);
-  std::string strip_name_esc = BLI_str_escape(strip->name + 2);
-  std::string modifier_name_esc = BLI_str_escape(smd->name);
+  BLD_assert(strip && smd);
+  std::string strip_name_esc = BLD_str_escape(strip->name + 2);
+  std::string modifier_name_esc = BLD_str_escape(smd->name);
   return fmt::format("sequence_editor.strips_all[\"{}\"].modifiers[\"{}\"].properties.inputs.{}",
                      strip_name_esc,
                      modifier_name_esc,
@@ -137,8 +137,8 @@ static std::optional<std::string> rna_CompositorNodesEffectPropertyInput_path(
   StructRNA *srna = ptr->type;
   const char *identifier = BLR_struct_identifier(srna);
   const Strip *strip = find_effect_strip_from_system_property(ptr);
-  BLI_assert(strip);
-  std::string strip_name_esc = BLI_str_escape(strip->name + 2);
+  BLD_assert(strip);
+  std::string strip_name_esc = BLD_str_escape(strip->name + 2);
   return fmt::format(
       "sequence_editor.strips_all[\"{}\"].properties.inputs.{}", strip_name_esc, identifier);
 }

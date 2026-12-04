@@ -71,7 +71,7 @@ std::unique_ptr<IDProperty, IDPropertyDeleter> create(const StringRef prop_name,
                                                       const eIDPropertyFlag flags)
 {
   /* Do not assign embedded IDs to IDProperties. */
-  BLI_assert(!value || (value->flag & ID_FLAG_EMBEDDED_DATA) == 0);
+  BLD_assert(!value || (value->flag & ID_FLAG_EMBEDDED_DATA) == 0);
 
   IDPropertyTemplate prop_template{0};
   prop_template.id = value;
@@ -96,8 +96,8 @@ static void array_values_set(IDProperty *property,
                              size_t values_len,
                              size_t value_size)
 {
-  BLI_assert(values);
-  BLI_assert(property->len == values_len);
+  BLD_assert(values);
+  BLD_assert(property->len == values_len);
   memcpy(IDP_array_voidp_get(property), values, values_len * value_size);
 }
 
@@ -123,7 +123,7 @@ std::unique_ptr<IDProperty, IDPropertyDeleter> create_array(StringRef prop_name,
                 "PrimitiveType and id_property_type do not match (double).");
 
   const int64_t values_len = values.size();
-  BLI_assert(values_len > 0);
+  BLD_assert(values_len > 0);
   std::unique_ptr<IDProperty, IDPropertyDeleter> property = array_create(
       prop_name, id_property_subtype, values_len, flags);
   array_values_set(

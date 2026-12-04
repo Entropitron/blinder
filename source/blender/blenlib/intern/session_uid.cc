@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "BLI_session_uid.hh"
+#include "BLD_session_uid.hh"
 
 #include "atomic_ops.h"
 
@@ -16,7 +16,7 @@ namespace blinder {
  * It might eventually overflow, and easiest is to add more bits to it. */
 static SessionUID global_session_uid = detail::SESSION_UID_NONE;
 
-SessionUID BLI_session_uid_generate()
+SessionUID BLD_session_uid_generate()
 {
   SessionUID result;
   result.uid_ = atomic_add_and_fetch_uint64(&global_session_uid.uid_, 1);

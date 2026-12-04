@@ -71,7 +71,7 @@ static inline GLenum to_gl(GPUUsageType type)
     case GPU_USAGE_DEVICE_ONLY:
       return GL_STATIC_DRAW;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       return GL_STATIC_DRAW;
   }
 }
@@ -96,7 +96,7 @@ static inline GLenum to_gl(GPUVertCompType type)
     case GPU_COMP_I10:
       return GL_INT_2_10_10_10_REV;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       return GL_FLOAT;
   }
 }

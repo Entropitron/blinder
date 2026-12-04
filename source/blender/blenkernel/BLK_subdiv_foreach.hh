@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "BLI_offset_indices.hh"
-#include "BLI_span.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_span.hh"
+#include "BLD_sys_types.hh"
 
 namespace blinder {
 

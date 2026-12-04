@@ -10,10 +10,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_map.hh"
-#include "BLI_span.hh"
-#include "BLI_time.hh"
-#include "BLI_vector.hh"
+#include "BLD_map.hh"
+#include "BLD_span.hh"
+#include "BLD_time.hh"
+#include "BLD_vector.hh"
 
 #include "GPU_capabilities.hh"
 #include "GPU_context.hh"
@@ -64,11 +64,11 @@ struct GPUPass {
           bool is_optimization_pass,
           bool should_optimize)
       : create_info(info),
-        creation_timestamp(BLI_time_now_seconds()),
+        creation_timestamp(BLD_time_now_seconds()),
         should_optimize(should_optimize),
         is_optimization_pass(is_optimization_pass)
   {
-    BLI_assert(!is_optimization_pass || !should_optimize);
+    BLD_assert(!is_optimization_pass || !should_optimize);
     if (is_optimization_pass && deferred_compilation) {
       // Defer until all non optimization passes are compiled.
       return;
@@ -91,7 +91,7 @@ struct GPUPass {
       GPU_shader_async_compilation_cancel(compilation_handle);
     }
     else {
-      BLI_assert(create_info == nullptr || (is_optimization_pass && status == GPU_PASS_QUEUED));
+      BLD_assert(create_info == nullptr || (is_optimization_pass && status == GPU_PASS_QUEUED));
     }
     MEM_delete(create_info);
     GPU_SHADER_FREE_SAFE(shader);
@@ -104,7 +104,7 @@ struct GPUPass {
 
   void finalize_compilation()
   {
-    BLI_assert_msg(create_info, "GPUPass::finalize_compilation() called more than once.");
+    BLD_assert_msg(create_info, "GPUPass::finalize_compilation() called more than once.");
 
     if (compilation_handle) {
       shader = GPU_shader_async_compilation_finalize(compilation_handle);
@@ -138,7 +138,7 @@ struct GPUPass {
     else if (status == GPU_PASS_QUEUED && refcount > 0 &&
              ((creation_timestamp + optimization_delay) <= timestamp))
     {
-      BLI_assert(is_optimization_pass);
+      BLD_assert(is_optimization_pass);
       GPUShaderCreateInfo *base_info = reinterpret_cast<GPUShaderCreateInfo *>(create_info);
       compilation_handle = GPU_shader_async_compilation(base_info, compilation_priority());
     }
@@ -153,7 +153,7 @@ struct GPUPass {
 
   bool should_gc(int gc_collect_rate, double timestamp)
   {
-    BLI_assert(gc_timestamp != 0.0f);
+    BLD_assert(gc_timestamp != 0.0f);
     return !compilation_handle && status != GPU_PASS_FAILED &&
            (timestamp - gc_timestamp) >= gc_collect_rate;
   }
@@ -182,14 +182,14 @@ void GPU_pass_acquire(GPUPass *pass)
 {
   int previous_refcount = pass->refcount++;
   UNUSED_VARS_NDEBUG(previous_refcount);
-  BLI_assert(previous_refcount > 0);
+  BLD_assert(previous_refcount > 0);
 }
 
 void GPU_pass_release(GPUPass *pass)
 {
   int previous_refcount = pass->refcount--;
   UNUSED_VARS_NDEBUG(previous_refcount);
-  BLI_assert(previous_refcount > 0);
+  BLD_assert(previous_refcount > 0);
 }
 
 uint64_t GPU_pass_global_compilation_count()
@@ -265,7 +265,7 @@ class GPUPassCache {
   {
     std::lock_guard lock(mutex_);
 
-    double timestamp = BLI_time_now_seconds();
+    double timestamp = BLD_time_now_seconds();
 
     /* Base Passes. */
     for (auto &engine_passes : passes_) {

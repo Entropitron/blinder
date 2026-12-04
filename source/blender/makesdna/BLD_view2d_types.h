@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
+#include "BLD_enum_flags.hh"
 
 #include "BLD_vec_types.h"
 
@@ -143,7 +143,7 @@ struct View2D {
    * Mask region (in screen-space) within which `cur` can be viewed.
    *
    * Note that the coordinates are inclusive; to get pixel size you need to use
-   * `BLI_rcti_size_x(mask) + 1` (same for the Y axis).
+   * `BLD_rcti_size_x(mask) + 1` (same for the Y axis).
    */
   rcti mask = {};
 

@@ -10,16 +10,16 @@
  * Collection of XR-related operators.
  */
 
-#include "BLI_kdopbvh.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_quaternion.hh"
-#include "BLI_math_quaternion_types.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_time.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_quaternion.hh"
+#include "BLD_math_quaternion_types.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_time.hh"
 
 #include "BLDT_translation.hh"
 
@@ -74,8 +74,8 @@ static bool wm_xr_operator_test_event(const wmOperator *op, const wmEvent *event
     return false;
   }
 
-  BLI_assert(event->custom == EVT_DATA_XR);
-  BLI_assert(event->customdata);
+  BLD_assert(event->custom == EVT_DATA_XR);
+  BLD_assert(event->customdata);
 
   wmXrActionData *actiondata = static_cast<wmXrActionData *>(event->customdata);
   return (actiondata->ot == op->type &&
@@ -184,7 +184,7 @@ struct XrGrabData {
 
 static void wm_xr_grab_init(wmOperator *op)
 {
-  BLI_assert(op->customdata == nullptr);
+  BLD_assert(op->customdata == nullptr);
 
   op->customdata = MEM_new_zeroed<XrGrabData>(__func__);
 }
@@ -592,7 +592,7 @@ static wmOperatorStatus wm_xr_navigation_grab_modal(bContext *C,
       wm_xr_grab_uninit(op);
       return OPERATOR_FINISHED;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       wm_xr_grab_uninit(op);
       return OPERATOR_CANCELLED;
   }
@@ -662,13 +662,13 @@ struct XrFlyData {
 
 static void wm_xr_fly_init(wmOperator *op, const wmXrData *xr)
 {
-  BLI_assert(op->customdata == nullptr);
+  BLD_assert(op->customdata == nullptr);
 
   XrFlyData *data = MEM_new_zeroed<XrFlyData>(__func__);
   op->customdata = data;
 
   WM_xr_session_state_viewer_pose_rotation_get(xr, data->viewer_rot);
-  data->time_prev = BLI_time_now_seconds();
+  data->time_prev = BLD_time_now_seconds();
 }
 
 static void wm_xr_fly_uninit(wmOperator *op)
@@ -727,7 +727,7 @@ static void wm_xr_fly_compute_move(eXrFlyMode mode,
     /* Unused. */
     case XR_FLY_TURNLEFT:
     case XR_FLY_TURNRIGHT:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return;
   }
 
@@ -752,7 +752,7 @@ static void wm_xr_fly_compute_turn(eXrFlyMode mode,
                                    const float nav_inv[4][4],
                                    float r_delta[4][4])
 {
-  BLI_assert(ELEM(mode, XR_FLY_TURNLEFT, XR_FLY_TURNRIGHT));
+  BLD_assert(ELEM(mode, XR_FLY_TURNLEFT, XR_FLY_TURNRIGHT));
 
   float z_axis[3], m[3][3], prev[4][4], curr[4][4];
 
@@ -850,7 +850,7 @@ static wmOperatorStatus wm_xr_navigation_fly_modal(bContext *C,
   GHOST_XrPose nav_pose;
   float nav_mat[4][4], delta[4][4], out[4][4];
 
-  const double time_now = BLI_time_now_seconds(), delta_time = time_now - data->time_prev;
+  const double time_now = BLD_time_now_seconds(), delta_time = time_now - data->time_prev;
   data->time_prev = time_now;
 
   swap_hands = xr->runtime->session_state.swap_hands;
@@ -937,7 +937,7 @@ static wmOperatorStatus wm_xr_navigation_fly_modal(bContext *C,
     }
     case XR_POSE_INPUT:
     case XR_VIBRATION_OUTPUT:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -1017,7 +1017,7 @@ static wmOperatorStatus wm_xr_navigation_fly_modal(bContext *C,
       /* Unused. */
       case XR_FLY_TURNLEFT:
       case XR_FLY_TURNRIGHT:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
 
@@ -1037,7 +1037,7 @@ static wmOperatorStatus wm_xr_navigation_fly_modal(bContext *C,
   }
 
   /* XR events currently only support press and release. */
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   wm_xr_fly_uninit(op);
   return OPERATOR_CANCELLED;
 }
@@ -1309,7 +1309,7 @@ static void wm_xr_navigation_teleport_draw(const bContext * /*C*/,
 
 static void wm_xr_navigation_teleport_init(wmOperator *op)
 {
-  BLI_assert(op->customdata == nullptr);
+  BLD_assert(op->customdata == nullptr);
 
   op->customdata = MEM_new<XrTeleportData>(__func__);
 
@@ -1631,7 +1631,7 @@ static wmOperatorStatus wm_xr_navigation_teleport_modal(bContext *C,
       BLR_float_get_array(op->ptr, "fallback_color", data->ray_color);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -1649,7 +1649,7 @@ static wmOperatorStatus wm_xr_navigation_teleport_modal(bContext *C,
     }
     default:
       /* XR events currently only support press and release. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       wm_xr_navigation_teleport_uninit(op);
       return OPERATOR_CANCELLED;
   }
@@ -1902,7 +1902,7 @@ static wmOperatorStatus wm_xr_navigation_swap_hands_modal(bContext *C,
       xr->runtime->session_state.swap_hands = false;
       return OPERATOR_FINISHED;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return OPERATOR_CANCELLED;
   }
 }

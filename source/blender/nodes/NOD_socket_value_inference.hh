@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_generic_pointer.hh"
-#include "BLI_resource_scope.hh"
+#include "BLD_generic_pointer.hh"
+#include "BLD_resource_scope.hh"
 
 #include "BLK_compute_context_cache_fwd.hh"
 
@@ -41,7 +41,7 @@ class InferenceValue {
  public:
   static InferenceValue from_primitive(const void *value)
   {
-    BLI_assert(value != nullptr);
+    BLD_assert(value != nullptr);
     return InferenceValue(value);
   }
 
@@ -62,13 +62,13 @@ class InferenceValue {
 
   const void *get_primitive_ptr() const
   {
-    BLI_assert(this->is_primitive_value());
+    BLD_assert(this->is_primitive_value());
     return value_;
   }
 
   template<typename T> T get_primitive() const
   {
-    BLI_assert(this->is_primitive_value());
+    BLD_assert(this->is_primitive_value());
     return *static_cast<const T *>(this->value_);
   }
 

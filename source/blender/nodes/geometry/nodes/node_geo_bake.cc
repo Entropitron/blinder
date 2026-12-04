@@ -14,8 +14,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "BLI_path_utils.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_anonymous_attribute_make.hh"
 #include "BLK_bake_geometry_nodes_modifier.hh"
@@ -250,7 +250,7 @@ class LazyFunctionForBakeNode final : public LazyFunction {
       this->set_default_outputs(params);
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 
@@ -513,7 +513,7 @@ namespace nodes {
 
 bool get_bake_draw_context(const bContext *C, const bNode &node, BakeDrawContext &r_ctx)
 {
-  BLI_assert(ELEM(node.type_legacy, GEO_NODE_BAKE, GEO_NODE_SIMULATION_OUTPUT));
+  BLD_assert(ELEM(node.type_legacy, GEO_NODE_BAKE, GEO_NODE_SIMULATION_OUTPUT));
   r_ctx.node = &node;
   r_ctx.snode = CTX_wm_space_node(C);
   if (!r_ctx.snode) {
@@ -603,8 +603,8 @@ std::optional<std::string> get_bake_state_string(const BakeDrawContext &ctx)
   }
   if (ctx.is_baked) {
     const std::string baked_str = get_baked_string(ctx);
-    char size_str[BLI_STR_FORMAT_INT64_BYTE_UNIT_SIZE];
-    BLI_str_format_byte_unit(size_str, ctx.bake->bake_size, true);
+    char size_str[BLD_STR_FORMAT_INT64_BYTE_UNIT_SIZE];
+    BLD_str_format_byte_unit(size_str, ctx.bake->bake_size, true);
     if (ctx.bake->packed) {
       return fmt::format(fmt::runtime(RPT_("{} ({} packed)")), baked_str, size_str);
     }
@@ -714,8 +714,8 @@ void draw_common_bake_settings(bContext *C, BakeDrawContext &ctx, ui::Layout &la
         bake_path->bake_dir.has_value())
     {
       STRNCPY(placeholder_path, bake_path->bake_dir->c_str());
-      if (BLI_path_is_rel(ctx.nmd->bake_directory)) {
-        BLI_path_rel(placeholder_path, BLK_main_blendfile_path(bmain));
+      if (BLD_path_is_rel(ctx.nmd->bake_directory)) {
+        BLD_path_rel(placeholder_path, BLK_main_blendfile_path(bmain));
       }
     }
 
@@ -803,7 +803,7 @@ std::unique_ptr<LazyFunction> get_bake_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
 {
   namespace file_ns = nodes::node_geo_bake_cc;
-  BLI_assert(node.type_legacy == GEO_NODE_BAKE);
+  BLD_assert(node.type_legacy == GEO_NODE_BAKE);
   return std::make_unique<file_ns::LazyFunctionForBakeNode>(node, lf_graph_info);
 }
 

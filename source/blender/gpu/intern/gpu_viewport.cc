@@ -10,9 +10,9 @@
 
 #include <cstring>
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_colortools.hh"
 
@@ -208,8 +208,8 @@ void GPU_viewport_bind(GPUViewport *viewport, int view, const rcti *rect)
 {
   int2 rect_size;
   /* add one pixel because of scissor test */
-  rect_size[0] = BLI_rcti_size_x(rect) + 1;
-  rect_size[1] = BLI_rcti_size_y(rect) + 1;
+  rect_size[0] = BLD_rcti_size_x(rect) + 1;
+  rect_size[1] = BLD_rcti_size_y(rect) + 1;
 
   DRW_gpu_context_enable();
 
@@ -420,9 +420,9 @@ static gpu::Batch *gpu_viewport_batch_get(GPUViewport *viewport,
 {
   const float compare_limit = 0.0001f;
   const bool parameters_changed =
-      (!BLI_rctf_compare(
+      (!BLD_rctf_compare(
            &viewport->batch.last_used_parameters.rect_pos, rect_pos, compare_limit) ||
-       !BLI_rctf_compare(&viewport->batch.last_used_parameters.rect_uv, rect_uv, compare_limit));
+       !BLD_rctf_compare(&viewport->batch.last_used_parameters.rect_uv, rect_uv, compare_limit));
 
   if (viewport->batch.batch && parameters_changed) {
     GPU_batch_discard(viewport->batch.batch);
@@ -515,10 +515,10 @@ void GPU_viewport_draw_to_screen_ex(GPUViewport *viewport,
 
   /* We allow rects with min/max swapped, but we also need correctly assigned coordinates. */
   rcti sanitized_rect = *rect;
-  BLI_rcti_sanitize(&sanitized_rect);
+  BLD_rcti_sanitize(&sanitized_rect);
 
-  BLI_assert(w == BLI_rcti_size_x(&sanitized_rect) + 1);
-  BLI_assert(h == BLI_rcti_size_y(&sanitized_rect) + 1);
+  BLD_assert(w == BLD_rcti_size_x(&sanitized_rect) + 1);
+  BLD_assert(h == BLD_rcti_size_y(&sanitized_rect) + 1);
 
   /* wmOrtho for the screen has this same offset */
   const float halfx = GLA_PIXEL_OFS / w;
@@ -538,10 +538,10 @@ void GPU_viewport_draw_to_screen_ex(GPUViewport *viewport,
 
   /* Mirror the UV rect in case axis-swapped drawing is requested (by passing a rect with min and
    * max values swapped). */
-  if (BLI_rcti_size_x(rect) < 0) {
+  if (BLD_rcti_size_x(rect) < 0) {
     std::swap(uv_rect.xmin, uv_rect.xmax);
   }
-  if (BLI_rcti_size_y(rect) < 0) {
+  if (BLD_rcti_size_y(rect) < 0) {
     std::swap(uv_rect.ymin, uv_rect.ymax);
   }
 

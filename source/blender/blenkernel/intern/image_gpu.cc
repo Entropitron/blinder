@@ -10,15 +10,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_boxpack_2d.hh"
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_time.hh"
+#include "BLD_boxpack_2d.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_time.hh"
 
 #include "BLD_image_types.h"
 
@@ -56,7 +56,7 @@ static ImBuf *image_udim_gpu_cache_get(Image *image, ImageCacheKey key)
   }
   ImBuf *ibuf = IMB_cache_get(image->runtime->cache, &key, nullptr);
   if (ibuf != nullptr) {
-    ibuf->lastused = BLI_time_now_seconds_i();
+    ibuf->lastused = BLD_time_now_seconds_i();
   }
   return ibuf;
 }
@@ -245,22 +245,22 @@ static gpu::Texture *gpu_texture_create_tile_array(Image *ima, ImBuf *main_ibuf)
       packtile->pack_score = max_ff(w, h) / min_ff(w, h) * w * h;
 
       BLK_image_release_ibuf(ima, ibuf, nullptr);
-      BLI_addtail(&boxes, packtile);
+      BLD_addtail(&boxes, packtile);
       if (ibuf->color_mode != ImColorMode::BW) {
         all_grayscale = false;
       }
     }
   }
 
-  BLI_assert(arraywidth > 0 && arrayheight > 0);
+  BLD_assert(arraywidth > 0 && arrayheight > 0);
 
-  BLI_listbase_sort(&boxes, compare_packtile);
+  BLD_listbase_sort(&boxes, compare_packtile);
   int arraylayers = 0;
   /* Keep adding layers until all tiles are packed. */
   while (boxes.first() != nullptr) {
     ListBaseT<FixedSizeBoxPack> packed = {nullptr};
-    BLI_box_pack_2d_fixedarea(&boxes, arraywidth, arrayheight, &packed);
-    BLI_assert(packed.first() != nullptr);
+    BLD_box_pack_2d_fixedarea(&boxes, arraywidth, arrayheight, &packed);
+    BLD_assert(packed.first() != nullptr);
 
     for (const FixedSizeBoxPack &fixedpack : packed) {
       const PackTile *packtile = reinterpret_cast<const PackTile *>(&fixedpack);
@@ -409,7 +409,7 @@ static void image_gpu_log_load_error_once(Image *ima, ImageUser *iuser, ImageLoa
   /* Report a missing file separately, matching the Cycles message. */
   if (BLK_image_source_is_file(ima) && BLK_image_has_filepath(ima)) {
     if (!BLK_image_has_packedfile(ima) && error == ImageLoadError::LoadFailed &&
-        !BLI_exists(filepath))
+        !BLD_exists(filepath))
     {
       error = ImageLoadError::FileMissing;
     }
@@ -542,7 +542,7 @@ static ImageGPUTextures image_get_gpu_texture_tiled(Image *ima,
   }
 
   /* Update time for garbage collection. */
-  const int64_t now = BLI_time_now_seconds_i();
+  const int64_t now = BLD_time_now_seconds_i();
   atlas_ibuf->gpu.lastused = now;
   mapping_ibuf->gpu.lastused = now;
 

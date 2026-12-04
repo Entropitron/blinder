@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_multi_value_map.hh"
+#include "BLD_multi_value_map.hh"
 
 #include "GEO_xpbd_constraint_coloring_utils.hh"
 

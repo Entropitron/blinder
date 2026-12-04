@@ -8,10 +8,10 @@
 
 #include <cstdlib>
 
-#include "BLI_math_bits.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_math_bits.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "ED_screen.hh"
 
@@ -170,7 +170,7 @@ static void applyMirror(TransInfo *t)
   if (t->con.mode & CON_APPLY) {
     /* #special_axis is either the constraint plane normal or the constraint axis.
      * Assuming that CON_AXIS0 < CON_AXIS1 < CON_AXIS2 and CON_AXIS2 is CON_AXIS0 << 2 */
-    BLI_assert(CON_AXIS2 == CON_AXIS0 << 2);
+    BLD_assert(CON_AXIS2 == CON_AXIS0 << 2);
     int axis_bitmap = (t->con.mode & (CON_AXIS0 | CON_AXIS1 | CON_AXIS2)) / CON_AXIS0;
     int special_axis_bitmap = 0;
     int special_axis = -1;

@@ -20,11 +20,11 @@
 #include "BLD_modifier_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_task_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_task_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_image.hh"
 #include "BLK_image_format.hh"
@@ -37,7 +37,7 @@
 
 #include "RE_texture.h"
 
-#include "BLI_hash_c.hh"
+#include "BLD_hash_c.hh"
 
 namespace blinder {
 
@@ -47,7 +47,7 @@ namespace blinder {
 
 static float nextfr(RNG *rng, float min, float max)
 {
-  return BLI_rng_get_float(rng) * (min - max) + max;
+  return BLD_rng_get_float(rng) * (min - max) + max;
 }
 
 static float gaussRand(RNG *rng)
@@ -206,7 +206,7 @@ void BLK_ocean_eval_uv(Ocean *oc, OceanResult *ocr, float u, float v)
     v += 1.0f;
   }
 
-  BLI_rw_mutex_lock(&oc->oceanmutex, THREAD_LOCK_READ);
+  BLD_rw_mutex_lock(&oc->oceanmutex, THREAD_LOCK_READ);
 
   uu = u * oc->_M;
   vv = v * oc->_N;
@@ -257,7 +257,7 @@ void BLK_ocean_eval_uv(Ocean *oc, OceanResult *ocr, float u, float v)
   }
 #  undef BILERP
 
-  BLI_rw_mutex_unlock(&oc->oceanmutex);
+  BLD_rw_mutex_unlock(&oc->oceanmutex);
 }
 
 void BLK_ocean_eval_uv_catrom(Ocean *oc, OceanResult *ocr, float u, float v)
@@ -277,7 +277,7 @@ void BLK_ocean_eval_uv_catrom(Ocean *oc, OceanResult *ocr, float u, float v)
     v += 1.0f;
   }
 
-  BLI_rw_mutex_lock(&oc->oceanmutex, THREAD_LOCK_READ);
+  BLD_rw_mutex_lock(&oc->oceanmutex, THREAD_LOCK_READ);
 
   uu = u * oc->_M;
   vv = v * oc->_N;
@@ -354,7 +354,7 @@ void BLK_ocean_eval_uv_catrom(Ocean *oc, OceanResult *ocr, float u, float v)
   }
 #  undef INTERP
 
-  BLI_rw_mutex_unlock(&oc->oceanmutex);
+  BLD_rw_mutex_unlock(&oc->oceanmutex);
 }
 
 void BLK_ocean_eval_xz(Ocean *oc, OceanResult *ocr, float x, float z)
@@ -369,7 +369,7 @@ void BLK_ocean_eval_xz_catrom(Ocean *oc, OceanResult *ocr, float x, float z)
 
 void BLK_ocean_eval_ij(Ocean *oc, OceanResult *ocr, int i, int j)
 {
-  BLI_rw_mutex_lock(&oc->oceanmutex, THREAD_LOCK_READ);
+  BLD_rw_mutex_lock(&oc->oceanmutex, THREAD_LOCK_READ);
 
   i = abs(i) % oc->_M;
   j = abs(j) % oc->_N;
@@ -398,7 +398,7 @@ void BLK_ocean_eval_ij(Ocean *oc, OceanResult *ocr, int i, int j)
         ocr, oc->_Jxx[i * oc->_N + j], oc->_Jzz[i * oc->_N + j], oc->_Jxz[i * oc->_N + j]);
   }
 
-  BLI_rw_mutex_unlock(&oc->oceanmutex);
+  BLD_rw_mutex_unlock(&oc->oceanmutex);
 }
 
 struct OceanSimulateData {
@@ -442,7 +442,7 @@ static void ocean_compute_htilda(void *__restrict userdata,
 
 static void ocean_compute_displacement_y(TaskPool *__restrict pool, void * /*taskdata*/)
 {
-  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLI_task_pool_user_data(pool));
+  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLD_task_pool_user_data(pool));
   const Ocean *o = osd->o;
 
   fftw_execute(o->_disp_y_plan);
@@ -450,7 +450,7 @@ static void ocean_compute_displacement_y(TaskPool *__restrict pool, void * /*tas
 
 static void ocean_compute_displacement_x(TaskPool *__restrict pool, void * /*taskdata*/)
 {
-  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLI_task_pool_user_data(pool));
+  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLD_task_pool_user_data(pool));
   const Ocean *o = osd->o;
   const float scale = osd->scale;
   const float chop_amount = osd->chop_amount;
@@ -479,7 +479,7 @@ static void ocean_compute_displacement_x(TaskPool *__restrict pool, void * /*tas
 
 static void ocean_compute_displacement_z(TaskPool *__restrict pool, void * /*taskdata*/)
 {
-  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLI_task_pool_user_data(pool));
+  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLD_task_pool_user_data(pool));
   const Ocean *o = osd->o;
   const float scale = osd->scale;
   const float chop_amount = osd->chop_amount;
@@ -508,7 +508,7 @@ static void ocean_compute_displacement_z(TaskPool *__restrict pool, void * /*tas
 
 static void ocean_compute_jacobian_jxx(TaskPool *__restrict pool, void * /*taskdata*/)
 {
-  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLI_task_pool_user_data(pool));
+  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLD_task_pool_user_data(pool));
   const Ocean *o = osd->o;
   const float chop_amount = osd->chop_amount;
   int i, j;
@@ -541,7 +541,7 @@ static void ocean_compute_jacobian_jxx(TaskPool *__restrict pool, void * /*taskd
 
 static void ocean_compute_jacobian_jzz(TaskPool *__restrict pool, void * /*taskdata*/)
 {
-  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLI_task_pool_user_data(pool));
+  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLD_task_pool_user_data(pool));
   const Ocean *o = osd->o;
   const float chop_amount = osd->chop_amount;
   int i, j;
@@ -574,7 +574,7 @@ static void ocean_compute_jacobian_jzz(TaskPool *__restrict pool, void * /*taskd
 
 static void ocean_compute_jacobian_jxz(TaskPool *__restrict pool, void * /*taskdata*/)
 {
-  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLI_task_pool_user_data(pool));
+  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLD_task_pool_user_data(pool));
   const Ocean *o = osd->o;
   const float chop_amount = osd->chop_amount;
   int i, j;
@@ -601,7 +601,7 @@ static void ocean_compute_jacobian_jxz(TaskPool *__restrict pool, void * /*taskd
 
 static void ocean_compute_normal_x(TaskPool *__restrict pool, void * /*taskdata*/)
 {
-  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLI_task_pool_user_data(pool));
+  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLD_task_pool_user_data(pool));
   const Ocean *o = osd->o;
   int i, j;
 
@@ -620,7 +620,7 @@ static void ocean_compute_normal_x(TaskPool *__restrict pool, void * /*taskdata*
 
 static void ocean_compute_normal_z(TaskPool *__restrict pool, void * /*taskdata*/)
 {
-  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLI_task_pool_user_data(pool));
+  OceanSimulateData *osd = static_cast<OceanSimulateData *>(BLD_task_pool_user_data(pool));
   const Ocean *o = osd->o;
   int i, j;
 
@@ -655,9 +655,9 @@ void BLK_ocean_simulate(Ocean *o, float t, float scale, float chop_amount)
   osd.scale = scale;
   osd.chop_amount = chop_amount;
 
-  pool = BLI_task_pool_create(&osd, TASK_PRIORITY_HIGH);
+  pool = BLD_task_pool_create(&osd, TASK_PRIORITY_HIGH);
 
-  BLI_rw_mutex_lock(&o->oceanmutex, THREAD_LOCK_WRITE);
+  BLD_rw_mutex_lock(&o->oceanmutex, THREAD_LOCK_WRITE);
 
   /* Note about multi-threading here: we have to run a first set of computations (htilda one)
    * before we can run all others, since they all depend on it.
@@ -668,36 +668,36 @@ void BLK_ocean_simulate(Ocean *o, float t, float scale, float chop_amount)
 
   /* compute a new htilda */
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (o->_M > 16);
-  BLI_task_parallel_range(0, o->_M, &osd, ocean_compute_htilda, &settings);
+  BLD_task_parallel_range(0, o->_M, &osd, ocean_compute_htilda, &settings);
 
   if (o->_do_disp_y) {
-    BLI_task_pool_push(pool, ocean_compute_displacement_y, nullptr, false, nullptr);
+    BLD_task_pool_push(pool, ocean_compute_displacement_y, nullptr, false, nullptr);
   }
 
   if (o->_do_chop) {
-    BLI_task_pool_push(pool, ocean_compute_displacement_x, nullptr, false, nullptr);
-    BLI_task_pool_push(pool, ocean_compute_displacement_z, nullptr, false, nullptr);
+    BLD_task_pool_push(pool, ocean_compute_displacement_x, nullptr, false, nullptr);
+    BLD_task_pool_push(pool, ocean_compute_displacement_z, nullptr, false, nullptr);
   }
 
   if (o->_do_jacobian) {
-    BLI_task_pool_push(pool, ocean_compute_jacobian_jxx, nullptr, false, nullptr);
-    BLI_task_pool_push(pool, ocean_compute_jacobian_jzz, nullptr, false, nullptr);
-    BLI_task_pool_push(pool, ocean_compute_jacobian_jxz, nullptr, false, nullptr);
+    BLD_task_pool_push(pool, ocean_compute_jacobian_jxx, nullptr, false, nullptr);
+    BLD_task_pool_push(pool, ocean_compute_jacobian_jzz, nullptr, false, nullptr);
+    BLD_task_pool_push(pool, ocean_compute_jacobian_jxz, nullptr, false, nullptr);
   }
 
   if (o->_do_normals) {
-    BLI_task_pool_push(pool, ocean_compute_normal_x, nullptr, false, nullptr);
-    BLI_task_pool_push(pool, ocean_compute_normal_z, nullptr, false, nullptr);
+    BLD_task_pool_push(pool, ocean_compute_normal_x, nullptr, false, nullptr);
+    BLD_task_pool_push(pool, ocean_compute_normal_z, nullptr, false, nullptr);
     o->_N_y = 1.0f / scale;
   }
 
-  BLI_task_pool_work_and_wait(pool);
+  BLD_task_pool_work_and_wait(pool);
 
-  BLI_rw_mutex_unlock(&o->oceanmutex);
+  BLD_rw_mutex_unlock(&o->oceanmutex);
 
-  BLI_task_pool_free(pool);
+  BLD_task_pool_free(pool);
 }
 
 static void set_height_normalize_factor(Ocean *oc)
@@ -715,7 +715,7 @@ static void set_height_normalize_factor(Ocean *oc)
 
   BLK_ocean_simulate(oc, 0.0, 1.0, 0);
 
-  BLI_rw_mutex_lock(&oc->oceanmutex, THREAD_LOCK_READ);
+  BLD_rw_mutex_lock(&oc->oceanmutex, THREAD_LOCK_READ);
 
   for (i = 0; i < oc->_M; i++) {
     for (j = 0; j < oc->_N; j++) {
@@ -723,7 +723,7 @@ static void set_height_normalize_factor(Ocean *oc)
     }
   }
 
-  BLI_rw_mutex_unlock(&oc->oceanmutex);
+  BLD_rw_mutex_unlock(&oc->oceanmutex);
 
   if (max_h == 0.0f) {
     max_h = 0.00001f; /* just in case ... */
@@ -738,7 +738,7 @@ Ocean *BLK_ocean_add()
 {
   Ocean *oc = MEM_new_zeroed<Ocean>("ocean sim data");
 
-  BLI_rw_mutex_init(&oc->oceanmutex);
+  BLD_rw_mutex_init(&oc->oceanmutex);
 
   return oc;
 }
@@ -820,7 +820,7 @@ bool BLK_ocean_init(Ocean *o,
 {
   int i, j, ii;
 
-  BLI_rw_mutex_lock(&o->oceanmutex, THREAD_LOCK_WRITE);
+  BLD_rw_mutex_lock(&o->oceanmutex, THREAD_LOCK_WRITE);
 
   o->_M = M;
   o->_N = N;
@@ -864,7 +864,7 @@ bool BLK_ocean_init(Ocean *o,
     MEM_SAFE_DELETE(o->_kx);
     MEM_SAFE_DELETE(o->_kz);
 
-    BLI_rw_mutex_unlock(&o->oceanmutex);
+    BLD_rw_mutex_unlock(&o->oceanmutex);
     return false;
   }
 
@@ -910,7 +910,7 @@ bool BLK_ocean_init(Ocean *o,
     }
   }
 
-  RNG *rng = BLI_rng_new(seed);
+  RNG *rng = BLD_rng_new(seed);
 
   for (i = 0; i < o->_M; i++) {
     for (j = 0; j < o->_N; j++) {
@@ -920,9 +920,9 @@ bool BLK_ocean_init(Ocean *o,
        * since behavior of `float` to `uint` cast is undefined in C. */
       const int hash_x = o->_kx[i] * 360.0f;
       const int hash_z = o->_kz[j] * 360.0f;
-      int new_seed = seed + BLI_hash_int_2d(hash_x, hash_z);
+      int new_seed = seed + BLD_hash_int_2d(hash_x, hash_z);
 
-      BLI_rng_seed(rng, new_seed);
+      BLD_rng_seed(rng, new_seed);
       float r1 = gaussRand(rng);
       float r2 = gaussRand(rng);
 
@@ -932,29 +932,29 @@ bool BLK_ocean_init(Ocean *o,
         case MOD_OCEAN_SPECTRUM_JONSWAP:
           mul_complex_f(o->_h0[i * o->_N + j],
                         r1r2,
-                        sqrt(BLI_ocean_spectrum_jonswap(o, o->_kx[i], o->_kz[j]) / 2.0f));
+                        sqrt(BLD_ocean_spectrum_jonswap(o, o->_kx[i], o->_kz[j]) / 2.0f));
           mul_complex_f(o->_h0_minus[i * o->_N + j],
                         r1r2,
-                        sqrt(BLI_ocean_spectrum_jonswap(o, -o->_kx[i], -o->_kz[j]) / 2.0f));
+                        sqrt(BLD_ocean_spectrum_jonswap(o, -o->_kx[i], -o->_kz[j]) / 2.0f));
           break;
         case MOD_OCEAN_SPECTRUM_TEXEL_MARSEN_ARSLOE:
           mul_complex_f(
               o->_h0[i * o->_N + j],
               r1r2,
-              sqrt(BLI_ocean_spectrum_texelmarsenarsloe(o, o->_kx[i], o->_kz[j]) / 2.0f));
+              sqrt(BLD_ocean_spectrum_texelmarsenarsloe(o, o->_kx[i], o->_kz[j]) / 2.0f));
           mul_complex_f(
               o->_h0_minus[i * o->_N + j],
               r1r2,
-              sqrt(BLI_ocean_spectrum_texelmarsenarsloe(o, -o->_kx[i], -o->_kz[j]) / 2.0f));
+              sqrt(BLD_ocean_spectrum_texelmarsenarsloe(o, -o->_kx[i], -o->_kz[j]) / 2.0f));
           break;
         case MOD_OCEAN_SPECTRUM_PIERSON_MOSKOWITZ:
           mul_complex_f(o->_h0[i * o->_N + j],
                         r1r2,
-                        sqrt(BLI_ocean_spectrum_piersonmoskowitz(o, o->_kx[i], o->_kz[j]) / 2.0f));
+                        sqrt(BLD_ocean_spectrum_piersonmoskowitz(o, o->_kx[i], o->_kz[j]) / 2.0f));
           mul_complex_f(
               o->_h0_minus[i * o->_N + j],
               r1r2,
-              sqrt(BLI_ocean_spectrum_piersonmoskowitz(o, -o->_kx[i], -o->_kz[j]) / 2.0f));
+              sqrt(BLD_ocean_spectrum_piersonmoskowitz(o, -o->_kx[i], -o->_kz[j]) / 2.0f));
           break;
         default:
           mul_complex_f(o->_h0[i * o->_N + j], r1r2, sqrt(Ph(o, o->_kx[i], o->_kz[j]) / 2.0f));
@@ -970,7 +970,7 @@ bool BLK_ocean_init(Ocean *o,
   o->_htilda = MEM_new_array_uninitialized<fftw_complex>(size_t(o->_M) * (1 + size_t(o->_N) / 2),
                                                          "ocean_htilda");
 
-  BLI_thread_lock(LOCK_FFTW);
+  BLD_thread_lock(LOCK_FFTW);
 
   if (o->_do_disp_y) {
     o->_disp_y = MEM_new_array_uninitialized<double>(size_t(o->_M) * size_t(o->_N),
@@ -1023,13 +1023,13 @@ bool BLK_ocean_init(Ocean *o,
     o->_Jxz_plan = fftw_plan_dft_c2r_2d(o->_M, o->_N, o->_fft_in_jxz, o->_Jxz, FFTW_ESTIMATE);
   }
 
-  BLI_thread_unlock(LOCK_FFTW);
+  BLD_thread_unlock(LOCK_FFTW);
 
-  BLI_rw_mutex_unlock(&o->oceanmutex);
+  BLD_rw_mutex_unlock(&o->oceanmutex);
 
   set_height_normalize_factor(o);
 
-  BLI_rng_free(rng);
+  BLD_rng_free(rng);
 
   return true;
 }
@@ -1040,9 +1040,9 @@ void BLK_ocean_free_data(Ocean *oc)
     return;
   }
 
-  BLI_rw_mutex_lock(&oc->oceanmutex, THREAD_LOCK_WRITE);
+  BLD_rw_mutex_lock(&oc->oceanmutex, THREAD_LOCK_WRITE);
 
-  BLI_thread_lock(LOCK_FFTW);
+  BLD_thread_lock(LOCK_FFTW);
 
   if (oc->_do_disp_y) {
     fftw_destroy_plan(oc->_disp_y_plan);
@@ -1080,7 +1080,7 @@ void BLK_ocean_free_data(Ocean *oc)
     MEM_delete(oc->_Jxz);
   }
 
-  BLI_thread_unlock(LOCK_FFTW);
+  BLD_thread_unlock(LOCK_FFTW);
 
   if (oc->_fft_in) {
     MEM_delete(oc->_fft_in);
@@ -1096,7 +1096,7 @@ void BLK_ocean_free_data(Ocean *oc)
     MEM_delete(oc->_kz);
   }
 
-  BLI_rw_mutex_unlock(&oc->oceanmutex);
+  BLD_rw_mutex_unlock(&oc->oceanmutex);
 }
 
 void BLK_ocean_free(Ocean *oc)
@@ -1106,7 +1106,7 @@ void BLK_ocean_free(Ocean *oc)
   }
 
   BLK_ocean_free_data(oc);
-  BLI_rw_mutex_end(&oc->oceanmutex);
+  BLD_rw_mutex_end(&oc->oceanmutex);
 
   MEM_delete(oc);
 }
@@ -1146,11 +1146,11 @@ static void cache_filepath(
       break;
   }
 
-  BLI_path_join(cachepath, sizeof(cachepath), dirname, filename);
+  BLD_path_join(cachepath, sizeof(cachepath), dirname, filename);
 
   const Vector<bke::path_templates::Error> errors = BLK_image_path_from_imtype(
       filepath, cachepath, relbase, nullptr, frame, R_IMF_IMTYPE_OPENEXR, true, true, "");
-  BLI_assert_msg(errors.is_empty(),
+  BLD_assert_msg(errors.is_empty(),
                  "Path parsing errors should only occur when a variable map is provided.");
   UNUSED_VARS_NDEBUG(errors);
 }
@@ -1414,7 +1414,7 @@ void BLK_ocean_bake(Ocean *o,
     prev_foam = nullptr;
   }
 
-  // rng = BLI_rng_new(0);
+  // rng = BLD_rng_new(0);
 
   /* setup image format */
   imf.imtype = R_IMF_IMTYPE_OPENEXR;
@@ -1459,7 +1459,7 @@ void BLK_ocean_bake(Ocean *o,
             pr = prev_foam[res_x * y + x];
           }
 
-          // r = BLI_rng_get_float(rng); /* UNUSED */ /* randomly reduce foam */
+          // r = BLD_rng_get_float(rng); /* UNUSED */ /* randomly reduce foam */
 
           // pr = pr * och->foam_fade; /* overall fade */
 
@@ -1548,12 +1548,12 @@ void BLK_ocean_bake(Ocean *o,
       if (prev_foam) {
         MEM_delete(prev_foam);
       }
-      // BLI_rng_free(rng);
+      // BLD_rng_free(rng);
       return;
     }
   }
 
-  // BLI_rng_free(rng);
+  // BLD_rng_free(rng);
   if (prev_foam) {
     MEM_delete(prev_foam);
   }

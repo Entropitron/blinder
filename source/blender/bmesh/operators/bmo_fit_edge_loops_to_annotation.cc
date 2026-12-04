@@ -8,11 +8,11 @@
  * Stretches selected vertices to the active stroke.
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom.hh"
-#include "BLI_math_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom.hh"
+#include "BLD_math_vector.hh"
 
-#include "BLI_length_parameterize.hh"
+#include "BLD_length_parameterize.hh"
 
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh" /* own include */

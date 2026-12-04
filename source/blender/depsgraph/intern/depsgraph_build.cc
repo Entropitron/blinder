@@ -8,8 +8,8 @@
  * Methods for constructing depsgraph.
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_cachefile_types.h"
 #include "BLD_camera_types.h"

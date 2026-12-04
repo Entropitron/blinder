@@ -9,11 +9,11 @@
  * separated by a separator spacer button.
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
-#include "BLI_span.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
+#include "BLD_span.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_screen.hh"
 
@@ -63,7 +63,7 @@ static Vector<rcti> button_section_bounds_calc(const ARegion *region, const bool
   {
     bool has_section_content = false;
     rcti cur_section_bounds;
-    BLI_rcti_init_minmax(&cur_section_bounds);
+    BLD_rcti_init_minmax(&cur_section_bounds);
 
     /* A bit annoying, but this function is called for both drawing and event handling. When
      * drawing, we need to exclude inactive blocks since they mess with the result. However, this
@@ -82,7 +82,7 @@ static Vector<rcti> button_section_bounds_calc(const ARegion *region, const bool
             finish_section_fn(cur_section_bounds);
 
             /* Reset for next section. */
-            BLI_rcti_init_minmax(&cur_section_bounds);
+            BLD_rcti_init_minmax(&cur_section_bounds);
             has_section_content = false;
           }
           continue;
@@ -90,7 +90,7 @@ static Vector<rcti> button_section_bounds_calc(const ARegion *region, const bool
 
         rcti but_pixelrect;
         button_to_pixelrect(&but_pixelrect, region, &block, &but);
-        BLI_rcti_do_minmax_rcti(&cur_section_bounds, &but_pixelrect);
+        BLD_rcti_do_minmax_rcti(&cur_section_bounds, &but_pixelrect);
         has_section_content = true;
       }
     }
@@ -109,7 +109,7 @@ static Vector<rcti> button_section_bounds_calc(const ARegion *region, const bool
     const int pad_y = ceil((HEADER_PADDING_Y * UI_SCALE_FAC) / 2.0f);
 
     for (rcti &bounds : section_bounds) {
-      BLI_rcti_pad(&bounds, pad_x, pad_y);
+      BLD_rcti_pad(&bounds, pad_x, pad_y);
       /* Clamp, important for the rounded-corners to draw correct. */
       CLAMP_MIN(bounds.xmin, 0);
       CLAMP_MAX(bounds.xmax, region->winx);
@@ -152,7 +152,7 @@ static void draw_button_sections_background(const ARegion *region,
     }
 
     rctf bounds_float;
-    BLI_rctf_rcti_copy(&bounds_float, &bounds);
+    BLD_rctf_rcti_copy(&bounds_float, &bounds);
     if (region->regiontype == RGN_TYPE_ASSET_SHELF_HEADER) {
       /* Make space for the separator line. */
       if (align == ButtonSectionsAlign::Top) {
@@ -195,7 +195,7 @@ static void draw_button_sections_alignment_separator(const ARegion *region,
       immRectf(pos, 0, 0, region->winx, separator_line_width);
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
     immUnbindProgram();
   }
@@ -222,8 +222,8 @@ void region_button_sections_draw(const ARegion *region,
                                  const int /*ThemeColorID*/ colorid,
                                  const ButtonSectionsAlign align)
 {
-  const float aspect = BLI_rctf_size_x(&region->v2d.cur) /
-                       (BLI_rcti_size_x(&region->v2d.mask) + 1);
+  const float aspect = BLD_rctf_size_x(&region->v2d.cur) /
+                       (BLD_rcti_size_x(&region->v2d.mask) + 1);
   const float corner_radius = 4.0f * UI_SCALE_FAC / aspect;
 
   const Vector<rcti> section_bounds = button_section_bounds_calc(region, true);
@@ -245,7 +245,7 @@ bool region_button_sections_is_inside_x(const ARegion *region, const int mval_x)
   const Vector<rcti> section_bounds = button_section_bounds_calc(region, true);
 
   for (const rcti &bounds : section_bounds) {
-    if (BLI_rcti_isect_x(&bounds, mval_x)) {
+    if (BLD_rcti_isect_x(&bounds, mval_x)) {
       return true;
     }
   }

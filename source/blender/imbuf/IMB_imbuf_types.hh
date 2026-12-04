@@ -11,11 +11,11 @@
  * Image buffer types.
  */
 
-#include "BLI_assert.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_implicit_sharing_ptr.hh"
-#include "BLI_mutex.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_assert.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_implicit_sharing_ptr.hh"
+#include "BLD_mutex.hh"
+#include "BLD_string_ref.hh"
 
 #include "BLD_image_enums.h"
 #include "IMB_imbuf_enums.h"
@@ -312,7 +312,7 @@ struct ImBuf {
       case ImColorMode::RGBA:
         return 4;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return 0;
   }
 };

@@ -16,10 +16,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_context.hh"
 #include "BLK_main.hh"
@@ -60,7 +60,7 @@ wmGizmoGroup *wm_gizmogroup_new_from_type(wmGizmoMap *gzmap, wmGizmoGroupType *g
   /* Keep back-link. */
   gzgroup->parent_gzmap = gzmap;
 
-  BLI_addtail(&gzmap->groups, gzgroup);
+  BLD_addtail(&gzmap->groups, gzgroup);
 
   return gzgroup;
 }
@@ -68,7 +68,7 @@ wmGizmoGroup *wm_gizmogroup_new_from_type(wmGizmoMap *gzmap, wmGizmoGroupType *g
 wmGizmoGroup *wm_gizmogroup_find_by_type(const wmGizmoMap *gzmap, const wmGizmoGroupType *gzgt)
 {
   return static_cast<wmGizmoGroup *>(
-      BLI_findptr(&gzmap->groups, gzgt, offsetof(wmGizmoGroup, type)));
+      BLD_findptr(&gzmap->groups, gzgt, offsetof(wmGizmoGroup, type)));
 }
 
 void wm_gizmogroup_free(bContext *C, wmGizmoGroup *gzgroup)
@@ -109,7 +109,7 @@ void wm_gizmogroup_free(bContext *C, wmGizmoGroup *gzgroup)
     MEM_SAFE_DELETE_VOID(gzgroup->customdata);
   }
 
-  BLI_remlink(&gzmap->groups, gzgroup);
+  BLD_remlink(&gzmap->groups, gzgroup);
 
   if (gzgroup->tag_remove == false) {
     gzgroup->type->users -= 1;
@@ -123,15 +123,15 @@ void WM_gizmo_group_tag_remove(wmGizmoGroup *gzgroup)
   if (gzgroup->tag_remove == false) {
     gzgroup->tag_remove = true;
     gzgroup->type->users -= 1;
-    BLI_assert(gzgroup->type->users >= 0);
+    BLD_assert(gzgroup->type->users >= 0);
     WM_gizmoconfig_update_tag_group_remove(gzgroup->parent_gzmap);
   }
 }
 
 void wm_gizmogroup_gizmo_register(wmGizmoGroup *gzgroup, wmGizmo *gz)
 {
-  BLI_assert(BLI_findindex(&gzgroup->gizmos, gz) == -1);
-  BLI_addtail(&gzgroup->gizmos, gz);
+  BLD_assert(BLD_findindex(&gzgroup->gizmos, gz) == -1);
+  BLD_addtail(&gzgroup->gizmos, gz);
   gz->parent_gzgroup = gzgroup;
 }
 
@@ -249,7 +249,7 @@ void WM_gizmogroup_ensure_init(const bContext *C, wmGizmoGroup *gzgroup)
     if (gzgt->keymap == nullptr) {
       wmWindowManager *wm = CTX_wm_manager(C);
       wm_gizmogrouptype_setup_keymap(gzgt, wm->runtime->defaultconf);
-      BLI_assert(gzgt->keymap != nullptr);
+      BLD_assert(gzgt->keymap != nullptr);
     }
     gzgroup->init_flag |= WM_GIZMOGROUP_INIT_SETUP;
   }
@@ -282,7 +282,7 @@ void WM_gizmo_group_remove_by_tool(bContext *C,
             for (gzgroup = gzmap->groups.first(); gzgroup; gzgroup = gzgroup_next) {
               gzgroup_next = gzgroup->next;
               if (gzgroup->type == gzgt) {
-                BLI_assert(gzgroup->parent_gzmap == gzmap);
+                BLD_assert(gzgroup->parent_gzmap == gzmap);
                 wm_gizmogroup_free(C, gzgroup);
                 ED_region_tag_redraw_editor_overlays(&region);
               }
@@ -303,7 +303,7 @@ bool wm_gizmogroup_is_visible_in_drawstep(const wmGizmoGroup *gzgroup,
     case WM_GIZMOMAP_DRAWSTEP_3D:
       return (gzgroup->type->flag & WM_GIZMOGROUPTYPE_3D);
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return false;
   }
 }
@@ -342,7 +342,7 @@ static wmOperatorStatus gizmo_select_invoke(bContext *C, wmOperator *op, const w
   /* Deselect all first. */
   if (extend == false && deselect == false && toggle == false) {
     wm_gizmomap_deselect_all(gzmap);
-    BLI_assert(msel->items == nullptr && msel->len == 0);
+    BLD_assert(msel->items == nullptr && msel->len == 0);
     UNUSED_VARS_NDEBUG(msel);
   }
 
@@ -371,7 +371,7 @@ static wmOperatorStatus gizmo_select_invoke(bContext *C, wmOperator *op, const w
     return OPERATOR_FINISHED;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return (OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH);
 }
 
@@ -460,8 +460,8 @@ static void gizmo_tweak_finish(bContext *C, wmOperator *op, const bool cancel, b
   }
   if (clear_modal) {
     /* The gizmo may have been removed. */
-    if ((BLI_findindex(&mtweak->gzmap->groups, mtweak->gzgroup) != -1) &&
-        (BLI_findindex(&mtweak->gzgroup->gizmos, mtweak->gz_modal) != -1))
+    if ((BLD_findindex(&mtweak->gzmap->groups, mtweak->gzgroup) != -1) &&
+        (BLD_findindex(&mtweak->gzgroup->gizmos, mtweak->gz_modal) != -1))
     {
       wm_gizmomap_modal_set(mtweak->gzmap, C, mtweak->gz_modal, nullptr, false);
     }
@@ -482,7 +482,7 @@ static wmOperatorStatus gizmo_tweak_modal(bContext *C, wmOperator *op, const wmE
   bool clear_modal = true;
 
   if (gz == nullptr) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return (OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH);
   }
 
@@ -555,7 +555,7 @@ static wmOperatorStatus gizmo_tweak_modal(bContext *C, wmOperator *op, const wmE
 
   /* Always return PASS_THROUGH so modal handlers
    * with gizmos attached can update. */
-  BLI_assert(retval == OPERATOR_PASS_THROUGH);
+  BLD_assert(retval == OPERATOR_PASS_THROUGH);
   return OPERATOR_PASS_THROUGH;
 }
 
@@ -570,7 +570,7 @@ static wmOperatorStatus gizmo_tweak_invoke(bContext *C, wmOperator *op, const wm
 
   if (!gz) {
     /* #wm_handlers_do_intern shouldn't let this happen. */
-    BLI_assert_msg(false, "the gizmo should never be null, this is a bug!");
+    BLD_assert_msg(false, "the gizmo should never be null, this is a bug!");
     return OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH;
   }
 
@@ -578,7 +578,7 @@ static wmOperatorStatus gizmo_tweak_invoke(bContext *C, wmOperator *op, const wm
     /* The event-system should prevent this from happening, see: #137146.
      * May be caused by the context changing without tagging #wmGizmoMap::tag_highlight_pending,
      * typically via #WM_gizmomap_tag_refresh. */
-    BLI_assert_msg(false, "the gizmo-group's poll should always succeed, this is a bug!");
+    BLD_assert_msg(false, "the gizmo-group's poll should always succeed, this is a bug!");
     return OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH;
   }
 
@@ -977,7 +977,7 @@ wmGizmoGroupTypeRef *WM_gizmomaptype_group_find(wmGizmoMapType *gzmap_type, cons
 wmGizmoGroupTypeRef *WM_gizmomaptype_group_link(wmGizmoMapType *gzmap_type, const StringRef idname)
 {
   wmGizmoGroupType *gzgt = WM_gizmogrouptype_find(idname, false);
-  BLI_assert(gzgt != nullptr);
+  BLD_assert(gzgt != nullptr);
   return WM_gizmomaptype_group_link_ptr(gzmap_type, gzgt);
 }
 
@@ -986,7 +986,7 @@ wmGizmoGroupTypeRef *WM_gizmomaptype_group_link_ptr(wmGizmoMapType *gzmap_type,
 {
   wmGizmoGroupTypeRef *gzgt_ref = MEM_new_zeroed<wmGizmoGroupTypeRef>("gizmo-group-ref");
   gzgt_ref->type = gzgt;
-  BLI_addtail(&gzmap_type->grouptype_refs, gzgt_ref);
+  BLD_addtail(&gzmap_type->grouptype_refs, gzgt_ref);
   return gzgt_ref;
 }
 
@@ -1030,7 +1030,7 @@ wmGizmoGroup *WM_gizmomaptype_group_init_runtime_with_region(wmGizmoMapType *gzm
                                                              ARegion *region)
 {
   wmGizmoMap *gzmap = region->runtime->gizmo_map;
-  BLI_assert(gzmap && gzmap->type == gzmap_type);
+  BLD_assert(gzmap && gzmap->type == gzmap_type);
   UNUSED_VARS_NDEBUG(gzmap_type);
 
   wmGizmoGroup *gzgroup = wm_gizmogroup_new_from_type(gzmap, gzgt);
@@ -1076,7 +1076,7 @@ void WM_gizmomaptype_group_unlink(bContext *C,
             for (gzgroup = gzmap->groups.first(); gzgroup; gzgroup = gzgroup_next) {
               gzgroup_next = gzgroup->next;
               if (gzgroup->type == gzgt) {
-                BLI_assert(gzgroup->parent_gzmap == gzmap);
+                BLD_assert(gzgroup->parent_gzmap == gzmap);
                 wm_gizmogroup_free(C, gzgroup);
                 ED_region_tag_redraw_editor_overlays(&region);
               }
@@ -1090,7 +1090,7 @@ void WM_gizmomaptype_group_unlink(bContext *C,
   /* Free types. */
   wmGizmoGroupTypeRef *gzgt_ref = WM_gizmomaptype_group_find_ptr(gzmap_type, gzgt);
   if (gzgt_ref) {
-    BLI_remlink(&gzmap_type->grouptype_refs, gzgt_ref);
+    BLD_remlink(&gzmap_type->grouptype_refs, gzgt_ref);
     WM_gizmomaptype_group_free(gzgt_ref);
   }
 
@@ -1101,7 +1101,7 @@ void WM_gizmomaptype_group_unlink(bContext *C,
   WM_keymap_remove(gzgt->keyconf, gzgt->keymap);
 #endif
 
-  BLI_assert(WM_gizmomaptype_group_find_ptr(gzmap_type, gzgt) == nullptr);
+  BLD_assert(WM_gizmomaptype_group_find_ptr(gzmap_type, gzgt) == nullptr);
 }
 
 void wm_gizmogrouptype_setup_keymap(wmGizmoGroupType *gzgt, wmKeyConfig *keyconf)
@@ -1145,7 +1145,7 @@ void WM_gizmo_group_type_add_ptr(wmGizmoGroupType *gzgt)
 void WM_gizmo_group_type_add(const StringRef idname)
 {
   wmGizmoGroupType *gzgt = WM_gizmogrouptype_find(idname, false);
-  BLI_assert(gzgt != nullptr);
+  BLD_assert(gzgt != nullptr);
   WM_gizmo_group_type_add_ptr(gzgt);
 }
 
@@ -1166,7 +1166,7 @@ bool WM_gizmo_group_type_ensure_ptr(wmGizmoGroupType *gzgt)
 bool WM_gizmo_group_type_ensure(const StringRef idname)
 {
   wmGizmoGroupType *gzgt = WM_gizmogrouptype_find(idname, false);
-  BLI_assert(gzgt != nullptr);
+  BLD_assert(gzgt != nullptr);
   return WM_gizmo_group_type_ensure_ptr(gzgt);
 }
 
@@ -1184,7 +1184,7 @@ void WM_gizmo_group_type_remove_ptr(Main *bmain, wmGizmoGroupType *gzgt)
 void WM_gizmo_group_type_remove(Main *bmain, const StringRef idname)
 {
   wmGizmoGroupType *gzgt = WM_gizmogrouptype_find(idname, false);
-  BLI_assert(gzgt != nullptr);
+  BLD_assert(gzgt != nullptr);
   WM_gizmo_group_type_remove_ptr(bmain, gzgt);
 }
 
@@ -1193,7 +1193,7 @@ void WM_gizmo_group_type_reinit_ptr_ex(Main *bmain,
                                        wmGizmoMapType *gzmap_type)
 {
   wmGizmoGroupTypeRef *gzgt_ref = WM_gizmomaptype_group_find_ptr(gzmap_type, gzgt);
-  BLI_assert(gzgt_ref != nullptr);
+  BLD_assert(gzgt_ref != nullptr);
   UNUSED_VARS_NDEBUG(gzgt_ref);
   WM_gizmomaptype_group_unlink(nullptr, bmain, gzmap_type, gzgt);
   WM_gizmo_group_type_add_ptr_ex(gzgt, gzmap_type);
@@ -1206,7 +1206,7 @@ void WM_gizmo_group_type_reinit_ptr(Main *bmain, wmGizmoGroupType *gzgt)
 void WM_gizmo_group_type_reinit(Main *bmain, const StringRef idname)
 {
   wmGizmoGroupType *gzgt = WM_gizmogrouptype_find(idname, false);
-  BLI_assert(gzgt != nullptr);
+  BLD_assert(gzgt != nullptr);
   WM_gizmo_group_type_reinit_ptr(bmain, gzgt);
 }
 
@@ -1226,7 +1226,7 @@ void WM_gizmo_group_type_unlink_delayed_ptr(wmGizmoGroupType *gzgt)
 void WM_gizmo_group_type_unlink_delayed(const StringRef idname)
 {
   wmGizmoGroupType *gzgt = WM_gizmogrouptype_find(idname, false);
-  BLI_assert(gzgt != nullptr);
+  BLD_assert(gzgt != nullptr);
   WM_gizmo_group_type_unlink_delayed_ptr(gzgt);
 }
 
@@ -1280,10 +1280,10 @@ void WM_gizmo_group_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     if (!gz || gz->parent_gzgroup != gzgroup) {
       wmWindow *win = CTX_wm_window(C);
       ARegion *region = CTX_wm_region(C);
-      BLI_assert(region->runtime->gizmo_map == gzmap);
+      BLD_assert(region->runtime->gizmo_map == gzmap);
       /* Check if the tweak event originated from this region. */
       if ((win->runtime->eventstate != nullptr) && (win->event_queue_check_drag) &&
-          BLI_rcti_isect_pt_v(&region->winrct, win->runtime->eventstate->prev_press_xy))
+          BLD_rcti_isect_pt_v(&region->winrct, win->runtime->eventstate->prev_press_xy))
       {
         /* We need to run refresh again. */
         gzgroup->init_flag &= ~WM_GIZMOGROUP_INIT_REFRESH;

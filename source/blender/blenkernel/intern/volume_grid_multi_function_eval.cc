@@ -36,7 +36,7 @@ namespace blinder::bke::volume_grid::multi_function_eval {
  * \param get_voxels_fn: A function that extracts the active voxels from the leaf node. This
  *   function knows the order of voxels in the leaf.
  */
-BLI_NOINLINE static void process_leaf_node(const mf::MultiFunction &fn,
+BLD_NOINLINE static void process_leaf_node(const mf::MultiFunction &fn,
                                            const Span<InputVariant> input_values,
                                            MutableSpan<openvdb::GridBase::Ptr> output_grids,
                                            const openvdb::math::Transform &transform,
@@ -83,7 +83,7 @@ BLI_NOINLINE static void process_leaf_node(const mf::MultiFunction &fn,
       to_typed_grid(**grid_base, [&](const auto &grid) {
         using GridT = typename std::decay_t<decltype(grid)>;
         using ValueT = typename GridT::ValueType;
-        BLI_assert(param_cpp_type.size == sizeof(ValueT));
+        BLD_assert(param_cpp_type.size == sizeof(ValueT));
         const auto &tree = grid.tree();
 
         if (const auto *leaf_node = tree.probeLeaf(any_voxel_in_leaf)) {
@@ -165,7 +165,7 @@ BLI_NOINLINE static void process_leaf_node(const mf::MultiFunction &fn,
       auto &tree = grid.tree();
       auto *leaf_node = tree.probeLeaf(any_voxel_in_leaf);
       /* Should have been added before. */
-      BLI_assert(leaf_node);
+      BLD_assert(leaf_node);
 
       /* Boolean grids are special because they encode the values as bitmask. */
       if constexpr (std::is_same_v<ValueT, bool>) {
@@ -211,7 +211,7 @@ BLI_NOINLINE static void process_leaf_node(const mf::MultiFunction &fn,
  * \param transform: The transform of all input and output grids.
  * \param voxels: The voxels to process.
  */
-BLI_NOINLINE static void process_voxels(const mf::MultiFunction &fn,
+BLD_NOINLINE static void process_voxels(const mf::MultiFunction &fn,
                                         const Span<InputVariant> input_values,
                                         MutableSpan<openvdb::GridBase::Ptr> output_grids,
                                         const openvdb::math::Transform &transform,
@@ -246,7 +246,7 @@ BLI_NOINLINE static void process_voxels(const mf::MultiFunction &fn,
           const openvdb::Coord &coord = voxels[i];
           values[i] = tree.getValue(coord, accessor);
         }
-        BLI_assert(param_cpp_type.size == sizeof(ValueType));
+        BLD_assert(param_cpp_type.size == sizeof(ValueType));
         params.add_readonly_single_input(GSpan(param_cpp_type, values.data(), voxels_num));
       });
     }
@@ -301,7 +301,7 @@ BLI_NOINLINE static void process_voxels(const mf::MultiFunction &fn,
  * \param transform: The transform of all input and output grids.
  * \param tiles: The tiles to process.
  */
-BLI_NOINLINE static void process_tiles(const mf::MultiFunction &fn,
+BLD_NOINLINE static void process_tiles(const mf::MultiFunction &fn,
                                        const Span<InputVariant> input_values,
                                        MutableSpan<openvdb::GridBase::Ptr> output_grids,
                                        const openvdb::math::Transform &transform,
@@ -338,7 +338,7 @@ BLI_NOINLINE static void process_tiles(const mf::MultiFunction &fn,
           const openvdb::Coord any_coord_in_tile = tile.min();
           values[i] = tree.getValue(any_coord_in_tile, accessor);
         }
-        BLI_assert(param_cpp_type.size == sizeof(ValueType));
+        BLD_assert(param_cpp_type.size == sizeof(ValueType));
         params.add_readonly_single_input(GSpan(param_cpp_type, values.data(), tiles_num));
       });
     }
@@ -386,7 +386,7 @@ BLI_NOINLINE static void process_tiles(const mf::MultiFunction &fn,
   }
 }
 
-BLI_NOINLINE static void process_background(const mf::MultiFunction &fn,
+BLD_NOINLINE static void process_background(const mf::MultiFunction &fn,
                                             const Span<InputVariant> input_values,
                                             const openvdb::math::Transform &transform,
                                             MutableSpan<openvdb::GridBase::Ptr> output_grids)
@@ -410,7 +410,7 @@ BLI_NOINLINE static void process_background(const mf::MultiFunction &fn,
 #  ifndef NDEBUG
         using GridT = std::decay_t<decltype(grid)>;
         using ValueType = typename GridT::ValueType;
-        BLI_assert(param_cpp_type.size == sizeof(ValueType));
+        BLD_assert(param_cpp_type.size == sizeof(ValueType));
 #  endif
         const auto &tree = grid.tree();
         params.add_readonly_single_input(GPointer(param_cpp_type, &tree.background()));
@@ -474,12 +474,12 @@ EvalResult evaluate_multi_function_on_grid(const mf::MultiFunction &fn,
       outputs_num++;
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 
-  BLI_assert(input_values.size() == inputs_num);
-  BLI_assert(output_usages.size() == outputs_num);
+  BLD_assert(input_values.size() == inputs_num);
+  BLD_assert(output_usages.size() == outputs_num);
   Array<bke::VolumeTreeAccessToken> input_volume_tokens(inputs_num);
 
   Vector<const openvdb::GridBase *> input_grids;

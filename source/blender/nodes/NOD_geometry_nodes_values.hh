@@ -13,10 +13,10 @@
 #include "BLK_node_socket_value.hh"
 #include "BLK_volume_grid_fwd.hh"
 
-#include "BLI_color_types.hh"
-#include "BLI_math_quaternion_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memory_utils.hh"
+#include "BLD_color_types.hh"
+#include "BLD_math_quaternion_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memory_utils.hh"
 
 #include "FN_field.hh"
 #include "FN_lazy_function.hh"

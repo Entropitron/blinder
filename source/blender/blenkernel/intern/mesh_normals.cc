@@ -12,19 +12,19 @@
 
 #include <climits>
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_bit_vector.hh"
-#include "BLI_enumerable_thread_specific.hh"
-#include "BLI_linklist.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_memarena.hh"
-#include "BLI_span.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_enumerable_thread_specific.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_memarena.hh"
+#include "BLD_span.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_global.hh"
@@ -36,7 +36,7 @@ namespace blinder {
 // #define DEBUG_TIME
 
 #ifdef DEBUG_TIME
-#  include "BLI_timeit.hh"
+#  include "BLD_timeit.hh"
 #endif
 
 /* -------------------------------------------------------------------- */
@@ -156,7 +156,7 @@ float3 face_normal_calc(const Span<float3> vert_positions, const Span<int> face_
                               vert_positions[face_verts[2]]);
   }
   else {
-    BLI_assert(face_verts.size() > 4);
+    BLD_assert(face_verts.size() > 4);
     normal = normal_calc_ngon(vert_positions, face_verts);
   }
 
@@ -164,7 +164,7 @@ float3 face_normal_calc(const Span<float3> vert_positions, const Span<int> face_
     normal.z = 1.0f;
   }
 
-  BLI_ASSERT_UNIT_V3(normal);
+  BLD_ASSERT_UNIT_V3(normal);
   return normal;
 }
 
@@ -183,7 +183,7 @@ void normals_calc_faces(const Span<float3> positions,
                         MutableSpan<float3> face_normals)
 {
   PRF_scope(ProfileCategory::Default);
-  BLI_assert(faces.size() == face_normals.size());
+  BLD_assert(faces.size() == face_normals.size());
   threading::parallel_for(faces.index_range(), 1024, [&](const IndexRange range) {
     for (const int i : range) {
       face_normals[i] = normal_calc_ngon(positions, corner_verts.slice(faces[i]));
@@ -318,7 +318,7 @@ bke::MeshNormalDomain Mesh::normals_domain() const
       case AttrDomain::Corner:
         return MeshNormalDomain::Corner;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
   }
 
@@ -522,14 +522,14 @@ void BLK_lnor_spacearr_init(MLoopNorSpaceArray *lnors_spacearr,
     MemArena *mem;
 
     if (!lnors_spacearr->mem) {
-      lnors_spacearr->mem = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+      lnors_spacearr->mem = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
     }
     mem = lnors_spacearr->mem;
     if (numLoops > 0) {
       lnors_spacearr->lspacearr = static_cast<MLoopNorSpace **>(
-          BLI_memarena_calloc(mem, sizeof(MLoopNorSpace *) * size_t(numLoops)));
+          BLD_memarena_calloc(mem, sizeof(MLoopNorSpace *) * size_t(numLoops)));
       lnors_spacearr->loops_pool = static_cast<LinkNode *>(
-          BLI_memarena_alloc(mem, sizeof(LinkNode) * size_t(numLoops)));
+          BLD_memarena_alloc(mem, sizeof(LinkNode) * size_t(numLoops)));
     }
     else {
       lnors_spacearr->lspacearr = nullptr;
@@ -538,7 +538,7 @@ void BLK_lnor_spacearr_init(MLoopNorSpaceArray *lnors_spacearr,
 
     lnors_spacearr->spaces_num = 0;
   }
-  BLI_assert(ELEM(data_type, MLNOR_SPACEARR_BMLOOP_PTR, MLNOR_SPACEARR_LOOP_INDEX));
+  BLD_assert(ELEM(data_type, MLNOR_SPACEARR_BMLOOP_PTR, MLNOR_SPACEARR_LOOP_INDEX));
   lnors_spacearr->data_type = data_type;
 }
 
@@ -546,17 +546,17 @@ void BLK_lnor_spacearr_tls_init(MLoopNorSpaceArray *lnors_spacearr,
                                 MLoopNorSpaceArray *lnors_spacearr_tls)
 {
   *lnors_spacearr_tls = *lnors_spacearr;
-  lnors_spacearr_tls->mem = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
+  lnors_spacearr_tls->mem = BLD_memarena_new(BLD_MEMARENA_STD_BUFSIZE, __func__);
 }
 
 void BLK_lnor_spacearr_tls_join(MLoopNorSpaceArray *lnors_spacearr,
                                 MLoopNorSpaceArray *lnors_spacearr_tls)
 {
-  BLI_assert(lnors_spacearr->data_type == lnors_spacearr_tls->data_type);
-  BLI_assert(lnors_spacearr->mem != lnors_spacearr_tls->mem);
+  BLD_assert(lnors_spacearr->data_type == lnors_spacearr_tls->data_type);
+  BLD_assert(lnors_spacearr->mem != lnors_spacearr_tls->mem);
   lnors_spacearr->spaces_num += lnors_spacearr_tls->spaces_num;
-  BLI_memarena_merge(lnors_spacearr->mem, lnors_spacearr_tls->mem);
-  BLI_memarena_free(lnors_spacearr_tls->mem);
+  BLD_memarena_merge(lnors_spacearr->mem, lnors_spacearr_tls->mem);
+  BLD_memarena_free(lnors_spacearr_tls->mem);
   lnors_spacearr_tls->mem = nullptr;
   BLK_lnor_spacearr_clear(lnors_spacearr_tls);
 }
@@ -567,7 +567,7 @@ void BLK_lnor_spacearr_clear(MLoopNorSpaceArray *lnors_spacearr)
   lnors_spacearr->lspacearr = nullptr;
   lnors_spacearr->loops_pool = nullptr;
   if (lnors_spacearr->mem != nullptr) {
-    BLI_memarena_clear(lnors_spacearr->mem);
+    BLD_memarena_clear(lnors_spacearr->mem);
   }
 }
 
@@ -576,7 +576,7 @@ void BLK_lnor_spacearr_free(MLoopNorSpaceArray *lnors_spacearr)
   lnors_spacearr->spaces_num = 0;
   lnors_spacearr->lspacearr = nullptr;
   lnors_spacearr->loops_pool = nullptr;
-  BLI_memarena_free(lnors_spacearr->mem);
+  BLD_memarena_free(lnors_spacearr->mem);
   lnors_spacearr->mem = nullptr;
 }
 
@@ -584,7 +584,7 @@ MLoopNorSpace *BLK_lnor_space_create(MLoopNorSpaceArray *lnors_spacearr)
 {
   lnors_spacearr->spaces_num++;
   return static_cast<MLoopNorSpace *>(
-      BLI_memarena_calloc(lnors_spacearr->mem, sizeof(MLoopNorSpace)));
+      BLD_memarena_calloc(lnors_spacearr->mem, sizeof(MLoopNorSpace)));
 }
 
 /* This threshold is a bit touchy (usual float precision issue), this value seems OK. */
@@ -624,7 +624,7 @@ static CornerNormalSpace corner_fan_space_define(const float3 &lnor,
      * but there is one case where we only have two edges for two loops:
      * a smooth vertex with only two edges and two faces (our Monkey's nose has that, e.g.).
      */
-    BLI_assert(edge_vectors.size() >= 2);
+    BLD_assert(edge_vectors.size() >= 2);
     lnor_space.ref_alpha = alpha / float(edge_vectors.size());
   }
   else {
@@ -677,7 +677,7 @@ void BLK_lnor_space_add_loop(MLoopNorSpaceArray *lnors_spacearr,
                              void *bm_loop,
                              const bool is_single)
 {
-  BLI_assert((lnors_spacearr->data_type == MLNOR_SPACEARR_LOOP_INDEX && bm_loop == nullptr) ||
+  BLD_assert((lnors_spacearr->data_type == MLNOR_SPACEARR_LOOP_INDEX && bm_loop == nullptr) ||
              (lnors_spacearr->data_type == MLNOR_SPACEARR_BMLOOP_PTR && bm_loop != nullptr));
 
   lnors_spacearr->lspacearr[corner] = lnor_space;
@@ -685,13 +685,13 @@ void BLK_lnor_space_add_loop(MLoopNorSpaceArray *lnors_spacearr,
     bm_loop = POINTER_FROM_INT(corner);
   }
   if (is_single) {
-    BLI_assert(lnor_space->loops == nullptr);
+    BLD_assert(lnor_space->loops == nullptr);
     lnor_space->flags |= MLNOR_SPACE_IS_SINGLE;
     lnor_space->loops = static_cast<LinkNode *>(bm_loop);
   }
   else {
-    BLI_assert((lnor_space->flags & MLNOR_SPACE_IS_SINGLE) == 0);
-    BLI_linklist_prepend_nlink(&lnor_space->loops, bm_loop, &lnors_spacearr->loops_pool[corner]);
+    BLD_assert((lnor_space->flags & MLNOR_SPACE_IS_SINGLE) == 0);
+    BLD_linklist_prepend_nlink(&lnor_space->loops, bm_loop, &lnors_spacearr->loops_pool[corner]);
   }
 }
 
@@ -1187,7 +1187,7 @@ struct CornerSpaceGroup {
 };
 
 /** Don't inline this function to simplify the code path without custom normals. */
-BLI_NOINLINE static void handle_fan_result_and_custom_normals(
+BLD_NOINLINE static void handle_fan_result_and_custom_normals(
     const Span<short2> custom_normals,
     const Span<VertCornerInfo> corner_infos,
     const Span<float3> edge_dirs,
@@ -1249,10 +1249,10 @@ void normals_calc_corners(const Span<float3> vert_positions,
                           MutableSpan<float3> r_corner_normals)
 {
   PRF_scope(ProfileCategory::Default);
-  BLI_assert(corner_verts.size() == corner_edges.size());
-  BLI_assert(custom_normals.is_empty() || corner_verts.size() == custom_normals.size());
-  BLI_assert(corner_verts.size() == r_corner_normals.size());
-  BLI_assert(corner_verts.size() == vert_to_face_map.offsets.total_size());
+  BLD_assert(corner_verts.size() == corner_edges.size());
+  BLD_assert(custom_normals.is_empty() || corner_verts.size() == custom_normals.size());
+  BLD_assert(corner_verts.size() == r_corner_normals.size());
+  BLD_assert(corner_verts.size() == vert_to_face_map.offsets.total_size());
 
   /* Mesh is not empty, but there are no faces, so no normals. */
   if (corner_verts.is_empty()) {
@@ -1333,14 +1333,14 @@ void normals_calc_corners(const Span<float3> vert_positions,
         }
 
         local_corner_visited.as_mutable_span().fill_indices(corners_in_fan.as_span(), true);
-        BLI_assert(!local_corner_visited.as_span().take_front(start_local_corner).contains(false));
-        BLI_assert(local_corner_visited.as_span().drop_front(start_local_corner).contains(false));
+        BLD_assert(!local_corner_visited.as_span().take_front(start_local_corner).contains(false));
+        BLD_assert(local_corner_visited.as_span().drop_front(start_local_corner).contains(false));
         /* Will start traversing the next smooth fan mixed in shared index space. */
         while (local_corner_visited[start_local_corner]) {
           start_local_corner++;
         }
       }
-      BLI_assert(visited_count == corner_infos.size());
+      BLD_assert(visited_count == corner_infos.size());
     }
   });
 
@@ -1732,7 +1732,7 @@ static bke::AttrDomain normal_domain_to_domain(bke::MeshNormalDomain domain)
     case bke::MeshNormalDomain::Corner:
       return bke::AttrDomain::Corner;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return bke::AttrDomain::Point;
 }
 

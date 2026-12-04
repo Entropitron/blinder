@@ -9,13 +9,13 @@
 #include <cstddef>
 #include <cstdlib>
 
-#include "BLI_assert.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_vector.hh"
+#include "BLD_assert.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_vector.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -573,7 +573,7 @@ static int snap_sequencer_calc_drag_drop_impl(TransInfo *t,
   VectorSet<Strip *> empty_col;
   VectorSet<Strip *> strip_targets = query_strip_targets_timeline(scene, empty_col, true);
 
-  BLI_assert(left_frame <= right_frame);
+  BLD_assert(left_frame <= right_frame);
 
   snap_data->sources.append(float2(left_frame, channel));
   snap_data->sources.append(float2(right_frame, channel));

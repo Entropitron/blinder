@@ -16,9 +16,9 @@
 #include <Python.h>
 #include <optional>
 
-#include "BLI_string.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_appdir.hh"
 #include "BLK_blender_version.h"
@@ -85,11 +85,11 @@ static PyObject *bpy_script_paths(PyObject * /*self*/)
 
   std::optional<std::string> path = BLK_appdir_folder_id(BLINDER_SYSTEM_SCRIPTS, nullptr);
   item = PyC_UnicodeFromStdStr(path.value_or(""));
-  BLI_assert(item != nullptr);
+  BLD_assert(item != nullptr);
   PyTuple_SET_ITEM(ret, 0, item);
   path = BLK_appdir_folder_id(BLENDER_USER_SCRIPTS, nullptr);
   item = PyC_UnicodeFromStdStr(path.value_or(""));
-  BLI_assert(item != nullptr);
+  BLD_assert(item != nullptr);
   PyTuple_SET_ITEM(ret, 1, item);
 
   return ret;
@@ -213,7 +213,7 @@ static PyObject *bpy_flip_name(PyObject * /*self*/, PyObject *args, PyObject *kw
    * "Left" to "Right", because only the first appearance of "Left" gets replaced. */
   const size_t size = name_src_len + 2;
   char *name_dst = static_cast<char *>(PyMem_MALLOC(size));
-  const size_t name_dst_len = BLI_string_flip_side_name(name_dst, name_src, strip_digits, size);
+  const size_t name_dst_len = BLD_string_flip_side_name(name_dst, name_src, strip_digits, size);
 
   PyObject *result = PyUnicode_FromStringAndSize(name_dst, name_dst_len);
 
@@ -454,7 +454,7 @@ static PyObject *bpy_escape_identifier(PyObject * /*self*/, PyObject *value)
 
   const size_t size = (value_str_len * 2) + 1;
   char *value_escape_str = static_cast<char *>(PyMem_MALLOC(size));
-  const Py_ssize_t value_escape_str_len = BLI_str_escape(value_escape_str, value_str, size);
+  const Py_ssize_t value_escape_str_len = BLD_str_escape(value_escape_str, value_str, size);
 
   PyObject *value_escape;
   if (value_escape_str_len == value_str_len) {
@@ -494,7 +494,7 @@ static PyObject *bpy_unescape_identifier(PyObject * /*self*/, PyObject *value)
 
   const size_t size = value_str_len + 1;
   char *value_unescape_str = static_cast<char *>(PyMem_MALLOC(size));
-  const Py_ssize_t value_unescape_str_len = BLI_str_unescape(
+  const Py_ssize_t value_unescape_str_len = BLD_str_unescape(
       value_unescape_str, value_str, value_str_len);
 
   PyObject *value_unescape;
@@ -572,7 +572,7 @@ static PyObject *bpy_context_members(PyObject * /*self*/)
     PyDict_SetItemString(result, name, members);
     Py_DECREF(members);
   }
-  BLI_assert(PyDict_GET_SIZE(result) == ARRAY_SIZE(context_members_all));
+  BLD_assert(PyDict_GET_SIZE(result) == ARRAY_SIZE(context_members_all));
 
   return result;
 }
@@ -646,7 +646,7 @@ static PyObject *bpy_wm_capabilities(PyObject *self)
   PyObject *result = nullptr;
   switch (PyObject_GetOptionalAttr(self, py_id_capabilities, &result)) {
     case 1: {
-      BLI_assert(result != nullptr);
+      BLD_assert(result != nullptr);
       break;
     }
     case 0: {
@@ -669,7 +669,7 @@ static PyObject *bpy_wm_capabilities(PyObject *self)
     }
     default:
       /* Unlikely, but there may be an error, forward it. */
-      BLI_assert(result == nullptr);
+      BLD_assert(result == nullptr);
       break;
   }
 
@@ -820,7 +820,7 @@ void BLPy_init_modules(bContext *C)
     BPY_rna_types_dict_set(bpy_types_dict_dummy);
     PyObject *bpy_types_module_py = bpy_import_test("_bpy_types");
     /* Something has gone wrong if this is ever populated. */
-    BLI_assert(PyDict_GET_SIZE(bpy_types_dict_dummy) == 0);
+    BLD_assert(PyDict_GET_SIZE(bpy_types_dict_dummy) == 0);
     Py_DECREF(bpy_types_dict_dummy);
 
     PyObject *bpy_types_module_py_dict = PyModule_GetDict(bpy_types_module_py);
@@ -849,7 +849,7 @@ void BLPy_init_modules(bContext *C)
   for (int i = 0; bpy_methods[i].ml_name; i++) {
     PyMethodDef *m = &bpy_methods[i];
     /* Currently there is no need to support these. */
-    BLI_assert((m->ml_flags & (METH_CLASS | METH_STATIC)) == 0);
+    BLD_assert((m->ml_flags & (METH_CLASS | METH_STATIC)) == 0);
     PYMODULE_ADD_METHOD(mod, m);
   }
 

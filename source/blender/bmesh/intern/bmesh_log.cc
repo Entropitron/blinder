@@ -19,11 +19,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_pool.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_pool.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_customdata.hh"
 
@@ -32,7 +32,7 @@
 
 #include "range_tree.h"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -215,7 +215,7 @@ static BMLogFace *bm_log_face_alloc(BMLog *log, BMFace *f)
   entry->allocated_faces.append(lf);
   BMVert *v[3];
 
-  BLI_assert(f->len == 3);
+  BLD_assert(f->len == 3);
 
   // BM_iter_as_array(nullptr, BM_VERTS_OF_FACE, f, (void **)v, 3);
   BM_face_as_array_vert_tri(f, v);
@@ -372,8 +372,8 @@ static BMLogEntry *bm_log_entry_create()
  * NOTE: does not free the log entry itself. */
 static void bm_log_entry_free(BMLogEntry *entry)
 {
-  BLI_assert(entry->vert_pool.size() == entry->allocated_verts.size());
-  BLI_assert(entry->face_pool.size() == entry->allocated_faces.size());
+  BLD_assert(entry->vert_pool.size() == entry->allocated_verts.size());
+  BLD_assert(entry->face_pool.size() == entry->allocated_faces.size());
 
   for (BMLogVert *log_vert : entry->allocated_verts) {
     entry->vert_pool.destruct(*log_vert);
@@ -383,8 +383,8 @@ static void bm_log_entry_free(BMLogEntry *entry)
     entry->face_pool.destruct(*log_face);
   }
 
-  BLI_assert(entry->vert_pool.is_empty());
-  BLI_assert(entry->face_pool.is_empty());
+  BLD_assert(entry->vert_pool.is_empty());
+  BLD_assert(entry->face_pool.is_empty());
 }
 
 /** \} */
@@ -520,7 +520,7 @@ BMLogEntry *BM_log_entry_add(BMLog *log)
 
   /* Create and append the new entry */
   BMLogEntry *entry = bm_log_entry_create();
-  BLI_addtail(&log->entries, entry);
+  BLD_addtail(&log->entries, entry);
   entry->log = log;
   log->current_entry = entry;
 
@@ -533,7 +533,7 @@ void BM_log_entry_drop(BMLogEntry *entry)
 
   if (!log) {
     /* Unlink */
-    BLI_assert(!(entry->prev && entry->next));
+    BLD_assert(!(entry->prev && entry->next));
     if (entry->prev) {
       entry->prev->next = nullptr;
     }
@@ -586,7 +586,7 @@ void BM_log_entry_drop(BMLogEntry *entry)
     }
   }
   else {
-    BLI_assert_msg(0, "Cannot drop BMLogEntry from middle");
+    BLD_assert_msg(0, "Cannot drop BMLogEntry from middle");
   }
 
   if (log->current_entry == entry) {
@@ -594,7 +594,7 @@ void BM_log_entry_drop(BMLogEntry *entry)
   }
 
   bm_log_entry_free(entry);
-  BLI_remlink(&log->entries, entry);
+  BLD_remlink(&log->entries, entry);
   MEM_delete(entry);
 }
 
@@ -690,7 +690,7 @@ void BM_log_face_added(BMLog *log, BMFace *f)
   const uint f_id = range_tree_uint_take_any(log->unused_ids);
 
   /* Only triangles are supported for now */
-  BLI_assert(f->len == 3);
+  BLD_assert(f->len == 3);
 
   bm_log_face_id_set(log, f, f_id);
   BMLogFace *lf = bm_log_face_alloc(log, f);
@@ -702,7 +702,7 @@ void BM_log_vert_removed(BMLog *log, BMVert *v, const int cd_vert_mask_offset)
   BMLogEntry *entry = log->current_entry;
   const uint v_id = bm_log_vert_id_get(log, v);
 
-  BLI_assert(!entry->added_verts.contains(v_id) ||
+  BLD_assert(!entry->added_verts.contains(v_id) ||
              (entry->added_verts.contains(v_id) && entry->added_verts.lookup(v_id) != nullptr));
 
   if (entry->added_verts.remove(v_id)) {
@@ -726,7 +726,7 @@ void BM_log_face_removed(BMLog *log, BMFace *f)
   BMLogEntry *entry = log->current_entry;
   const uint f_id = bm_log_face_id_get(log, f);
 
-  BLI_assert(!entry->added_faces.contains(f_id) ||
+  BLD_assert(!entry->added_faces.contains(f_id) ||
              (entry->added_faces.contains(f_id) && entry->added_faces.lookup(f_id) != nullptr));
 
   if (entry->added_faces.remove(f_id)) {
@@ -810,11 +810,11 @@ const float *BM_log_find_original_vert_mask(BMLog *log, BMVert *v)
 void BM_log_original_vert_data(BMLog *log, BMVert *v, const float **r_co, const float **r_no)
 {
   BMLogEntry *entry = log->current_entry;
-  BLI_assert(entry);
+  BLD_assert(entry);
 
   const uint v_id = bm_log_vert_id_get(log, v);
 
-  BLI_assert(entry->modified_verts.contains(v_id));
+  BLD_assert(entry->modified_verts.contains(v_id));
 
   const BMLogVert *lv = entry->modified_verts.lookup(v_id);
   *r_co = lv->position;

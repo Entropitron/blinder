@@ -27,8 +27,8 @@
 #include "BLD_defs.h"
 #include "BLD_vec_types.h"
 
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"

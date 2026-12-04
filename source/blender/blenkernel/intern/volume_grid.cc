@@ -14,10 +14,10 @@
 #include "BLK_volume_grid_process.hh"
 #include "BLK_volume_openvdb.hh"
 
-#include "BLI_index_mask.hh"
-#include "BLI_memory_counter.hh"
-#include "BLI_resource_scope.hh"
-#include "BLI_task.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_memory_counter.hh"
+#include "BLD_resource_scope.hh"
+#include "BLD_task.hh"
 
 #include "FN_field_evaluation.hh"
 
@@ -56,9 +56,9 @@ VolumeGridData::VolumeGridData(const VolumeGridType grid_type)
 VolumeGridData::VolumeGridData(std::shared_ptr<openvdb::GridBase> grid)
     : grid_(std::move(grid)), tree_loaded_(true), transform_loaded_(true), meta_data_loaded_(true)
 {
-  BLI_assert(grid_);
-  BLI_assert(grid_.use_count() == 1);
-  BLI_assert(grid_->isTreeUnique());
+  BLD_assert(grid_);
+  BLD_assert(grid_.use_count() == 1);
+  BLD_assert(grid_->isTreeUnique());
 
   tree_sharing_info_ = OpenvdbTreeSharingInfo::make(grid_->baseTreePtr());
   tree_access_token_ = std::make_shared<AccessToken>(*this);
@@ -78,7 +78,7 @@ VolumeGridData::VolumeGridData(std::function<LazyLoadedGrid()> lazy_load_grid,
 VolumeGridData::~VolumeGridData()
 {
   /* When destructed the grid data should not have any active access tokens. */
-  BLI_assert(tree_access_token_.use_count() == 1);
+  BLD_assert(tree_access_token_.use_count() == 1);
 }
 
 void VolumeGridData::delete_self()
@@ -108,7 +108,7 @@ std::shared_ptr<const openvdb::GridBase> VolumeGridData::grid_ptr(
 std::shared_ptr<openvdb::GridBase> VolumeGridData::grid_ptr_for_write(
     VolumeTreeAccessToken &r_token)
 {
-  BLI_assert(this->is_mutable());
+  BLD_assert(this->is_mutable());
   std::lock_guard lock{mutex_};
   this->ensure_grid_loaded();
   r_token.token_ = tree_access_token_;
@@ -136,7 +136,7 @@ const openvdb::math::Transform &VolumeGridData::transform() const
 
 openvdb::math::Transform &VolumeGridData::transform_for_write()
 {
-  BLI_assert(this->is_mutable());
+  BLD_assert(this->is_mutable());
   std::lock_guard lock{mutex_};
   if (!transform_loaded_) {
     this->ensure_grid_loaded();
@@ -155,7 +155,7 @@ std::string VolumeGridData::name() const
 
 void VolumeGridData::set_name(const StringRef name)
 {
-  BLI_assert(this->is_mutable());
+  BLD_assert(this->is_mutable());
   std::lock_guard lock{mutex_};
   if (!meta_data_loaded_) {
     this->ensure_grid_loaded();
@@ -331,12 +331,12 @@ GVolumeGrid VolumeGridData::copy() const
 void VolumeGridData::ensure_grid_loaded() const
 {
   /* Assert that the mutex is locked. */
-  BLI_assert(!mutex_.try_lock());
+  BLD_assert(!mutex_.try_lock());
 
   if (tree_loaded_ && transform_loaded_ && meta_data_loaded_) {
     return;
   }
-  BLI_assert(lazy_load_grid_);
+  BLD_assert(lazy_load_grid_);
   LazyLoadedGrid loaded_grid;
   /* Isolate because the a mutex is locked. */
   threading::isolate_task([&]() {
@@ -352,7 +352,7 @@ void VolumeGridData::ensure_grid_loaded() const
     }
   });
   if (!loaded_grid.grid) {
-    BLI_assert(!loaded_grid.tree_sharing_info);
+    BLD_assert(!loaded_grid.tree_sharing_info);
     if (grid_) {
       const openvdb::Name &grid_type = grid_->type();
       if (openvdb::GridBase::isRegistered(grid_type)) {
@@ -365,18 +365,18 @@ void VolumeGridData::ensure_grid_loaded() const
     /* Create a dummy grid. We can't really know the expected data type here. */
     loaded_grid.grid = openvdb::FloatGrid::create();
   }
-  BLI_assert(loaded_grid.grid);
-  BLI_assert(loaded_grid.grid.use_count() == 1);
+  BLD_assert(loaded_grid.grid);
+  BLD_assert(loaded_grid.grid.use_count() == 1);
 
   if (!loaded_grid.tree_sharing_info) {
-    BLI_assert(loaded_grid.grid->isTreeUnique());
+    BLD_assert(loaded_grid.grid->isTreeUnique());
     loaded_grid.tree_sharing_info = OpenvdbTreeSharingInfo::make(loaded_grid.grid->baseTreePtr());
   }
 
   if (grid_) {
     /* Keep the existing grid pointer and just insert the newly loaded data. */
-    BLI_assert(!tree_loaded_);
-    BLI_assert(meta_data_loaded_);
+    BLD_assert(!tree_loaded_);
+    BLD_assert(meta_data_loaded_);
     grid_->setTree(loaded_grid.grid->baseTreePtr());
     if (!transform_loaded_) {
       grid_->setTransform(loaded_grid.grid->transformPtr());
@@ -386,8 +386,8 @@ void VolumeGridData::ensure_grid_loaded() const
     grid_ = std::move(loaded_grid.grid);
   }
 
-  BLI_assert(!tree_sharing_info_);
-  BLI_assert(loaded_grid.tree_sharing_info);
+  BLD_assert(!tree_sharing_info_);
+  BLD_assert(loaded_grid.tree_sharing_info);
   tree_sharing_info_ = std::move(loaded_grid.tree_sharing_info);
 
   tree_loaded_ = true;
@@ -407,7 +407,7 @@ GVolumeGrid::GVolumeGrid(const VolumeGridType grid_type)
 
 VolumeGridData &GVolumeGrid::get_for_write()
 {
-  BLI_assert(*this);
+  BLD_assert(*this);
   if (data_->is_mutable()) {
     data_->tag_ensured_mutable();
   }
@@ -744,7 +744,7 @@ void set_grid_values(openvdb::GridBase &grid_base,
                      const GSpan values,
                      const Span<openvdb::Coord> voxels)
 {
-  BLI_assert(values.size() == voxels.size());
+  BLD_assert(values.size() == voxels.size());
   to_typed_grid(grid_base, [&](auto &grid) {
     using GridT = std::decay_t<decltype(grid)>;
     using ValueType = typename GridT::ValueType;
@@ -761,7 +761,7 @@ void set_tile_values(openvdb::GridBase &grid_base,
                      const GSpan values,
                      const Span<openvdb::CoordBBox> tiles)
 {
-  BLI_assert(values.size() == tiles.size());
+  BLD_assert(values.size() == tiles.size());
   to_typed_grid(grid_base, [&](auto &grid) {
     using GridT = typename std::decay_t<decltype(grid)>;
     using TreeT = typename GridT::TreeType;
@@ -772,7 +772,7 @@ void set_tile_values(openvdb::GridBase &grid_base,
 
     const auto set_tile_value = [&](auto &node, const openvdb::Coord &coord_in_tile, auto value) {
       const openvdb::Index n = node.coordToOffset(coord_in_tile);
-      BLI_assert(node.isChildMaskOff(n));
+      BLD_assert(node.isChildMaskOff(n));
       /* TODO: Figure out how to do this without const_cast, although the same is done in
        * `openvdb_ax/openvdb_ax/compiler/VolumeExecutable.cc` which has a similar purpose.
        * It seems like OpenVDB generally allows that, but it does not have a proper public
@@ -796,7 +796,7 @@ void set_tile_values(openvdb::GridBase &grid_base,
         set_tile_value(*node, coord_in_tile, computed_value);
       }
       else {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
     }
   });
@@ -812,11 +812,11 @@ void set_leaf_values_off(openvdb::GridBase &grid_base,
     using LeafNodeType = typename TreeType::LeafNodeType;
     using NodeMaskType = typename LeafNodeType::NodeMaskType;
 
-    BLI_assert(selection.size() <= LeafNodeType::SIZE);
+    BLD_assert(selection.size() <= LeafNodeType::SIZE);
 
     TreeType &tree = grid.tree();
     LeafNodeType *leaf_node = tree.probeLeaf(probe_coord);
-    BLI_assert(leaf_node);
+    BLD_assert(leaf_node);
     NodeMaskType &mask = leaf_node->getValueMask();
 
     for (const int i : selection.index_range()) {
@@ -872,7 +872,7 @@ void set_tile_values_off(openvdb::GridBase &grid_base,
         set_tile_value_off(*node, coord_in_tile);
       }
       else {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
       }
     }
   });
@@ -898,7 +898,7 @@ void set_grid_background(openvdb::GridBase &grid_base, const GPointer value)
     using ValueType = typename GridT::ValueType;
     auto &tree = grid.tree();
 
-    BLI_assert(value.type()->size == sizeof(ValueType));
+    BLD_assert(value.type()->size == sizeof(ValueType));
     tree.root().setBackground(*static_cast<const ValueType *>(value.get()), true);
   });
 }
@@ -910,7 +910,7 @@ void set_inactive_values(openvdb::GridBase &grid_base, const GPointer value)
     using ValueType = typename GridT::ValueType;
     auto &tree = grid.tree();
 
-    BLI_assert(value.type()->size == sizeof(ValueType));
+    BLD_assert(value.type()->size == sizeof(ValueType));
     const ValueType &new_value = *static_cast<const ValueType *>(value.get());
 
     using TreeT = typename GridT::TreeType;
@@ -966,7 +966,7 @@ void sample_tree_indices(const VolumeGridType grid_type,
                          const IndexMask &mask,
                          GMutableSpan r_values)
 {
-  BLI_assert(grid_type == get_type(tree_base));
+  BLD_assert(grid_type == get_type(tree_base));
   BLK_volume_grid_type_to_blender_value_type(grid_type, [&]<typename T>() {
     if constexpr (is_same_any_v<T, bool, float, int, float3>) {
       sample_tree_indices<T>(static_cast<const bke::OpenvdbTreeType<T> &>(tree_base),
@@ -988,7 +988,7 @@ std::optional<VolumeGridType> cpp_type_to_grid_type(const CPPType &cpp_type)
   return bke::custom_data_type_to_volume_grid_type(*cd_type);
 }
 
-BLI_NOINLINE static void process_leaf_node(const Span<fn::GField> fields,
+BLD_NOINLINE static void process_leaf_node(const Span<fn::GField> fields,
                                            const openvdb::math::Transform &transform,
                                            const LeafNodeMask &leaf_node_mask,
                                            const openvdb::CoordBBox &leaf_bbox,
@@ -1022,7 +1022,7 @@ BLI_NOINLINE static void process_leaf_node(const Span<fn::GField> fields,
       auto &tree = grid.tree();
       auto *leaf_node = tree.probeLeaf(any_voxel_in_leaf);
       /* Should have been added before. */
-      BLI_assert(leaf_node);
+      BLD_assert(leaf_node);
 
       /* Boolean grids are special because they encode the values as bitmask. */
       if constexpr (std::is_same_v<ValueT, bool>) {
@@ -1049,7 +1049,7 @@ BLI_NOINLINE static void process_leaf_node(const Span<fn::GField> fields,
   }
 }
 
-BLI_NOINLINE static void process_voxels(const Span<fn::GField> fields,
+BLD_NOINLINE static void process_voxels(const Span<fn::GField> fields,
                                         const openvdb::math::Transform &transform,
                                         const Span<openvdb::Coord> voxels,
                                         const Span<openvdb::GridBase::Ptr> output_grids)
@@ -1074,7 +1074,7 @@ BLI_NOINLINE static void process_voxels(const Span<fn::GField> fields,
   }
 }
 
-BLI_NOINLINE static void process_tiles(const Span<fn::GField> fields,
+BLD_NOINLINE static void process_tiles(const Span<fn::GField> fields,
                                        const openvdb::math::Transform &transform,
                                        const Span<openvdb::CoordBBox> tiles,
                                        const Span<openvdb::GridBase::Ptr> output_grids)
@@ -1099,7 +1099,7 @@ BLI_NOINLINE static void process_tiles(const Span<fn::GField> fields,
   }
 }
 
-BLI_NOINLINE static void process_background(const Span<fn::GField> fields,
+BLD_NOINLINE static void process_background(const Span<fn::GField> fields,
                                             const openvdb::math::Transform &transform,
                                             const Span<openvdb::GridBase::Ptr> output_grids)
 {
@@ -1128,12 +1128,12 @@ void evaluate_fields_to_grid(const openvdb::MaskTree &mask_tree,
                              const Span<fn::GField> fields,
                              MutableSpan<bke::GVolumeGrid> r_output_grids)
 {
-  BLI_assert(r_output_grids.size() == fields.size());
+  BLD_assert(r_output_grids.size() == fields.size());
 
   Vector<openvdb::GridBase::Ptr> output_grids(fields.size());
   for (const int i : fields.index_range()) {
     const std::optional<VolumeGridType> grid_type = cpp_type_to_grid_type(fields[i].cpp_type());
-    BLI_assert(grid_type);
+    BLD_assert(grid_type);
     output_grids[i] = create_grid_with_topology(mask_tree, transform, *grid_type);
   }
 

@@ -24,10 +24,10 @@
 
 #include "IO_dupli_persistent_id.hh"
 
-#include "BLI_hash.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_set.hh"
+#include "BLD_hash.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_set.hh"
 
 #include "DEG_depsgraph.hh"
 

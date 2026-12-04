@@ -20,8 +20,8 @@
 
 #include "BLK_context.hh"
 
-#include "BLI_span.hh"
-#include "BLI_vector.hh"
+#include "BLD_span.hh"
+#include "BLD_vector.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -31,7 +31,7 @@
 #include "BLD_windowmanager_types.h"
 #include "BLD_screen_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "ED_anim_api.hh"
 #include "ED_keyframes_draw.hh"

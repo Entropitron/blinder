@@ -12,8 +12,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_vector_types.hh"
-#include "BLI_vector.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_vector.hh"
 
 #include "GPU_context.hh"
 #include "GPU_framebuffer.hh"
@@ -132,7 +132,7 @@ static void texture_view_create_format_test()
     EXPECT_NEAR_SPAN(zero_expected.as_span(), zero_readback.as_span(), tolerance);
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   /* Create FBO with view as color attachment 0. */
@@ -166,7 +166,7 @@ static void texture_view_create_format_test()
     EXPECT_NEAR_SPAN(colr_expected.as_span(), colr_readback.as_span(), tolerance);
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   GPU_framebuffer_free(fbo);

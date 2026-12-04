@@ -21,12 +21,12 @@
 #include "GPU_matrix.hh"
 #include "GPU_state.hh"
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -89,7 +89,7 @@ static void constraint_plane_normal_calc(const TransInfo *t, float r_plane_no[3]
       }
     }
   }
-  BLI_assert(n == 2);
+  BLD_assert(n == 2);
 
   cross_v3_v3v3(r_plane_no, constraint_vector[0], constraint_vector[1]);
   normalize_v3(r_plane_no);
@@ -241,7 +241,7 @@ static void axisProjection(const TransInfo *t,
       }
       else {
         /* In practice this should never fail. */
-        BLI_assert(0);
+        BLD_assert(0);
       }
 
       /* Possible some values become nan when viewpoint and object are both zero. */
@@ -367,7 +367,7 @@ static const float (*transform_object_axismtx_get(const TransInfo *t,
                                                   const TransData *td))[3]
 {
   if (transform_orientation_or_default(t) == V3D_ORIENT_GIMBAL) {
-    BLI_assert(t->orient_type_mask & (1 << V3D_ORIENT_GIMBAL));
+    BLD_assert(t->orient_type_mask & (1 << V3D_ORIENT_GIMBAL));
     if (t->options & (CTX_POSE_BONE | CTX_OBJECT)) {
       TransDataExtension *td_ext = &tc->data_ext[td - tc->data];
       return td_ext->axismtx_gimbal;
@@ -424,7 +424,7 @@ void transform_constraint_get_nearest(const TransInfo *t, const float3 &vec, flo
         copy_v3_v3(c, t->spacemtx[1]);
       }
       else {
-        BLI_assert(t->con.mode & CON_AXIS2);
+        BLD_assert(t->con.mode & CON_AXIS2);
         copy_v3_v3(c, t->spacemtx[2]);
       }
 
@@ -559,7 +559,7 @@ static void constraints_rotation_impl(const TransInfo *t,
                                       const float axismtx[3][3],
                                       float r_axis[3])
 {
-  BLI_assert(t->con.mode & CON_APPLY);
+  BLD_assert(t->con.mode & CON_APPLY);
   int mode = t->con.mode & (CON_AXIS0 | CON_AXIS1 | CON_AXIS2);
 
   switch (mode) {
@@ -615,7 +615,7 @@ static void applyObjectConstraintRot(const TransInfo *t,
 
     /* On setup call, use first object. */
     if (td == nullptr) {
-      BLI_assert(tc == nullptr);
+      BLD_assert(tc == nullptr);
       tc = TRANS_DATA_CONTAINER_FIRST_OK(t);
       td = tc->data;
     }
@@ -640,7 +640,7 @@ static void applyObjectConstraintRot(const TransInfo *t,
 
 void setConstraint(TransInfo *t, int mode, const char text[])
 {
-  BLI_strncpy_utf8(t->con.text + 1, text, sizeof(t->con.text) - 1);
+  BLD_strncpy_utf8(t->con.text + 1, text, sizeof(t->con.text) - 1);
   t->con.mode = eTConstraint(mode);
   projection_matrix_calc(t, t->con.pmtx);
 
@@ -655,7 +655,7 @@ void setConstraint(TransInfo *t, int mode, const char text[])
 
 void setAxisMatrixConstraint(TransInfo *t, int mode, const char text[])
 {
-  BLI_strncpy_utf8(t->con.text + 1, text, sizeof(t->con.text) - 1);
+  BLD_strncpy_utf8(t->con.text + 1, text, sizeof(t->con.text) - 1);
   t->con.mode = eTConstraint(mode);
   projection_matrix_calc(t, t->con.pmtx);
 
@@ -740,7 +740,7 @@ static void drawLine(
     View2D *v2d = static_cast<View2D *>(t->view);
 
     copy_v3_v3(v3, dir);
-    float max_dist = max_ff(BLI_rctf_size_x(&v2d->cur), BLI_rctf_size_y(&v2d->cur));
+    float max_dist = max_ff(BLD_rctf_size_x(&v2d->cur), BLD_rctf_size_y(&v2d->cur));
     mul_v3_fl(v3, max_dist);
 
     sub_v3_v3v3(v2, center, v3);

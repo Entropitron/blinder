@@ -14,10 +14,10 @@
 #include "BLD_meshdata_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_attribute.h"
 #include "BLK_attribute.hh"
@@ -217,7 +217,7 @@ int BLK_object_data_transfer_dttype_to_cdtype(const int dtdata_type)
     case DT_TYPE_MPROPCOL_LOOP:
       return CD_PROP_COLOR;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
   return 0; /* Should never be reached! */
 }
@@ -264,7 +264,7 @@ static void transfer_active_color_string(Mesh *mesh_dst, const Mesh *mesh_src)
   }
 
   if (bke::mesh::is_color_attribute(attributes_dst.lookup_meta_data(name))) {
-    mesh_dst->active_color_attribute = BLI_strdupn(name.data(), name.size());
+    mesh_dst->active_color_attribute = BLD_strdupn(name.data(), name.size());
   }
   else {
     mesh_dst->attributes().foreach_attribute([&](const bke::AttributeIter &iter) {
@@ -274,7 +274,7 @@ static void transfer_active_color_string(Mesh *mesh_dst, const Mesh *mesh_src)
       if (!bke::mesh::is_color_attribute({iter.domain, iter.data_type})) {
         return;
       }
-      mesh_dst->active_color_attribute = BLI_strdupn(iter.name.data(), iter.name.size());
+      mesh_dst->active_color_attribute = BLD_strdupn(iter.name.data(), iter.name.size());
     });
   }
 }
@@ -299,7 +299,7 @@ static void transfer_default_color_string(Mesh *mesh_dst, const Mesh *mesh_src)
   }
 
   if (bke::mesh::is_color_attribute(attributes_dst.lookup_meta_data(name))) {
-    mesh_dst->default_color_attribute = BLI_strdupn(name.data(), name.size());
+    mesh_dst->default_color_attribute = BLD_strdupn(name.data(), name.size());
   }
   else {
     mesh_dst->attributes().foreach_attribute([&](const bke::AttributeIter &iter) {
@@ -309,7 +309,7 @@ static void transfer_default_color_string(Mesh *mesh_dst, const Mesh *mesh_src)
       if (!bke::mesh::is_color_attribute({iter.domain, iter.data_type})) {
         return;
       }
-      mesh_dst->default_color_attribute = BLI_strdupn(iter.name.data(), iter.name.size());
+      mesh_dst->default_color_attribute = BLD_strdupn(iter.name.data(), iter.name.size());
     });
   }
 }
@@ -506,7 +506,7 @@ static void data_transfer_layersmapping_add_item(
 {
   CustomDataTransferLayerMap item{};
 
-  BLI_assert(std::visit([](const auto &value) { return bool(value); }, data_dst));
+  BLD_assert(std::visit([](const auto &value) { return bool(value); }, data_dst));
 
   item.data_type = cddata_type;
   item.mix_mode = mix_mode;
@@ -804,7 +804,7 @@ static bool data_transfer_layersmapping_cdlayers(Vector<CustomDataTransferLayerM
           case CD_PROP_BYTE_COLOR:
             return StringRef(mesh_src.active_color_attribute);
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
             return "";
         }
       }();
@@ -839,7 +839,7 @@ static bool data_transfer_layersmapping_cdlayers(Vector<CustomDataTransferLayerM
           case CD_PROP_BYTE_COLOR:
             return StringRef(mesh_dst.active_color_attribute);
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
             return "";
         }
       }();
@@ -1300,7 +1300,7 @@ void BLK_object_data_transfer_layout(Depsgraph *depsgraph,
 
   const bool use_create = true; /* We always create needed layers here. */
 
-  BLI_assert((ob_src != ob_dst) && (ob_src->type == OB_MESH) && (ob_dst->type == OB_MESH));
+  BLD_assert((ob_src != ob_dst) && (ob_src->type == OB_MESH) && (ob_dst->type == OB_MESH));
 
   me_dst = id_cast<Mesh *>(ob_dst->data);
 
@@ -1451,7 +1451,7 @@ bool BLK_object_data_transfer_ex(Depsgraph *depsgraph,
 
   const bool use_delete = false; /* We never delete data layers from destination here. */
 
-  BLI_assert((ob_src != ob_dst) && (ob_src->type == OB_MESH) && (ob_dst->type == OB_MESH));
+  BLD_assert((ob_src != ob_dst) && (ob_src->type == OB_MESH) && (ob_dst->type == OB_MESH));
 
   if (me_dst) {
     /* Never create needed custom layers on passed destination mesh
@@ -1493,7 +1493,7 @@ bool BLK_object_data_transfer_ex(Depsgraph *depsgraph,
     }
     else {
       /* Just use the object matrices if there is no geometry, #160022. */
-      BLI_SPACE_TRANSFORM_SETUP(space_transform, ob_dst, ob_src);
+      BLD_SPACE_TRANSFORM_SETUP(space_transform, ob_dst, ob_src);
     }
   }
 

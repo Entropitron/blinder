@@ -18,8 +18,8 @@
 #include <string>
 #include <variant>
 
-#include "BLI_string_ref.hh"
-#include "BLI_utility_mixins.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_utility_mixins.hh"
 
 #include "BLD_ID_enums.h"
 #include "BLD_asset_types.h"

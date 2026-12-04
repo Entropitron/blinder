@@ -8,17 +8,17 @@
 
 #include "BLD_vec_types.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_sys_types.hh"
 
-#include "BLI_lasso_2d.hh" /* own include */
+#include "BLD_lasso_2d.hh" /* own include */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
-void BLI_lasso_boundbox(rcti *rect, const Span<int2> mcoords)
+void BLD_lasso_boundbox(rcti *rect, const Span<int2> mcoords)
 {
   rect->xmin = rect->xmax = mcoords[0][0];
   rect->ymin = rect->ymax = mcoords[0][1];
@@ -39,7 +39,7 @@ void BLI_lasso_boundbox(rcti *rect, const Span<int2> mcoords)
   }
 }
 
-bool BLI_lasso_is_point_inside(const Span<int2> mcoords,
+bool BLD_lasso_is_point_inside(const Span<int2> mcoords,
                                const int sx,
                                const int sy,
                                const int error_value)
@@ -53,7 +53,7 @@ bool BLI_lasso_is_point_inside(const Span<int2> mcoords,
       pt, reinterpret_cast<const int (*)[2]>(mcoords.data()), uint(mcoords.size()));
 }
 
-bool BLI_lasso_is_edge_inside(
+bool BLD_lasso_is_edge_inside(
     const Span<int2> mcoords, int x0, int y0, int x1, int y1, const int error_value)
 {
 
@@ -64,10 +64,10 @@ bool BLI_lasso_is_edge_inside(
   const int v1[2] = {x0, y0}, v2[2] = {x1, y1};
 
   /* check points in lasso */
-  if (BLI_lasso_is_point_inside(mcoords, v1[0], v1[1], error_value)) {
+  if (BLD_lasso_is_point_inside(mcoords, v1[0], v1[1], error_value)) {
     return true;
   }
-  if (BLI_lasso_is_point_inside(mcoords, v2[0], v2[1], error_value)) {
+  if (BLD_lasso_is_point_inside(mcoords, v2[0], v2[1], error_value)) {
     return true;
   }
 

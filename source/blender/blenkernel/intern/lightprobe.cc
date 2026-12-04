@@ -14,8 +14,8 @@
 #include "BLD_lightprobe_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_idtype.hh"
 #include "BLK_lib_id.hh"
@@ -101,7 +101,7 @@ void BLK_lightprobe_type_set(LightProbe *probe, const eLightProbeType lightprobe
       probe->attenuation_type = LIGHTPROBE_SHAPE_ELLIPSOID;
       break;
     default:
-      BLI_assert_msg(0, "LightProbe type not configured.");
+      BLD_assert_msg(0, "LightProbe type not configured.");
       break;
   }
 }
@@ -253,14 +253,14 @@ void BLK_lightprobe_grid_cache_frame_free(LightProbeGridCacheFrame *cache)
 
 void BLK_lightprobe_cache_create(Object *object)
 {
-  BLI_assert(object->lightprobe_cache == nullptr);
+  BLD_assert(object->lightprobe_cache == nullptr);
 
   object->lightprobe_cache = MEM_new<LightProbeObjectCache>("LightProbeObjectCache");
 }
 
 LightProbeObjectCache *BLK_lightprobe_cache_copy(LightProbeObjectCache *src_cache)
 {
-  BLI_assert(src_cache != nullptr);
+  BLD_assert(src_cache != nullptr);
 
   LightProbeObjectCache *dst_cache = MEM_dupalloc(src_cache);
 

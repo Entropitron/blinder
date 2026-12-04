@@ -27,9 +27,9 @@
 #include "BLR_prototypes.hh"
 #include "BLR_types.hh"
 
-#include "BLI_math_matrix_types.hh"
-#include "BLI_span.hh"
-#include "BLI_string.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_span.hh"
+#include "BLD_string.hh"
 
 #include "DEG_depsgraph_query.hh"
 

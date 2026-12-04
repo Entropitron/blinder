@@ -8,7 +8,7 @@
  * GPU shader interface (C --> GLSL)
  */
 
-#include "BLI_bitmap.hh"
+#include "BLD_bitmap.hh"
 
 #include "gl_batch.hh"
 #include "gl_context.hh"
@@ -196,7 +196,7 @@ static Type gpu_type_from_gl_type(int gl_type)
     case GL_FLOAT_MAT4x2:
     case GL_FLOAT_MAT4x3:
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
   return Type::float_t;
 }
@@ -227,7 +227,7 @@ GLShaderInterface::GLShaderInterface(GLuint program)
   glGetProgramInterfaceiv(
       program, GL_SHADER_STORAGE_BLOCK, GL_MAX_NAME_LENGTH, &max_ssbo_name_len);
 
-  BLI_assert_msg(ubo_len <= 16, "enabled_ubo_mask_ is uint16_t");
+  BLD_assert_msg(ubo_len <= 16, "enabled_ubo_mask_ is uint16_t");
 
   /* Work around driver bug with Intel HD 4600 on Windows 7/8, where
    * GL_ACTIVE_UNIFORM_BLOCK_MAX_NAME_LENGTH does not work. */
@@ -254,7 +254,7 @@ GLShaderInterface::GLShaderInterface(GLuint program)
     uniform_len -= ubo_uni_len;
   }
   /* Bit set to true if uniform comes from a uniform block. */
-  BLI_bitmap *uniforms_from_blocks = BLI_BITMAP_NEW(active_uniform_len, __func__);
+  BLD_bitmap *uniforms_from_blocks = BLD_BITMAP_NEW(active_uniform_len, __func__);
   /* Set uniforms from block for exclusion. */
   GLint *ubo_uni_ids = MEM_new_array_uninitialized<GLint>(max_ubo_uni_len, __func__);
   for (int i = 0; i < ubo_len; i++) {
@@ -262,7 +262,7 @@ GLShaderInterface::GLShaderInterface(GLuint program)
     glGetActiveUniformBlockiv(program, i, GL_UNIFORM_BLOCK_ACTIVE_UNIFORMS, &ubo_uni_len);
     glGetActiveUniformBlockiv(program, i, GL_UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES, ubo_uni_ids);
     for (int u = 0; u < ubo_uni_len; u++) {
-      BLI_BITMAP_ENABLE(uniforms_from_blocks, ubo_uni_ids[u]);
+      BLD_BITMAP_ENABLE(uniforms_from_blocks, ubo_uni_ids[u]);
     }
   }
   MEM_delete(ubo_uni_ids);
@@ -319,7 +319,7 @@ GLShaderInterface::GLShaderInterface(GLuint program)
 
   /* Uniforms & samplers & images */
   for (int i = 0, sampler = 0, image = 0; i < active_uniform_len; i++) {
-    if (BLI_BITMAP_TEST(uniforms_from_blocks, i)) {
+    if (BLD_BITMAP_TEST(uniforms_from_blocks, i)) {
       continue;
     }
     char *name = name_buffer_ + name_buffer_offset;
@@ -414,12 +414,12 @@ GLShaderInterface::GLShaderInterface(GLuint program, const shader::ShaderCreateI
         uniform_len_++;
         break;
       case ShaderCreateInfo::Resource::BindType::ACCELERATION_STRUCTURE:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   }
 
-  BLI_assert_msg(ubo_len_ <= 16, "enabled_ubo_mask_ is uint16_t");
+  BLD_assert_msg(ubo_len_ <= 16, "enabled_ubo_mask_ is uint16_t");
 
   int input_tot_len = attr_len_ + ubo_len_ + uniform_len_ + ssbo_len_ + constant_len_;
   inputs_ = MEM_new_array_zeroed<ShaderInput>(input_tot_len, __func__);
@@ -493,7 +493,7 @@ GLShaderInterface::GLShaderInterface(GLuint program, const shader::ShaderCreateI
       ssbo_attr_mask_ |= (1 << res.slot);
     }
     else {
-      BLI_assert_msg(0, "Resource type is not supported for Geometry frequency");
+      BLD_assert_msg(0, "Resource type is not supported for Geometry frequency");
     }
   }
 

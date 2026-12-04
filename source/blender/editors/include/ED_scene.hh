@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_compiler_attrs.hh"
+#include "BLD_compiler_attrs.hh"
 
 #include "BLK_scene.hh"
 
@@ -68,7 +68,7 @@ struct SceneFPS_State {
 /**
  * Update frame rate info for viewport drawing.
  * \param ltime: Time since the last update,
- * compatible with the result of #BLI_time_now_seconds.
+ * compatible with the result of #BLD_time_now_seconds.
  */
 void ED_scene_fps_average_accumulate(Scene *scene, short fps_samples, double ltime)
     ATTR_NONNULL(1);

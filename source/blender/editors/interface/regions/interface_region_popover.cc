@@ -29,10 +29,10 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_context.hh"
 #include "BLK_report.hh"
@@ -86,7 +86,7 @@ static void popover_create_block(bContext *C,
                                  Popover *pup,
                                  wm::OpCallContext opcontext)
 {
-  BLI_assert(pup->ui_size_x != 0);
+  BLD_assert(pup->ui_size_x != 0);
 
   const uiStyle *style = style_get_dpi();
 
@@ -137,7 +137,7 @@ static Block *block_func_POPOVER(bContext *C, PopupBlockHandle *handle, void *ar
 
   /* in some cases we create the block before the region,
    * so we set it delayed here if necessary */
-  if (BLI_findindex(&handle->region->runtime->uiblocks, block) == -1) {
+  if (BLD_findindex(&handle->region->runtime->uiblocks, block) == -1) {
     block_region_set(block, handle->region);
   }
 
@@ -155,7 +155,7 @@ static Block *block_func_POPOVER(bContext *C, PopupBlockHandle *handle, void *ar
 
   if (pup->but) {
     /* For a header menu we set the direction automatic. */
-    block->minbounds = BLI_rctf_size_x(&pup->but->rect);
+    block->minbounds = BLD_rctf_size_x(&pup->but->rect);
     block_bounds_set_normal(block, block_margin);
 
     /* If menu slides out of other menu, override direction. */
@@ -166,7 +166,7 @@ static Block *block_func_POPOVER(bContext *C, PopupBlockHandle *handle, void *ar
 
     /* Store the button location for positioning the popover arrow hint. */
     if (!handle->refresh) {
-      float center[2] = {BLI_rctf_cent_x(&pup->but->rect), BLI_rctf_cent_y(&pup->but->rect)};
+      float center[2] = {BLD_rctf_cent_x(&pup->but->rect), BLD_rctf_cent_y(&pup->but->rect)};
       block_to_window_fl(handle->ctx_region, pup->but->block, &center[0], &center[1]);
       /* These variables aren't used for popovers,
        * we could add new variables if there is a conflict. */
@@ -236,12 +236,12 @@ static Block *block_func_POPOVER(bContext *C, PopupBlockHandle *handle, void *ar
       }
 
       if (but) {
-        bounds_offset[0] = -(but->rect.xmin + 0.8f * BLI_rctf_size_x(&but->rect));
-        bounds_offset[1] = -BLI_rctf_cent_y(&but->rect);
+        bounds_offset[0] = -(but->rect.xmin + 0.8f * BLD_rctf_size_x(&but->rect));
+        bounds_offset[1] = -BLD_rctf_cent_y(&but->rect);
       }
       else {
         bounds_offset[0] = -(pup->ui_size_x / 2);
-        bounds_offset[1] = but_first ? -BLI_rctf_cent_y(&but_first->rect) : (UI_UNIT_Y / 2);
+        bounds_offset[1] = but_first ? -BLD_rctf_cent_y(&but_first->rect) : (UI_UNIT_Y / 2);
       }
       copy_v2_v2_int(handle->prev_bounds_offset, bounds_offset);
     }
@@ -440,8 +440,8 @@ void popover_end(bContext *C, Popover *pup, wmKeyMap *keymap)
 
   /* Re-add so it gets priority. */
   if (keymap) {
-    BLI_remlink(&window->runtime->modalhandlers, pup->keymap_handler);
-    BLI_addhead(&window->runtime->modalhandlers, pup->keymap_handler);
+    BLD_remlink(&window->runtime->modalhandlers, pup->keymap_handler);
+    BLD_addhead(&window->runtime->modalhandlers, pup->keymap_handler);
   }
 
   pup->window = window;

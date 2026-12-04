@@ -12,9 +12,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_stack_c.hh"
-#include "BLI_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_stack_c.hh"
+#include "BLD_vector.hh"
 
 #include "bmesh.hh"
 #include "bmesh_tools.hh"
@@ -93,7 +93,7 @@ static float bmo_vert_calc_edge_angle_blended(const BMVert *v)
   BMEdge *e_pair[2];
   const bool is_edge_pair = BM_vert_edge_pair(v, &e_pair[0], &e_pair[1]);
 
-  BLI_assert(is_edge_pair);
+  BLD_assert(is_edge_pair);
   UNUSED_VARS_NDEBUG(is_edge_pair);
 
   /* Compute the angle between the edges. Start with the raw angle. */
@@ -147,7 +147,7 @@ static BMEdge *bm_vert_collapse_edge_and_merge(BMesh *bm, BMVert *v, const bool 
   BMEdge *e_pair[2];
   const bool is_edge_pair = BM_vert_edge_pair(v, &e_pair[0], &e_pair[1]);
 
-  BLI_assert(is_edge_pair);
+  BLD_assert(is_edge_pair);
   UNUSED_VARS_NDEBUG(is_edge_pair);
 
   BM_elem_flag_merge_ex(e_pair[0], e_pair[1], BM_ELEM_HIDDEN);
@@ -174,12 +174,12 @@ static BMEdge *bm_vert_collapse_edge_and_merge(BMesh *bm, BMVert *v, const bool 
 
 static void bm_face_split(BMesh *bm, const short oflag, bool use_edge_delete)
 {
-  BLI_Stack *edge_delete_verts;
+  BLD_Stack *edge_delete_verts;
   BMIter iter;
   BMVert *v;
 
   if (use_edge_delete) {
-    edge_delete_verts = BLI_stack_new(sizeof(BMVert *), __func__);
+    edge_delete_verts = BLD_stack_new(sizeof(BMVert *), __func__);
   }
 
   BM_ITER_MESH (v, &iter, bm, BM_VERTS_OF_MESH) {
@@ -198,21 +198,21 @@ static void bm_face_split(BMesh *bm, const short oflag, bool use_edge_delete)
         }
 
         if (use_edge_delete) {
-          BLI_stack_push(edge_delete_verts, &v);
+          BLD_stack_push(edge_delete_verts, &v);
         }
       }
     }
   }
 
   if (use_edge_delete) {
-    while (!BLI_stack_is_empty(edge_delete_verts)) {
+    while (!BLD_stack_is_empty(edge_delete_verts)) {
       /* remove surrounding edges & faces */
-      BLI_stack_pop(edge_delete_verts, &v);
+      BLD_stack_pop(edge_delete_verts, &v);
       while (v->e) {
         BM_edge_kill(bm, v->e);
       }
     }
-    BLI_stack_free(edge_delete_verts);
+    BLD_stack_free(edge_delete_verts);
   }
 }
 
@@ -352,7 +352,7 @@ void bmo_dissolve_faces_exec(BMesh *bm, BMOperator *op)
     }
   }
 
-  BLI_assert(!BMO_error_occurred_at_level(bm, BMO_ERROR_FATAL));
+  BLD_assert(!BMO_error_occurred_at_level(bm, BMO_ERROR_FATAL));
 
   BMO_slot_buffer_from_enabled_flag(bm, op, op->slots_out, "region.out", BM_FACE, FACE_NEW);
 }
@@ -389,7 +389,7 @@ static BMVert *bmo_find_end_of_chain(BMesh *bm, BMEdge *e, BMVert *v, const shor
 
     /* While this should never happen in the context this function is called.
      * Avoid an eternal loop even in the case of degenerate geometry. */
-    BLI_assert(v != v_init);
+    BLD_assert(v != v_init);
     if (v == v_init) [[unlikely]] {
       return nullptr;
     }
@@ -922,7 +922,7 @@ void bmo_dissolve_degenerate_exec(BMesh *bm, BMOperator *op)
               BMEdge *e_new;
               BMLoop *l_split;
               v_new = BM_edge_split(bm, l_iter->e, l_iter->v, &e_new, len_prev / len_next);
-              BLI_assert(v_new == l_iter->next->v);
+              BLD_assert(v_new == l_iter->next->v);
               (void)v_new;
               if (BM_face_split(
                       bm, l_iter->f, l_iter->prev, l_iter->next, &l_split, nullptr, true))
@@ -938,7 +938,7 @@ void bmo_dissolve_degenerate_exec(BMesh *bm, BMOperator *op)
               BMEdge *e_new;
               BMLoop *l_split;
               v_new = BM_edge_split(bm, l_iter->prev->e, l_iter->v, &e_new, len_next / len_prev);
-              BLI_assert(v_new == l_iter->prev->v);
+              BLD_assert(v_new == l_iter->prev->v);
               (void)v_new;
               if (BM_face_split(
                       bm, l_iter->f, l_iter->prev, l_iter->next, &l_split, nullptr, true))

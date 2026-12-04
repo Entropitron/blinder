@@ -15,10 +15,10 @@
 
 #include <variant>
 
-#include "BLI_generic_pointer.hh"
-#include "BLI_generic_vector_array.hh"
-#include "BLI_generic_virtual_vector_array.hh"
-#include "BLI_resource_scope.hh"
+#include "BLD_generic_pointer.hh"
+#include "BLD_generic_vector_array.hh"
+#include "BLD_generic_virtual_vector_array.hh"
+#include "BLD_resource_scope.hh"
 
 #include "FN_multi_function_signature.hh"
 
@@ -167,7 +167,7 @@ inline void ParamsBuilder::add_readonly_single_input(const T *value, StringRef e
 inline void ParamsBuilder::add_readonly_single_input(const GSpan span, StringRef expected_name)
 {
   this->assert_current_param_type(ParamType::ForSingleInput(span.type()), expected_name);
-  BLI_assert(span.size() >= min_array_size_);
+  BLD_assert(span.size() >= min_array_size_);
   actual_params_.append_unchecked_as(std::in_place_type<GVArray>, varray_tag::span{}, span);
 }
 
@@ -184,7 +184,7 @@ inline void ParamsBuilder::add_readonly_single_input(GPointer value, StringRef e
 inline void ParamsBuilder::add_readonly_single_input(GVArray varray, StringRef expected_name)
 {
   this->assert_current_param_type(ParamType::ForSingleInput(varray.type()), expected_name);
-  BLI_assert(varray.size() >= min_array_size_);
+  BLD_assert(varray.size() >= min_array_size_);
   actual_params_.append_unchecked_as(std::in_place_type<GVArray>, std::move(varray));
 }
 
@@ -208,7 +208,7 @@ inline void ParamsBuilder::add_readonly_vector_input(const GVVectorArray &ref,
                                                      StringRef expected_name)
 {
   this->assert_current_param_type(ParamType::ForVectorInput(ref.type()), expected_name);
-  BLI_assert(ref.size() >= min_array_size_);
+  BLD_assert(ref.size() >= min_array_size_);
   actual_params_.append_unchecked_as(std::in_place_type<const GVVectorArray *>, &ref);
 }
 
@@ -222,7 +222,7 @@ inline void ParamsBuilder::add_uninitialized_single_output(GMutableSpan ref,
                                                            StringRef expected_name)
 {
   this->assert_current_param_type(ParamType::ForSingleOutput(ref.type()), expected_name);
-  BLI_assert(ref.size() >= min_array_size_);
+  BLD_assert(ref.size() >= min_array_size_);
   actual_params_.append_unchecked_as(std::in_place_type<GMutableSpan>, ref);
 }
 
@@ -231,7 +231,7 @@ inline void ParamsBuilder::add_ignored_single_output(StringRef expected_name)
   this->assert_current_param_name(expected_name);
   const int param_index = this->next_param_index();
   const ParamType &param_type = signature_->params[param_index].type;
-  BLI_assert(param_type.category() == ParamCategory::SingleOutput);
+  BLD_assert(param_type.category() == ParamCategory::SingleOutput);
   const DataType data_type = param_type.data_type();
   const CPPType &type = data_type.single_type();
 
@@ -248,21 +248,21 @@ inline void ParamsBuilder::add_ignored_single_output(StringRef expected_name)
 inline void ParamsBuilder::add_vector_output(GVectorArray &vector_array, StringRef expected_name)
 {
   this->assert_current_param_type(ParamType::ForVectorOutput(vector_array.type()), expected_name);
-  BLI_assert(vector_array.size() >= min_array_size_);
+  BLD_assert(vector_array.size() >= min_array_size_);
   actual_params_.append_unchecked_as(std::in_place_type<GVectorArray *>, &vector_array);
 }
 
 inline void ParamsBuilder::add_single_mutable(GMutableSpan ref, StringRef expected_name)
 {
   this->assert_current_param_type(ParamType::ForMutableSingle(ref.type()), expected_name);
-  BLI_assert(ref.size() >= min_array_size_);
+  BLD_assert(ref.size() >= min_array_size_);
   actual_params_.append_unchecked_as(std::in_place_type<GMutableSpan>, ref);
 }
 
 inline void ParamsBuilder::add_vector_mutable(GVectorArray &vector_array, StringRef expected_name)
 {
   this->assert_current_param_type(ParamType::ForMutableVector(vector_array.type()), expected_name);
-  BLI_assert(vector_array.size() >= min_array_size_);
+  BLD_assert(vector_array.size() >= min_array_size_);
   actual_params_.append_unchecked_as(std::in_place_type<GVectorArray *>, &vector_array);
 }
 
@@ -273,7 +273,7 @@ inline int ParamsBuilder::next_param_index() const
 
 inline GMutableSpan ParamsBuilder::computed_array(int param_index)
 {
-  BLI_assert(ELEM(signature_->params[param_index].type.category(),
+  BLD_assert(ELEM(signature_->params[param_index].type.category(),
                   ParamCategory::SingleOutput,
                   ParamCategory::SingleMutable));
   return std::get<GMutableSpan>(actual_params_[param_index]);
@@ -281,7 +281,7 @@ inline GMutableSpan ParamsBuilder::computed_array(int param_index)
 
 inline GVectorArray &ParamsBuilder::computed_vector_array(int param_index)
 {
-  BLI_assert(ELEM(signature_->params[param_index].type.category(),
+  BLD_assert(ELEM(signature_->params[param_index].type.category(),
                   ParamCategory::VectorOutput,
                   ParamCategory::VectorMutable));
   return *std::get<GVectorArray *>(actual_params_[param_index]);
@@ -295,11 +295,11 @@ inline void ParamsBuilder::assert_current_param_type(ParamType param_type, Strin
 
   if (expected_name != "") {
     StringRef actual_name = signature_->params[param_index].name;
-    BLI_assert(actual_name == expected_name);
+    BLD_assert(actual_name == expected_name);
   }
 
   ParamType expected_type = signature_->params[param_index].type;
-  BLI_assert(expected_type == param_type);
+  BLD_assert(expected_type == param_type);
 #endif
 }
 
@@ -312,7 +312,7 @@ inline void ParamsBuilder::assert_current_param_name(StringRef expected_name)
   }
   const int param_index = this->next_param_index();
   StringRef actual_name = signature_->params[param_index].name;
-  BLI_assert(actual_name == expected_name);
+  BLD_assert(actual_name == expected_name);
 #endif
 }
 
@@ -358,10 +358,10 @@ inline MutableSpan<T> Params::uninitialized_single_output(int param_index, Strin
 inline GMutableSpan Params::uninitialized_single_output(int param_index, StringRef name)
 {
   this->assert_correct_param(param_index, name, ParamCategory::SingleOutput);
-  BLI_assert(!flag_is_set(builder_->signature_->params[param_index].flag,
+  BLD_assert(!flag_is_set(builder_->signature_->params[param_index].flag,
                           ParamFlag::SupportsUnusedOutput));
   GMutableSpan span = std::get<GMutableSpan>(builder_->actual_params_[param_index]);
-  BLI_assert(span.size() >= builder_->min_array_size_);
+  BLD_assert(span.size() >= builder_->min_array_size_);
   return span;
 }
 
@@ -376,7 +376,7 @@ inline GMutableSpan Params::uninitialized_single_output_if_required(int param_in
                                                                     StringRef name)
 {
   this->assert_correct_param(param_index, name, ParamCategory::SingleOutput);
-  BLI_assert(flag_is_set(builder_->signature_->params[param_index].flag,
+  BLD_assert(flag_is_set(builder_->signature_->params[param_index].flag,
                          ParamFlag::SupportsUnusedOutput));
   return std::get<GMutableSpan>(builder_->actual_params_[param_index]);
 }
@@ -433,9 +433,9 @@ inline void Params::assert_correct_param(int param_index, StringRef name, ParamT
 {
   UNUSED_VARS_NDEBUG(param_index, name, param_type);
 #ifndef NDEBUG
-  BLI_assert(builder_->signature_->params[param_index].type == param_type);
+  BLD_assert(builder_->signature_->params[param_index].type == param_type);
   if (name.size() > 0) {
-    BLI_assert(builder_->signature_->params[param_index].name == name);
+    BLD_assert(builder_->signature_->params[param_index].name == name);
   }
 #endif
 }
@@ -444,9 +444,9 @@ inline void Params::assert_correct_param(int param_index, StringRef name, ParamC
 {
   UNUSED_VARS_NDEBUG(param_index, name, category);
 #ifndef NDEBUG
-  BLI_assert(builder_->signature_->params[param_index].type.category() == category);
+  BLD_assert(builder_->signature_->params[param_index].type.category() == category);
   if (name.size() > 0) {
-    BLI_assert(builder_->signature_->params[param_index].name == name);
+    BLD_assert(builder_->signature_->params[param_index].name == name);
   }
 #endif
 }

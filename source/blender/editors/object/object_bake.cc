@@ -16,10 +16,10 @@
 #include "BLD_scene_types.h"
 #include "BLD_screen_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_span.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_span.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_context.hh"
@@ -280,7 +280,7 @@ static wmOperatorStatus multiresbake_image_exec_locked(bContext *C, wmOperator *
   if (scene->r.bake.flag & R_BAKE_CLEAR) { /* clear images */
     CTX_DATA_BEGIN (C, Base *, base, selected_editable_bases) {
       Object &object = *base->object;
-      BLI_assert(object.type == OB_MESH);
+      BLD_assert(object.type == OB_MESH);
 
       ClearFlag clear_flag = ClearFlag(0);
 
@@ -301,7 +301,7 @@ static wmOperatorStatus multiresbake_image_exec_locked(bContext *C, wmOperator *
 
   CTX_DATA_BEGIN (C, Base *, base, selected_editable_bases) {
     Object &object = *base->object;
-    BLI_assert(object.type == OB_MESH);
+    BLD_assert(object.type == OB_MESH);
 
     MultiresBakeRender bake;
 
@@ -360,7 +360,7 @@ static void init_multiresbake_job(bContext *C, MultiresBakeJob *bkj)
 
   CTX_DATA_BEGIN (C, Base *, base, selected_editable_bases) {
     Object &object = *base->object;
-    BLI_assert(object.type == OB_MESH);
+    BLD_assert(object.type == OB_MESH);
 
     multires_flush_sculpt_updates(&object);
 
@@ -371,7 +371,7 @@ static void init_multiresbake_job(bContext *C, MultiresBakeJob *bkj)
     data->base_mesh = id_cast<Mesh *>(object.data);
     data->multires_modifier = get_multires_modifier(scene, &object, false);
 
-    BLI_addtail(&bkj->data, data);
+    BLD_addtail(&bkj->data, data);
   }
   CTX_DATA_END;
 }
@@ -541,7 +541,7 @@ static wmOperatorStatus bake_image_exec(bContext *C, wmOperator *op)
   wmOperatorStatus result = OPERATOR_CANCELLED;
 
   if (!is_multires_bake(scene)) {
-    BLI_assert(0);
+    BLD_assert(0);
     return result;
   }
 

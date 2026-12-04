@@ -23,7 +23,7 @@
 #include "BLK_icons.hh"
 
 #ifndef NDEBUG
-#  include "BLI_threads.hh"
+#  include "BLD_threads.hh"
 #endif
 
 #include "BLO_read_write.hh"
@@ -88,7 +88,7 @@ static bool previewimg_free_or_defer(PreviewImage **prv)
     return false;
   }
 
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   /* User counting is only done in few cases. If the count is 0, no counting is being used. */
   if ((*prv)->runtime->user_count > 0) {
@@ -208,7 +208,7 @@ void BLK_previewimg_id_copy(ID *new_id, const ID *old_id)
   PreviewImage **new_prv_p = BLK_previewimg_id_get_p(new_id);
 
   if (old_prv_p && *old_prv_p) {
-    BLI_assert(new_prv_p != nullptr && ELEM(*new_prv_p, nullptr, *old_prv_p));
+    BLD_assert(new_prv_p != nullptr && ELEM(*new_prv_p, nullptr, *old_prv_p));
     //      const int new_icon_id = get_next_free_id();
 
     //      if (new_icon_id == 0) {
@@ -300,17 +300,17 @@ bool BLK_previewimg_id_supports_jobs(const ID *id)
 
 PreviewImage *BLK_previewimg_cached_get(const char *name)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
   return get_cached_previews_map().lookup_default_as(name, nullptr);
 }
 
 PreviewImage *BLK_previewimg_cached_ensure(const char *name)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   PreviewImage *prv = get_cached_previews_map().lookup_or_add_cb_as(
       name, [&]() { return BLK_previewimg_create(); });
-  BLI_assert(prv);
+  BLD_assert(prv);
   return prv;
 }
 
@@ -320,7 +320,7 @@ PreviewImage *BLK_previewimg_cached_thumbnail_read(const char *name,
                                                    bool force_update,
                                                    const bool count_users)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   PreviewImage *prv = nullptr;
   PreviewImage **prv_p;
@@ -330,8 +330,8 @@ PreviewImage *BLK_previewimg_cached_thumbnail_read(const char *name,
 
   if (prv_p) {
     prv = *prv_p;
-    BLI_assert(prv);
-    BLI_assert(prv->runtime->deferred_loading_data);
+    BLD_assert(prv);
+    BLD_assert(prv->runtime->deferred_loading_data);
   }
 
   if (prv && force_update) {
@@ -382,7 +382,7 @@ PreviewImage *BLK_previewimg_online_thumbnail_read(const char *name,
 
 void BLK_previewimg_cached_release(const char *name)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
   CachedPreviewMap &cache = get_cached_previews_map();
   PreviewImage *prv = cache.lookup_default(name, nullptr);
   /* The preview may not be freed when there are more users still. In that case, keep the preview
@@ -493,7 +493,7 @@ ImBuf *BLK_previewimg_to_imbuf(const PreviewImage *prv, const int size)
 
 void BLK_previewimg_render_start(PreviewImage *prv, const int size, const bool using_job)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   prv->flag[size] |= PRV_RENDERING;
   prv->runtime->tag[size] &= ~PRV_TAG_RESTART_RENDERING;
@@ -509,7 +509,7 @@ void BLK_previewimg_render_end(PreviewImage *prv,
                                const int size,
                                const PreviewImageRenderEndStatus status)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   bool do_delete = false;
 
@@ -549,7 +549,7 @@ void BLK_previewimg_render_end(PreviewImage *prv,
 
 bool BLK_previewimg_render_restart(PreviewImage *prv, const int size)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   if (prv->flag[size] & PRV_USER_EDITED) {
     /* Don't modify custom previews. */

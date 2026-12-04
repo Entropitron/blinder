@@ -10,8 +10,8 @@
 
 #include <optional>
 
-#include "BLI_uuid.hh"
-#include "BLI_vector.hh"
+#include "BLD_uuid.hh"
+#include "BLD_vector.hh"
 
 #include "BLR_types.hh"
 

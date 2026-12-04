@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
-#include "BLI_map.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_map.hh"
+#include "BLD_string_ref.hh"
 
 #include <pxr/usd/usd/prim.h>
 #include <pxr/usd/usdGeom/xformCache.h>

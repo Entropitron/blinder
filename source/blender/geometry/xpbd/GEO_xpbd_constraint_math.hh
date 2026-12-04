@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "BLI_math_vector.hh"
+#include "BLD_math_vector.hh"
 
 #include <optional>
 
@@ -32,11 +32,11 @@ inline std::optional<PlaneIntersection> intersect_plane(const float3 &pos0,
                                                         const float3 &edge,
                                                         const float3 &normal)
 {
-  BLI_assert(math::is_unit(edge));
-  BLI_assert(math::is_unit(normal));
+  BLD_assert(math::is_unit(edge));
+  BLD_assert(math::is_unit(normal));
 
   const float3 tangent = math::cross(edge, normal);
-  BLI_assert(math::is_unit(tangent));
+  BLD_assert(math::is_unit(tangent));
 
   const float len = math::dot(tangent, pos0 - pos1);
   if (math::abs(len) < 1e-9) {
@@ -75,7 +75,7 @@ inline SegmentClosestToRay closest_on_segment_to_ray(const float3 &pos0,
                                                      const float3 &ray_dir,
                                                      const bool clamp)
 {
-  BLI_assert(math::is_unit(ray_dir));
+  BLD_assert(math::is_unit(ray_dir));
 
   const float3 segment = pos1 - pos0;
   const float3 dist0 = pos0 - ray_pos;

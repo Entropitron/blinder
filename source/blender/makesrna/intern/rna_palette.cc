@@ -18,8 +18,8 @@
 
 #  include "BLD_brush_types.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_color_c.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_color_c.hh"
 
 #  include "BLK_library.hh"
 #  include "BLK_paint.hh"
@@ -45,7 +45,7 @@ static void rna_Palette_color_remove(Palette *palette, ReportList *reports, Poin
 
   PaletteColor *color = static_cast<PaletteColor *>(color_ptr->data);
 
-  if (BLI_findindex(&palette->colors, color) == -1) {
+  if (BLD_findindex(&palette->colors, color) == -1) {
     BLK_reportf(
         reports, RPT_ERROR, "Palette '%s' does not contain color given", palette->id.name + 2);
     return;
@@ -77,7 +77,7 @@ static PointerRNA rna_Palette_active_color_get(PointerRNA *ptr)
   Palette *palette = static_cast<Palette *>(ptr->data);
   PaletteColor *color;
 
-  color = static_cast<PaletteColor *>(BLI_findlink(&palette->colors, palette->active_color));
+  color = static_cast<PaletteColor *>(BLD_findlink(&palette->colors, palette->active_color));
 
   if (color) {
     return BLR_pointer_create_with_parent(*ptr, BLR_PaletteColor, color);
@@ -98,7 +98,7 @@ static void rna_Palette_active_color_set(PointerRNA *ptr,
     palette->active_color = -1;
   }
   else {
-    palette->active_color = BLI_findindex(&palette->colors, color);
+    palette->active_color = BLD_findindex(&palette->colors, color);
   }
 }
 

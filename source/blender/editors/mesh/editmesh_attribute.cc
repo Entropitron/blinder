@@ -6,7 +6,7 @@
  * \ingroup edmesh
  */
 
-#include "BLI_generic_pointer.hh"
+#include "BLD_generic_pointer.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_legacy_convert.hh"
@@ -56,7 +56,7 @@ static char domain_to_htype(const bke::AttrDomain domain)
     case bke::AttrDomain::Corner:
       return BM_LOOP;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return BM_VERT;
   }
 }
@@ -154,7 +154,7 @@ static wmOperatorStatus mesh_set_attribute_exec(bContext *C, wmOperator *op)
   const CPPType &type = bke::attribute_type_to_cpp_type(active_type);
 
   BUFFER_FOR_CPP_TYPE_VALUE(type, buffer);
-  BLI_SCOPED_DEFER([&]() { type.destruct(buffer); });
+  BLD_SCOPED_DEFER([&]() { type.destruct(buffer); });
   const GPointer value = geometry::rna_property_for_attribute_type_retrieve_value(
       *op->ptr, active_type, buffer);
 
@@ -176,7 +176,7 @@ static wmOperatorStatus mesh_set_attribute_exec(bContext *C, wmOperator *op)
       continue;
     }
     BUFFER_FOR_CPP_TYPE_VALUE(dst_type, dst_buffer);
-    BLI_SCOPED_DEFER([&]() { dst_type.destruct(dst_buffer); });
+    BLD_SCOPED_DEFER([&]() { dst_type.destruct(dst_buffer); });
     conversions.convert_to_uninitialized(type, dst_type, value.get(), dst_buffer);
     const GPointer dst_value(dst_type, dst_buffer);
     switch (attr.domain) {
@@ -196,7 +196,7 @@ static wmOperatorStatus mesh_set_attribute_exec(bContext *C, wmOperator *op)
         bmesh_loop_layer_selected_values_set(*bm, em->selectmode, dst_value, attr.offset);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
 

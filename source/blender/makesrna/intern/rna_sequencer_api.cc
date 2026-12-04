@@ -24,10 +24,10 @@
 
 #  include "BLD_mask_types.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_report.hh"
 
@@ -272,7 +272,7 @@ static Strip *rna_Strips_new_image(ID *id,
   }
 
   char dirpath[FILE_MAX], filename[FILE_MAXFILE];
-  BLI_path_split_dir_file(file, dirpath, sizeof(dirpath), filename, sizeof(filename));
+  BLD_path_split_dir_file(file, dirpath, sizeof(dirpath), filename, sizeof(filename));
   seq::add_image_set_directory(strip, dirpath);
   seq::add_image_load_file(scene, strip, 0, filename);
   seq::add_image_init_alpha_mode(bmain, scene, strip);
@@ -584,7 +584,7 @@ static void rna_Strips_remove(
   Strip *strip = static_cast<Strip *>(strip_ptr->data);
   Scene *scene = id_cast<Scene *>(id);
 
-  if (BLI_findindex(seqbase, strip) == -1) {
+  if (BLD_findindex(seqbase, strip) == -1) {
     BLK_reportf(
         reports, RPT_ERROR, "Strip '%s' not in scene '%s'", strip->name + 2, scene->id.name + 2);
     return;

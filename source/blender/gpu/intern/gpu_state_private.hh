@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "GPU_state.hh"
 
@@ -52,7 +52,7 @@ union GPUState {
   uint64_t data;
 };
 
-BLI_STATIC_ASSERT(sizeof(GPUState) == sizeof(uint64_t), "GPUState is too big.");
+BLD_STATIC_ASSERT(sizeof(GPUState) == sizeof(uint64_t), "GPUState is too big.");
 
 inline bool operator==(const GPUState &a, const GPUState &b)
 {
@@ -98,7 +98,7 @@ union GPUStateMutable {
   uint64_t data[2];
 };
 
-BLI_STATIC_ASSERT(sizeof(GPUStateMutable) == sizeof(GPUStateMutable::data),
+BLD_STATIC_ASSERT(sizeof(GPUStateMutable) == sizeof(GPUStateMutable::data),
                   "GPUStateMutable is too big.");
 
 inline bool operator==(const GPUStateMutable &a, const GPUStateMutable &b)

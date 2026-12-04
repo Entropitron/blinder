@@ -10,8 +10,8 @@
 
 #include "intern/depsgraph_physics.hh"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_listbase.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_listbase.hh"
 
 #include "BLK_collision.h"
 #include "BLK_dynamicpaint.h"
@@ -44,7 +44,7 @@ static ePhysicsCollisionType modifier_to_collision_type(uint modifier_type)
       return DEG_PHYSICS_DYNAMIC_BRUSH;
   }
 
-  BLI_assert_msg(0, "Unknown collision modifier type");
+  BLD_assert_msg(0, "Unknown collision modifier type");
   return DEG_PHYSICS_COLLISION_NUM;
 }
 /* Get ID from an ID type object, in a safe manner. This means that object can be nullptr,

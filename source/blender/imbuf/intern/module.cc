@@ -8,9 +8,9 @@
 
 #include <cstddef>
 
-#include "BLI_assert.hh"
-#include "BLI_mutex.hh"
-#include "BLI_threads.hh"
+#include "BLD_assert.hh"
+#include "BLD_mutex.hh"
+#include "BLD_threads.hh"
 
 #include "GPU_context.hh"
 
@@ -41,7 +41,7 @@ void IMB_exit()
 
 void IMB_ensure_gpu_context()
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
   if (g_gpu_context.gpu_context) {
     return;
@@ -52,7 +52,7 @@ void IMB_ensure_gpu_context()
 
 void IMB_activate_gpu_context()
 {
-  BLI_assert(g_gpu_context.gpu_context);
+  BLD_assert(g_gpu_context.gpu_context);
 
   g_gpu_context_mutex.lock();
   gpu::GPU_activate_secondary_context(g_gpu_context);
@@ -60,7 +60,7 @@ void IMB_activate_gpu_context()
 
 void IMB_deactivate_gpu_context()
 {
-  BLI_assert(g_gpu_context.gpu_context);
+  BLD_assert(g_gpu_context.gpu_context);
 
   gpu::GPU_deactivate_secondary_context(g_gpu_context);
   g_gpu_context_mutex.unlock();

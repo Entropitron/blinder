@@ -10,11 +10,11 @@
 
 #include <optional>
 
-#include "BLI_bounds.hh"
-#include "BLI_compute_context.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_bounds.hh"
+#include "BLD_compute_context.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_compute_context_cache_fwd.hh"
 

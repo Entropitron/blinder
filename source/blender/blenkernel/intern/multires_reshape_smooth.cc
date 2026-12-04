@@ -12,12 +12,12 @@
 
 #include "BLD_mesh_types.h"
 
-#include "BLI_function_ref.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_customdata.hh"
 #include "BLK_mesh.hh"
@@ -206,8 +206,8 @@ static void linear_grids_allocate(LinearGrids *linear_grids, int num_grids, int 
 static LinearGridElement *linear_grid_element_get(LinearGrids *linear_grids,
                                                   const GridCoord *grid_coord)
 {
-  BLI_assert(grid_coord->grid_index >= 0);
-  BLI_assert(grid_coord->grid_index < linear_grids->num_grids);
+  BLD_assert(grid_coord->grid_index >= 0);
+  BLD_assert(grid_coord->grid_index < linear_grids->num_grids);
 
   const int grid_size = linear_grids->grid_size;
 
@@ -301,7 +301,7 @@ static int get_face_grid_index(const MultiresReshapeSmoothContext *reshape_smoot
 
 #  ifndef NDEBUG
   for (const int corner_index : face) {
-    BLI_assert(corner_grid_indices[corner_index] == grid_index);
+    BLD_assert(corner_grid_indices[corner_index] == grid_index);
   }
 #  endif
 
@@ -325,17 +325,17 @@ static std::array<std::optional<GridCoord>, 4> grid_coords_from_face_verts(
     MultiresReshapeSmoothContext *reshape_smooth_context, const IndexRange face)
 {
   std::array<std::optional<GridCoord>, 4> result;
-  BLI_assert(face.size() == 4);
+  BLD_assert(face.size() == 4);
 
   const int grid_index = get_face_grid_index(reshape_smooth_context, face);
-  BLI_assert(grid_index != -1);
+  BLD_assert(grid_index != -1);
 
   for (const int i : face.index_range()) {
     const int corner_index = face[i];
     const int vert_index = reshape_smooth_context->geometry.corner_verts[corner_index];
     result[i] = vert_grid_coord_with_grid_index(
         &reshape_smooth_context->geometry.vertices[vert_index], grid_index);
-    BLI_assert(result[i].has_value());
+    BLD_assert(result[i].has_value());
   }
   return result;
 }
@@ -499,7 +499,7 @@ static void foreach_single_vert(const bke::subdiv::ForeachContext *foreach_conte
   MultiresReshapeSmoothContext *reshape_smooth_context =
       static_cast<MultiresReshapeSmoothContext *>(foreach_context->user_data);
 
-  BLI_assert(subdiv_vert_index < reshape_smooth_context->geometry.vertices.size());
+  BLD_assert(subdiv_vert_index < reshape_smooth_context->geometry.vertices.size());
 
   Vertex *vert = &reshape_smooth_context->geometry.vertices[subdiv_vert_index];
 
@@ -640,7 +640,7 @@ static void foreach_loop(const bke::subdiv::ForeachContext *foreach_context,
   const MultiresReshapeContext *reshape_context = reshape_smooth_context->reshape_context;
 
   auto &geometry = reshape_smooth_context->geometry;
-  BLI_assert(subdiv_loop_index < geometry.corner_verts.size());
+  BLD_assert(subdiv_loop_index < geometry.corner_verts.size());
 
   geometry.corner_verts[subdiv_loop_index] = subdiv_vert_index;
 
@@ -672,7 +672,7 @@ static void store_edge(MultiresReshapeSmoothContext *reshape_smooth_context,
   /* This is a bit overhead to use atomics in such a simple function called from many threads,
    * but this allows to save quite measurable amount of memory. */
   const int edge_index = atomic_fetch_and_add_z(&reshape_smooth_context->geometry.num_edges, 1);
-  BLI_assert(edge_index < reshape_smooth_context->geometry.max_edges);
+  BLD_assert(edge_index < reshape_smooth_context->geometry.max_edges);
 
   reshape_smooth_context->geometry.edges[edge_index] = int2(subdiv_v1, subdiv_v2);
   reshape_smooth_context->geometry.edge_sharpness[edge_index] = bke::subdiv::crease_to_sharpness(
@@ -869,7 +869,7 @@ static void reshape_subdiv_refine(const MultiresReshapeSmoothContext *reshape_sm
   reshape_subdiv->evaluator->eval_output->refine();
 }
 
-BLI_INLINE const GridCoord *reshape_subdiv_refine_vert_grid_coord(const Vertex *vert)
+BLD_INLINE const GridCoord *reshape_subdiv_refine_vert_grid_coord(const Vertex *vert)
 {
   if (vert->grid_coords.is_empty()) {
     /* This is a loose vertex, the coordinate is not important. */

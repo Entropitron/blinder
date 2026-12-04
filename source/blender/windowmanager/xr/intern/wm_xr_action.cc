@@ -11,11 +11,11 @@
  * All functions are designed to be usable by RNA / the Python API.
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
 
 #include "GHOST_Xr-api.hh"
 
@@ -40,7 +40,7 @@ namespace blinder {
 static wmXrActionSet *action_set_create(const char *action_set_name)
 {
   wmXrActionSet *action_set = MEM_new_zeroed<wmXrActionSet>(__func__);
-  action_set->name = BLI_strdup(action_set_name);
+  action_set->name = BLD_strdup(action_set_name);
   return action_set;
 }
 
@@ -76,7 +76,7 @@ static wmXrAction *action_create(const char *action_name,
                                  eXrHapticFlag haptic_flag)
 {
   wmXrAction *action = MEM_new_zeroed<wmXrAction>(__func__);
-  action->name = BLI_strdup(action_name);
+  action->name = BLD_strdup(action_name);
   action->type = type;
 
   const uint count = uint(user_paths->count());
@@ -84,7 +84,7 @@ static wmXrAction *action_create(const char *action_name,
 
   action->subaction_paths = MEM_new_array_uninitialized<char *>(count, "XrAction_SubactionPaths");
   for (auto [subaction_idx, user_path] : user_paths->enumerate()) {
-    action->subaction_paths[subaction_idx] = BLI_strdup(user_path.path);
+    action->subaction_paths[subaction_idx] = BLD_strdup(user_path.path);
   }
 
   size_t size;
@@ -120,8 +120,8 @@ static wmXrAction *action_create(const char *action_name,
   action->op_properties = op_properties;
 
   if (haptic_name) {
-    BLI_assert(is_button_action);
-    action->haptic_name = BLI_strdup(haptic_name);
+    BLD_assert(is_button_action);
+    action->haptic_name = BLD_strdup(haptic_name);
     action->haptic_duration = *haptic_duration;
     action->haptic_frequency = *haptic_frequency;
     action->haptic_amplitude = *haptic_amplitude;
@@ -311,14 +311,14 @@ void WM_xr_action_destroy(wmXrData *xr, const char *action_set_name, const char 
   for (LinkData &ld : action_set->active_modal_actions) {
     wmXrAction *active_modal_action = static_cast<wmXrAction *>(ld.data);
     if (STREQ(active_modal_action->name, action_name)) {
-      BLI_freelinkN(&action_set->active_modal_actions, &ld);
+      BLD_freelinkN(&action_set->active_modal_actions, &ld);
       break;
     }
   }
 
   for (wmXrHapticAction &ha : action_set->active_haptic_actions.items_mutable()) {
     if (STREQ(ha.action->name, action_name)) {
-      BLI_freelinkN(&action_set->active_haptic_actions, &ha);
+      BLD_freelinkN(&action_set->active_haptic_actions, &ha);
     }
   }
 
@@ -336,7 +336,7 @@ bool WM_xr_action_binding_create(wmXrData *xr,
                                  const wmXrPose *poses)
 {
   const uint count = uint(user_paths->count());
-  BLI_assert(count == uint(component_paths->count()));
+  BLD_assert(count == uint(component_paths->count()));
 
   GHOST_XrActionBindingInfo *binding_infos = MEM_new_array_zeroed<GHOST_XrActionBindingInfo>(
       count, "XrActionBinding_Infos");
@@ -346,9 +346,9 @@ bool WM_xr_action_binding_create(wmXrData *xr,
 
   for (uint i = 0; i < count; ++i) {
     GHOST_XrActionBindingInfo *binding_info = &binding_infos[i];
-    const XrUserPath *user_path = static_cast<const XrUserPath *>(BLI_findlink(user_paths, i));
+    const XrUserPath *user_path = static_cast<const XrUserPath *>(BLD_findlink(user_paths, i));
     const XrComponentPath *component_path = static_cast<const XrComponentPath *>(
-        BLI_findlink(component_paths, i));
+        BLD_findlink(component_paths, i));
 
     subaction_paths[i] = const_cast<char *>(user_path->path);
 
@@ -501,7 +501,7 @@ bool WM_xr_action_state_get(const wmXrData *xr,
           break;
         }
         case XR_VIBRATION_OUTPUT:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           break;
       }
       return true;

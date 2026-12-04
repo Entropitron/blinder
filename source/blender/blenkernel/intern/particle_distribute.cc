@@ -11,13 +11,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_jitter_2d.hh"
-#include "BLI_kdtree.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_sort.hh"
-#include "BLI_task_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_jitter_2d.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_sort.hh"
+#include "BLD_task_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_meshdata_types.h"
@@ -68,7 +68,7 @@ static void distribute_simple_children(Scene *scene,
   int i, p;
   const int child_num = psys_get_child_number(scene, psys, use_render_params);
   const int totpart = psys_get_tot_child(scene, psys, use_render_params);
-  RNG *rng = BLI_rng_new_srandom(31415926 + psys->seed + psys->child_seed);
+  RNG *rng = BLD_rng_new_srandom(31415926 + psys->seed + psys->child_seed);
 
   alloc_child_particles(psys, totpart);
 
@@ -80,9 +80,9 @@ static void distribute_simple_children(Scene *scene,
 
       /* create even spherical distribution inside unit sphere */
       while (length >= 1.0f) {
-        cpa->fuv[0] = 2.0f * BLI_rng_get_float(rng) - 1.0f;
-        cpa->fuv[1] = 2.0f * BLI_rng_get_float(rng) - 1.0f;
-        cpa->fuv[2] = 2.0f * BLI_rng_get_float(rng) - 1.0f;
+        cpa->fuv[0] = 2.0f * BLD_rng_get_float(rng) - 1.0f;
+        cpa->fuv[1] = 2.0f * BLD_rng_get_float(rng) - 1.0f;
+        cpa->fuv[2] = 2.0f * BLD_rng_get_float(rng) - 1.0f;
         length = len_v3(cpa->fuv);
       }
 
@@ -92,7 +92,7 @@ static void distribute_simple_children(Scene *scene,
   /* dmcache must be updated for parent particles if children from faces is used */
   psys_calc_dmcache(ob, final_mesh, deform_mesh, psys);
 
-  BLI_rng_free(rng);
+  BLD_rng_free(rng);
 }
 static void distribute_grid(Mesh *mesh, ParticleSystem *psys)
 {
@@ -325,20 +325,20 @@ static void hammersley_create(float *out, int n, int seed, float amount)
 
   double ofs[2], t;
 
-  rng = BLI_rng_new(31415926 + n + seed);
-  ofs[0] = BLI_rng_get_double(rng) + double(amount);
-  ofs[1] = BLI_rng_get_double(rng) + double(amount);
-  BLI_rng_free(rng);
+  rng = BLD_rng_new(31415926 + n + seed);
+  ofs[0] = BLD_rng_get_double(rng) + double(amount);
+  ofs[1] = BLD_rng_get_double(rng) + double(amount);
+  BLD_rng_free(rng);
 
   for (int k = 0; k < n; k++) {
-    BLI_hammersley_1d(k, &t);
+    BLD_hammersley_1d(k, &t);
 
     out[2 * k + 0] = fmod(double(k) / double(n) + ofs[0], 1.0);
     out[2 * k + 1] = fmod(t + ofs[1], 1.0);
   }
 }
 
-/* almost exact copy of BLI_jitter_init */
+/* almost exact copy of BLD_jitter_init */
 static void init_mv_jit(float *jit, int num, int seed2, float amount)
 {
   RNG *rng;
@@ -353,13 +353,13 @@ static void init_mv_jit(float *jit, int num, int seed2, float amount)
   rad2 = (1.0f / float(num));
   rad3 = (sqrtf(float(num)) / float(num));
 
-  rng = BLI_rng_new(31415926 + num + seed2);
+  rng = BLD_rng_new(31415926 + num + seed2);
   x = 0;
   num2 = 2 * num;
   for (i = 0; i < num2; i += 2) {
 
-    jit[i] = x + amount * rad1 * (0.5f - BLI_rng_get_float(rng));
-    jit[i + 1] = i / (2.0f * num) + amount * rad1 * (0.5f - BLI_rng_get_float(rng));
+    jit[i] = x + amount * rad1 * (0.5f - BLD_rng_get_float(rng));
+    jit[i + 1] = i / (2.0f * num) + amount * rad1 * (0.5f - BLD_rng_get_float(rng));
 
     jit[i] -= floor(jit[i]);
     jit[i + 1] -= floor(jit[i + 1]);
@@ -372,15 +372,15 @@ static void init_mv_jit(float *jit, int num, int seed2, float amount)
   jit2 = MEM_new_array_uninitialized<float>(3 + 2 * size_t(num), "initjit");
 
   for (i = 0; i < 4; i++) {
-    BLI_jitterate1(
+    BLD_jitterate1(
         reinterpret_cast<float (*)[2]>(jit), reinterpret_cast<float (*)[2]>(jit2), num, rad1);
-    BLI_jitterate1(
+    BLD_jitterate1(
         reinterpret_cast<float (*)[2]>(jit), reinterpret_cast<float (*)[2]>(jit2), num, rad1);
-    BLI_jitterate2(
+    BLD_jitterate2(
         reinterpret_cast<float (*)[2]>(jit), reinterpret_cast<float (*)[2]>(jit2), num, rad2);
   }
   MEM_delete(jit2);
-  BLI_rng_free(rng);
+  BLD_rng_free(rng);
 }
 
 static void psys_uv_to_w(float u, float v, int quad, float *w)
@@ -515,9 +515,9 @@ static void distribute_from_verts_exec(ParticleTask *thread, ParticleData *pa, i
   }
 #endif
 
-  BLI_assert(rng_skip_tot >= 0); /* should never be below zero */
+  BLD_assert(rng_skip_tot >= 0); /* should never be below zero */
   if (rng_skip_tot > 0) {
-    BLI_rng_skip(thread->rng, rng_skip_tot);
+    BLD_rng_skip(thread->rng, rng_skip_tot);
   }
 }
 
@@ -556,8 +556,8 @@ static void distribute_from_faces_exec(ParticleTask *thread, ParticleData *pa, i
       }
       break;
     case PART_DISTR_RAND:
-      randu = BLI_rng_get_float(thread->rng);
-      randv = BLI_rng_get_float(thread->rng);
+      randu = BLD_rng_get_float(thread->rng);
+      randv = BLD_rng_get_float(thread->rng);
       rng_skip_tot -= 2;
 
       psys_uv_to_w(randu, randv, mface->v4, pa->fuv);
@@ -565,9 +565,9 @@ static void distribute_from_faces_exec(ParticleTask *thread, ParticleData *pa, i
   }
   pa->foffset = 0.0f;
 
-  BLI_assert(rng_skip_tot >= 0); /* should never be below zero */
+  BLD_assert(rng_skip_tot >= 0); /* should never be below zero */
   if (rng_skip_tot > 0) {
-    BLI_rng_skip(thread->rng, rng_skip_tot);
+    BLD_rng_skip(thread->rng, rng_skip_tot);
   }
 }
 
@@ -609,8 +609,8 @@ static void distribute_from_volume_exec(ParticleTask *thread, ParticleData *pa, 
       }
       break;
     case PART_DISTR_RAND:
-      randu = BLI_rng_get_float(thread->rng);
-      randv = BLI_rng_get_float(thread->rng);
+      randu = BLD_rng_get_float(thread->rng);
+      randv = BLD_rng_get_float(thread->rng);
       rng_skip_tot -= 2;
 
       psys_uv_to_w(randu, randv, mface->v4, pa->fuv);
@@ -678,15 +678,15 @@ static void distribute_from_volume_exec(ParticleTask *thread, ParticleData *pa, 
         pa->foffset *= ctx->jit[p % (2 * ctx->jitlevel)];
         break;
       case PART_DISTR_RAND:
-        pa->foffset *= BLI_rng_get_float(thread->rng);
+        pa->foffset *= BLD_rng_get_float(thread->rng);
         rng_skip_tot--;
         break;
     }
   }
 
-  BLI_assert(rng_skip_tot >= 0); /* should never be below zero */
+  BLD_assert(rng_skip_tot >= 0); /* should never be below zero */
   if (rng_skip_tot > 0) {
-    BLI_rng_skip(thread->rng, rng_skip_tot);
+    BLD_rng_skip(thread->rng, rng_skip_tot);
   }
 }
 
@@ -714,8 +714,8 @@ static void distribute_children_exec(ParticleTask *thread, ChildParticle *cpa, i
       CustomData_get_layer_for_write(&mesh->fdata_legacy, CD_MFACE, mesh->totface_legacy));
   mf = &mfaces[ctx->index[p]];
 
-  randu = BLI_rng_get_float(thread->rng);
-  randv = BLI_rng_get_float(thread->rng);
+  randu = BLD_rng_get_float(thread->rng);
+  randv = BLD_rng_get_float(thread->rng);
   rng_skip_tot -= 2;
 
   psys_uv_to_w(randu, randv, mf->v4, cpa->fuv);
@@ -779,7 +779,7 @@ static void distribute_children_exec(ParticleTask *thread, ChildParticle *cpa, i
   }
 
   if (rng_skip_tot > 0) { /* should never be below zero */
-    BLI_rng_skip(thread->rng, rng_skip_tot);
+    BLD_rng_skip(thread->rng, rng_skip_tot);
   }
 }
 
@@ -790,7 +790,7 @@ static void exec_distribute_parent(TaskPool *__restrict /*pool*/, void *taskdata
   ParticleData *pa;
   int p;
 
-  BLI_rng_skip(task->rng, PSYS_RND_DIST_SKIP * task->begin);
+  BLD_rng_skip(task->rng, PSYS_RND_DIST_SKIP * task->begin);
 
   pa = psys->particles + task->begin;
   switch (psys->part->from) {
@@ -824,7 +824,7 @@ static void exec_distribute_child(TaskPool *__restrict /*pool*/, void *taskdata)
   /* RNG skipping at the beginning */
   cpa = psys->child;
   for (p = 0; p < task->begin; p++, cpa++) {
-    BLI_rng_skip(task->rng, PSYS_RND_DIST_SKIP);
+    BLD_rng_skip(task->rng, PSYS_RND_DIST_SKIP);
   }
 
   for (; p < task->end; p++, cpa++) {
@@ -976,7 +976,7 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
   /* Create trees and original coordinates if needed */
   if (from == PART_FROM_CHILD) {
     distr = PART_DISTR_RAND;
-    rng = BLI_rng_new_srandom(31415926 + psys->seed + psys->child_seed);
+    rng = BLD_rng_new_srandom(31415926 + psys->seed + psys->child_seed);
     mesh = final_mesh;
 
     /* BMESH ONLY */
@@ -1010,7 +1010,7 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
   else {
     distr = part->distr;
 
-    rng = BLI_rng_new_srandom(31415926 + psys->seed);
+    rng = BLD_rng_new_srandom(31415926 + psys->seed);
 
     if (psys->part->use_modifier_stack) {
       mesh = final_mesh;
@@ -1063,7 +1063,7 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
     }
 
     kdtree_free<float3>(tree);
-    BLI_rng_free(rng);
+    BLD_rng_free(rng);
 
     return 0;
   }
@@ -1175,7 +1175,7 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
       BLK_id_free(nullptr, mesh);
     }
     kdtree_free<float3>(tree);
-    BLI_rng_free(rng);
+    BLD_rng_free(rng);
     MEM_delete(element_weight);
     MEM_delete(particle_element);
     MEM_delete(jitter_offset);
@@ -1217,11 +1217,11 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
     for (p = 0; p < totpart; p++) {
       /* In theory element_sum[totmapped - 1] should be 1.0,
        * but due to float errors this is not necessarily always true, so scale pos accordingly. */
-      const float pos = BLI_rng_get_float(rng) * element_sum[totmapped - 1];
+      const float pos = BLD_rng_get_float(rng) * element_sum[totmapped - 1];
       const int eidx = distribute_binary_search(element_sum, totmapped, pos);
       particle_element[p] = element_map[eidx];
-      BLI_assert(pos <= element_sum[eidx]);
-      BLI_assert(eidx ? (pos > element_sum[eidx - 1]) : (pos >= 0.0f));
+      BLD_assert(pos <= element_sum[eidx]);
+      BLD_assert(eidx ? (pos > element_sum[eidx - 1]) : (pos >= 0.0f));
       jitter_offset[particle_element[p]] = pos;
     }
   }
@@ -1272,7 +1272,7 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
     }
 
     if (orig_index) {
-      BLI_qsort_r(particle_element,
+      BLD_qsort_r(particle_element,
                   totpart,
                   sizeof(int),
                   distribute_compare_orig_index,
@@ -1303,7 +1303,7 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
     else {
       hammersley_create(jit, jitlevel + 1, psys->seed, part->jitfac);
     }
-    BLI_array_randomize(
+    BLD_array_randomize(
         jit, sizeof(float[2]), jitlevel, psys->seed); /* for custom jit or even distribution */
   }
 
@@ -1327,7 +1327,7 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
     alloc_child_particles(psys, totpart);
   }
 
-  BLI_rng_free(rng);
+  BLD_rng_free(rng);
 
   return 1;
 }
@@ -1337,7 +1337,7 @@ static void psys_task_init_distribute(ParticleTask *task, ParticleSimulationData
   /* init random number generator */
   int seed = 31415926 + sim->psys->seed;
 
-  task->rng = BLI_rng_new(seed);
+  task->rng = BLD_rng_new(seed);
 }
 
 static void distribute_particles_on_dm(ParticleSimulationData *sim, int from)
@@ -1350,22 +1350,22 @@ static void distribute_particles_on_dm(ParticleSimulationData *sim, int from)
     return;
   }
 
-  TaskPool *task_pool = BLI_task_pool_create(&ctx, TASK_PRIORITY_HIGH);
+  TaskPool *task_pool = BLD_task_pool_create(&ctx, TASK_PRIORITY_HIGH);
 
   const int totpart = (from == PART_FROM_CHILD ? sim->psys->totchild : sim->psys->totpart);
   Vector<ParticleTask> tasks = psys_tasks_create(&ctx, 0, totpart);
   for (ParticleTask &task : tasks) {
     psys_task_init_distribute(&task, sim);
     if (from == PART_FROM_CHILD) {
-      BLI_task_pool_push(task_pool, exec_distribute_child, &task, false, nullptr);
+      BLD_task_pool_push(task_pool, exec_distribute_child, &task, false, nullptr);
     }
     else {
-      BLI_task_pool_push(task_pool, exec_distribute_parent, &task, false, nullptr);
+      BLD_task_pool_push(task_pool, exec_distribute_parent, &task, false, nullptr);
     }
   }
-  BLI_task_pool_work_and_wait(task_pool);
+  BLD_task_pool_work_and_wait(task_pool);
 
-  BLI_task_pool_free(task_pool);
+  BLD_task_pool_free(task_pool);
 
   psys_calc_dmcache(sim->ob, final_mesh, sim->psmd->mesh_original, sim->psys);
 

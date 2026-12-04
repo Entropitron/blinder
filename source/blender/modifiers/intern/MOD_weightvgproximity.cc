@@ -6,15 +6,15 @@
  * \ingroup modifiers
  */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_task_c.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_task_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -60,8 +60,8 @@ namespace blinder {
 // #define USE_TIMEIT
 
 #ifdef USE_TIMEIT
-#  include "BLI_time.hh"
-#  include "BLI_time_utildefines.hh"
+#  include "BLD_time.hh"
+#  include "BLD_time_utildefines.hh"
 #endif
 
 /* -------------------------------------------------------------------- */
@@ -99,7 +99,7 @@ static float distance_to_closest_point(const bke::bvh::Tree &tree, const float3 
 }
 
 /**
- * Callback used by BLI_task 'for loop' helper.
+ * Callback used by BLD_task 'for loop' helper.
  */
 static void vert2geom_task_cb_ex(void *__restrict userdata,
                                  const int iter,
@@ -109,7 +109,7 @@ static void vert2geom_task_cb_ex(void *__restrict userdata,
 
   /* Convert the vertex to tree coordinates. */
   float3 tmp_co = data->positions[data->indices ? data->indices[iter] : iter];
-  BLI_space_transform_apply(data->loc2trgt, tmp_co);
+  BLD_space_transform_apply(data->loc2trgt, tmp_co);
 
   if (data->dist_v) {
     data->dist_v[iter] = distance_to_closest_point(*data->verts_tree, tmp_co);
@@ -157,9 +157,9 @@ static void get_vert2geom_distance(int verts_num,
   data.dist_f = dist_f;
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (verts_num > 10000);
-  BLI_task_parallel_range(0, verts_num, &data, vert2geom_task_cb_ex, &settings);
+  BLD_task_parallel_range(0, verts_num, &data, vert2geom_task_cb_ex, &settings);
 }
 
 /**
@@ -244,13 +244,13 @@ static void do_map(Object *ob,
     RNG *rng = nullptr;
 
     if (mode == MOD_WVG_MAPPING_RANDOM) {
-      rng = BLI_rng_new_srandom(BLI_ghashutil_strhash(ob->id.name + 2));
+      rng = BLD_rng_new_srandom(BLD_ghashutil_strhash(ob->id.name + 2));
     }
 
     weightvg_do_map(nidx, weights, mode, do_invert_mapping, cmap, rng);
 
     if (rng) {
-      BLI_rng_free(rng);
+      BLD_rng_free(rng);
     }
   }
 }
@@ -374,7 +374,7 @@ static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_re
 
 static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh *mesh)
 {
-  BLI_assert(mesh != nullptr);
+  BLD_assert(mesh != nullptr);
 
   WeightVGProximityModifierData *wmd = reinterpret_cast<WeightVGProximityModifierData *>(md);
   MDeformWeight **dw, **tdw;
@@ -504,7 +504,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
                              MEM_new_array_uninitialized<float>(size_t(index_num), __func__) :
                              nullptr;
 
-        BLI_SPACE_TRANSFORM_SETUP(&loc2trgt, ob, obr);
+        BLD_SPACE_TRANSFORM_SETUP(&loc2trgt, ob, obr);
         get_vert2geom_distance(
             index_num, positions, indices, dists_v, dists_e, dists_f, target_mesh, &loc2trgt);
         for (i = 0; i < index_num; i++) {

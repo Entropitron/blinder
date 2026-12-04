@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLR_enum_types.hh"
 
@@ -134,7 +134,7 @@ static void node_label(const bNodeTree * /*ntree*/,
    * needs to be kept manually in sync. */
   BLR_enum_name_gettexted(
       bit_math_operation_items.data(), node->custom1, BLDT_I18NCONTEXT_DEFAULT, &operation_name);
-  BLI_snprintf_utf8(label, label_maxncpy, IFACE_("Bitwise %s"), operation_name);
+  BLD_snprintf_utf8(label, label_maxncpy, IFACE_("Bitwise %s"), operation_name);
 }
 
 static const mf::MultiFunction *get_multi_function(const bNode &bnode)
@@ -154,7 +154,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
     case BitMathOperation::Rotate:
       return &fn::multi_function::registry::lookup("rotate(int, int)"_ustr);
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -181,7 +181,7 @@ static const char *gpu_shader_get_name(const BitMathOperation operation)
       return "bit_math_rotate";
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -222,7 +222,7 @@ static int node_gpu_material(GPUMaterial *mat,
                       &GPU_node_get_output(*node, out, "Value").link);
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0;
 }
 

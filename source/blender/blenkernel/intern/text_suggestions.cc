@@ -13,7 +13,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "BLK_text_suggestions.h" /* Own include. */
 
@@ -103,7 +103,7 @@ void texttool_suggest_add(const char *name, char type)
   else {
     cmp = -1;
     for (item = suggestions.last; item; item = item->prev) {
-      cmp = BLI_strncasecmp(name, item->name, len);
+      cmp = BLD_strncasecmp(name, item->name, len);
 
       /* Newitem comes after this item, insert here */
       if (cmp >= 0) {
@@ -148,7 +148,7 @@ void texttool_suggest_prefix(const char *prefix, const int prefix_len)
 
   first = last = nullptr;
   for (match = suggestions.first; match; match = match->next) {
-    cmp = BLI_strncasecmp(prefix, match->name, prefix_len);
+    cmp = BLD_strncasecmp(prefix, match->name, prefix_len);
     if (cmp == 0) {
       if (!first) {
         first = match;

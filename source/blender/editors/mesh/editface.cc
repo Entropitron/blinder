@@ -6,12 +6,12 @@
  * \ingroup edmesh
  */
 
-#include "BLI_atomic_disjoint_set.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_atomic_disjoint_set.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_meshdata_types.h"
@@ -47,7 +47,7 @@ void paintface_flush_flags(bContext *C,
   Mesh *mesh = BLK_mesh_from_object(ob);
   const int *index_array = nullptr;
 
-  BLI_assert(flush_selection || flush_hidden);
+  BLD_assert(flush_selection || flush_hidden);
 
   if (mesh == nullptr) {
     return;
@@ -757,7 +757,7 @@ bool paintface_mouse_select(bContext *C,
         select_poly.varray.set(index, !select_poly.varray[index]);
         break;
       case SEL_OP_AND:
-        BLI_assert_unreachable(); /* Doesn't make sense for picking. */
+        BLD_assert_unreachable(); /* Doesn't make sense for picking. */
         break;
     }
 

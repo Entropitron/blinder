@@ -8,7 +8,7 @@
  * \ingroup bke
  */
 
-#include "BLI_array.hh"
+#include "BLD_array.hh"
 
 #include "BLD_listBase.h"
 #include "BLD_mask_types.h"

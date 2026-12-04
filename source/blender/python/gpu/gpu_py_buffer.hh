@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-#include "BLI_sys_types.hh"
+#include "BLD_sys_types.hh"
 
 namespace blinder {
 

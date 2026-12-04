@@ -20,10 +20,10 @@
 #include "usd_writer_curves.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_generic_virtual_array.hh"
-#include "BLI_set.hh"
-#include "BLI_span.hh"
-#include "BLI_virtual_array.hh"
+#include "BLD_generic_virtual_array.hh"
+#include "BLD_set.hh"
+#include "BLD_span.hh"
+#include "BLD_virtual_array.hh"
 
 #include "BLK_anonymous_attribute_id.hh"
 #include "BLK_attribute.hh"
@@ -565,7 +565,7 @@ void USDCurvesWriter::do_write(HierarchyContext &context)
       curves_id = id_cast<Curves *>(context.object->data);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return;
   }
 
@@ -676,7 +676,7 @@ void USDCurvesWriter::do_write(HierarchyContext &context)
       break;
     }
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 
   this->set_writer_attributes(

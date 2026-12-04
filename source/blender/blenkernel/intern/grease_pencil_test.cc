@@ -4,7 +4,7 @@
 
 #include "testing/testing.h"
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "BLK_curves.hh"
 #include "BLK_grease_pencil.hh"

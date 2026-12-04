@@ -6,14 +6,14 @@
  * \ingroup bli
  */
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_rotation_legacy.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_rotation_legacy.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
 
 namespace blinder::math {
 
@@ -111,7 +111,7 @@ void generate_axes_to_quaternion_switch_cases()
 
 float3 rotate_direction_around_axis(const float3 &direction, const float3 &axis, const float angle)
 {
-  BLI_assert(math::is_unit(axis));
+  BLD_assert(math::is_unit(axis));
 
   if (angle == 0.0f || math::is_zero(direction, std::numeric_limits<float>::epsilon()))
       [[unlikely]]
@@ -119,7 +119,7 @@ float3 rotate_direction_around_axis(const float3 &direction, const float3 &axis,
     return direction;
   }
 
-  BLI_assert(math::is_unit(direction));
+  BLD_assert(math::is_unit(direction));
 
   const float3 axis_scaled = axis * math::dot(direction, axis);
   const float3 diff = direction - axis_scaled;

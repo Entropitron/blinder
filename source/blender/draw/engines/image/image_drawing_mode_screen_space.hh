@@ -11,8 +11,8 @@
 #include "IMB_imbuf_types.hh"
 #include "IMB_interp.hh"
 
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "image_batches.hh"
 #include "image_private.hh"
@@ -67,7 +67,7 @@ class OneTexture : public BaseTextureMethod {
     texture_info.tile_id = int2(0);
     texture_info.need_full_update = false;
     rctf new_clipping_uv_bounds;
-    BLI_rctf_init(&new_clipping_uv_bounds,
+    BLD_rctf_init(&new_clipping_uv_bounds,
                   region_uv_min.x,
                   region_uv_max.x,
                   region_uv_min.y,
@@ -79,7 +79,7 @@ class OneTexture : public BaseTextureMethod {
     }
 
     rcti new_clipping_bounds;
-    BLI_rcti_init(&new_clipping_bounds, 0, region->winx, 0, region->winy);
+    BLD_rcti_init(&new_clipping_bounds, 0, region->winx, 0, region->winy);
     if (memcmp(&new_clipping_bounds, &texture_info.clipping_bounds, sizeof(rcti))) {
       texture_info.clipping_bounds = new_clipping_bounds;
       texture_info.need_full_update = true;
@@ -89,8 +89,8 @@ class OneTexture : public BaseTextureMethod {
   void ensure_gpu_textures_allocation() override
   {
     TextureInfo &texture_info = instance_data->texture_infos[0];
-    int2 texture_size = int2(BLI_rcti_size_x(&texture_info.clipping_bounds),
-                             BLI_rcti_size_y(&texture_info.clipping_bounds));
+    int2 texture_size = int2(BLD_rcti_size_x(&texture_info.clipping_bounds),
+                             BLD_rcti_size_y(&texture_info.clipping_bounds));
     texture_info.ensure_gpu_texture(texture_size);
   }
 };
@@ -150,7 +150,7 @@ template<size_t Divisions> class ScreenTileTextures : public BaseTextureMethod {
 
     /* Calculate the region bounds from the uv bounds. */
     rctf region_uv_bounds;
-    BLI_rctf_init(
+    BLD_rctf_init(
         &region_uv_bounds, region_uv_min.x, region_uv_max.x, region_uv_min.y, region_uv_max.y);
     update_region_bounds_from_uv_bounds(region_uv_bounds, int2(region->winx, region->winy));
   }
@@ -192,7 +192,7 @@ template<size_t Divisions> class ScreenTileTextures : public BaseTextureMethod {
       for (int y = 0; y < TexturesPerDimension; y++) {
         TextureInfoBounds texture_info_bounds;
         texture_info_bounds.tile_id = int2(x, y);
-        BLI_rctf_init(&texture_info_bounds.uv_bounds,
+        BLD_rctf_init(&texture_info_bounds.uv_bounds,
                       uv_coords[x][y].x,
                       uv_coords[x + 1][y + 1].x,
                       uv_coords[x][y].y,
@@ -210,7 +210,7 @@ template<size_t Divisions> class ScreenTileTextures : public BaseTextureMethod {
       bool assigned = false;
       for (TextureInfoBounds &info_bound : info_bounds) {
         if (info_bound.info == nullptr &&
-            BLI_rctf_compare(&info_bound.uv_bounds, &info.clipping_uv_bounds, 0.001))
+            BLD_rctf_compare(&info_bound.uv_bounds, &info.clipping_uv_bounds, 0.001))
         {
           info_bound.info = &info;
           info.tile_id = info_bound.tile_id;
@@ -240,9 +240,9 @@ template<size_t Divisions> class ScreenTileTextures : public BaseTextureMethod {
   void update_region_bounds_from_uv_bounds(const rctf &region_uv_bounds, const int2 region_size)
   {
     rctf region_bounds;
-    BLI_rctf_init(&region_bounds, 0.0, region_size.x, 0.0, region_size.y);
+    BLD_rctf_init(&region_bounds, 0.0, region_size.x, 0.0, region_size.y);
     float4x4 uv_to_screen;
-    BLI_rctf_transform_calc_m4_pivot_min(&region_uv_bounds, &region_bounds, uv_to_screen.ptr());
+    BLD_rctf_transform_calc_m4_pivot_min(&region_uv_bounds, &region_bounds, uv_to_screen.ptr());
     int2 tile_origin(0);
     for (const TextureInfo &info : instance_data->texture_infos) {
       if (info.tile_id == int2(0)) {
@@ -257,7 +257,7 @@ template<size_t Divisions> class ScreenTileTextures : public BaseTextureMethod {
     for (TextureInfo &info : instance_data->texture_infos) {
       int2 bottom_left = tile_origin + texture_size * info.tile_id;
       int2 top_right = bottom_left + texture_size;
-      BLI_rcti_init(&info.clipping_bounds, bottom_left.x, top_right.x, bottom_left.y, top_right.y);
+      BLD_rcti_init(&info.clipping_bounds, bottom_left.x, top_right.x, bottom_left.y, top_right.y);
     }
   }
 };

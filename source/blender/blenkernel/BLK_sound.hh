@@ -12,7 +12,7 @@
 
 #include "BLK_sound_types.hh"
 
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 #if defined(WITH_AUDASPACE)
 #  include <file/IWriter.h>

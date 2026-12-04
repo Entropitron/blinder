@@ -2,13 +2,13 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_kdtree_new.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_quaternion.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_noise.hh"
-#include "BLI_rand.hh"
-#include "BLI_task.hh"
+#include "BLD_kdtree_new.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_quaternion.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_noise.hh"
+#include "BLD_rand.hh"
+#include "BLD_task.hh"
 
 #include "BLD_pointcloud_types.h"
 
@@ -204,7 +204,7 @@ static void sample_bary_coords(const Mesh &mesh,
           [&](const IndexRange range) { return points_by_tri[range].size(); }));
 }
 
-BLI_NOINLINE static void update_elimination_mask_for_close_points(
+BLD_NOINLINE static void update_elimination_mask_for_close_points(
     Span<float3> positions, const float minimum_distance, MutableSpan<bool> elimination_mask)
 {
   if (minimum_distance <= 0.0f) {
@@ -227,7 +227,7 @@ BLI_NOINLINE static void update_elimination_mask_for_close_points(
   }
 }
 
-BLI_NOINLINE static void update_elimination_mask_based_on_density_factors(
+BLD_NOINLINE static void update_elimination_mask_based_on_density_factors(
     const Mesh &mesh,
     const Span<float> density_factors,
     const Span<float3> bary_coords,
@@ -257,7 +257,7 @@ BLI_NOINLINE static void update_elimination_mask_based_on_density_factors(
   }
 }
 
-BLI_NOINLINE static void eliminate_points_based_on_mask(const Span<bool> elimination_mask,
+BLD_NOINLINE static void eliminate_points_based_on_mask(const Span<bool> elimination_mask,
                                                         Vector<float3> &positions,
                                                         Vector<float3> &bary_coords,
                                                         Vector<int> &tri_indices)
@@ -271,7 +271,7 @@ BLI_NOINLINE static void eliminate_points_based_on_mask(const Span<bool> elimina
   }
 }
 
-BLI_NOINLINE static void interpolate_attribute(const Mesh &mesh,
+BLD_NOINLINE static void interpolate_attribute(const Mesh &mesh,
                                                const Span<float3> bary_coords,
                                                const Span<int> tri_indices,
                                                const AttrDomain source_domain,
@@ -313,7 +313,7 @@ BLI_NOINLINE static void interpolate_attribute(const Mesh &mesh,
   }
 }
 
-BLI_NOINLINE static void propagate_attributes(const Mesh &mesh,
+BLD_NOINLINE static void propagate_attributes(const Mesh &mesh,
                                               const bke::AttributeFilter &filter,
                                               PointCloud &points,
                                               const Span<float3> bary_coords,
@@ -438,7 +438,7 @@ static void compute_rotation_output(const Span<float3> normals,
   });
 }
 
-BLI_NOINLINE static void compute_attribute_outputs(const Mesh &mesh,
+BLD_NOINLINE static void compute_attribute_outputs(const Mesh &mesh,
                                                    PointCloud &points,
                                                    const Span<float3> bary_coords,
                                                    const Span<int> tri_indices,

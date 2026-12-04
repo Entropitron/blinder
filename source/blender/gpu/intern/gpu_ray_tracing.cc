@@ -11,20 +11,20 @@
 
 #include "gpu_backend.hh"
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 using namespace blinder;
 using namespace blinder::gpu;
 
 TopLevelAS *GPU_ray_tracing_tlas_alloc(const char *name)
 {
-  BLI_assert(GPU_ray_query_support());
+  BLD_assert(GPU_ray_query_support());
   return GPUBackend::get()->tlas_alloc(name);
 }
 
 BottomLevelAS *GPU_ray_tracing_blas_alloc(const char *name)
 {
-  BLI_assert(GPU_ray_query_support());
+  BLD_assert(GPU_ray_query_support());
   return GPUBackend::get()->blas_alloc(name);
 }
 

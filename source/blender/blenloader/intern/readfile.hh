@@ -13,13 +13,13 @@
 #include <optional>
 
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
 
-#include "BLI_enum_flags.hh"
-#include "BLI_fileops.hh"
-#include "BLI_filereader.hh"
-#include "BLI_map.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_fileops.hh"
+#include "BLD_filereader.hh"
+#include "BLD_map.hh"
 
 #include "BLD_sdna_types.h"
 #include "BLD_space_types.h"
@@ -87,7 +87,7 @@ struct FileData {
   BlenderHeader blender_header = {};
 
   FileReader *file = nullptr;
-  std::optional<BLI_stat_t> file_stat;
+  std::optional<BLD_stat_t> file_stat;
 
   /**
    * Whether we are undoing (< 0) or redoing (> 0), used to choose which 'unchanged' flag to use

@@ -12,15 +12,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_linklist.hh"
-#include "BLI_mempool.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_array.hh"
+#include "BLD_linklist.hh"
+#include "BLD_mempool.hh"
+#include "BLD_utildefines.hh"
 
 #include "bmesh.hh"
 #include "bmesh_edgenet.hh" /* own include */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -54,13 +54,13 @@ static int bm_edge_face(BMEdge *e)
  */
 static BMEdge *bm_edgenet_edge_get_next(BMesh *bm,
                                         LinkNode **edge_queue,
-                                        BLI_mempool *edge_queue_pool)
+                                        BLD_mempool *edge_queue_pool)
 {
   BMEdge *e;
   BMIter iter;
 
   while (*edge_queue) {
-    e = static_cast<BMEdge *>(BLI_linklist_pop_pool(edge_queue, edge_queue_pool));
+    e = static_cast<BMEdge *>(BLD_linklist_pop_pool(edge_queue, edge_queue_pool));
     if (bm_edge_step_ok(e)) {
       return e;
     }
@@ -84,14 +84,14 @@ static BMEdge *bm_edgenet_edge_get_next(BMesh *bm,
 static uint bm_edgenet_path_from_pass(BMVert *v,
                                       LinkNode **v_ls,
                                       VertNetInfo *vnet_info,
-                                      BLI_mempool *path_pool)
+                                      BLD_mempool *path_pool)
 {
   VertNetInfo *vn = &vnet_info[BM_elem_index_get(v)];
   const int pass = vn->pass;
   uint v_ls_tot = 0;
 
   do {
-    BLI_linklist_prepend_pool(v_ls, v, path_pool);
+    BLD_linklist_prepend_pool(v_ls, v, path_pool);
     v_ls_tot += 1;
     v = vn->prev;
     vn = &vnet_info[BM_elem_index_get(v)];
@@ -117,7 +117,7 @@ static bool bm_edgenet_path_check_overlap(BMVert *v1, BMVert *v2, VertNetInfo *v
     VertNetInfo *vn = &vnet_info[BM_elem_index_get(v)];
     const int pass = vn->pass;
     do {
-      BLI_linklist_prepend_alloca(&v_ls, v);
+      BLD_linklist_prepend_alloca(&v_ls, v);
       v_ls_tot += 1;
       v = vn->prev;
       vn = &vnet_info[BM_elem_index_get(v)];
@@ -154,7 +154,7 @@ static BMFace *bm_edgenet_face_from_path(BMesh *bm, LinkNode *path, const uint p
   }
 
   ok = BM_edges_from_verts(edge_arr.data(), vert_arr.data(), i);
-  BLI_assert(ok);
+  BLD_assert(ok);
   UNUSED_VARS_NDEBUG(ok);
 
 /* no need for this, we do overlap checks before allowing the path to be used */
@@ -177,7 +177,7 @@ static BMFace *bm_edgenet_face_from_path(BMesh *bm, LinkNode *path, const uint p
 static BMEdge *bm_edgenet_path_step(BMVert *v_curr,
                                     LinkNode **v_ls,
                                     VertNetInfo *vnet_info,
-                                    BLI_mempool *path_pool)
+                                    BLD_mempool *path_pool)
 {
   const VertNetInfo *vn_curr;
 
@@ -224,7 +224,7 @@ begin:
             }
 
             /* add to the list! */
-            BLI_linklist_prepend_pool(v_ls, v_next, path_pool);
+            BLD_linklist_prepend_pool(v_ls, v_next, path_pool);
             v_ls_tot += 1;
           }
         }
@@ -235,7 +235,7 @@ begin:
 
   /* trick to walk along wire-edge paths */
   if (v_ls_tot == 1 && tot == 1) {
-    v_curr = static_cast<BMVert *>(BLI_linklist_pop_pool(v_ls, path_pool));
+    v_curr = static_cast<BMVert *>(BLD_linklist_pop_pool(v_ls, path_pool));
 /* avoid recursion, can crash on very large nets */
 #if 0
     bm_edgenet_path_step(v_curr, v_ls, vnet_info, path_pool);
@@ -258,7 +258,7 @@ static LinkNode *bm_edgenet_path_calc(BMEdge *e,
                                       uint *r_path_len,
                                       uint *r_path_cost,
                                       VertNetInfo *vnet_info,
-                                      BLI_mempool *path_pool)
+                                      BLD_mempool *path_pool)
 {
   VertNetInfo *vn_1, *vn_2;
   const int f_index = bm_edge_face(e);
@@ -269,7 +269,7 @@ static LinkNode *bm_edgenet_path_calc(BMEdge *e,
 
   uint path_cost_accum = 0;
 
-  BLI_assert(bm_edge_step_ok(e));
+  BLD_assert(bm_edge_step_ok(e));
 
   *r_path_len = 0;
   *r_path_cost = 0;
@@ -288,34 +288,34 @@ static LinkNode *bm_edgenet_path_calc(BMEdge *e,
   vn_1->flag = vn_2->flag = (f_index == -1) ? VNINFO_FLAG_IS_MIXFACE : 0;
 
   /* Prime the search-list. */
-  BLI_linklist_prepend_pool(&v_ls_prev, e->v1, path_pool);
-  BLI_linklist_prepend_pool(&v_ls_prev, e->v2, path_pool);
+  BLD_linklist_prepend_pool(&v_ls_prev, e->v1, path_pool);
+  BLD_linklist_prepend_pool(&v_ls_prev, e->v2, path_pool);
 
   do {
     found = false;
 
     /* no point to continue, we're over budget */
     if (path_cost_accum >= path_cost_max) {
-      BLI_linklist_free_pool(v_ls_next, nullptr, path_pool);
-      BLI_linklist_free_pool(v_ls_prev, nullptr, path_pool);
+      BLD_linklist_free_pool(v_ls_next, nullptr, path_pool);
+      BLD_linklist_free_pool(v_ls_prev, nullptr, path_pool);
       return nullptr;
     }
 
     while (v_ls_prev) {
       const LinkNode *v_ls_next_old = v_ls_next;
-      BMVert *v = static_cast<BMVert *>(BLI_linklist_pop_pool(&v_ls_prev, path_pool));
+      BMVert *v = static_cast<BMVert *>(BLD_linklist_pop_pool(&v_ls_prev, path_pool));
       BMEdge *e_found = bm_edgenet_path_step(v, &v_ls_next, vnet_info, path_pool);
 
       if (e_found) {
         LinkNode *path = nullptr;
         uint path_len;
-        BLI_linklist_free_pool(v_ls_next, nullptr, path_pool);
-        BLI_linklist_free_pool(v_ls_prev, nullptr, path_pool);
+        BLD_linklist_free_pool(v_ls_next, nullptr, path_pool);
+        BLD_linklist_free_pool(v_ls_prev, nullptr, path_pool);
 
-        // BLI_assert(BLI_mempool_len(path_pool) == 0);
+        // BLD_assert(BLD_mempool_len(path_pool) == 0);
 
         path_len = bm_edgenet_path_from_pass(e_found->v1, &path, vnet_info, path_pool);
-        BLI_linklist_reverse(&path);
+        BLD_linklist_reverse(&path);
         path_len += bm_edgenet_path_from_pass(e_found->v2, &path, vnet_info, path_pool);
         *r_path_len = path_len;
         *r_path_cost = path_cost_accum;
@@ -327,7 +327,7 @@ static LinkNode *bm_edgenet_path_calc(BMEdge *e,
         found = true;
       }
     }
-    BLI_assert(v_ls_prev == nullptr);
+    BLD_assert(v_ls_prev == nullptr);
 
     path_cost_accum++;
 
@@ -337,8 +337,8 @@ static LinkNode *bm_edgenet_path_calc(BMEdge *e,
 
   } while (found);
 
-  BLI_assert(v_ls_prev == nullptr);
-  BLI_assert(v_ls_next == nullptr);
+  BLD_assert(v_ls_prev == nullptr);
+  BLD_assert(v_ls_next == nullptr);
 
   /* tag not to search again */
   BM_elem_flag_disable(e, BM_ELEM_TAG);
@@ -356,7 +356,7 @@ static LinkNode *bm_edgenet_path_calc_best(BMEdge *e,
                                            uint *r_path_len,
                                            uint *r_path_cost,
                                            VertNetInfo *vnet_info,
-                                           BLI_mempool *path_pool)
+                                           BLD_mempool *path_pool)
 {
   LinkNode *path;
   uint path_cost;
@@ -398,9 +398,9 @@ static LinkNode *bm_edgenet_path_calc_best(BMEdge *e,
       (*pass_nr)++;
 
       if (path_test) {
-        BLI_assert(path_cost_test < path_cost);
+        BLD_assert(path_cost_test < path_cost);
 
-        BLI_linklist_free_pool(path, nullptr, path_pool);
+        BLD_linklist_free_pool(path, nullptr, path_pool);
         path = path_test;
         *r_path_len = path_len_test;
         *r_path_cost = path_cost_test;
@@ -417,8 +417,8 @@ static LinkNode *bm_edgenet_path_calc_best(BMEdge *e,
 void BM_mesh_edgenet(BMesh *bm, const bool use_edge_tag, const bool use_new_face_tag)
 {
   VertNetInfo *vnet_info = MEM_new_array_zeroed<VertNetInfo>(size_t(bm->totvert), __func__);
-  BLI_mempool *edge_queue_pool = BLI_mempool_create(sizeof(LinkNode), 0, 512, BLI_MEMPOOL_NOP);
-  BLI_mempool *path_pool = BLI_mempool_create(sizeof(LinkNode), 0, 512, BLI_MEMPOOL_NOP);
+  BLD_mempool *edge_queue_pool = BLD_mempool_create(sizeof(LinkNode), 0, 512, BLD_MEMPOOL_NOP);
+  BLD_mempool *path_pool = BLD_mempool_create(sizeof(LinkNode), 0, 512, BLD_MEMPOOL_NOP);
   LinkNode *edge_queue = nullptr;
 
   BMEdge *e;
@@ -444,7 +444,7 @@ void BM_mesh_edgenet(BMesh *bm, const bool use_edge_tag, const bool use_new_face
       break;
     }
 
-    BLI_assert(bm_edge_step_ok(e) == true);
+    BLD_assert(bm_edge_step_ok(e) == true);
 
     path = bm_edgenet_path_calc_best(
         e, &pass_nr, UINT_MAX, &path_len, &path_cost, vnet_info, path_pool);
@@ -456,7 +456,7 @@ void BM_mesh_edgenet(BMesh *bm, const bool use_edge_tag, const bool use_new_face
       l_iter = l_first = BM_FACE_FIRST_LOOP(f);
       do {
         if (bm_edge_step_ok(l_iter->e)) {
-          BLI_linklist_prepend_pool(&edge_queue, l_iter->e, edge_queue_pool);
+          BLD_linklist_prepend_pool(&edge_queue, l_iter->e, edge_queue_pool);
         }
       } while ((l_iter = l_iter->next) != l_first);
 
@@ -468,14 +468,14 @@ void BM_mesh_edgenet(BMesh *bm, const bool use_edge_tag, const bool use_new_face
       BM_elem_index_set(f, bm->totface - 1); /* set_dirty */
     }
 
-    BLI_linklist_free_pool(path, nullptr, path_pool);
-    BLI_assert(BLI_mempool_len(path_pool) == 0);
+    BLD_linklist_free_pool(path, nullptr, path_pool);
+    BLD_assert(BLD_mempool_len(path_pool) == 0);
   }
 
   bm->elem_index_dirty |= BM_FACE | BM_LOOP;
 
-  BLI_mempool_destroy(edge_queue_pool);
-  BLI_mempool_destroy(path_pool);
+  BLD_mempool_destroy(edge_queue_pool);
+  BLD_mempool_destroy(path_pool);
   MEM_delete(vnet_info);
 }
 

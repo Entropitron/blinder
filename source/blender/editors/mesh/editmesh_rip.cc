@@ -11,12 +11,12 @@
 #include "BLD_mesh_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_span.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_span.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_context.hh"
 #include "BLK_editmesh.hh"
@@ -68,14 +68,14 @@ static float edbm_rip_edgedist_squared(ARegion *region,
     const float dist_2d = len_v2v2(vec1, vec2);
     if (dist_2d > FLT_EPSILON) {
       const float dist = inset / dist_2d;
-      BLI_assert(isfinite(dist));
+      BLD_assert(isfinite(dist));
       interp_v2_v2v2(vec1, vec1, vec2, dist);
       interp_v2_v2v2(vec2, vec2, vec1, dist);
     }
   }
 
   const float dist_sq = dist_squared_to_line_segment_v2(mvalf, vec1, vec2);
-  BLI_assert(isfinite(dist_sq));
+  BLD_assert(isfinite(dist_sq));
 
   return dist_sq;
 }
@@ -117,7 +117,7 @@ static float edbm_rip_edge_side_measure(
   BMVert *v1_other;
   BMVert *v2_other;
 
-  BLI_assert(BM_vert_in_edge(e, e_l->v));
+  BLD_assert(BM_vert_in_edge(e, e_l->v));
 
   /* method for calculating distance:
    *
@@ -303,7 +303,7 @@ static Vector<EdgeLoopPair> edbm_ripsel_looptag_helper(BMesh *bm)
     BM_edge_loop_pair(e_last, &lp.l_a, &lp.l_b);
     eloop_pairs.append(lp);
 
-    BLI_assert(tot == uid_end - uid_start);
+    BLD_assert(tot == uid_end - uid_start);
     UNUSED_VARS_NDEBUG(tot);
 
 #if 0
@@ -475,7 +475,7 @@ static void edbm_tagged_loop_pairs_do_fill_faces(BMesh *bm,
       }
 
       /* face should never exist */
-      BLI_assert(!BM_face_exists(f_verts, f_verts[3] ? 4 : 3));
+      BLD_assert(!BM_face_exists(f_verts, f_verts[3] ? 4 : 3));
 
       f = BM_face_create_verts(bm, f_verts, f_verts[3] ? 4 : 3, f_example, BM_CREATE_NOP, true);
 
@@ -581,9 +581,9 @@ static int edbm_rip_invoke__vert(bContext *C, const wmEvent *event, Object *obed
     BMLoop *l_sep = e_best->l->v == v ? e_best->l : e_best->l->next;
     BMVert *v_new;
 
-    BLI_assert(l_sep->v == v);
+    BLD_assert(l_sep->v == v);
     v_new = BM_face_loop_separate_multi_isolated(bm, l_sep);
-    BLI_assert(BM_vert_find_first_loop(v));
+    BLD_assert(BM_vert_find_first_loop(v));
 
     BM_vert_select_set(bm, v, false);
     BM_select_history_remove(bm, v);
@@ -629,7 +629,7 @@ static int edbm_rip_invoke__vert(bContext *C, const wmEvent *event, Object *obed
             break;
           }
         }
-        BLI_assert(e_best != nullptr);
+        BLD_assert(e_best != nullptr);
       }
     }
   }
@@ -949,7 +949,7 @@ static int edbm_rip_invoke__edge(bContext *C, const wmEvent *event, Object *obed
           }
 
           if (l) {
-            BLI_assert(!BM_elem_flag_test(l->e, BM_ELEM_TAG));
+            BLD_assert(!BM_elem_flag_test(l->e, BM_ELEM_TAG));
             BM_elem_flag_enable(l->e, BM_ELEM_TAG);
           }
         }
@@ -958,7 +958,7 @@ static int edbm_rip_invoke__edge(bContext *C, const wmEvent *event, Object *obed
         e = BM_vert_other_disk_edge(v, e_best);
 
         if (e) {
-          BLI_assert(!BM_elem_flag_test(e, BM_ELEM_TAG));
+          BLD_assert(!BM_elem_flag_test(e, BM_ELEM_TAG));
           BM_elem_flag_enable(e, BM_ELEM_TAG);
         }
       }
@@ -1075,7 +1075,7 @@ static wmOperatorStatus edbm_rip_invoke(bContext *C, wmOperator *op, const wmEve
 
     BM_custom_loop_normals_from_vector_layer(bm, false);
 
-    BLI_assert(singlesel ? (bm->totvertsel > 0) : (bm->totedgesel > 0));
+    BLD_assert(singlesel ? (bm->totvertsel > 0) : (bm->totedgesel > 0));
 
     if (bm->totvertsel == 0) {
       continue;

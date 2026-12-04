@@ -21,11 +21,11 @@
 #include "CLG_log.h"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLDF_api.hh"
 
@@ -132,7 +132,7 @@ static void wm_keymap_item_properties_set(wmKeyMapItem *kmi)
 static void wm_keymap_item_properties_update_ot(wmKeyMapItem *kmi, const bool keep_properties)
 {
   if (kmi->idname[0] == 0) {
-    BLI_assert(kmi->ptr == nullptr);
+    BLD_assert(kmi->ptr == nullptr);
     return;
   }
 
@@ -294,11 +294,11 @@ static void wm_keymap_diff_item_free(wmKeyMapDiffItem *kmdi)
 
 wmKeyConfig *WM_keyconfig_new(wmWindowManager *wm, const char *idname, bool user_defined)
 {
-  BLI_assert(!BLI_findstring(&wm->runtime->keyconfigs, idname, offsetof(wmKeyConfig, idname)));
+  BLD_assert(!BLD_findstring(&wm->runtime->keyconfigs, idname, offsetof(wmKeyConfig, idname)));
   /* Create new configuration. */
   wmKeyConfig *keyconf = MEM_new<wmKeyConfig>("wmKeyConfig");
   STRNCPY_UTF8(keyconf->idname, idname);
-  BLI_addtail(&wm->runtime->keyconfigs, keyconf);
+  BLD_addtail(&wm->runtime->keyconfigs, keyconf);
 
   if (user_defined) {
     keyconf->flag |= KEYCONF_USER;
@@ -310,7 +310,7 @@ wmKeyConfig *WM_keyconfig_new(wmWindowManager *wm, const char *idname, bool user
 wmKeyConfig *WM_keyconfig_ensure(wmWindowManager *wm, const char *idname, bool user_defined)
 {
   wmKeyConfig *keyconf = static_cast<wmKeyConfig *>(
-      BLI_findstring(&wm->runtime->keyconfigs, idname, offsetof(wmKeyConfig, idname)));
+      BLD_findstring(&wm->runtime->keyconfigs, idname, offsetof(wmKeyConfig, idname)));
   if (keyconf) {
     if (keyconf == wm->runtime->defaultconf) {
       /* For default configuration, we need to keep keymap
@@ -332,14 +332,14 @@ wmKeyConfig *WM_keyconfig_ensure(wmWindowManager *wm, const char *idname, bool u
 
 void WM_keyconfig_remove(wmWindowManager *wm, wmKeyConfig *keyconf)
 {
-  BLI_assert(BLI_findindex(&wm->runtime->keyconfigs, keyconf) != -1);
+  BLD_assert(BLD_findindex(&wm->runtime->keyconfigs, keyconf) != -1);
   if (STREQLEN(U.keyconfigstr, keyconf->idname, sizeof(U.keyconfigstr))) {
     STRNCPY(U.keyconfigstr, wm->runtime->defaultconf->idname);
     U.runtime.is_dirty = true;
     WM_keyconfig_update_tag(nullptr, nullptr);
   }
 
-  BLI_remlink(&wm->runtime->keyconfigs, keyconf);
+  BLD_remlink(&wm->runtime->keyconfigs, keyconf);
   WM_keyconfig_free(keyconf);
 
   /* Clear pointers. */
@@ -374,7 +374,7 @@ static wmKeyConfig *WM_keyconfig_active(wmWindowManager *wm)
 
   /* First try from preset. */
   keyconf = static_cast<wmKeyConfig *>(
-      BLI_findstring(&wm->runtime->keyconfigs, U.keyconfigstr, offsetof(wmKeyConfig, idname)));
+      BLD_findstring(&wm->runtime->keyconfigs, U.keyconfigstr, offsetof(wmKeyConfig, idname)));
   if (keyconf) {
     return keyconf;
   }
@@ -442,12 +442,12 @@ static void wm_keymap_copy_data(wmKeyMap *keymapn, wmKeyMap *keymap)
 
   for (wmKeyMapDiffItem &kmdi : keymap->diff_items) {
     wmKeyMapDiffItem *kmdi_new = wm_keymap_diff_item_copy(&kmdi);
-    BLI_addtail(&keymapn->items, kmdi_new);
+    BLD_addtail(&keymapn->items, kmdi_new);
   }
 
   for (wmKeyMapItem &kmi : keymap->items) {
     wmKeyMapItem *kmi_new = wm_keymap_item_copy(&kmi);
-    BLI_addtail(&keymapn->items, kmi_new);
+    BLD_addtail(&keymapn->items, kmi_new);
   }
 }
 
@@ -476,9 +476,9 @@ void WM_keymap_clear(wmKeyMap *keymap)
 
 void WM_keymap_remove(wmKeyConfig *keyconf, wmKeyMap *keymap)
 {
-  BLI_assert(BLI_findindex(&keyconf->keymaps, keymap) != -1);
+  BLD_assert(BLD_findindex(&keyconf->keymaps, keymap) != -1);
   WM_keymap_clear(keymap);
-  BLI_remlink(&keyconf->keymaps, keymap);
+  BLD_remlink(&keyconf->keymaps, keymap);
   MEM_delete(keymap);
 }
 
@@ -498,7 +498,7 @@ bool WM_keymap_poll(bContext *C, wmKeyMap *keymap)
      * When developing a customized Blender though you may want empty keymaps. */
     if (!U.app_template[0] &&
         /* Fallback key-maps may be intentionally empty, don't flood the output. */
-        !BLI_str_endswith(keymap->idname, " (fallback)") &&
+        !BLD_str_endswith(keymap->idname, " (fallback)") &&
         /* This is an exception which may be empty.
          * Longer term we might want a flag to indicate an empty key-map is intended. */
         !STREQ(keymap->idname, "Node Tool: Tweak") &&
@@ -539,7 +539,7 @@ static void keymap_event_set(wmKeyMapItem *kmi, const KeyMapItem_Params *params)
     const int8_t mod_any = KMI_PARAMS_MOD_FROM_ANY(params->modifier);
 
     /* Only one of the flags should be set. */
-    BLI_assert((mod & mod_any) == 0);
+    BLD_assert((mod & mod_any) == 0);
 
     kmi->shift = ((mod & KM_SHIFT) ? KM_MOD_HELD : ((mod_any & KM_SHIFT) ? KM_ANY : KM_NOTHING));
     kmi->ctrl = ((mod & KM_CTRL) ? KM_MOD_HELD : ((mod_any & KM_CTRL) ? KM_ANY : KM_NOTHING));
@@ -566,7 +566,7 @@ wmKeyMapItem *WM_keymap_add_item(wmKeyMap *keymap,
 {
   wmKeyMapItem *kmi = MEM_new<wmKeyMapItem>("keymap entry");
 
-  BLI_addtail(&keymap->items, kmi);
+  BLD_addtail(&keymap->items, kmi);
   STRNCPY(kmi->idname, idname);
 
   keymap_event_set(kmi, params);
@@ -583,7 +583,7 @@ wmKeyMapItem *WM_keymap_add_item_copy(wmKeyMap *keymap, const wmKeyMapItem *kmi_
 {
   wmKeyMapItem *kmi_dst = wm_keymap_item_copy(kmi_src);
 
-  BLI_addtail(&keymap->items, kmi_dst);
+  BLD_addtail(&keymap->items, kmi_dst);
 
   keymap_item_set_id(keymap, kmi_dst);
 
@@ -594,7 +594,7 @@ wmKeyMapItem *WM_keymap_add_item_copy(wmKeyMap *keymap, const wmKeyMapItem *kmi_
 
 void WM_keymap_remove_item(wmKeyMap *keymap, wmKeyMapItem *kmi)
 {
-  BLI_assert(BLI_findindex(&keymap->items, kmi) != -1);
+  BLD_assert(BLD_findindex(&keymap->items, kmi) != -1);
   if (kmi->ptr) {
     WM_operator_properties_free(kmi->ptr);
     MEM_delete(kmi->ptr);
@@ -602,7 +602,7 @@ void WM_keymap_remove_item(wmKeyMap *keymap, wmKeyMapItem *kmi)
   else if (kmi->properties) {
     IDP_FreeProperty(kmi->properties);
   }
-  BLI_freelinkN(&keymap->items, kmi);
+  BLD_freelinkN(&keymap->items, kmi);
 
   WM_keyconfig_update_tag(keymap, nullptr);
 }
@@ -623,7 +623,7 @@ static void wm_keymap_addon_add(wmKeyMap *keymap, wmKeyMap *addonmap)
   for (wmKeyMapItem &kmi : addonmap->items) {
     wmKeyMapItem *kmi_new = wm_keymap_item_copy(&kmi);
     keymap_item_set_id(keymap, kmi_new);
-    BLI_addhead(&keymap->items, kmi_new);
+    BLD_addhead(&keymap->items, kmi_new);
   }
 }
 
@@ -659,14 +659,14 @@ static void wm_keymap_diff(
       /* Remove item. */
       wmKeyMapDiffItem *kmdi = MEM_new<wmKeyMapDiffItem>("wmKeyMapDiffItem");
       kmdi->remove_item = wm_keymap_item_copy(&kmi);
-      BLI_addtail(&diff_km->diff_items, kmdi);
+      BLD_addtail(&diff_km->diff_items, kmdi);
     }
     else if (to_kmi && !wm_keymap_item_equals(&kmi, to_kmi)) {
       /* Replace item. */
       wmKeyMapDiffItem *kmdi = MEM_new<wmKeyMapDiffItem>("wmKeyMapDiffItem");
       kmdi->remove_item = wm_keymap_item_copy(&kmi);
       kmdi->add_item = wm_keymap_item_copy(to_kmi);
-      BLI_addtail(&diff_km->diff_items, kmdi);
+      BLD_addtail(&diff_km->diff_items, kmdi);
     }
 
     /* Sync expanded flag back to original so we don't lose it on re-patch. */
@@ -689,7 +689,7 @@ static void wm_keymap_diff(
       /* Add item. */
       wmKeyMapDiffItem *kmdi = MEM_new<wmKeyMapDiffItem>("wmKeyMapDiffItem");
       kmdi->add_item = wm_keymap_item_copy(&kmi);
-      BLI_addtail(&diff_km->diff_items, kmdi);
+      BLD_addtail(&diff_km->diff_items, kmdi);
     }
   }
 }
@@ -740,11 +740,11 @@ static void wm_keymap_patch(wmKeyMap *km, wmKeyMap *diff_km)
           kmi_add->flag &= ~KMI_EXPANDED;
           kmi_add->flag |= (kmi_remove->flag & KMI_EXPANDED);
           kmi_add->id = kmi_remove->id;
-          BLI_insertlinkbefore(&km->items, kmi_remove, kmi_add);
+          BLD_insertlinkbefore(&km->items, kmi_remove, kmi_add);
         }
         else {
           keymap_item_set_id(km, kmi_add);
-          BLI_addtail(&km->items, kmi_add);
+          BLD_addtail(&km->items, kmi_add);
         }
       }
     }
@@ -752,7 +752,7 @@ static void wm_keymap_patch(wmKeyMap *km, wmKeyMap *diff_km)
     /* Remove item. */
     if (kmi_remove) {
       wm_keymap_item_free_data(kmi_remove);
-      BLI_freelinkN(&km->items, kmi_remove);
+      BLD_freelinkN(&km->items, kmi_remove);
     }
   }
 }
@@ -779,7 +779,7 @@ static wmKeyMap *wm_keymap_patch_update(ListBaseT<wmKeyMap> *lb,
   }
   else {
     km = MEM_new<wmKeyMap>(__func__);
-    BLI_addtail(lb, km);
+    BLD_addtail(lb, km);
   }
 
   /* Copy new keymap from an existing one. */
@@ -862,7 +862,7 @@ static void wm_keymap_diff_update(ListBaseT<wmKeyMap> *lb,
   wmKeyMap *prevmap = WM_keymap_list_find(lb, km->idname, km->spaceid, km->regionid);
   if (prevmap) {
     WM_keymap_clear(prevmap);
-    BLI_freelinkN(lb, prevmap);
+    BLD_freelinkN(lb, prevmap);
   }
 
   /* Create diff keymap. */
@@ -875,7 +875,7 @@ static void wm_keymap_diff_update(ListBaseT<wmKeyMap> *lb,
 
   /* Add to list if not empty. */
   if (diffmap->diff_items.first_) {
-    BLI_addtail(lb, diffmap);
+    BLD_addtail(lb, diffmap);
   }
   else {
     WM_keymap_clear(diffmap);
@@ -938,7 +938,7 @@ wmKeyMap *WM_keymap_ensure(wmKeyConfig *keyconf, const char *idname, int spaceid
 
   if (km == nullptr) {
     km = wm_keymap_new(idname, spaceid, regionid);
-    BLI_addtail(&keyconf->keymaps, km);
+    BLD_addtail(&keyconf->keymaps, km);
 
     WM_keyconfig_update_tag(km, nullptr);
   }
@@ -1013,7 +1013,7 @@ wmKeyMapItem *WM_modalkeymap_add_item(wmKeyMap *km, const KeyMapItem_Params *par
 {
   wmKeyMapItem *kmi = MEM_new<wmKeyMapItem>("keymap entry");
 
-  BLI_addtail(&km->items, kmi);
+  BLD_addtail(&km->items, kmi);
   kmi->propvalue = value;
 
   keymap_event_set(kmi, params);
@@ -1031,7 +1031,7 @@ wmKeyMapItem *WM_modalkeymap_add_item_str(wmKeyMap *km,
 {
   wmKeyMapItem *kmi = MEM_new<wmKeyMapItem>("keymap entry");
 
-  BLI_addtail(&km->items, kmi);
+  BLD_addtail(&km->items, kmi);
   STRNCPY(kmi->propvalue_str, value);
 
   keymap_event_set(kmi, params);
@@ -1056,7 +1056,7 @@ static const wmKeyMapItem *wm_modalkeymap_find_propvalue_iter(const wmKeyMap *km
     }
   }
   else {
-    BLI_assert_msg(0, "called with non modal keymap");
+    BLD_assert_msg(0, "called with non modal keymap");
   }
 
   return nullptr;
@@ -1126,8 +1126,8 @@ static const char *key_event_glyph_or_text(const int font_id,
                                            const char *text,
                                            const char *single_glyph)
 {
-  BLI_assert(single_glyph == nullptr || (BLI_strlen_utf8(single_glyph) == 1));
-  return (single_glyph && BLDF_has_glyph(font_id, BLI_str_utf8_as_unicode_or_error(single_glyph))) ?
+  BLD_assert(single_glyph == nullptr || (BLD_strlen_utf8(single_glyph) == 1));
+  return (single_glyph && BLDF_has_glyph(font_id, BLD_str_utf8_as_unicode_or_error(single_glyph))) ?
              single_glyph :
              text;
 }
@@ -1157,7 +1157,7 @@ const char *WM_key_event_string(const short type, const bool compact)
       case EVT_LEFTSHIFTKEY:
       case EVT_RIGHTSHIFTKEY: {
         if (platform == MACOS) {
-          single_glyph = BLI_STR_UTF8_UPWARDS_WHITE_ARROW;
+          single_glyph = BLD_STR_UTF8_UPWARDS_WHITE_ARROW;
         }
         return key_event_glyph_or_text(
             font_id, CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER, "Shift"), single_glyph);
@@ -1165,14 +1165,14 @@ const char *WM_key_event_string(const short type, const bool compact)
       case EVT_LEFTCTRLKEY:
       case EVT_RIGHTCTRLKEY:
         if (platform == MACOS) {
-          return key_event_glyph_or_text(font_id, "^", BLI_STR_UTF8_UP_ARROWHEAD);
+          return key_event_glyph_or_text(font_id, "^", BLD_STR_UTF8_UP_ARROWHEAD);
         }
         return IFACE_("Ctrl");
       case EVT_LEFTALTKEY:
       case EVT_RIGHTALTKEY: {
         if (platform == MACOS) {
           /* Option symbol on Mac keyboard. */
-          single_glyph = BLI_STR_UTF8_OPTION_KEY;
+          single_glyph = BLD_STR_UTF8_OPTION_KEY;
         }
         return key_event_glyph_or_text(font_id, IFACE_("Alt"), single_glyph);
       }
@@ -1180,37 +1180,37 @@ const char *WM_key_event_string(const short type, const bool compact)
         /* Keep these labels in sync with: `scripts/modules/rna_keymap_ui.py`. */
         if (platform == MACOS) {
           return key_event_glyph_or_text(
-              font_id, IFACE_("Cmd"), BLI_STR_UTF8_PLACE_OF_INTEREST_SIGN);
+              font_id, IFACE_("Cmd"), BLD_STR_UTF8_PLACE_OF_INTEREST_SIGN);
         }
         if (platform == MSWIN) {
           return key_event_glyph_or_text(
-              font_id, IFACE_("Win"), BLI_STR_UTF8_BLACK_DIAMOND_MINUS_WHITE_X);
+              font_id, IFACE_("Win"), BLD_STR_UTF8_BLACK_DIAMOND_MINUS_WHITE_X);
         }
         return IFACE_("OS");
       }
       case EVT_TABKEY:
         return key_event_glyph_or_text(
-            font_id, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Tab"), BLI_STR_UTF8_HORIZONTAL_TAB_KEY);
+            font_id, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Tab"), BLD_STR_UTF8_HORIZONTAL_TAB_KEY);
       case EVT_BACKSPACEKEY:
-        return key_event_glyph_or_text(font_id, IFACE_("Bksp"), BLI_STR_UTF8_ERASE_TO_THE_LEFT);
+        return key_event_glyph_or_text(font_id, IFACE_("Bksp"), BLD_STR_UTF8_ERASE_TO_THE_LEFT);
       case EVT_ESCKEY:
         if (platform == MACOS) {
-          single_glyph = BLI_STR_UTF8_BROKEN_CIRCLE_WITH_NORTHWEST_ARROW;
+          single_glyph = BLD_STR_UTF8_BROKEN_CIRCLE_WITH_NORTHWEST_ARROW;
         }
         return key_event_glyph_or_text(font_id, IFACE_("Esc"), single_glyph);
       case EVT_RETKEY:
-        return key_event_glyph_or_text(font_id, IFACE_("Enter"), BLI_STR_UTF8_RETURN_SYMBOL);
+        return key_event_glyph_or_text(font_id, IFACE_("Enter"), BLD_STR_UTF8_RETURN_SYMBOL);
       case EVT_SPACEKEY:
         return key_event_glyph_or_text(
-            font_id, CTX_IFACE_(BLDT_I18NCONTEXT_UI_EVENTS, "Space"), BLI_STR_UTF8_OPEN_BOX);
+            font_id, CTX_IFACE_(BLDT_I18NCONTEXT_UI_EVENTS, "Space"), BLD_STR_UTF8_OPEN_BOX);
       case EVT_LEFTARROWKEY:
-        return key_event_glyph_or_text(font_id, IFACE_("Left"), BLI_STR_UTF8_LEFTWARDS_ARROW);
+        return key_event_glyph_or_text(font_id, IFACE_("Left"), BLD_STR_UTF8_LEFTWARDS_ARROW);
       case EVT_UPARROWKEY:
-        return key_event_glyph_or_text(font_id, IFACE_("Up"), BLI_STR_UTF8_UPWARDS_ARROW);
+        return key_event_glyph_or_text(font_id, IFACE_("Up"), BLD_STR_UTF8_UPWARDS_ARROW);
       case EVT_RIGHTARROWKEY:
-        return key_event_glyph_or_text(font_id, IFACE_("Right"), BLI_STR_UTF8_RIGHTWARDS_ARROW);
+        return key_event_glyph_or_text(font_id, IFACE_("Right"), BLD_STR_UTF8_RIGHTWARDS_ARROW);
       case EVT_DOWNARROWKEY:
-        return key_event_glyph_or_text(font_id, IFACE_("Down"), BLI_STR_UTF8_DOWNWARDS_ARROW);
+        return key_event_glyph_or_text(font_id, IFACE_("Down"), BLD_STR_UTF8_DOWNWARDS_ARROW);
     }
   }
 
@@ -1859,7 +1859,7 @@ void WM_keyconfig_update_operatortype_tag()
 void WM_keyconfig_update_suppress_begin()
 {
 #ifndef NDEBUG
-  BLI_assert(wm_keymap_update_suppress_count == 0);
+  BLD_assert(wm_keymap_update_suppress_count == 0);
   wm_keymap_update_suppress_count += 1;
 #endif
   wm_keymap_update_suppress_flag = wm_keymap_update_flag;
@@ -1868,7 +1868,7 @@ void WM_keyconfig_update_suppress_begin()
 void WM_keyconfig_update_suppress_end()
 {
 #ifndef NDEBUG
-  BLI_assert(wm_keymap_update_suppress_count == 1);
+  BLD_assert(wm_keymap_update_suppress_count == 1);
   wm_keymap_update_suppress_count -= 1;
 #endif
   wm_keymap_update_flag = wm_keymap_update_suppress_flag;
@@ -1900,7 +1900,7 @@ static bool wm_keymap_test_and_clear_update(wmKeyMap *km)
 
 static wmKeyMap *wm_keymap_preset(wmWindowManager *wm, wmKeyConfig *keyconf, wmKeyMap *km)
 {
-  BLI_assert(keyconf == WM_keyconfig_active(wm));
+  BLD_assert(keyconf == WM_keyconfig_active(wm));
   wmKeyMap *keymap = WM_keymap_list_find(&keyconf->keymaps, km->idname, km->spaceid, km->regionid);
   if (!keymap && wm->runtime->defaultconf) {
     keymap = WM_keymap_list_find(
@@ -2028,7 +2028,7 @@ void WM_keyconfig_update_ex(wmWindowManager *wm, bool keep_properties)
     wm_keymap_update_flag &= ~WM_KEYMAP_UPDATE_RECONFIGURE;
   }
 
-  BLI_assert(wm_keymap_update_flag == 0);
+  BLD_assert(wm_keymap_update_flag == 0);
 
   if (compat_update) {
     WM_keyconfig_update_tag(nullptr, nullptr);
@@ -2167,7 +2167,7 @@ void WM_keymap_restore_to_default(wmKeyMap *keymap, wmWindowManager *wm)
 
   if (usermap) {
     WM_keymap_clear(usermap);
-    BLI_freelinkN(&U.user_keymaps, usermap);
+    BLD_freelinkN(&U.user_keymaps, usermap);
 
     WM_keyconfig_update_tag(nullptr, nullptr);
     WM_keyconfig_update(wm);
@@ -2277,7 +2277,7 @@ wmKeyMapItem *WM_keymap_item_find_match(wmKeyMap *km_base,
     return nullptr;
   }
 
-  const int kmi_index = BLI_findindex(&km_match->items, kmi_match);
+  const int kmi_index = BLD_findindex(&km_match->items, kmi_match);
   if (kmi_index == -1) {
     BLK_reportf(reports, RPT_ERROR, "KeyMap \"%s\" item not part of the keymap", idname);
     return nullptr;

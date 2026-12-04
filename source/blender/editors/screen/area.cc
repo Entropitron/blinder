@@ -14,14 +14,14 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rand.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rand.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -85,10 +85,10 @@ static void region_draw_gradient(const ARegion *region)
   transparent[3] = 0.0f;
 
   rctf rect{};
-  rect.xmax = BLI_rcti_size_x(&region->winrct) + 1;
+  rect.xmax = BLD_rcti_size_x(&region->winrct) + 1;
   rect.xmin = rect.xmax - (25.0f * UI_SCALE_FAC);
   rect.ymin = 0.0f;
-  rect.ymax = BLI_rcti_size_y(&region->winrct) + 1;
+  rect.ymax = BLD_rcti_size_y(&region->winrct) + 1;
   ui::draw_roundbox_4fv_ex(&rect, opaque, transparent, 0.0f, nullptr, 0.0f, 0.0f);
 }
 
@@ -227,7 +227,7 @@ static void draw_azone_arrow(float x1, float y1, float x2, float y2, AZEdge edge
       sign = -1;
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       return;
   }
 
@@ -313,9 +313,9 @@ static void region_draw_azones(ScrArea *area, ARegion *region)
   for (AZone &az : area->actionzones) {
     /* test if action zone is over this region */
     rcti azrct;
-    BLI_rcti_init(&azrct, az.x1, az.x2, az.y1, az.y2);
+    BLD_rcti_init(&azrct, az.x1, az.x2, az.y1, az.y2);
 
-    if (BLI_rcti_isect(&region->runtime->drawrct, &azrct, nullptr)) {
+    if (BLD_rcti_isect(&region->runtime->drawrct, &azrct, nullptr)) {
       if (az.type == AZONE_AREA) {
         area_draw_azone(area, region, &az);
       }
@@ -429,7 +429,7 @@ void ED_area_do_mgs_subscribe_for_tool_header(const wmRegionMessageSubscribePara
   WorkSpace *workspace = params->workspace;
   ARegion *region = params->region;
 
-  BLI_assert(region->regiontype == RGN_TYPE_TOOL_HEADER);
+  BLD_assert(region->regiontype == RGN_TYPE_TOOL_HEADER);
   wmMsgSubscribeValue msg_sub_value_region_tag_redraw{};
   msg_sub_value_region_tag_redraw.owner = region;
   msg_sub_value_region_tag_redraw.user_data = region;
@@ -444,7 +444,7 @@ void ED_area_do_mgs_subscribe_for_tool_ui(const wmRegionMessageSubscribeParams *
   WorkSpace *workspace = params->workspace;
   ARegion *region = params->region;
 
-  BLI_assert(region->regiontype == RGN_TYPE_UI);
+  BLD_assert(region->regiontype == RGN_TYPE_UI);
   const char *panel_category_tool = "Tool";
   const char *category = ui::panel_category_active_get(region, false);
 
@@ -758,7 +758,7 @@ void ED_region_tag_redraw_partial(ARegion *region, const rcti *rct, bool rebuild
   if (region && !(region->runtime->do_draw & RGN_DRAWING)) {
     if (region->runtime->do_draw & RGN_DRAW_PARTIAL) {
       /* Partial redraw already set, expand region. */
-      BLI_rcti_union(&region->runtime->drawrct, rct);
+      BLD_rcti_union(&region->runtime->drawrct, rct);
       if (rebuild) {
         region->runtime->do_draw &= ~RGN_DRAW_NO_REBUILD;
       }
@@ -888,10 +888,10 @@ int ED_area_max_regionsize(const ScrArea *area, const ARegion *scale_region, con
   }
   else {
     if (ELEM(edge, AE_RIGHT_TO_TOPLEFT, AE_LEFT_TO_TOPRIGHT)) {
-      dist = BLI_rcti_size_x(&area->totrct);
+      dist = BLD_rcti_size_x(&area->totrct);
     }
     else { /* AE_BOTTOM_TO_TOPLEFT, AE_TOP_TO_BOTTOMRIGHT */
-      dist = BLI_rcti_size_y(&area->totrct);
+      dist = BLD_rcti_size_y(&area->totrct);
     }
 
     /* Subtract the width of regions on opposite side
@@ -996,8 +996,8 @@ void ED_area_status_text(ScrArea *area, const char *str)
       if (ar->runtime->headerstr == nullptr) {
         ar->runtime->headerstr = MEM_new_array_uninitialized<char>(UI_MAX_DRAW_STR, "headerprint");
       }
-      BLI_strncpy_utf8(ar->runtime->headerstr, str, UI_MAX_DRAW_STR);
-      BLI_str_rstrip(ar->runtime->headerstr);
+      BLD_strncpy_utf8(ar->runtime->headerstr, str, UI_MAX_DRAW_STR);
+      BLD_str_rstrip(ar->runtime->headerstr);
     }
     else {
       MEM_SAFE_DELETE(ar->runtime->headerstr);
@@ -1225,13 +1225,13 @@ static void area_azone_init(const wmWindow *win, const bScreen *screen, ScrArea 
 
     /* set area action zones */
     AZone *az = MEM_new<AZone>("actionzone");
-    BLI_addtail(&(area->actionzones), az);
+    BLD_addtail(&(area->actionzones), az);
     az->type = AZONE_AREA;
     az->x1 = coords[i][0];
     az->y1 = coords[i][1];
     az->x2 = coords[i][2];
     az->y2 = coords[i][3];
-    BLI_rcti_init(&az->rect, az->x1, az->x2, az->y1, az->y2);
+    BLD_rcti_init(&az->rect, az->x1, az->x2, az->y1, az->y2);
   }
 }
 
@@ -1242,7 +1242,7 @@ static void fullscreen_azone_init(ScrArea *area, ARegion *region)
   }
 
   AZone *az = MEM_new<AZone>("fullscreen action zone");
-  BLI_addtail(&(area->actionzones), az);
+  BLD_addtail(&(area->actionzones), az);
   az->type = AZONE_FULLSCREEN;
   az->region = region;
   az->alpha = 0.0f;
@@ -1259,13 +1259,13 @@ static void fullscreen_azone_init(ScrArea *area, ARegion *region)
   az->x1 = az->x2 - AZONEFADEOUT;
   az->y1 = az->y2 - AZONEFADEOUT;
 
-  BLI_rcti_init(&az->rect, az->x1, az->x2, az->y1, az->y2);
+  BLD_rcti_init(&az->rect, az->x1, az->x2, az->y1, az->y2);
 }
 
 static void quadview_azone_init(ScrArea *area, ARegion *region)
 {
   AZone *az = MEM_new_zeroed<AZone>("Quad View action zone");
-  BLI_addtail(&(area->actionzones), az);
+  BLD_addtail(&(area->actionzones), az);
   az->type = AZONE_REGION_QUAD;
   az->region = region;
   const int half_line = int(floor(U.pixelsize / 2.0f));
@@ -1274,7 +1274,7 @@ static void quadview_azone_init(ScrArea *area, ARegion *region)
   az->y1 = region->winrct.ymax - padding + 1;
   az->x2 = region->winrct.xmax + padding + 1;
   az->y2 = region->winrct.ymax + padding + 1;
-  BLI_rcti_init(&az->rect, az->x1, az->x2, az->y1, az->y2);
+  BLD_rcti_init(&az->rect, az->x1, az->x2, az->y1, az->y2);
 }
 
 /**
@@ -1306,8 +1306,8 @@ static void region_azone_edge(const ScrArea *area, AZone *az, const ARegion *reg
                            region_background_is_transparent(area, region);
 
   /* Only scale the padding inside the region, not outside. */
-  const float aspect = BLI_rctf_size_y(&region->v2d.cur) /
-                       (BLI_rcti_size_y(&region->v2d.mask) + 1);
+  const float aspect = BLD_rctf_size_y(&region->v2d.cur) /
+                       (BLD_rcti_size_y(&region->v2d.mask) + 1);
 
   /* Different padding inside and outside the region. */
   const int pad_out = (is_narrow ? 2.0f : 3.0f) * UI_SCALE_FAC;
@@ -1339,7 +1339,7 @@ static void region_azone_edge(const ScrArea *area, AZone *az, const ARegion *reg
       az->y2 = region->winrct.ymax;
       break;
   }
-  BLI_rcti_init(&az->rect, az->x1, az->x2, az->y1, az->y2);
+  BLD_rcti_init(&az->rect, az->x1, az->x2, az->y1, az->y2);
 }
 
 /* region already made zero sized, in shape of edge */
@@ -1378,7 +1378,7 @@ static void region_azone_tab_plus(ScrArea *area, AZone *az, ARegion *region)
       break;
   }
   /* rect needed for mouse pointer test */
-  BLI_rcti_init(&az->rect, az->x1, az->x2, az->y1, az->y2);
+  BLD_rcti_init(&az->rect, az->x1, az->x2, az->y1, az->y2);
 }
 
 static bool region_azone_edge_poll(const ScrArea *area,
@@ -1436,7 +1436,7 @@ static void region_azone_edge_init(ScrArea *area,
   }
 
   AZone *az = MEM_new<AZone>("actionzone");
-  BLI_addtail(&(area->actionzones), az);
+  BLD_addtail(&(area->actionzones), az);
   az->type = AZONE_REGION;
   az->region = region;
   az->edge = edge;
@@ -1455,7 +1455,7 @@ static void region_azone_scrollbar_init(ScrArea *area,
 {
   AZone *az = MEM_new<AZone>(__func__);
 
-  BLI_addtail(&area->actionzones, az);
+  BLD_addtail(&area->actionzones, az);
   az->type = AZONE_REGION_SCROLL;
   az->region = region;
   az->direction = direction;
@@ -1547,10 +1547,10 @@ static void region_azones_add(const bScreen *screen, ScrArea *area, ARegion *reg
 static int rct_fits(const rcti *rect, const eScreenAxis dir_axis, int size)
 {
   if (dir_axis == SCREEN_AXIS_H) {
-    return BLI_rcti_size_x(rect) + 1 - size;
+    return BLD_rcti_size_x(rect) + 1 - size;
   }
   /* Vertical. */
-  return BLI_rcti_size_y(rect) + 1 - size;
+  return BLD_rcti_size_y(rect) + 1 - size;
 }
 
 /* Only for internal area management functions that act before #ARegionRuntime.visible is
@@ -1591,7 +1591,7 @@ static void region_overlap_fix(ScrArea *area, ARegion *region)
     }
 
     align1 = align_iter;
-    if (BLI_rcti_isect(&region_iter->winrct, &region->winrct, nullptr)) {
+    if (BLD_rcti_isect(&region_iter->winrct, &region->winrct, nullptr)) {
       if (align1 != align) {
         /* Left overlapping right or vice-versa, forbid this! */
         region->flag |= RGN_FLAG_TOO_SMALL;
@@ -1603,7 +1603,7 @@ static void region_overlap_fix(ScrArea *area, ARegion *region)
   }
 
   /* Guard against flags slipping through that would have to be masked out in usages below. */
-  BLI_assert(align1 == RGN_ALIGN_ENUM_FROM_MASK(align1));
+  BLD_assert(align1 == RGN_ALIGN_ENUM_FROM_MASK(align1));
 
   /* translate or close */
   if (region_iter) {
@@ -1612,14 +1612,14 @@ static void region_overlap_fix(ScrArea *area, ARegion *region)
         region->flag |= RGN_FLAG_TOO_SMALL;
         return;
       }
-      BLI_rcti_translate(&region->winrct, region_iter->winx, 0);
+      BLD_rcti_translate(&region->winrct, region_iter->winx, 0);
     }
     else if (align1 == RGN_ALIGN_RIGHT) {
       if (region->winrct.xmin - region_iter->winx < U.widget_unit) {
         region->flag |= RGN_FLAG_TOO_SMALL;
         return;
       }
-      BLI_rcti_translate(&region->winrct, -region_iter->winx, 0);
+      BLD_rcti_translate(&region->winrct, -region_iter->winx, 0);
     }
   }
 
@@ -1641,7 +1641,7 @@ static void region_overlap_fix(ScrArea *area, ARegion *region)
       continue;
     }
 
-    if ((align_iter != align) && BLI_rcti_isect(&region_iter->winrct, &region->winrct, nullptr)) {
+    if ((align_iter != align) && BLD_rcti_isect(&region_iter->winrct, &region->winrct, nullptr)) {
       /* Left overlapping right or vice-versa, forbid this! */
       region->flag |= RGN_FLAG_TOO_SMALL;
       return;
@@ -1713,7 +1713,7 @@ static void region_rect_recursive(
   int prev_winy = region->winy;
 
   /* no returns in function, winrct gets set in the end again */
-  BLI_rcti_init(&region->winrct, 0, 0, 0, 0);
+  BLD_rcti_init(&region->winrct, 0, 0, 0, 0);
 
   /* for test; allow split of previously defined region */
   if (region->alignment & RGN_SPLIT_PREV) {
@@ -1793,9 +1793,9 @@ static void region_rect_recursive(
     const int size_min[2] = {UI_UNIT_X, UI_UNIT_Y};
     rcti overlap_remainder_margin = *overlap_remainder;
 
-    BLI_rcti_resize(&overlap_remainder_margin,
-                    max_ii(0, BLI_rcti_size_x(overlap_remainder) - UI_UNIT_X / 2),
-                    max_ii(0, BLI_rcti_size_y(overlap_remainder) - UI_UNIT_Y / 2));
+    BLD_rcti_resize(&overlap_remainder_margin,
+                    max_ii(0, BLD_rcti_size_x(overlap_remainder) - UI_UNIT_X / 2),
+                    max_ii(0, BLD_rcti_size_y(overlap_remainder) - UI_UNIT_Y / 2));
     region->winrct.xmin = overlap_remainder_margin.xmin + region->runtime->offset_x;
     region->winrct.ymin = overlap_remainder_margin.ymin + region->runtime->offset_y;
     if (region->runtime->flag & bke::ARegionRuntimeFlag::HUD_PADDING) {
@@ -1804,12 +1804,12 @@ static void region_rect_recursive(
     region->winrct.xmax = region->winrct.xmin + prefsizex - 1;
     region->winrct.ymax = region->winrct.ymin + prefsizey - 1;
 
-    BLI_rcti_isect(&region->winrct, &overlap_remainder_margin, &region->winrct);
+    BLD_rcti_isect(&region->winrct, &overlap_remainder_margin, &region->winrct);
 
-    if (BLI_rcti_size_x(&region->winrct) != prefsizex - 1) {
+    if (BLD_rcti_size_x(&region->winrct) != prefsizex - 1) {
       region->flag |= RGN_FLAG_SIZE_CLAMP_X;
     }
-    if (BLI_rcti_size_y(&region->winrct) != prefsizey - 1) {
+    if (BLD_rcti_size_y(&region->winrct) != prefsizey - 1) {
       region->flag |= RGN_FLAG_SIZE_CLAMP_Y;
     }
 
@@ -1820,8 +1820,8 @@ static void region_rect_recursive(
     winrct_test.xmax = region->winrct.xmin + size_min[0];
     winrct_test.ymax = region->winrct.ymin + size_min[1];
 
-    BLI_rcti_isect(&winrct_test, &overlap_remainder_margin, &winrct_test);
-    if (BLI_rcti_size_x(&winrct_test) < size_min[0] || BLI_rcti_size_y(&winrct_test) < size_min[1])
+    BLD_rcti_isect(&winrct_test, &overlap_remainder_margin, &winrct_test);
+    if (BLD_rcti_size_x(&winrct_test) < size_min[0] || BLD_rcti_size_y(&winrct_test) < size_min[1])
     {
       region->flag |= RGN_FLAG_TOO_SMALL;
     }
@@ -1834,7 +1834,7 @@ static void region_rect_recursive(
   else if (alignment == RGN_ALIGN_NONE) {
     /* typically last region */
     region->winrct = *remainder;
-    BLI_rcti_init(remainder, 0, 0, 0, 0);
+    BLD_rcti_init(remainder, 0, 0, 0, 0);
   }
   else if (ELEM(alignment, RGN_ALIGN_TOP, RGN_ALIGN_BOTTOM)) {
     rcti *winrct = (region->overlap) ? overlap_remainder : remainder;
@@ -1859,19 +1859,19 @@ static void region_rect_recursive(
         region->winrct.ymax = region->winrct.ymin + prefsizey - 1;
         winrct->ymin = region->winrct.ymax + 1;
       }
-      BLI_rcti_sanitize(winrct);
+      BLD_rcti_sanitize(winrct);
     }
   }
   else if (ELEM(alignment, RGN_ALIGN_LEFT, RGN_ALIGN_RIGHT)) {
     rcti *winrct = (region->overlap) ? overlap_remainder : remainder;
-    const int width = BLI_rcti_size_x(winrct) + 1;
+    const int width = BLD_rcti_size_x(winrct) + 1;
     if (prefsizex == 0) {
       region->flag |= RGN_FLAG_TOO_SMALL;
     }
     else if (width < prefsizex) {
       const float aspect = (region->v2d.flag & V2D_IS_INIT) ?
-                               (BLI_rctf_size_y(&region->v2d.cur) /
-                                (BLI_rcti_size_y(&region->v2d.mask) + 1)) :
+                               (BLD_rctf_size_y(&region->v2d.cur) /
+                                (BLD_rcti_size_y(&region->v2d.mask) + 1)) :
                                1.0f;
 
       const bool has_tabs = BLK_regiontype_uses_category_tabs(region->runtime->type);
@@ -1881,7 +1881,7 @@ static void region_rect_recursive(
       if (width > min) {
         /* Adjust width to fit. */
         region->winrct = *winrct;
-        BLI_rcti_sanitize(winrct);
+        BLD_rcti_sanitize(winrct);
       }
       else if (has_tabs) {
         /* Too narrow for content so show only the category tabs. */
@@ -1893,7 +1893,7 @@ static void region_rect_recursive(
         else {
           region->winrct.xmax = region->winrct.xmin + cat_min - 1;
         }
-        BLI_rcti_sanitize(winrct);
+        BLD_rcti_sanitize(winrct);
       }
       else {
         region->flag |= RGN_FLAG_TOO_SMALL;
@@ -1903,8 +1903,8 @@ static void region_rect_recursive(
       if (BLK_regiontype_uses_category_tabs(region->runtime->type)) {
         /* Update category tab width when #USER_UIFLAG2_PANEL_TABS_COMPACT flag is set/unset. */
         const float aspect = (region->v2d.flag & V2D_IS_INIT) ?
-                                 (BLI_rctf_size_y(&region->v2d.cur) /
-                                  (BLI_rcti_size_y(&region->v2d.mask) + 1)) :
+                                 (BLD_rctf_size_y(&region->v2d.cur) /
+                                  (BLD_rcti_size_y(&region->v2d.mask) + 1)) :
                                  1.0f;
         const int tab_auto_snap_width = (UI_PANEL_CATEGORY_MIN_WIDTH + ui::PANEL_MIN_DRAW_WIDTH) *
                                         UI_SCALE_FAC / aspect;
@@ -1928,7 +1928,7 @@ static void region_rect_recursive(
         region->winrct.xmax = region->winrct.xmin + prefsizex - 1;
         winrct->xmin = region->winrct.xmax + 1;
       }
-      BLI_rcti_sanitize(winrct);
+      BLD_rcti_sanitize(winrct);
     }
   }
   else if (ELEM(alignment, RGN_ALIGN_VSPLIT, RGN_ALIGN_HSPLIT)) {
@@ -1937,20 +1937,20 @@ static void region_rect_recursive(
 
     if (alignment == RGN_ALIGN_HSPLIT) {
       if (rct_fits(remainder, SCREEN_AXIS_H, prefsizex) > 4) {
-        region->winrct.xmax = BLI_rcti_cent_x(remainder);
+        region->winrct.xmax = BLD_rcti_cent_x(remainder);
         remainder->xmin = region->winrct.xmax + 1;
       }
       else {
-        BLI_rcti_init(remainder, 0, 0, 0, 0);
+        BLD_rcti_init(remainder, 0, 0, 0, 0);
       }
     }
     else {
       if (rct_fits(remainder, SCREEN_AXIS_V, prefsizey) > 4) {
-        region->winrct.ymax = BLI_rcti_cent_y(remainder);
+        region->winrct.ymax = BLD_rcti_cent_y(remainder);
         remainder->ymin = region->winrct.ymax + 1;
       }
       else {
-        BLI_rcti_init(remainder, 0, 0, 0, 0);
+        BLD_rcti_init(remainder, 0, 0, 0, 0);
       }
     }
   }
@@ -1970,7 +1970,7 @@ static void region_rect_recursive(
 
       if (count != 4) {
         /* let's stop adding regions */
-        BLI_rcti_init(remainder, 0, 0, 0, 0);
+        BLD_rcti_init(remainder, 0, 0, 0, 0);
         if (G.debug & G_DEBUG) {
           printf("region quadsplit failed\n");
         }
@@ -2003,23 +2003,23 @@ static void region_rect_recursive(
         case bke::ARegionQuadviewIndex::TopRight:
           region->winrct.xmin = x + 1;
           region->winrct.ymin = y + 1;
-          BLI_rcti_init(remainder, 0, 0, 0, 0);
+          BLD_rcti_init(remainder, 0, 0, 0, 0);
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
       }
 
       /* Fix any negative dimensions. This can happen when a quad split 3d view gets too small.
        * (see #72200). */
-      BLI_rcti_sanitize(&region->winrct);
+      BLD_rcti_sanitize(&region->winrct);
 
       quad++;
     }
   }
 
   /* for speedup */
-  region->winx = BLI_rcti_size_x(&region->winrct) + 1;
-  region->winy = BLI_rcti_size_y(&region->winrct) + 1;
+  region->winx = BLD_rcti_size_x(&region->winrct) + 1;
+  region->winy = BLD_rcti_size_y(&region->winrct) + 1;
 
   if (region->winy <= U.border_width && !is_hidden) {
     /* Don't draw when just a couple pixels tall. #143617. */
@@ -2064,15 +2064,15 @@ static void region_rect_recursive(
     }
 
     /* Size on one axis is now 0, the other axis may still be invalid (negative) though. */
-    BLI_rcti_sanitize(&region->winrct);
+    BLD_rcti_sanitize(&region->winrct);
   }
 
   /* restore prev-split exception */
   if (region->alignment & RGN_SPLIT_PREV) {
     if (region->prev) {
       remainder = remainder_prev;
-      region->prev->winx = BLI_rcti_size_x(&region->prev->winrct) + 1;
-      region->prev->winy = BLI_rcti_size_y(&region->prev->winrct) + 1;
+      region->prev->winx = BLD_rcti_size_x(&region->prev->winrct) + 1;
+      region->prev->winy = BLD_rcti_size_y(&region->prev->winrct) + 1;
     }
   }
 
@@ -2082,7 +2082,7 @@ static void region_rect_recursive(
     *overlap_remainder = *remainder;
   }
 
-  BLI_assert(BLI_rcti_is_valid(&region->winrct));
+  BLD_assert(BLD_rcti_is_valid(&region->winrct));
 
   region_rect_recursive(area, region->next, remainder, overlap_remainder, quad);
 
@@ -2139,15 +2139,15 @@ static void area_calc_totrct(const bScreen *screen, ScrArea *area, const rcti *w
    * (they were added in 2.8x as part of the top-bar commit).
    * For more details see #54864. */
 #if 0
-  BLI_assert(area->totrct.xmin >= 0);
-  BLI_assert(area->totrct.xmax >= 0);
-  BLI_assert(area->totrct.ymin >= 0);
-  BLI_assert(area->totrct.ymax >= 0);
+  BLD_assert(area->totrct.xmin >= 0);
+  BLD_assert(area->totrct.xmax >= 0);
+  BLD_assert(area->totrct.ymin >= 0);
+  BLD_assert(area->totrct.ymax >= 0);
 #endif
 
   /* for speedup */
-  area->winx = BLI_rcti_size_x(&area->totrct) + 1;
-  area->winy = BLI_rcti_size_y(&area->totrct) + 1;
+  area->winx = BLD_rcti_size_x(&area->totrct) + 1;
+  area->winy = BLD_rcti_size_y(&area->totrct) + 1;
 }
 
 /**
@@ -2180,7 +2180,7 @@ static void ed_default_handlers(wmWindowManager *wm,
                                 ListBaseT<wmEventHandler> *handlers,
                                 int flag)
 {
-  BLI_assert(region ? (&region->runtime->handlers == handlers) : (&area->handlers == handlers));
+  BLD_assert(region ? (&region->runtime->handlers == handlers) : (&area->handlers == handlers));
 
   /* NOTE: add-handler checks if it already exists. */
 
@@ -2198,10 +2198,10 @@ static void ed_default_handlers(wmWindowManager *wm,
     ui::region_handlers_add(handlers);
   }
   if (flag & ED_KEYMAP_GIZMO) {
-    BLI_assert(region && ELEM(region->runtime->type->regionid, RGN_TYPE_WINDOW, RGN_TYPE_PREVIEW));
+    BLD_assert(region && ELEM(region->runtime->type->regionid, RGN_TYPE_WINDOW, RGN_TYPE_PREVIEW));
     if (region) {
       /* Anything else is confusing, only allow this. */
-      BLI_assert(&region->runtime->handlers == handlers);
+      BLD_assert(&region->runtime->handlers == handlers);
       if (region->runtime->gizmo_map == nullptr) {
         wmGizmoMapType_Params params{};
         params.spaceid = area->spacetype;
@@ -2333,7 +2333,7 @@ bool ED_area_has_shared_border(ScrArea *a, ScrArea *b)
  */
 static void area_init_type_fallback(ScrArea *area, eSpace_Type space_type)
 {
-  BLI_assert(area->type == nullptr);
+  BLD_assert(area->type == nullptr);
   area->spacetype = space_type;
   area->type = BLK_spacetype_from_id(area->spacetype);
 
@@ -2347,8 +2347,8 @@ static void area_init_type_fallback(ScrArea *area, eSpace_Type space_type)
   if (sl) {
     SpaceLink *sl_old = area->spacedata.first();
     if (sl != sl_old) [[likely]] {
-      BLI_remlink(&area->spacedata, sl);
-      BLI_addhead(&area->spacedata, sl);
+      BLD_remlink(&area->spacedata, sl);
+      BLD_addhead(&area->spacedata, sl);
 
       /* swap regions */
       sl_old->regionbase = area->regionbase;
@@ -2367,14 +2367,14 @@ void ED_area_and_region_types_init(ScrArea *area)
 
   if (area->type == nullptr) {
     area_init_type_fallback(area, SPACE_VIEW3D);
-    BLI_assert(area->type != nullptr);
+    BLD_assert(area->type != nullptr);
   }
 
   for (ARegion &region : area->regionbase) {
     region.runtime->type = BLK_regiontype_from_id(area->type, region.regiontype);
     /* Invalid region types may be stored in files (e.g. for new files), but they should be handled
      * on file read already, see #BLK_screen_area_blend_read_lib(). */
-    BLI_assert_msg(region.runtime->type != nullptr, "Region type not valid for this space type");
+    BLD_assert_msg(region.runtime->type != nullptr, "Region type not valid for this space type");
   }
 }
 
@@ -2469,7 +2469,7 @@ static void area_offscreen_init(ScrArea *area)
   area->type = BLK_spacetype_from_id(area->spacetype);
   /* Off screen areas are only ever created at run-time,
    * so there is no reason for the type to be unknown. */
-  BLI_assert(area->type != nullptr);
+  BLD_assert(area->type != nullptr);
 
   for (ARegion &region : area->regionbase) {
     region.runtime->type = BLK_regiontype_from_id(area->type, region.regiontype);
@@ -2527,11 +2527,11 @@ void ED_area_offscreen_free(wmWindowManager *wm, wmWindow *win, ScrArea *area)
 
 static void region_update_rect(ARegion *region)
 {
-  region->winx = BLI_rcti_size_x(&region->winrct) + 1;
-  region->winy = BLI_rcti_size_y(&region->winrct) + 1;
+  region->winx = BLD_rcti_size_x(&region->winrct) + 1;
+  region->winy = BLD_rcti_size_y(&region->winrct) + 1;
 
   /* v2d mask is used to subtract scrollbars from a 2d view. Needs initialize here. */
-  BLI_rcti_init(&region->v2d.mask, 0, region->winx - 1, 0, region->winy - 1);
+  BLD_rcti_init(&region->v2d.mask, 0, region->winx - 1, 0, region->winy - 1);
 }
 
 void ED_region_update_rect(ARegion *region)
@@ -2541,7 +2541,7 @@ void ED_region_update_rect(ARegion *region)
 
 void ED_region_floating_init(ARegion *region)
 {
-  BLI_assert(region->alignment == RGN_ALIGN_FLOAT);
+  BLD_assert(region->alignment == RGN_ALIGN_FLOAT);
 
   /* refresh can be called before window opened */
   region_evaluate_visibility(region);
@@ -2991,7 +2991,7 @@ void ED_area_newspace(bContext *C, ScrArea *area, int type, const bool skip_regi
     /* old spacedata... happened during work on 2.50, remove */
     if (sl && sl->regionbase.is_empty()) {
       st->free(sl);
-      BLI_freelinkN(&area->spacedata, sl);
+      BLD_freelinkN(&area->spacedata, sl);
       if (slold == sl) {
         slold = nullptr;
       }
@@ -3009,8 +3009,8 @@ void ED_area_newspace(bContext *C, ScrArea *area, int type, const bool skip_regi
       sl->link_flag &= ~SPACE_FLAG_TYPE_WAS_ACTIVE;
 
       /* put in front of list */
-      BLI_remlink(&area->spacedata, sl);
-      BLI_addhead(&area->spacedata, sl);
+      BLD_remlink(&area->spacedata, sl);
+      BLD_addhead(&area->spacedata, sl);
     }
     else {
       /* new space */
@@ -3018,7 +3018,7 @@ void ED_area_newspace(bContext *C, ScrArea *area, int type, const bool skip_regi
         /* Don't get scene from context here which may depend on space-data. */
         Scene *scene = WM_window_get_active_scene(win);
         sl = st->create(area, scene);
-        BLI_addhead(&area->spacedata, sl);
+        BLD_addhead(&area->spacedata, sl);
 
         /* swap regions */
         if (slold) {
@@ -3067,7 +3067,7 @@ void ED_area_newspace(bContext *C, ScrArea *area, int type, const bool skip_regi
    * specifying a subtype (assumed zero) and we don't want to use the old subtype. */
   area->butspacetype_subtype = 0;
 
-  if (BLI_listbase_is_single(&CTX_wm_screen(C)->areabase)) {
+  if (BLD_listbase_is_single(&CTX_wm_screen(C)->areabase)) {
     /* If there is only one area update the window title. */
     WM_window_title_refresh(CTX_wm_manager(C), CTX_wm_window(C));
   }
@@ -3205,7 +3205,7 @@ static void region_clear_fully_transparent(const bContext *C)
 /** \name Region Panels
  * \{ */
 
-BLI_INLINE bool streq_array_any(const char *s, const char *arr[])
+BLD_INLINE bool streq_array_any(const char *s, const char *arr[])
 {
   for (uint i = 0; arr[i]; i++) {
     if (STREQ(arr[i], s)) {
@@ -3241,7 +3241,7 @@ static void ed_panel_draw(const bContext *C,
   char block_name[BLK_ST_MAXNAME + INSTANCED_PANEL_UNIQUE_STR_SIZE];
   if (unique_panel_str) {
     /* Instanced panels should have already been added at this point. */
-    BLI_string_join(block_name, sizeof(block_name), pt->idname, unique_panel_str);
+    BLD_string_join(block_name, sizeof(block_name), pt->idname, unique_panel_str);
   }
   else {
     STRNCPY_UTF8(block_name, pt->idname);
@@ -3534,7 +3534,7 @@ void ED_region_panels_layout_ex(const bContext *C,
   LinkNode *panel_types_stack = nullptr;
   for (PanelType &pt : paneltypes->items_reversed()) {
     if (panel_add_check(C, workspace, contexts, category_override, &pt)) {
-      BLI_linklist_prepend_alloca(&panel_types_stack, &pt);
+      BLD_linklist_prepend_alloca(&panel_types_stack, &pt);
     }
   }
 
@@ -3579,7 +3579,7 @@ void ED_region_panels_layout_ex(const bContext *C,
     margin_x = category_tabs_width;
   }
 
-  const int max_panel_width = round_fl_to_int(BLI_rctf_size_x(&v2d->cur)) - margin_x;
+  const int max_panel_width = round_fl_to_int(BLD_rctf_size_x(&v2d->cur)) - margin_x;
   /* Works out to 10 * UI_UNIT_X or 20 * UI_UNIT_X. */
   const int em = (region->runtime->type->prefsizex) ? 10 : 20;
 
@@ -3752,8 +3752,8 @@ void ED_region_draw_overflow_indication(const ScrArea *area,
     mask = &region->v2d.mask;
   }
 
-  int width = BLI_rcti_size_x(mask) + 1;
-  int height = BLI_rcti_size_y(mask) + 1;
+  int width = BLD_rcti_size_x(mask) + 1;
+  int height = BLD_rcti_size_y(mask) + 1;
   float offset_x = mask->xmin;
   float offset_y = mask->ymin;
 
@@ -3767,8 +3767,8 @@ void ED_region_draw_overflow_indication(const ScrArea *area,
     }
   }
   if (BLK_region_panel_categories_search_filter_visible(region)) {
-    const float aspect = BLI_rctf_size_y(&region->v2d.cur) /
-                         (BLI_rcti_size_y(&region->v2d.mask) + 1);
+    const float aspect = BLD_rctf_size_y(&region->v2d.cur) /
+                         (BLD_rcti_size_y(&region->v2d.mask) + 1);
     height -= UI_PANEL_SEARCH_BLOCK_MARGIN_HEIGHT / aspect;
   }
 
@@ -3869,7 +3869,7 @@ static void side_panel_draw_search_block(const bContext *C, ARegion *region)
 
   ui::Block *block = block_begin(C, region, "panel_category_search_block", ui::EmbossType::Emboss);
   const int em = (region->runtime->type->prefsizex) ? 10 : 20;
-  const int w = round_fl_to_int(BLI_rctf_size_x(&region->v2d.cur) - categories_width -
+  const int w = round_fl_to_int(BLD_rctf_size_x(&region->v2d.cur) - categories_width -
                                 2.0f * float(style->panelspace));
   ui::block_layout(block,
                    ui::LayoutDirection::Vertical,
@@ -3914,8 +3914,8 @@ static void side_panel_draw_search_block(const bContext *C, ARegion *region)
 void ED_region_panels_draw(const bContext *C, ARegion *region)
 {
   View2D *v2d = &region->v2d;
-  const float aspect = BLI_rctf_size_y(&region->v2d.cur) /
-                       (BLI_rcti_size_y(&region->v2d.mask) + 1);
+  const float aspect = BLD_rctf_size_y(&region->v2d.cur) /
+                       (BLD_rcti_size_y(&region->v2d.mask) + 1);
 
   if (region->alignment != RGN_ALIGN_FLOAT) {
     ED_region_clear(C,
@@ -3976,7 +3976,7 @@ void ED_region_panels_draw(const bContext *C, ARegion *region)
   /* Hide scrollbars below a threshold. */
   int min_width = has_category_tabs ? 60.0f * UI_SCALE_FAC / aspect :
                                       40.0f * UI_SCALE_FAC / aspect;
-  if (BLI_rcti_size_x(&region->winrct) <= min_width) {
+  if (BLD_rcti_size_x(&region->winrct) <= min_width) {
     v2d->scroll &= ~(V2D_SCROLL_HORIZONTAL | V2D_SCROLL_VERTICAL);
   }
 
@@ -4117,7 +4117,7 @@ static void side_region_search_all_categories(const bContext *C, ARegion *region
   ScrArea *area_original = CTX_wm_area(C);
   ScrArea area_copy = dna::shallow_copy(*area_original);
   ARegion *region_copy = BLK_area_region_copy(area_copy.type, region_original);
-  BLI_duplicatelist(&region_copy->panels_category_active,
+  BLD_duplicatelist(&region_copy->panels_category_active,
                     &region_original->panels_category_active);
   /* Set the region visible field. Otherwise some layout code thinks we're drawing in a popup.
    * This likely isn't necessary, but it's nice to emulate a "real" region where possible. */
@@ -4133,7 +4133,7 @@ static void side_region_search_all_categories(const bContext *C, ARegion *region
   LinkNode *panel_types_stack = nullptr;
   for (PanelType &pt : region_original->runtime->type->paneltypes.items_reversed()) {
     if (panel_add_check(C, workspace, nullptr, nullptr, &pt)) {
-      BLI_linklist_prepend_alloca(&panel_types_stack, &pt);
+      BLD_linklist_prepend_alloca(&panel_types_stack, &pt);
     }
   }
   bool use_categories = true;
@@ -4182,7 +4182,7 @@ bool ED_region_property_search(const bContext *C,
   LinkNode *panel_types_stack = nullptr;
   for (PanelType &pt : paneltypes->items_reversed()) {
     if (panel_add_check(C, workspace, contexts, category_override, &pt)) {
-      BLI_linklist_prepend_alloca(&panel_types_stack, &pt);
+      BLD_linklist_prepend_alloca(&panel_types_stack, &pt);
     }
   }
 
@@ -4426,17 +4426,17 @@ int ED_area_footersize()
 
 int ED_area_global_size_y(const ScrArea *area)
 {
-  BLI_assert(ED_area_is_global(area));
+  BLD_assert(ED_area_is_global(area));
   return round_fl_to_int(area->global->cur_fixed_height * UI_SCALE_FAC);
 }
 int ED_area_global_min_size_y(const ScrArea *area)
 {
-  BLI_assert(ED_area_is_global(area));
+  BLD_assert(ED_area_is_global(area));
   return round_fl_to_int(area->global->size_min * UI_SCALE_FAC);
 }
 int ED_area_global_max_size_y(const ScrArea *area)
 {
-  BLI_assert(ED_area_is_global(area));
+  BLD_assert(ED_area_is_global(area));
   return round_fl_to_int(area->global->size_max * UI_SCALE_FAC);
 }
 
@@ -4562,7 +4562,7 @@ void ED_region_info_draw_multiline(ARegion *region,
 
   /* setup scissor */
   GPU_scissor_get(scissor);
-  GPU_scissor(rect.xmin, rect.ymin, BLI_rcti_size_x(&rect) + 1, BLI_rcti_size_y(&rect) + 1);
+  GPU_scissor(rect.xmin, rect.ymin, BLD_rcti_size_x(&rect) + 1, BLD_rcti_size_y(&rect) + 1);
 
   GPU_blend(GPU_BLEND_ALPHA);
   GPUVertFormat *format = immVertexFormat();
@@ -4751,7 +4751,7 @@ static void region_visible_rect_calc(ARegion *region, rcti *rect)
       rcti sibling_rect;
       ED_region_blend_rect(region_iter, &sibling_rect);
 
-      if (BLI_rcti_isect(rect, &sibling_rect, nullptr)) {
+      if (BLD_rcti_isect(rect, &sibling_rect, nullptr)) {
         int alignment = RGN_ALIGN_ENUM_FROM_MASK(region_iter->alignment);
 
         if (ELEM(alignment, RGN_ALIGN_LEFT, RGN_ALIGN_RIGHT)) {
@@ -4778,12 +4778,12 @@ static void region_visible_rect_calc(ARegion *region, rcti *rect)
           /* Skip floating. */
         }
         else {
-          BLI_assert_msg(0, "Region overlap with unknown alignment");
+          BLD_assert_msg(0, "Region overlap with unknown alignment");
         }
       }
     }
   }
-  BLI_rcti_translate(rect, -region->winrct.xmin, -region->winrct.ymin);
+  BLD_rcti_translate(rect, -region->winrct.xmin, -region->winrct.ymin);
 }
 
 const rcti *ED_region_visible_rect(ARegion *region)

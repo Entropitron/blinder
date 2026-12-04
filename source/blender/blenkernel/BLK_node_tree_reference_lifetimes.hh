@@ -29,8 +29,8 @@
  * anonymous attributes automatically.
  */
 
-#include "BLI_bit_group_vector.hh"
-#include "BLI_vector.hh"
+#include "BLD_bit_group_vector.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_node_types.h"
 
@@ -75,13 +75,13 @@ struct ReferenceSetInfo {
 
   ReferenceSetInfo(ReferenceSetType type, const int index) : type(type), index(index)
   {
-    BLI_assert(
+    BLD_assert(
         ELEM(type, ReferenceSetType::GroupInputReferenceSet, ReferenceSetType::GroupOutputData));
   }
 
   ReferenceSetInfo(ReferenceSetType type, const bNodeSocket *socket) : type(type), socket(socket)
   {
-    BLI_assert(ELEM(type,
+    BLD_assert(ELEM(type,
                     ReferenceSetType::LocalReferenceSet,
                     ReferenceSetType::ClosureInputReferenceSet,
                     ReferenceSetType::ClosureOutputData));

@@ -14,7 +14,7 @@
 
 #include <pxr/usd/usd/prim.h>
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "WM_types.hh"
 
@@ -106,7 +106,7 @@ void USDPrimReader::incref()
 void USDPrimReader::decref()
 {
   refcount_--;
-  BLI_assert(refcount_ >= 0);
+  BLD_assert(refcount_ >= 0);
 }
 
 bool USDPrimReader::is_in_proto() const

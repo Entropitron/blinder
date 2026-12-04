@@ -8,10 +8,10 @@
 
 #pragma once
 
-#include "BLI_compute_context.hh"
-#include "BLI_generic_pointer.hh"
-#include "BLI_resource_scope.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_compute_context.hh"
+#include "BLD_generic_pointer.hh"
+#include "BLD_resource_scope.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLD_node_types.h"
 

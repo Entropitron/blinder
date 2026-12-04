@@ -9,9 +9,9 @@
 
 #include <algorithm>
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_node_types.h"
 
@@ -140,7 +140,7 @@ static void navigate_menu_create(bContext *C, ui::Layout *layout, void *arg)
     }
   }
   std::ranges::sort(group_nodes, [](const bNode *a, const bNode *b) {
-    return BLI_strcasecmp_natural(BLK_id_name(*a->id), BLK_id_name(*b->id)) < 0;
+    return BLD_strcasecmp_natural(BLK_id_name(*a->id), BLK_id_name(*b->id)) < 0;
   });
 
   for (bNode *group_node : group_nodes) {

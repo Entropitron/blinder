@@ -14,11 +14,11 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 #include "BLK_scene.hh"
@@ -51,7 +51,7 @@ void wm_xr_pose_scale_to_mat(const GHOST_XrPose *pose, float scale, float r_mat[
 {
   wm_xr_pose_to_mat(pose, r_mat);
 
-  BLI_assert(scale > 0.0f);
+  BLD_assert(scale > 0.0f);
   mul_v3_fl(r_mat[0], scale);
   mul_v3_fl(r_mat[1], scale);
   mul_v3_fl(r_mat[2], scale);
@@ -71,7 +71,7 @@ void wm_xr_pose_scale_to_imat(const GHOST_XrPose *pose, float scale, float r_ima
   invert_qt_qt_normalized(iquat, pose->orientation_quat);
   quat_to_mat4(r_imat, iquat);
 
-  BLI_assert(scale > 0.0f);
+  BLD_assert(scale > 0.0f);
   scale = 1.0f / scale;
   mul_v3_fl(r_imat[0], scale);
   mul_v3_fl(r_imat[1], scale);
@@ -125,8 +125,8 @@ static void wm_xr_draw_viewport_buffers_to_active_framebuffer(
     const GHOST_XrDrawViewInfo *draw_view)
 {
   const wmXrViewportPair *vp = static_cast<const wmXrViewportPair *>(
-      BLI_findlink(&surface_data->viewports, draw_view->view_idx));
-  BLI_assert(vp && vp->viewport);
+      BLD_findlink(&surface_data->viewports, draw_view->view_idx));
+  BLD_assert(vp && vp->viewport);
 
   const bool is_upside_down = GHOST_XrSessionNeedsUpsideDownDrawing(runtime_data->ghost_context);
   rcti rect{};
@@ -156,7 +156,7 @@ void wm_xr_draw_view(const GHOST_XrDrawViewInfo *draw_view, void *customdata)
 
   float viewmat[4][4], winmat[4][4];
 
-  BLI_assert(WM_xr_session_is_ready(xr_data));
+  BLD_assert(WM_xr_session_is_ready(xr_data));
 
   wm_xr_session_draw_data_update(session_state, settings, draw_view, draw_data);
   wm_xr_draw_matrices_create(draw_data, draw_view, settings, session_state, viewmat, winmat);
@@ -167,8 +167,8 @@ void wm_xr_draw_view(const GHOST_XrDrawViewInfo *draw_view, void *customdata)
   }
 
   const wmXrViewportPair *vp = static_cast<const wmXrViewportPair *>(
-      BLI_findlink(&surface_data->viewports, draw_view->view_idx));
-  BLI_assert(vp && vp->offscreen && vp->viewport);
+      BLD_findlink(&surface_data->viewports, draw_view->view_idx));
+  BLD_assert(vp && vp->offscreen && vp->viewport);
 
   /* In case a framebuffer is still bound from drawing the last eye. */
   GPU_framebuffer_restore();

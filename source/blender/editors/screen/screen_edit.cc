@@ -17,10 +17,10 @@
 #include "BLD_scene_types.h"
 #include "BLD_userdef_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -76,7 +76,7 @@ static ScrArea *screen_addarea_ex(ScrAreaMap *area_map,
   area->v4 = bottom_right;
   area->spacetype = space_type;
 
-  BLI_addtail(&area_map->areabase, area);
+  BLD_addtail(&area_map->areabase, area);
 
   return area;
 }
@@ -98,7 +98,7 @@ static void screen_delarea(bContext *C, bScreen *screen, ScrArea *area)
 
   BLK_screen_area_free(area);
 
-  BLI_remlink(&screen->areabase, area);
+  BLD_remlink(&screen->areabase, area);
   MEM_delete(area);
 }
 
@@ -286,7 +286,7 @@ void area_getoffsets(
     *r_offset2 = sa_a->v4->vec.x - sa_b->v3->vec.x;
   }
   else {
-    BLI_assert(dir == SCREEN_DIR_NONE);
+    BLD_assert(dir == SCREEN_DIR_NONE);
     *r_offset1 = std::numeric_limits<int>::max();
     *r_offset2 = std::numeric_limits<int>::max();
   }
@@ -606,7 +606,7 @@ void screen_area_spacelink_add(const Scene *scene, ScrArea *area, eSpace_Type sp
 
   area->regionbase = slink->regionbase;
 
-  BLI_addhead(&area->spacedata, slink);
+  BLD_addhead(&area->spacedata, slink);
   slink->regionbase.clear_no_delete();
 }
 
@@ -615,7 +615,7 @@ void screen_area_spacelink_add(const Scene *scene, ScrArea *area, eSpace_Type sp
 /* screen sets cursor based on active region */
 static void region_cursor_set_ex(wmWindow *win, ScrArea *area, ARegion *region, bool swin_changed)
 {
-  BLI_assert(WM_window_get_active_screen(win)->active_region == region);
+  BLD_assert(WM_window_get_active_screen(win)->active_region == region);
   if (win->tag_cursor_refresh || swin_changed ||
       (region->runtime->type && region->runtime->type->event_cursor))
   {
@@ -682,7 +682,7 @@ static bool region_poll(const bContext *C,
                         const ARegion *region)
 {
   if (!region->runtime->type) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return false;
   }
   if (!region->runtime->type->poll) {
@@ -840,7 +840,7 @@ void ED_screen_refresh(bContext *C, wmWindowManager *wm, wmWindow *win)
 void ED_screens_init(bContext *C, Main *bmain, wmWindowManager *wm)
 {
   wmWindow *prev_ctx_win = CTX_wm_window(C);
-  BLI_SCOPED_DEFER([&]() { CTX_wm_window_set(C, prev_ctx_win); });
+  BLD_SCOPED_DEFER([&]() { CTX_wm_window_set(C, prev_ctx_win); });
 
   for (wmWindow &win : wm->windows) {
     /* Region polls may need window/screen context. */
@@ -872,7 +872,7 @@ void ED_region_remove(bContext *C, ScrArea *area, ARegion *region)
 {
   ED_region_exit(C, region);
   BLK_area_region_free(area->type, region);
-  BLI_freelinkN(&area->regionbase, region);
+  BLD_freelinkN(&area->regionbase, region);
 }
 
 /* *********** exit calls are for closing running stuff ******** */
@@ -1352,7 +1352,7 @@ void screen_change_prepare(
     bScreen *screen_old, bScreen *screen_new, Main *bmain, bContext *C, wmWindow *win)
 {
   UNUSED_VARS_NDEBUG(bmain);
-  BLI_assert(BLI_findindex(&bmain->screens, screen_new) != -1);
+  BLD_assert(BLD_findindex(&bmain->screens, screen_new) != -1);
 
   if (screen_old != screen_new) {
     wmTimer *wt = screen_old->animtimer;
@@ -1526,14 +1526,14 @@ ScrArea *ED_screen_full_newspace(bContext *C, ScrArea *area, int type)
   if (!area || area->full == nullptr) {
     newscreen = ED_screen_state_maximized_create(C);
     newsa = newscreen->areabase.first();
-    BLI_assert(newsa->spacetype == SPACE_EMPTY);
+    BLD_assert(newsa->spacetype == SPACE_EMPTY);
   }
 
   if (!newsa) {
     newsa = area;
   }
 
-  BLI_assert(newsa);
+  BLD_assert(newsa);
   newsl = newsa->spacedata.first();
 
   /* Tag the active space before changing, so we can identify it when user wants to go back. */
@@ -1552,7 +1552,7 @@ ScrArea *ED_screen_full_newspace(bContext *C, ScrArea *area, int type)
 
 void ED_screen_full_prevspace(bContext *C, ScrArea *area)
 {
-  BLI_assert(area->full);
+  BLD_assert(area->full);
 
   if (area->flag & AREA_FLAG_STACKED_FULLSCREEN) {
     /* Stacked full-screen -> only go back to previous area and don't toggle out of full-screen. */
@@ -1626,7 +1626,7 @@ static bScreen *screen_state_to_nonnormal(bContext *C,
   ScrArea *newa;
   char newname[MAX_ID_NAME - 2];
 
-  BLI_assert(ELEM(state, SCREENMAXIMIZED, SCREENFULL));
+  BLD_assert(ELEM(state, SCREENMAXIMIZED, SCREENFULL));
 
   bScreen *oldscreen = WM_window_get_active_screen(win);
 
@@ -1764,8 +1764,8 @@ ScrArea *ED_screen_state_toggle(bContext *C,
     screen = area->full;                                   /* the old screen to restore */
     bScreen *oldscreen = WM_window_get_active_screen(win); /* the one disappearing */
 
-    BLI_assert(BLK_workspace_layout_screen_get(layout_old) != screen);
-    BLI_assert(BLK_workspace_layout_screen_get(layout_old)->state != SCREENNORMAL);
+    BLD_assert(BLK_workspace_layout_screen_get(layout_old) != screen);
+    BLD_assert(BLK_workspace_layout_screen_get(layout_old)->state != SCREENNORMAL);
 
     screen->state = SCREENNORMAL;
     screen->flag = oldscreen->flag;
@@ -1871,8 +1871,8 @@ ScrArea *ED_screen_state_toggle(bContext *C,
     ED_screen_change(C, screen);
   }
 
-  BLI_assert(CTX_wm_screen(C) == screen);
-  BLI_assert(CTX_wm_area(C) == nullptr); /* May have been freed. */
+  BLD_assert(CTX_wm_screen(C) == screen);
+  BLD_assert(CTX_wm_area(C) == nullptr); /* May have been freed. */
 
   /* Setting the area is only needed for Python scripts that call
    * operators in succession before returning to the main event loop.
@@ -2176,7 +2176,7 @@ ScrArea *ED_screen_area_find_with_spacedata(const bScreen *screen,
   }
   else {
     for (ScrArea &area : screen->areabase) {
-      if (BLI_findindex(&area.spacedata, sl) != -1) {
+      if (BLD_findindex(&area.spacedata, sl) != -1) {
         return &area;
       }
     }

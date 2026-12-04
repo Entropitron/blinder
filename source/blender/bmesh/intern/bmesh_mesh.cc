@@ -12,9 +12,9 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_customdata.hh"
 #include "BLK_mesh.hh"
@@ -28,10 +28,10 @@ const BMAllocTemplate bm_mesh_chunksize_default = {512, 1024, 2048, 512};
 
 static void bm_mempool_init_ex(const BMAllocTemplate *allocsize,
                                const bool use_toolflags,
-                               BLI_mempool **r_vpool,
-                               BLI_mempool **r_epool,
-                               BLI_mempool **r_lpool,
-                               BLI_mempool **r_fpool)
+                               BLD_mempool **r_vpool,
+                               BLD_mempool **r_epool,
+                               BLD_mempool **r_lpool,
+                               BLD_mempool **r_fpool)
 {
   size_t vert_size, edge_size, loop_size, face_size;
 
@@ -49,20 +49,20 @@ static void bm_mempool_init_ex(const BMAllocTemplate *allocsize,
   }
 
   if (r_vpool) {
-    *r_vpool = BLI_mempool_create(
-        vert_size, allocsize->totvert, bm_mesh_chunksize_default.totvert, BLI_MEMPOOL_ALLOW_ITER);
+    *r_vpool = BLD_mempool_create(
+        vert_size, allocsize->totvert, bm_mesh_chunksize_default.totvert, BLD_MEMPOOL_ALLOW_ITER);
   }
   if (r_epool) {
-    *r_epool = BLI_mempool_create(
-        edge_size, allocsize->totedge, bm_mesh_chunksize_default.totedge, BLI_MEMPOOL_ALLOW_ITER);
+    *r_epool = BLD_mempool_create(
+        edge_size, allocsize->totedge, bm_mesh_chunksize_default.totedge, BLD_MEMPOOL_ALLOW_ITER);
   }
   if (r_lpool) {
-    *r_lpool = BLI_mempool_create(
-        loop_size, allocsize->totloop, bm_mesh_chunksize_default.totloop, BLI_MEMPOOL_NOP);
+    *r_lpool = BLD_mempool_create(
+        loop_size, allocsize->totloop, bm_mesh_chunksize_default.totloop, BLD_MEMPOOL_NOP);
   }
   if (r_fpool) {
-    *r_fpool = BLI_mempool_create(
-        face_size, allocsize->totface, bm_mesh_chunksize_default.totface, BLI_MEMPOOL_ALLOW_ITER);
+    *r_fpool = BLD_mempool_create(
+        face_size, allocsize->totface, bm_mesh_chunksize_default.totface, BLD_MEMPOOL_ALLOW_ITER);
   }
 }
 
@@ -71,39 +71,39 @@ static void bm_mempool_init(BMesh *bm, const BMAllocTemplate *allocsize, const b
   bm_mempool_init_ex(allocsize, use_toolflags, &bm->vpool, &bm->epool, &bm->lpool, &bm->fpool);
 
 #ifdef USE_BMESH_HOLES
-  bm->looplistpool = BLI_mempool_create(sizeof(BMLoopList), 512, 512, BLI_MEMPOOL_NOP);
+  bm->looplistpool = BLD_mempool_create(sizeof(BMLoopList), 512, 512, BLD_MEMPOOL_NOP);
 #endif
 }
 
 void BM_mesh_elem_toolflags_ensure(BMesh *bm)
 {
-  BLI_assert(bm->use_toolflags);
+  BLD_assert(bm->use_toolflags);
 
   if (bm->vtoolflagpool && bm->etoolflagpool && bm->ftoolflagpool) {
     return;
   }
 
-  bm->vtoolflagpool = BLI_mempool_create(sizeof(BMFlagLayer), bm->totvert, 512, BLI_MEMPOOL_NOP);
-  bm->etoolflagpool = BLI_mempool_create(sizeof(BMFlagLayer), bm->totedge, 512, BLI_MEMPOOL_NOP);
-  bm->ftoolflagpool = BLI_mempool_create(sizeof(BMFlagLayer), bm->totface, 512, BLI_MEMPOOL_NOP);
+  bm->vtoolflagpool = BLD_mempool_create(sizeof(BMFlagLayer), bm->totvert, 512, BLD_MEMPOOL_NOP);
+  bm->etoolflagpool = BLD_mempool_create(sizeof(BMFlagLayer), bm->totedge, 512, BLD_MEMPOOL_NOP);
+  bm->ftoolflagpool = BLD_mempool_create(sizeof(BMFlagLayer), bm->totface, 512, BLD_MEMPOOL_NOP);
 
   BMIter iter;
   BMVert_OFlag *v_olfag;
-  BLI_mempool *toolflagpool = bm->vtoolflagpool;
+  BLD_mempool *toolflagpool = bm->vtoolflagpool;
   BM_ITER_MESH (v_olfag, &iter, bm, BM_VERTS_OF_MESH) {
-    v_olfag->oflags = static_cast<BMFlagLayer *>(BLI_mempool_calloc(toolflagpool));
+    v_olfag->oflags = static_cast<BMFlagLayer *>(BLD_mempool_calloc(toolflagpool));
   }
 
   BMEdge_OFlag *e_olfag;
   toolflagpool = bm->etoolflagpool;
   BM_ITER_MESH (e_olfag, &iter, bm, BM_EDGES_OF_MESH) {
-    e_olfag->oflags = static_cast<BMFlagLayer *>(BLI_mempool_calloc(toolflagpool));
+    e_olfag->oflags = static_cast<BMFlagLayer *>(BLD_mempool_calloc(toolflagpool));
   }
 
   BMFace_OFlag *f_olfag;
   toolflagpool = bm->ftoolflagpool;
   BM_ITER_MESH (f_olfag, &iter, bm, BM_FACES_OF_MESH) {
-    f_olfag->oflags = static_cast<BMFlagLayer *>(BLI_mempool_calloc(toolflagpool));
+    f_olfag->oflags = static_cast<BMFlagLayer *>(BLD_mempool_calloc(toolflagpool));
   }
 
   bm->totflags = 1;
@@ -112,15 +112,15 @@ void BM_mesh_elem_toolflags_ensure(BMesh *bm)
 void BM_mesh_elem_toolflags_clear(BMesh *bm)
 {
   if (bm->vtoolflagpool) {
-    BLI_mempool_destroy(bm->vtoolflagpool);
+    BLD_mempool_destroy(bm->vtoolflagpool);
     bm->vtoolflagpool = nullptr;
   }
   if (bm->etoolflagpool) {
-    BLI_mempool_destroy(bm->etoolflagpool);
+    BLD_mempool_destroy(bm->etoolflagpool);
     bm->etoolflagpool = nullptr;
   }
   if (bm->ftoolflagpool) {
-    BLI_mempool_destroy(bm->ftoolflagpool);
+    BLD_mempool_destroy(bm->ftoolflagpool);
     bm->ftoolflagpool = nullptr;
   }
 }
@@ -186,16 +186,16 @@ void BM_mesh_data_free(BMesh *bm)
 
   /* Free custom data pools, This should probably go in CustomData_free? */
   if (bm->vdata.totlayer) {
-    BLI_mempool_destroy(bm->vdata.pool);
+    BLD_mempool_destroy(bm->vdata.pool);
   }
   if (bm->edata.totlayer) {
-    BLI_mempool_destroy(bm->edata.pool);
+    BLD_mempool_destroy(bm->edata.pool);
   }
   if (bm->ldata.totlayer) {
-    BLI_mempool_destroy(bm->ldata.pool);
+    BLD_mempool_destroy(bm->ldata.pool);
   }
   if (bm->pdata.totlayer) {
-    BLI_mempool_destroy(bm->pdata.pool);
+    BLD_mempool_destroy(bm->pdata.pool);
   }
 
   /* free custom data */
@@ -205,10 +205,10 @@ void BM_mesh_data_free(BMesh *bm)
   CustomData_free(&bm->pdata);
 
   /* destroy element pools */
-  BLI_mempool_destroy(bm->vpool);
-  BLI_mempool_destroy(bm->epool);
-  BLI_mempool_destroy(bm->lpool);
-  BLI_mempool_destroy(bm->fpool);
+  BLD_mempool_destroy(bm->vpool);
+  BLD_mempool_destroy(bm->epool);
+  BLD_mempool_destroy(bm->lpool);
+  BLD_mempool_destroy(bm->fpool);
 
   if (bm->vtable) {
     MEM_delete(bm->vtable);
@@ -224,7 +224,7 @@ void BM_mesh_data_free(BMesh *bm)
   BM_mesh_elem_toolflags_clear(bm);
 
 #ifdef USE_BMESH_HOLES
-  BLI_mempool_destroy(bm->looplistpool);
+  BLD_mempool_destroy(bm->looplistpool);
 #endif
 
   bm->selected.free_no_destruct();
@@ -359,7 +359,7 @@ void BM_mesh_elem_index_ensure_ex(BMesh *bm, const char htype, int elem_offset[4
       BM_ITER_MESH (ele, &iter, bm, BM_VERTS_OF_MESH) {
         BM_elem_index_set(ele, index++); /* set_ok */
       }
-      BLI_assert(elem_offset || index == bm->totvert);
+      BLD_assert(elem_offset || index == bm->totvert);
     }
     else {
       // printf("%s: skipping vert index calc!\n", __func__);
@@ -375,7 +375,7 @@ void BM_mesh_elem_index_ensure_ex(BMesh *bm, const char htype, int elem_offset[4
       BM_ITER_MESH (ele, &iter, bm, BM_EDGES_OF_MESH) {
         BM_elem_index_set(ele, index++); /* set_ok */
       }
-      BLI_assert(elem_offset || index == bm->totedge);
+      BLD_assert(elem_offset || index == bm->totedge);
     }
     else {
       // printf("%s: skipping edge index calc!\n", __func__);
@@ -410,9 +410,9 @@ void BM_mesh_elem_index_ensure_ex(BMesh *bm, const char htype, int elem_offset[4
         }
       }
 
-      BLI_assert(elem_offset || !update_face || index == bm->totface);
+      BLD_assert(elem_offset || !update_face || index == bm->totface);
       if (update_loop) {
-        BLI_assert(elem_offset || !update_loop || index_loop == bm->totloop);
+        BLD_assert(elem_offset || !update_loop || index_loop == bm->totloop);
       }
     }
     else {
@@ -571,10 +571,10 @@ void BM_mesh_elem_table_ensure(BMesh *bm, const char htype)
        ((bm->ftable && ((bm->elem_table_dirty & BM_FACE) == 0)) ? 0 : BM_FACE)) &
       htype;
 
-  BLI_assert((htype & ~BM_ALL_NOLOOP) == 0);
+  BLD_assert((htype & ~BM_ALL_NOLOOP) == 0);
 
   /* in debug mode double check we didn't need to recalculate */
-  BLI_assert(BM_mesh_elem_table_check(bm) == true);
+  BLD_assert(BM_mesh_elem_table_check(bm) == true);
 
   if (htype_needed == 0) {
     goto finally;
@@ -633,7 +633,7 @@ finally:
 
 void BM_mesh_elem_table_init(BMesh *bm, const char htype)
 {
-  BLI_assert((htype & ~BM_ALL_NOLOOP) == 0);
+  BLD_assert((htype & ~BM_ALL_NOLOOP) == 0);
 
   /* force recalc */
   BM_mesh_elem_table_free(bm, BM_ALL_NOLOOP);
@@ -657,17 +657,17 @@ void BM_mesh_elem_table_free(BMesh *bm, const char htype)
 
 BMVert *BM_vert_at_index_find(BMesh *bm, const int index)
 {
-  return static_cast<BMVert *>(BLI_mempool_findelem(bm->vpool, index));
+  return static_cast<BMVert *>(BLD_mempool_findelem(bm->vpool, index));
 }
 
 BMEdge *BM_edge_at_index_find(BMesh *bm, const int index)
 {
-  return static_cast<BMEdge *>(BLI_mempool_findelem(bm->epool, index));
+  return static_cast<BMEdge *>(BLD_mempool_findelem(bm->epool, index));
 }
 
 BMFace *BM_face_at_index_find(BMesh *bm, const int index)
 {
-  return static_cast<BMFace *>(BLI_mempool_findelem(bm->fpool, index));
+  return static_cast<BMFace *>(BLD_mempool_findelem(bm->fpool, index));
 }
 
 BMLoop *BM_loop_at_index_find(BMesh *bm, const int index)
@@ -717,7 +717,7 @@ BMFace *BM_face_at_index_find_or_table(BMesh *bm, const int index)
 
 int BM_mesh_elem_count(BMesh *bm, const char htype)
 {
-  BLI_assert((htype & ~BM_ALL_NOLOOP) == 0);
+  BLD_assert((htype & ~BM_ALL_NOLOOP) == 0);
 
   switch (htype) {
     case BM_VERT:
@@ -727,7 +727,7 @@ int BM_mesh_elem_count(BMesh *bm, const char htype)
     case BM_FACE:
       return bm->totface;
     default: {
-      BLI_assert(0);
+      BLD_assert(0);
       return 0;
     }
   }
@@ -925,7 +925,7 @@ void BM_mesh_remap(BMesh *bm, const uint *vert_idx, const uint *edge_idx, const 
   /* Verts' pointers, only edge pointers... */
   if (eptr_map) {
     BM_ITER_MESH (ve, &iter, bm, BM_VERTS_OF_MESH) {
-      // printf("Vert e: %p -> %p\n", ve->e, BLI_ghash_lookup(eptr_map, ve->e));
+      // printf("Vert e: %p -> %p\n", ve->e, BLD_ghash_lookup(eptr_map, ve->e));
       if (ve->e) {
         ve->e = eptr_map->lookup(ve->e);
       }
@@ -939,8 +939,8 @@ void BM_mesh_remap(BMesh *bm, const uint *vert_idx, const uint *edge_idx, const 
     BM_ITER_MESH (ed, &iter, bm, BM_EDGES_OF_MESH) {
       if (vptr_map) {
 #if 0
-        printf("Edge v1: %p -> %p\n", ed->v1, BLI_ghash_lookup(vptr_map, ed->v1));
-        printf("Edge v2: %p -> %p\n", ed->v2, BLI_ghash_lookup(vptr_map, ed->v2));
+        printf("Edge v1: %p -> %p\n", ed->v1, BLD_ghash_lookup(vptr_map, ed->v1));
+        printf("Edge v2: %p -> %p\n", ed->v2, BLD_ghash_lookup(vptr_map, ed->v2));
 #endif
         ed->v1 = vptr_map->lookup(ed->v1);
         ed->v2 = vptr_map->lookup(ed->v2);
@@ -949,16 +949,16 @@ void BM_mesh_remap(BMesh *bm, const uint *vert_idx, const uint *edge_idx, const 
 #if 0
         printf("Edge v1_disk_link prev: %p -> %p\n",
                ed->v1_disk_link.prev,
-               BLI_ghash_lookup(eptr_map, ed->v1_disk_link.prev));
+               BLD_ghash_lookup(eptr_map, ed->v1_disk_link.prev));
         printf("Edge v1_disk_link next: %p -> %p\n",
                ed->v1_disk_link.next,
-               BLI_ghash_lookup(eptr_map, ed->v1_disk_link.next));
+               BLD_ghash_lookup(eptr_map, ed->v1_disk_link.next));
         printf("Edge v2_disk_link prev: %p -> %p\n",
                ed->v2_disk_link.prev,
-               BLI_ghash_lookup(eptr_map, ed->v2_disk_link.prev));
+               BLD_ghash_lookup(eptr_map, ed->v2_disk_link.prev));
         printf("Edge v2_disk_link next: %p -> %p\n",
                ed->v2_disk_link.next,
-               BLI_ghash_lookup(eptr_map, ed->v2_disk_link.next));
+               BLD_ghash_lookup(eptr_map, ed->v2_disk_link.next));
 #endif
         ed->v1_disk_link.prev = eptr_map->lookup(ed->v1_disk_link.prev);
         ed->v1_disk_link.next = eptr_map->lookup(ed->v1_disk_link.next);
@@ -972,15 +972,15 @@ void BM_mesh_remap(BMesh *bm, const uint *vert_idx, const uint *edge_idx, const 
   BM_ITER_MESH (fa, &iter, bm, BM_FACES_OF_MESH) {
     BM_ITER_ELEM (lo, &iterl, fa, BM_LOOPS_OF_FACE) {
       if (vptr_map) {
-        // printf("Loop v: %p -> %p\n", lo->v, BLI_ghash_lookup(vptr_map, lo->v));
+        // printf("Loop v: %p -> %p\n", lo->v, BLD_ghash_lookup(vptr_map, lo->v));
         lo->v = vptr_map->lookup(lo->v);
       }
       if (eptr_map) {
-        // printf("Loop e: %p -> %p\n", lo->e, BLI_ghash_lookup(eptr_map, lo->e));
+        // printf("Loop e: %p -> %p\n", lo->e, BLD_ghash_lookup(eptr_map, lo->e));
         lo->e = eptr_map->lookup(lo->e);
       }
       if (fptr_map) {
-        // printf("Loop f: %p -> %p\n", lo->f, BLI_ghash_lookup(fptr_map, lo->f));
+        // printf("Loop f: %p -> %p\n", lo->f, BLD_ghash_lookup(fptr_map, lo->f));
         lo->f = fptr_map->lookup(lo->f);
       }
     }
@@ -1025,10 +1025,10 @@ void BM_mesh_remap(BMesh *bm, const uint *vert_idx, const uint *edge_idx, const 
 
 void BM_mesh_rebuild(BMesh *bm,
                      const BMeshCreateParams *params,
-                     BLI_mempool *vpool_dst,
-                     BLI_mempool *epool_dst,
-                     BLI_mempool *lpool_dst,
-                     BLI_mempool *fpool_dst)
+                     BLD_mempool *vpool_dst,
+                     BLD_mempool *epool_dst,
+                     BLD_mempool *lpool_dst,
+                     BLD_mempool *fpool_dst)
 {
   const char remap = (vpool_dst ? BM_VERT : 0) | (epool_dst ? BM_EDGE : 0) |
                      (lpool_dst ? BM_LOOP : 0) | (fpool_dst ? BM_FACE : 0);
@@ -1053,11 +1053,11 @@ void BM_mesh_rebuild(BMesh *bm,
     int index;
     BMVert *v_src;
     BM_ITER_MESH_INDEX (v_src, &iter, bm, BM_VERTS_OF_MESH, index) {
-      BMVert *v_dst = static_cast<BMVert *>(BLI_mempool_alloc(vpool_dst));
+      BMVert *v_dst = static_cast<BMVert *>(BLD_mempool_alloc(vpool_dst));
       memcpy(v_dst, v_src, sizeof(BMVert));
       if (use_toolflags) {
         (reinterpret_cast<BMVert_OFlag *>(v_dst))->oflags =
-            bm->vtoolflagpool ? static_cast<BMFlagLayer *>(BLI_mempool_calloc(bm->vtoolflagpool)) :
+            bm->vtoolflagpool ? static_cast<BMFlagLayer *>(BLD_mempool_calloc(bm->vtoolflagpool)) :
                                 nullptr;
       }
 
@@ -1071,11 +1071,11 @@ void BM_mesh_rebuild(BMesh *bm,
     int index;
     BMEdge *e_src;
     BM_ITER_MESH_INDEX (e_src, &iter, bm, BM_EDGES_OF_MESH, index) {
-      BMEdge *e_dst = static_cast<BMEdge *>(BLI_mempool_alloc(epool_dst));
+      BMEdge *e_dst = static_cast<BMEdge *>(BLD_mempool_alloc(epool_dst));
       memcpy(e_dst, e_src, sizeof(BMEdge));
       if (use_toolflags) {
         (reinterpret_cast<BMEdge_OFlag *>(e_dst))->oflags =
-            bm->etoolflagpool ? static_cast<BMFlagLayer *>(BLI_mempool_calloc(bm->etoolflagpool)) :
+            bm->etoolflagpool ? static_cast<BMFlagLayer *>(BLD_mempool_calloc(bm->etoolflagpool)) :
                                 nullptr;
       }
 
@@ -1091,12 +1091,12 @@ void BM_mesh_rebuild(BMesh *bm,
     BM_ITER_MESH_INDEX (f_src, &iter, bm, BM_FACES_OF_MESH, index) {
 
       if (remap & BM_FACE) {
-        BMFace *f_dst = static_cast<BMFace *>(BLI_mempool_alloc(fpool_dst));
+        BMFace *f_dst = static_cast<BMFace *>(BLD_mempool_alloc(fpool_dst));
         memcpy(f_dst, f_src, sizeof(BMFace));
         if (use_toolflags) {
           (reinterpret_cast<BMFace_OFlag *>(f_dst))->oflags =
               bm->ftoolflagpool ?
-                  static_cast<BMFlagLayer *>(BLI_mempool_calloc(bm->ftoolflagpool)) :
+                  static_cast<BMFlagLayer *>(BLD_mempool_calloc(bm->ftoolflagpool)) :
                   nullptr;
         }
 
@@ -1109,7 +1109,7 @@ void BM_mesh_rebuild(BMesh *bm,
         BMLoop *l_iter_src, *l_first_src;
         l_iter_src = l_first_src = BM_FACE_FIRST_LOOP((BMFace *)f_src);
         do {
-          BMLoop *l_dst = static_cast<BMLoop *>(BLI_mempool_alloc(lpool_dst));
+          BMLoop *l_dst = static_cast<BMLoop *>(BLD_mempool_alloc(lpool_dst));
           memcpy(l_dst, l_iter_src, sizeof(BMLoop));
           ltable_dst[index_loop] = l_dst;
           BM_elem_index_set(l_iter_src, index_loop++); /* set_ok */
@@ -1245,7 +1245,7 @@ void BM_mesh_rebuild(BMesh *bm,
       bm->elem_table_dirty &= ~BM_VERT;
     }
     MEM_delete(vtable_dst);
-    BLI_mempool_destroy(bm->vpool);
+    BLD_mempool_destroy(bm->vpool);
     bm->vpool = vpool_dst;
   }
 
@@ -1256,14 +1256,14 @@ void BM_mesh_rebuild(BMesh *bm,
       bm->elem_table_dirty &= ~BM_EDGE;
     }
     MEM_delete(etable_dst);
-    BLI_mempool_destroy(bm->epool);
+    BLD_mempool_destroy(bm->epool);
     bm->epool = epool_dst;
   }
 
   if (remap & BM_LOOP) {
     /* no loop table */
     MEM_delete(ltable_dst);
-    BLI_mempool_destroy(bm->lpool);
+    BLD_mempool_destroy(bm->lpool);
     bm->lpool = lpool_dst;
   }
 
@@ -1274,7 +1274,7 @@ void BM_mesh_rebuild(BMesh *bm,
       bm->elem_table_dirty &= ~BM_FACE;
     }
     MEM_delete(ftable_dst);
-    BLI_mempool_destroy(bm->fpool);
+    BLD_mempool_destroy(bm->fpool);
     bm->fpool = fpool_dst;
   }
 }
@@ -1287,16 +1287,16 @@ void BM_mesh_toolflags_set(BMesh *bm, bool use_toolflags)
 
   const BMAllocTemplate allocsize = BMALLOC_TEMPLATE_FROM_BM(bm);
 
-  BLI_mempool *vpool_dst = nullptr;
-  BLI_mempool *epool_dst = nullptr;
-  BLI_mempool *fpool_dst = nullptr;
+  BLD_mempool *vpool_dst = nullptr;
+  BLD_mempool *epool_dst = nullptr;
+  BLD_mempool *fpool_dst = nullptr;
 
   bm_mempool_init_ex(&allocsize, use_toolflags, &vpool_dst, &epool_dst, nullptr, &fpool_dst);
 
   if (use_toolflags == false) {
-    BLI_mempool_destroy(bm->vtoolflagpool);
-    BLI_mempool_destroy(bm->etoolflagpool);
-    BLI_mempool_destroy(bm->ftoolflagpool);
+    BLD_mempool_destroy(bm->vtoolflagpool);
+    BLD_mempool_destroy(bm->etoolflagpool);
+    BLD_mempool_destroy(bm->ftoolflagpool);
 
     bm->vtoolflagpool = nullptr;
     bm->etoolflagpool = nullptr;

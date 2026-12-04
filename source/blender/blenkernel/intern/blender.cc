@@ -16,10 +16,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "IMB_cache.hh"
 #include "IMB_imbuf.hh"
@@ -127,7 +127,7 @@ static void blender_version_init()
     version_cycle_compact = "";
   }
   else {
-    BLI_assert_msg(0, "Invalid Blender version cycle");
+    BLD_assert_msg(0, "Invalid Blender version cycle");
   }
 
   const char *version_suffix = BLK_blender_version_is_lts() ? " LTS" : "";
@@ -166,7 +166,7 @@ void BLK_blender_version_blendfile_string_from_values(char *str_buff,
   const short file_version_major = file_version / 100;
   const short file_version_minor = file_version % 100;
   if (file_subversion >= 0) {
-    BLI_snprintf_utf8(str_buff,
+    BLD_snprintf_utf8(str_buff,
                       str_buff_maxncpy,
                       "%d.%d (sub %d)",
                       file_version_major,
@@ -174,7 +174,7 @@ void BLK_blender_version_blendfile_string_from_values(char *str_buff,
                       file_subversion);
   }
   else {
-    BLI_snprintf_utf8(str_buff, str_buff_maxncpy, "%d.%d", file_version_major, file_version_minor);
+    BLD_snprintf_utf8(str_buff, str_buff_maxncpy, "%d.%d", file_version_major, file_version_minor);
   }
 }
 
@@ -221,7 +221,7 @@ void BLK_blender_globals_clear()
   if (G_MAIN == nullptr) {
     return;
   }
-  BLI_assert(G_MAIN->is_global_main);
+  BLD_assert(G_MAIN->is_global_main);
   BLK_main_free(G_MAIN); /* free all lib data */
 
   G_MAIN = nullptr;
@@ -229,7 +229,7 @@ void BLK_blender_globals_clear()
 
 void BLK_blender_globals_main_replace(Main *bmain)
 {
-  BLI_assert(!bmain->is_global_main);
+  BLD_assert(!bmain->is_global_main);
   BLK_blender_globals_clear();
   bmain->is_global_main = true;
   G_MAIN = bmain;
@@ -238,8 +238,8 @@ void BLK_blender_globals_main_replace(Main *bmain)
 Main *BLK_blender_globals_main_swap(Main *new_gmain)
 {
   Main *old_gmain = G_MAIN;
-  BLI_assert(old_gmain->is_global_main);
-  BLI_assert(!new_gmain->is_global_main);
+  BLD_assert(old_gmain->is_global_main);
+  BLD_assert(!new_gmain->is_global_main);
   new_gmain->is_global_main = true;
   G_MAIN = new_gmain;
   old_gmain->is_global_main = false;
@@ -252,11 +252,11 @@ void BLK_blender_globals_crash_path_get(char filepath[FILE_MAX])
    * de-referencing. */
 
   if (!(G_MAIN && G_MAIN->filepath[0])) {
-    BLI_path_join(filepath, FILE_MAX, BLK_tempdir_base(), "blender.crash.txt");
+    BLD_path_join(filepath, FILE_MAX, BLK_tempdir_base(), "blender.crash.txt");
   }
   else {
-    BLI_path_join(filepath, FILE_MAX, BLK_tempdir_base(), BLI_path_basename(G_MAIN->filepath));
-    BLI_path_extension_replace(filepath, FILE_MAX, ".crash.txt");
+    BLD_path_join(filepath, FILE_MAX, BLK_tempdir_base(), BLD_path_basename(G_MAIN->filepath));
+    BLD_path_extension_replace(filepath, FILE_MAX, ".crash.txt");
   }
 }
 
@@ -352,7 +352,7 @@ static void userdef_free_addons(UserDef *userdef)
 
 void BLK_blender_userdef_data_free(UserDef *userdef, bool clear_fonts)
 {
-#define U BLI_STATIC_ASSERT(false, "Global 'U' not allowed, only use arguments passed in!")
+#define U BLD_STATIC_ASSERT(false, "Global 'U' not allowed, only use arguments passed in!")
 #ifdef U
   /* Quiet warning. */
 #endif

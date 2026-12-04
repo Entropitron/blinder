@@ -9,10 +9,10 @@
 #include "BLD_curve_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_context.hh"
 #include "BLK_curve.hh"

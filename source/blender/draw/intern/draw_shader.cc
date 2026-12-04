@@ -77,7 +77,7 @@ static StringRefNull get_subdiv_shader_info_name(SubdivShaderType shader_type)
     default:
       break;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return "";
 }
 
@@ -159,7 +159,7 @@ class ShaderCache {
             info_name += "_f32";
             break;
           default:
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
         }
 
         subdiv_custom_data_sh[dimension][comp_type] = {info_name};
@@ -193,7 +193,7 @@ gpu::Shader *DRW_shader_curves_refine_get(draw::CurvesEvalShader type)
     case draw::CURVES_EVAL_LENGTH_INTERCEPT:
       return ShaderCache::get().curves_evaluate_length_intercept.get();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -207,7 +207,7 @@ gpu::Shader *DRW_shader_gsplat_compute_get(draw::GSplatEvalShader type)
     case draw::GSplatEvalShader::EllipsesRadiance:
       return ShaderCache::get().gsplat_compute_ellipses_radiance.get();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -238,29 +238,29 @@ gpu::Shader *DRW_shader_draw_command_generate_get()
 
 gpu::Shader *DRW_shader_mesh_gather_get(const int element_size)
 {
-  BLI_assert(ELEM(element_size, 4, 8, 12, 16));
+  BLD_assert(ELEM(element_size, 4, 8, 12, 16));
   return ShaderCache::get().mesh_gather[element_size / 4 - 1].get();
 }
 
 gpu::Shader *DRW_shader_mesh_scatter_faces_get(const int element_size)
 {
-  BLI_assert(ELEM(element_size, 4, 8, 12, 16));
+  BLD_assert(ELEM(element_size, 4, 8, 12, 16));
   return ShaderCache::get().mesh_scatter_faces[element_size / 4 - 1].get();
 }
 
 gpu::Shader *DRW_shader_subdiv_get(SubdivShaderType shader_type)
 {
-  BLI_assert(!ELEM(shader_type, SubdivShaderType::COMP_CUSTOM_DATA_INTERP));
+  BLD_assert(!ELEM(shader_type, SubdivShaderType::COMP_CUSTOM_DATA_INTERP));
   return ShaderCache::get().subdiv_sh[uint(shader_type)].get();
 }
 
 gpu::Shader *DRW_shader_subdiv_custom_data_get(GPUVertCompType comp_type, int dimensions)
 {
-  BLI_assert(dimensions >= 1 && dimensions <= SHADER_CUSTOM_DATA_INTERP_MAX_DIMENSIONS);
+  BLD_assert(dimensions >= 1 && dimensions <= SHADER_CUSTOM_DATA_INTERP_MAX_DIMENSIONS);
   if (comp_type == GPU_COMP_U16) {
-    BLI_assert(dimensions == 4);
+    BLD_assert(dimensions == 4);
   }
-  BLI_assert(ELEM(comp_type, GPU_COMP_U16, GPU_COMP_I32, GPU_COMP_F32));
+  BLD_assert(ELEM(comp_type, GPU_COMP_U16, GPU_COMP_I32, GPU_COMP_F32));
 
   return ShaderCache::get().subdiv_custom_data_sh[dimensions - 1][comp_type].get();
 }

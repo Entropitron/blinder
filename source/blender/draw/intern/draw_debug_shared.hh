@@ -11,7 +11,7 @@
 #include "draw_command_shared.hh"
 
 #ifndef GPU_SHADER
-#  include "BLI_math_vector.hh"
+#  include "BLD_math_vector.hh"
 
 namespace blinder {
 

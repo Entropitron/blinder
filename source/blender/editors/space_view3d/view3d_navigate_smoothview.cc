@@ -10,9 +10,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 
@@ -219,7 +219,7 @@ void ED_view3d_smooth_view_ex(
 
   /* In this case use #ED_view3d_smooth_view_undo_begin & end functions
    * instead of passing in undo. */
-  BLI_assert_msg(sview->undo_str == nullptr,
+  BLD_assert_msg(sview->undo_str == nullptr,
                  "Only the 'ED_view3d_smooth_view' version of this function handles undo!");
 
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
@@ -266,8 +266,8 @@ void ED_view3d_smooth_view_ex(
   }
 
   if (sview->dyn_ofs) {
-    BLI_assert(sview->ofs == nullptr);
-    BLI_assert(sview->quat != nullptr);
+    BLD_assert(sview->ofs == nullptr);
+    BLD_assert(sview->quat != nullptr);
 
     copy_v3_v3(sms.dyn_ofs, sview->dyn_ofs);
     sms.use_dyn_ofs = true;
@@ -561,7 +561,7 @@ static void view3d_smooth_view_force_finish_ex(const Depsgraph *depsgraph,
                                                bContext *C_for_camera_lock)
 {
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-  BLI_assert(rv3d && rv3d->sms);
+  BLD_assert(rv3d && rv3d->sms);
 
   view3d_smoothview_apply_and_finish_ex(wm, win, v3d, rv3d, C_for_camera_lock);
 

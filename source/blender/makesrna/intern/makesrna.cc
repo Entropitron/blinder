@@ -20,11 +20,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_system.hh" /* For #BLI_system_backtrace stub. */
-#include "BLI_utildefines.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
+#include "BLD_system.hh" /* For #BLD_system_backtrace stub. */
+#include "BLD_utildefines.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -49,9 +49,9 @@ static CLG_LogRef LOG = {"makesrna"};
  */
 static int debugSRNA = 0;
 
-/* stub for BLI_abort() */
+/* stub for BLD_abort() */
 #ifndef NDEBUG
-void BLI_system_backtrace(FILE *fp)
+void BLD_system_backtrace(FILE *fp)
 {
   (void)fp;
 }
@@ -60,7 +60,7 @@ void BLI_system_backtrace(FILE *fp)
 /* Replace if different */
 #define TMP_EXT ".tmp"
 
-/* copied from BLI_file_older */
+/* copied from BLD_file_older */
 #include <sys/stat.h>
 static bool file_older(const char *file1, const char *file2)
 {
@@ -353,17 +353,17 @@ static void rna_print_id_get(FILE *f, PropertyDefRNA * /*dp*/)
 static void rna_construct_function_name(
     char *buffer, int size, const char *structname, const char *propname, const char *type)
 {
-  BLI_snprintf(buffer, size, "%s_%s_%s", structname, propname, type);
+  BLD_snprintf(buffer, size, "%s_%s_%s", structname, propname, type);
 }
 
 static void rna_construct_wrapper_function_name(
     char *buffer, int size, const char *structname, const char *propname, const char *type)
 {
   if (type == nullptr || type[0] == '\0') {
-    BLI_snprintf(buffer, size, "%s_%s", structname, propname);
+    BLD_snprintf(buffer, size, "%s_%s", structname, propname);
   }
   else {
-    BLI_snprintf(buffer, size, "%s_%s_%s", structname, propname, type);
+    BLD_snprintf(buffer, size, "%s_%s_%s", structname, propname, type);
   }
 }
 
@@ -581,7 +581,7 @@ static const char *rna_ui_scale_type_string(const PropertyScaleType type)
     case PROP_SCALE_CUBIC:
       return "PROP_SCALE_CUBIC";
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return "";
 }
 
@@ -727,13 +727,13 @@ static char *rna_def_property_get_func(
 #ifndef NDEBUG /* Assert lengths never exceed their maximum expected value. */
           if (sprop->maxlength) {
             fprintf(f,
-                    "    BLI_assert(strlen(data->%s) < %d);\n",
+                    "    BLD_assert(strlen(data->%s) < %d);\n",
                     dp->dnaname.c_str(),
                     sprop->maxlength);
           }
           else {
             fprintf(f,
-                    "    BLI_assert(strlen(data->%s) < sizeof(data->%s));\n",
+                    "    BLD_assert(strlen(data->%s) < sizeof(data->%s));\n",
                     dp->dnaname.c_str(),
                     dp->dnaname.c_str());
           }
@@ -825,7 +825,7 @@ static char *rna_def_property_get_func(
             fprintf(f, "    fn(ptr, values);\n");
           }
           else {
-            BLI_assert_unreachable(); /* Valid but should be handled by type checks. */
+            BLD_assert_unreachable(); /* Valid but should be handled by type checks. */
             fprintf(f, "    %s(ptr, values);\n", manualfunc);
           }
         }
@@ -920,7 +920,7 @@ static char *rna_def_property_get_func(
             fprintf(f, "    return fn(ptr);\n");
           }
           else {
-            BLI_assert_unreachable(); /* Valid but should be handled by type checks. */
+            BLD_assert_unreachable(); /* Valid but should be handled by type checks. */
             fprintf(f, "    return %s(ptr);\n", manualfunc);
           }
         }
@@ -1146,8 +1146,8 @@ static char *rna_def_property_set_func(
         else {
           const char *string_copy_func =
               ELEM(subtype, PROP_FILEPATH, PROP_DIRPATH, PROP_FILENAME, PROP_BYTESTRING) ?
-                  "BLI_strncpy" :
-                  "BLI_strncpy_utf8";
+                  "BLD_strncpy" :
+                  "BLD_strncpy_utf8";
           /* Handle char array properties. */
           if (sprop->maxlength) {
             fprintf(f,
@@ -1250,7 +1250,7 @@ static char *rna_def_property_set_func(
             fprintf(f, "    fn(ptr, values);\n");
           }
           else {
-            BLI_assert_unreachable(); /* Valid but should be handled by type checks. */
+            BLD_assert_unreachable(); /* Valid but should be handled by type checks. */
             fprintf(f, "    %s(ptr, values);\n", manualfunc);
           }
         }
@@ -1387,7 +1387,7 @@ static char *rna_def_property_set_func(
             fprintf(f, "    fn(ptr, value);\n");
           }
           else {
-            BLI_assert_unreachable(); /* Valid but should be handled by type checks. */
+            BLD_assert_unreachable(); /* Valid but should be handled by type checks. */
             fprintf(f, "    %s(ptr, value);\n", manualfunc);
           }
         }
@@ -2691,8 +2691,8 @@ static void rna_sanity_checks()
 #include "BLR_enum_items.hh"
     };
     for (int i = 0; i < ARRAY_SIZE(rna_enum_id_array); i++) {
-      if (!(BLI_str_startswith(rna_enum_id_array[i], "rna_enum_") &&
-            BLI_str_endswith(rna_enum_id_array[i], "_items")))
+      if (!(BLD_str_startswith(rna_enum_id_array[i], "rna_enum_") &&
+            BLD_str_endswith(rna_enum_id_array[i], "_items")))
       {
         fprintf(stderr,
                 "Error: enum defined in \"BLR_enum_items.hh\" "
@@ -4198,13 +4198,13 @@ static void rna_generate(BlenderRNA *brna, FILE *f, const char *filename, const 
   fprintf(f, "#include \"BLD_scene_types.h\"\n");
   fprintf(f, "#include \"BLD_node_types.h\"\n");
 
-  fprintf(f, "#include \"BLI_fileops.hh\"\n\n");
-  fprintf(f, "#include \"BLI_listbase.hh\"\n\n");
-  fprintf(f, "#include \"BLI_path_utils.hh\"\n\n");
-  fprintf(f, "#include \"BLI_rect.hh\"\n\n");
-  fprintf(f, "#include \"BLI_string.hh\"\n\n");
-  fprintf(f, "#include \"BLI_string_utf8.hh\"\n\n");
-  fprintf(f, "#include \"BLI_utildefines.hh\"\n\n");
+  fprintf(f, "#include \"BLD_fileops.hh\"\n\n");
+  fprintf(f, "#include \"BLD_listbase.hh\"\n\n");
+  fprintf(f, "#include \"BLD_path_utils.hh\"\n\n");
+  fprintf(f, "#include \"BLD_rect.hh\"\n\n");
+  fprintf(f, "#include \"BLD_string.hh\"\n\n");
+  fprintf(f, "#include \"BLD_string_utf8.hh\"\n\n");
+  fprintf(f, "#include \"BLD_utildefines.hh\"\n\n");
 
   fprintf(f, "#include \"BLK_context.hh\"\n");
   fprintf(f, "#include \"BLK_lib_id.hh\"\n");
@@ -4402,7 +4402,7 @@ static int rna_preprocess(const char *outfile, const char *public_header_outfile
 
   /* Create `rna_gen_*.c` & `rna_gen_*.cc` files. */
   for (i = 0; PROCESS_ITEMS[i].filename; i++) {
-    const bool is_cc = BLI_str_endswith(PROCESS_ITEMS[i].filename, ".cc");
+    const bool is_cc = BLD_str_endswith(PROCESS_ITEMS[i].filename, ".cc");
     const int ext_len = is_cc ? 3 : 2;
     const int filename_len = strlen(PROCESS_ITEMS[i].filename);
     SNPRINTF(deffile,

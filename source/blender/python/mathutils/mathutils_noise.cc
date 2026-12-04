@@ -16,9 +16,9 @@
 
 #include <Python.h>
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_noise_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_noise_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_texture_types.h"
 
@@ -208,7 +208,7 @@ static void noise_vector(float x, float y, float z, int nb, float v[3])
   /* Simply evaluate noise at 3 different positions */
   const float *ofs = state_offset_vector;
   for (int j = 0; j < 3; j++) {
-    v[j] = (2.0f * BLI_noise_generic_noise(1.0f, x + ofs[0], y + ofs[1], z + ofs[2], false, nb) -
+    v[j] = (2.0f * BLD_noise_generic_noise(1.0f, x + ofs[0], y + ofs[1], z + ofs[2], false, nb) -
             1.0f);
     ofs += 3;
   }
@@ -221,7 +221,7 @@ static float turb(
   float amp, out, t;
   int i;
   amp = 1.0f;
-  out = (2.0f * BLI_noise_generic_noise(1.0f, x, y, z, false, nb) - 1.0f);
+  out = (2.0f * BLD_noise_generic_noise(1.0f, x, y, z, false, nb) - 1.0f);
   if (hard) {
     out = fabsf(out);
   }
@@ -230,7 +230,7 @@ static float turb(
     x *= freqscale;
     y *= freqscale;
     z *= freqscale;
-    t = (amp * (2.0f * BLI_noise_generic_noise(1.0f, x, y, z, false, nb) - 1.0f));
+    t = (amp * (2.0f * BLD_noise_generic_noise(1.0f, x, y, z, false, nb) - 1.0f));
     if (hard) {
       t = fabsf(t);
     }
@@ -447,7 +447,7 @@ static PyObject *M_Noise_noise(PyObject * /*self*/, PyObject *args, PyObject *kw
   }
 
   return PyFloat_FromDouble(
-      (2.0f * BLI_noise_generic_noise(1.0f, vec[0], vec[1], vec[2], false, noise_basis_enum) -
+      (2.0f * BLD_noise_generic_noise(1.0f, vec[0], vec[1], vec[2], false, noise_basis_enum) -
        1.0f));
 }
 
@@ -701,7 +701,7 @@ static PyObject *M_Noise_fractal(PyObject * /*self*/, PyObject *args, PyObject *
   }
 
   return PyFloat_FromDouble(
-      BLI_noise_mg_fbm(vec[0], vec[1], vec[2], H, lac, oct, noise_basis_enum));
+      BLD_noise_mg_fbm(vec[0], vec[1], vec[2], H, lac, oct, noise_basis_enum));
 }
 
 PyDoc_STRVAR(
@@ -764,7 +764,7 @@ static PyObject *M_Noise_multi_fractal(PyObject * /*self*/, PyObject *args, PyOb
   }
 
   return PyFloat_FromDouble(
-      BLI_noise_mg_multi_fractal(vec[0], vec[1], vec[2], H, lac, oct, noise_basis_enum));
+      BLD_noise_mg_multi_fractal(vec[0], vec[1], vec[2], H, lac, oct, noise_basis_enum));
 }
 
 PyDoc_STRVAR(
@@ -841,7 +841,7 @@ static PyObject *M_Noise_variable_lacunarity(PyObject * /*self*/, PyObject *args
     return nullptr;
   }
 
-  return PyFloat_FromDouble(BLI_noise_mg_variable_lacunarity(
+  return PyFloat_FromDouble(BLD_noise_mg_variable_lacunarity(
       vec[0], vec[1], vec[2], d, noise_type1_enum, noise_type2_enum));
 }
 
@@ -909,7 +909,7 @@ static PyObject *M_Noise_hetero_terrain(PyObject * /*self*/, PyObject *args, PyO
   }
 
   return PyFloat_FromDouble(
-      BLI_noise_mg_hetero_terrain(vec[0], vec[1], vec[2], H, lac, oct, ofs, noise_basis_enum));
+      BLD_noise_mg_hetero_terrain(vec[0], vec[1], vec[2], H, lac, oct, ofs, noise_basis_enum));
 }
 
 PyDoc_STRVAR(
@@ -981,7 +981,7 @@ static PyObject *M_Noise_hybrid_multi_fractal(PyObject * /*self*/, PyObject *arg
     return nullptr;
   }
 
-  return PyFloat_FromDouble(BLI_noise_mg_hybrid_multi_fractal(
+  return PyFloat_FromDouble(BLD_noise_mg_hybrid_multi_fractal(
       vec[0], vec[1], vec[2], H, lac, oct, ofs, gn, noise_basis_enum));
 }
 
@@ -1054,7 +1054,7 @@ static PyObject *M_Noise_ridged_multi_fractal(PyObject * /*self*/, PyObject *arg
     return nullptr;
   }
 
-  return PyFloat_FromDouble(BLI_noise_mg_ridged_multi_fractal(
+  return PyFloat_FromDouble(BLD_noise_mg_ridged_multi_fractal(
       vec[0], vec[1], vec[2], H, lac, oct, ofs, gn, noise_basis_enum));
 }
 
@@ -1113,7 +1113,7 @@ static PyObject *M_Noise_voronoi(PyObject * /*self*/, PyObject *args, PyObject *
 
   list = PyList_New(4);
 
-  BLI_noise_voronoi(vec[0], vec[1], vec[2], da, pa, me, metric_enum);
+  BLD_noise_voronoi(vec[0], vec[1], vec[2], da, pa, me, metric_enum);
 
   for (i = 0; i < 4; i++) {
     PyObject *v = Vector_CreatePyObject(pa + 3 * i, 3, nullptr);
@@ -1153,7 +1153,7 @@ static PyObject *M_Noise_cell(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  return PyFloat_FromDouble(BLI_noise_cell(vec[0], vec[1], vec[2]));
+  return PyFloat_FromDouble(BLD_noise_cell(vec[0], vec[1], vec[2]));
 }
 
 PyDoc_STRVAR(
@@ -1184,7 +1184,7 @@ static PyObject *M_Noise_cell_vector(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLI_noise_cell_v3(vec[0], vec[1], vec[2], r_vec);
+  BLD_noise_cell_v3(vec[0], vec[1], vec[2], r_vec);
   return Vector_CreatePyObject(r_vec, 3, nullptr);
 }
 

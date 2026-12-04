@@ -12,8 +12,8 @@
 #  include <cstdint>
 #  include <mutex>
 
-#  include "BLI_mutex.hh"
-#  include "BLI_vector.hh"
+#  include "BLD_mutex.hh"
+#  include "BLD_vector.hh"
 
 #  include "movie_util.hh"
 
@@ -234,13 +234,13 @@ void ffmpeg_sws_release_context(SwsContext *ctx)
   bool found = false;
   for (SwscaleContext &c : *swscale_cache) {
     if (c.context == ctx) {
-      BLI_assert_msg(c.is_used, "Releasing ffmpeg swscale context that is not in use");
+      BLD_assert_msg(c.is_used, "Releasing ffmpeg swscale context that is not in use");
       c.is_used = false;
       found = true;
       break;
     }
   }
-  BLI_assert_msg(found, "Releasing ffmpeg swscale context that is not in cache");
+  BLD_assert_msg(found, "Releasing ffmpeg swscale context that is not in cache");
   UNUSED_VARS_NDEBUG(found);
   maintain_swscale_cache_size();
 }

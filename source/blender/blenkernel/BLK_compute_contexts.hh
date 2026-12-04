@@ -18,7 +18,7 @@
 
 #include <optional>
 
-#include "BLI_compute_context.hh"
+#include "BLD_compute_context.hh"
 
 #include "NOD_geometry_nodes_closure_location.hh"
 

@@ -56,12 +56,12 @@ static void reinsert_modified_geometry_recursive(bke::GeometrySet &geometry,
     return;
   }
   bke::Instances *instances = geometry.get_instances_for_write();
-  BLI_assert(instances);
+  BLD_assert(instances);
   const int reference_i = path.first();
   const MutableSpan<bke::InstanceReference> references = instances->references_for_write();
-  BLI_assert(reference_i < references.size());
+  BLD_assert(reference_i < references.size());
   bke::InstanceReference &reference = references[reference_i];
-  BLI_assert(reference.type() == bke::InstanceReference::Type::GeometrySet);
+  BLD_assert(reference.type() == bke::InstanceReference::Type::GeometrySet);
   bke::GeometrySet &sub_geometry = reference.geometry_set();
   reinsert_modified_geometry_recursive(sub_geometry, geometry_to_insert, path.drop_front(1));
 }

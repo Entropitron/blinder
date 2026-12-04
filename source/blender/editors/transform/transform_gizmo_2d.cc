@@ -12,10 +12,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLD_object_types.h"
 #include "BLD_screen_types.h"
@@ -191,7 +191,7 @@ static void gizmo2d_get_axis_color(const int axis_idx, float *r_col, float *r_co
       col_id = TH_AXIS_Y;
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       col_id = TH_AXIS_Y;
       break;
   }
@@ -449,7 +449,7 @@ static bool gizmo2d_calc_transform_pivot(const bContext *C,
 #endif
   }
   else {
-    BLI_assert_msg(0, "Unhandled space type!");
+    BLD_assert_msg(0, "Unhandled space type!");
   }
   return has_select;
 }
@@ -457,7 +457,7 @@ static bool gizmo2d_calc_transform_pivot(const bContext *C,
 /**
  * Convert origin (or any other point) from view to region space.
  */
-BLI_INLINE void gizmo2d_origin_to_region(ARegion *region, float *r_origin)
+BLD_INLINE void gizmo2d_origin_to_region(ARegion *region, float *r_origin)
 {
   ui::view2d_view_to_region_fl(&region->v2d, r_origin[0], r_origin[1], &r_origin[0], &r_origin[1]);
 }

@@ -11,9 +11,9 @@
 #include "BLK_animsys.hh"
 #include "BLK_fcurve.hh"
 
-#include "BLI_map.hh"
-#include "BLI_math_base.hh"
-#include "BLI_task.hh"
+#include "BLD_map.hh"
+#include "BLD_math_base.hh"
+#include "BLD_task.hh"
 
 #include "CLG_log.h"
 
@@ -127,7 +127,7 @@ static void animsys_construct_orig_pointer_rna(const PointerRNA *ptr, PointerRNA
    * We do special trickery here as well, to quickly go from evaluated to original NlaStrip.
    * -----------
    * And this is all not ported to the new layered animation system. */
-  BLI_assert_msg(ptr->owner_id, "NLA support was not ported to the layered animation system");
+  BLD_assert_msg(ptr->owner_id, "NLA support was not ported to the layered animation system");
   ptr_orig->owner_id = ptr_orig->owner_id->orig_id;
   ptr_orig->data = ptr_orig->owner_id;
 }
@@ -188,7 +188,7 @@ static EvaluationResult evaluate_keyframe_data(PointerRNA &animated_id_ptr,
       }
 
       FCurve *fcu = fcurves[i];
-      BLI_assert(fcu->driver == nullptr);
+      BLD_assert(fcu->driver == nullptr);
       /* Not using calculate_fcurve because FCurves of channelbags are not drivers. */
       results[i] = evaluate_fcurve(fcu, offset_eval_context.eval_time);
     }

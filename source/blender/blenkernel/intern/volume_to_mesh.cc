@@ -9,8 +9,8 @@
 #include <fmt/format.h>
 #include <vector>
 
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
 
 #include "BLK_mesh.hh"
 #include "BLK_volume_grid.hh"
@@ -69,7 +69,7 @@ struct VolumeToMeshOp {
   typename GridType::Ptr create_grid_with_changed_resolution(const GridType &old_grid,
                                                              const float resolution_factor)
   {
-    BLI_assert(resolution_factor > 0.0f);
+    BLD_assert(resolution_factor > 0.0f);
 
     openvdb::Mat4R xform;
     xform.setToScale(openvdb::Vec3d(resolution_factor));

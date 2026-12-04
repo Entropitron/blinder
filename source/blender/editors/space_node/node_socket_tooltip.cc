@@ -16,12 +16,12 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_type_conversions.hh"
 
-#include "BLI_math_angle_types.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_euler.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string.hh"
+#include "BLD_math_angle_types.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_euler.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -256,7 +256,7 @@ class SocketTooltipBuilder {
     const CPPType &cpp_type = *socket_.typeinfo->base_cpp_type;
     BUFFER_FOR_CPP_TYPE_VALUE(cpp_type, socket_value);
     socket_.typeinfo->get_base_cpp_value(socket_.default_value, socket_value);
-    BLI_SCOPED_DEFER([&]() { cpp_type.destruct(socket_value); });
+    BLD_SCOPED_DEFER([&]() { cpp_type.destruct(socket_value); });
     this->start_block(TooltipBlockType::Value);
     this->build_tooltip_value_generic({cpp_type, socket_value});
   }
@@ -313,7 +313,7 @@ class SocketTooltipBuilder {
       this->add_text_field_mono(fmt::format("{}:", connection_number));
       this->add_space();
       indentation_++;
-      BLI_SCOPED_DEFER([&]() { indentation_--; });
+      BLD_SCOPED_DEFER([&]() { indentation_--; });
       if (value_log) {
         this->build_tooltip_value_eval_log(*value_log);
       }
@@ -497,9 +497,9 @@ class SocketTooltipBuilder {
   void build_tooltip_value_quaternion(const math::Quaternion &value)
   {
     const math::EulerXYZ euler = math::to_euler(value);
-    const std::string value_str = fmt::format("{}" BLI_STR_UTF8_DEGREE_SIGN
-                                              " {}" BLI_STR_UTF8_DEGREE_SIGN
-                                              " {}" BLI_STR_UTF8_DEGREE_SIGN,
+    const std::string value_str = fmt::format("{}" BLD_STR_UTF8_DEGREE_SIGN
+                                              " {}" BLD_STR_UTF8_DEGREE_SIGN
+                                              " {}" BLD_STR_UTF8_DEGREE_SIGN,
                                               euler.x().degree(),
                                               euler.y().degree(),
                                               euler.z().degree());
@@ -572,7 +572,7 @@ class SocketTooltipBuilder {
     BUFFER_FOR_CPP_TYPE_VALUE(socket_base_cpp_type, socket_value);
     conversions.convert_to_uninitialized(
         value_type, socket_base_cpp_type, value.get(), socket_value);
-    BLI_SCOPED_DEFER([&]() { socket_base_cpp_type.destruct(socket_value); });
+    BLD_SCOPED_DEFER([&]() { socket_base_cpp_type.destruct(socket_value); });
 
     if (socket_base_cpp_type.is<int>()) {
       this->build_tooltip_value_int(*static_cast<int *>(socket_value));
@@ -666,7 +666,7 @@ class SocketTooltipBuilder {
 
     if (input_tooltips.is_empty()) {
       /* Should have been logged as constant value. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return;
     }
 
@@ -684,8 +684,8 @@ class SocketTooltipBuilder {
 
   std::string count_to_string(const int count)
   {
-    char str[BLI_STR_FORMAT_INT32_GROUPED_SIZE];
-    BLI_str_format_int_grouped(str, count);
+    char str[BLD_STR_FORMAT_INT32_GROUPED_SIZE];
+    BLD_str_format_int_grouped(str, count);
     return std::string(str);
   }
 
@@ -782,7 +782,7 @@ class SocketTooltipBuilder {
       this->add_text_field_mono(TIP_("Values:"));
       Vector<eval_log::BundleValueLog::Item> sorted_items = bundle_log.items;
       std::ranges::sort(sorted_items, [](const auto &a, const auto &b) {
-        return BLI_strcasecmp_natural(a.key.c_str(), b.key.c_str()) < 0;
+        return BLD_strcasecmp_natural(a.key.c_str(), b.key.c_str()) < 0;
       });
       for (const eval_log::BundleValueLog::Item &item : sorted_items) {
         this->add_space();
@@ -878,7 +878,7 @@ class SocketTooltipBuilder {
       }
       if (is_rotated) {
         this->add_text_field_mono(fmt::format(
-            "\u2022 {}: {}" BLI_STR_UTF8_DEGREE_SIGN, TIP_("Rotation"), rotation.degree()));
+            "\u2022 {}: {}" BLD_STR_UTF8_DEGREE_SIGN, TIP_("Rotation"), rotation.degree()));
       }
       if (is_scaled) {
         this->add_text_field_mono(
@@ -924,7 +924,7 @@ class SocketTooltipBuilder {
     switch (type) {
       case NODE_DEFAULT_INPUT_VALUE: {
         /* Should be handled elsewhere. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
       case NODE_DEFAULT_INPUT_INDEX_FIELD: {
@@ -977,7 +977,7 @@ class SocketTooltipBuilder {
 
   bool is_socket_default_value_used()
   {
-    BLI_assert(socket_.is_input());
+    BLD_assert(socket_.is_input());
     for (const bNodeLink *link : socket_.directly_linked_links()) {
       if (!link->is_used()) {
         continue;
@@ -1049,7 +1049,7 @@ class SocketTooltipBuilder {
         return TIP_("List");
       }
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return "Unknown";
   }
 

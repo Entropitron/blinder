@@ -8,8 +8,8 @@
 
 #include <cstdlib>
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_screen_types.h"
 #include "BLD_workspace_types.h"
@@ -102,7 +102,7 @@ bool ED_workspace_layout_delete(WorkSpace *workspace, WorkSpaceLayout *layout_ol
   const bScreen *screen_old = BLK_workspace_layout_screen_get(layout_old);
   WorkSpaceLayout *layout_new;
 
-  BLI_assert(BLI_findindex(&workspace->layouts, layout_old) != -1);
+  BLD_assert(BLD_findindex(&workspace->layouts, layout_old) != -1);
 
   /* Don't allow deleting temp full-screens for now. */
   if (BLK_screen_is_fullscreen_area(screen_old)) {
@@ -192,7 +192,7 @@ bool ED_workspace_layout_cycle(WorkSpace *workspace, const short direction, bCon
     return false;
   }
 
-  BLI_assert(ELEM(direction, 1, -1));
+  BLD_assert(ELEM(direction, 1, -1));
   WorkSpaceLayout *new_layout = BLK_workspace_layout_iter_circular(workspace,
                                                                    old_layout,
                                                                    workspace_layout_cycle_iter_cb,

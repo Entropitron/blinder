@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
 #include "BLD_scene_types.h"
 
@@ -115,7 +115,7 @@ bool ED_scene_fps_average_calc(const Scene *scene, SceneFPS_State *r_state)
     const int newest_index = ((fpsi->times_index - 1) + fpsi->times_num) % fpsi->times_num;
     const int oldest_index = (fpsi->times_num_set < fpsi->times_num) ? 0 : fpsi->times_index;
     const double delta = fpsi->times[newest_index] - fpsi->times[oldest_index];
-    BLI_assert(delta >= 0.0);
+    BLD_assert(delta >= 0.0);
     fpsi->fps_average = (delta > 0.0) ? float(double(fpsi->times_num_set - 1) / delta) : 0.0f;
   }
 

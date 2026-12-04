@@ -22,9 +22,9 @@
 #include "BLK_global.hh"
 #include "BLK_recents.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_mutex.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_fileops.hh"
+#include "BLD_mutex.hh"
+#include "BLD_path_utils.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -110,10 +110,10 @@ static void recents_init_impl()
    * in-memory defaults are still parsed above so API calls will work. */
   if (!G.background) {
     const std::string path = recents_file_path();
-    if (!path.empty() && BLI_exists(path.c_str())) {
+    if (!path.empty() && BLD_exists(path.c_str())) {
       /* Read with Blender file API for UTF-8 path support on Windows. */
       size_t size = 0;
-      char *data = BLI_file_read_text_as_mem(path.c_str(), 0, &size);
+      char *data = BLD_file_read_text_as_mem(path.c_str(), 0, &size);
       std::string content = data ? std::string(data, size) : std::string();
       MEM_delete(data);
       toml::result file_result = toml::try_parse_str(std::move(content), version);
@@ -190,7 +190,7 @@ bool save()
   if (path.empty()) {
     return false;
   }
-  FILE *file_handle = BLI_fopen(path.c_str(), "w");
+  FILE *file_handle = BLD_fopen(path.c_str(), "w");
   if (file_handle == nullptr) {
     return false;
   }

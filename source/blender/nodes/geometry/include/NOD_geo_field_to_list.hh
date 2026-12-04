@@ -44,7 +44,7 @@ struct FieldToListItemsAccessor : public socket_items::SocketItemsAccessorDefaul
   static void copy_item(const GeometryNodeFieldToListItem &src, GeometryNodeFieldToListItem &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(GeometryNodeFieldToListItem *item)

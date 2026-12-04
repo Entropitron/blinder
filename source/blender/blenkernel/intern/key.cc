@@ -14,14 +14,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -69,7 +69,7 @@ static void shapekey_copy_data(Main * /*bmain*/,
 {
   Key *key_dst = id_cast<Key *>(id_dst);
   const Key *key_src = id_cast<const Key *>(id_src);
-  BLI_duplicatelist(&key_dst->block, &key_src->block);
+  BLD_duplicatelist(&key_dst->block, &key_src->block);
 
   KeyBlock *kb_dst, *kb_src;
   for (kb_src = key_src->block.first(), kb_dst = key_dst->block.first(); kb_dst;
@@ -87,7 +87,7 @@ static void shapekey_copy_data(Main * /*bmain*/,
 static void shapekey_free_data(ID *id)
 {
   Key *key = id_cast<Key *>(id);
-  while (KeyBlock *kb = static_cast<KeyBlock *>(BLI_pophead(&key->block))) {
+  while (KeyBlock *kb = static_cast<KeyBlock *>(BLD_pophead(&key->block))) {
     if (kb->data) {
       MEM_delete_void(kb->data);
     }
@@ -106,8 +106,8 @@ static ID **shapekey_owner_pointer_get(ID *id, const bool debug_relationship_ass
   Key *key = id_cast<Key *>(id);
 
   if (debug_relationship_assert) {
-    BLI_assert(key->from != nullptr);
-    BLI_assert(BLK_key_from_id(key->from) == key);
+    BLD_assert(key->from != nullptr);
+    BLD_assert(BLK_key_from_id(key->from) == key);
   }
 
   return &key->from;
@@ -166,7 +166,7 @@ static void shapekey_blend_read_after_liblink(BlendLibReader * /*reader*/, ID *i
 {
   /* ShapeKeys should always only be linked indirectly through their user ID (mesh, Curve etc.), or
    * be fully local data, or part of linked packed data. */
-  BLI_assert((id->tag & ID_TAG_EXTERN) == 0 || ID_IS_PACKED(id));
+  BLD_assert((id->tag & ID_TAG_EXTERN) == 0 || ID_IS_PACKED(id));
   UNUSED_VARS_NDEBUG(id);
 }
 
@@ -217,7 +217,7 @@ struct WeightsArrayCache {
 
 void BLK_key_free_nolib(Key *key)
 {
-  while (KeyBlock *kb = static_cast<KeyBlock *>(BLI_pophead(&key->block))) {
+  while (KeyBlock *kb = static_cast<KeyBlock *>(BLD_pophead(&key->block))) {
     if (kb->data) {
       MEM_delete_void(kb->data);
     }
@@ -290,12 +290,12 @@ void BLK_key_sort(Key *key)
   /* If we find a key, move it. */
   if (kb) {
     kb = kb->next; /* next key is the out-of-order one */
-    BLI_remlink(&key->block, kb);
+    BLD_remlink(&key->block, kb);
 
     /* Find the right location and insert before. */
     for (KeyBlock &kb2 : key->block) {
       if (kb2.pos > kb->pos) {
-        BLI_insertlinkafter(&key->block, kb2.prev, kb);
+        BLD_insertlinkafter(&key->block, kb2.prev, kb);
         break;
       }
     }
@@ -645,7 +645,7 @@ static void copy_key_float3_weighted(const int vertex_count,
   if (vertex_count != source->totelem) {
     /* There was a system in place before that worked with keys that only have partial data. I
      * (christoph) removed that since there is no known case for that. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 
@@ -707,7 +707,7 @@ static void key_evaluate_relative_float3(Key *key,
       continue;
     }
     /* Reference can be any block. */
-    KeyBlock *reference_kb = static_cast<KeyBlock *>(BLI_findlink(&key->block, kb.relative));
+    KeyBlock *reference_kb = static_cast<KeyBlock *>(BLD_findlink(&key->block, kb.relative));
     if (reference_kb == nullptr) {
       continue;
     }
@@ -1061,7 +1061,7 @@ float *BLK_key_evaluate_object_ex(Object *ob,
 
   if (ob->shapeflag & OB_SHAPE_LOCK) {
     /* Shape locked, copy the locked shape instead of blending. */
-    KeyBlock *kb = static_cast<KeyBlock *>(BLI_findlink(&key->block, ob->shapenr - 1));
+    KeyBlock *kb = static_cast<KeyBlock *>(BLD_findlink(&key->block, ob->shapenr - 1));
 
     if (kb && (kb->flag & KEYBLOCK_MUTE)) {
       kb = key->refkey;
@@ -1124,7 +1124,7 @@ float *BLK_key_evaluate_object_ex(Object *ob,
         break;
       }
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
     }
   }
 
@@ -1199,7 +1199,7 @@ void BLK_keyblock_data_set_with_mat4(Key *key,
                                      const float4x4 &transform)
 {
   if (key->elemsize != sizeof(float[3])) {
-    BLI_assert_msg(0, "Invalid elemsize");
+    BLD_assert_msg(0, "Invalid elemsize");
     return;
   }
 
@@ -1329,7 +1329,7 @@ KeyBlock *BLK_keyblock_add(Key *key, const char *name)
   }
 
   kb = MEM_new<KeyBlock>("Keyblock");
-  BLI_addtail(&key->block, kb);
+  BLD_addtail(&key->block, kb);
   kb->type = KEY_LINEAR;
 
   const int tot = key->block.count();
@@ -1345,7 +1345,7 @@ KeyBlock *BLK_keyblock_add(Key *key, const char *name)
     }
   }
 
-  BLI_uniquename(&key->block, kb, DATA_("Key"), '.', offsetof(KeyBlock, name), sizeof(kb->name));
+  BLD_uniquename(&key->block, kb, DATA_("Key"), '.', offsetof(KeyBlock, name), sizeof(kb->name));
 
   kb->uid = key->uidgen++;
 
@@ -1366,12 +1366,12 @@ KeyBlock *BLK_keyblock_add(Key *key, const char *name)
 
 KeyBlock *BLK_keyblock_duplicate(Key *key, KeyBlock *kb_src)
 {
-  BLI_assert(BLI_findindex(&key->block, kb_src) != -1);
+  BLD_assert(BLD_findindex(&key->block, kb_src) != -1);
   KeyBlock *kb_dst = BLK_keyblock_add(key, kb_src->name);
   kb_dst->totelem = kb_src->totelem;
   kb_dst->data = MEM_dupalloc_void(kb_src->data);
-  BLI_remlink(&key->block, kb_dst);
-  BLI_insertlinkafter(&key->block, kb_src, kb_dst);
+  BLD_remlink(&key->block, kb_dst);
+  BLD_insertlinkafter(&key->block, kb_src, kb_dst);
   BLK_keyblock_copy_settings(kb_dst, kb_src);
   kb_dst->flag = kb_src->flag;
   return kb_dst;
@@ -1428,12 +1428,12 @@ KeyBlock *BLK_keyblock_find_by_index(Key *key, int index)
     return nullptr;
   }
 
-  return static_cast<KeyBlock *>(BLI_findlink(&key->block, index));
+  return static_cast<KeyBlock *>(BLD_findlink(&key->block, index));
 }
 
 KeyBlock *BLK_keyblock_find_name(Key *key, const char name[])
 {
-  return static_cast<KeyBlock *>(BLI_findstring(&key->block, name, offsetof(KeyBlock, name)));
+  return static_cast<KeyBlock *>(BLD_findstring(&key->block, name, offsetof(KeyBlock, name)));
 }
 
 KeyBlock *BLK_keyblock_find_uid(Key *key, const int uid)
@@ -1475,7 +1475,7 @@ std::optional<std::string> BLK_keyblock_curval_rnapath_get(const Key *key, const
 void BLK_keyblock_update_from_lattice(const Lattice *lt, KeyBlock *kb)
 {
 
-  BLI_assert(kb->totelem == lt->pntsu * lt->pntsv * lt->pntsw);
+  BLD_assert(kb->totelem == lt->pntsu * lt->pntsv * lt->pntsw);
 
   const int tot = kb->totelem;
   if (tot == 0) {
@@ -1548,7 +1548,7 @@ void BLK_keyblock_update_from_curve(const Curve * /*cu*/,
                                     KeyBlock *kb,
                                     const ListBaseT<Nurb> *nurb)
 {
-  BLI_assert(BLK_keyblock_curve_element_count(nurb) == kb->totelem);
+  BLD_assert(BLK_keyblock_curve_element_count(nurb) == kb->totelem);
 
   const int tot = kb->totelem;
   if (tot == 0) {
@@ -1667,7 +1667,7 @@ void BLK_keyblock_convert_to_curve(KeyBlock *kb, Curve * /*cu*/, ListBaseT<Nurb>
 
 void BLK_keyblock_update_from_mesh(const Mesh *mesh, KeyBlock *kb)
 {
-  BLI_assert(mesh->verts_num == kb->totelem);
+  BLD_assert(mesh->verts_num == kb->totelem);
 
   const int tot = mesh->verts_num;
   if (tot == 0) {
@@ -1816,7 +1816,7 @@ bool BLK_keyblock_move(Object *ob, int org_index, int new_index)
       KeyBlock *other_kb = rev ? kb->prev : kb->next;
 
       /* Swap with previous/next list item. */
-      BLI_listbase_swaplinks(&key->block, kb, other_kb);
+      BLD_listbase_swaplinks(&key->block, kb, other_kb);
 
       /* Swap absolute positions. */
       std::swap(kb->pos, other_kb->pos);
@@ -1923,7 +1923,7 @@ void BLK_keyblock_rename(Main &bmain, Key *key, KeyBlock *kb, const char *newnam
   STRNCPY_UTF8(kb->name, newname);
 
   /* Make sure the name is truly unique. */
-  BLI_uniquename(&key->block,
+  BLD_uniquename(&key->block,
                  kb,
                  CTX_DATA_(BLDT_I18NCONTEXT_ID_SHAPEKEY, "Key"),
                  '.',

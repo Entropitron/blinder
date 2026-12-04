@@ -10,10 +10,10 @@
 
 #include <string>
 
-#include "BLI_iterator.hh"
-#include "BLI_map.hh"
-#include "BLI_set.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_iterator.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLD_collection_types.h"
 #include "BLD_listBase.h"
@@ -23,7 +23,7 @@ namespace blinder {
 
 /* Structs */
 
-struct BLI_Iterator;
+struct BLD_Iterator;
 struct Base;
 struct BlendDataReader;
 struct BlendWriter;
@@ -487,7 +487,7 @@ using BLK_scene_collections_Cb = void (*)(Collection *ob, void *data);
        _base = _base->next) \
   { \
     Object *_object = _base->object; \
-    BLI_assert(_object != NULL);
+    BLD_assert(_object != NULL);
 
 #define FOREACH_COLLECTION_OBJECT_RECURSIVE_END \
   } \
@@ -499,13 +499,13 @@ using BLK_scene_collections_Cb = void (*)(Collection *ob, void *data);
  * Only use this in non-performance critical situations
  * (it iterates over all scene collections twice)
  */
-void BLK_scene_collections_iterator_begin(BLI_Iterator *iter, void *data_in);
-void BLK_scene_collections_iterator_next(BLI_Iterator *iter);
-void BLK_scene_collections_iterator_end(BLI_Iterator *iter);
+void BLK_scene_collections_iterator_begin(BLD_Iterator *iter, void *data_in);
+void BLK_scene_collections_iterator_next(BLD_Iterator *iter);
+void BLK_scene_collections_iterator_end(BLD_Iterator *iter);
 
-void BLK_scene_objects_iterator_begin(BLI_Iterator *iter, void *data_in);
-void BLK_scene_objects_iterator_next(BLI_Iterator *iter);
-void BLK_scene_objects_iterator_end(BLI_Iterator *iter);
+void BLK_scene_objects_iterator_begin(BLD_Iterator *iter, void *data_in);
+void BLK_scene_objects_iterator_next(BLD_Iterator *iter);
+void BLK_scene_objects_iterator_end(BLD_Iterator *iter);
 
 /**
  * Iterate over objects in the scene based on a flag.
@@ -519,9 +519,9 @@ struct SceneObjectsIteratorExData {
   void *iter_data;
 };
 
-void BLK_scene_objects_iterator_begin_ex(BLI_Iterator *iter, void *data_in);
-void BLK_scene_objects_iterator_next_ex(BLI_Iterator *iter);
-void BLK_scene_objects_iterator_end_ex(BLI_Iterator *iter);
+void BLK_scene_objects_iterator_begin_ex(BLD_Iterator *iter, void *data_in);
+void BLK_scene_objects_iterator_next_ex(BLD_Iterator *iter);
+void BLK_scene_objects_iterator_end_ex(BLD_Iterator *iter);
 
 /**
  * Generate a new #Set (or extend given `objects_set` if not NULL) with all objects referenced by

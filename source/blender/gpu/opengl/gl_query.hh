@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_vector.hh"
+#include "BLD_vector.hh"
 
 #include "gpu_query.hh"
 
@@ -49,7 +49,7 @@ static inline GLenum to_gl(GPUQueryType type)
     /* TODO(fclem): try with GL_ANY_SAMPLES_PASSED​. */
     return GL_SAMPLES_PASSED;
   }
-  BLI_assert(0);
+  BLD_assert(0);
   return GL_SAMPLES_PASSED;
 }
 

@@ -7,9 +7,9 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_listbase_iterator.hh"
-#include "BLI_ordered_edge.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_listbase_iterator.hh"
+#include "BLD_ordered_edge.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_math.hh"
@@ -143,7 +143,7 @@ static int corner_on_edge_connected_to_vert(const Span<int> corner_verts,
     return corner;
   }
   const int other = bke::mesh::face_corner_next(face, corner);
-  BLI_assert(corner_verts[other] == vert);
+  BLD_assert(corner_verts[other] == vert);
   return other;
 }
 
@@ -208,10 +208,10 @@ static Vector<CornerGroup> calc_corner_groups_for_vertex(const OffsetIndices<int
 }
 
 /* Calculate groups of corners that are contiguously connected to each input vertex.
- * BLI_NOINLINE because MSVC 17.7 has a codegen bug here, given there is only a single call to this
+ * BLD_NOINLINE because MSVC 17.7 has a codegen bug here, given there is only a single call to this
  * function, not inlining it for all platforms won't affect performance. See
  * https://developercommunity.visualstudio.com/t/10448291 for details. */
-BLI_NOINLINE static Array<Vector<CornerGroup>> calc_all_corner_groups(
+BLD_NOINLINE static Array<Vector<CornerGroup>> calc_all_corner_groups(
     const OffsetIndices<int> faces,
     const Span<int> corner_verts,
     const Span<int> corner_edges,

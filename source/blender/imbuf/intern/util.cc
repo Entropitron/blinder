@@ -12,10 +12,10 @@
 
 #include <cstdlib>
 
-#include "BLI_fileops.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_fileops.hh"
+#include "BLD_path_utils.hh"
 #ifdef _WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
 
 #include "IMB_filetype.hh"
@@ -113,25 +113,25 @@ const char *imb_ext_audio[] = {
 static int64_t imb_test_image_read_header_from_filepath(const char *filepath,
                                                         uchar buf[HEADER_SIZE])
 {
-  BLI_stat_t st;
+  BLD_stat_t st;
   int fp;
 
-  BLI_assert(!BLI_path_is_rel(filepath));
+  BLD_assert(!BLD_path_is_rel(filepath));
 
   CLOG_TRACE(&LOG, "%s: loading %s", __func__, filepath);
 
-  if (BLI_stat(filepath, &st) == -1) {
+  if (BLD_stat(filepath, &st) == -1) {
     return -1;
   }
   if (((st.st_mode) & S_IFMT) != S_IFREG) {
     return -1;
   }
 
-  if ((fp = BLI_open(filepath, O_BINARY | O_RDONLY, 0)) == -1) {
+  if ((fp = BLD_open(filepath, O_BINARY | O_RDONLY, 0)) == -1) {
     return -1;
   }
 
-  const int64_t size = BLI_read(fp, buf, HEADER_SIZE);
+  const int64_t size = BLD_read(fp, buf, HEADER_SIZE);
 
   close(fp);
   return size;
@@ -172,7 +172,7 @@ bool IMB_test_image_type_matches(const char *filepath, eImbFileType filetype)
   if (type != nullptr) {
     /* Requesting to load a type that can't check its own header doesn't make sense.
      * Keep the check for developers. */
-    BLI_assert(type->is_a != nullptr);
+    BLD_assert(type->is_a != nullptr);
     if (type->is_a != nullptr) {
       return type->is_a(buf, size_t(buf_size));
     }

@@ -28,10 +28,10 @@
 #include <fmt/format.h>
 
 #include "BLI_array_utils.hh"
-#include "BLI_bounds.hh"
-#include "BLI_color_types.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_task.hh"
+#include "BLD_bounds.hh"
+#include "BLD_color_types.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_task.hh"
 
 #include "BLD_object_types.h"
 #include "BLD_pointcloud_types.h"
@@ -86,7 +86,7 @@ static void index_mask_to_ibo(const IndexMask &mask, gpu::IndexBuf &ibo)
  *
  * \note Keep in sync with `unpack_quaternion_3_to_4` in `draw_gsplat_lib.bsl.hh`.
  */
-BLI_INLINE float3 pack_quaternion_4_to_3(const float4 &q)
+BLD_INLINE float3 pack_quaternion_4_to_3(const float4 &q)
 {
   float w = q.w;
   float a = 1.0f - w * w;
@@ -111,7 +111,7 @@ BLI_INLINE float3 pack_quaternion_4_to_3(const float4 &q)
  *
  * \note Keep in sync with `unpack_gaussian_*` in `draw_gsplat_lib.bsl.hh`.
  */
-BLI_INLINE uint4 pack_gaussian(const float3 &bounded_mean,
+BLD_INLINE uint4 pack_gaussian(const float3 &bounded_mean,
                                const float3 &bounded_log_scale,
                                bool log_scale_is_zero,
                                const math::Quaternion &rotation,
@@ -172,7 +172,7 @@ static_assert(sizeof(RadiancePack) == 48ul);
  *
  * \note Keep in sync with `eval_radiance` in `draw_gsplat.bsl.hh`.
  */
-BLI_INLINE RadiancePack pack_radiance(const Array<float3, radiance_coeffs_max> &radiance_sh)
+BLD_INLINE RadiancePack pack_radiance(const Array<float3, radiance_coeffs_max> &radiance_sh)
 {
   RadiancePack pack;
   for (uint32_t i = 0u; i < radiance_coeffs_max; ++i) {
@@ -631,7 +631,7 @@ void DRW_gsplat_batch_cache_dirty_tag(PointCloud *pointcloud, int mode)
       ptr->is_dirty = true;
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
 }
 

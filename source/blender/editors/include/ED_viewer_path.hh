@@ -10,9 +10,9 @@
 
 #include <optional>
 
-#include "BLI_compute_context.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_compute_context.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_compute_context_cache_fwd.hh"
 

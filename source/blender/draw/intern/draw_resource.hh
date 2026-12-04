@@ -11,16 +11,16 @@
  * Each of them are reference by resource index (#ResourceHandle).
  */
 
-#include "BLI_bounds.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_matrix.hh"
+#include "BLD_bounds.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_matrix.hh"
 
 #include "BLK_curve.hh"
 #include "BLK_duplilist.hh"
 #include "BLK_mesh.h"
 #include "BLK_object.hh"
 #include "BLK_volume.hh"
-#include "BLI_hash_c.hh"
+#include "BLD_hash_c.hh"
 #include "BLD_curve_types.h"
 #include "BLD_layer_types.h"
 #include "BLD_meta_types.h"
@@ -234,7 +234,7 @@ inline void ObjectBounds::sync(const Object &ob, float inflate_bounds)
   bounding_sphere.w = 0.0f; /* Enable test. */
 
   if (inflate_bounds != 0.0f) {
-    BLI_assert(inflate_bounds >= 0.0f);
+    BLD_assert(inflate_bounds >= 0.0f);
     float p = inflate_bounds;
     float n = -inflate_bounds;
     bounding_corners[0] += float4(n, n, n, 0.0f);

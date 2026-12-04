@@ -18,9 +18,9 @@
 #include "BLK_main_invariants.hh"
 #include "BLK_packedFile.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_search.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_search.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLDT_translation.hh"
 
@@ -1682,8 +1682,8 @@ void template_action(Layout *layout,
   }
 
   PropertyRNA *adt_action_prop = BLR_struct_type_find_property(BLR_AnimData, "action");
-  BLI_assert(adt_action_prop);
-  BLI_assert(BLR_property_type(adt_action_prop) == PROP_POINTER);
+  BLD_assert(adt_action_prop);
+  BLD_assert(BLR_property_type(adt_action_prop) == PROP_POINTER);
 
   /* Construct a pointer with the animated ID as owner, even when `adt` may be `nullptr`.
    * This way it is possible to use this RNA pointer to get/set `adt->action`, as that RNA property
@@ -1710,7 +1710,7 @@ void template_action(Layout *layout,
 
   template_ui.idcode = ID_AC;
   template_ui.idlb = which_libbase(CTX_data_main(C), ID_AC);
-  BLI_assert(template_ui.idlb);
+  BLD_assert(template_ui.idlb);
 
   Layout &row = layout->row(true);
   template_ID(C, row, template_ui, BLR_Action, flag, newop, nullptr, unlinkop, text, false, false);

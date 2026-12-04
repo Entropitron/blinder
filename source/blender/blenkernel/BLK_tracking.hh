@@ -10,8 +10,8 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_sys_types.hh"
 
 namespace blinder {
 

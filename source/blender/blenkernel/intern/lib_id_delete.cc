@@ -14,11 +14,11 @@
 #include "BLD_ID.h"
 #include "BLD_key_types.h"
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_set.hh"
-#include "BLI_vector.hh"
+#include "BLD_listbase.hh"
+#include "BLD_set.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_asset.hh"
@@ -88,7 +88,7 @@ void BLK_libblock_free_datablock(ID *id, const int /*flag*/)
     return;
   }
 
-  BLI_assert_msg(0, "IDType Missing IDTypeInfo");
+  BLD_assert_msg(0, "IDType Missing IDTypeInfo");
 }
 
 void BLK_libblock_free_runtime_data(ID *id)
@@ -131,14 +131,14 @@ static int id_free(Main *bmain, void *idv, int flag, const bool use_flag_from_id
     }
   }
 
-  BLI_assert((flag & LIB_ID_FREE_NO_MAIN) != 0 || bmain != nullptr);
-  BLI_assert((flag & LIB_ID_FREE_NO_MAIN) != 0 || (flag & LIB_ID_FREE_NOT_ALLOCATED) == 0);
-  BLI_assert((flag & LIB_ID_FREE_NO_MAIN) != 0 || (flag & LIB_ID_FREE_NO_USER_REFCOUNT) == 0);
+  BLD_assert((flag & LIB_ID_FREE_NO_MAIN) != 0 || bmain != nullptr);
+  BLD_assert((flag & LIB_ID_FREE_NO_MAIN) != 0 || (flag & LIB_ID_FREE_NOT_ALLOCATED) == 0);
+  BLD_assert((flag & LIB_ID_FREE_NO_MAIN) != 0 || (flag & LIB_ID_FREE_NO_USER_REFCOUNT) == 0);
 
   const short type = id->id_type();
 
   if (bmain && (flag & LIB_ID_FREE_NO_DEG_TAG) == 0) {
-    BLI_assert(bmain->is_locked_for_linking == false);
+    BLD_assert(bmain->is_locked_for_linking == false);
 
     DEG_id_type_tag(bmain, type);
   }
@@ -176,7 +176,7 @@ static int id_free(Main *bmain, void *idv, int flag, const bool use_flag_from_id
 
   if ((flag & LIB_ID_FREE_NO_MAIN) == 0) {
     ListBaseT<ID> *lb = which_libbase(bmain, type);
-    BLI_remlink(lb, id);
+    BLD_remlink(lb, id);
     if ((flag & LIB_ID_FREE_NO_NAMEMAP_REMOVE) == 0) {
       BLK_main_namemap_remove_id(*bmain, *id);
     }
@@ -284,7 +284,7 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
     /* Do not tag as no_main now, we want to unlink it first (lower-level ID management
      * code has some specific handling of 'no main' IDs that would be a problem in that
      * case). */
-    BLI_remlink(lb, id_iter);
+    BLD_remlink(lb, id_iter);
     BLK_main_namemap_remove_id(*bmain, *id_iter);
     ids_to_delete.add(id_iter);
     id_remapper.add(id_iter, nullptr);
@@ -406,7 +406,7 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
 void BLK_id_delete(Main *bmain, void *idv, const BKEIDDeleteOptions &options)
 {
   ID *id = static_cast<ID *>(idv);
-  BLI_assert_msg((id->tag & ID_TAG_NO_MAIN) == 0, "Cannot be used with IDs outside of Main");
+  BLD_assert_msg((id->tag & ID_TAG_NO_MAIN) == 0, "Cannot be used with IDs outside of Main");
 
   Set<ID *> ids_to_delete = {id};
   id_delete(bmain, ids_to_delete, options);

@@ -27,10 +27,10 @@
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_vector_c.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_anim_data.hh"
 #  include "BLK_animsys.hh"
@@ -161,7 +161,7 @@ static void rna_tracking_active_track_set(PointerRNA *ptr, PointerRNA value, Rep
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
   MovieTrackingTrack *track = static_cast<MovieTrackingTrack *>(value.data);
   MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
-  int index = BLI_findindex(&tracking_object->tracks, track);
+  int index = BLD_findindex(&tracking_object->tracks, track);
 
   if (index != -1) {
     tracking_object->active_track = track;
@@ -191,7 +191,7 @@ static void rna_tracking_active_plane_track_set(PointerRNA *ptr,
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
   MovieTrackingPlaneTrack *plane_track = static_cast<MovieTrackingPlaneTrack *>(value.data);
   MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
-  int index = BLI_findindex(&tracking_object->plane_tracks, plane_track);
+  int index = BLD_findindex(&tracking_object->plane_tracks, plane_track);
 
   if (index != -1) {
     tracking_object->active_plane_track = plane_track;
@@ -220,7 +220,7 @@ static void rna_tracking_object_active_track_set(PointerRNA *ptr,
 {
   MovieTrackingTrack *track = static_cast<MovieTrackingTrack *>(value.data);
   MovieTrackingObject *tracking_object = static_cast<MovieTrackingObject *>(ptr->data);
-  int index = BLI_findindex(&tracking_object->tracks, track);
+  int index = BLD_findindex(&tracking_object->tracks, track);
 
   if (index != -1) {
     tracking_object->active_track = track;
@@ -248,7 +248,7 @@ static void rna_tracking_object_active_plane_track_set(PointerRNA *ptr,
 {
   MovieTrackingPlaneTrack *plane_track = static_cast<MovieTrackingPlaneTrack *>(value.data);
   MovieTrackingObject *tracking_object = static_cast<MovieTrackingObject *>(ptr->data);
-  int index = BLI_findindex(&tracking_object->plane_tracks, plane_track);
+  int index = BLD_findindex(&tracking_object->plane_tracks, plane_track);
 
   if (index != -1) {
     tracking_object->active_plane_track = plane_track;
@@ -553,7 +553,7 @@ static PointerRNA rna_tracking_active_object_get(PointerRNA *ptr)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
   MovieTrackingObject *tracking_object = static_cast<MovieTrackingObject *>(
-      BLI_findlink(&clip->tracking.objects, clip->tracking.objectnr));
+      BLD_findlink(&clip->tracking.objects, clip->tracking.objectnr));
 
   return BLR_pointer_create_with_parent(*ptr, BLR_MovieTrackingObject, tracking_object);
 }
@@ -564,7 +564,7 @@ static void rna_tracking_active_object_set(PointerRNA *ptr,
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
   MovieTrackingObject *tracking_object = static_cast<MovieTrackingObject *>(value.data);
-  const int index = BLI_findindex(&clip->tracking.objects, tracking_object);
+  const int index = BLD_findindex(&clip->tracking.objects, tracking_object);
 
   if (index != -1) {
     clip->tracking.objectnr = index;

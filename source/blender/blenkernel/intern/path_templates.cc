@@ -10,9 +10,9 @@
 
 #include "BLDT_translation.hh"
 
-#include "BLI_math_base.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_span.hh"
+#include "BLD_math_base.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_span.hh"
 
 #include "BLK_blender_project.hh"
 #include "BLK_context.hh"
@@ -142,8 +142,8 @@ bool VariableMap::add_filename_only(StringRef var_name,
                                     StringRefNull full_path,
                                     StringRef fallback)
 {
-  const char *file_name = BLI_path_basename(full_path.c_str());
-  const char *file_name_end = BLI_path_extension_or_end(file_name);
+  const char *file_name = BLD_path_basename(full_path.c_str());
+  const char *file_name_end = BLD_path_extension_or_end(file_name);
 
   if (file_name[0] == '\0') {
     /* If there is no file name, default to the fallback. */
@@ -167,14 +167,14 @@ bool VariableMap::add_path_up_to_file(StringRef var_name,
   }
 
   /* No filename at the end. */
-  if (BLI_path_basename(full_path.c_str()) == full_path.end()) {
+  if (BLD_path_basename(full_path.c_str()) == full_path.end()) {
     return this->add_filepath(var_name, full_path);
   }
 
   Vector<char> dir_path(full_path.size() + 1);
   full_path.copy_unsafe(dir_path.data());
 
-  const bool success = BLI_path_parent_dir(dir_path.data());
+  const bool success = BLD_path_parent_dir(dir_path.data());
 
   if (!success || dir_path[0] == '\0') {
     /* If no path before the filename, default to the fallback. */
@@ -478,7 +478,7 @@ static int format_int_to_string(const FormatSpecifier &format,
                                 const int64_t integer_value,
                                 char r_output_string[FORMAT_BUFFER_SIZE])
 {
-  BLI_assert(format.type != FormatSpecifierType::SYNTAX_ERROR);
+  BLD_assert(format.type != FormatSpecifierType::SYNTAX_ERROR);
 
   r_output_string[0] = '\0';
   int output_length = 0;
@@ -492,8 +492,8 @@ static int format_int_to_string(const FormatSpecifier &format,
     }
 
     case FormatSpecifierType::INTEGER: {
-      BLI_assert(format.integer_digit_count.has_value());
-      BLI_assert(*format.integer_digit_count > 0);
+      BLD_assert(format.integer_digit_count.has_value());
+      BLD_assert(*format.integer_digit_count > 0);
       output_length = fmt::format_to_n(r_output_string,
                                        FORMAT_BUFFER_SIZE - 1,
                                        "{:0{}}",
@@ -509,11 +509,11 @@ static int format_int_to_string(const FormatSpecifier &format,
        * formatter for this because we could lose precision with very large
        * numbers. Instead we simply print the integer, and then append ".000..."
        * to it. */
-      BLI_assert(format.fractional_digit_count.has_value());
-      BLI_assert(*format.fractional_digit_count > 0);
+      BLD_assert(format.fractional_digit_count.has_value());
+      BLD_assert(*format.fractional_digit_count > 0);
 
       if (format.integer_digit_count.has_value()) {
-        BLI_assert(*format.integer_digit_count > 0);
+        BLD_assert(*format.integer_digit_count > 0);
         output_length = fmt::format_to_n(r_output_string,
                                          FORMAT_BUFFER_SIZE - 1,
                                          "{:0{}}",
@@ -540,7 +540,7 @@ static int format_int_to_string(const FormatSpecifier &format,
     }
 
     case FormatSpecifierType::SYNTAX_ERROR: {
-      BLI_assert_msg(
+      BLD_assert_msg(
           false,
           "Format specifiers with invalid syntax should have been rejected before getting here.");
       break;
@@ -562,7 +562,7 @@ static int format_float_to_string(const FormatSpecifier &format,
                                   const double float_value,
                                   char r_output_string[FORMAT_BUFFER_SIZE])
 {
-  BLI_assert(format.type != FormatSpecifierType::SYNTAX_ERROR);
+  BLD_assert(format.type != FormatSpecifierType::SYNTAX_ERROR);
 
   r_output_string[0] = '\0';
   int output_length = 0;
@@ -594,12 +594,12 @@ static int format_float_to_string(const FormatSpecifier &format,
     }
 
     case FormatSpecifierType::FLOAT: {
-      BLI_assert(format.fractional_digit_count.has_value());
-      BLI_assert(*format.fractional_digit_count > 0);
+      BLD_assert(format.fractional_digit_count.has_value());
+      BLD_assert(*format.fractional_digit_count > 0);
 
       if (format.integer_digit_count.has_value()) {
         /* Both integer and fractional component lengths are specified. */
-        BLI_assert(*format.integer_digit_count > 0);
+        BLD_assert(*format.integer_digit_count > 0);
         output_length = fmt::format_to_n(r_output_string,
                                          FORMAT_BUFFER_SIZE - 1,
                                          "{:0{}.{}f}",
@@ -625,7 +625,7 @@ static int format_float_to_string(const FormatSpecifier &format,
     }
 
     case FormatSpecifierType::SYNTAX_ERROR: {
-      BLI_assert_msg(
+      BLD_assert_msg(
           false,
           "Format specifiers with invalid syntax should have been rejected before getting here.");
       break;
@@ -887,7 +887,7 @@ static std::optional<Error> token_to_syntax_error(const Token &token)
       return std::nullopt;
   }
 
-  BLI_assert_msg(false, "Unhandled token type.");
+  BLD_assert_msg(false, "Unhandled token type.");
   return std::nullopt;
 }
 
@@ -966,7 +966,7 @@ static Vector<Error> eval_template(std::string *r_out_path,
       /* Syntax errors should have been handled above. */
       case TokenType::VARIABLE_SYNTAX_ERROR:
       case TokenType::UNESCAPED_CURLY_BRACE_ERROR: {
-        BLI_assert_msg(false, "Unhandled syntax error.");
+        BLD_assert_msg(false, "Unhandled syntax error.");
         continue;
       }
 
@@ -991,7 +991,7 @@ static Vector<Error> eval_template(std::string *r_out_path,
             continue;
           }
           STRNCPY(replacement_string, string_value->c_str());
-          BLI_path_make_safe_filename(replacement_string);
+          BLD_path_make_safe_filename(replacement_string);
           break;
         }
 
@@ -1056,14 +1056,14 @@ Vector<Error> BLK_path_apply_template(char *path,
                                       int path_maxncpy,
                                       const VariableMap &template_variables)
 {
-  BLI_assert(path != nullptr);
+  BLD_assert(path != nullptr);
 
   std::string evaluated_path;
   const Vector<Error> errors = eval_template(&evaluated_path, path, template_variables);
 
   if (errors.is_empty()) {
     /* No errors, so copy the modified path back to the original. */
-    BLI_strncpy(path, evaluated_path.c_str(), path_maxncpy);
+    BLD_strncpy(path, evaluated_path.c_str(), path_maxncpy);
   }
   return errors;
 }
@@ -1072,8 +1072,8 @@ Vector<Error> BLK_path_apply_template_alloc(char **path,
                                             int path_maxncpy,
                                             const VariableMap &template_variables)
 {
-  BLI_assert(path != nullptr);
-  BLI_assert(*path != nullptr);
+  BLD_assert(path != nullptr);
+  BLD_assert(*path != nullptr);
 
   std::string evaluated_path;
   const Vector<Error> errors = eval_template(&evaluated_path, *path, template_variables);
@@ -1084,7 +1084,7 @@ Vector<Error> BLK_path_apply_template_alloc(char **path,
 
   const int buffer_size = math::min(int(evaluated_path.size()) + 1, path_maxncpy);
   char *buffer = MEM_new_array_uninitialized<char>(buffer_size, __func__);
-  BLI_strncpy(buffer, evaluated_path.c_str(), buffer_size);
+  BLD_strncpy(buffer, evaluated_path.c_str(), buffer_size);
 
   MEM_delete(*path);
   *path = buffer;
@@ -1114,7 +1114,7 @@ std::string BLK_path_template_error_to_string(const Error &error, StringRef path
     }
   }
 
-  BLI_assert_msg(false, "Unhandled error type.");
+  BLD_assert_msg(false, "Unhandled error type.");
   return "Unknown error.";
 }
 
@@ -1123,7 +1123,7 @@ void BLK_report_path_template_errors(ReportList *reports,
                                      StringRef path,
                                      Span<Error> errors)
 {
-  BLI_assert(!errors.is_empty());
+  BLD_assert(!errors.is_empty());
 
   std::string error_message = "Parse errors in path '" + path + "':";
   for (const Error &error : errors) {

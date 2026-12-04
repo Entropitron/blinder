@@ -6,10 +6,10 @@
 
 #include <memory>
 
-#include "BLI_function_ref.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string_ref.hh"
 
 namespace blinder::ocio {
 

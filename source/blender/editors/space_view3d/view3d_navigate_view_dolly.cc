@@ -9,7 +9,7 @@
 #include "BLK_context.hh"
 #include "BLK_report.hh"
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "WM_api.hh"
 

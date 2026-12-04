@@ -148,12 +148,12 @@ void BLK_ocean_free_modifier_cache(struct OceanModifierData *omd);
  * Model is intended for large area 'fully developed' sea, where winds have been steadily blowing
  * for days over an area that includes hundreds of wavelengths on a side.
  */
-float BLI_ocean_spectrum_piersonmoskowitz(const struct Ocean *oc, float kx, float kz);
+float BLD_ocean_spectrum_piersonmoskowitz(const struct Ocean *oc, float kx, float kz);
 /**
  * TMA extends the JONSWAP spectrum.
  * This spectral model is best suited to shallow water.
  */
-float BLI_ocean_spectrum_texelmarsenarsloe(const struct Ocean *oc, float kx, float kz);
+float BLD_ocean_spectrum_texelmarsenarsloe(const struct Ocean *oc, float kx, float kz);
 /**
  * Hasselmann et al, 1973. This model extends the Pierson-Moskowitz model with a peak sharpening
  * function This enhancement is an artificial construct to address the problem that the wave
@@ -162,6 +162,6 @@ float BLI_ocean_spectrum_texelmarsenarsloe(const struct Ocean *oc, float kx, flo
  * The fetch parameter represents the distance from a lee shore,
  * called the fetch, or the distance over which the wind blows with constant velocity.
  */
-float BLI_ocean_spectrum_jonswap(const struct Ocean *oc, float kx, float kz);
+float BLD_ocean_spectrum_jonswap(const struct Ocean *oc, float kx, float kz);
 
 }  // namespace blinder

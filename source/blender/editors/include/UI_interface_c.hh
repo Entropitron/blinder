@@ -14,11 +14,11 @@
 #include <string>
 #include <type_traits>
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8_symbols.hh"
-#include "BLI_sys_types.hh" /* size_t */
+#include "BLD_compiler_attrs.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8_symbols.hh"
+#include "BLD_sys_types.hh" /* size_t */
 
 #include "BLD_listBase.h"
 #include "BLD_userdef_types.h"
@@ -104,13 +104,13 @@ struct Block;
 /**
  * Character used when value is indeterminate (multiple, unknown, unset).
  */
-#define UI_VALUE_INDETERMINATE_CHAR BLI_STR_UTF8_EM_DASH
+#define UI_VALUE_INDETERMINATE_CHAR BLD_STR_UTF8_EM_DASH
 
 /**
  * Separator for text in search menus (right pointing arrow).
  * keep in sync with `string_search.cc`.
  */
-#define UI_MENU_ARROW_SEP BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
+#define UI_MENU_ARROW_SEP BLD_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
 
 /**
  * For #ARegion.overlap regions, pass events though if they don't overlap
@@ -657,9 +657,9 @@ struct ButtonTypeWithPointerType {
   ButtonTypeWithPointerType(ButtonType bt, ButPointerType pt, int i)
       : but_type{bt}, pointer_type{pt}, bit_index{char(i)}
   {
-    BLI_assert(bool(pointer_type & ButPointerType::Bit));
-    BLI_assert(bit_index >= 0);
-    BLI_assert(bit_index < but_pointer_bit_max_index(pointer_type & ~ButPointerType::Bit));
+    BLD_assert(bool(pointer_type & ButPointerType::Bit));
+    BLD_assert(bit_index >= 0);
+    BLD_assert(bit_index < but_pointer_bit_max_index(pointer_type & ~ButPointerType::Bit));
   }
 };
 

@@ -6,10 +6,10 @@
  * \ingroup edtransform
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_camera.h"
 #include "BLK_context.hh"
@@ -159,21 +159,21 @@ void setTransformViewAspect(TransInfo *t, float r_aspect[3])
 
 static void convertViewVec2D(View2D *v2d, float r_vec[3], int dx, int dy)
 {
-  float divx = BLI_rcti_size_x(&v2d->mask);
-  float divy = BLI_rcti_size_y(&v2d->mask);
+  float divx = BLD_rcti_size_x(&v2d->mask);
+  float divy = BLD_rcti_size_y(&v2d->mask);
 
-  r_vec[0] = BLI_rctf_size_x(&v2d->cur) * dx / divx;
-  r_vec[1] = BLI_rctf_size_y(&v2d->cur) * dy / divy;
+  r_vec[0] = BLD_rctf_size_x(&v2d->cur) * dx / divx;
+  r_vec[1] = BLD_rctf_size_y(&v2d->cur) * dy / divy;
   r_vec[2] = 0.0f;
 }
 
 static void convertViewVec2D_mask(View2D *v2d, float r_vec[3], int dx, int dy)
 {
-  float divx = BLI_rcti_size_x(&v2d->mask);
-  float divy = BLI_rcti_size_y(&v2d->mask);
+  float divx = BLD_rcti_size_x(&v2d->mask);
+  float divy = BLD_rcti_size_y(&v2d->mask);
 
-  float mulx = BLI_rctf_size_x(&v2d->cur);
-  float muly = BLI_rctf_size_y(&v2d->cur);
+  float mulx = BLD_rctf_size_x(&v2d->cur);
+  float muly = BLD_rctf_size_y(&v2d->cur);
 
   /* Difference with #convertViewVec2D. */
   /* Clamp w/h, mask only. */
@@ -283,8 +283,8 @@ void projectFloatViewCenterFallback(TransInfo *t, float adr[2])
                                                 no_shift,
                                                 false,
                                                 true);
-            adr[0] = BLI_rctf_cent_x(&viewborder);
-            adr[1] = BLI_rctf_cent_y(&viewborder);
+            adr[0] = BLD_rctf_cent_x(&viewborder);
+            adr[1] = BLD_rctf_cent_y(&viewborder);
             changed = true;
           }
         }
@@ -419,7 +419,7 @@ void projectIntViewEx(TransInfo *t, const float vec[3], int adr[2], const eV3DPr
       }
     }
     else {
-      BLI_assert(0);
+      BLD_assert(0);
     }
   }
   else if (t->spacetype == SPACE_NODE) {
@@ -1054,7 +1054,7 @@ static bool transform_event_modal_constraint(TransInfo *t, short modal_type)
   }
 
   if (t->flag & T_2D_EDIT) {
-    BLI_assert(modal_type < TFM_MODAL_PLANE_X);
+    BLD_assert(modal_type < TFM_MODAL_PLANE_X);
     if (constraint_new == CON_AXIS2) {
       return false;
     }
@@ -1350,7 +1350,7 @@ wmOperatorStatus transformEvent(TransInfo *t, wmOperator *op, const wmEvent *eve
         if (t->spacetype == SPACE_NODE) {
           SpaceNode *snode = t->area->spacedata.first_as<SpaceNode>();
 
-          BLI_assert(t->area->spacetype == t->spacetype);
+          BLD_assert(t->area->spacetype == t->spacetype);
 
           if (snode->insert_ofs_dir == SNODE_INSERTOFS_DIR_RIGHT) {
             snode->insert_ofs_dir = SNODE_INSERTOFS_DIR_LEFT;
@@ -1359,7 +1359,7 @@ wmOperatorStatus transformEvent(TransInfo *t, wmOperator *op, const wmEvent *eve
             snode->insert_ofs_dir = SNODE_INSERTOFS_DIR_RIGHT;
           }
           else {
-            BLI_assert(0);
+            BLD_assert(0);
           }
 
           t->redraw |= TREDRAW_SOFT;
@@ -1423,7 +1423,7 @@ wmOperatorStatus transformEvent(TransInfo *t, wmOperator *op, const wmEvent *eve
 
                 /* When first called, set #TREDRAW_HARD to select constraint immediately in
                  * #selectConstraint. */
-                BLI_assert(t->redraw == TREDRAW_HARD);
+                BLD_assert(t->redraw == TREDRAW_HARD);
               }
             }
           }
@@ -2193,7 +2193,7 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
       }
 
       if (!tc->sorted_index_map) {
-        BLI_assert_msg(tc->data[0].flag & TD_SELECTED,
+        BLD_assert_msg(tc->data[0].flag & TD_SELECTED,
                        "Without sorted_index_map, all items are expected to be selected");
         has_selected_any = true;
         break;

@@ -10,12 +10,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_color_types.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_color_types.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_curve_types.h"
 #include "BLD_object_types.h"
@@ -72,7 +72,7 @@ static void curve_render_overlay_verts_edges_len_get(ListBaseT<Nurb> *lb,
                                                      int *r_vert_len,
                                                      int *r_edge_len)
 {
-  BLI_assert(r_vert_len || r_edge_len);
+  BLD_assert(r_vert_len || r_edge_len);
   int vert_len = 0;
   int edge_len = 0;
   for (Nurb &nu : *lb) {
@@ -255,37 +255,37 @@ static void curve_render_data_free(CurveRenderData *rdata)
 
 static int curve_render_data_overlay_verts_len_get(const CurveRenderData *rdata)
 {
-  BLI_assert(rdata->types & CU_DATATYPE_OVERLAY);
+  BLD_assert(rdata->types & CU_DATATYPE_OVERLAY);
   return rdata->overlay.vert_len;
 }
 
 static int curve_render_data_overlay_edges_len_get(const CurveRenderData *rdata)
 {
-  BLI_assert(rdata->types & CU_DATATYPE_OVERLAY);
+  BLD_assert(rdata->types & CU_DATATYPE_OVERLAY);
   return rdata->overlay.edge_len;
 }
 
 static int curve_render_data_wire_verts_len_get(const CurveRenderData *rdata)
 {
-  BLI_assert(rdata->types & CU_DATATYPE_WIRE);
+  BLD_assert(rdata->types & CU_DATATYPE_WIRE);
   return rdata->wire.vert_len;
 }
 
 static int curve_render_data_wire_edges_len_get(const CurveRenderData *rdata)
 {
-  BLI_assert(rdata->types & CU_DATATYPE_WIRE);
+  BLD_assert(rdata->types & CU_DATATYPE_WIRE);
   return rdata->wire.edge_len;
 }
 
 static int curve_render_data_wire_curve_len_get(const CurveRenderData *rdata)
 {
-  BLI_assert(rdata->types & CU_DATATYPE_WIRE);
+  BLD_assert(rdata->types & CU_DATATYPE_WIRE);
   return rdata->wire.curve_len;
 }
 
 static int curve_render_data_normal_len_get(const CurveRenderData *rdata)
 {
-  BLI_assert(rdata->types & CU_DATATYPE_NORMAL);
+  BLD_assert(rdata->types & CU_DATATYPE_NORMAL);
   return rdata->normal.len;
 }
 
@@ -411,7 +411,7 @@ void DRW_curve_batch_cache_dirty_tag(Curve *cu, int mode)
       GPU_BATCH_DISCARD_SAFE(cache->batch.edit_verts);
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
   }
 }
 
@@ -615,7 +615,7 @@ static void curve_create_edit_curves_nor(CurveRenderData *rdata,
       nr -= skip;
     }
   }
-  BLI_assert(vbo_len_used == verts_len_capacity);
+  BLD_assert(vbo_len_used == verts_len_capacity);
 }
 
 static uint8_t beztriple_vflag_get(CurveRenderData *rdata,
@@ -633,7 +633,7 @@ static uint8_t beztriple_vflag_get(CurveRenderData *rdata,
   SET_FLAG_FROM_TEST(vflag, handle_point, BEZIER_HANDLE);
   SET_FLAG_FROM_TEST(vflag, handle_selected, VFLAG_VERT_SELECTED_BEZT_HANDLE);
   /* Setting flags that overlap with will cause the color id not to work properly. */
-  BLI_assert((vflag >> COLOR_SHIFT) == 0);
+  BLD_assert((vflag >> COLOR_SHIFT) == 0);
   /* handle color id */
   vflag |= col_id << COLOR_SHIFT;
   return vflag;
@@ -647,7 +647,7 @@ static uint8_t bpoint_vflag_get(CurveRenderData *rdata, uint8_t flag, int v_idx,
   SET_FLAG_FROM_TEST(vflag, (nu_id == rdata->actnu), ACTIVE_NURB);
   SET_FLAG_FROM_TEST(vflag, ((u % 2) == 0), EVEN_U_BIT);
   /* Setting flags that overlap with will cause the color id not to work properly. */
-  BLI_assert((vflag >> COLOR_SHIFT) == 0);
+  BLD_assert((vflag >> COLOR_SHIFT) == 0);
   vflag |= COLOR_NURB_ULINE_ID << COLOR_SHIFT;
   return vflag;
 }
@@ -838,7 +838,7 @@ gpu::Batch *DRW_curve_batch_cache_get_edit_verts(Curve *cu)
 
 void DRW_curve_batch_cache_create_requested(Object *ob, const Scene *scene)
 {
-  BLI_assert(ELEM(ob->type, OB_CURVES_LEGACY, OB_SURF, OB_FONT));
+  BLD_assert(ELEM(ob->type, OB_CURVES_LEGACY, OB_SURF, OB_FONT));
 
   Curve *cu = id_cast<Curve *>(ob->data);
   CurveBatchCache *cache = curve_batch_cache_get(cu);
@@ -917,7 +917,7 @@ void DRW_curve_batch_cache_create_requested(Object *ob, const Scene *scene)
 #ifndef NDEBUG
   /* Make sure all requested batches have been setup. */
   for (int i = 0; i < sizeof(cache->batch) / sizeof(void *); i++) {
-    BLI_assert(!DRW_batch_requested(((gpu::Batch **)&cache->batch)[i], (GPUPrimType)0));
+    BLD_assert(!DRW_batch_requested(((gpu::Batch **)&cache->batch)[i], (GPUPrimType)0));
   }
 #endif
 }

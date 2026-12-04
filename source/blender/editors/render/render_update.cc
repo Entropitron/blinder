@@ -25,9 +25,9 @@
 
 #include "DRW_engine.hh"
 
-#include "BLI_function_ref.hh"
-#include "BLI_listbase.hh"
-#include "BLI_threads.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_threads.hh"
 
 #include "BLK_brush.hh"
 #include "BLK_context.hh"
@@ -190,7 +190,7 @@ void ED_render_scene_update(const DEGEditorUpdateContext *update_ctx, const bool
 
   /* don't do this render engine update if we're updating the scene from
    * other threads doing e.g. rendering or baking jobs */
-  if (!BLI_thread_is_main()) {
+  if (!BLD_thread_is_main()) {
     return;
   }
 
@@ -415,7 +415,7 @@ void ED_render_id_flush_update(const DEGEditorUpdateContext *update_ctx, ID *id)
   /* this can be called from render or baking thread when a python script makes
    * changes, in that case we don't want to do any editor updates, and making
    * GPU changes is not possible because OpenGL only works in the main thread */
-  if (!BLI_thread_is_main()) {
+  if (!BLD_thread_is_main()) {
     return;
   }
   Main *bmain = update_ctx->bmain;

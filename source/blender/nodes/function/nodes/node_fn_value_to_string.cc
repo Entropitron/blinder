@@ -82,7 +82,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
       return &int_to_str_fn;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 

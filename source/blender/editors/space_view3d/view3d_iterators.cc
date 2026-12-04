@@ -13,9 +13,9 @@
 #include "BLD_object_types.h"
 #include "BLD_screen_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -58,7 +58,7 @@ static int content_planes_from_clip_flag(const ARegion *region,
                                          const eV3DProjTest clip_flag,
                                          float planes[6][4])
 {
-  BLI_assert(clip_flag & V3D_PROJ_TEST_CLIP_CONTENT);
+  BLD_assert(clip_flag & V3D_PROJ_TEST_CLIP_CONTENT);
 
   float *clip_xmin = nullptr, *clip_xmax = nullptr;
   float *clip_ymin = nullptr, *clip_ymax = nullptr;
@@ -85,7 +85,7 @@ static int content_planes_from_clip_flag(const ARegion *region,
     clip_zmax = planes[planes_len++];
   }
 
-  BLI_assert(planes_len <= 6);
+  BLD_assert(planes_len <= 6);
   if (planes_len != 0) {
     RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
     const float4x4 projection = ED_view3d_ob_project_mat_get(rv3d, ob);
@@ -125,7 +125,7 @@ static bool view3d_project_segment_to_screen_with_content_clip_planes(
 
   if ((status_a == V3D_PROJ_RET_OK) && (status_b == V3D_PROJ_RET_OK)) {
     if (clip_flag & V3D_PROJ_TEST_CLIP_WIN) {
-      if (!BLI_rctf_isect_segment(win_rect, r_screen_co_a, r_screen_co_b)) {
+      if (!BLD_rctf_isect_segment(win_rect, r_screen_co_a, r_screen_co_b)) {
         return false;
       }
     }
@@ -294,7 +294,7 @@ void meshobject_foreachScreenVert(const ViewContext *vc,
                                   void *user_data,
                                   eV3DProjTest clip_flag)
 {
-  BLI_assert((clip_flag & V3D_PROJ_TEST_CLIP_CONTENT) == 0);
+  BLD_assert((clip_flag & V3D_PROJ_TEST_CLIP_CONTENT) == 0);
   foreachScreenObjectVert_userData data;
 
   const Object *ob_eval = DEG_get_evaluated(vc->depsgraph, vc->obact);
@@ -468,7 +468,7 @@ static void mesh_foreachScreenEdge_clip_bb_segment__mapFunc(void *user_data,
     return;
   }
 
-  BLI_assert(data->clip_flag & V3D_PROJ_TEST_CLIP_BB);
+  BLD_assert(data->clip_flag & V3D_PROJ_TEST_CLIP_BB);
 
   float v_a_clip[3], v_b_clip[3];
   if (!clip_segment_v3_plane_n(v_a, v_b, data->vc.rv3d->clip_local, 4, v_a_clip, v_b_clip)) {
@@ -575,7 +575,7 @@ void mesh_foreachScreenFace(
     void *user_data,
     const eV3DProjTest clip_flag)
 {
-  BLI_assert((clip_flag & V3D_PROJ_TEST_CLIP_CONTENT) == 0);
+  BLD_assert((clip_flag & V3D_PROJ_TEST_CLIP_CONTENT) == 0);
   foreachScreenFace_userData data;
 
   const Mesh *mesh = bke::editbmesh_get_eval_cage_from_orig(

@@ -23,10 +23,10 @@
 
 #include "BLK_screen.hh"
 
-#include "BLI_bounds.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_rect.hh"
+#include "BLD_bounds.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_rect.hh"
 
 #include "ED_screen.hh"
 
@@ -53,10 +53,10 @@ struct ViewLink : public Link {
 template<class T>
 static T *block_add_view_impl(Block &block, StringRef idname, std::unique_ptr<AbstractView> view)
 {
-  BLI_assert(idname.size() < int64_t(sizeof(uiViewStateLink::idname)));
+  BLD_assert(idname.size() < int64_t(sizeof(uiViewStateLink::idname)));
 
   ViewLink *view_link = MEM_new<ViewLink>(__func__);
-  BLI_addtail(&block.views, view_link);
+  BLD_addtail(&block.views, view_link);
 
   view_link->view = std::move(view);
   view_link->idname = idname;
@@ -90,7 +90,7 @@ void ViewLink::views_bounds_calc(const Block &block)
   Map<AbstractView *, rcti> views_bounds;
 
   rcti minmax;
-  BLI_rcti_init_minmax(&minmax);
+  BLD_rcti_init_minmax(&minmax);
   for (ViewLink &link : block.views) {
     views_bounds.add(link.view.get(), minmax);
   }
@@ -110,13 +110,13 @@ void ViewLink::views_bounds_calc(const Block &block)
 
     rcti &bounds = views_bounds.lookup(&view);
     rcti but_rcti{};
-    BLI_rcti_rctf_copy_round(&but_rcti, &view_item_but->rect);
-    BLI_rcti_do_minmax_rcti(&bounds, &but_rcti);
+    BLD_rcti_rctf_copy_round(&but_rcti, &view_item_but->rect);
+    BLD_rcti_do_minmax_rcti(&bounds, &but_rcti);
   }
 
   for (const auto item : views_bounds.items()) {
     const rcti &bounds = item.value;
-    if (BLI_rcti_is_empty(&bounds)) {
+    if (BLD_rcti_is_empty(&bounds)) {
       continue;
     }
 
@@ -139,7 +139,7 @@ void block_view_persistent_state_restore(const ARegion &region,
   }();
 
   if (idname.is_empty()) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 
@@ -160,7 +160,7 @@ static uiViewStateLink *ensure_view_state(ARegion &region, const ViewLink &link)
 
   uiViewStateLink *new_state = MEM_new<uiViewStateLink>(__func__);
   link.idname.copy(new_state->idname, sizeof(new_state->idname));
-  BLI_addhead(&region.view_states, new_state);
+  BLD_addhead(&region.view_states, new_state);
   return new_state;
 }
 
@@ -219,9 +219,9 @@ AbstractView *region_view_find_at(const ARegion *region,
 
       rcti padded_bounds = *bounds;
       if (pad) {
-        BLI_rcti_pad(&padded_bounds, pad, pad);
+        BLD_rcti_pad(&padded_bounds, pad, pad);
       }
-      if (BLI_rcti_isect_pt(&padded_bounds, mx, my)) {
+      if (BLD_rcti_isect_pt(&padded_bounds, mx, my)) {
         if (r_block != nullptr) {
           *r_block = &block;
         }

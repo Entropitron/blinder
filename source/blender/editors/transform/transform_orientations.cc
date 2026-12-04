@@ -22,14 +22,14 @@
 #include "BLD_space_types.h"
 #include "BLD_view3d_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -78,12 +78,12 @@ static TransformOrientation *findOrientationName(ListBaseT<TransformOrientation>
                                                  const char *name)
 {
   return static_cast<TransformOrientation *>(
-      BLI_findstring(lb, name, offsetof(TransformOrientation, name)));
+      BLD_findstring(lb, name, offsetof(TransformOrientation, name)));
 }
 
 static void uniqueOrientationName(ListBaseT<TransformOrientation> *lb, char *name)
 {
-  BLI_uniquename_cb(
+  BLD_uniquename_cb(
       [&](const StringRefNull check_name) {
         return findOrientationName(lb, check_name.c_str()) != nullptr;
       },
@@ -247,7 +247,7 @@ static bool test_rotmode_euler(short rotmode)
 }
 
 /**
- * Could move into BLI_math_rotation_c.hh however this is only useful for display/editing
+ * Could move into BLD_math_rotation_c.hh however this is only useful for display/editing
  * purposes.
  */
 static void axis_angle_to_gimbal_axis(float gmat[3][3], const float axis[3], const float angle)
@@ -412,8 +412,8 @@ bool createSpaceNormal(float mat[3][3], const float normal[3])
 
 bool createSpaceNormalTangent(float mat[3][3], const float normal[3], const float tangent[3])
 {
-  BLI_ASSERT_UNIT_V3(normal);
-  BLI_ASSERT_UNIT_V3(tangent);
+  BLD_ASSERT_UNIT_V3(normal);
+  BLD_ASSERT_UNIT_V3(tangent);
 
   if (is_zero_v3(normal)) [[unlikely]] {
     /* Error return. */
@@ -528,7 +528,7 @@ TransformOrientation *addMatrixSpace(bContext *C,
   /* If not, create a new one. */
   if (ts == nullptr) {
     ts = MEM_new<TransformOrientation>("UserTransSpace from matrix");
-    BLI_addtail(transform_orientations, ts);
+    BLD_addtail(transform_orientations, ts);
     STRNCPY_UTF8(ts->name, name);
   }
 
@@ -554,7 +554,7 @@ void BIF_selectTransformOrientation(bContext *C, TransformOrientation *target)
   Scene *scene = CTX_data_scene(C);
   int index = BLK_scene_transform_orientation_get_index(scene, target);
 
-  BLI_assert(index != -1);
+  BLD_assert(index != -1);
 
   scene->orientation_slots[SCE_ORIENT_DEFAULT].type = V3D_ORIENT_CUSTOM;
   scene->orientation_slots[SCE_ORIENT_DEFAULT].index_custom = index;
@@ -570,7 +570,7 @@ int BIF_countTransformOrientation(const bContext *C)
 void applyTransformOrientation(const TransformOrientation *ts, float r_mat[3][3], char r_name[64])
 {
   if (r_name) {
-    BLI_strncpy_utf8(r_name, ts->name, MAX_NAME);
+    BLD_strncpy_utf8(r_name, ts->name, MAX_NAME);
   }
   copy_m3_m3(r_mat, ts->mat);
 }
@@ -760,7 +760,7 @@ short calc_orientation_from_type_ex(const Main &bmain,
     }
     case V3D_ORIENT_CUSTOM:
     default: {
-      BLI_assert(orientation_index >= V3D_ORIENT_CUSTOM);
+      BLD_assert(orientation_index >= V3D_ORIENT_CUSTOM);
       int orientation_index_custom = orientation_index - V3D_ORIENT_CUSTOM;
       TransformOrientation *custom_orientation = BLK_scene_transform_orientation_find(
           scene, orientation_index_custom);
@@ -853,7 +853,7 @@ const char *transform_orientations_spacename_get(TransInfo *t, const short orien
       return RPT_("custom");
     case V3D_ORIENT_CUSTOM:
     default:
-      BLI_assert(orient_type >= V3D_ORIENT_CUSTOM);
+      BLD_assert(orient_type >= V3D_ORIENT_CUSTOM);
       TransformOrientation *ts = BLK_scene_transform_orientation_find(
           t->scene, orient_type - V3D_ORIENT_CUSTOM);
       return ts->name;
@@ -881,8 +881,8 @@ static uint bm_mesh_elems_select_get_n__internal(
   BMElem *ele;
   uint i;
 
-  BLI_assert(ELEM(htype, BM_VERT, BM_EDGE, BM_FACE));
-  BLI_assert(ELEM(itype, BM_VERTS_OF_MESH, BM_EDGES_OF_MESH, BM_FACES_OF_MESH));
+  BLD_assert(ELEM(htype, BM_VERT, BM_EDGE, BM_FACE));
+  BLD_assert(ELEM(itype, BM_VERTS_OF_MESH, BM_EDGES_OF_MESH, BM_FACES_OF_MESH));
 
   if (!bm->selected.is_empty()) {
     /* Quick check. */
@@ -903,7 +903,7 @@ static uint bm_mesh_elems_select_get_n__internal(
         }
       }
       else {
-        BLI_assert(0);
+        BLD_assert(0);
       }
     }
 
@@ -917,7 +917,7 @@ static uint bm_mesh_elems_select_get_n__internal(
 
   i = 0;
   BM_ITER_MESH (ele, &iter, bm, itype) {
-    BLI_assert(ele->head.htype == htype);
+    BLD_assert(ele->head.htype == htype);
     if (BM_elem_flag_test(ele, BM_ELEM_SELECT)) {
       elems[i++] = ele;
       if (n == i) {
@@ -1101,7 +1101,7 @@ int getTransformOrientation_ex(const Main &bmain,
             }
           }
           else {
-            BLI_assert(0);
+            BLD_assert(0);
           }
 
           result = ORIENTATION_FACE;
@@ -1117,7 +1117,7 @@ int getTransformOrientation_ex(const Main &bmain,
             }
           }
           else {
-            BLI_assert(bm->totvertsel == 2);
+            BLD_assert(bm->totvertsel == 2);
             bm_mesh_verts_select_get_n(bm, v_pair, 2);
           }
 
@@ -1591,7 +1591,7 @@ void ED_getTransformOrientationMatrix(const Main &bmain,
       }
       break;
     default:
-      BLI_assert(type == ORIENTATION_NONE);
+      BLD_assert(type == ORIENTATION_NONE);
       break;
   }
 

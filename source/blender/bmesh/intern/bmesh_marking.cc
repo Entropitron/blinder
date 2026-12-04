@@ -19,9 +19,9 @@
 
 #include "BLD_scene_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task_c.hh"
 
 #include "bmesh.hh"
 #include "bmesh_iterators_parallel.hh"
@@ -85,7 +85,7 @@ static void recount_totsels_reduce(const void *__restrict /*userdata*/,
 
 static TaskParallelMempoolFunc recount_totsels_get_range_func(BMIterType iter_type)
 {
-  BLI_assert(ELEM(iter_type, BM_VERTS_OF_MESH, BM_EDGES_OF_MESH, BM_FACES_OF_MESH));
+  BLD_assert(ELEM(iter_type, BM_VERTS_OF_MESH, BM_EDGES_OF_MESH, BM_FACES_OF_MESH));
 
   TaskParallelMempoolFunc range_func = nullptr;
   if (iter_type == BM_VERTS_OF_MESH) {
@@ -105,7 +105,7 @@ static int recount_totsel(BMesh *bm, BMIterType iter_type)
   const int MIN_ITER_SIZE = 1024;
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.func_reduce = recount_totsels_reduce;
   settings.min_iter_per_thread = MIN_ITER_SIZE;
 
@@ -395,7 +395,7 @@ static void bm_mesh_select_mode_flush_vert_to_edge(BMesh *bm)
   SelectionFlushChunkData chunk_data = {0};
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = bm->totedge >= BM_THREAD_LIMIT;
   settings.userdata_chunk = &chunk_data;
   settings.userdata_chunk_size = sizeof(chunk_data);
@@ -411,7 +411,7 @@ static void bm_mesh_select_mode_flush_edge_to_face(BMesh *bm)
   SelectionFlushChunkData chunk_data = {0};
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = bm->totface >= BM_THREAD_LIMIT;
   settings.userdata_chunk = &chunk_data;
   settings.userdata_chunk_size = sizeof(chunk_data);
@@ -538,7 +538,7 @@ void BM_mesh_select_mode_flush_ex(BMesh *bm, const short selectmode, BMSelectFlu
   if (flag_is_set(flag, BMSelectFlushFlag::RecalcLenFace)) {
     recount_totfacesel(bm);
   }
-  BLI_assert(recount_totsels_are_ok(bm));
+  BLD_assert(recount_totsels_are_ok(bm));
 }
 
 void BM_mesh_select_mode_flush(BMesh *bm)
@@ -622,7 +622,7 @@ void BM_mesh_select_flush_from_verts(BMesh *bm, const bool select)
 
 void BM_vert_select_set(BMesh *bm, BMVert *v, const bool select)
 {
-  BLI_assert(v->head.htype == BM_VERT);
+  BLD_assert(v->head.htype == BM_VERT);
 
   if (BM_elem_flag_test(v, BM_ELEM_HIDDEN)) {
     return;
@@ -644,7 +644,7 @@ void BM_vert_select_set(BMesh *bm, BMVert *v, const bool select)
 
 void BM_edge_select_set(BMesh *bm, BMEdge *e, const bool select)
 {
-  BLI_assert(e->head.htype == BM_EDGE);
+  BLD_assert(e->head.htype == BM_EDGE);
 
   if (BM_elem_flag_test(e, BM_ELEM_HIDDEN)) {
     return;
@@ -687,7 +687,7 @@ void BM_face_select_set(BMesh *bm, BMFace *f, const bool select)
   BMLoop *l_iter;
   BMLoop *l_first;
 
-  BLI_assert(f->head.htype == BM_FACE);
+  BLD_assert(f->head.htype == BM_FACE);
 
   if (BM_elem_flag_test(f, BM_ELEM_HIDDEN)) {
     return;
@@ -763,7 +763,7 @@ void BM_face_select_set(BMesh *bm, BMFace *f, const bool select)
 
 void BM_edge_select_set_noflush(BMesh *bm, BMEdge *e, const bool select)
 {
-  BLI_assert(e->head.htype == BM_EDGE);
+  BLD_assert(e->head.htype == BM_EDGE);
 
   if (BM_elem_flag_test(e, BM_ELEM_HIDDEN)) {
     return;
@@ -785,7 +785,7 @@ void BM_edge_select_set_noflush(BMesh *bm, BMEdge *e, const bool select)
 
 void BM_face_select_set_noflush(BMesh *bm, BMFace *f, const bool select)
 {
-  BLI_assert(f->head.htype == BM_FACE);
+  BLD_assert(f->head.htype == BM_FACE);
 
   if (BM_elem_flag_test(f, BM_ELEM_HIDDEN)) {
     return;
@@ -870,7 +870,7 @@ static int bm_mesh_flag_count(BMesh *bm,
   BMIter iter;
   int tot = 0;
 
-  BLI_assert((htype & ~BM_ALL_NOLOOP) == 0);
+  BLD_assert((htype & ~BM_ALL_NOLOOP) == 0);
 
   if (htype & BM_VERT) {
     BM_ITER_MESH (ele, &iter, bm, BM_VERTS_OF_MESH) {
@@ -935,7 +935,7 @@ void BM_elem_select_set(BMesh *bm, BMElem *ele, const bool select)
       BM_face_select_set(bm, reinterpret_cast<BMFace *>(ele), select);
       break;
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 }
@@ -1154,15 +1154,15 @@ static BMEditSelection *bm_select_history_create(BMHeader *ele)
 
 bool _bm_select_history_check(BMesh *bm, const BMHeader *ele)
 {
-  return (BLI_findptr(&bm->selected, ele, offsetof(BMEditSelection, ele)) != nullptr);
+  return (BLD_findptr(&bm->selected, ele, offsetof(BMEditSelection, ele)) != nullptr);
 }
 
 bool _bm_select_history_remove(BMesh *bm, BMHeader *ele)
 {
   BMEditSelection *ese = static_cast<BMEditSelection *>(
-      BLI_findptr(&bm->selected, ele, offsetof(BMEditSelection, ele)));
+      BLD_findptr(&bm->selected, ele, offsetof(BMEditSelection, ele)));
   if (ese) {
-    BLI_freelinkN(&bm->selected, ese);
+    BLD_freelinkN(&bm->selected, ese);
     return true;
   }
   return false;
@@ -1171,13 +1171,13 @@ bool _bm_select_history_remove(BMesh *bm, BMHeader *ele)
 void _bm_select_history_store_notest(BMesh *bm, BMHeader *ele)
 {
   BMEditSelection *ese = bm_select_history_create(ele);
-  BLI_addtail(&(bm->selected), ese);
+  BLD_addtail(&(bm->selected), ese);
 }
 
 void _bm_select_history_store_head_notest(BMesh *bm, BMHeader *ele)
 {
   BMEditSelection *ese = bm_select_history_create(ele);
-  BLI_addhead(&(bm->selected), ese);
+  BLD_addhead(&(bm->selected), ese);
 }
 
 void _bm_select_history_store(BMesh *bm, BMHeader *ele)
@@ -1197,7 +1197,7 @@ void _bm_select_history_store_head(BMesh *bm, BMHeader *ele)
 void _bm_select_history_store_after_notest(BMesh *bm, BMEditSelection *ese_ref, BMHeader *ele)
 {
   BMEditSelection *ese = bm_select_history_create(ele);
-  BLI_insertlinkafter(&(bm->selected), ese_ref, ese);
+  BLD_insertlinkafter(&(bm->selected), ese_ref, ese);
 }
 
 void _bm_select_history_store_after(BMesh *bm, BMEditSelection *ese_ref, BMHeader *ele)
@@ -1220,7 +1220,7 @@ void BM_select_history_validate(BMesh *bm)
   for (ese = bm->selected.first(); ese; ese = ese_next) {
     ese_next = ese->next;
     if (!BM_elem_flag_test(ese->ele, BM_ELEM_SELECT)) {
-      BLI_freelinkN(&(bm->selected), ese);
+      BLD_freelinkN(&(bm->selected), ese);
     }
   }
 }
@@ -1280,10 +1280,10 @@ GHash *BM_select_history_map_create(BMesh *bm)
     return nullptr;
   }
 
-  GHash *map = BLI_ghash_ptr_new(__func__);
+  GHash *map = BLD_ghash_ptr_new(__func__);
 
   for (BMEditSelection &ese : bm->selected) {
-    BLI_ghash_insert(map, ese.ele, &ese);
+    BLD_ghash_insert(map, ese.ele, &ese);
   }
 
   return map;
@@ -1298,7 +1298,7 @@ void BM_select_history_merge_from_targetmap(BMesh *bm,
 
 #ifndef NDEBUG
   for (BMEditSelection &ese : bm->selected) {
-    BLI_assert(BM_ELEM_API_FLAG_TEST(ese.ele, _FLAG_OVERLAP) == 0);
+    BLD_assert(BM_ELEM_API_FLAG_TEST(ese.ele, _FLAG_OVERLAP) == 0);
   }
 #endif
 
@@ -1325,14 +1325,14 @@ void BM_select_history_merge_from_targetmap(BMesh *bm,
       BMElem *ele_dst = ese.ele;
       while (true) {
         BMElem *ele_dst_next = static_cast<BMElem *>(map->lookup_default(ele_dst, nullptr));
-        BLI_assert(ele_dst != ele_dst_next);
+        BLD_assert(ele_dst != ele_dst_next);
         if (ele_dst_next == nullptr) {
           break;
         }
         ele_dst = ele_dst_next;
         /* Break loop on circular reference (should never happen). */
         if (ele_dst == ese.ele) [[unlikely]] {
-          BLI_assert(0);
+          BLD_assert(0);
           break;
         }
         if (use_chain == false) {
@@ -1350,7 +1350,7 @@ void BM_select_history_merge_from_targetmap(BMesh *bm,
       BM_ELEM_API_FLAG_DISABLE(ese->ele, _FLAG_OVERLAP);
     }
     else {
-      BLI_freelinkN(&bm->selected, ese);
+      BLD_freelinkN(&bm->selected, ese);
     }
   }
 }
@@ -1370,7 +1370,7 @@ void BM_mesh_elem_hflag_disable_test(BMesh *bm,
 
   int i;
 
-  BLI_assert((htype & ~BM_ALL_NOLOOP) == 0);
+  BLD_assert((htype & ~BM_ALL_NOLOOP) == 0);
 
   if (hflag & BM_ELEM_SELECT) {
     BM_select_history_clear(bm);
@@ -1444,7 +1444,7 @@ void BM_mesh_elem_hflag_enable_test(BMesh *bm,
   BMElem *ele;
   int i;
 
-  BLI_assert((htype & ~BM_ALL_NOLOOP) == 0);
+  BLD_assert((htype & ~BM_ALL_NOLOOP) == 0);
 
   /* NOTE: better not attempt a fast path for selection as done with de-select
    * because hidden geometry and different selection modes can give different results,
@@ -1519,9 +1519,9 @@ static void edge_flush_hide_set(BMEdge *e)
 void BM_vert_hide_set(BMVert *v, const bool hide)
 {
   /* vert hiding: vert + surrounding edges and faces */
-  BLI_assert(v->head.htype == BM_VERT);
+  BLD_assert(v->head.htype == BM_VERT);
   if (hide) {
-    BLI_assert(!BM_elem_flag_test(v, BM_ELEM_SELECT));
+    BLD_assert(!BM_elem_flag_test(v, BM_ELEM_SELECT));
   }
 
   BM_elem_flag_set(v, BM_ELEM_HIDDEN, hide);
@@ -1544,9 +1544,9 @@ void BM_vert_hide_set(BMVert *v, const bool hide)
 
 void BM_edge_hide_set(BMEdge *e, const bool hide)
 {
-  BLI_assert(e->head.htype == BM_EDGE);
+  BLD_assert(e->head.htype == BM_EDGE);
   if (hide) {
-    BLI_assert(!BM_elem_flag_test(e, BM_ELEM_SELECT));
+    BLD_assert(!BM_elem_flag_test(e, BM_ELEM_SELECT));
   }
 
   /* edge hiding: faces around the edge */
@@ -1573,9 +1573,9 @@ void BM_edge_hide_set(BMEdge *e, const bool hide)
 
 void BM_face_hide_set(BMFace *f, const bool hide)
 {
-  BLI_assert(f->head.htype == BM_FACE);
+  BLD_assert(f->head.htype == BM_FACE);
   if (hide) {
-    BLI_assert(!BM_elem_flag_test(f, BM_ELEM_SELECT));
+    BLD_assert(!BM_elem_flag_test(f, BM_ELEM_SELECT));
   }
 
   BM_elem_flag_set(f, BM_ELEM_HIDDEN, hide);

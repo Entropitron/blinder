@@ -8,9 +8,9 @@
  * Connect verts non-planer faces iteratively (splits faces).
  */
 
-#include "BLI_array.hh"
-#include "BLI_linklist_stack.hh"
-#include "BLI_math_geom_c.hh"
+#include "BLD_array.hh"
+#include "BLD_linklist_stack.hh"
+#include "BLD_math_geom_c.hh"
 
 #include "bmesh.hh"
 
@@ -137,33 +137,33 @@ void bmo_connect_verts_nonplanar_exec(BMesh *bm, BMOperator *op)
   BMOIter siter;
   BMFace *f;
   bool changed = false;
-  BLI_LINKSTACK_DECLARE(fstack, BMFace *);
+  BLD_LINKSTACK_DECLARE(fstack, BMFace *);
 
   const float angle_limit_cos = cosf(BMO_slot_float_get(op->slots_in, "angle_limit"));
 
-  BLI_LINKSTACK_INIT(fstack);
+  BLD_LINKSTACK_INIT(fstack);
 
   BMO_ITER (f, &siter, op->slots_in, "faces", BM_FACE) {
     if (f->len > 3) {
-      BLI_LINKSTACK_PUSH(fstack, f);
+      BLD_LINKSTACK_PUSH(fstack, f);
     }
   }
 
-  while ((f = BLI_LINKSTACK_POP(fstack))) {
+  while ((f = BLD_LINKSTACK_POP(fstack))) {
     BMFace *f_pair[2];
     if (bm_face_split_by_angle(bm, f, f_pair, angle_limit_cos)) {
       int j;
       for (j = 0; j < 2; j++) {
         BM_face_normal_update(f_pair[j]);
         if (f_pair[j]->len > 3) {
-          BLI_LINKSTACK_PUSH(fstack, f_pair[j]);
+          BLD_LINKSTACK_PUSH(fstack, f_pair[j]);
         }
       }
       changed = true;
     }
   }
 
-  BLI_LINKSTACK_FREE(fstack);
+  BLD_LINKSTACK_FREE(fstack);
 
   if (changed) {
     BMO_slot_buffer_from_enabled_flag(bm, op, op->slots_out, "edges.out", BM_EDGE, EDGE_OUT);

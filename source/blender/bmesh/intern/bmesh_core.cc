@@ -10,11 +10,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_linklist_stack.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines_stack.hh"
-#include "BLI_vector.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_linklist_stack.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines_stack.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_customdata.hh"
 #include "BLK_mesh.hh"
@@ -47,9 +47,9 @@ bool BM_face_pair_overlap_check_subset_same_winding(const BMLoop *l_a,
                                                     const BMLoop *l_b,
                                                     const BMLoop *l_b_end)
 {
-  BLI_assert(l_a->f == l_a_end->f);
-  BLI_assert(l_b->f == l_b_end->f);
-  BLI_assert(l_a->f != l_b->f);
+  BLD_assert(l_a->f == l_a_end->f);
+  BLD_assert(l_b->f == l_b_end->f);
+  BLD_assert(l_a->f != l_b->f);
   UNUSED_VARS_NDEBUG(l_b_end);
 #ifndef NDEBUG
   /* Ensure the loops have the same topological distance. */
@@ -63,19 +63,19 @@ bool BM_face_pair_overlap_check_subset_same_winding(const BMLoop *l_a,
       l_a_iter = l_a_iter->next;
       l_b_iter = l_b_iter->next;
     }
-    BLI_assert(l_a_iter == l_a_end);
-    BLI_assert(l_b_iter == l_b_end);
+    BLD_assert(l_a_iter == l_a_end);
+    BLD_assert(l_b_iter == l_b_end);
   }
 #endif
   const BMLoop *l_a_iter = l_a;
   const BMLoop *l_b_iter = l_b;
-  BLI_assert(l_a->f != l_b->f);
+  BLD_assert(l_a->f != l_b->f);
   while (true) {
     if (l_b_iter->v != l_a_iter->v) {
       return false;
     }
     if (l_a_iter == l_a_end) {
-      BLI_assert(l_b_iter == l_b_end);
+      BLD_assert(l_b_iter == l_b_end);
       break;
     }
     l_a_iter = l_a_iter->next;
@@ -89,9 +89,9 @@ bool BM_face_pair_overlap_check_subset_swap_winding(const BMLoop *l_a,
                                                     const BMLoop *l_b,
                                                     const BMLoop *l_b_end)
 {
-  BLI_assert(l_a->f == l_a_end->f);
-  BLI_assert(l_b->f == l_b_end->f);
-  BLI_assert(l_a->f != l_b->f);
+  BLD_assert(l_a->f == l_a_end->f);
+  BLD_assert(l_b->f == l_b_end->f);
+  BLD_assert(l_a->f != l_b->f);
   UNUSED_VARS_NDEBUG(l_b_end);
 #ifndef NDEBUG
   /* Ensure the loops have the same topological distance. */
@@ -105,8 +105,8 @@ bool BM_face_pair_overlap_check_subset_swap_winding(const BMLoop *l_a,
       l_a_iter = l_a_iter->next;
       l_b_iter = l_b_iter->prev;
     }
-    BLI_assert(l_a_iter == l_a_end);
-    BLI_assert(l_b_iter == l_b_end);
+    BLD_assert(l_a_iter == l_a_end);
+    BLD_assert(l_b_iter == l_b_end);
   }
 #endif
   const BMLoop *l_a_iter = l_a;
@@ -116,7 +116,7 @@ bool BM_face_pair_overlap_check_subset_swap_winding(const BMLoop *l_a,
       return false;
     }
     if (l_a_iter == l_a_end) {
-      BLI_assert(l_b_iter == l_b_end);
+      BLD_assert(l_b_iter == l_b_end);
       break;
     }
     l_a_iter = l_a_iter->next;
@@ -132,10 +132,10 @@ BMVert *BM_vert_create(BMesh *bm,
                        const BMVert *v_example,
                        const eBMCreateFlag create_flag)
 {
-  BMVert *v = static_cast<BMVert *>(BLI_mempool_alloc(bm->vpool));
+  BMVert *v = static_cast<BMVert *>(BLD_mempool_alloc(bm->vpool));
 
-  BLI_assert((v_example == nullptr) || (v_example->head.htype == BM_VERT));
-  BLI_assert(!(create_flag & 1));
+  BLD_assert((v_example == nullptr) || (v_example->head.htype == BM_VERT));
+  BLD_assert(!(create_flag & 1));
 
   /* --- assign all members --- */
   v->head.data = nullptr;
@@ -153,7 +153,7 @@ BMVert *BM_vert_create(BMesh *bm,
   /* allocate flags */
   if (bm->use_toolflags) {
     (reinterpret_cast<BMVert_OFlag *>(v))->oflags = static_cast<BMFlagLayer *>(
-        bm->vtoolflagpool ? BLI_mempool_calloc(bm->vtoolflagpool) : nullptr);
+        bm->vtoolflagpool ? BLD_mempool_calloc(bm->vtoolflagpool) : nullptr);
   }
 
   /* 'v->no' is handled by BM_elem_attrs_copy */
@@ -169,7 +169,7 @@ BMVert *BM_vert_create(BMesh *bm,
   /* --- done --- */
 
   /* disallow this flag for verts - its meaningless */
-  BLI_assert((create_flag & BM_CREATE_NO_DOUBLE) == 0);
+  BLD_assert((create_flag & BM_CREATE_NO_DOUBLE) == 0);
 
   /* may add to middle of the pool */
   bm->elem_index_dirty |= BM_VERT;
@@ -215,16 +215,16 @@ BMEdge *BM_edge_create(
 {
   BMEdge *e;
 
-  BLI_assert(v1 != v2);
-  BLI_assert(v1->head.htype == BM_VERT && v2->head.htype == BM_VERT);
-  BLI_assert((e_example == nullptr) || (e_example->head.htype == BM_EDGE));
-  BLI_assert(!(create_flag & 1));
+  BLD_assert(v1 != v2);
+  BLD_assert(v1->head.htype == BM_VERT && v2->head.htype == BM_VERT);
+  BLD_assert((e_example == nullptr) || (e_example->head.htype == BM_EDGE));
+  BLD_assert(!(create_flag & 1));
 
   if ((create_flag & BM_CREATE_NO_DOUBLE) && (e = BM_edge_exists(v1, v2))) {
     return e;
   }
 
-  e = static_cast<BMEdge *>(BLI_mempool_alloc(bm->epool));
+  e = static_cast<BMEdge *>(BLD_mempool_alloc(bm->epool));
 
   /* --- assign all members --- */
   e->head.data = nullptr;
@@ -242,7 +242,7 @@ BMEdge *BM_edge_create(
   /* allocate flags */
   if (bm->use_toolflags) {
     (reinterpret_cast<BMEdge_OFlag *>(e))->oflags = static_cast<BMFlagLayer *>(
-        bm->etoolflagpool ? BLI_mempool_calloc(bm->etoolflagpool) : nullptr);
+        bm->etoolflagpool ? BLD_mempool_calloc(bm->etoolflagpool) : nullptr);
   }
 
   e->v1 = v1;
@@ -292,16 +292,16 @@ static BMLoop *bm_loop_create(BMesh *bm,
 {
   BMLoop *l = nullptr;
 
-  l = static_cast<BMLoop *>(BLI_mempool_alloc(bm->lpool));
+  l = static_cast<BMLoop *>(BLD_mempool_alloc(bm->lpool));
 
-  BLI_assert((l_example == nullptr) || (l_example->head.htype == BM_LOOP));
-  BLI_assert(!(create_flag & 1));
+  BLD_assert((l_example == nullptr) || (l_example->head.htype == BM_LOOP));
+  BLD_assert(!(create_flag & 1));
 
 #ifndef NDEBUG
   if (l_example) {
     /* ensure passing a loop is either sharing the same vertex, or entirely disconnected
      * use to catch mistake passing in loop offset-by-one. */
-    BLI_assert((v == l_example->v) || !ELEM(v, l_example->prev->v, l_example->next->v));
+    BLD_assert((v == l_example->v) || !ELEM(v, l_example->prev->v, l_example->next->v));
   }
 #endif
 
@@ -351,7 +351,7 @@ static BMLoop *bm_face_boundary_add(
     BMesh *bm, BMFace *f, BMVert *startv, BMEdge *starte, const eBMCreateFlag create_flag)
 {
 #ifdef USE_BMESH_HOLES
-  BMLoopList *lst = BLI_mempool_calloc(bm->looplistpool);
+  BMLoopList *lst = BLD_mempool_calloc(bm->looplistpool);
 #endif
   BMLoop *l = bm_loop_create(bm, startv, starte, f, nullptr /* starte->l */, create_flag);
 
@@ -359,7 +359,7 @@ static BMLoop *bm_face_boundary_add(
 
 #ifdef USE_BMESH_HOLES
   lst->first = lst->last = l;
-  BLI_addtail(&f->loops, lst);
+  BLD_addtail(&f->loops, lst);
 #else
   f->l_first = l;
 #endif
@@ -464,11 +464,11 @@ BMFace *BM_face_copy(BMesh *bm_dst, BMFace *f, const bool copy_verts, const bool
  *
  * \note Caller needs to handle customdata.
  */
-BLI_INLINE BMFace *bm_face_create__internal(BMesh *bm)
+BLD_INLINE BMFace *bm_face_create__internal(BMesh *bm)
 {
   BMFace *f;
 
-  f = static_cast<BMFace *>(BLI_mempool_alloc(bm->fpool));
+  f = static_cast<BMFace *>(BLD_mempool_alloc(bm->fpool));
 
   /* --- assign all members --- */
   f->head.data = nullptr;
@@ -485,7 +485,7 @@ BLI_INLINE BMFace *bm_face_create__internal(BMesh *bm)
   /* allocate flags */
   if (bm->use_toolflags) {
     (reinterpret_cast<BMFace_OFlag *>(f))->oflags = static_cast<BMFlagLayer *>(
-        bm->ftoolflagpool ? BLI_mempool_calloc(bm->ftoolflagpool) : nullptr);
+        bm->ftoolflagpool ? BLD_mempool_calloc(bm->ftoolflagpool) : nullptr);
   }
 
 #ifdef USE_BMESH_HOLES
@@ -524,8 +524,8 @@ BMFace *BM_face_create(BMesh *bm,
   BMLoop *l, *startl, *lastl;
   int i;
 
-  BLI_assert((f_example == nullptr) || (f_example->head.htype == BM_FACE));
-  BLI_assert(!(create_flag & 1));
+  BLD_assert((f_example == nullptr) || (f_example->head.htype == BM_FACE));
+  BLD_assert(!(create_flag & 1));
 
   if (len == 0) {
     /* just return nullptr for now */
@@ -817,7 +817,7 @@ int bmesh_elem_check(void *element, const char htype)
       break;
     }
     default:
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 
@@ -846,9 +846,9 @@ static void bm_kill_only_vert(BMesh *bm, BMVert *v)
   }
 
   if (bm->vtoolflagpool) {
-    BLI_mempool_free(bm->vtoolflagpool, (reinterpret_cast<BMVert_OFlag *>(v))->oflags);
+    BLD_mempool_free(bm->vtoolflagpool, (reinterpret_cast<BMVert_OFlag *>(v))->oflags);
   }
-  BLI_mempool_free(bm->vpool, v);
+  BLD_mempool_free(bm->vpool, v);
 }
 
 /**
@@ -869,9 +869,9 @@ static void bm_kill_only_edge(BMesh *bm, BMEdge *e)
   }
 
   if (bm->etoolflagpool) {
-    BLI_mempool_free(bm->etoolflagpool, (reinterpret_cast<BMEdge_OFlag *>(e))->oflags);
+    BLD_mempool_free(bm->etoolflagpool, (reinterpret_cast<BMEdge_OFlag *>(e))->oflags);
   }
-  BLI_mempool_free(bm->epool, e);
+  BLD_mempool_free(bm->epool, e);
 }
 
 /**
@@ -896,9 +896,9 @@ static void bm_kill_only_face(BMesh *bm, BMFace *f)
   }
 
   if (bm->ftoolflagpool) {
-    BLI_mempool_free(bm->ftoolflagpool, (reinterpret_cast<BMFace_OFlag *>(f))->oflags);
+    BLD_mempool_free(bm->ftoolflagpool, (reinterpret_cast<BMFace_OFlag *>(f))->oflags);
   }
-  BLI_mempool_free(bm->fpool, f);
+  BLD_mempool_free(bm->fpool, f);
 }
 
 /**
@@ -915,7 +915,7 @@ static void bm_kill_only_loop(BMesh *bm, BMLoop *l)
     CustomData_bmesh_free_block(&bm->ldata, &l->head.data);
   }
 
-  BLI_mempool_free(bm->lpool, l);
+  BLD_mempool_free(bm->lpool, l);
 }
 
 void BM_face_edges_kill(BMesh *bm, BMFace *f)
@@ -991,7 +991,7 @@ void BM_face_kill(BMesh *bm, BMFace *f)
     } while ((l_iter = l_next) != l_first);
 
 #ifdef USE_BMESH_HOLES
-    BLI_mempool_free(bm->looplistpool, ls);
+    BLD_mempool_free(bm->looplistpool, ls);
 #endif
   }
 
@@ -1046,7 +1046,7 @@ void BM_face_kill_loose(BMesh *bm, BMFace *f)
     } while ((l_iter = l_next) != l_first);
 
 #ifdef USE_BMESH_HOLES
-    BLI_mempool_free(bm->looplistpool, ls);
+    BLD_mempool_free(bm->looplistpool, ls);
 #endif
   }
 
@@ -1342,8 +1342,8 @@ BMFace *BM_faces_join(BMesh *bm, BMFace **faces, int totface, const bool do_del,
         continue;
       }
 
-      BLI_remlink(&f->loops, lst);
-      BLI_addtail(&holes, lst);
+      BLD_remlink(&f->loops, lst);
+      BLD_addtail(&holes, lst);
     }
 #endif
   }
@@ -1399,7 +1399,7 @@ BMFace *BM_faces_join(BMesh *bm, BMFace **faces, int totface, const bool do_del,
         if (l2->v != l_iter->v) {
           l2 = l2->next;
         }
-        BLI_assert(l_iter->v == l2->v);
+        BLD_assert(l_iter->v == l2->v);
 
         BM_elem_attrs_copy(bm, l2, l_iter);
       }
@@ -1407,7 +1407,7 @@ BMFace *BM_faces_join(BMesh *bm, BMFace **faces, int totface, const bool do_del,
 
 #ifdef USE_BMESH_HOLES
     /* add holes */
-    BLI_movelisttolist(&f_new->loops, &holes);
+    BLD_movelisttolist(&f_new->loops, &holes);
 
     /* update loop face pointer */
     for (lst = f_new->loops.first; lst; lst = lst->next) {
@@ -1480,8 +1480,8 @@ static BMFace *bm_face_create__sfme(BMesh *bm, BMFace *f_example)
   f = bm_face_create__internal(bm);
 
 #ifdef USE_BMESH_HOLES
-  lst = BLI_mempool_calloc(bm->looplistpool);
-  BLI_addtail(&f->loops, lst);
+  lst = BLD_mempool_calloc(bm->looplistpool);
+  BLD_addtail(&f->loops, lst);
 #endif
 
 #ifdef USE_BMESH_HOLES
@@ -1517,7 +1517,7 @@ BMFace *bmesh_kernel_split_face_make_edge(BMesh *bm,
   BMVert *v1 = l_v1->v, *v2 = l_v2->v;
   int f1len, f2len;
 
-  BLI_assert(f == l_v1->f && f == l_v2->f);
+  BLD_assert(f == l_v1->f && f == l_v2->f);
 
   /* allocate new edge between v1 and v2 */
   e = BM_edge_create(bm, v1, v2, e_example, no_double ? BM_CREATE_NO_DOUBLE : BM_CREATE_NOP);
@@ -1613,14 +1613,14 @@ BMFace *bmesh_kernel_split_face_make_edge(BMesh *bm,
 
 #ifdef USE_BMESH_HOLES
   if (holes) {
-    BLI_movelisttolist(&f2->loops, holes);
+    BLD_movelisttolist(&f2->loops, holes);
   }
   else {
     /* this code is not significant until holes actually work */
     // printf("WARNING: call to split face euler without holes argument; holes will be tossed.\n");
     for (lst = f->loops.last; lst != f->loops.first; lst = lst2) {
       lst2 = lst->prev;
-      BLI_mempool_free(bm->looplistpool, lst);
+      BLD_mempool_free(bm->looplistpool, lst);
     }
   }
 #endif
@@ -1643,7 +1643,7 @@ BMVert *bmesh_kernel_split_edge_make_vert(BMesh *bm, BMVert *tv, BMEdge *e, BMEd
   int i;
 #endif
 
-  BLI_assert(BM_vert_in_edge(e, tv) != false);
+  BLD_assert(BM_vert_in_edge(e, tv) != false);
 
   v_old = BM_edge_other_vert(e, tv);
 
@@ -1801,7 +1801,7 @@ BMEdge *bmesh_kernel_join_edge_kill_vert(BMesh *bm,
   bool edok;
 #endif
 
-  BLI_assert(BM_vert_in_edge(e_kill, v_kill));
+  BLD_assert(BM_vert_in_edge(e_kill, v_kill));
 
   if (BM_vert_in_edge(e_kill, v_kill) == 0) {
     return nullptr;
@@ -1823,11 +1823,11 @@ BMEdge *bmesh_kernel_join_edge_kill_vert(BMesh *bm,
     }
 
     BMEdge *e_splice;
-    BLI_SMALLSTACK_DECLARE(faces_degenerate, BMFace *);
+    BLD_SMALLSTACK_DECLARE(faces_degenerate, BMFace *);
     BMLoop *l_kill_next;
 
     /* Candidates for being duplicate. */
-    BLI_SMALLSTACK_DECLARE(faces_duplicate_candidate, BMFace *);
+    BLD_SMALLSTACK_DECLARE(faces_duplicate_candidate, BMFace *);
 
 #ifndef NDEBUG
     /* For verification later, count valence of 'v_old' and 'v_target' */
@@ -1867,13 +1867,13 @@ BMEdge *bmesh_kernel_join_edge_kill_vert(BMesh *bm,
         /* fix len attribute of face */
         l_kill->f->len--;
         if (kill_degenerate_faces && (l_kill->f->len < 3)) {
-          BLI_SMALLSTACK_PUSH(faces_degenerate, l_kill->f);
+          BLD_SMALLSTACK_PUSH(faces_degenerate, l_kill->f);
         }
         else {
           /* The duplicate test isn't reliable at this point as `e_splice` might be set,
            * so the duplicate test needs to run once the edge has been spliced. */
           if (kill_duplicate_faces) {
-            BLI_SMALLSTACK_PUSH(faces_duplicate_candidate, l_kill->f);
+            BLD_SMALLSTACK_PUSH(faces_duplicate_candidate, l_kill->f);
           }
         }
         l_kill_next = l_kill->radial_next;
@@ -1929,14 +1929,14 @@ BMEdge *bmesh_kernel_join_edge_kill_vert(BMesh *bm,
 
     if (kill_degenerate_faces) {
       BMFace *f_kill;
-      while ((f_kill = static_cast<BMFace *>(BLI_SMALLSTACK_POP(faces_degenerate)))) {
+      while ((f_kill = static_cast<BMFace *>(BLD_SMALLSTACK_POP(faces_degenerate)))) {
         BM_face_kill(bm, f_kill);
       }
     }
 
     if (kill_duplicate_faces) {
       BMFace *f_kill;
-      while ((f_kill = static_cast<BMFace *>(BLI_SMALLSTACK_POP(faces_duplicate_candidate)))) {
+      while ((f_kill = static_cast<BMFace *>(BLD_SMALLSTACK_POP(faces_duplicate_candidate)))) {
         if (BM_face_find_double(f_kill)) {
           BM_face_kill(bm, f_kill);
         }
@@ -1959,10 +1959,10 @@ BMVert *bmesh_kernel_join_vert_kill_edge(BMesh *bm,
                                          const bool check_edge_exists,
                                          const bool kill_degenerate_faces)
 {
-  BLI_SMALLSTACK_DECLARE(faces_degenerate, BMFace *);
+  BLD_SMALLSTACK_DECLARE(faces_degenerate, BMFace *);
   BMVert *v_target = BM_edge_other_vert(e_kill, v_kill);
 
-  BLI_assert(BM_vert_in_edge(e_kill, v_kill));
+  BLD_assert(BM_vert_in_edge(e_kill, v_kill));
 
   if (e_kill->l) {
     BMLoop *l_kill, *l_first, *l_kill_next;
@@ -1983,7 +1983,7 @@ BMVert *bmesh_kernel_join_vert_kill_edge(BMesh *bm,
       l_kill->f->len--;
       if (kill_degenerate_faces) {
         if (l_kill->f->len < 3) {
-          BLI_SMALLSTACK_PUSH(faces_degenerate, l_kill->f);
+          BLD_SMALLSTACK_PUSH(faces_degenerate, l_kill->f);
         }
       }
       l_kill_next = l_kill->radial_next;
@@ -2010,7 +2010,7 @@ BMVert *bmesh_kernel_join_vert_kill_edge(BMesh *bm,
       }
 
       bmesh_edge_vert_swap(e, v_target, v_kill);
-      BLI_assert(e->v1 != e->v2);
+      BLD_assert(e->v1 != e->v2);
 
       if (check_edge_exists) {
         if (e_target) {
@@ -2022,13 +2022,13 @@ BMVert *bmesh_kernel_join_vert_kill_edge(BMesh *bm,
 
   if (kill_degenerate_faces) {
     BMFace *f_kill;
-    while ((f_kill = static_cast<BMFace *>(BLI_SMALLSTACK_POP(faces_degenerate)))) {
+    while ((f_kill = static_cast<BMFace *>(BLD_SMALLSTACK_POP(faces_degenerate)))) {
       BM_face_kill(bm, f_kill);
     }
   }
 
   if (do_del) {
-    BLI_assert(v_kill->e == nullptr);
+    BLD_assert(v_kill->e == nullptr);
     bm_kill_only_vert(bm, v_kill);
   }
 
@@ -2133,18 +2133,18 @@ BMFace *bmesh_kernel_join_face_kill_edge(BMesh *bm, BMFace *f1, BMFace *f2, BMEd
 
   /* deallocate edge and its two loops as well as f2 */
   if (bm->etoolflagpool) {
-    BLI_mempool_free(bm->etoolflagpool, (reinterpret_cast<BMEdge_OFlag *>(l_f1->e))->oflags);
+    BLD_mempool_free(bm->etoolflagpool, (reinterpret_cast<BMEdge_OFlag *>(l_f1->e))->oflags);
   }
-  BLI_mempool_free(bm->epool, l_f1->e);
+  BLD_mempool_free(bm->epool, l_f1->e);
   bm->totedge--;
-  BLI_mempool_free(bm->lpool, l_f1);
+  BLD_mempool_free(bm->lpool, l_f1);
   bm->totloop--;
-  BLI_mempool_free(bm->lpool, l_f2);
+  BLD_mempool_free(bm->lpool, l_f2);
   bm->totloop--;
   if (bm->ftoolflagpool) {
-    BLI_mempool_free(bm->ftoolflagpool, (reinterpret_cast<BMFace_OFlag *>(f2))->oflags);
+    BLD_mempool_free(bm->ftoolflagpool, (reinterpret_cast<BMFace_OFlag *>(f2))->oflags);
   }
-  BLI_mempool_free(bm->fpool, f2);
+  BLD_mempool_free(bm->fpool, f2);
   bm->totface--;
   /* account for both above */
   bm->elem_index_dirty |= BM_EDGE | BM_LOOP | BM_FACE;
@@ -2162,7 +2162,7 @@ bool BM_vert_splice_check_double_edge(BMVert *v_a, BMVert *v_b)
 {
   bool is_double = false;
 
-  BLI_assert(BM_edge_exists(v_a, v_b) == nullptr);
+  BLD_assert(BM_edge_exists(v_a, v_b) == nullptr);
 
   if (v_a->e && v_b->e) {
     BMEdge *e, *e_first;
@@ -2173,7 +2173,7 @@ bool BM_vert_splice_check_double_edge(BMVert *v_a, BMVert *v_b)
     e = e_first = v_a->e;
     do {
       BMVert *v_other = BM_edge_other_vert(e, v_a);
-      BLI_assert(!BM_ELEM_API_FLAG_TEST(v_other, VERT_VISIT));
+      BLD_assert(!BM_ELEM_API_FLAG_TEST(v_other, VERT_VISIT));
       BM_ELEM_API_FLAG_ENABLE(v_other, VERT_VISIT);
     } while ((e = BM_DISK_EDGE_NEXT(e, v_a)) != e_first);
 
@@ -2191,7 +2191,7 @@ bool BM_vert_splice_check_double_edge(BMVert *v_a, BMVert *v_b)
     e = e_first = v_a->e;
     do {
       BMVert *v_other = BM_edge_other_vert(e, v_a);
-      BLI_assert(BM_ELEM_API_FLAG_TEST(v_other, VERT_VISIT));
+      BLD_assert(BM_ELEM_API_FLAG_TEST(v_other, VERT_VISIT));
       BM_ELEM_API_FLAG_DISABLE(v_other, VERT_VISIT);
     } while ((e = BM_DISK_EDGE_NEXT(e, v_a)) != e_first);
 
@@ -2290,7 +2290,7 @@ bool BM_vert_splice_check_double_face(BMVert *v_a, BMVert *v_b)
 bool BM_vert_collapse_check_double_face(BMVert *v_collapse)
 {
   /* Caller must ensure. */
-  BLI_assert(BM_vert_is_edge_pair(v_collapse));
+  BLD_assert(BM_vert_is_edge_pair(v_collapse));
 
   BMLoop *l_collapse_a_first = v_collapse->e->l;
   if (l_collapse_a_first == nullptr) {
@@ -2300,7 +2300,7 @@ bool BM_vert_collapse_check_double_face(BMVert *v_collapse)
   BMEdge *e_a = v_collapse->e;
   BMEdge *e_b = (l_collapse_a_first->v == v_collapse) ? l_collapse_a_first->prev->e :
                                                         l_collapse_a_first->next->e;
-  BLI_assert(e_a != e_b && BM_vert_in_edge(e_b, v_collapse));
+  BLD_assert(e_a != e_b && BM_vert_in_edge(e_b, v_collapse));
   UNUSED_VARS_NDEBUG(e_a);
   BMVert *v_a = BM_edge_other_vert(v_collapse->e, v_collapse);
   BMVert *v_b = BM_edge_other_vert(e_b, v_collapse);
@@ -2325,7 +2325,7 @@ bool BM_vert_collapse_check_double_face(BMVert *v_collapse)
     else if (l_collapse_a_iter->prev->v == v_collapse) {
       l_collapse = l_collapse_a_iter->prev;
     }
-    BLI_assert(l_collapse && l_collapse->v == v_collapse);
+    BLD_assert(l_collapse && l_collapse->v == v_collapse);
 
     /* Check if `l_collapse_a_iter->f` could collapse into an existing face
      *  attached to `e_exists`. */
@@ -2351,11 +2351,11 @@ bool BM_vert_collapse_check_double_face(BMVert *v_collapse)
       }
 
       /* Walk around loops of both faces checking the vertices match. */
-      BLI_assert(l_collapse_beg->v == l_exists_beg->v);
-      BLI_assert(l_collapse_end->v == l_exists_end->v);
+      BLD_assert(l_collapse_beg->v == l_exists_beg->v);
+      BLD_assert(l_collapse_end->v == l_exists_end->v);
       if (swap_winding) {
-        BLI_assert(l_collapse_beg->v == l_exists_end->prev->v);
-        BLI_assert(l_collapse_end->v == l_exists_beg->next->v);
+        BLD_assert(l_collapse_beg->v == l_exists_end->prev->v);
+        BLD_assert(l_collapse_end->v == l_exists_beg->next->v);
         if (BM_face_pair_overlap_check_subset_swap_winding(l_collapse_beg->next,
                                                            l_collapse_end->prev,
                                                            l_exists_beg->prev,
@@ -2365,8 +2365,8 @@ bool BM_vert_collapse_check_double_face(BMVert *v_collapse)
         }
       }
       else {
-        BLI_assert(l_collapse_beg->v == l_exists_end->next->v);
-        BLI_assert(l_collapse_end->v == l_exists_beg->prev->v);
+        BLD_assert(l_collapse_beg->v == l_exists_end->next->v);
+        BLD_assert(l_collapse_end->v == l_exists_beg->prev->v);
         if (BM_face_pair_overlap_check_subset_same_winding(l_collapse_beg->next,
                                                            l_collapse_end->prev,
                                                            l_exists_beg->next,
@@ -2383,8 +2383,8 @@ bool BM_vert_collapse_check_double_face(BMVert *v_collapse)
 
 bool BM_face_split_check_double_face(BMLoop *l_a, BMLoop *l_b, const int f_len)
 {
-  BLI_assert(l_a->f == l_b->f);
-  BLI_assert(l_a != l_b);
+  BLD_assert(l_a->f == l_b->f);
+  BLD_assert(l_a != l_b);
 
   /* Check if a face exists on either side. */
   const int side_b_len = (l_a->f->len - f_len) + 2;
@@ -2402,12 +2402,12 @@ bool BM_vert_splice(BMesh *bm, BMVert *v_dst, BMVert *v_src)
     return false;
   }
 
-  BLI_assert(BM_vert_pair_share_face_check(v_src, v_dst) == false);
+  BLD_assert(BM_vert_pair_share_face_check(v_src, v_dst) == false);
 
   /* move all the edges from 'v_src' disk to 'v_dst' */
   while ((e = v_src->e)) {
     bmesh_edge_vert_swap(e, v_dst, v_src);
-    BLI_assert(e->v1 != e->v2);
+    BLD_assert(e->v1 != e->v2);
   }
 
   BM_CHECK_ELEMENT(v_src);
@@ -2424,7 +2424,7 @@ bool BM_vert_splice(BMesh *bm, BMVert *v_dst, BMVert *v_src)
  * \{ */
 
 /* BM_edge_face_count(e) >= 1 */
-BLI_INLINE bool bm_edge_supports_separate(const BMEdge *e)
+BLD_INLINE bool bm_edge_supports_separate(const BMEdge *e)
 {
   return (e->l && e->l->radial_next != e->l);
 }
@@ -2438,13 +2438,13 @@ void bmesh_kernel_vert_separate(
 
   /* newly created vertices, only use when 'r_vout' is set
    * (total size will be number of fans) */
-  BLI_SMALLSTACK_DECLARE(verts_new, BMVert *);
+  BLD_SMALLSTACK_DECLARE(verts_new, BMVert *);
   /* fill with edges from the face-fan, clearing on completion
    * (total size will be max fan edge count) */
-  BLI_SMALLSTACK_DECLARE(edges, BMEdge *);
+  BLD_SMALLSTACK_DECLARE(edges, BMEdge *);
   /* temp store edges to walk over when filling 'edges',
    * (total size will be max radial edges of any edge) */
-  BLI_SMALLSTACK_DECLARE(edges_search, BMEdge *);
+  BLD_SMALLSTACK_DECLARE(edges_search, BMEdge *);
 
   /* number of resulting verts, include self */
   int verts_num = 1;
@@ -2460,7 +2460,7 @@ void bmesh_kernel_vert_separate(
     do {
       v_edges_num += 1;
 
-      BLI_assert(!BM_ELEM_API_FLAG_TEST(e_iter, EDGE_VISIT));
+      BLD_assert(!BM_ELEM_API_FLAG_TEST(e_iter, EDGE_VISIT));
       BM_ELEM_API_FLAG_ENABLE(e_iter, EDGE_VISIT);
     } while ((e_iter = bmesh_disk_edge_next(e_iter, v)) != e_first);
 
@@ -2472,8 +2472,8 @@ void bmesh_kernel_vert_separate(
       BM_ELEM_API_FLAG_DISABLE(e, EDGE_VISIT);
 
       do {
-        BLI_assert(!BM_ELEM_API_FLAG_TEST(e, EDGE_VISIT));
-        BLI_SMALLSTACK_PUSH(edges, e);
+        BLD_assert(!BM_ELEM_API_FLAG_TEST(e, EDGE_VISIT));
+        BLD_SMALLSTACK_PUSH(edges, e);
         edges_found += 1;
 
         if (e->l) {
@@ -2481,18 +2481,18 @@ void bmesh_kernel_vert_separate(
           l_iter = l_first = e->l;
           do {
             BMLoop *l_adjacent = (l_iter->v == v) ? l_iter->prev : l_iter->next;
-            BLI_assert(BM_vert_in_edge(l_adjacent->e, v));
+            BLD_assert(BM_vert_in_edge(l_adjacent->e, v));
             if (BM_ELEM_API_FLAG_TEST(l_adjacent->e, EDGE_VISIT)) {
               BM_ELEM_API_FLAG_DISABLE(l_adjacent->e, EDGE_VISIT);
-              BLI_SMALLSTACK_PUSH(edges_search, l_adjacent->e);
+              BLD_SMALLSTACK_PUSH(edges_search, l_adjacent->e);
             }
           } while ((l_iter = l_iter->radial_next) != l_first);
         }
-      } while ((e = static_cast<BMEdge *>(BLI_SMALLSTACK_POP(edges_search))));
+      } while ((e = static_cast<BMEdge *>(BLD_SMALLSTACK_POP(edges_search))));
 
       /* now we have all edges connected to 'v->e' */
 
-      BLI_assert(edges_found <= v_edges_num);
+      BLD_assert(edges_found <= v_edges_num);
 
       if (edges_found == v_edges_num) {
         /* We're done! The remaining edges in 'edges' form the last fan,
@@ -2508,12 +2508,12 @@ void bmesh_kernel_vert_separate(
         BM_elem_select_copy(bm, v_new, v);
       }
 
-      while ((e = static_cast<BMEdge *>(BLI_SMALLSTACK_POP(edges)))) {
+      while ((e = static_cast<BMEdge *>(BLD_SMALLSTACK_POP(edges)))) {
         bmesh_edge_vert_swap(e, v_new, v);
       }
 
       if (r_vout) {
-        BLI_SMALLSTACK_PUSH(verts_new, v_new);
+        BLD_SMALLSTACK_PUSH(verts_new, v_new);
       }
       verts_num += 1;
     }
@@ -2534,7 +2534,7 @@ void bmesh_kernel_vert_separate(
     *r_vout = verts;
 
     verts[0] = v;
-    BLI_SMALLSTACK_AS_TABLE(verts_new, &verts[1]);
+    BLD_SMALLSTACK_AS_TABLE(verts_new, &verts[1]);
   }
 }
 
@@ -2567,7 +2567,7 @@ static void bmesh_kernel_vert_separate__cleanup(BMesh *bm, LinkNode *edges_separ
       BMEdge *e_orig = static_cast<BMEdge *>(n_orig->link);
       do {
         BMEdge *e = static_cast<BMEdge *>(n_step->link);
-        BLI_assert(e != e_orig);
+        BLD_assert(e != e_orig);
         if ((e->v1 == e_orig->v1) && (e->v2 == e_orig->v2) && BM_edge_splice(bm, e_orig, e)) {
           /* don't visit again */
           n_prev->next = n_step->next;
@@ -2599,11 +2599,11 @@ void BM_vert_separate(BMesh *bm,
       do {
         BMLoop *l_sep = e->l;
         bmesh_kernel_edge_separate(bm, e, l_sep, copy_select);
-        BLI_linklist_prepend_alloca(&edges_orig, l_sep->e);
-        BLI_assert(e != l_sep->e);
+        BLD_linklist_prepend_alloca(&edges_orig, l_sep->e);
+        BLD_assert(e != l_sep->e);
       } while (bm_edge_supports_separate(e));
-      BLI_linklist_prepend_alloca(&edges_orig, e);
-      BLI_linklist_prepend_alloca(&edges_separate, edges_orig);
+      BLD_linklist_prepend_alloca(&edges_orig, e);
+      BLD_linklist_prepend_alloca(&edges_separate, edges_orig);
     }
   }
 
@@ -2637,11 +2637,11 @@ void BM_vert_separate_hflag(BMesh *bm,
           if (edges_separate == nullptr && edges_orig == nullptr) {
             e_first = l_sep->e;
           }
-          BLI_linklist_prepend_alloca(&edges_orig, l_sep->e);
-          BLI_assert(e != l_sep->e);
+          BLD_linklist_prepend_alloca(&edges_orig, l_sep->e);
+          BLD_assert(e != l_sep->e);
         } while (bm_edge_supports_separate(e));
-        BLI_linklist_prepend_alloca(&edges_orig, e);
-        BLI_linklist_prepend_alloca(&edges_separate, edges_orig);
+        BLD_linklist_prepend_alloca(&edges_orig, e);
+        BLD_linklist_prepend_alloca(&edges_separate, edges_orig);
       }
     }
   } while ((e_iter = BM_DISK_EDGE_NEXT(e_iter, v)) != e_first);
@@ -2662,7 +2662,7 @@ void BM_vert_separate_tested_edges(
   e_iter = e_first = v_src->e;
   do {
     if (testfn(e_iter, arg)) {
-      BLI_linklist_prepend_alloca(&edges_hflag, e_iter);
+      BLD_linklist_prepend_alloca(&edges_hflag, e_iter);
     }
   } while ((e_iter = BM_DISK_EDGE_NEXT(e_iter, v_src)) != e_first);
 
@@ -2685,20 +2685,20 @@ bool BM_edge_splice(BMesh *bm, BMEdge *e_dst, BMEdge *e_src)
 
     /* the caller should really make sure this doesn't happen ever
      * so assert on release builds */
-    BLI_assert(0);
+    BLD_assert(0);
 
     return false;
   }
 
   while (e_src->l) {
     l = e_src->l;
-    BLI_assert(BM_vert_in_edge(e_dst, l->v));
-    BLI_assert(BM_vert_in_edge(e_dst, l->next->v));
+    BLD_assert(BM_vert_in_edge(e_dst, l->v));
+    BLD_assert(BM_vert_in_edge(e_dst, l->next->v));
     bmesh_radial_loop_remove(e_src, l);
     bmesh_radial_loop_append(e_dst, l);
   }
 
-  BLI_assert(bmesh_radial_length(e_src->l) == 0);
+  BLD_assert(bmesh_radial_length(e_src->l) == 0);
 
   BM_CHECK_ELEMENT(e_src);
   BM_CHECK_ELEMENT(e_dst);
@@ -2716,11 +2716,11 @@ void bmesh_kernel_edge_separate(BMesh *bm, BMEdge *e, BMLoop *l_sep, const bool 
   const int radlen = bmesh_radial_length(e->l);
 #endif
 
-  BLI_assert(l_sep->e == e);
-  BLI_assert(e->l);
+  BLD_assert(l_sep->e == e);
+  BLD_assert(e->l);
 
   if (BM_edge_is_boundary(e)) {
-    BLI_assert(0); /* no cut required */
+    BLD_assert(0); /* no cut required */
     return;
   }
 
@@ -2737,8 +2737,8 @@ void bmesh_kernel_edge_separate(BMesh *bm, BMEdge *e, BMLoop *l_sep, const bool 
     BM_elem_select_copy(bm, e_new, e);
   }
 
-  BLI_assert(bmesh_radial_length(e->l) == radlen - 1);
-  BLI_assert(bmesh_radial_length(e_new->l) == 1);
+  BLD_assert(bmesh_radial_length(e->l) == radlen - 1);
+  BLD_assert(bmesh_radial_length(e_new->l) == 1);
 
   BM_CHECK_ELEMENT(e_new);
   BM_CHECK_ELEMENT(e);
@@ -2777,7 +2777,7 @@ BMVert *bmesh_kernel_unglue_region_make_vert(BMesh *bm, BMLoop *l_sep)
      * If there are still only two edges out of v_sep,
      * then this whole URMV was just a no-op, so exit now. */
     if (e_iter == v_sep->e) {
-      BLI_assert(BM_vert_edge_count_is_equal(v_sep, 2));
+      BLD_assert(BM_vert_edge_count_is_equal(v_sep, 2));
       return v_sep;
     }
   }
@@ -2794,8 +2794,8 @@ BMVert *bmesh_kernel_unglue_region_make_vert(BMesh *bm, BMLoop *l_sep)
     bmesh_edge_vert_swap(e, v_new, v_sep);
   }
 
-  BLI_assert(v_sep != l_sep->v);
-  BLI_assert(v_sep->e != l_sep->v->e);
+  BLD_assert(v_sep != l_sep->v);
+  BLD_assert(v_sep->e != l_sep->v->e);
 
   BM_CHECK_ELEMENT(l_sep);
   BM_CHECK_ELEMENT(v_sep);
@@ -2824,9 +2824,9 @@ BMVert *bmesh_kernel_unglue_region_make_vert_multi(BMesh *bm, BMLoop **larr, int
     BMLoop *l_sep = larr[i];
 
     /* all must be from the same vert! */
-    BLI_assert(v_sep == l_sep->v);
+    BLD_assert(v_sep == l_sep->v);
 
-    BLI_assert(!BM_ELEM_API_FLAG_TEST(l_sep, LOOP_VISIT));
+    BLD_assert(!BM_ELEM_API_FLAG_TEST(l_sep, LOOP_VISIT));
     BM_ELEM_API_FLAG_ENABLE(l_sep, LOOP_VISIT);
 
     /* weak! but it makes it simpler to check for edges to split
@@ -2883,7 +2883,7 @@ BMVert *bmesh_kernel_unglue_region_make_vert_multi(BMesh *bm, BMLoop **larr, int
     } while ((e_iter = bmesh_disk_edge_next(e_iter, v_sep)) != e_first);
   }
 
-  BLI_assert(edges_len == STACK_SIZE(edges));
+  BLD_assert(edges_len == STACK_SIZE(edges));
 
   if (is_mixed_loop_any == false && is_mixed_edge_any == false) {
     /* all loops in 'larr' are the sole owners of their edges.
@@ -2911,7 +2911,7 @@ BMVert *bmesh_kernel_unglue_region_make_vert_multi(BMesh *bm, BMLoop **larr, int
           e_new_v_pair[1] = e->v2;
         }
         else {
-          BLI_assert(v_sep == e->v2);
+          BLD_assert(v_sep == e->v2);
           e_new_v_pair[0] = e->v1;
           e_new_v_pair[1] = v_new;
         }
@@ -2943,9 +2943,9 @@ BMVert *bmesh_kernel_unglue_region_make_vert_multi(BMesh *bm, BMLoop **larr, int
 
     l_sep->v = v_new;
 
-    BLI_assert(BM_ELEM_API_FLAG_TEST(l_sep, LOOP_VISIT));
-    BLI_assert(BM_ELEM_API_FLAG_TEST(l_sep->prev, LOOP_VISIT));
-    BLI_assert(BM_ELEM_API_FLAG_TEST(l_sep->next, LOOP_VISIT));
+    BLD_assert(BM_ELEM_API_FLAG_TEST(l_sep, LOOP_VISIT));
+    BLD_assert(BM_ELEM_API_FLAG_TEST(l_sep->prev, LOOP_VISIT));
+    BLD_assert(BM_ELEM_API_FLAG_TEST(l_sep->next, LOOP_VISIT));
     BM_ELEM_API_FLAG_DISABLE(l_sep, LOOP_VISIT);
     BM_ELEM_API_FLAG_DISABLE(l_sep->prev, LOOP_VISIT);
     BM_ELEM_API_FLAG_DISABLE(l_sep->next, LOOP_VISIT);
@@ -2964,7 +2964,7 @@ static void bmesh_edge_vert_swap__recursive(BMEdge *e, BMVert *v_dst, BMVert *v_
 {
   BMLoop *l_iter, *l_first;
 
-  BLI_assert(ELEM(v_src, e->v1, e->v2));
+  BLD_assert(ELEM(v_src, e->v1, e->v2));
   bmesh_disk_vert_replace(e, v_dst, v_src);
 
   l_iter = l_first = e->l;
@@ -2982,7 +2982,7 @@ static void bmesh_edge_vert_swap__recursive(BMEdge *e, BMVert *v_dst, BMVert *v_
       }
     }
     else {
-      BLI_assert(l_iter->prev->v != v_src);
+      BLD_assert(l_iter->prev->v != v_src);
     }
   } while ((l_iter = l_iter->radial_next) != l_first);
 }
@@ -2992,7 +2992,7 @@ BMVert *bmesh_kernel_unglue_region_make_vert_multi_isolated(BMesh *bm, BMLoop *l
   BMVert *v_new = BM_vert_create(bm, l_sep->v->co, l_sep->v, BM_CREATE_NOP);
   /* passing either 'l_sep->e', 'l_sep->prev->e' will work */
   bmesh_edge_vert_swap__recursive(l_sep->e, v_new, l_sep->v);
-  BLI_assert(l_sep->v == v_new);
+  BLD_assert(l_sep->v == v_new);
   return v_new;
 }
 
@@ -3000,7 +3000,7 @@ void bmesh_face_swap_data(BMFace *f_a, BMFace *f_b)
 {
   BMLoop *l_iter, *l_first;
 
-  BLI_assert(f_a != f_b);
+  BLD_assert(f_a != f_b);
 
   l_iter = l_first = BM_FACE_FIRST_LOOP(f_a);
   do {

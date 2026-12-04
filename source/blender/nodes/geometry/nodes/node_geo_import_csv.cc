@@ -4,10 +4,10 @@
 
 #include <fmt/format.h>
 
-#include "BLI_generic_key_string.hh"
-#include "BLI_listbase.hh"
-#include "BLI_memory_cache_file_load.hh"
-#include "BLI_string.hh"
+#include "BLD_generic_key_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_memory_cache_file_load.hh"
+#include "BLD_string.hh"
 
 #include "BLK_report.hh"
 
@@ -71,7 +71,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
         ReportList reports;
         BLK_reports_init(&reports, RPT_STORE);
-        BLI_SCOPED_DEFER([&]() { BLK_reports_free(&reports); });
+        BLD_SCOPED_DEFER([&]() { BLK_reports_free(&reports); });
         import_params.reports = &reports;
 
         PointCloud *pointcloud = io::csv::import_csv_as_pointcloud(import_params);

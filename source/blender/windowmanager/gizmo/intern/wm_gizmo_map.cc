@@ -8,13 +8,13 @@
 
 #include <cstring>
 
-#include "BLI_enum_flags.hh"
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
-#include "BLI_vector.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_rect.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -136,7 +136,7 @@ void wm_gizmomap_select_array_shrink(wmGizmoMap *gzmap, int len_subtract)
 void wm_gizmomap_select_array_push_back(wmGizmoMap *gzmap, wmGizmo *gz)
 {
   wmGizmoMapSelectState *msel = &gzmap->gzmap_context.select;
-  BLI_assert(msel->len <= msel->len_alloc);
+  BLD_assert(msel->len <= msel->len_alloc);
   if (msel->len == msel->len_alloc) {
     msel->len_alloc = (msel->len + 1) * 2;
     msel->items = static_cast<wmGizmo **>(
@@ -198,10 +198,10 @@ static void wm_gizmomap_free_data(wmGizmoMap *gzmap)
        gzgroup = gzgroup_next)
   {
     gzgroup_next = gzgroup->next;
-    BLI_assert(gzgroup->parent_gzmap == gzmap);
+    BLD_assert(gzgroup->parent_gzmap == gzmap);
     wm_gizmogroup_free(nullptr, gzgroup);
   }
-  BLI_assert(gzmap->groups.is_empty());
+  BLD_assert(gzmap->groups.is_empty());
 }
 
 void wm_gizmomap_remove(wmGizmoMap *gzmap)
@@ -264,7 +264,7 @@ bool WM_gizmomap_minmax(
   }
 
   bool ok = false;
-  BLI_assert_msg(0, "TODO");
+  BLD_assert_msg(0, "TODO");
   return ok;
 }
 
@@ -314,7 +314,7 @@ eWM_GizmoFlagMapDrawStep WM_gizmomap_drawstep_from_gizmo_group(const wmGizmoGrou
 
 void WM_gizmomap_tag_refresh_drawstep(wmGizmoMap *gzmap, const eWM_GizmoFlagMapDrawStep drawstep)
 {
-  BLI_assert(uint(drawstep) < WM_GIZMOMAP_DRAWSTEP_MAX);
+  BLD_assert(uint(drawstep) < WM_GIZMOMAP_DRAWSTEP_MAX);
   if (gzmap) {
     gzmap->update_flag[drawstep] |= (GIZMOMAP_IS_PREPARE_DRAW | GIZMOMAP_IS_REFRESH_CALLBACK);
     /* This could be split out into a separate tagging function,
@@ -361,7 +361,7 @@ static bool gizmo_prepare_drawing(wmGizmoMap *gzmap,
       wm_gizmo_update(gz, C, (gzmap->update_flag[drawstep] & GIZMOMAP_IS_PREPARE_DRAW) != 0);
     }
     if (do_draw & WM_GIZMO_IS_VISIBLE_DRAW) {
-      BLI_addhead(draw_gizmos, BLI_genericNodeN(gz));
+      BLD_addhead(draw_gizmos, BLD_genericNodeN(gz));
     }
     return true;
   }
@@ -496,7 +496,7 @@ static void gizmos_draw_list(const wmGizmoMap *gzmap,
     GPU_polygon_smooth(false);
 
     /* Free/remove gizmo link after drawing. */
-    BLI_freelinkN(draw_gizmos, &link);
+    BLD_freelinkN(draw_gizmos, &link);
   }
 
   if (is_depth_prev) {
@@ -516,7 +516,7 @@ void WM_gizmomap_draw(wmGizmoMap *gzmap,
 
   gizmomap_prepare_drawing(gzmap, C, &draw_gizmos, drawstep);
   gizmos_draw_list(gzmap, C, &draw_gizmos);
-  BLI_assert(draw_gizmos.is_empty());
+  BLD_assert(draw_gizmos.is_empty());
 }
 
 static void gizmo_draw_select_3d_loop(const bContext *C,
@@ -600,7 +600,7 @@ static int gizmo_find_intersected_3d_intern(wmGizmo **visible_gizmos,
   GPUSelectBuffer buffer;
   short hits;
 
-  BLI_rcti_init_pt_radius(&rect, co, hotspot);
+  BLD_rcti_init_pt_radius(&rect, co, hotspot);
 
   ED_view3d_draw_setup_view(
       wm, CTX_wm_window(C), depsgraph, CTX_data_scene(C), region, v3d, nullptr, nullptr, &rect);
@@ -641,7 +641,7 @@ static int gizmo_find_intersected_3d_intern(wmGizmo **visible_gizmos,
     float dot_best = FLT_MAX;
 
     for (const GPUSelectResult &hit_result : hit_results) {
-      BLI_assert(hit_result.id != -1);
+      BLD_assert(hit_result.id != -1);
       wmGizmo *gz = visible_gizmos[hit_result.id >> 8];
       float co_3d[3];
       co_screen[2] = float(double(hit_result.depth) / double(UINT_MAX));
@@ -759,7 +759,7 @@ static wmGizmo *gizmo_find_intersected_3d(bContext *C,
     if (hit != -1) {
       const int select_id = hit >> 8;
       const int select_part = hit & 0xff;
-      BLI_assert(select_id < visible_gizmos_len);
+      BLD_assert(select_id < visible_gizmos_len);
       *r_part = select_part;
       result = visible_gizmos[select_id];
     }
@@ -857,9 +857,9 @@ void WM_gizmomap_add_handlers(ARegion *region, wmGizmoMap *gzmap)
 
   wmEventHandler_Gizmo *handler = MEM_new_zeroed<wmEventHandler_Gizmo>(__func__);
   handler->head.type = WM_HANDLER_TYPE_GIZMO;
-  BLI_assert(gzmap == region->runtime->gizmo_map);
+  BLD_assert(gzmap == region->runtime->gizmo_map);
   handler->gizmo_map = gzmap;
-  BLI_addtail(&region->runtime->handlers, handler);
+  BLD_addtail(&region->runtime->handlers, handler);
 }
 
 void wm_gizmomaps_handled_modal_update(bContext *C, wmEvent *event, wmEventHandler_Op *handler)
@@ -887,7 +887,7 @@ void wm_gizmomaps_handled_modal_update(bContext *C, wmEvent *event, wmEventHandl
         const wmOperatorStatus retval = modal_fn(C, gz, event, eWM_GizmoFlagTweak(0));
         OPERATOR_RETVAL_CHECK(retval);
         /* The gizmo is tried to the operator, we can't choose when to exit. */
-        BLI_assert(retval & OPERATOR_RUNNING_MODAL);
+        BLD_assert(retval & OPERATOR_RUNNING_MODAL);
         UNUSED_VARS_NDEBUG(retval);
       }
     }
@@ -957,7 +957,7 @@ static bool wm_gizmomap_select_all_intern(bContext *C, wmGizmoMap *gzmap)
   /* Highlight first gizmo. */
   wm_gizmomap_highlight_set(gzmap, C, msel->items[0], msel->items[0]->highlight_part);
 
-  BLI_assert(hash.size() == msel->len);
+  BLD_assert(hash.size() == msel->len);
 
   return changed;
 }
@@ -974,7 +974,7 @@ bool WM_gizmomap_select_all(bContext *C, wmGizmoMap *gzmap, const int action)
       changed = wm_gizmomap_deselect_all(gzmap);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -1091,7 +1091,7 @@ void wm_gizmomap_modal_set(
   bool do_refresh = false;
 
   if (enable) {
-    BLI_assert(gzmap->gzmap_context.modal == nullptr);
+    BLD_assert(gzmap->gzmap_context.modal == nullptr);
     wmWindow *win = CTX_wm_window(C);
 
     WM_tooltip_clear(C, win);
@@ -1142,7 +1142,7 @@ void wm_gizmomap_modal_set(
     }
   }
   else {
-    BLI_assert(ELEM(gzmap->gzmap_context.modal, nullptr, gz));
+    BLD_assert(ELEM(gzmap->gzmap_context.modal, nullptr, gz));
 
     /* Deactivate, gizmo but first take care of some stuff. */
     if (gz) {
@@ -1296,7 +1296,7 @@ wmGizmoMapType *WM_gizmomaptype_ensure(const wmGizmoMapType_Params *gzmap_params
   gzmap_type = MEM_new_zeroed<wmGizmoMapType>("gizmotype list");
   gzmap_type->spaceid = gzmap_params->spaceid;
   gzmap_type->regionid = gzmap_params->regionid;
-  BLI_addhead(&gizmomaptypes, gzmap_type);
+  BLD_addhead(&gizmomaptypes, gzmap_type);
 
   return gzmap_type;
 }

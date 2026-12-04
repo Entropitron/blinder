@@ -22,9 +22,9 @@
  * the wanted viewlayer/pass for each previewed node.
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLD_camera_types.h"
 #include "BLD_material_types.h"
@@ -219,7 +219,7 @@ static Scene *preview_prepare_scene(ShaderNodesPreviewJob &job_data, Main *pr_ma
   scene_preview->world = job_data.world_simple;
   ED_preview_world_simple_set_rgb(scene_preview->world, float4{0.05f, 0.05f, 0.05f, 0.05f});
 
-  BLI_addtail(&pr_main->materials, job_data.mat_copy);
+  BLD_addtail(&pr_main->materials, job_data.mat_copy);
 
   ED_preview_set_visibility(
       pr_main, scene_preview, view_layer, job_data.preview_type, PR_BUTS_RENDER);
@@ -425,7 +425,7 @@ static void connect_node_to_surface_output(const Span<bNodeTreePath *> treepath,
     return;
   }
   if (socket_preview->in_out == SOCK_IN) {
-    BLI_assert(socket_preview->link != nullptr);
+    BLD_assert(socket_preview->link != nullptr);
     node_preview = socket_preview->link->fromnode;
     socket_preview = socket_preview->link->fromsock;
   }
@@ -646,7 +646,7 @@ static void preview_render(ShaderNodesPreviewJob &job_data)
   while (vl) {
     ViewLayer *vl_rem = vl;
     vl = vl->next;
-    BLI_remlink(&scene->view_layers, vl_rem);
+    BLD_remlink(&scene->view_layers, vl_rem);
     BLK_view_layer_free(vl_rem);
   }
 }
@@ -755,7 +755,7 @@ static void shader_preview_free(void *customdata)
       job_data->tree_previews->rendering_previews_refresh_state;
   job_data->tree_previews->cached_preview_type = job_data->preview_type;
   if (job_data->mat_copy != nullptr) {
-    BLI_remlink(&G.pr_main->materials, job_data->mat_copy);
+    BLD_remlink(&G.pr_main->materials, job_data->mat_copy);
     BLK_id_free(G.pr_main, &job_data->mat_copy->id);
     job_data->mat_copy = nullptr;
   }

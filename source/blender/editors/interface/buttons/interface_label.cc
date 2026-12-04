@@ -8,7 +8,7 @@
 
 #include "BLDF_api.hh"
 
-#include "BLI_rect.hh"
+#include "BLD_rect.hh"
 
 #include "interface_intern.hh"
 #include "interface_label.hh"
@@ -25,7 +25,7 @@ void label_multiline_wrap_lines(ButtonLabel *button, int icon_pad)
 {
   const float aspect = button->block->aspect;
 
-  const int width = std::max<int>(std::ceil(BLI_rctf_size_x(&button->rect)) - icon_pad, 0) /
+  const int width = std::max<int>(std::ceil(BLD_rctf_size_x(&button->rect)) - icon_pad, 0) /
                     aspect;
   StringRef text = button->str;
   text = text.trim();

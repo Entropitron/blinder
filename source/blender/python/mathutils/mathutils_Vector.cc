@@ -12,16 +12,16 @@
 
 #include "mathutils.hh"
 
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "../generic/py_capi_utils.hh"
 
 #ifndef MATH_STANDALONE
-#  include "BLI_dynstr.hh"
+#  include "BLD_dynstr.hh"
 #endif
 
 namespace blinder {
@@ -1715,15 +1715,15 @@ static PyObject *Vector_str(VectorObject *self)
     return nullptr;
   }
 
-  ds = BLI_dynstr_new();
+  ds = BLD_dynstr_new();
 
-  BLI_dynstr_append(ds, "<Vector (");
+  BLD_dynstr_append(ds, "<Vector (");
 
   for (i = 0; i < self->vec_num; i++) {
-    BLI_dynstr_appendf(ds, i ? ", %.4f" : "%.4f", self->vec[i]);
+    BLD_dynstr_appendf(ds, i ? ", %.4f" : "%.4f", self->vec[i]);
   }
 
-  BLI_dynstr_append(ds, ")>");
+  BLD_dynstr_append(ds, ")>");
 
   return mathutils_dynstr_to_py(ds); /* frees ds */
 }
@@ -1992,7 +1992,7 @@ static PyObject *Vector_slice(VectorObject *self,
   PyObject *tuple = PyTuple_New(slice_length);
   Py_ssize_t index = start;
   for (Py_ssize_t i = 0; i < slice_length; i++, index += step) {
-    BLI_assert(index >= 0 && index < self->vec_num);
+    BLD_assert(index >= 0 && index < self->vec_num);
     PyTuple_SET_ITEM(tuple, i, PyFloat_FromDouble(self->vec[index]));
   }
   return tuple;
@@ -2041,7 +2041,7 @@ static int Vector_ass_slice(
 
   Py_ssize_t index = start;
   for (Py_ssize_t i = 0; i < slice_length; i++, index += step) {
-    BLI_assert(index >= 0 && index < self->vec_num);
+    BLD_assert(index >= 0 && index < self->vec_num);
     self->vec[index] = vec[i];
   }
 
@@ -3778,7 +3778,7 @@ PyObject *Vector_CreatePyObject_cb(PyObject *cb_user, int vec_num, uchar cb_type
     self->cb_user = Py_NewRef(cb_user);
     self->cb_type = cb_type;
     self->cb_subtype = cb_subtype;
-    BLI_assert(!PyObject_GC_IsTracked((PyObject *)self));
+    BLD_assert(!PyObject_GC_IsTracked((PyObject *)self));
     PyObject_GC_Track(self);
   }
 

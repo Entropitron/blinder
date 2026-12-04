@@ -51,10 +51,10 @@ static const EnumPropertyItem effector_shape_items[] = {
 
 #  include <fmt/format.h>
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_base_c.hh"
-#  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_math_base_c.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string.hh"
 
 #  include "BLK_lib_id.hh"
 
@@ -143,7 +143,7 @@ static bool rna_Cache_get_valid_owner_ID(const PointerRNA *ptr, Object **ob, Sce
       *scene = id_cast<Scene *>(ptr->owner_id);
       break;
     default:
-      BLI_assert_msg(0,
+      BLD_assert_msg(0,
                      "Trying to get PTCacheID from an invalid ID type "
                      "(Only scenes and objects are supported).");
       break;
@@ -183,7 +183,7 @@ static std::optional<std::string> rna_PointCache_path(const PointerRNA *ptr)
     }
 
     char name_esc[sizeof(md->name) * 2];
-    BLI_str_escape(name_esc, md->name, sizeof(name_esc));
+    BLD_str_escape(name_esc, md->name, sizeof(name_esc));
 
     switch (md->type) {
       case eModifierType_ParticleSystem: {
@@ -201,7 +201,7 @@ static std::optional<std::string> rna_PointCache_path(const PointerRNA *ptr)
           for (; surface; surface = surface->next) {
             if (surface->pointcache == cache) {
               char name_surface_esc[sizeof(surface->name) * 2];
-              BLI_str_escape(name_surface_esc, surface->name, sizeof(name_surface_esc));
+              BLD_str_escape(name_surface_esc, surface->name, sizeof(name_surface_esc));
               return fmt::format(
                   "modifiers[\"{}\"].canvas_settings.canvas_surfaces[\"{}\"].point_cache",
                   name_esc,
@@ -291,8 +291,8 @@ bool rna_Cache_use_disk_cache_override_apply(Main * /*bmain*/,
   PropertyRNA *prop_src = rnaapply_ctx.prop_src;
   IDOverrideLibraryPropertyOperation *opop = rnaapply_ctx.liboverride_operation;
 
-  BLI_assert(BLR_property_type(prop_dst) == PROP_BOOLEAN);
-  BLI_assert(opop->operation == LIBOVERRIDE_OP_REPLACE);
+  BLD_assert(BLR_property_type(prop_dst) == PROP_BOOLEAN);
+  BLD_assert(opop->operation == LIBOVERRIDE_OP_REPLACE);
   UNUSED_VARS_NDEBUG(opop);
 
   BLR_property_boolean_set(ptr_dst, prop_dst, BLR_property_boolean_get(ptr_src, prop_src));
@@ -345,7 +345,7 @@ static void rna_Cache_idname_change(Main * /*bmain*/, Scene * /*scene*/, Pointer
     }
 
     if (use_new_name) {
-      BLI_path_make_safe_filename(cache->name);
+      BLD_path_make_safe_filename(cache->name);
 
       if (pid2 && cache->flag & PTCACHE_DISK_CACHE) {
         char old_name[80];
@@ -414,7 +414,7 @@ static int rna_Cache_active_point_cache_index_get(PointerRNA *ptr)
   PTCacheID pid = BLK_ptcache_id_find(ob, scene, cache);
 
   if (pid.cache) {
-    num = BLI_findindex(pid.ptcaches, cache);
+    num = BLD_findindex(pid.ptcaches, cache);
   }
 
   return num;
@@ -433,7 +433,7 @@ static void rna_Cache_active_point_cache_index_set(PointerRNA *ptr, int value)
   PTCacheID pid = BLK_ptcache_id_find(ob, scene, cache);
 
   if (pid.cache) {
-    *(pid.cache_ptr) = static_cast<PointCache *>(BLI_findlink(pid.ptcaches, value));
+    *(pid.cache_ptr) = static_cast<PointCache *>(BLD_findlink(pid.ptcaches, value));
   }
 }
 
@@ -488,7 +488,7 @@ static std::optional<std::string> rna_CollisionSettings_path(const PointerRNA * 
   if (md) {
     char name_esc[sizeof(md->name) * 2];
 
-    BLI_str_escape(name_esc, md->name, sizeof(name_esc));
+    BLD_str_escape(name_esc, md->name, sizeof(name_esc));
     return fmt::format("modifiers[\"{}\"].settings", name_esc);
   }
   else {
@@ -660,7 +660,7 @@ static std::optional<std::string> rna_SoftBodySettings_path(const PointerRNA *pt
   const ModifierData *md = BLK_modifiers_findby_type(ob, eModifierType_Softbody);
   char name_esc[sizeof(md->name) * 2];
 
-  BLI_str_escape(name_esc, md->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, md->name, sizeof(name_esc));
   return fmt::format("modifiers[\"{}\"].settings", name_esc);
 }
 
@@ -855,7 +855,7 @@ static std::optional<std::string> rna_EffectorWeight_path(const PointerRNA *ptr)
       /* no pointer from modifier data to actual softbody storage, would be good to add */
       if (ob->soft->effector_weights == ew) {
         char name_esc[sizeof(md->name) * 2];
-        BLI_str_escape(name_esc, md->name, sizeof(name_esc));
+        BLD_str_escape(name_esc, md->name, sizeof(name_esc));
         return fmt::format("modifiers[\"{}\"].settings.effector_weights", name_esc);
       }
     }
@@ -866,7 +866,7 @@ static std::optional<std::string> rna_EffectorWeight_path(const PointerRNA *ptr)
       ClothModifierData *cmd = reinterpret_cast<ClothModifierData *>(md);
       if (cmd->sim_parms->effector_weights == ew) {
         char name_esc[sizeof(md->name) * 2];
-        BLI_str_escape(name_esc, md->name, sizeof(name_esc));
+        BLD_str_escape(name_esc, md->name, sizeof(name_esc));
         return fmt::format("modifiers[\"{}\"].settings.effector_weights", name_esc);
       }
     }
@@ -878,7 +878,7 @@ static std::optional<std::string> rna_EffectorWeight_path(const PointerRNA *ptr)
       if (fmd->type == MOD_FLUID_TYPE_DOMAIN && fmd->domain && fmd->domain->effector_weights == ew)
       {
         char name_esc[sizeof(md->name) * 2];
-        BLI_str_escape(name_esc, md->name, sizeof(name_esc));
+        BLD_str_escape(name_esc, md->name, sizeof(name_esc));
         return fmt::format("modifiers[\"{}\"].domain_settings.effector_weights", name_esc);
       }
     }
@@ -897,8 +897,8 @@ static std::optional<std::string> rna_EffectorWeight_path(const PointerRNA *ptr)
             char name_esc[sizeof(md->name) * 2];
             char name_esc_surface[sizeof(surface->name) * 2];
 
-            BLI_str_escape(name_esc, md->name, sizeof(name_esc));
-            BLI_str_escape(name_esc_surface, surface->name, sizeof(name_esc_surface));
+            BLD_str_escape(name_esc, md->name, sizeof(name_esc));
+            BLD_str_escape(name_esc_surface, surface->name, sizeof(name_esc_surface));
             return fmt::format(
                 "modifiers[\"{}\"].canvas_settings.canvas_surfaces[\"{}\"]"
                 ".effector_weights",

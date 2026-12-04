@@ -31,22 +31,22 @@
  * No globals - keep threadsafe.
  */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include <algorithm>
 #include <cstdlib>
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_alloca.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
+#include "BLD_alloca.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
 
-#include "BLI_polyfill_2d.hh" /* own include */
+#include "BLD_polyfill_2d.hh" /* own include */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -76,7 +76,7 @@ namespace blinder {
 
 // #define DEBUG_TIME
 #ifdef DEBUG_TIME
-#  include "BLI_time_utildefines.hh"
+#  include "BLD_time_utildefines.hh"
 #endif
 
 namespace {
@@ -91,7 +91,7 @@ using eSign = int8_t;
  * Using a binary-tree reduces the complexity to `O(n log n)`
  * plus some overhead of creating the tree.
  *
- * This is a single purpose KDTree based on BLI_kdtree with some modifications
+ * This is a single purpose KDTree based on BLD_kdtree with some modifications
  * to better suit polyfill2d.
  * - #KDTreeNode2D is kept small (only 16 bytes),
  *   by not storing coords in the nodes and using index values rather than pointers
@@ -238,7 +238,7 @@ static PolyIndex *pf_ear_tip_find(PolyFill *pf
 static bool pf_ear_tip_check(PolyFill *pf, PolyIndex *pi_ear_tip, const eSign sign_accept);
 static void pf_ear_tip_cut(PolyFill *pf, PolyIndex *pi_ear_tip);
 
-BLI_INLINE eSign signum_enum(float a)
+BLD_INLINE eSign signum_enum(float a)
 {
   if (a > 0.0f) {
     return CONVEX;
@@ -255,7 +255,7 @@ BLI_INLINE eSign signum_enum(float a)
  *
  * \note removes / 2 since its not needed since we only need the sign.
  */
-BLI_INLINE float area_tri_signed_v2_alt_2x(const float v1[2], const float v2[2], const float v3[2])
+BLD_INLINE float area_tri_signed_v2_alt_2x(const float v1[2], const float v2[2], const float v3[2])
 {
   float d2[2], d3[2];
   sub_v2_v2v2(d2, v2, v1);
@@ -302,7 +302,7 @@ static void kdtree2d_init(KDTree2D *tree, const uint32_t coords_num, const PolyI
     }
   }
 
-  BLI_assert(tree->node_num == uint32_t(node - tree->nodes));
+  BLD_assert(tree->node_num == uint32_t(node - tree->nodes));
 }
 
 static uint32_t kdtree2d_balance_recursive(KDTreeNode2D *nodes,
@@ -382,7 +382,7 @@ static void kdtree2d_init_mapping(KDTree2D *tree)
     }
 
     /* build map */
-    BLI_assert(tree->nodes_map[node->index] == KDNODE_UNSET);
+    BLD_assert(tree->nodes_map[node->index] == KDNODE_UNSET);
     tree->nodes_map[node->index] = i;
   }
 
@@ -403,7 +403,7 @@ static void kdtree2d_node_remove(KDTree2D *tree, uint32_t index)
   node = &tree->nodes[node_index];
   tree->node_num -= 1;
 
-  BLI_assert((node->flag & KDNODE_FLAG_REMOVED) == 0);
+  BLD_assert((node->flag & KDNODE_FLAG_REMOVED) == 0);
   node->flag |= KDNODE_FLAG_REMOVED;
 
   /* Walk up the tree, performing two operations to keep the tree compact:
@@ -432,13 +432,13 @@ static void kdtree2d_node_remove(KDTree2D *tree, uint32_t index)
      * - If one child exists: collapse by connecting child directly to grandparent,
      *   bypassing this removed node and shortening the tree path.
      * - If no children: disconnect entirely (set parent's reference to #KDNODE_UNSET). */
-    BLI_assert(uint32_t(node - tree->nodes) == node_index);
+    BLD_assert(uint32_t(node - tree->nodes) == node_index);
     KDTreeNode2D *node_parent = &tree->nodes[node->parent];
     if (node_parent->neg == node_index) {
       node_parent->neg = node_child;
     }
     else {
-      BLI_assert(node_parent->pos == node_index);
+      BLD_assert(node_parent->pos == node_index);
       node_parent->pos = node_child;
     }
 
@@ -520,7 +520,7 @@ static uint32_t kdtree2d_isect_tri_recursive(const KDTree2D *tree,
 #  undef KDTREE2D_ISECT_TRI_RECURSE_POS
 #  undef KDTREE2D_ISECT_ARGS
 
-  BLI_assert(node->index != KDNODE_UNSET);
+  BLD_assert(node->index != KDNODE_UNSET);
 
   return result;
 }
@@ -786,7 +786,7 @@ static PolyIndex *pf_ear_tip_find(PolyFill *pf
    * While it's possible to compute an error threshold and run a pass that picks
    * ears which are more likely not to appear as zero area from a users perspective,
    * this API prioritizes performance (for real-time updates).
-   * Higher quality tessellation can always be achieved using #BLI_polyfill_beautify.
+   * Higher quality tessellation can always be achieved using #BLD_polyfill_beautify.
    */
   for (eSign sign_accept = CONVEX; sign_accept >= TANGENTIAL; sign_accept--) {
 #ifdef USE_CLIP_EVEN
@@ -863,7 +863,7 @@ static bool pf_ear_tip_check(PolyFill *pf, PolyIndex *pi_ear_tip, const eSign si
         coords_num_concave_test += 1;
       }
     } while ((pi_iter = pi_iter->next) != pi_ear_tip);
-    BLI_assert(coords_num_concave_test == pf->coords_num_concave);
+    BLD_assert(coords_num_concave_test == pf->coords_num_concave);
   }
 #  endif
 
@@ -1002,10 +1002,10 @@ static void polyfill_prepare(PolyFill *pf,
 #ifdef USE_STRICT_ASSERT
 #  ifndef NDEBUG
     if (coords_sign == 1) {
-      BLI_assert(cross_poly_v2(coords, coords_num) <= 0.0f);
+      BLD_assert(cross_poly_v2(coords, coords_num) <= 0.0f);
     }
     else {
-      BLI_assert(cross_poly_v2(coords, coords_num) >= 0.0f);
+      BLD_assert(cross_poly_v2(coords, coords_num) >= 0.0f);
     }
 #  endif
 #endif
@@ -1062,7 +1062,7 @@ static void polyfill_calc(PolyFill *pf)
   pf_triangulate(pf);
 }
 
-void BLI_polyfill_calc_arena(const float (*coords)[2],
+void BLD_polyfill_calc_arena(const float (*coords)[2],
                              const uint32_t coords_num,
                              const int coords_sign,
                              uint32_t (*r_tris)[3],
@@ -1071,7 +1071,7 @@ void BLI_polyfill_calc_arena(const float (*coords)[2],
 {
   PolyFill pf;
   PolyIndex *indices = static_cast<PolyIndex *>(
-      BLI_memarena_alloc(arena, sizeof(*indices) * coords_num));
+      BLD_memarena_alloc(arena, sizeof(*indices) * coords_num));
 
 #ifdef DEBUG_TIME
   TIMEIT_START(polyfill2d);
@@ -1088,9 +1088,9 @@ void BLI_polyfill_calc_arena(const float (*coords)[2],
 #ifdef USE_KDTREE
   if (pf.coords_num_concave) {
     pf.kdtree.nodes = static_cast<KDTreeNode2D *>(
-        BLI_memarena_alloc(arena, sizeof(*pf.kdtree.nodes) * pf.coords_num_concave));
+        BLD_memarena_alloc(arena, sizeof(*pf.kdtree.nodes) * pf.coords_num_concave));
     pf.kdtree.nodes_map = static_cast<uint32_t *>(
-        memset(BLI_memarena_alloc(arena, sizeof(*pf.kdtree.nodes_map) * coords_num),
+        memset(BLD_memarena_alloc(arena, sizeof(*pf.kdtree.nodes_map) * coords_num),
                0xff,
                sizeof(*pf.kdtree.nodes_map) * coords_num));
   }
@@ -1109,7 +1109,7 @@ void BLI_polyfill_calc_arena(const float (*coords)[2],
 #endif
 }
 
-void BLI_polyfill_calc(const float (*coords)[2],
+void BLD_polyfill_calc(const float (*coords)[2],
                        const uint32_t coords_num,
                        const int coords_sign,
                        uint32_t (*r_tris)[3])
@@ -1120,15 +1120,15 @@ void BLI_polyfill_calc(const float (*coords)[2],
   if (coords_num > 8192) [[unlikely]] {
     /* The buffer size only accounts for the index allocation,
      * worst case we do two allocations when concave, while we should try to be efficient,
-     * any caller that relies on this frequently should use #BLI_polyfill_calc_arena directly. */
-    MemArena *arena = BLI_memarena_new(sizeof(PolyIndex) * coords_num, __func__);
-    BLI_polyfill_calc_arena(coords, coords_num, coords_sign, r_tris, arena);
-    BLI_memarena_free(arena);
+     * any caller that relies on this frequently should use #BLD_polyfill_calc_arena directly. */
+    MemArena *arena = BLD_memarena_new(sizeof(PolyIndex) * coords_num, __func__);
+    BLD_polyfill_calc_arena(coords, coords_num, coords_sign, r_tris, arena);
+    BLD_memarena_free(arena);
     return;
   }
 
   PolyFill pf;
-  PolyIndex *indices = static_cast<PolyIndex *>(BLI_array_alloca(indices, coords_num));
+  PolyIndex *indices = static_cast<PolyIndex *>(BLD_array_alloca(indices, coords_num));
 
 #ifdef DEBUG_TIME
   TIMEIT_START(polyfill2d);
@@ -1145,9 +1145,9 @@ void BLI_polyfill_calc(const float (*coords)[2],
 #ifdef USE_KDTREE
   if (pf.coords_num_concave) {
     pf.kdtree.nodes = static_cast<KDTreeNode2D *>(
-        BLI_array_alloca(pf.kdtree.nodes, pf.coords_num_concave));
+        BLD_array_alloca(pf.kdtree.nodes, pf.coords_num_concave));
     pf.kdtree.nodes_map = static_cast<uint32_t *>(
-        memset(BLI_array_alloca(pf.kdtree.nodes_map, coords_num),
+        memset(BLD_array_alloca(pf.kdtree.nodes_map, coords_num),
                0xff,
                sizeof(*pf.kdtree.nodes_map) * coords_num));
   }

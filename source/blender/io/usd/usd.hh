@@ -265,9 +265,9 @@ bool USD_import(bContext *C,
 
 int USD_get_version();
 
-/* Similar to BLI_path_abs(), but also invokes the USD asset resolver
+/* Similar to BLD_path_abs(), but also invokes the USD asset resolver
  * to determine the absolute path. This is necessary for resolving
- * paths with URIs that BLI_path_abs() would otherwise alter when
+ * paths with URIs that BLD_path_abs() would otherwise alter when
  * attempting to normalize the path. */
 void USD_path_abs(char *path, const char *basepath, bool for_import);
 

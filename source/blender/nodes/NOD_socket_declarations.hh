@@ -19,10 +19,10 @@
 
 #include "BLK_node_enum.hh"
 
-#include "BLI_color_types.hh"
-#include "BLI_implicit_sharing_ptr.hh"
-#include "BLI_math_euler_types.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_color_types.hh"
+#include "BLD_implicit_sharing_ptr.hh"
+#include "BLD_math_euler_types.hh"
+#include "BLD_math_vector_types.hh"
 
 namespace blinder::nodes {
 class ClosureSignature;
@@ -639,7 +639,7 @@ inline VectorBuilder &VectorBuilder::subtype(PropertySubType subtype)
 
 inline VectorBuilder &VectorBuilder::dimensions(int dimensions)
 {
-  BLI_assert(dimensions >= 2 && dimensions <= 4);
+  BLD_assert(dimensions >= 2 && dimensions <= 4);
   decl_->dimensions = dimensions;
   return *this;
 }
@@ -688,7 +688,7 @@ inline IntVectorBuilder &IntVectorBuilder::subtype(PropertySubType subtype)
 
 inline IntVectorBuilder &IntVectorBuilder::dimensions(int dimensions)
 {
-  BLI_assert(dimensions >= 2 && dimensions <= 3);
+  BLD_assert(dimensions >= 2 && dimensions <= 3);
   decl_->dimensions = dimensions;
   return *this;
 }

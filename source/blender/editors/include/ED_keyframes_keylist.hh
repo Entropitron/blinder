@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_bounds_types.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "BLD_curve_types.h"
 #include "BLD_listBase.h"

@@ -6,11 +6,11 @@
  * \ingroup modifiers
  */
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_kdopbvh.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -48,7 +48,7 @@ static void free_data(ModifierData *md)
 
   if (collmd) { /* Seriously? */
     if (collmd->bvhtree) {
-      BLI_bvhtree_free(collmd->bvhtree);
+      BLD_bvhtree_free(collmd->bvhtree);
       collmd->bvhtree = nullptr;
     }
 
@@ -182,8 +182,8 @@ static void deform_verts(ModifierData *md,
 
       /* check if GUI setting has changed for bvh */
       if (collmd->bvhtree) {
-        if (ob->pd->pdef_sboft != BLI_bvhtree_get_epsilon(collmd->bvhtree)) {
-          BLI_bvhtree_free(collmd->bvhtree);
+        if (ob->pd->pdef_sboft != BLD_bvhtree_get_epsilon(collmd->bvhtree)) {
+          BLD_bvhtree_free(collmd->bvhtree);
           collmd->bvhtree = bvhtree_build_from_mvert(
               collmd->current_x,
               reinterpret_cast<const int3 *>(collmd->vert_tris),

@@ -16,10 +16,10 @@
 #include "GPU_select.hh"
 #include "GPU_state.hh"
 
-#include "BLI_rect.hh"
+#include "BLD_rect.hh"
 
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "gpu_backend.hh"
 #include "gpu_query.hh"
@@ -84,7 +84,7 @@ void gpu_select_query_begin(GPUSelectBuffer *buffer,
    * the viewport but this is a rare case I think */
 
   const int viewport[4] = {
-      UNPACK2(g_query_state.viewport), BLI_rcti_size_x(input), BLI_rcti_size_y(input)};
+      UNPACK2(g_query_state.viewport), BLD_rcti_size_x(input), BLD_rcti_size_y(input)};
 
   GPU_viewport(UNPACK4(viewport));
   GPU_scissor(UNPACK4(viewport));
@@ -122,7 +122,7 @@ bool gpu_select_query_load_id(uint id)
   if (g_query_state.mode == GPU_SELECT_NEAREST_SECOND_PASS) {
     /* Second pass should never run if first pass fails,
      * can read past `buffer_len` in this case. */
-    BLI_assert(g_query_state.oldhits != -1);
+    BLD_assert(g_query_state.oldhits != -1);
     if (g_query_state.index < g_query_state.oldhits) {
       if (g_query_state.buffer->storage[g_query_state.index].id == id) {
         g_query_state.index++;

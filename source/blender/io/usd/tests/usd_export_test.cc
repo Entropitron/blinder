@@ -24,10 +24,10 @@
 #include "BLK_main.hh"
 #include "BLK_mesh_types.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_path_utils.hh"
 
 #include "BLO_readfile.hh"
 
@@ -79,8 +79,8 @@ class UsdExportTest : public BlendfileLoadingBaseTest {
     CTX_free(context);
     context = nullptr;
 
-    if (BLI_exists(output_filename.c_str())) {
-      BLI_delete(output_filename.c_str(), false, false);
+    if (BLD_exists(output_filename.c_str())) {
+      BLD_delete(output_filename.c_str(), false, false);
     }
   }
 
@@ -169,7 +169,7 @@ class UsdExportTest : public BlendfileLoadingBaseTest {
      * path will start with //.
      */
     EXPECT_EQ(
-        BLI_path_cmp_normalized(image->filepath + 2, image_prim_asset.GetAssetPath().c_str()), 0);
+        BLD_path_cmp_normalized(image->filepath + 2, image_prim_asset.GetAssetPath().c_str()), 0);
   }
 
   /*

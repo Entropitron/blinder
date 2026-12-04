@@ -37,14 +37,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bit_vector.hh"
-#include "BLI_math_base_c.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_math_base_c.hh"
 
 #include "bmesh.hh"
 
 namespace blinder {
 
-BLI_INLINE bool partial_elem_vert_ensure(BMPartialUpdate *bmpinfo,
+BLD_INLINE bool partial_elem_vert_ensure(BMPartialUpdate *bmpinfo,
                                          MutableBitSpan verts_tag,
                                          BMVert *v)
 {
@@ -57,7 +57,7 @@ BLI_INLINE bool partial_elem_vert_ensure(BMPartialUpdate *bmpinfo,
   return false;
 }
 
-BLI_INLINE bool partial_elem_face_ensure(BMPartialUpdate *bmpinfo,
+BLD_INLINE bool partial_elem_face_ensure(BMPartialUpdate *bmpinfo,
                                          MutableBitSpan faces_tag,
                                          BMFace *f)
 {
@@ -76,7 +76,7 @@ BMPartialUpdate *BM_mesh_partial_create_from_verts(BMesh &bm,
                                                    const int verts_mask_count)
 {
   /* The caller is doing something wrong if this isn't the case. */
-  BLI_assert(verts_mask_count <= bm.totvert);
+  BLD_assert(verts_mask_count <= bm.totvert);
 
   BMPartialUpdate *bmpinfo = MEM_new<BMPartialUpdate>(__func__);
 

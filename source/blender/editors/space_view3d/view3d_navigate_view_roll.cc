@@ -6,10 +6,10 @@
  * \ingroup spview3d
  */
 
-#include "BLI_dial_2d.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_dial_2d.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_context.hh"
 
@@ -63,7 +63,7 @@ static void view_roll_angle(ARegion *region,
 static void viewroll_apply(ViewOpsData *vod, int x, int y)
 {
   const float current_position[2] = {float(x), float(y)};
-  float angle = BLI_dial_angle(vod->init.dial, current_position);
+  float angle = BLD_dial_angle(vod->init.dial, current_position);
 
   if (vod->rv3d->persp == RV3D_CAMOB && (vod->rv3d->rflag & RV3D_FLIP_X) != 0) {
     angle = -angle;
@@ -279,9 +279,9 @@ static wmOperatorStatus viewroll_invoke(bContext *C, wmOperator *op, const wmEve
     /* makes op->customdata */
     vod = viewops_data_create(C, event, &ViewOpsType_roll, false);
 
-    const float start_position[2] = {float(BLI_rcti_cent_x(&vod->region->winrct)),
-                                     float(BLI_rcti_cent_y(&vod->region->winrct))};
-    vod->init.dial = BLI_dial_init(start_position, FLT_EPSILON);
+    const float start_position[2] = {float(BLD_rcti_cent_x(&vod->region->winrct)),
+                                     float(BLD_rcti_cent_y(&vod->region->winrct))};
+    vod->init.dial = BLD_dial_init(start_position, FLT_EPSILON);
     op->customdata = vod;
 
     ED_view3d_smooth_view_force_finish(C, vod->v3d, vod->region);

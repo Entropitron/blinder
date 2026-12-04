@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "BLI_math_basis_types.hh"
+#include "BLD_math_basis_types.hh"
 
 #include <ostream>
 
@@ -16,7 +16,7 @@ std::ostream &operator<<(std::ostream &stream, const Axis axis)
 {
   switch (axis.axis_) {
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return stream << "Invalid Axis";
     case Axis::Value::X:
       return stream << 'X';
@@ -30,7 +30,7 @@ std::ostream &operator<<(std::ostream &stream, const AxisSigned axis)
 {
   switch (axis.axis_) {
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return stream << "Invalid AxisSigned";
     case AxisSigned::Value::X_POS:
     case AxisSigned::Value::Y_POS:

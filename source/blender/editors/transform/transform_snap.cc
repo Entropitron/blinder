@@ -6,12 +6,12 @@
  * \ingroup edtransform
  */
 
-#include "BLI_bounds.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_time.hh"
+#include "BLD_bounds.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_time.hh"
 
 #include "BLD_userdef_types.h"
 
@@ -95,7 +95,7 @@ int BIF_snappingSupported(Object *obedit)
 
 static bool snap_use_backface_culling(const TransInfo *t)
 {
-  BLI_assert(t->spacetype == SPACE_VIEW3D);
+  BLD_assert(t->spacetype == SPACE_VIEW3D);
   View3D *v3d = static_cast<View3D *>(t->view);
   if ((v3d->shading.type == OB_SOLID) && (v3d->shading.flag & V3D_SHADING_BACKFACE_CULLING)) {
     return true;
@@ -605,7 +605,7 @@ void transform_snap_mixed_apply(TransInfo *t, float *vec)
   }
 
   if (t->tsnap.mode != SCE_SNAP_TO_INCREMENT) {
-    double current = BLI_time_now_seconds();
+    double current = BLD_time_now_seconds();
 
     /* Time base quirky code to go around find-nearest slowness. */
     /* TODO: add exception for object mode, no need to slow it down then. */
@@ -703,7 +703,7 @@ eSnapFlag *transform_snap_flag_from_spacetype_ptr(TransInfo *t,
           return &ts->snap_flag_anim;
         }
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           break;
       }
     }
@@ -768,7 +768,7 @@ static eSnapMode snap_mode_from_spacetype(TransInfo *t)
         return eSnapMode(ts->snap_anim_mode);
 
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   }
@@ -779,7 +779,7 @@ static eSnapMode snap_mode_from_spacetype(TransInfo *t)
 static eSnapTargetOP snap_target_select_from_spacetype_and_tool_settings(TransInfo *t)
 {
   /* `t->tsnap.target_operation` not initialized yet. */
-  BLI_assert(t->tsnap.target_operation == SCE_SNAP_TARGET_ALL);
+  BLD_assert(t->tsnap.target_operation == SCE_SNAP_TARGET_ALL);
 
   eSnapTargetOP target_operation = SCE_SNAP_TARGET_ALL;
 
@@ -1167,7 +1167,7 @@ void addSnapPoint(TransInfo *t)
 
     copy_v3_v3(p->co, t->tsnap.snap_target);
 
-    BLI_addtail(&t->tsnap.points, p);
+    BLD_addtail(&t->tsnap.points, p);
 
     t->tsnap.status |= SNAP_MULTI_POINTS;
   }
@@ -1200,7 +1200,7 @@ eRedrawFlag updateSelectedSnapPoint(TransInfo *t)
         screen_loc[1] = y;
       }
       else {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         continue;
       }
 
@@ -1230,7 +1230,7 @@ void removeSnapPoint(TransInfo *t)
     updateSelectedSnapPoint(t);
 
     if (t->tsnap.selectedPoint) {
-      BLI_freelinkN(&t->tsnap.points, t->tsnap.selectedPoint);
+      BLD_freelinkN(&t->tsnap.points, t->tsnap.selectedPoint);
 
       if (t->tsnap.points.is_empty()) {
         t->tsnap.status &= ~SNAP_MULTI_POINTS;
@@ -1326,7 +1326,7 @@ static bool snap_grid_uv(TransInfo *t, float r_val[2])
 
 static void snap_target_view3d_fn(TransInfo *t, float * /*vec*/)
 {
-  BLI_assert(t->spacetype == SPACE_VIEW3D);
+  BLD_assert(t->spacetype == SPACE_VIEW3D);
   float loc[3];
   float no[3];
   bool found = false;
@@ -1367,7 +1367,7 @@ static void snap_target_view3d_fn(TransInfo *t, float * /*vec*/)
 
 static void snap_target_uv_fn(TransInfo *t, float * /*vec*/)
 {
-  BLI_assert(t->spacetype == SPACE_IMAGE);
+  BLD_assert(t->spacetype == SPACE_IMAGE);
   bool found = false;
   if (t->tsnap.mode & SCE_SNAP_TO_VERTEX) {
     const Vector<Object *> objects =
@@ -1400,7 +1400,7 @@ static void snap_target_uv_fn(TransInfo *t, float * /*vec*/)
 #ifdef WITH_SEQUENCER
 static void snap_target_sequencer_fn(TransInfo *t, float * /*vec*/)
 {
-  BLI_assert(t->spacetype == SPACE_SEQ);
+  BLD_assert(t->spacetype == SPACE_SEQ);
   if (snap_sequencer_calc(t)) {
     t->tsnap.status |= (SNAP_TARGET_FOUND | SNAP_SOURCE_FOUND);
   }
@@ -1412,7 +1412,7 @@ static void snap_target_sequencer_fn(TransInfo *t, float * /*vec*/)
 
 static void snap_target_nla_fn(TransInfo *t, float *vec)
 {
-  BLI_assert(t->spacetype == SPACE_NLA);
+  BLD_assert(t->spacetype == SPACE_NLA);
   if (transform_snap_nla_calc(t, vec)) {
     t->tsnap.status |= (SNAP_TARGET_FOUND | SNAP_SOURCE_FOUND);
   }

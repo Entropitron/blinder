@@ -21,14 +21,14 @@
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase_iterator.hh"
-#include "BLI_map.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_set.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase_iterator.hh"
+#include "BLD_map.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_set.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLD_material_types.h"
 #include "BLD_node_types.h"
@@ -652,7 +652,7 @@ static void create_uvmap_shader(const USDExporterContext &usd_export_context,
 {
   const bNode *uv_node = (uvmap_link && uvmap_link->fromnode ? uvmap_link->fromnode : nullptr);
 
-  BLI_assert(!uv_node || uv_node->type_legacy == SH_NODE_UVMAP);
+  BLD_assert(!uv_node || uv_node->type_legacy == SH_NODE_UVMAP);
 
   const StringRef shader_name = uv_node ? uv_node->name : "uvmap";
 
@@ -690,7 +690,7 @@ static void create_transform2d_shader(const USDExporterContext &usd_export_conte
   const bNode *mapping_node = (mapping_link && mapping_link->fromnode ? mapping_link->fromnode :
                                                                         nullptr);
 
-  BLI_assert(mapping_node && mapping_node->type_legacy == SH_NODE_MAPPING);
+  BLD_assert(mapping_node && mapping_node->type_legacy == SH_NODE_MAPPING);
 
   if (!mapping_node) {
     return;
@@ -849,7 +849,7 @@ static std::string get_in_memory_texture_filename(Image *ima)
   /* NOTE: Any changes in packed filepath handling here should be considered alongside potential
    * changes in `export_packed_texture`. The file name returned needs to match. */
   if (is_packed && ima->filepath[0] != '\0') {
-    BLI_path_split_file_part(ima->filepath, file_name, FILE_MAX);
+    BLD_path_split_file_part(ima->filepath, file_name, FILE_MAX);
     return file_name;
   }
 
@@ -862,7 +862,7 @@ static std::string get_in_memory_texture_filename(Image *ima)
     /* Ensure that the UDIM tag is in. */
     char file_body[FILE_MAX];
     char file_ext[FILE_MAX];
-    BLI_string_split_suffix(file_name, FILE_MAX, file_body, file_ext);
+    BLD_string_split_suffix(file_name, FILE_MAX, file_body, file_ext);
     SNPRINTF(file_name, "%s.<UDIM>%s", file_body, file_ext);
   }
 
@@ -880,13 +880,13 @@ static void export_in_memory_imbuf(ImBuf *imbuf,
   BLK_image_format_from_imbuf(&imageFormat, imbuf);
 
   char export_path[FILE_MAX];
-  BLI_path_join(export_path, FILE_MAX, export_dir.c_str(), file_name);
+  BLD_path_join(export_path, FILE_MAX, export_dir.c_str(), file_name);
 
-  if (!allow_overwrite && BLI_exists(export_path)) {
+  if (!allow_overwrite && BLD_exists(export_path)) {
     return;
   }
 
-  if ((BLI_path_cmp_normalized(export_path, image_abs_path) == 0) && BLI_exists(image_abs_path)) {
+  if ((BLD_path_cmp_normalized(export_path, image_abs_path) == 0) && BLD_exists(image_abs_path)) {
     /* As a precaution, don't overwrite the original path. */
     return;
   }
@@ -909,7 +909,7 @@ static void export_in_memory_texture(Image *ima,
   char file_name[FILE_MAX];
   if (ima->filepath[0]) {
     get_absolute_path(ima, image_abs_path);
-    BLI_path_split_file_part(image_abs_path, file_name, FILE_MAX);
+    BLD_path_split_file_part(image_abs_path, file_name, FILE_MAX);
   }
   else {
     /* Use the image name for the file name. */
@@ -979,7 +979,7 @@ static void export_packed_texture(const Image *ima,
       STRNCPY(image_abs_path, imapf.filepath);
       USD_path_abs(
           image_abs_path, ID_BLEND_PATH_FROM_GLOBAL(&ima->id), false /* Not for import */);
-      BLI_path_split_file_part(image_abs_path, file_name, FILE_MAX);
+      BLD_path_split_file_part(image_abs_path, file_name, FILE_MAX);
     }
     else {
       /* The following logic is taken from unpack_generate_paths() in packedFile.cc. */
@@ -995,7 +995,7 @@ static void export_packed_texture(const Image *ima,
       if (ima->source == IMA_SRC_TILED) {
         char tile_number[6];
         SNPRINTF(tile_number, ".%d", imapf.tile_number);
-        BLI_strncpy(file_name + len, tile_number, sizeof(file_name) - len);
+        BLD_strncpy(file_name + len, tile_number, sizeof(file_name) - len);
       }
       if (ftype != IMB_FTYPE_NONE) {
         const int imtype = BLK_ftype_to_imtype(ftype, nullptr);
@@ -1004,8 +1004,8 @@ static void export_packed_texture(const Image *ima,
     }
 
     char export_path_buf[FILE_MAX];
-    BLI_path_join(export_path_buf, FILE_MAX, export_dir.c_str(), file_name);
-    BLI_string_replace_char(export_path_buf, '\\', '/');
+    BLD_path_join(export_path_buf, FILE_MAX, export_dir.c_str(), file_name);
+    BLD_string_replace_char(export_path_buf, '\\', '/');
 
     const std::string export_path(export_path_buf);
     if (!allow_overwrite && asset_exists(export_path)) {
@@ -1029,9 +1029,9 @@ static void export_packed_texture(const Image *ima,
 static void get_absolute_path(const Image *ima, char *r_path)
 {
   /* Make absolute source path. */
-  BLI_strncpy(r_path, ima->filepath, FILE_MAX);
-  BLI_path_abs(r_path, ID_BLEND_PATH_FROM_GLOBAL(&ima->id));
-  BLI_path_normalize(r_path);
+  BLD_strncpy(r_path, ima->filepath, FILE_MAX);
+  BLD_path_abs(r_path, ID_BLEND_PATH_FROM_GLOBAL(&ima->id));
+  BLD_path_normalize(r_path);
 }
 
 static pxr::TfToken get_node_tex_image_wrap(const bNode *node)
@@ -1249,7 +1249,7 @@ std::string get_tex_image_asset_filepath(Image *ima,
       if (path.empty()) {
         char file_name[FILE_MAX];
         path = get_in_memory_texture_filename(ima);
-        BLI_path_join(file_name, FILE_MAX, ".", "textures", path.c_str());
+        BLD_path_join(file_name, FILE_MAX, ".", "textures", path.c_str());
         path = file_name;
       }
     }
@@ -1276,10 +1276,10 @@ std::string get_tex_image_asset_filepath(const std::string &path,
 
     char exp_path[FILE_MAX];
     char file_path[FILE_MAX];
-    BLI_path_split_file_part(path.c_str(), file_path, FILE_MAX);
+    BLD_path_split_file_part(path.c_str(), file_path, FILE_MAX);
 
     if (export_params.relative_paths) {
-      BLI_path_join(exp_path, FILE_MAX, ".", "textures", file_path);
+      BLD_path_join(exp_path, FILE_MAX, ".", "textures", file_path);
     }
     else {
       /* Create absolute path in the textures directory. */
@@ -1288,10 +1288,10 @@ std::string get_tex_image_asset_filepath(const std::string &path,
       }
 
       char dir_path[FILE_MAX];
-      BLI_path_split_dir_part(stage_path.c_str(), dir_path, FILE_MAX);
-      BLI_path_join(exp_path, FILE_MAX, dir_path, "textures", file_path);
+      BLD_path_split_dir_part(stage_path.c_str(), dir_path, FILE_MAX);
+      BLD_path_join(exp_path, FILE_MAX, dir_path, "textures", file_path);
     }
-    BLI_string_replace_char(exp_path, '\\', '/');
+    BLD_string_replace_char(exp_path, '\\', '/');
     return exp_path;
   }
 
@@ -1346,16 +1346,16 @@ static void copy_tiled_textures(const Image *ima,
         src_tile_path, udim_pattern, tile_format, tile.tile_number);
 
     char dest_filename[FILE_MAXFILE];
-    BLI_path_split_file_part(src_tile_path, dest_filename, sizeof(dest_filename));
+    BLD_path_split_file_part(src_tile_path, dest_filename, sizeof(dest_filename));
 
     char dest_tile_path[FILE_MAX];
-    BLI_path_join(dest_tile_path, FILE_MAX, dest_dir.c_str(), dest_filename);
+    BLD_path_join(dest_tile_path, FILE_MAX, dest_dir.c_str(), dest_filename);
 
-    if (!allow_overwrite && BLI_exists(dest_tile_path)) {
+    if (!allow_overwrite && BLD_exists(dest_tile_path)) {
       continue;
     }
 
-    if (BLI_path_cmp_normalized(src_tile_path, dest_tile_path) == 0) {
+    if (BLD_path_cmp_normalized(src_tile_path, dest_tile_path) == 0) {
       /* Source and destination paths are the same, don't copy. */
       continue;
     }
@@ -1363,7 +1363,7 @@ static void copy_tiled_textures(const Image *ima,
     CLOG_DEBUG(&LOG, "Copying texture tile from '%s' to '%s'", src_tile_path, dest_tile_path);
 
     /* Copy the file. */
-    if (BLI_copy(src_tile_path, dest_tile_path) != 0) {
+    if (BLD_copy(src_tile_path, dest_tile_path) != 0) {
       BLK_reportf(reports,
                   RPT_WARNING,
                   "USD export: could not copy texture tile from %s to %s",
@@ -1384,16 +1384,16 @@ static void copy_single_file(const Image *ima,
   get_absolute_path(ima, source_path);
 
   char file_name[FILE_MAX];
-  BLI_path_split_file_part(source_path, file_name, FILE_MAX);
+  BLD_path_split_file_part(source_path, file_name, FILE_MAX);
 
   char dest_path[FILE_MAX];
-  BLI_path_join(dest_path, FILE_MAX, dest_dir.c_str(), file_name);
+  BLD_path_join(dest_path, FILE_MAX, dest_dir.c_str(), file_name);
 
-  if (!allow_overwrite && BLI_exists(dest_path)) {
+  if (!allow_overwrite && BLD_exists(dest_path)) {
     return;
   }
 
-  if (BLI_path_cmp_normalized(source_path, dest_path) == 0) {
+  if (BLD_path_cmp_normalized(source_path, dest_path) == 0) {
     /* Source and destination paths are the same, don't copy. */
     return;
   }
@@ -1401,7 +1401,7 @@ static void copy_single_file(const Image *ima,
   CLOG_DEBUG(&LOG, "Copying texture from '%s' to '%s'", source_path, dest_path);
 
   /* Copy the file. */
-  if (BLI_copy(source_path, dest_path) != 0) {
+  if (BLD_copy(source_path, dest_path) != 0) {
     BLK_reportf(reports,
                 RPT_WARNING,
                 "USD export: could not copy texture from %s to %s",

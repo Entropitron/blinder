@@ -6,11 +6,11 @@
  * \ingroup bke
  */
 
-#include "BLI_math_axis_angle.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_quaternion.hh"
-#include "BLI_math_rotation.hh"
-#include "BLI_math_vector.hh"
+#include "BLD_math_axis_angle.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_quaternion.hh"
+#include "BLD_math_rotation.hh"
+#include "BLD_math_vector.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_curves.hh"

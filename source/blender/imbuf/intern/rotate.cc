@@ -7,8 +7,8 @@
  * \ingroup imbuf
  */
 
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 
 #include "MEM_guardedalloc.h"
 

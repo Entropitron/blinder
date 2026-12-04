@@ -6,8 +6,8 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_endian_defines.hh"
-#include "BLI_filereader.hh"
+#include "BLD_endian_defines.hh"
+#include "BLD_filereader.hh"
 
 #include "BLO_core_bhead.hh"
 #include "BLO_core_blend_header.hh"
@@ -22,7 +22,7 @@ BHeadType BlenderHeader::bhead_type() const
   if (this->file_format_version == BLEND_FILE_FORMAT_VERSION_0) {
     return BHeadType::SmallBHead8;
   }
-  BLI_assert(this->file_format_version == BLEND_FILE_FORMAT_VERSION_1);
+  BLD_assert(this->file_format_version == BLEND_FILE_FORMAT_VERSION_1);
   return BHeadType::LargeBHead8;
 }
 

@@ -13,14 +13,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_bounds_types.hh"
-#include "BLI_convexhull_2d.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_convexhull_2d.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -190,7 +190,7 @@ static inline void convexhull_2d_stack_push(const float2 *points,
  */
 static int convexhull_2d_sorted_impl(const float2 *points, const int points_num, int r_points[])
 {
-  BLI_assert(points_num >= 2); /* Doesn't handle trivial cases. */
+  BLD_assert(points_num >= 2); /* Doesn't handle trivial cases. */
   /* The output array `r_points[]` will be used as the stack. */
   int bot = 0;
   /* Indices for bottom and top of the stack. */
@@ -220,7 +220,7 @@ static int convexhull_2d_sorted_impl(const float2 *points, const int points_num,
       /* A nontrivial segment. */
       convexhull_2d_stack_push(points, r_points, top, minmax);
     }
-    BLI_assert(top + 1 <= points_num);
+    BLD_assert(top + 1 <= points_num);
     return top;
   }
 
@@ -235,7 +235,7 @@ static int convexhull_2d_sorted_impl(const float2 *points, const int points_num,
   maxmin = i + 1;
 
   /* Compute the lower hull on the stack `r_points`. */
-  BLI_assert(top < 2);
+  BLD_assert(top < 2);
   convexhull_2d_stack_push(points, r_points, top, minmin);
 
   i = minmax;
@@ -277,7 +277,7 @@ static int convexhull_2d_sorted_impl(const float2 *points, const int points_num,
     }
 
     if (points[i][0] == points[r_points[0]][0] && points[i][1] == points[r_points[0]][1]) {
-      BLI_assert(top + 1 <= points_num);
+      BLD_assert(top + 1 <= points_num);
       return top; /* Special case (mgomes). */
     }
     convexhull_2d_stack_push(points, r_points, top, i);
@@ -288,7 +288,7 @@ static int convexhull_2d_sorted_impl(const float2 *points, const int points_num,
     convexhull_2d_stack_push(points, r_points, top, minmin);
   }
 
-  BLI_assert(top + 1 <= points_num);
+  BLD_assert(top + 1 <= points_num);
   return top;
 }
 
@@ -307,10 +307,10 @@ static int2 convexhull_2d_sorted(const float2 *points, const int points_num, int
   return points_range;
 }
 
-int BLI_convexhull_2d(Span<float2> points, int r_points[])
+int BLD_convexhull_2d(Span<float2> points, int r_points[])
 {
   const int points_num = int(points.size());
-  BLI_assert(points_num >= 0);
+  BLD_assert(points_num >= 0);
   if (points_num < 2) {
     if (points_num == 1) {
       r_points[0] = 0;
@@ -358,7 +358,7 @@ int BLI_convexhull_2d(Span<float2> points, int r_points[])
   MEM_delete(points_sort);
 
   const int points_hull_num = (points_hull_range[1] - points_hull_range[0]) + 1;
-  BLI_assert(points_hull_num <= points_num);
+  BLD_assert(points_hull_num <= points_num);
   return points_hull_num;
 }
 
@@ -467,8 +467,8 @@ static float2 sincos_canonical(const float2 &sincos)
 
   /* The range is [1.0, 0.0], it will approach but never return [0.0, 1.0],
    * as the canonical version of this value gets flipped to [1.0, 0.0]. */
-  BLI_assert(result[0] > 0.0f);
-  BLI_assert(result[1] >= 0.0f);
+  BLD_assert(result[0] > 0.0f);
+  BLD_assert(result[1] >= 0.0f);
   return result;
 }
 
@@ -553,7 +553,7 @@ static void hull_angle_insert_ordered(HullAngleIter &hiter, HullAngleStep *inser
 
 static bool convexhull_2d_angle_iter_step_on_axis(const HullAngleIter &hiter, HullAngleStep &hstep)
 {
-  BLI_assert(hstep.index != -1);
+  BLD_assert(hstep.index != -1);
   while (hstep.index != hstep.index_max) {
     const int i_curr = hstep.index;
     const int i_next = (hstep.index + 1) % hiter.points_hull_num;
@@ -686,7 +686,7 @@ static void convexhull_2d_angle_iter_step(HullAngleIter &hiter)
 #ifdef USE_ANGLE_ITER_ORDER_ASSERT
   if (hiter.axis_ordered) {
     hstep = hiter.axis_ordered;
-    BLI_assert((hull_angle_canonical_cmp(angle_prev, hiter.axis_ordered->angle) > 0) ||
+    BLD_assert((hull_angle_canonical_cmp(angle_prev, hiter.axis_ordered->angle) > 0) ||
                /* Skip for near co-linear edges can fail.
                 * The `convexhull_2d.NearCoLinear` test needs this so as not to assert.
                 *
@@ -710,7 +710,7 @@ static void convexhull_2d_angle_iter_step(HullAngleIter &hiter)
 /**
  * When using the rotating calipers, step one half of the caliper to a new index.
  *
- * Note that this relies on `points_hull` being ordered CCW which #BLI_convexhull_2d ensures.
+ * Note that this relies on `points_hull` being ordered CCW which #BLD_convexhull_2d ensures.
  */
 template<int Axis, int AxisSign>
 static float convexhull_2d_compute_extent_on_axis(const float (*points_hull)[2],
@@ -723,7 +723,7 @@ static float convexhull_2d_compute_extent_on_axis(const float (*points_hull)[2],
    * are ensured to test ordered rotations between 0-90 degrees, meaning any cases where
    * this function needs to step over many points will be limited to a small number of cases.
    * Since scanning forward isn't expensive it shouldn't pose a problem. */
-  BLI_assert(*index_p >= 0);
+  BLD_assert(*index_p >= 0);
   const int index_init = *index_p;
   int index_best = index_init;
   float value_init = (Axis == 0) ? sincos_rotate_cw_x(sincos, points_hull[index_best]) :
@@ -796,7 +796,7 @@ static float2 convexhull_aabb_fit_hull_2d(const float (*points_hull)[2], int poi
     const float2 sincos_test = convexhull_aabb_fit_hull_2d_brute_force(points_hull,
                                                                        points_hull_num);
     if (sincos_best != sincos_test) {
-      BLI_assert(sincos_best == sincos_test);
+      BLD_assert(sincos_best == sincos_test);
     }
   }
 #endif
@@ -804,15 +804,15 @@ static float2 convexhull_aabb_fit_hull_2d(const float (*points_hull)[2], int poi
   return sincos_best;
 }
 
-float2 BLI_convexhull_aabb_fit_points_2d_as_sincos(Span<float2> points)
+float2 BLD_convexhull_aabb_fit_points_2d_as_sincos(Span<float2> points)
 {
   const int points_num = int(points.size());
-  BLI_assert(points_num >= 0);
+  BLD_assert(points_num >= 0);
   float2 sincos = {0.0f, 1.0f};
 
   int *index_map = MEM_new_array_uninitialized<int>(size_t(points_num), __func__);
 
-  int points_hull_num = BLI_convexhull_2d(points, index_map);
+  int points_hull_num = BLD_convexhull_2d(points, index_map);
 
   if (points_hull_num > 1) {
     float (*points_hull)[2] = MEM_new_array_uninitialized<float[2]>(size_t(points_hull_num),
@@ -830,9 +830,9 @@ float2 BLI_convexhull_aabb_fit_points_2d_as_sincos(Span<float2> points)
   return sincos;
 }
 
-float BLI_convexhull_aabb_fit_points_2d(Span<float2> points)
+float BLD_convexhull_aabb_fit_points_2d(Span<float2> points)
 {
-  const float2 sincos = BLI_convexhull_aabb_fit_points_2d_as_sincos(points);
+  const float2 sincos = BLD_convexhull_aabb_fit_points_2d_as_sincos(points);
   return atan2(sincos[0], sincos[1]);
 }
 

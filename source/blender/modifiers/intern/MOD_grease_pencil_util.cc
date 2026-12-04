@@ -8,8 +8,8 @@
 
 #include "MOD_grease_pencil_util.hh"
 
-#include "BLI_set.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_set.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLD_color_types.h"
 #include "BLD_grease_pencil_types.h"

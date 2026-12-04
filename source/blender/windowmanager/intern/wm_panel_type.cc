@@ -16,8 +16,8 @@
 
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_utildefines.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_screen.hh"
 
@@ -61,7 +61,7 @@ bool WM_paneltype_add(PanelType *pt)
 void WM_paneltype_remove(PanelType *pt)
 {
   const bool ok = get_panel_type_map().remove(pt);
-  BLI_assert(ok);
+  BLD_assert(ok);
   UNUSED_VARS_NDEBUG(ok);
 }
 

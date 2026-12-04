@@ -4,12 +4,12 @@
 
 #pragma once
 
-#include "BLI_assert.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_rotation.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
-#include "BLI_vector.hh"
+#include "BLD_assert.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_rotation.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_attribute.hh"
 
@@ -85,7 +85,7 @@ inline void get_spherical_harmonics(const Span<MutableSpan<float3>> sh_attrs,
                                     const int point_index,
                                     const MutableSpan<float3> spherical_harmonics)
 {
-  BLI_assert(spherical_harmonics.size() == sh_attrs.size());
+  BLD_assert(spherical_harmonics.size() == sh_attrs.size());
   for (const int64_t i : sh_attrs.index_range()) {
     spherical_harmonics[i] = sh_attrs[i][point_index];
   }
@@ -96,7 +96,7 @@ inline void set_spherical_harmonics(const Span<MutableSpan<float3>> sh_attrs,
                                     const int point_index,
                                     const Span<float3> spherical_harmonics)
 {
-  BLI_assert(spherical_harmonics.size() == sh_attrs.size());
+  BLD_assert(spherical_harmonics.size() == sh_attrs.size());
   for (const int k : sh_attrs.index_range()) {
     sh_attrs[k][point_index] = spherical_harmonics[k];
   }

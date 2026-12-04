@@ -21,9 +21,9 @@
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_text.h"
 
@@ -58,7 +58,7 @@ static void rna_Text_filepath_set(PointerRNA *ptr, const char *value)
   }
 
   if (value[0]) {
-    text->filepath = BLI_strdup(value);
+    text->filepath = BLD_strdup(value);
   }
   else {
     text->filepath = nullptr;
@@ -74,13 +74,13 @@ static bool rna_Text_modified_get(PointerRNA *ptr)
 static int rna_Text_current_line_index_get(PointerRNA *ptr)
 {
   const Text *text = static_cast<const Text *>(ptr->data);
-  return BLI_findindex(&text->lines, text->curl);
+  return BLD_findindex(&text->lines, text->curl);
 }
 
 static void rna_Text_current_line_index_set(PointerRNA *ptr, int value)
 {
   Text *text = static_cast<Text *>(ptr->data);
-  TextLine *line = static_cast<TextLine *>(BLI_findlink(&text->lines, value));
+  TextLine *line = static_cast<TextLine *>(BLD_findlink(&text->lines, value));
   if (line == nullptr) {
     line = text->lines.last();
   }
@@ -91,13 +91,13 @@ static void rna_Text_current_line_index_set(PointerRNA *ptr, int value)
 static int rna_Text_select_end_line_index_get(PointerRNA *ptr)
 {
   const Text *text = static_cast<Text *>(ptr->data);
-  return BLI_findindex(&text->lines, text->sell);
+  return BLD_findindex(&text->lines, text->sell);
 }
 
 static void rna_Text_select_end_line_index_set(PointerRNA *ptr, int value)
 {
   Text *text = static_cast<Text *>(ptr->data);
-  TextLine *line = static_cast<TextLine *>(BLI_findlink(&text->lines, value));
+  TextLine *line = static_cast<TextLine *>(BLD_findlink(&text->lines, value));
   if (line == nullptr) {
     line = text->lines.last();
   }
@@ -109,28 +109,28 @@ static int rna_Text_current_character_get(PointerRNA *ptr)
 {
   const Text *text = static_cast<const Text *>(ptr->data);
   const TextLine *line = text->curl;
-  return BLI_str_utf8_offset_to_index(line->line, line->len, text->curc);
+  return BLD_str_utf8_offset_to_index(line->line, line->len, text->curc);
 }
 
 static void rna_Text_current_character_set(PointerRNA *ptr, const int index)
 {
   Text *text = static_cast<Text *>(ptr->data);
   TextLine *line = text->curl;
-  text->curc = BLI_str_utf8_offset_from_index(line->line, line->len, index);
+  text->curc = BLD_str_utf8_offset_from_index(line->line, line->len, index);
 }
 
 static int rna_Text_select_end_character_get(PointerRNA *ptr)
 {
   Text *text = static_cast<Text *>(ptr->data);
   TextLine *line = text->sell;
-  return BLI_str_utf8_offset_to_index(line->line, line->len, text->selc);
+  return BLD_str_utf8_offset_to_index(line->line, line->len, text->selc);
 }
 
 static void rna_Text_select_end_character_set(PointerRNA *ptr, const int index)
 {
   Text *text = static_cast<Text *>(ptr->data);
   TextLine *line = text->sell;
-  text->selc = BLI_str_utf8_offset_from_index(line->line, line->len, index);
+  text->selc = BLD_str_utf8_offset_from_index(line->line, line->len, index);
 }
 
 static void rna_TextLine_body_get(PointerRNA *ptr, char *value)

@@ -6,8 +6,8 @@
  * \ingroup spview3d
  */
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLD_userdef_types.h"
 
@@ -106,7 +106,7 @@ static wmOperatorStatus view_axis_exec(bContext *C, wmOperator *op)
       axis_angle_to_quat(quat_rotate, rv3d->viewinv[0], M_PI);
     }
     else {
-      BLI_assert(0);
+      BLD_assert(0);
     }
 
     mul_qt_qtqt(quat_test, rv3d->viewquat, quat_rotate);

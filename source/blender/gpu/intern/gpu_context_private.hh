@@ -150,7 +150,7 @@ class Context {
       std::string msg;
       msg = msg + "Shader (" + sh->name_get() + ") does not write to all frame-buffer (" +
             active_fb->name_get() + ") color attachments";
-      BLI_assert_msg(false, msg.c_str());
+      BLD_assert_msg(false, msg.c_str());
       std::cerr << msg << std::endl;
     }
   }

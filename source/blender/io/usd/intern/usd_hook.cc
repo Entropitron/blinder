@@ -12,9 +12,9 @@
 #include "usd_reader_stage.hh"
 #include "usd_writer_material.hh"
 
-#include "BLI_map.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_map.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_lib_id.hh"
 #include "BLK_report.hh"

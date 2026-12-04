@@ -13,10 +13,10 @@
 
 #include "CLG_log.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_linklist.hh"
+#include "BLD_linklist.hh"
 
 #include "BLD_collection_types.h"
 #include "BLD_key_types.h"
@@ -43,9 +43,9 @@ static CLG_LogRef LOG = {"blend.validate"};
 bool BLO_main_validate_libraries(Main *bmain, ReportList *reports)
 {
   blo_split_main(bmain);
-  BLI_assert(bmain->split_mains);
+  BLD_assert(bmain->split_mains);
   VectorSet<Main *> &split_mains = *bmain->split_mains;
-  BLI_assert(split_mains[0] == bmain);
+  BLD_assert(split_mains[0] == bmain);
   bool is_valid = true;
 
   BLK_main_lock(bmain);
@@ -144,14 +144,14 @@ bool BLO_main_validate_libraries(Main *bmain, ReportList *reports)
         }
       }
 
-      BLI_linklist_freeN(names);
+      BLD_linklist_freeN(names);
     }
 
     BLO_blendhandle_close(bh);
   }
 
   blo_join_main(bmain);
-  BLI_assert(!bmain->split_mains);
+  BLD_assert(!bmain->split_mains);
 
   BLK_main_unlock(bmain);
 

@@ -34,15 +34,15 @@
 #include "BLD_scene_types.h"
 #include "BLD_screen_types.h"
 
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_rand.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_rand.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -131,7 +131,7 @@ const ModifierTypeInfo *BLK_modifier_get_info(ModifierType type)
 void BLK_modifier_type_panel_id(ModifierType type, char *r_idname)
 {
   const ModifierTypeInfo *mti = BLK_modifier_get_info(type);
-  BLI_string_join(r_idname, sizeof(PanelType::idname), MODIFIER_TYPE_PANEL_PREFIX, mti->idname);
+  BLD_string_join(r_idname, sizeof(PanelType::idname), MODIFIER_TYPE_PANEL_PREFIX, mti->idname);
 }
 
 void BLK_modifier_panel_expand(ModifierData *md)
@@ -214,7 +214,7 @@ void BLK_modifier_free(ModifierData *md)
 
 void BLK_modifier_remove_from_list(Object *ob, ModifierData *md)
 {
-  BLI_assert(BLI_findindex(&ob->modifiers, md) != -1);
+  BLD_assert(BLD_findindex(&ob->modifiers, md) != -1);
 
   if (md->flag & eModifierFlag_Active) {
     /* Prefer the next modifier but use the previous if this modifier is the last in the list. */
@@ -226,7 +226,7 @@ void BLK_modifier_remove_from_list(Object *ob, ModifierData *md)
     }
   }
 
-  BLI_remlink(&ob->modifiers, md);
+  BLD_remlink(&ob->modifiers, md);
 }
 
 void BLK_modifier_unique_name(ListBaseT<ModifierData> *modifiers, ModifierData *md)
@@ -234,7 +234,7 @@ void BLK_modifier_unique_name(ListBaseT<ModifierData> *modifiers, ModifierData *
   if (modifiers && md) {
     const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
-    BLI_uniquename(
+    BLD_uniquename(
         modifiers, md, DATA_(mti->name), '.', offsetof(ModifierData, name), sizeof(md->name));
   }
 }
@@ -267,7 +267,7 @@ ModifierData *BLK_modifiers_findby_type(const Object *ob, ModifierType type)
 ModifierData *BLK_modifiers_findby_name(const Object *ob, const char *name)
 {
   return static_cast<ModifierData *>(
-      BLI_findstring(&(ob->modifiers), name, offsetof(ModifierData, name)));
+      BLD_findstring(&(ob->modifiers), name, offsetof(ModifierData, name)));
 }
 
 ModifierData *BLK_modifiers_findby_persistent_uid(const Object *ob, const int persistent_uid)
@@ -338,7 +338,7 @@ void BLK_modifier_copydata_generic(const ModifierData *md_src,
   const size_t data_size = sizeof(ModifierData);
   const char *md_src_data = (reinterpret_cast<const char *>(md_src)) + data_size;
   char *md_dst_data = (reinterpret_cast<char *>(md_dst)) + data_size;
-  BLI_assert(data_size <= size_t(mti->struct_size));
+  BLD_assert(data_size <= size_t(mti->struct_size));
   memcpy(md_dst_data, md_src_data, size_t(mti->struct_size) - data_size);
 
   /* Runtime fields are never to be preserved. */
@@ -429,12 +429,12 @@ void BLK_modifier_set_error(const Object *ob, ModifierData *md, const char *_for
     MEM_delete(md->error);
   }
 
-  md->error = BLI_strdup(buffer);
+  md->error = BLD_strdup(buffer);
 
 #ifndef NDEBUG
   if ((md->mode & eModifierMode_Virtual) == 0) {
     /* Ensure correct object is passed in. */
-    BLI_assert(BLK_modifier_get_original(ob, md) != nullptr);
+    BLD_assert(BLK_modifier_get_original(ob, md) != nullptr);
   }
 #endif
 
@@ -460,12 +460,12 @@ void BLK_modifier_set_warning(const Object *ob, ModifierData *md, const char *_f
     MEM_delete(md->error);
   }
 
-  md->error = BLI_strdup(buffer);
+  md->error = BLD_strdup(buffer);
 
 #ifndef NDEBUG
   if ((md->mode & eModifierMode_Virtual) == 0) {
     /* Ensure correct object is passed in. */
-    BLI_assert(BLK_modifier_get_original(ob, md) != nullptr);
+    BLD_assert(BLK_modifier_get_original(ob, md) != nullptr);
   }
 #endif
 
@@ -613,7 +613,7 @@ CDMaskLink *BLK_modifier_calc_data_masks(const Scene *scene,
   }
 
   /* reverse the list so it's in the correct order */
-  BLI_linklist_reverse(reinterpret_cast<LinkNode **>(&dataMasks));
+  BLD_linklist_reverse(reinterpret_cast<LinkNode **>(&dataMasks));
 
   return dataMasks;
 }
@@ -884,7 +884,7 @@ void BLK_modifiers_add_at_end_if_possible(Object *ob, ModifierData *new_md)
     }
   }
 
-  BLI_insertlinkbefore(&ob->modifiers, next_md, new_md);
+  BLD_insertlinkbefore(&ob->modifiers, next_md, new_md);
 }
 
 void BLK_modifiers_test_object(Object *ob)
@@ -927,7 +927,7 @@ const char *BLK_modifier_path_relbase_from_global(Object *ob)
 void BLK_modifier_path_init(char *path, int path_maxncpy, const char *name)
 {
   const char *blendfile_path = BLK_main_blendfile_path_from_global();
-  BLI_path_join(path, path_maxncpy, blendfile_path[0] ? "//" : BLK_tempdir_session(), name);
+  BLD_path_join(path, path_maxncpy, blendfile_path[0] ? "//" : BLK_tempdir_session(), name);
 }
 
 /**
@@ -1086,7 +1086,7 @@ void BLK_modifiers_persistent_uid_init(const Object &object, ModifierData &md)
     hash = get_default_hash(hash, StringRef(object.id.lib->runtime->filepath_abs));
   }
   if (ID_IS_OVERRIDE_LIBRARY_REAL(&object)) {
-    BLI_assert(ID_IS_LINKED(object.id.override_library->reference));
+    BLD_assert(ID_IS_LINKED(object.id.override_library->reference));
     hash = get_default_hash(
         hash, StringRef(object.id.override_library->reference->lib->runtime->filepath_abs));
   }
@@ -1190,7 +1190,7 @@ void BLK_modifier_blend_write(BlendWriter *writer,
       }
     }
     else if (md.type == eModifierType_Fluidsim) {
-      BLI_assert_unreachable(); /* Deprecated data, should never be written. */
+      BLD_assert_unreachable(); /* Deprecated data, should never be written. */
     }
     else if (md.type == eModifierType_DynamicPaint) {
       DynamicPaintModifierData *pmd = reinterpret_cast<DynamicPaintModifierData *>(&md);
@@ -1459,7 +1459,7 @@ void BLK_modifier_blend_read_data(BlendDataReader *reader, ListBaseT<ModifierDat
           fmd->domain->fmd = fmd;
 
           fmd->domain->fluid = nullptr;
-          fmd->domain->fluid_mutex = BLI_rw_mutex_alloc();
+          fmd->domain->fluid_mutex = BLD_rw_mutex_alloc();
           fmd->domain->tex_density = nullptr;
           fmd->domain->tex_color = nullptr;
           fmd->domain->tex_shadow = nullptr;
@@ -1494,7 +1494,7 @@ void BLK_modifier_blend_read_data(BlendDataReader *reader, ListBaseT<ModifierDat
                     "reset the simulation.\n");
               }
             }
-            BLI_listbase_clear(&fmd->domain->ptcaches[1]);
+            BLD_listbase_clear(&fmd->domain->ptcaches[1]);
             fmd->domain->point_cache[1] = nullptr;
           }
 

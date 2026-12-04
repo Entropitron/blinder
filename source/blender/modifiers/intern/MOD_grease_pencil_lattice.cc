@@ -129,7 +129,7 @@ static void modify_geometry_set(ModifierData *md,
                                 bke::GeometrySet *geometry_set)
 {
   const auto *lmd = reinterpret_cast<GreasePencilLatticeModifierData *>(md);
-  BLI_assert(lmd->object != nullptr && lmd->object->type == OB_LATTICE);
+  BLD_assert(lmd->object != nullptr && lmd->object->type == OB_LATTICE);
   LatticeDeformData *cache_data = BLK_lattice_deform_data_create(lmd->object, ctx->object);
 
   if (!geometry_set->has_grease_pencil()) {

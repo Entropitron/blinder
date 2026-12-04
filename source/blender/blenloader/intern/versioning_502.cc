@@ -25,11 +25,11 @@
 #include "BLD_windowmanager_types.h"
 #include "BLD_xr_types.h"
 
-#include "BLI_listbase_iterator.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_listbase_iterator.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_sys_types.hh"
 
 #include "BLK_anim_visualization.h"
 #include "BLK_animsys.hh"
@@ -116,7 +116,7 @@ static void version_geometry_nodes_properties(FileData &fd,
   IDP_AddToGroup(system_props, inputs);
 
   const std::string inputs_path_prefix = fmt::format("modifiers[\"{}\"]",
-                                                     BLI_str_escape(nmd.modifier.name));
+                                                     BLD_str_escape(nmd.modifier.name));
   const DriverMap driver_map = BLK_animdata_build_driver_target_map(bmain);
   for (const bNodeTreeInterfaceSocket *input : ntree.interface_inputs()) {
     const StringRefNull identifier = input->identifier;
@@ -167,7 +167,7 @@ static void version_geometry_nodes_properties(FileData &fd,
           continue;
         }
         MEM_delete(prop.rna_path);
-        prop.rna_path = BLI_sprintfN("%s%s", inputs_path_prefix.c_str(), new_value_path.c_str());
+        prop.rna_path = BLD_sprintfN("%s%s", inputs_path_prefix.c_str(), new_value_path.c_str());
       }
     }
 
@@ -238,12 +238,12 @@ static void sanitize_node_tree_interface_socket_identifiers(bNodeTree &node_tree
       std::string prev_identifier(socket.identifier);
       BLR_identifier_sanitize(socket.identifier, true);
       if (all_identifiers.contains(socket.identifier)) {
-        std::string new_identifier = BLI_uniquename_cb(
+        std::string new_identifier = BLD_uniquename_cb(
             [&](StringRef name) { return all_identifiers.contains(name); },
             '_',
             socket.identifier);
         MEM_SAFE_DELETE(socket.identifier);
-        socket.identifier = BLI_strdup(new_identifier.c_str());
+        socket.identifier = BLD_strdup(new_identifier.c_str());
       }
       identifier_map.add(std::move(prev_identifier), socket.identifier);
     }
@@ -420,7 +420,7 @@ static void version_scene_strip_view_layer_name(Main &bmain)
       if (strip->type != STRIP_TYPE_SCENE || strip->scene == nullptr) {
         return true;
       }
-      strip->scene_view_layer_name = BLI_strdup(BLK_view_layer_default_render(strip->scene)->name);
+      strip->scene_view_layer_name = BLD_strdup(BLK_view_layer_default_render(strip->scene)->name);
       return true;
     });
   }

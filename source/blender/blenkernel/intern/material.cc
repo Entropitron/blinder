@@ -11,7 +11,7 @@
 #include <cstring>
 #include <optional>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 #include "CLG_log.h"
 
 #include "MEM_guardedalloc.h"
@@ -34,12 +34,12 @@
 #include "BLD_userdef_types.h"
 #include "BLD_volume_types.h"
 
-#include "BLI_array_utils_c.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
+#include "BLD_array_utils_c.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -438,7 +438,7 @@ short *BLK_object_material_len_p(Object *ob)
 Material ***BLK_id_material_array_p(ID *id)
 {
   /* ensure we don't try get materials from non-obdata */
-  BLI_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
+  BLD_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
 
   switch (GS(id->name)) {
     case ID_ME:
@@ -466,7 +466,7 @@ Material ***BLK_id_material_array_p(ID *id)
 short *BLK_id_material_len_p(ID *id)
 {
   /* ensure we don't try get materials from non-obdata */
-  BLI_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
+  BLD_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
 
   switch (GS(id->name)) {
     case ID_ME:
@@ -494,7 +494,7 @@ short *BLK_id_material_len_p(ID *id)
 static void material_data_index_remove_id(ID *id, short index)
 {
   /* ensure we don't try get materials from non-obdata */
-  BLI_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
+  BLD_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
 
   switch (GS(id->name)) {
     case ID_ME:
@@ -553,7 +553,7 @@ bool BLK_object_material_slot_used(Object *object, short actcol)
 static void material_data_index_clear_id(ID *id)
 {
   /* ensure we don't try get materials from non-obdata */
-  BLI_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
+  BLD_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
 
   switch (GS(id->name)) {
     case ID_ME:
@@ -792,7 +792,7 @@ Material *BLK_object_material_get_eval(Object *ob, short act)
 
 const Material *BLK_object_material_get_eval(const Object &ob, const ID &data, const short act)
 {
-  BLI_assert(DEG_is_evaluated(&ob));
+  BLD_assert(DEG_is_evaluated(&ob));
 
   const int slots_num = BLK_object_material_count_eval(ob, data);
 
@@ -832,11 +832,11 @@ const Material *BLK_object_material_get_eval(const Object &ob, const ID &data, c
 
 int BLK_object_material_count_eval(const Object *ob)
 {
-  BLI_assert(DEG_is_evaluated(ob));
+  BLD_assert(DEG_is_evaluated(ob));
   if (ob->type == OB_EMPTY) {
     return 0;
   }
-  BLI_assert(ob->data != nullptr);
+  BLD_assert(ob->data != nullptr);
   const ID *id = get_evaluated_object_data_with_materials(const_cast<Object *>(ob));
   const short *len_p = BLK_id_material_len_p(const_cast<ID *>(id));
   return std::max(ob->totcol, len_p ? *len_p : 0);
@@ -844,11 +844,11 @@ int BLK_object_material_count_eval(const Object *ob)
 
 int BLK_object_material_count_eval(const Object &ob, const ID &data)
 {
-  BLI_assert(DEG_is_evaluated(&ob));
+  BLD_assert(DEG_is_evaluated(&ob));
   if (ob.type == OB_EMPTY) {
     return 0;
   }
-  BLI_assert(ob.data != nullptr);
+  BLD_assert(ob.data != nullptr);
   const short *len_p = BLK_id_material_len_p(const_cast<ID *>(&data));
   return std::max(ob.totcol, len_p ? *len_p : 0);
 }
@@ -872,7 +872,7 @@ std::optional<int> BLK_id_material_index_max_eval(const ID &id)
       return 0;
     case ID_GD_LEGACY:
       /* Is not rendered anymore. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return 0;
     default:
       break;
@@ -902,11 +902,11 @@ int BLK_object_material_used_with_fallback_eval(const Object &ob)
 
 void BLK_id_material_eval_assign(ID *id, int slot, Material *material)
 {
-  BLI_assert(slot >= 1);
+  BLD_assert(slot >= 1);
   Material ***materials_ptr = BLK_id_material_array_p(id);
   short *len_ptr = BLK_id_material_len_p(id);
   if (ELEM(nullptr, materials_ptr, len_ptr)) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 
@@ -1095,7 +1095,7 @@ void BLK_objects_materials_sync_length_all(Main *bmain, ID *id)
       BLK_object_material_resize(bmain, ob, *totcol, false);
       BLK_object_material_active_index_sanitize(ob);
       processed_objects++;
-      BLI_assert(processed_objects <= id->us && processed_objects > 0);
+      BLD_assert(processed_objects <= id->us && processed_objects > 0);
       if (processed_objects == id->us) {
         break;
       }
@@ -1284,14 +1284,14 @@ void BLK_object_material_remap(Object *ob, const uint *remap)
   Material ***matar = BLK_object_material_array_p(ob);
   const short *totcol_p = BLK_object_material_len_p(ob);
 
-  BLI_array_permute(ob->mat, ob->totcol, remap);
+  BLD_array_permute(ob->mat, ob->totcol, remap);
 
   if (ob->matbits) {
-    BLI_array_permute(ob->matbits, ob->totcol, remap);
+    BLD_array_permute(ob->matbits, ob->totcol, remap);
   }
 
   if (matar) {
-    BLI_array_permute(*matar, *totcol_p, remap);
+    BLD_array_permute(*matar, *totcol_p, remap);
   }
 
   if (ob->type == OB_MESH) {
@@ -1319,7 +1319,7 @@ void BLK_object_material_remap(Object *ob, const uint *remap)
   }
   else {
     /* add support for this object data! */
-    BLI_assert(matar == nullptr);
+    BLD_assert(matar == nullptr);
   }
 }
 
@@ -2295,7 +2295,7 @@ void BLK_material_defaults_free_gpu()
 void BLK_materials_init()
 {
   for (int i = 0; default_materials[i]; i++) {
-    BLI_assert_msg(*default_materials[i] == nullptr,
+    BLD_assert_msg(*default_materials[i] == nullptr,
                    "Default material pointers should always be null when initializing them, maybe "
                    "missing a call to `BLK_materials_exit` first?");
   }

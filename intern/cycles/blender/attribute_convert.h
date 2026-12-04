@@ -12,9 +12,9 @@
 
 #include "BLK_attribute.hh"
 
-#include "BLI_color_types.hh"
-#include "BLI_math_quaternion_types.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_color_types.hh"
+#include "BLD_math_quaternion_types.hh"
+#include "BLD_math_vector_types.hh"
 
 CCL_NAMESPACE_BEGIN
 

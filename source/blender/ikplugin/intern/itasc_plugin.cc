@@ -37,10 +37,10 @@
 #include "MEM_guardedalloc.h"
 
 #include "BIK_api.h"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -305,7 +305,7 @@ static int initialize_chain(Object * /*ob*/, bPoseChannel *pchan_tip, bConstrain
     target->tip = segcount - 1;
 
     /* AND! link the tree to the root */
-    BLI_addtail(&pchan_root->iktree, tree);
+    BLD_addtail(&pchan_root->iktree, tree);
     /* new tree */
     treecount = 1;
   }
@@ -372,7 +372,7 @@ static int initialize_chain(Object * /*ob*/, bPoseChannel *pchan_tip, bConstrain
   }
 
   /* add target to the tree */
-  BLI_addtail(&tree->targets, target);
+  BLD_addtail(&tree->targets, target);
   /* mark root channel having an IK tree */
   pchan_root->flag |= POSE_IKTREE;
   return treecount;
@@ -1671,7 +1671,7 @@ static void create_scene(Depsgraph *depsgraph, Scene *scene, Object *ob, float c
       }
       /* delete the trees once we are done */
       while (tree) {
-        BLI_remlink(&pchan.iktree, tree);
+        BLD_remlink(&pchan.iktree, tree);
         tree->targets.free_no_destruct();
         if (tree->pchan) {
           MEM_delete(tree->pchan);

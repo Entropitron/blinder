@@ -10,10 +10,10 @@
 
 #include <array>
 
-#include "BLI_array.hh"
-#include "BLI_linklist_stack.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_utildefines_stack.hh"
+#include "BLD_array.hh"
+#include "BLD_linklist_stack.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_utildefines_stack.hh"
 
 #include "bmesh.hh"
 
@@ -168,9 +168,9 @@ void bmo_connect_verts_exec(BMesh *bm, BMOperator *op)
   BMVert *v;
   BMFace *f;
   const bool check_degenerate = BMO_slot_bool_get(op->slots_in, "check_degenerate");
-  BLI_LINKSTACK_DECLARE(faces, BMFace *);
+  BLD_LINKSTACK_DECLARE(faces, BMFace *);
 
-  BLI_LINKSTACK_INIT(faces);
+  BLD_LINKSTACK_INIT(faces);
 
   /* tag so we won't touch ever (typically hidden faces) */
   BMO_slot_buffer_flag_enable(bm, op->slots_in, "faces_exclude", BM_FACE, FACE_EXCLUDE);
@@ -187,7 +187,7 @@ void bmo_connect_verts_exec(BMesh *bm, BMOperator *op)
         if (!BMO_face_flag_test(bm, f, FACE_TAG)) {
           BMO_face_flag_enable(bm, f, FACE_TAG);
           if (f->len > 3) {
-            BLI_LINKSTACK_PUSH(faces, f);
+            BLD_LINKSTACK_PUSH(faces, f);
           }
         }
       }
@@ -205,13 +205,13 @@ void bmo_connect_verts_exec(BMesh *bm, BMOperator *op)
   }
 
   /* connect faces */
-  while ((f = BLI_LINKSTACK_POP(faces))) {
+  while ((f = BLD_LINKSTACK_POP(faces))) {
     if (bm_face_connect_verts(bm, f, check_degenerate) == -1) {
       BMO_error_raise(bm, op, BMO_ERROR_FATAL, "Could not connect vertices");
     }
   }
 
-  BLI_LINKSTACK_FREE(faces);
+  BLD_LINKSTACK_FREE(faces);
 
   BMO_slot_buffer_from_enabled_flag(
       bm, op, op->slots_out, "edges.out", BM_EDGE, EDGE_OUT | EDGE_OUT_ADJ);

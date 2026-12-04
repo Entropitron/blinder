@@ -275,7 +275,7 @@ inline void add_item(wmOperatorType *ot,
       socket_items::add_item<Accessor>(node);
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
 
     dna::array::move_index(*ref.items, *ref.items_num, *ref.items_num - 1, dst_index);

@@ -14,12 +14,12 @@
 
 #include "CLG_log.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_mempool.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_threads.hh"
+#include "BLD_listbase.hh"
+#include "BLD_mempool.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_threads.hh"
 #include "BLDT_translation.hh"
 
 #include "BLK_animsys.hh"
@@ -76,7 +76,7 @@ static const eBase_Flag g_base_collection_flags = (BASE_ENABLED_AND_MAYBE_VISIBL
                                                    BASE_INDIRECT_ONLY);
 
 /* prototype */
-static void object_bases_iterator_next(BLI_Iterator *iter, const int flag);
+static void object_bases_iterator_next(BLD_Iterator *iter, const int flag);
 
 /* -------------------------------------------------------------------- */
 /** \name Layer Collections and Bases
@@ -88,7 +88,7 @@ static LayerCollection *layer_collection_add(ListBaseT<LayerCollection> *lb_pare
   LayerCollection *lc = MEM_new<LayerCollection>("Collection Base");
   lc->collection = collection;
   lc->local_collections_bits = ~0;
-  BLI_addtail(lb_parent, lc);
+  BLD_addtail(lb_parent, lc);
 
   return lc;
 }
@@ -133,7 +133,7 @@ ViewLayer *BLK_view_layer_default_view(const Scene *scene)
     }
   }
 
-  BLI_assert(scene->view_layers.first());
+  BLD_assert(scene->view_layers.first());
   return scene->view_layers.first();
 }
 
@@ -145,7 +145,7 @@ ViewLayer *BLK_view_layer_default_render(const Scene *scene)
     }
   }
 
-  BLI_assert(scene->view_layers.first());
+  BLD_assert(scene->view_layers.first());
   return scene->view_layers.first();
 }
 
@@ -162,7 +162,7 @@ ViewLayer *BLK_view_layer_find(const Scene *scene, const char *layer_name)
 
 ViewLayer *BLK_view_layer_context_active_PLACEHOLDER(const Scene *scene)
 {
-  BLI_assert(scene->view_layers.first());
+  BLD_assert(scene->view_layers.first());
   return scene->view_layers.first();
 }
 
@@ -196,7 +196,7 @@ ViewLayer *BLK_view_layer_add(const Main *bmain,
                               ViewLayer *view_layer_source,
                               const int type)
 {
-  BLI_assert_msg(bmain || type != VIEWLAYER_ADD_EMPTY,
+  BLD_assert_msg(bmain || type != VIEWLAYER_ADD_EMPTY,
                  "A valid Main is required with `VIEWLAYER_ADD_EMPTY` type of process");
 
   ViewLayer *view_layer_new;
@@ -209,7 +209,7 @@ ViewLayer *BLK_view_layer_add(const Main *bmain,
     default:
     case VIEWLAYER_ADD_NEW: {
       view_layer_new = view_layer_add(name);
-      BLI_addtail(&scene->view_layers, view_layer_new);
+      BLD_addtail(&scene->view_layers, view_layer_new);
       if (bmain) {
         BLK_layer_collection_sync(*bmain, scene, view_layer_new);
       }
@@ -223,14 +223,14 @@ ViewLayer *BLK_view_layer_add(const Main *bmain,
       view_layer_new = MEM_new<ViewLayer>("View Layer");
       *view_layer_new = *view_layer_source;
       BLK_view_layer_copy_data(scene, scene, view_layer_new, view_layer_source, 0);
-      BLI_addtail(&scene->view_layers, view_layer_new);
+      BLD_addtail(&scene->view_layers, view_layer_new);
 
       STRNCPY_UTF8(view_layer_new->name, name);
       break;
     }
     case VIEWLAYER_ADD_EMPTY: {
       view_layer_new = view_layer_add(name);
-      BLI_addtail(&scene->view_layers, view_layer_new);
+      BLD_addtail(&scene->view_layers, view_layer_new);
 
       /* Initialize layer-collections. */
       BLK_layer_collection_sync(*bmain, scene, view_layer_new);
@@ -243,7 +243,7 @@ ViewLayer *BLK_view_layer_add(const Main *bmain,
   }
 
   /* unique name */
-  BLI_uniquename(&scene->view_layers,
+  BLD_uniquename(&scene->view_layers,
                  view_layer_new,
                  DATA_("ViewLayer"),
                  '_',
@@ -381,7 +381,7 @@ static void view_layer_bases_hash_create(ViewLayer *view_layer, const bool do_ba
               if (view_layer->basact == &base) {
                 view_layer->basact = nullptr;
               }
-              BLI_freelinkN(&view_layer->object_bases, &base);
+              BLD_freelinkN(&view_layer->object_bases, &base);
             }
             else {
               CLOG_FATAL(
@@ -401,7 +401,7 @@ static void view_layer_bases_hash_create(ViewLayer *view_layer, const bool do_ba
 
 Base *BLK_view_layer_base_find(ViewLayer *view_layer, Object *ob)
 {
-  BLI_assert_msg((view_layer->flag & VIEW_LAYER_OUT_OF_SYNC) == 0,
+  BLD_assert_msg((view_layer->flag & VIEW_LAYER_OUT_OF_SYNC) == 0,
                  "View layer out of sync, invoke BLK_view_layer_synced_ensure.");
   if (!view_layer->runtime->object_bases_hash) {
     view_layer_bases_hash_create(view_layer, false);
@@ -412,8 +412,8 @@ Base *BLK_view_layer_base_find(ViewLayer *view_layer, Object *ob)
 
 void BLK_view_layer_base_deselect_all(const Main &bmain, const Scene *scene, ViewLayer *view_layer)
 {
-  BLI_assert(scene);
-  BLI_assert(view_layer);
+  BLD_assert(scene);
+  BLD_assert(view_layer);
 
   BLK_view_layer_synced_ensure(bmain, scene, view_layer);
   for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
@@ -440,13 +440,13 @@ static void layer_aov_copy_data(ViewLayer *view_layer_dst,
                                 ListBaseT<ViewLayerAOV> *aovs_dst,
                                 const ListBaseT<ViewLayerAOV> *aovs_src)
 {
-  BLI_duplicatelist(aovs_dst, aovs_src);
+  BLD_duplicatelist(aovs_dst, aovs_src);
 
   ViewLayerAOV *aov_dst = aovs_dst->first();
   const ViewLayerAOV *aov_src = aovs_src->first();
 
   while (aov_dst != nullptr) {
-    BLI_assert(aov_src);
+    BLD_assert(aov_src);
     if (aov_src == view_layer_src->active_aov) {
       view_layer_dst->active_aov = aov_dst;
     }
@@ -462,14 +462,14 @@ static void layer_lightgroup_copy_data(ViewLayer *view_layer_dst,
                                        const ListBaseT<ViewLayerLightgroup> *lightgroups_src)
 {
   if (lightgroups_src != nullptr) {
-    BLI_duplicatelist(lightgroups_dst, lightgroups_src);
+    BLD_duplicatelist(lightgroups_dst, lightgroups_src);
   }
 
   ViewLayerLightgroup *lightgroup_dst = lightgroups_dst->first();
   const ViewLayerLightgroup *lightgroup_src = lightgroups_src->first();
 
   while (lightgroup_dst != nullptr) {
-    BLI_assert(lightgroup_src);
+    BLD_assert(lightgroup_src);
     if (lightgroup_src == view_layer_src->active_lightgroup) {
       view_layer_dst->active_lightgroup = lightgroup_dst;
     }
@@ -484,7 +484,7 @@ static void layer_collections_copy_data(ViewLayer *view_layer_dst,
                                         ListBaseT<LayerCollection> *layer_collections_dst,
                                         const ListBaseT<LayerCollection> *layer_collections_src)
 {
-  BLI_duplicatelist(layer_collections_dst, layer_collections_src);
+  BLD_duplicatelist(layer_collections_dst, layer_collections_src);
 
   LayerCollection *layer_collection_dst = layer_collections_dst->first();
   const LayerCollection *layer_collection_src = layer_collections_src->first();
@@ -510,7 +510,7 @@ void BLK_view_layer_copy_data(Scene *scene_dst,
                               const ViewLayer *view_layer_src,
                               const int flag)
 {
-  BLI_assert_msg(view_layer_dst->runtime == view_layer_src->runtime,
+  BLD_assert_msg(view_layer_dst->runtime == view_layer_src->runtime,
                  "view_layer_dst must be a shallow copy of view_layer_src");
   view_layer_dst->runtime = MEM_new<ViewLayerRuntime>(__func__);
 
@@ -527,13 +527,13 @@ void BLK_view_layer_copy_data(Scene *scene_dst,
   view_layer_dst->stats = nullptr;
 
   /* Copy layer collections and object bases. */
-  /* Inline #BLI_duplicatelist and update the active base. */
+  /* Inline #BLD_duplicatelist and update the active base. */
   view_layer_dst->object_bases.clear_no_delete();
-  BLI_assert_msg((view_layer_src->flag & VIEW_LAYER_OUT_OF_SYNC) == 0,
+  BLD_assert_msg((view_layer_src->flag & VIEW_LAYER_OUT_OF_SYNC) == 0,
                  "View Layer Object Base out of sync, invoke BLK_view_layer_synced_ensure.");
   for (const Base &base_src : view_layer_src->object_bases) {
     Base *base_dst = MEM_dupalloc(&base_src);
-    BLI_addtail(&view_layer_dst->object_bases, base_dst);
+    BLD_addtail(&view_layer_dst->object_bases, base_dst);
     if (view_layer_src->basact == &base_src) {
       view_layer_dst->basact = base_dst;
     }
@@ -568,7 +568,7 @@ void BLK_view_layer_rename(Main *bmain, Scene *scene, ViewLayer *view_layer, con
   STRNCPY(oldname, view_layer->name);
 
   STRNCPY_UTF8(view_layer->name, newname);
-  BLI_uniquename(&scene->view_layers,
+  BLD_uniquename(&scene->view_layers,
                  view_layer,
                  DATA_("ViewLayer"),
                  '.',
@@ -580,7 +580,7 @@ void BLK_view_layer_rename(Main *bmain, Scene *scene, ViewLayer *view_layer, con
       continue;
     }
 
-    int index = BLI_findindex(&scene->view_layers, view_layer);
+    int index = BLD_findindex(&scene->view_layers, view_layer);
 
     for (bNode *node : effect.node_group->all_nodes()) {
       if (node->type_legacy == CMP_NODE_R_LAYERS && node->id == nullptr) {
@@ -817,15 +817,15 @@ int BLK_layer_collection_findindex(ViewLayer *view_layer, const LayerCollection 
 
 void BLK_layer_collection_resync_forbid(Main &bmain)
 {
-  BLI_assert(bmain.no_resync >= 0);
-  BLI_assert(bmain.no_resync < no_resync_recurse_max - 1);
+  BLD_assert(bmain.no_resync >= 0);
+  BLD_assert(bmain.no_resync < no_resync_recurse_max - 1);
   bmain.no_resync++;
 }
 
 void BLK_layer_collection_resync_allow(Main &bmain)
 {
-  BLI_assert(bmain.no_resync > 0);
-  BLI_assert(bmain.no_resync < no_resync_recurse_max);
+  BLD_assert(bmain.no_resync > 0);
+  BLD_assert(bmain.no_resync < no_resync_recurse_max);
   bmain.no_resync--;
 }
 
@@ -861,23 +861,23 @@ struct LayerCollectionResync {
 };
 
 static LayerCollectionResync *layer_collection_resync_create_recurse(
-    LayerCollectionResync *parent_layer_resync, LayerCollection *layer, BLI_mempool *mempool)
+    LayerCollectionResync *parent_layer_resync, LayerCollection *layer, BLD_mempool *mempool)
 {
   LayerCollectionResync *layer_resync = static_cast<LayerCollectionResync *>(
-      BLI_mempool_calloc(mempool));
+      BLD_mempool_calloc(mempool));
 
   layer_resync->layer = layer;
   layer_resync->collection = layer->collection;
   layer_resync->parent_layer_resync = parent_layer_resync;
   if (parent_layer_resync != nullptr) {
-    BLI_addtail(&parent_layer_resync->children_layer_resync, layer_resync);
+    BLD_addtail(&parent_layer_resync->children_layer_resync, layer_resync);
   }
 
   layer_resync->is_usable = (layer->collection != nullptr);
   layer_resync->is_valid_as_child =
       layer_resync->is_usable && (parent_layer_resync == nullptr ||
                                   (parent_layer_resync->is_usable &&
-                                   BLI_findptr(&parent_layer_resync->layer->collection->children,
+                                   BLD_findptr(&parent_layer_resync->layer->collection->children,
                                                layer->collection,
                                                offsetof(CollectionChild, collection)) != nullptr));
   if (layer_resync->is_valid_as_child) {
@@ -927,8 +927,8 @@ static LayerCollectionResync *layer_collection_resync_find(LayerCollectionResync
    * A queue is used to ensure this order of preferences.
    */
 
-  BLI_assert(layer_resync->collection != child_collection);
-  BLI_assert(child_collection != nullptr);
+  BLD_assert(layer_resync->collection != child_collection);
+  BLD_assert(child_collection != nullptr);
 
   LayerCollectionResync *current_layer_resync = nullptr;
   LayerCollectionResync *root_layer_resync = layer_resync;
@@ -1032,14 +1032,14 @@ void _BKE_view_layer_synced_ensure_or_assert(const Main *bmain,
     BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
   }
   else {
-    BLI_assert(BLK_view_layer_is_synced(*view_layer));
+    BLD_assert(BLK_view_layer_is_synced(*view_layer));
   }
 }
 
 bool BLK_view_layer_synced_ensure(const Main &bmain, const Scene *scene, ViewLayer *view_layer)
 {
-  BLI_assert(scene);
-  BLI_assert(view_layer);
+  BLD_assert(scene);
+  BLD_assert(view_layer);
 
   bool is_all_resynced = true;
   if (view_layer->flag & VIEW_LAYER_OUT_OF_SYNC) {
@@ -1112,7 +1112,7 @@ static void layer_collection_objects_sync(ViewLayer *view_layer,
           Base *base = object_base_new(cob.ob);
           base->local_collections_bits = local_collections_bits;
           *base_p = base;
-          BLI_addtail(r_lb_new_object_bases, base);
+          BLD_addtail(r_lb_new_object_bases, base);
           return base;
         },
         [&](Base **base_p) {
@@ -1121,8 +1121,8 @@ static void layer_collection_objects_sync(ViewLayer *view_layer,
            * case also works. */
           Base *base = *base_p;
           if (!ELEM(base, r_lb_new_object_bases->first(), r_lb_new_object_bases->last())) {
-            BLI_remlink(&view_layer->object_bases, base);
-            BLI_addtail(r_lb_new_object_bases, base);
+            BLD_remlink(&view_layer->object_bases, base);
+            BLD_addtail(r_lb_new_object_bases, base);
           }
           return base;
         });
@@ -1156,7 +1156,7 @@ static void layer_collection_objects_sync(ViewLayer *view_layer,
 
 static void layer_collection_sync(ViewLayer *view_layer,
                                   LayerCollectionResync *layer_resync,
-                                  BLI_mempool *layer_resync_mempool,
+                                  BLD_mempool *layer_resync_mempool,
                                   ListBaseT<Base> *r_lb_new_object_bases,
                                   const eLayerCollection_Flag parent_layer_flag,
                                   const short parent_collection_restrict,
@@ -1177,7 +1177,7 @@ static void layer_collection_sync(ViewLayer *view_layer,
   /* Temporary storage for all valid (new or reused) children layers. */
   ListBaseT<LayerCollection> new_lb_layer = {nullptr, nullptr};
 
-  BLI_assert(layer_resync->is_used);
+  BLD_assert(layer_resync->is_used);
 
   uint64_t skipped_children = 0;
   for (CollectionChild &child : layer_resync->collection->children) {
@@ -1191,9 +1191,9 @@ static void layer_collection_sync(ViewLayer *view_layer,
                                                                              child_collection);
 
     if (child_layer_resync != nullptr) {
-      BLI_assert(child_layer_resync->collection != nullptr);
-      BLI_assert(child_layer_resync->layer != nullptr);
-      BLI_assert(child_layer_resync->is_usable);
+      BLD_assert(child_layer_resync->collection != nullptr);
+      BLD_assert(child_layer_resync->layer != nullptr);
+      BLD_assert(child_layer_resync->is_usable);
 
       if (child_layer_resync->is_used) {
         CLOG_DEBUG(&LOG,
@@ -1215,9 +1215,9 @@ static void layer_collection_sync(ViewLayer *view_layer,
        * the current is required again, the old parenting hierarchy is needed as reference, not the
        * new one.
        */
-      BLI_remlink(&child_layer_resync->parent_layer_resync->layer->layer_collections,
+      BLD_remlink(&child_layer_resync->parent_layer_resync->layer->layer_collections,
                   child_layer_resync->layer);
-      BLI_addtail(&new_lb_layer, child_layer_resync->layer);
+      BLD_addtail(&new_lb_layer, child_layer_resync->layer);
     }
     else {
       CLOG_DEBUG(&LOG,
@@ -1229,7 +1229,7 @@ static void layer_collection_sync(ViewLayer *view_layer,
       child_layer->flag = parent_layer_flag;
 
       child_layer_resync = static_cast<LayerCollectionResync *>(
-          BLI_mempool_calloc(layer_resync_mempool));
+          BLD_mempool_calloc(layer_resync_mempool));
       child_layer_resync->collection = child_collection;
       child_layer_resync->layer = child_layer;
       child_layer_resync->is_usable = true;
@@ -1239,7 +1239,7 @@ static void layer_collection_sync(ViewLayer *view_layer,
       /* NOTE: Needs to be added to the layer_resync hierarchy so that the resync wrapper gets
        * freed at the end. */
       child_layer_resync->parent_layer_resync = layer_resync;
-      BLI_addtail(&layer_resync->children_layer_resync, child_layer_resync);
+      BLD_addtail(&layer_resync->children_layer_resync, child_layer_resync);
     }
 
     LayerCollection *child_layer = child_layer_resync->layer;
@@ -1296,7 +1296,7 @@ static void layer_collection_sync(ViewLayer *view_layer,
 
   /* Replace layer collection list with new one. */
   layer_resync->layer->layer_collections = new_lb_layer;
-  BLI_assert(layer_resync->collection->children.count() - skipped_children ==
+  BLD_assert(layer_resync->collection->children.count() - skipped_children ==
              new_lb_layer.count());
   UNUSED_VARS_NDEBUG(skipped_children);
 
@@ -1358,7 +1358,7 @@ static bool view_layer_objects_base_cache_validate(ViewLayer * /*view_layer*/,
 void BLK_layer_collection_doversion_2_80(const Scene *scene, ViewLayer *view_layer)
 {
   LayerCollection *first_layer_collection = view_layer->layer_collections.first();
-  if (BLI_listbase_count_at_most(&view_layer->layer_collections, 2) > 1 ||
+  if (BLD_listbase_count_at_most(&view_layer->layer_collections, 2) > 1 ||
       first_layer_collection->collection != scene->master_collection)
   {
     /* In some cases (from older files) we do have a master collection, but no matching layer,
@@ -1393,12 +1393,12 @@ bool BLK_layer_collection_sync(const Main &bmain, const Scene *scene, ViewLayer 
 
 #ifndef NDEBUG
   {
-    BLI_assert_msg(view_layer->layer_collections.is_single(),
+    BLD_assert_msg(view_layer->layer_collections.is_single(),
                    "ViewLayer's first level of children layer collections should always have "
                    "exactly one item");
 
     LayerCollection *first_layer_collection = view_layer->layer_collections.first();
-    BLI_assert_msg(first_layer_collection->collection == scene->master_collection,
+    BLD_assert_msg(first_layer_collection->collection == scene->master_collection,
                    "ViewLayer's first layer collection should always be the one for the scene's "
                    "master collection");
   }
@@ -1420,8 +1420,8 @@ bool BLK_layer_collection_sync(const Main &bmain, const Scene *scene, ViewLayer 
 
   /* Generate temporary data representing the old layers hierarchy, and how well it matches the
    * new collections hierarchy. */
-  BLI_mempool *layer_resync_mempool = BLI_mempool_create(
-      sizeof(LayerCollectionResync), 1024, 1024, BLI_MEMPOOL_NOP);
+  BLD_mempool *layer_resync_mempool = BLD_mempool_create(
+      sizeof(LayerCollectionResync), 1024, 1024, BLD_MEMPOOL_NOP);
   LayerCollectionResync *master_layer_resync = layer_collection_resync_create_recurse(
       nullptr, view_layer->layer_collections.first(), layer_resync_mempool);
 
@@ -1442,7 +1442,7 @@ bool BLK_layer_collection_sync(const Main &bmain, const Scene *scene, ViewLayer 
                         ~0);
 
   layer_collection_resync_unused_layers_free(view_layer, master_layer_resync);
-  BLI_mempool_destroy(layer_resync_mempool);
+  BLD_mempool_destroy(layer_resync_mempool);
   master_layer_resync = nullptr;
 
   /* Any remaining object bases are to be removed. */
@@ -1455,8 +1455,8 @@ bool BLK_layer_collection_sync(const Main &bmain, const Scene *scene, ViewLayer 
       /* Those asserts are commented, since they are too expensive to perform even in debug, as
        * this layer resync function currently gets called way too often. */
 #if 0
-      BLI_assert(BLI_findindex(&new_object_bases, base) == -1);
-      BLI_assert(BLI_findptr(&new_object_bases, base->object, offsetof(Base, object)) == nullptr);
+      BLD_assert(BLD_findindex(&new_object_bases, base) == -1);
+      BLD_assert(BLD_findptr(&new_object_bases, base->object, offsetof(Base, object)) == nullptr);
 #endif
       view_layer->runtime->object_bases_hash->remove(base.object);
     }
@@ -1707,7 +1707,7 @@ bool BLK_object_is_visible_in_viewport_ex(const View3D *v3d,
                                           const Object *ob,
                                           const ObjectType ob_type)
 {
-  BLI_assert(v3d != nullptr);
+  BLD_assert(v3d != nullptr);
 
   if (ob->visibility_flag & OB_HIDE_VIEWPORT) {
     return false;
@@ -2131,7 +2131,7 @@ struct LayerObjectBaseIteratorData {
 
 static bool object_bases_iterator_is_valid(const View3D *v3d, Base *base, const int flag)
 {
-  BLI_assert((v3d == nullptr) || (v3d->spacetype == SPACE_VIEW3D));
+  BLD_assert((v3d == nullptr) || (v3d->spacetype == SPACE_VIEW3D));
 
   /* Any flag satisfies the condition. */
   if (flag == ~0) {
@@ -2142,7 +2142,7 @@ static bool object_bases_iterator_is_valid(const View3D *v3d, Base *base, const 
   return BASE_VISIBLE(v3d, base) && ((base->flag & flag) == flag);
 }
 
-static void object_bases_iterator_begin(BLI_Iterator *iter, void *data_in_v, const int flag)
+static void object_bases_iterator_begin(BLD_Iterator *iter, void *data_in_v, const int flag)
 {
   ObjectsVisibleIteratorData *data_in = static_cast<ObjectsVisibleIteratorData *>(data_in_v);
   ViewLayer *view_layer = data_in->view_layer;
@@ -2170,7 +2170,7 @@ static void object_bases_iterator_begin(BLI_Iterator *iter, void *data_in_v, con
   }
 }
 
-static void object_bases_iterator_next(BLI_Iterator *iter, const int flag)
+static void object_bases_iterator_next(BLD_Iterator *iter, const int flag)
 {
   LayerObjectBaseIteratorData *data = static_cast<LayerObjectBaseIteratorData *>(iter->data);
   Base *base = data->base->next;
@@ -2187,7 +2187,7 @@ static void object_bases_iterator_next(BLI_Iterator *iter, const int flag)
   iter->valid = false;
 }
 
-static void object_bases_iterator_end(BLI_Iterator *iter)
+static void object_bases_iterator_end(BLD_Iterator *iter)
 {
   if (iter->data) {
     MEM_delete(static_cast<LayerObjectBaseIteratorData *>(iter->data));
@@ -2195,7 +2195,7 @@ static void object_bases_iterator_end(BLI_Iterator *iter)
   }
 }
 
-static void objects_iterator_begin(BLI_Iterator *iter, void *data_in, const int flag)
+static void objects_iterator_begin(BLD_Iterator *iter, void *data_in, const int flag)
 {
   object_bases_iterator_begin(iter, data_in, flag);
 
@@ -2204,7 +2204,7 @@ static void objects_iterator_begin(BLI_Iterator *iter, void *data_in, const int 
   }
 }
 
-static void objects_iterator_next(BLI_Iterator *iter, const int flag)
+static void objects_iterator_next(BLD_Iterator *iter, const int flag)
 {
   object_bases_iterator_next(iter, flag);
 
@@ -2213,7 +2213,7 @@ static void objects_iterator_next(BLI_Iterator *iter, const int flag)
   }
 }
 
-static void objects_iterator_end(BLI_Iterator *iter)
+static void objects_iterator_end(BLD_Iterator *iter)
 {
   object_bases_iterator_end(iter);
 }
@@ -2225,18 +2225,18 @@ static void objects_iterator_end(BLI_Iterator *iter)
  * See: #FOREACH_SELECTED_OBJECT_BEGIN
  * \{ */
 
-void BLK_view_layer_selected_objects_iterator_begin(BLI_Iterator *iter, void *data_in)
+void BLK_view_layer_selected_objects_iterator_begin(BLD_Iterator *iter, void *data_in)
 {
   objects_iterator_begin(
       iter, data_in, BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT | BASE_SELECTED);
 }
 
-void BLK_view_layer_selected_objects_iterator_next(BLI_Iterator *iter)
+void BLK_view_layer_selected_objects_iterator_next(BLD_Iterator *iter)
 {
   objects_iterator_next(iter, BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT | BASE_SELECTED);
 }
 
-void BLK_view_layer_selected_objects_iterator_end(BLI_Iterator *iter)
+void BLK_view_layer_selected_objects_iterator_end(BLD_Iterator *iter)
 {
   objects_iterator_end(iter);
 }
@@ -2247,17 +2247,17 @@ void BLK_view_layer_selected_objects_iterator_end(BLI_Iterator *iter)
 /** \name BLK_view_layer_visible_objects_iterator
  * \{ */
 
-void BLK_view_layer_visible_objects_iterator_begin(BLI_Iterator *iter, void *data_in)
+void BLK_view_layer_visible_objects_iterator_begin(BLD_Iterator *iter, void *data_in)
 {
   objects_iterator_begin(iter, data_in, 0);
 }
 
-void BLK_view_layer_visible_objects_iterator_next(BLI_Iterator *iter)
+void BLK_view_layer_visible_objects_iterator_next(BLD_Iterator *iter)
 {
   objects_iterator_next(iter, 0);
 }
 
-void BLK_view_layer_visible_objects_iterator_end(BLI_Iterator *iter)
+void BLK_view_layer_visible_objects_iterator_end(BLD_Iterator *iter)
 {
   objects_iterator_end(iter);
 }
@@ -2268,7 +2268,7 @@ void BLK_view_layer_visible_objects_iterator_end(BLI_Iterator *iter)
 /** \name BLK_view_layer_selected_editable_objects_iterator
  * \{ */
 
-void BLK_view_layer_selected_editable_objects_iterator_begin(BLI_Iterator *iter, void *data_in)
+void BLK_view_layer_selected_editable_objects_iterator_begin(BLD_Iterator *iter, void *data_in)
 {
   objects_iterator_begin(
       iter, data_in, BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT | BASE_SELECTED);
@@ -2283,7 +2283,7 @@ void BLK_view_layer_selected_editable_objects_iterator_begin(BLI_Iterator *iter,
   }
 }
 
-void BLK_view_layer_selected_editable_objects_iterator_next(BLI_Iterator *iter)
+void BLK_view_layer_selected_editable_objects_iterator_next(BLD_Iterator *iter)
 {
   /* Search while there are objects and the one we have is not editable (editable = not libdata).
    */
@@ -2292,7 +2292,7 @@ void BLK_view_layer_selected_editable_objects_iterator_next(BLI_Iterator *iter)
   } while (iter->valid && BLK_object_is_libdata(static_cast<Object *>(iter->current)) != false);
 }
 
-void BLK_view_layer_selected_editable_objects_iterator_end(BLI_Iterator *iter)
+void BLK_view_layer_selected_editable_objects_iterator_end(BLD_Iterator *iter)
 {
   objects_iterator_end(iter);
 }
@@ -2303,18 +2303,18 @@ void BLK_view_layer_selected_editable_objects_iterator_end(BLI_Iterator *iter)
 /** \name BLK_view_layer_selected_bases_iterator
  * \{ */
 
-void BLK_view_layer_selected_bases_iterator_begin(BLI_Iterator *iter, void *data_in)
+void BLK_view_layer_selected_bases_iterator_begin(BLD_Iterator *iter, void *data_in)
 {
   objects_iterator_begin(
       iter, data_in, BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT | BASE_SELECTED);
 }
 
-void BLK_view_layer_selected_bases_iterator_next(BLI_Iterator *iter)
+void BLK_view_layer_selected_bases_iterator_next(BLD_Iterator *iter)
 {
   object_bases_iterator_next(iter, BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT | BASE_SELECTED);
 }
 
-void BLK_view_layer_selected_bases_iterator_end(BLI_Iterator *iter)
+void BLK_view_layer_selected_bases_iterator_end(BLD_Iterator *iter)
 {
   object_bases_iterator_end(iter);
 }
@@ -2325,17 +2325,17 @@ void BLK_view_layer_selected_bases_iterator_end(BLI_Iterator *iter)
 /** \name BLK_view_layer_visible_bases_iterator
  * \{ */
 
-void BLK_view_layer_visible_bases_iterator_begin(BLI_Iterator *iter, void *data_in)
+void BLK_view_layer_visible_bases_iterator_begin(BLD_Iterator *iter, void *data_in)
 {
   object_bases_iterator_begin(iter, data_in, 0);
 }
 
-void BLK_view_layer_visible_bases_iterator_next(BLI_Iterator *iter)
+void BLK_view_layer_visible_bases_iterator_next(BLD_Iterator *iter)
 {
   object_bases_iterator_next(iter, 0);
 }
 
-void BLK_view_layer_visible_bases_iterator_end(BLI_Iterator *iter)
+void BLK_view_layer_visible_bases_iterator_end(BLD_Iterator *iter)
 {
   object_bases_iterator_end(iter);
 }
@@ -2352,13 +2352,13 @@ static bool base_is_in_mode(ObjectsInModeIteratorData *data, Base *base)
          (base->object->mode & data->object_mode) != 0;
 }
 
-void BLK_view_layer_bases_in_mode_iterator_begin(BLI_Iterator *iter, void *data_in)
+void BLK_view_layer_bases_in_mode_iterator_begin(BLD_Iterator *iter, void *data_in)
 {
   ObjectsInModeIteratorData *data = static_cast<ObjectsInModeIteratorData *>(data_in);
   Base *base = data->base_active;
 
   /* In this case the result will always be empty, the caller must check for no mode. */
-  BLI_assert(data->object_mode != 0);
+  BLD_assert(data->object_mode != 0);
 
   /* when there are no objects */
   if (base == nullptr) {
@@ -2378,7 +2378,7 @@ void BLK_view_layer_bases_in_mode_iterator_begin(BLI_Iterator *iter, void *data_
   }
 }
 
-void BLK_view_layer_bases_in_mode_iterator_next(BLI_Iterator *iter)
+void BLK_view_layer_bases_in_mode_iterator_next(BLD_Iterator *iter)
 {
   ObjectsInModeIteratorData *data = static_cast<ObjectsInModeIteratorData *>(iter->data);
   Base *base = static_cast<Base *>(iter->current);
@@ -2406,7 +2406,7 @@ void BLK_view_layer_bases_in_mode_iterator_next(BLI_Iterator *iter)
   iter->valid = false;
 }
 
-void BLK_view_layer_bases_in_mode_iterator_end(BLI_Iterator * /*iter*/)
+void BLK_view_layer_bases_in_mode_iterator_end(BLD_Iterator * /*iter*/)
 {
   /* do nothing */
 }
@@ -2471,10 +2471,10 @@ static void layer_eval_view_layer(Depsgraph *depsgraph, Scene *scene, ViewLayer 
 
 void BLK_layer_eval_view_layer_indexed(Depsgraph *depsgraph, Scene *scene, int view_layer_index)
 {
-  BLI_assert(view_layer_index >= 0);
+  BLD_assert(view_layer_index >= 0);
   ViewLayer *view_layer = static_cast<ViewLayer *>(
-      BLI_findlink(&scene->view_layers, view_layer_index));
-  BLI_assert(view_layer != nullptr);
+      BLD_findlink(&scene->view_layers, view_layer_index));
+  BLD_assert(view_layer != nullptr);
   layer_eval_view_layer(depsgraph, scene, view_layer);
 }
 
@@ -2500,7 +2500,7 @@ void BLK_view_layer_blend_write(BlendWriter *writer,
                                 ViewLayer *view_layer)
 {
   if (!BLK_view_layer_is_synced(*view_layer)) {
-    BLI_assert(BLK_view_layer_is_synced(*view_layer));
+    BLD_assert(BLK_view_layer_is_synced(*view_layer));
   }
   writer->write_struct(view_layer, [](BlendStructWriter<ViewLayer> &struct_writer) {
     struct_writer.shallow_data.stats = nullptr;
@@ -2597,7 +2597,7 @@ void BLK_view_layer_blend_read_after_liblink(BlendLibReader * /*reader*/,
   for (Base &base : view_layer->object_bases.items_mutable()) {
     if (base.object == nullptr) {
       /* Free in case linked object got lost. */
-      BLI_freelinkN(&view_layer->object_bases, &base);
+      BLD_freelinkN(&view_layer->object_bases, &base);
       if (view_layer->basact == &base) {
         view_layer->basact = nullptr;
       }
@@ -2620,15 +2620,15 @@ static void viewlayer_aov_make_name_unique(ViewLayer *view_layer)
 
   /* Don't allow dots, it's incompatible with OpenEXR convention to store channels
    * as "layer.pass.channel". */
-  BLI_string_replace_char(aov->name, '.', '_');
-  BLI_uniquename(
+  BLD_string_replace_char(aov->name, '.', '_');
+  BLD_uniquename(
       &view_layer->aovs, aov, DATA_("AOV"), '_', offsetof(ViewLayerAOV, name), sizeof(aov->name));
 }
 
 static void viewlayer_aov_active_set(ViewLayer *view_layer, ViewLayerAOV *aov)
 {
   if (aov != nullptr) {
-    BLI_assert(BLI_findindex(&view_layer->aovs, aov) != -1);
+    BLD_assert(BLD_findindex(&view_layer->aovs, aov) != -1);
     view_layer->active_aov = aov;
   }
   else {
@@ -2642,7 +2642,7 @@ ViewLayerAOV *BLK_view_layer_add_aov(ViewLayer *view_layer)
   aov = MEM_new<ViewLayerAOV>(__func__);
   aov->type = AOV_TYPE_COLOR;
   STRNCPY_UTF8(aov->name, DATA_("AOV"));
-  BLI_addtail(&view_layer->aovs, aov);
+  BLD_addtail(&view_layer->aovs, aov);
   viewlayer_aov_active_set(view_layer, aov);
   viewlayer_aov_make_name_unique(view_layer);
   return aov;
@@ -2650,8 +2650,8 @@ ViewLayerAOV *BLK_view_layer_add_aov(ViewLayer *view_layer)
 
 void BLK_view_layer_remove_aov(ViewLayer *view_layer, ViewLayerAOV *aov)
 {
-  BLI_assert(BLI_findindex(&view_layer->aovs, aov) != -1);
-  BLI_assert(aov != nullptr);
+  BLD_assert(BLD_findindex(&view_layer->aovs, aov) != -1);
+  BLD_assert(aov != nullptr);
   if (view_layer->active_aov == aov) {
     if (aov->next) {
       viewlayer_aov_active_set(view_layer, aov->next);
@@ -2660,7 +2660,7 @@ void BLK_view_layer_remove_aov(ViewLayer *view_layer, ViewLayerAOV *aov)
       viewlayer_aov_active_set(view_layer, aov->prev);
     }
   }
-  BLI_freelinkN(&view_layer->aovs, aov);
+  BLD_freelinkN(&view_layer->aovs, aov);
 }
 
 void BLK_view_layer_set_active_aov(ViewLayer *view_layer, ViewLayerAOV *aov)
@@ -2717,7 +2717,7 @@ bool BLK_view_layer_has_valid_aov(ViewLayer *view_layer)
 ViewLayer *BLK_view_layer_find_with_aov(Scene *scene, ViewLayerAOV *aov)
 {
   for (ViewLayer &view_layer : scene->view_layers) {
-    if (BLI_findindex(&view_layer.aovs, aov) != -1) {
+    if (BLD_findindex(&view_layer.aovs, aov) != -1) {
       return &view_layer;
     }
   }
@@ -2735,8 +2735,8 @@ static void viewlayer_lightgroup_make_name_unique(ViewLayer *view_layer,
 {
   /* Don't allow dots, it's incompatible with OpenEXR convention to store channels
    * as "layer.pass.channel". */
-  BLI_string_replace_char(lightgroup->name, '.', '_');
-  BLI_uniquename(&view_layer->lightgroups,
+  BLD_string_replace_char(lightgroup->name, '.', '_');
+  BLD_uniquename(&view_layer->lightgroups,
                  lightgroup,
                  DATA_("Lightgroup"),
                  '_',
@@ -2747,7 +2747,7 @@ static void viewlayer_lightgroup_make_name_unique(ViewLayer *view_layer,
 static void viewlayer_lightgroup_active_set(ViewLayer *view_layer, ViewLayerLightgroup *lightgroup)
 {
   if (lightgroup != nullptr) {
-    BLI_assert(BLI_findindex(&view_layer->lightgroups, lightgroup) != -1);
+    BLD_assert(BLD_findindex(&view_layer->lightgroups, lightgroup) != -1);
     view_layer->active_lightgroup = lightgroup;
   }
   else {
@@ -2760,7 +2760,7 @@ ViewLayerLightgroup *BLK_view_layer_add_lightgroup(ViewLayer *view_layer, const 
   ViewLayerLightgroup *lightgroup;
   lightgroup = MEM_new<ViewLayerLightgroup>(__func__);
   STRNCPY_UTF8(lightgroup->name, (name && name[0]) ? name : DATA_("Lightgroup"));
-  BLI_addtail(&view_layer->lightgroups, lightgroup);
+  BLD_addtail(&view_layer->lightgroups, lightgroup);
   viewlayer_lightgroup_active_set(view_layer, lightgroup);
   viewlayer_lightgroup_make_name_unique(view_layer, lightgroup);
   return lightgroup;
@@ -2768,8 +2768,8 @@ ViewLayerLightgroup *BLK_view_layer_add_lightgroup(ViewLayer *view_layer, const 
 
 void BLK_view_layer_remove_lightgroup(ViewLayer *view_layer, ViewLayerLightgroup *lightgroup)
 {
-  BLI_assert(BLI_findindex(&view_layer->lightgroups, lightgroup) != -1);
-  BLI_assert(lightgroup != nullptr);
+  BLD_assert(BLD_findindex(&view_layer->lightgroups, lightgroup) != -1);
+  BLD_assert(lightgroup != nullptr);
   if (view_layer->active_lightgroup == lightgroup) {
     if (lightgroup->next) {
       viewlayer_lightgroup_active_set(view_layer, lightgroup->next);
@@ -2778,7 +2778,7 @@ void BLK_view_layer_remove_lightgroup(ViewLayer *view_layer, ViewLayerLightgroup
       viewlayer_lightgroup_active_set(view_layer, lightgroup->prev);
     }
   }
-  BLI_freelinkN(&view_layer->lightgroups, lightgroup);
+  BLD_freelinkN(&view_layer->lightgroups, lightgroup);
 }
 
 void BLK_view_layer_set_active_lightgroup(ViewLayer *view_layer, ViewLayerLightgroup *lightgroup)
@@ -2789,7 +2789,7 @@ void BLK_view_layer_set_active_lightgroup(ViewLayer *view_layer, ViewLayerLightg
 ViewLayer *BLK_view_layer_find_with_lightgroup(Scene *scene, ViewLayerLightgroup *lightgroup)
 {
   for (ViewLayer &view_layer : scene->view_layers) {
-    if (BLI_findindex(&view_layer.lightgroups, lightgroup) != -1) {
+    if (BLD_findindex(&view_layer.lightgroups, lightgroup) != -1) {
       return &view_layer;
     }
   }
@@ -2836,7 +2836,7 @@ int BLK_lightgroup_membership_get(const LightgroupMembership *lgm, char *name)
     name[0] = '\0';
     return 0;
   }
-  return BLI_strncpy_utf8_rlen(name, lgm->name, sizeof(lgm->name));
+  return BLD_strncpy_utf8_rlen(name, lgm->name, sizeof(lgm->name));
 }
 
 int BLK_lightgroup_membership_length(const LightgroupMembership *lgm)
@@ -2853,7 +2853,7 @@ void BLK_lightgroup_membership_set(LightgroupMembership **lgm, const char *name)
     if (*lgm == nullptr) {
       *lgm = MEM_new<LightgroupMembership>(__func__);
     }
-    BLI_strncpy_utf8((*lgm)->name, name, sizeof((*lgm)->name));
+    BLD_strncpy_utf8((*lgm)->name, name, sizeof((*lgm)->name));
   }
   else {
     if (*lgm != nullptr) {

@@ -16,14 +16,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_alloca.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_sys_types.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_alloca.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_sys_types.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_array_utils_c.hh"
+#include "BLD_array_utils_c.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -33,7 +33,7 @@ void _bli_array_reverse(void *arr_v, uint arr_len, size_t arr_stride)
   const uint arr_half_stride = (arr_len / 2) * arr_stride_uint;
   uint i, i_end;
   char *arr = static_cast<char *>(arr_v);
-  char *buf = BLI_array_alloca(buf, arr_stride);
+  char *buf = BLD_array_alloca(buf, arr_stride);
 
   for (i = 0, i_end = (arr_len - 1) * arr_stride_uint; i < arr_half_stride;
        i += arr_stride_uint, i_end -= arr_stride_uint)
@@ -47,7 +47,7 @@ void _bli_array_reverse(void *arr_v, uint arr_len, size_t arr_stride)
 void _bli_array_wrap(void *arr_v, uint arr_len, size_t arr_stride, int dir)
 {
   char *arr = static_cast<char *>(arr_v);
-  char *buf = BLI_array_alloca(buf, arr_stride);
+  char *buf = BLD_array_alloca(buf, arr_stride);
 
   if (dir == -1) {
     memcpy(buf, arr, arr_stride);
@@ -60,7 +60,7 @@ void _bli_array_wrap(void *arr_v, uint arr_len, size_t arr_stride, int dir)
     memcpy(arr, buf, arr_stride);
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 }
 
@@ -82,7 +82,7 @@ void _bli_array_permute(
   memcpy(arr_orig, arr, len);
 
   for (i = 0; i < arr_len; i++) {
-    BLI_assert(order[i] < arr_len);
+    BLD_assert(order[i] < arr_len);
     memcpy(POINTER_OFFSET(arr, arr_stride_uint * i),
            POINTER_OFFSET(arr_orig, arr_stride_uint * order[i]),
            arr_stride);
@@ -212,7 +212,7 @@ bool _bli_array_iter_span(const void *arr,
   else {
     return false;
   }
-  BLI_assert(i_curr < arr_len);
+  BLD_assert(i_curr < arr_len);
 
   const void *item_curr = POINTER_OFFSET(arr, i_curr * arr_stride_uint);
 
@@ -294,7 +294,7 @@ bool _bli_array_iter_spiral_square(const void *arr_v,
                                    bool (*test_fn)(const void *arr_item, void *user_data),
                                    void *user_data)
 {
-  BLI_assert(center[0] >= 0 && center[1] >= 0 && center[0] < arr_shape[0] &&
+  BLD_assert(center[0] >= 0 && center[1] >= 0 && center[0] < arr_shape[0] &&
              center[1] < arr_shape[1]);
 
   const char *arr = static_cast<const char *>(arr_v);

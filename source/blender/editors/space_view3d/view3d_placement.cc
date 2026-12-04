@@ -13,9 +13,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLK_context.hh"
 #include "BLK_lib_id.hh"
@@ -1222,7 +1222,7 @@ static wmOperatorStatus view3d_interactive_add_modal(bContext *C,
           WM_operator_properties_free(&op_props);
         }
         else {
-          BLI_assert(0);
+          BLD_assert(0);
         }
 
         view3d_interactive_add_exit(C, op);
@@ -1231,7 +1231,7 @@ static wmOperatorStatus view3d_interactive_add_modal(bContext *C,
     }
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
 
   if (do_cursor_update) {

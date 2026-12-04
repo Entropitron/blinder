@@ -9,7 +9,7 @@
 #include "MEM_guardedalloc.h"
 #include <cstring>
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "BLK_global.hh"
 
@@ -42,7 +42,7 @@ StorageBuf::~StorageBuf()
 
 void StorageBuf::usage_size_set(size_t usage_size)
 {
-  BLI_assert(usage_size <= size_in_bytes_);
+  BLD_assert(usage_size <= size_in_bytes_);
   usage_size_in_bytes_ = usage_size;
 }
 

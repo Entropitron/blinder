@@ -15,13 +15,13 @@
 
 #include "BLD_movieclip_types.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_threads.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_threads.hh"
 
 #include "BLDT_translation.hh"
 
@@ -62,7 +62,7 @@ TracksMap *tracks_map_new(const char *object_name, int num_tracks)
 
   map->hash = MEM_new<Map<MovieTrackingTrack *, MovieTrackingTrack *>>("TracksMap hash");
 
-  BLI_spin_init(&map->spin_lock);
+  BLD_spin_init(&map->spin_lock);
 
   return map;
 }
@@ -112,10 +112,10 @@ void tracks_map_merge(TracksMap *map, MovieTracking *tracking)
     /* find original of operating track in list of previously displayed tracks */
     old_track = map->hash->lookup_default(track, nullptr);
     if (old_track) {
-      if (BLI_findindex(old_tracks, old_track) != -1) {
-        BLI_remlink(old_tracks, old_track);
+      if (BLD_findindex(old_tracks, old_track) != -1) {
+        BLD_remlink(old_tracks, old_track);
 
-        BLI_spin_lock(&map->spin_lock);
+        BLD_spin_lock(&map->spin_lock);
 
         /* Copy flags like selection back to the track map. */
         track->flag = old_track->flag;
@@ -127,9 +127,9 @@ void tracks_map_merge(TracksMap *map, MovieTracking *tracking)
         *old_track = *track;
         old_track->markers = MEM_dupalloc(old_track->markers);
 
-        BLI_spin_unlock(&map->spin_lock);
+        BLD_spin_unlock(&map->spin_lock);
 
-        BLI_addtail(&tracks, old_track);
+        BLD_addtail(&tracks, old_track);
 
         mapped_to_old = true;
       }
@@ -141,7 +141,7 @@ void tracks_map_merge(TracksMap *map, MovieTracking *tracking)
       /* Update old-new track mapping */
       map->hash->add(track, new_track);
 
-      BLI_addtail(&tracks, new_track);
+      BLD_addtail(&tracks, new_track);
     }
   }
 
@@ -149,7 +149,7 @@ void tracks_map_merge(TracksMap *map, MovieTracking *tracking)
   track = old_tracks->first();
   while (track) {
     MovieTrackingTrack *next = track->next;
-    BLI_addtail(&new_tracks, track);
+    BLD_addtail(&new_tracks, track);
     track = next;
   }
 
@@ -158,12 +158,12 @@ void tracks_map_merge(TracksMap *map, MovieTracking *tracking)
   while (track) {
     MovieTrackingTrack *next = track->next;
 
-    BLI_remlink(&tracks, track);
+    BLD_remlink(&tracks, track);
 
     track->next = track->prev = nullptr;
-    BLI_addtail(&new_tracks, track);
+    BLD_addtail(&new_tracks, track);
 
-    BLI_uniquename(&new_tracks,
+    BLD_uniquename(&new_tracks,
                    track,
                    CTX_DATA_(BLDT_I18NCONTEXT_ID_MOVIECLIP, "Track"),
                    '.',
@@ -186,7 +186,7 @@ void tracks_map_free(TracksMap *map)
 
   MEM_delete(map->tracks);
 
-  BLI_spin_end(&map->spin_lock);
+  BLD_spin_end(&map->spin_lock);
 
   MEM_delete(map);
 }
@@ -483,7 +483,7 @@ static void distortion_model_parameters_from_options(
 
   /* Libmv returned distortion model which is not known to Blender. This is a logical error in code
    * and Blender side is to be updated to match Libmv. */
-  BLI_assert_msg(0, "Unknown distortion model");
+  BLD_assert_msg(0, "Unknown distortion model");
 }
 
 void tracking_cameraIntrinscisOptionsFromTracking(
@@ -602,7 +602,7 @@ static ImBuf *accessor_get_preprocessed_ibuf(TrackingImageAccessor *accessor,
   ImBuf *ibuf;
   int scene_frame;
 
-  BLI_assert(clip_index < accessor->num_clips);
+  BLD_assert(clip_index < accessor->num_clips);
 
   clip = accessor->clips[clip_index];
   scene_frame = BLK_movieclip_remap_clip_to_scene_frame(clip, frame);
@@ -618,7 +618,7 @@ static ImBuf *make_grayscale_ibuf_copy(ImBuf *ibuf)
 {
   ImBuf *grayscale = IMB_allocImBuf(ibuf->x, ibuf->y, ImBufFlags::Zero);
 
-  BLI_assert(ELEM(ibuf->channels, 3, 4));
+  BLD_assert(ELEM(ibuf->channels, 3, 4));
 
   /* TODO(sergey): Bummer, currently IMB API only allows to create 4 channels
    * float buffer, so we do it manually here.
@@ -643,7 +643,7 @@ static ImBuf *make_grayscale_ibuf_copy(ImBuf *ibuf)
 
 static void ibuf_to_float_image(ImBuf *ibuf, libmv_FloatImage *float_image)
 {
-  BLI_assert(ibuf->float_data() != nullptr);
+  BLD_assert(ibuf->float_data() != nullptr);
   float_image->buffer = ibuf->float_data_for_write();
   float_image->width = ibuf->x;
   float_image->height = ibuf->y;
@@ -735,9 +735,9 @@ static ImBuf *accessor_get_ibuf(TrackingImageAccessor *accessor,
      * in the cache which is nice on the one hand (faster re-use of the
      * frames) but on the other hand it bumps the memory usage up.
      */
-    BLI_thread_lock(LOCK_MOVIECLIP);
+    BLD_thread_lock(LOCK_MOVIECLIP);
     IMB_float_from_byte(orig_ibuf);
-    BLI_thread_unlock(LOCK_MOVIECLIP);
+    BLD_thread_unlock(LOCK_MOVIECLIP);
     final_ibuf = orig_ibuf;
   }
   /* Downscale if needed. */
@@ -764,11 +764,11 @@ static ImBuf *accessor_get_ibuf(TrackingImageAccessor *accessor,
   }
   /* Transform number of channels. */
   if (input_mode == LIBMV_IMAGE_MODE_RGBA) {
-    BLI_assert(ELEM(orig_ibuf->channels, 3, 4));
+    BLD_assert(ELEM(orig_ibuf->channels, 3, 4));
     /* pass */
   }
   else /* if (input_mode == LIBMV_IMAGE_MODE_MONO) */ {
-    BLI_assert(input_mode == LIBMV_IMAGE_MODE_MONO);
+    BLD_assert(input_mode == LIBMV_IMAGE_MODE_MONO);
     if (final_ibuf->channels != 1) {
       ImBuf *grayscale_ibuf = make_grayscale_ibuf_copy(final_ibuf);
       if (final_ibuf != orig_ibuf) {
@@ -804,7 +804,7 @@ static libmv_CacheKey accessor_get_image_callback(libmv_FrameAccessorUserData *u
   TrackingImageAccessor *accessor = reinterpret_cast<TrackingImageAccessor *>(user_data);
   ImBuf *ibuf;
 
-  BLI_assert(clip_index >= 0 && clip_index < accessor->num_clips);
+  BLD_assert(clip_index >= 0 && clip_index < accessor->num_clips);
 
   ibuf = accessor_get_ibuf(accessor, clip_index, frame, input_mode, downscale, region, transform);
 
@@ -841,8 +841,8 @@ static libmv_CacheKey accessor_get_mask_for_track_callback(libmv_FrameAccessorUs
 {
   /* Perform sanity checks first. */
   TrackingImageAccessor *accessor = reinterpret_cast<TrackingImageAccessor *>(user_data);
-  BLI_assert(clip_index < accessor->num_clips);
-  BLI_assert(track_index < accessor->num_tracks);
+  BLD_assert(clip_index < accessor->num_clips);
+  BLD_assert(track_index < accessor->num_tracks);
   MovieTrackingTrack *track = accessor->tracks[track_index];
   /* Early output, track does not use mask. */
   if ((track->algorithm_flag & TRACK_ALGORITHM_FLAG_USE_MASK) == 0) {
@@ -893,7 +893,7 @@ TrackingImageAccessor *tracking_image_accessor_new(MovieClip *clips[MAX_ACCESSOR
   TrackingImageAccessor *accessor = MEM_new_zeroed<TrackingImageAccessor>(
       "tracking image accessor");
 
-  BLI_assert(num_clips <= MAX_ACCESSOR_CLIP);
+  BLD_assert(num_clips <= MAX_ACCESSOR_CLIP);
 
   memcpy(accessor->clips, clips, num_clips * sizeof(MovieClip *));
   accessor->num_clips = num_clips;
@@ -910,7 +910,7 @@ TrackingImageAccessor *tracking_image_accessor_new(MovieClip *clips[MAX_ACCESSOR
       accessor_get_mask_for_track_callback,
       accessor_release_mask_callback);
 
-  BLI_spin_init(&accessor->cache_lock);
+  BLD_spin_init(&accessor->cache_lock);
 
   return accessor;
 }
@@ -918,7 +918,7 @@ TrackingImageAccessor *tracking_image_accessor_new(MovieClip *clips[MAX_ACCESSOR
 void tracking_image_accessor_destroy(TrackingImageAccessor *accessor)
 {
   libmv_FrameAccessorDestroy(accessor->libmv_accessor);
-  BLI_spin_end(&accessor->cache_lock);
+  BLD_spin_end(&accessor->cache_lock);
   MEM_delete(accessor->tracks);
   MEM_delete(accessor);
 }

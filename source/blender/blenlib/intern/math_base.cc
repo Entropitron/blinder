@@ -6,16 +6,16 @@
  * \ingroup bli
  */
 
-#include "BLI_math_base_c.hh"
+#include "BLD_math_base_c.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
 int pow_i(int base, int exp)
 {
   int result = 1;
-  BLI_assert(exp >= 0);
+  BLD_assert(exp >= 0);
   while (exp) {
     if (exp & 1) {
       result *= base;
@@ -66,7 +66,7 @@ double double_round(double x, int ndigits)
 
 float floor_power_of_10(float f)
 {
-  BLI_assert(!(f < 0.0f));
+  BLD_assert(!(f < 0.0f));
   if (f != 0.0f) {
     return 1.0f / powf(10.0f, ceilf(log10f(1.0f / f)));
   }
@@ -75,7 +75,7 @@ float floor_power_of_10(float f)
 
 float ceil_power_of_10(float f)
 {
-  BLI_assert(!(f < 0.0f));
+  BLD_assert(!(f < 0.0f));
   if (f != 0.0f) {
     return 1.0f / powf(10.0f, floorf(log10f(1.0f / f)));
   }

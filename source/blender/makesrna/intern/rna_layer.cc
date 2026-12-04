@@ -41,8 +41,8 @@
 
 #  include "NOD_composite.hh"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_string.hh"
 
 #  include "DEG_depsgraph_build.hh"
 #  include "DEG_depsgraph_query.hh"
@@ -124,9 +124,9 @@ size_t rna_ViewLayer_path_buffer_get(const ViewLayer *view_layer,
                                      const size_t r_rna_path_maxncpy)
 {
   char name_esc[sizeof(view_layer->name) * 2];
-  BLI_str_escape(name_esc, view_layer->name, sizeof(name_esc));
+  BLD_str_escape(name_esc, view_layer->name, sizeof(name_esc));
 
-  return BLI_snprintf_rlen(r_rna_path, r_rna_path_maxncpy, "view_layers[\"%s\"]", name_esc);
+  return BLD_snprintf_rlen(r_rna_path, r_rna_path_maxncpy, "view_layers[\"%s\"]", name_esc);
 }
 
 static std::optional<std::string> rna_ViewLayer_path(const PointerRNA *ptr)
@@ -218,7 +218,7 @@ static PointerRNA rna_ViewLayer_depsgraph_get(PointerRNA *ptr)
 
 static void rna_ViewLayer_remove_aov(ViewLayer *view_layer, ReportList *reports, ViewLayerAOV *aov)
 {
-  if (BLI_findindex(&view_layer->aovs, aov) == -1) {
+  if (BLD_findindex(&view_layer->aovs, aov) == -1) {
     BLK_reportf(reports, RPT_ERROR, "AOV not found in view-layer '%s'", view_layer->name);
     return;
   }
@@ -416,7 +416,7 @@ static bool rna_LayerCollection_children_lookupint(PointerRNA *ptr, int key, Poi
   BLK_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
 
   LayerCollection *child = static_cast<LayerCollection *>(
-      BLI_findlink(&lc->layer_collections, key));
+      BLD_findlink(&lc->layer_collections, key));
   if (!child) {
     return false;
   }

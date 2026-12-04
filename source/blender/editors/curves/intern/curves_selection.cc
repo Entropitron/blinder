@@ -7,11 +7,11 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_assert.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_lasso_2d.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_assert.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_lasso_2d.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_crazyspace.hh"
@@ -172,7 +172,7 @@ std::optional<Span<float3>> get_selection_attribute_positions(
   if (attribute_name == ".selection_handle_right") {
     return curves.handle_positions_right();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -201,14 +201,14 @@ static bke::GSpanAttributeWriter &selection_attribute_writer_by_name(
 {
   Span<StringRef> selection_attribute_names = get_curves_all_selection_attribute_names();
 
-  BLI_assert(selection_attribute_names.contains(attribute_name));
+  BLD_assert(selection_attribute_names.contains(attribute_name));
 
   for (const int index : selections.index_range()) {
     if (attribute_name.size() == selection_attribute_names[index].size()) {
       return selections[index];
     }
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return selections[0];
 }
 
@@ -341,7 +341,7 @@ bke::GSpanAttributeWriter ensure_selection_attribute(bke::CurvesGeometry &curves
           attribute_name, selection_domain, bke::AttrType::Float, bke::AttributeInitValue(1.0f));
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
   return attributes.lookup_for_write_span(attribute_name);
 }
@@ -904,7 +904,7 @@ std::optional<FindClosestData> closest_elem_find_screen_space(
                                              ED_view3d_select_dist_px(),
                                              initial_closest);
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return {};
   }
 }
@@ -942,7 +942,7 @@ bool select_box(const ViewContext &vc,
               [&](const int point) {
                 const float2 pos_proj = ED_view3d_project_float_v2_m4(
                     vc.region, positions[point], projection);
-                if (BLI_rcti_isect_pt_v(&rect, int2(pos_proj))) {
+                if (BLD_rcti_isect_pt_v(&rect, int2(pos_proj))) {
                   apply_selection_operation_at_index(
                       selection_attribute_writer_by_name(selection_writers,
                                                          selection_attribute_name)
@@ -972,7 +972,7 @@ bool select_box(const ViewContext &vc,
                 if (points.size() == 1) {
                   const float2 pos_proj = ED_view3d_project_float_v2_m4(
                       vc.region, positions[points.first()], projection);
-                  if (BLI_rcti_isect_pt_v(&rect, int2(pos_proj))) {
+                  if (BLD_rcti_isect_pt_v(&rect, int2(pos_proj))) {
                     for (bke::GSpanAttributeWriter &selection : selection_writers) {
                       apply_selection_operation_at_index(selection.span, curve, sel_op);
                     };
@@ -988,7 +988,7 @@ bool select_box(const ViewContext &vc,
                   const float2 pos2_proj = ED_view3d_project_float_v2_m4(
                       vc.region, pos2, projection);
 
-                  if (BLI_rcti_isect_segment(&rect, int2(pos1_proj), int2(pos2_proj))) {
+                  if (BLD_rcti_isect_segment(&rect, int2(pos1_proj), int2(pos2_proj))) {
                     for (bke::GSpanAttributeWriter &selection : selection_writers) {
                       apply_selection_operation_at_index(selection.span, curve, sel_op);
                     };
@@ -1026,7 +1026,7 @@ bool select_lasso(const ViewContext &vc,
                   const eSelectOp sel_op)
 {
   rcti bbox;
-  BLI_lasso_boundbox(&bbox, lasso_coords);
+  BLD_lasso_boundbox(&bbox, lasso_coords);
   Vector<bke::GSpanAttributeWriter> selection_writers = init_selection_writers(curves,
                                                                                selection_domain);
   bool changed = false;
@@ -1050,8 +1050,8 @@ bool select_lasso(const ViewContext &vc,
                 const float2 pos_proj = ED_view3d_project_float_v2_m4(
                     vc.region, positions[point], projection);
                 /* Check the lasso bounding box first as an optimization. */
-                if (BLI_rcti_isect_pt_v(&bbox, int2(pos_proj)) &&
-                    BLI_lasso_is_point_inside(
+                if (BLD_rcti_isect_pt_v(&bbox, int2(pos_proj)) &&
+                    BLD_lasso_is_point_inside(
                         lasso_coords, int(pos_proj.x), int(pos_proj.y), IS_CLIPPED))
                 {
                   apply_selection_operation_at_index(
@@ -1084,8 +1084,8 @@ bool select_lasso(const ViewContext &vc,
                   const float2 pos_proj = ED_view3d_project_float_v2_m4(
                       vc.region, positions[points.first()], projection);
                   /* Check the lasso bounding box first as an optimization. */
-                  if (BLI_rcti_isect_pt_v(&bbox, int2(pos_proj)) &&
-                      BLI_lasso_is_point_inside(
+                  if (BLD_rcti_isect_pt_v(&bbox, int2(pos_proj)) &&
+                      BLD_lasso_is_point_inside(
                           lasso_coords, int(pos_proj.x), int(pos_proj.y), IS_CLIPPED))
                   {
                     for (bke::GSpanAttributeWriter &selection : selection_writers) {
@@ -1104,8 +1104,8 @@ bool select_lasso(const ViewContext &vc,
                       vc.region, pos2, projection);
 
                   /* Check the lasso bounding box first as an optimization. */
-                  if (BLI_rcti_isect_segment(&bbox, int2(pos1_proj), int2(pos2_proj)) &&
-                      BLI_lasso_is_edge_inside(lasso_coords,
+                  if (BLD_rcti_isect_segment(&bbox, int2(pos1_proj), int2(pos2_proj)) &&
+                      BLD_lasso_is_edge_inside(lasso_coords,
                                                int(pos1_proj.x),
                                                int(pos1_proj.y),
                                                int(pos2_proj.x),
@@ -1371,13 +1371,13 @@ IndexMask select_box_mask(const ViewContext &vc,
   auto point_predicate = [&](const int point) {
     const float2 pos_proj = ED_view3d_project_float_v2_m4(vc.region, positions[point], projection);
     /* Check the lasso bounding box first as an optimization. */
-    return BLI_rcti_isect_pt_v(&rect, int2(pos_proj));
+    return BLD_rcti_isect_pt_v(&rect, int2(pos_proj));
   };
   auto line_predicate = [&](const int /*curve*/, const int point, const int next_point_i) {
     const float2 pos_proj = ED_view3d_project_float_v2_m4(vc.region, positions[point], projection);
     const float2 next_pos_proj = ED_view3d_project_float_v2_m4(
         vc.region, positions[next_point_i], projection);
-    return BLI_rcti_isect_segment(&rect, int2(pos_proj), int2(next_pos_proj));
+    return BLD_rcti_isect_segment(&rect, int2(pos_proj), int2(next_pos_proj));
   };
 
   const IndexMask &mask = (attribute_name == ".selection") ? selection_mask : bezier_mask;
@@ -1397,7 +1397,7 @@ IndexMask select_lasso_mask(const ViewContext &vc,
                             IndexMaskMemory &memory)
 {
   rcti bbox;
-  BLI_lasso_boundbox(&bbox, lasso_coords);
+  BLD_lasso_boundbox(&bbox, lasso_coords);
   const std::optional<Span<float3>> positions_opt = get_selection_attribute_positions(
       curves, deformation, attribute_name);
   if (!positions_opt) {
@@ -1408,15 +1408,15 @@ IndexMask select_lasso_mask(const ViewContext &vc,
   auto point_predicate = [&](const int point) {
     const float2 pos_proj = ED_view3d_project_float_v2_m4(vc.region, positions[point], projection);
     /* Check the lasso bounding box first as an optimization. */
-    return BLI_rcti_isect_pt_v(&bbox, int2(pos_proj)) &&
-           BLI_lasso_is_point_inside(lasso_coords, int(pos_proj.x), int(pos_proj.y), IS_CLIPPED);
+    return BLD_rcti_isect_pt_v(&bbox, int2(pos_proj)) &&
+           BLD_lasso_is_point_inside(lasso_coords, int(pos_proj.x), int(pos_proj.y), IS_CLIPPED);
   };
   auto line_predicate = [&](const int /*curve*/, const int point, const int next_point_i) {
     const float2 pos_proj = ED_view3d_project_float_v2_m4(vc.region, positions[point], projection);
     const float2 next_pos_proj = ED_view3d_project_float_v2_m4(
         vc.region, positions[next_point_i], projection);
-    return BLI_rcti_isect_segment(&bbox, int2(pos_proj), int2(next_pos_proj)) &&
-           BLI_lasso_is_edge_inside(lasso_coords,
+    return BLD_rcti_isect_segment(&bbox, int2(pos_proj), int2(next_pos_proj)) &&
+           BLD_lasso_is_edge_inside(lasso_coords,
                                     int(pos_proj.x),
                                     int(pos_proj.y),
                                     int(next_pos_proj.x),

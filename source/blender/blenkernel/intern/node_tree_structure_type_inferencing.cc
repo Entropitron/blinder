@@ -7,10 +7,10 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_bit_span_ops.hh"
-#include "BLI_bit_vector.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_stack.hh"
+#include "BLD_bit_span_ops.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_stack.hh"
 
 #include "BLK_node.hh"
 #include "BLK_node_legacy_types.hh"
@@ -110,7 +110,7 @@ static nodes::StructureTypeInterface calc_node_interface(const bNode &node)
             dependency.linked_inputs = value.linked_inputs.as_span();
           }
           else {
-            BLI_assert_unreachable_static_t(T);
+            BLD_assert_unreachable_static_t(T);
           }
         },
         decl.structure_type_output_dependency.variant);
@@ -167,7 +167,7 @@ static StructureType data_requirement_to_auto_structure_type(const DataRequireme
     case DataRequirement::Invalid:
       return StructureType::Dynamic;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return StructureType::Dynamic;
 }
 

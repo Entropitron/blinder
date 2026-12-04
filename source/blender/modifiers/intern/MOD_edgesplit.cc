@@ -11,8 +11,8 @@
  * or edge angle (can be used to achieve auto-smoothing)
  */
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 

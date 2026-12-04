@@ -8,7 +8,7 @@
  * \ingroup bke
  */
 
-#include "BLI_vector_list.hh"
+#include "BLD_vector_list.hh"
 
 #include "BLK_geometry_set.hh"
 #include "BLK_instances.hh"

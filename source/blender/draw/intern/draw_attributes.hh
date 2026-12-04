@@ -12,10 +12,10 @@
 
 #include <string>
 
-#include "BLI_string_ref.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_sys_types.hh"
 
-#include "BLI_vector_set.hh"
+#include "BLD_vector_set.hh"
 
 namespace blinder {
 

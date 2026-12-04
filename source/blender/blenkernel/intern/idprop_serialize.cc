@@ -12,8 +12,8 @@
 
 #include "BLK_idprop.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_serialize.hh"
+#include "BLD_listbase.hh"
+#include "BLD_serialize.hh"
 
 namespace blinder::bke::idprop {
 using namespace blinder::io::serialize;
@@ -325,7 +325,7 @@ class IDPStringSerializer : public IDPropertySerializer {
   std::unique_ptr<IDProperty, IDPropertyDeleter> entry_to_idprop(
       DictionaryEntryParser &entry_reader) const override
   {
-    BLI_assert(*(entry_reader.get_type()) == IDP_STRING);
+    BLD_assert(*(entry_reader.get_type()) == IDP_STRING);
     std::optional<std::string> name = entry_reader.get_name();
     if (!name.has_value()) {
       return nullptr;
@@ -364,7 +364,7 @@ class IDPBoolSerializer : public IDPropertySerializer {
   std::unique_ptr<IDProperty, IDPropertyDeleter> entry_to_idprop(
       DictionaryEntryParser &entry_reader) const override
   {
-    BLI_assert(*(entry_reader.get_type()) == IDP_BOOLEAN);
+    BLD_assert(*(entry_reader.get_type()) == IDP_BOOLEAN);
     std::optional<std::string> name = entry_reader.get_name();
     if (!name.has_value()) {
       return nullptr;
@@ -403,7 +403,7 @@ class IDPIntSerializer : public IDPropertySerializer {
   std::unique_ptr<IDProperty, IDPropertyDeleter> entry_to_idprop(
       DictionaryEntryParser &entry_reader) const override
   {
-    BLI_assert(*(entry_reader.get_type()) == IDP_INT);
+    BLD_assert(*(entry_reader.get_type()) == IDP_INT);
     std::optional<std::string> name = entry_reader.get_name();
     if (!name.has_value()) {
       return nullptr;
@@ -442,7 +442,7 @@ class IDPFloatSerializer : public IDPropertySerializer {
   std::unique_ptr<IDProperty, IDPropertyDeleter> entry_to_idprop(
       DictionaryEntryParser &entry_reader) const override
   {
-    BLI_assert(*(entry_reader.get_type()) == IDP_FLOAT);
+    BLD_assert(*(entry_reader.get_type()) == IDP_FLOAT);
     std::optional<std::string> name = entry_reader.get_name();
     if (!name.has_value()) {
       return nullptr;
@@ -481,7 +481,7 @@ class IDPDoubleSerializer : public IDPropertySerializer {
   std::unique_ptr<IDProperty, IDPropertyDeleter> entry_to_idprop(
       DictionaryEntryParser &entry_reader) const override
   {
-    BLI_assert(*(entry_reader.get_type()) == IDP_DOUBLE);
+    BLD_assert(*(entry_reader.get_type()) == IDP_DOUBLE);
     std::optional<std::string> name = entry_reader.get_name();
     if (!name.has_value()) {
       return nullptr;
@@ -541,7 +541,7 @@ class IDPArraySerializer : public IDPropertySerializer {
       }
       default: {
         /* IDP_ARRAY only supports IDP_INT, IDP_FLOAT, IDP_DOUBLE and IDP_GROUP. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
     }
@@ -552,7 +552,7 @@ class IDPArraySerializer : public IDPropertySerializer {
   std::unique_ptr<IDProperty, IDPropertyDeleter> entry_to_idprop(
       DictionaryEntryParser &entry_reader) const override
   {
-    BLI_assert(*(entry_reader.get_type()) == IDP_ARRAY);
+    BLD_assert(*(entry_reader.get_type()) == IDP_ARRAY);
     std::optional<eIDPropertyType> property_subtype = entry_reader.get_subtype();
     if (!property_subtype.has_value()) {
       return nullptr;
@@ -599,8 +599,8 @@ class IDPArraySerializer : public IDPropertySerializer {
   std::unique_ptr<IDProperty, IDPropertyDeleter> idprop_array_int_from_value(
       DictionaryEntryParser &entry_reader) const
   {
-    BLI_assert(*(entry_reader.get_type()) == IDP_ARRAY);
-    BLI_assert(*(entry_reader.get_subtype()) == IDP_INT);
+    BLD_assert(*(entry_reader.get_type()) == IDP_ARRAY);
+    BLD_assert(*(entry_reader.get_subtype()) == IDP_INT);
     std::optional<std::string> name = entry_reader.get_name();
     if (!name.has_value()) {
       return nullptr;
@@ -615,8 +615,8 @@ class IDPArraySerializer : public IDPropertySerializer {
   std::unique_ptr<IDProperty, IDPropertyDeleter> idprop_array_float_from_value(
       DictionaryEntryParser &entry_reader) const
   {
-    BLI_assert(*(entry_reader.get_type()) == IDP_ARRAY);
-    BLI_assert(*(entry_reader.get_subtype()) == IDP_FLOAT);
+    BLD_assert(*(entry_reader.get_type()) == IDP_ARRAY);
+    BLD_assert(*(entry_reader.get_subtype()) == IDP_FLOAT);
     std::optional<std::string> name = entry_reader.get_name();
     if (!name.has_value()) {
       return nullptr;
@@ -631,8 +631,8 @@ class IDPArraySerializer : public IDPropertySerializer {
   std::unique_ptr<IDProperty, IDPropertyDeleter> idprop_array_double_from_value(
       DictionaryEntryParser &entry_reader) const
   {
-    BLI_assert(*(entry_reader.get_type()) == IDP_ARRAY);
-    BLI_assert(*(entry_reader.get_subtype()) == IDP_DOUBLE);
+    BLD_assert(*(entry_reader.get_type()) == IDP_ARRAY);
+    BLD_assert(*(entry_reader.get_subtype()) == IDP_DOUBLE);
     std::optional<std::string> name = entry_reader.get_name();
     if (!name.has_value()) {
       return nullptr;
@@ -679,7 +679,7 @@ class IDPGroupSerializer : public IDPropertySerializer {
   std::unique_ptr<IDProperty, IDPropertyDeleter> entry_to_idprop(
       DictionaryEntryParser &entry_reader) const override
   {
-    BLI_assert(*(entry_reader.get_type()) == IDP_GROUP);
+    BLD_assert(*(entry_reader.get_type()) == IDP_GROUP);
     std::optional<std::string> name = entry_reader.get_name();
     if (!name.has_value()) {
       return nullptr;
@@ -728,7 +728,7 @@ class IDPUnknownSerializer : public IDPropertySerializer {
   std::shared_ptr<DictionaryValue> idprop_to_dictionary(
       const IDProperty * /*id_property*/) const override
   {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return nullptr;
   }
 
@@ -780,7 +780,7 @@ static const IDPropertySerializer &serializer_for(eIDPropertyType property_type)
       return IDP_SERIALIZER_GROUP;
 
     default:
-      BLI_assert_msg(false, "Trying to convert an unsupported/unknown property type to a string");
+      BLD_assert_msg(false, "Trying to convert an unsupported/unknown property type to a string");
       return IDP_SERIALIZER_UNKNOWN;
   }
 }
@@ -820,7 +820,7 @@ static const IDPropertySerializer &serializer_for(StringRef idprop_typename)
 
 std::unique_ptr<ArrayValue> convert_to_serialize_values(const IDProperty *properties)
 {
-  BLI_assert(properties != nullptr);
+  BLD_assert(properties != nullptr);
   std::unique_ptr<ArrayValue> result = std::make_unique<ArrayValue>();
   const IDProperty *current_property = properties;
   while (current_property != nullptr) {

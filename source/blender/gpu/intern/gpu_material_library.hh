@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "BLI_set.hh"
+#include "BLD_set.hh"
 #include "GPU_material.hh"
 
 namespace blinder {

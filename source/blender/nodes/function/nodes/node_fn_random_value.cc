@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-// #include "BLI_hash_c.hh"
-#include "BLI_noise.hh"
+// #include "BLD_hash_c.hh"
+#include "BLD_noise.hh"
 
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
@@ -46,7 +46,7 @@ static void node_declare(NodeDeclarationBuilder &b)
             .subtype(PROP_FACTOR);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
   }
@@ -194,7 +194,7 @@ static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
       break;
     }
     default: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
     }
   }
@@ -215,7 +215,7 @@ static const char *gpu_shader_get_name(const eCustomDataType data_type)
       break;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 

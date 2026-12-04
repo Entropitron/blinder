@@ -43,13 +43,13 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_bitmap.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_heap_simple.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_stack_c.hh"
-#include "BLI_vector.hh"
+#include "BLD_bitmap.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_heap_simple.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_stack_c.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -408,7 +408,7 @@ static void merge_frame_corners(Frame **frames, int totframe)
       }
 
       for (k = i + 1; k < totframe; k++) {
-        BLI_assert(frames[i] != frames[k]);
+        BLD_assert(frames[i] != frames[k]);
 
         side_b = frame_len(frames[k]);
         thresh = min_ff(side_a, side_b) / 2.0f;
@@ -727,8 +727,8 @@ struct EdgeStackElem {
   int e;
 };
 
-static void build_emats_stack(BLI_Stack *stack,
-                              BLI_bitmap *visited_e,
+static void build_emats_stack(BLD_Stack *stack,
+                              BLD_bitmap *visited_e,
                               EMat *emat,
                               GroupedSpan<int> emap,
                               const Span<int2> edges,
@@ -739,17 +739,17 @@ static void build_emats_stack(BLI_Stack *stack,
   float axis[3], angle;
   int i, e, v, parent_v, parent_is_branch;
 
-  BLI_stack_pop(stack, &stack_elem);
+  BLD_stack_pop(stack, &stack_elem);
   parent_v = stack_elem.parent_v;
   e = stack_elem.e;
 
   /* Skip if edge already visited */
-  if (BLI_BITMAP_TEST(visited_e, e)) {
+  if (BLD_BITMAP_TEST(visited_e, e)) {
     return;
   }
 
   /* Mark edge as visited */
-  BLI_BITMAP_ENABLE(visited_e, e);
+  BLD_BITMAP_ENABLE(visited_e, e);
 
   /* Process edge */
 
@@ -779,7 +779,7 @@ static void build_emats_stack(BLI_Stack *stack,
     copy_m3_m3(stack_elem.mat, emat[e].mat);
     stack_elem.e = emap[v][i];
     stack_elem.parent_v = v;
-    BLI_stack_push(stack, &stack_elem);
+    BLD_stack_push(stack, &stack_elem);
   }
 }
 
@@ -790,15 +790,15 @@ static EMat *build_edge_mats(const VArray<bool> &is_root,
                              GroupedSpan<int> emap,
                              bool *has_valid_root)
 {
-  BLI_Stack *stack;
+  BLD_Stack *stack;
   EMat *emat;
   EdgeStackElem stack_elem;
-  BLI_bitmap *visited_e;
+  BLD_bitmap *visited_e;
   int i, v;
 
-  stack = BLI_stack_new(sizeof(stack_elem), "build_edge_mats.stack");
+  stack = BLD_stack_new(sizeof(stack_elem), "build_edge_mats.stack");
 
-  visited_e = BLI_BITMAP_NEW(edges.size(), "build_edge_mats.visited_e");
+  visited_e = BLD_BITMAP_NEW(edges.size(), "build_edge_mats.visited_e");
   emat = MEM_new_array_zeroed<EMat>(edges.size(), __func__);
 
   /* Edge matrices are built from the root nodes, add all roots with
@@ -815,7 +815,7 @@ static EMat *build_edge_mats(const VArray<bool> &is_root,
         /* Add adjacent edges to stack */
         for (i = 0; i < emap[v].size(); i++) {
           stack_elem.e = emap[v][i];
-          BLI_stack_push(stack, &stack_elem);
+          BLD_stack_push(stack, &stack_elem);
         }
 
         *has_valid_root = true;
@@ -828,12 +828,12 @@ static EMat *build_edge_mats(const VArray<bool> &is_root,
     }
   }
 
-  while (!BLI_stack_is_empty(stack)) {
+  while (!BLD_stack_is_empty(stack)) {
     build_emats_stack(stack, visited_e, emat, emap, edges, is_root, vert_positions);
   }
 
   MEM_delete(visited_e);
-  BLI_stack_free(stack);
+  BLD_stack_free(stack);
 
   return emat;
 }
@@ -930,7 +930,7 @@ static Mesh *subdivide_base(const Mesh *orig)
   for (i = 0, subd_num = 0; i < orig_edge_num; i++) {
     edge_subd[i] += calc_edge_subdivisions(
         orig_vert_positions, orig_radius, orig_loose, orig_edges[i], degree);
-    BLI_assert(edge_subd[i] >= 0);
+    BLD_assert(edge_subd[i] >= 0);
     subd_num += edge_subd[i];
   }
 
@@ -1056,10 +1056,10 @@ static void add_poly(SkinOutput *so, BMVert *v1, BMVert *v2, BMVert *v3, BMVert 
   BMVert *verts[4] = {v1, v2, v3, v4};
   BMFace *f;
 
-  BLI_assert(!ELEM(v1, v2, v3, v4));
-  BLI_assert(!ELEM(v2, v3, v4));
-  BLI_assert(v3 != v4);
-  BLI_assert(v1 && v2 && v3);
+  BLD_assert(!ELEM(v1, v2, v3, v4));
+  BLD_assert(!ELEM(v2, v3, v4));
+  BLD_assert(v3 != v4);
+  BLD_assert(v1 && v2 && v3);
 
   f = BM_face_create_verts(so->bm, verts, v4 ? 4 : 3, nullptr, BM_CREATE_NO_DOUBLE, true);
   BM_face_normal_update(f);
@@ -1138,7 +1138,7 @@ static void output_frames(BMesh *bm, SkinNode *sn, const MDeformVert *input_dver
           MDeformVert *dv = static_cast<MDeformVert *>(
               CustomData_bmesh_get(&bm->vdata, v->head.data, CD_MDEFORMVERT));
 
-          BLI_assert(dv->totweight == 0);
+          BLD_assert(dv->totweight == 0);
           BLK_defvert_copy(dv, input_dvert);
         }
       }
@@ -1200,8 +1200,8 @@ static BMFace *collapse_face_corners(BMesh *bm, BMFace *f, int n, BMVert **orig_
 {
   int orig_len = f->len;
 
-  BLI_assert(n >= 3);
-  BLI_assert(f->len > n);
+  BLD_assert(n >= 3);
+  BLD_assert(f->len > n);
   if (f->len <= n) {
     return f;
   }
@@ -1252,7 +1252,7 @@ static BMFace *collapse_face_corners(BMesh *bm, BMFace *f, int n, BMVert **orig_
       }
     }
 
-    BLI_assert(f);
+    BLD_assert(f);
   }
 
   return f;
@@ -1355,7 +1355,7 @@ static void skin_fix_hole_no_good_verts(BMesh *bm, Frame *frame, BMFace *split_f
   int i, best_order[4];
   BMOpSlot *slot_targetmap;
 
-  BLI_assert(split_face->len >= 3);
+  BLD_assert(split_face->len >= 3);
 
   /* Extrude the split face */
   BM_mesh_elem_hflag_disable_all(bm, BM_FACE, BM_ELEM_TAG, false);
@@ -1371,7 +1371,7 @@ static void skin_fix_hole_no_good_verts(BMesh *bm, Frame *frame, BMFace *split_f
    * during extrusion) */
   split_face = nullptr;
   BMO_ITER (f, &oiter, op.slots_out, "faces.out", BM_FACE) {
-    BLI_assert(!split_face);
+    BLD_assert(!split_face);
     split_face = f;
   }
 
@@ -1414,7 +1414,7 @@ static void skin_fix_hole_no_good_verts(BMesh *bm, Frame *frame, BMFace *split_f
   }
 
   /* `split_face` should now be a quad. */
-  BLI_assert(split_face->len == 4);
+  BLD_assert(split_face->len == 4);
 
   /* Account for the highly unlikely case that it's not a quad. */
   if (split_face->len != 4) {
@@ -1475,7 +1475,7 @@ static void quad_from_tris(BMEdge *e, BMFace *adj[2], BMVert *ndx[4])
   BMVert *opp = nullptr;
   int i, j;
 
-  BLI_assert(adj[0]->len == 3 && adj[1]->len == 3);
+  BLD_assert(adj[0]->len == 3 && adj[1]->len == 3);
 
 #if 0
   BM_iter_as_array(bm, BM_VERTS_OF_FACE, adj[0], (void **)tri[0], 3);
@@ -1492,7 +1492,7 @@ static void quad_from_tris(BMEdge *e, BMFace *adj[2], BMVert *ndx[4])
       break;
     }
   }
-  BLI_assert(opp);
+  BLD_assert(opp);
 
   for (i = 0, j = 0; i < 3; i++, j++) {
     ndx[j] = tri[0][i];
@@ -1523,7 +1523,7 @@ static void hull_merge_triangles(SkinOutput *so, const SkinModifierData *smd)
   HeapSimple *heap;
   float score;
 
-  heap = BLI_heapsimple_new();
+  heap = BLD_heapsimple_new();
 
   /* Edges may be tagged by earlier operations,
    * clear them as tagged edges are deleted, see: #165789. */
@@ -1538,8 +1538,8 @@ static void hull_merge_triangles(SkinOutput *so, const SkinModifierData *smd)
       if (adj[0]->len == 3 && adj[1]->len == 3) {
         BMVert *quad[4];
 
-        BLI_assert(BM_face_is_normal_valid(adj[0]));
-        BLI_assert(BM_face_is_normal_valid(adj[1]));
+        BLD_assert(BM_face_is_normal_valid(adj[0]));
+        BLD_assert(BM_face_is_normal_valid(adj[1]));
 
         /* Construct quad using the two triangles adjacent to
          * the edge */
@@ -1567,15 +1567,15 @@ static void hull_merge_triangles(SkinOutput *so, const SkinModifierData *smd)
           continue;
         }
 
-        BLI_heapsimple_insert(heap, -score, e);
+        BLD_heapsimple_insert(heap, -score, e);
       }
     }
   }
 
-  while (!BLI_heapsimple_is_empty(heap)) {
+  while (!BLD_heapsimple_is_empty(heap)) {
     BMFace *adj[2];
 
-    e = static_cast<BMEdge *>(BLI_heapsimple_pop_min(heap));
+    e = static_cast<BMEdge *>(BLD_heapsimple_pop_min(heap));
 
     if (BM_edge_face_pair(e, &adj[0], &adj[1])) {
       /* If both triangles still free, and if they don't already
@@ -1591,7 +1591,7 @@ static void hull_merge_triangles(SkinOutput *so, const SkinModifierData *smd)
     }
   }
 
-  BLI_heapsimple_free(heap, nullptr);
+  BLD_heapsimple_free(heap, nullptr);
 
   BM_mesh_delete_hflag_tagged(so->bm, BM_ELEM_TAG, BM_EDGE | BM_FACE);
 }
@@ -1628,7 +1628,7 @@ static void skin_update_merged_vertices(SkinNode *skin_nodes, int verts_num)
       for (j = 0; j < 4; j++) {
         if (f->merge[j].frame) {
           /* Merge chaining not allowed */
-          BLI_assert(!f->merge[j].frame->merge[f->merge[j].corner].frame);
+          BLD_assert(!f->merge[j].frame->merge[f->merge[j].corner].frame);
 
           f->verts[j] = f->merge[j].frame->verts[f->merge[j].corner];
         }
@@ -2031,7 +2031,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     error &= ~SKIN_ERROR_HULL;
     BLK_modifier_set_error(ctx->object, md, "Hull error");
   }
-  BLI_assert(error == 0);
+  BLD_assert(error == 0);
 
   if (result == nullptr) {
     return mesh;

@@ -8,11 +8,11 @@
 
 #include <cstring>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_rand_c.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_rand_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -151,7 +151,7 @@ static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_re
 
 static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh *mesh)
 {
-  BLI_assert(mesh != nullptr);
+  BLD_assert(mesh != nullptr);
 
   WeightVGEditModifierData *wmd = reinterpret_cast<WeightVGEditModifierData *>(md);
 
@@ -222,13 +222,13 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     RNG *rng = nullptr;
 
     if (wmd->falloff_type == MOD_WVG_MAPPING_RANDOM) {
-      rng = BLI_rng_new_srandom(BLI_ghashutil_strhash(ctx->object->id.name + 2));
+      rng = BLD_rng_new_srandom(BLD_ghashutil_strhash(ctx->object->id.name + 2));
     }
 
     weightvg_do_map(verts_num, new_w, wmd->falloff_type, do_invert_mapping, wmd->cmap_curve, rng);
 
     if (rng) {
-      BLI_rng_free(rng);
+      BLD_rng_free(rng);
     }
   }
 

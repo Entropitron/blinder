@@ -10,18 +10,18 @@
 
 #include "CLG_log.h"
 
-#include "BLI_enum_flags.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_sys_types.hh"
-#include "BLI_task_c.hh"
-#include "BLI_threads.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_sys_types.hh"
+#include "BLD_task_c.hh"
+#include "BLD_threads.hh"
 
 #include "BLDF_api.hh"
 
@@ -111,7 +111,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "BLI_time.hh"
+#include "BLD_time.hh"
 
 #include "DRW_select_buffer.hh"
 
@@ -127,7 +127,7 @@ DRWContext::DRWContext(Mode mode_,
                        View3D *v3d)
     : mode(mode_)
 {
-  BLI_assert(size.x > 0 && size.y > 0);
+  BLD_assert(size.x > 0 && size.y > 0);
 
   this->size = float2(size);
   this->inv_size = 1.0f / this->size;
@@ -173,7 +173,7 @@ DRWContext::DRWContext(Mode mode_,
     ED_view3d_init_mats_rv3d(this->object_edit, rv3d);
   }
 
-  BLI_assert(g_context == nullptr);
+  BLD_assert(g_context == nullptr);
   g_context = this;
 }
 
@@ -198,7 +198,7 @@ DRWContext::DRWContext(Mode mode_,
 
 DRWContext::~DRWContext()
 {
-  BLI_assert(g_context == this);
+  BLD_assert(g_context == this);
   g_context = nullptr;
 }
 
@@ -247,19 +247,19 @@ static bool draw_show_annotation()
 
 struct ExtractionGraph {
  public:
-  TaskGraph *graph = BLI_task_graph_create();
+  TaskGraph *graph = BLD_task_graph_create();
 
   ~ExtractionGraph()
   {
-    BLI_assert_msg(graph == nullptr, "Missing call to work_and_wait");
+    BLD_assert_msg(graph == nullptr, "Missing call to work_and_wait");
   }
 
   void work_and_wait()
   {
-    BLI_assert_msg(graph, "Trying to submit more than once");
+    BLD_assert_msg(graph, "Trying to submit more than once");
 
-    BLI_task_graph_work_and_wait(graph);
-    BLI_task_graph_free(graph);
+    BLD_task_graph_work_and_wait(graph);
+    BLD_task_graph_free(graph);
     graph = nullptr;
   }
 };
@@ -272,7 +272,7 @@ struct ExtractionGraph {
 
 bool DRW_object_is_renderable(const Object *ob)
 {
-  BLI_assert((ob->base_flag & BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT) != 0);
+  BLD_assert((ob->base_flag & BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT) != 0);
 
   if (ob->type == OB_MESH) {
     DRWContext &draw_ctx = drw_get();
@@ -365,7 +365,7 @@ bool DRW_object_is_visible_psys_in_active_context(const Object *object, const Pa
 const Mesh *DRW_object_get_editmesh_cage_for_drawing(const Object &object)
 {
   /* Same as DRW_object_get_data_for_drawing, but for the cage mesh. */
-  BLI_assert(object.type == OB_MESH);
+  BLD_assert(object.type == OB_MESH);
   const Mesh *cage_mesh = BLK_object_get_editmesh_eval_cage(&object);
   if (cage_mesh == nullptr) {
     return nullptr;
@@ -443,7 +443,7 @@ static DRWData *drw_viewport_data_ensure(GPUViewport *viewport)
 
 void DRWContext::acquire_data()
 {
-  BLI_assert(GPU_context_active_get() != nullptr);
+  BLD_assert(GPU_context_active_get() != nullptr);
 
   gpu::TexturePool::get().reset();
 
@@ -481,7 +481,7 @@ void DRWContext::acquire_data()
       rctf region_space = {0.0f, 1.0f, 0.0f, 1.0f};
 
       float4x4 viewmat;
-      BLI_rctf_transform_calc_m4_pivot_min(&v2d->cur, &region_space, viewmat.ptr());
+      BLD_rctf_transform_calc_m4_pivot_min(&v2d->cur, &region_space, viewmat.ptr());
 
       float4x4 winmat = float4x4::identity();
       winmat[0][0] = winmat[1][1] = 2.0f;
@@ -492,7 +492,7 @@ void DRWContext::acquire_data()
     else {
       /* Assume that this is the render mode or custom mode and
        * that the default view will be set appropriately or not used. */
-      BLI_assert(this->is_image_render() || this->mode == DRWContext::CUSTOM);
+      BLD_assert(this->is_image_render() || this->mode == DRWContext::CUSTOM);
     }
   }
 
@@ -502,7 +502,7 @@ void DRWContext::acquire_data()
 
 void DRWContext::release_data()
 {
-  BLI_assert(GPU_context_active_get() != nullptr);
+  BLD_assert(GPU_context_active_get() != nullptr);
 
   this->data->modules_exit();
 
@@ -1143,7 +1143,7 @@ void DRW_cache_free_old_batches(Main *bmain)
   using namespace blinder::draw;
   Scene *scene;
   static int lasttime = 0;
-  int ctime = int(BLI_time_now_seconds());
+  int ctime = int(BLD_time_now_seconds());
 
   if (U.vbotimeout == 0 || (ctime - lasttime) < U.vbocollectrate || ctime == lasttime) {
     return;
@@ -1229,7 +1229,7 @@ void DRWContext::sync(iter_callback_t iter_callback)
 
 void DRWContext::engines_init_and_sync(iter_callback_t iter_callback)
 {
-  double start_time = BLI_time_now_seconds();
+  double start_time = BLD_time_now_seconds();
 
   view_data_active->foreach_enabled_engine([&](DrawEngine &instance) { instance.init(); });
 
@@ -1243,7 +1243,7 @@ void DRWContext::engines_init_and_sync(iter_callback_t iter_callback)
 
   view_data_active->manager->end_sync();
 
-  last_sync_time_ = float(BLI_time_now_seconds() - start_time);
+  last_sync_time_ = float(BLD_time_now_seconds() - start_time);
 }
 
 /**
@@ -1320,10 +1320,10 @@ static void drw_render_border_mask(const DRWContext &ctx)
   /* Scissor set to the expanded render border bounds. */
   rcti scissor;
   const rcti viewport_rect = {0, int(ctx.size.x), 0, int(ctx.size.y)};
-  BLI_rcti_rctf_copy_floor(&scissor, &border);
-  BLI_rcti_isect(&scissor, &viewport_rect, &scissor);
+  BLD_rcti_rctf_copy_floor(&scissor, &border);
+  BLD_rcti_isect(&scissor, &viewport_rect, &scissor);
   GPU_scissor_test(true);
-  GPU_scissor(scissor.xmin, scissor.ymin, BLI_rcti_size_x(&scissor), BLI_rcti_size_y(&scissor));
+  GPU_scissor(scissor.xmin, scissor.ymin, BLD_rcti_size_x(&scissor), BLD_rcti_size_y(&scissor));
 
   GPU_apply_state();
 
@@ -1369,7 +1369,7 @@ static void drw_render_border_mask(const DRWContext &ctx)
 
 void DRWContext::engines_draw_scene()
 {
-  double start_time = BLI_time_now_seconds();
+  double start_time = BLD_time_now_seconds();
   /* Start Drawing */
   draw::command::StateSet::set();
 
@@ -1408,7 +1408,7 @@ void DRWContext::engines_draw_scene()
     GPU_flush();
   }
 
-  last_submission_time_ = float(BLI_time_now_seconds() - start_time);
+  last_submission_time_ = float(BLD_time_now_seconds() - start_time);
 }
 
 void DRW_draw_region_engine_info(int xoffset, int *yoffset, int line_height)
@@ -1419,7 +1419,7 @@ void DRW_draw_region_engine_info(int xoffset, int *yoffset, int line_height)
       const char *buf_step = IFACE_(instance.info);
       do {
         const char *buf = buf_step;
-        buf_step = BLI_strchr_or_end(buf, '\n');
+        buf_step = BLD_strchr_or_end(buf, '\n');
         const int buf_len = buf_step - buf;
         *yoffset -= line_height;
         BLDF_draw_default(xoffset, *yoffset, 0.0f, buf, buf_len);
@@ -1514,7 +1514,7 @@ void DRWContext::enable_engines(bool gpencil_engine_needed, RenderEngineType *re
           view_data.external.set_used(true);
         }
         else {
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
         }
         break;
     }
@@ -1844,7 +1844,7 @@ static void drw_callbacks_post_scene_2D(DRWContext &draw_ctx, View2D &v2d)
 DRWTextStore *DRW_text_cache_ensure()
 {
   DRWContext &draw_ctx = drw_get();
-  BLI_assert(draw_ctx.text_store_p);
+  BLD_assert(draw_ctx.text_store_p);
   if (*draw_ctx.text_store_p == nullptr) {
     *draw_ctx.text_store_p = DRW_text_cache_create();
   }
@@ -1891,7 +1891,7 @@ static void drw_draw_render_loop_3d(DRWContext &draw_ctx, RenderEngineType *engi
   });
 
   /* No frame-buffer allowed before drawing. */
-  BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
+  BLD_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
   GPU_framebuffer_bind(draw_ctx.default_framebuffer());
   GPU_framebuffer_clear_depth_stencil(draw_ctx.default_framebuffer(), 1.0f, 0xFF);
 
@@ -1935,7 +1935,7 @@ static void drw_draw_render_loop_2d(DRWContext &draw_ctx)
   });
 
   /* No frame-buffer allowed before drawing. */
-  BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
+  BLD_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
   GPU_framebuffer_bind(draw_ctx.default_framebuffer());
   GPU_framebuffer_clear_depth_stencil(draw_ctx.default_framebuffer(), 1.0f, 0xFF);
 
@@ -2008,7 +2008,7 @@ void DRW_draw_render_loop_offscreen(Depsgraph *depsgraph,
 
   /* TODO(fclem): We might want to differentiate between render preview and offscreen render in the
    * future. The later can do progressive rendering. */
-  BLI_assert(is_xr_surface == !is_image_render);
+  BLD_assert(is_xr_surface == !is_image_render);
   UNUSED_VARS_NDEBUG(is_image_render);
   DRWContext::Mode mode = is_xr_surface ? DRWContext::VIEWPORT_XR : DRWContext::VIEWPORT_RENDER;
 
@@ -2120,8 +2120,8 @@ void DRW_render_to_image(
   rctf view_rect;
   rcti render_rect;
   RE_GetViewPlane(render, &view_rect, &render_rect);
-  if (BLI_rcti_is_empty(&render_rect)) {
-    BLI_rcti_init(&render_rect, 0, draw_ctx.size[0], 0, draw_ctx.size[1]);
+  if (BLD_rcti_is_empty(&render_rect)) {
+    BLD_rcti_init(&render_rect, 0, draw_ctx.size[0], 0, draw_ctx.size[1]);
   }
 
   /* Reset state before drawing */
@@ -2284,7 +2284,7 @@ void DRW_draw_select_loop(Depsgraph *depsgraph,
                           void *object_filter_user_data)
 {
   using namespace blinder::draw;
-  const int viewport_size[2] = {BLI_rcti_size_x(rect), BLI_rcti_size_y(rect)};
+  const int viewport_size[2] = {BLD_rcti_size_x(rect), BLD_rcti_size_y(rect)};
 
   const bool use_gpencil = !draw_surface && DRW_render_check_grease_pencil(depsgraph, v3d);
 
@@ -2314,7 +2314,7 @@ void DRW_draw_select_loop(Depsgraph *depsgraph,
   /* WORKAROUND: Needed for Select-Next for keeping the same code-flow as Overlay-Next. */
   /* TODO(pragma37): Some engines retrieve the depth texture before this point (See #132922).
    * Check with @fclem. */
-  BLI_assert(DRW_context_get()->viewport_texture_list_get()->depth == nullptr);
+  BLD_assert(DRW_context_get()->viewport_texture_list_get()->depth == nullptr);
   DRW_context_get()->viewport_texture_list_get()->depth = g_select_buffer.texture_depth;
 
   drw_callbacks_pre_scene(draw_ctx);

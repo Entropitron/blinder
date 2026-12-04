@@ -8,10 +8,10 @@
 
 #pragma once
 
-#include "BLI_array.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_span.hh"
-#include "BLI_vector.hh"
+#include "BLD_array.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_span.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 

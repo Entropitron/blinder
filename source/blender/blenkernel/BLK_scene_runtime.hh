@@ -13,8 +13,8 @@
 #include "BLK_compositor.hh"
 #include "BLK_sound_types.hh"
 
-#include "BLI_set.hh"
-#include "BLI_utility_mixins.hh"
+#include "BLD_set.hh"
+#include "BLD_utility_mixins.hh"
 
 namespace blinder {
 

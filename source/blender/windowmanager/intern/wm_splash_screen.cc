@@ -20,11 +20,11 @@
 #include "BLD_userdef_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_appdir.hh"
 #include "BLK_blender_project.hh"
@@ -58,12 +58,12 @@ static const char *getenv_blinder_or_blender(const char *envvar)
 {
   if (envvar != nullptr && strncmp(envvar, "BLENDER_", 8) == 0) {
     char preferred[96];
-    BLI_snprintf(preferred, sizeof(preferred), "BLINDER_%s", envvar + 8);
-    if (const char *value = BLI_getenv(preferred)) {
+    BLD_snprintf(preferred, sizeof(preferred), "BLINDER_%s", envvar + 8);
+    if (const char *value = BLD_getenv(preferred)) {
       return value;
     }
   }
-  return envvar ? BLI_getenv(envvar) : nullptr;
+  return envvar ? BLD_getenv(envvar) : nullptr;
 }
 
 
@@ -264,7 +264,7 @@ static ImBuf *wm_block_splash_image(const Main *bmain, int width, int *r_height)
     if (BLK_appdir_app_template_id_search(
             U.app_template, template_directory, sizeof(template_directory)))
     {
-      BLI_path_join(splash_filepath, sizeof(splash_filepath), template_directory, "splash.png");
+      BLD_path_join(splash_filepath, sizeof(splash_filepath), template_directory, "splash.png");
       ibuf = IMB_load_image_from_filepath(splash_filepath, ImBufFlags::ByteData);
     }
   }
@@ -513,7 +513,7 @@ static ui::Block *wm_block_splash_create(bContext *C, ARegion *region, void * /*
 #  if defined(__APPLE__)
   if (is_using_macos_rosetta() > 0)
 #  elif defined(_M_X64)
-  const char *proc_id = BLI_getenv("PROCESSOR_IDENTIFIER");
+  const char *proc_id = BLD_getenv("PROCESSOR_IDENTIFIER");
   if (proc_id && strncmp(proc_id, "ARM", 3) == 0)
 #  endif
   {

@@ -10,7 +10,7 @@
 
 #include <cstdio>
 
-#include "BLI_time.hh"
+#include "BLD_time.hh"
 
 namespace blinder::bke::subdiv {
 
@@ -28,12 +28,12 @@ void stats_init(SubdivStats *stats)
 
 void stats_begin(SubdivStats *stats, StatsValue value)
 {
-  stats->begin_timestamp_[value] = BLI_time_now_seconds();
+  stats->begin_timestamp_[value] = BLD_time_now_seconds();
 }
 
 void stats_end(SubdivStats *stats, StatsValue value)
 {
-  stats->values_[value] = BLI_time_now_seconds() - stats->begin_timestamp_[value];
+  stats->values_[value] = BLD_time_now_seconds() - stats->begin_timestamp_[value];
 }
 
 void stats_reset(SubdivStats *stats, StatsValue value)

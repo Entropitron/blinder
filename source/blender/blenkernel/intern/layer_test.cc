@@ -10,7 +10,7 @@
 #include "BLK_main.hh"
 #include "BLK_scene.hh"
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "RE_engine.h"
 

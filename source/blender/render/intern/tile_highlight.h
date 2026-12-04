@@ -10,9 +10,9 @@
 
 #include "BLD_vec_types.h"
 
-#include "BLI_mutex.hh"
-#include "BLI_set.hh"
-#include "BLI_vector.hh"
+#include "BLD_mutex.hh"
+#include "BLD_set.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 

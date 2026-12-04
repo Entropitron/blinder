@@ -14,14 +14,14 @@
 
 #include "BLD_meshdata_types.h"
 
-#include "BLI_array.hh"
-#include "BLI_linklist.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_memarena.hh"
-#include "BLI_task_c.hh"
+#include "BLD_array.hh"
+#include "BLD_linklist.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_memarena.hh"
+#include "BLD_task_c.hh"
 
 #include "BLK_attribute.h"
 #include "BLK_attribute.hh"
@@ -188,7 +188,7 @@ void BM_face_interp_from_face(BMesh *bm, BMFace *f_dst, const BMFace *f_src, con
   int i;
 
   /* convert the 3d coords into 2d for projection */
-  BLI_assert(BM_face_is_normal_valid(f_src));
+  BLD_assert(BM_face_is_normal_valid(f_src));
   axis_dominant_v3_to_m3(axis_mat, f_src->no);
 
   i = 0;
@@ -234,7 +234,7 @@ static int compute_mdisp_quad(const BMLoop *l,
     float cent[3];
     /* computer center */
     BM_face_calc_center_median(l->f, cent);
-    BLI_assert(equals_v3v3(cent, l_f_center));
+    BLD_assert(equals_v3v3(cent, l_f_center));
   }
 #endif
 
@@ -531,9 +531,9 @@ void BM_loop_interp_multires_ex(BMesh * /*bm*/,
   data.d = 1.0f / float(res - 1);
 
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
+  BLD_parallel_range_settings_defaults(&settings);
   settings.use_threading = (res > 5);
-  BLI_task_parallel_range(0, res, &data, loop_interp_multires_cb, &settings);
+  BLD_task_parallel_range(0, res, &data, loop_interp_multires_cb, &settings);
 }
 
 void BM_loop_interp_multires(BMesh *bm, BMLoop *l_dst, const BMFace *f_src)
@@ -708,7 +708,7 @@ void BM_loop_interp_from_face(
   /* Convert the 3d coords into 2d for projection. */
   float axis_dominant[3];
   if (!is_zero_v3(f_src->no)) {
-    BLI_assert(BM_face_is_normal_valid(f_src));
+    BLD_assert(BM_face_is_normal_valid(f_src));
     copy_v3_v3(axis_dominant, f_src->no);
   }
   else {
@@ -759,7 +759,7 @@ void BM_vert_interp_from_face(BMesh *bm, BMVert *v_dst, const BMFace *f_src)
   float co[2];
 
   /* convert the 3d coords into 2d for projection */
-  BLI_assert(BM_face_is_normal_valid(f_src));
+  BLD_assert(BM_face_is_normal_valid(f_src));
   axis_dominant_v3_to_m3(axis_mat, f_src->no);
 
   int i = 0;
@@ -781,7 +781,7 @@ static void update_data_blocks(BMesh *bm, CustomData *olddata, CustomData *data)
   const BMCustomDataCopyMap cd_map = CustomData_bmesh_copy_map_calc(*olddata, *data);
 
   BMIter iter;
-  BLI_mempool *oldpool = olddata->pool;
+  BLD_mempool *oldpool = olddata->pool;
   void *block;
 
   if (data == &bm->vdata) {
@@ -837,14 +837,14 @@ static void update_data_blocks(BMesh *bm, CustomData *olddata, CustomData *data)
   }
   else {
     /* should never reach this! */
-    BLI_assert(0);
+    BLD_assert(0);
   }
 
   if (oldpool) {
     /* this should never happen but can when dissolve fails - #28960. */
-    BLI_assert(data->pool != oldpool);
+    BLD_assert(data->pool != oldpool);
 
-    BLI_mempool_destroy(oldpool);
+    BLD_mempool_destroy(oldpool);
   }
 }
 
@@ -923,7 +923,7 @@ void BM_data_layer_free(BMesh *bm, CustomData *data, int type)
 
   const bool had_layer = CustomData_free_layer_active(data, eCustomDataType(type));
   /* Assert because its expensive to reallocate - better not do if layer isn't present. */
-  BLI_assert(had_layer != false);
+  BLD_assert(had_layer != false);
   UNUSED_VARS_NDEBUG(had_layer);
 
   update_data_blocks(bm, &olddata, data);
@@ -966,7 +966,7 @@ void BM_data_layer_free_n(BMesh *bm, CustomData *data, int type, int n)
   const bool had_layer = CustomData_free_layer(
       data, eCustomDataType(type), CustomData_get_layer_index_n(data, eCustomDataType(type), n));
   /* Assert because its expensive to realloc - better not do if layer isn't present. */
-  BLI_assert(had_layer != false);
+  BLD_assert(had_layer != false);
   UNUSED_VARS_NDEBUG(had_layer);
 
   update_data_blocks(bm, &olddata, data);
@@ -1017,7 +1017,7 @@ void BM_data_layer_copy(BMesh *bm, CustomData *data, int type, int src_n, int ds
   }
   else {
     /* should never reach this! */
-    BLI_assert(0);
+    BLD_assert(0);
   }
 }
 
@@ -1154,14 +1154,14 @@ static void bm_loop_walk_data(LoopWalkCtx *lwc, BMLoop *l_walk)
 {
   int i;
 
-  BLI_assert(
+  BLD_assert(
       /* Include pointer equality to prevent assert if any of the values include NAN,
        * making it seem like there is a bug when there isn't. */
       (lwc->data_ref == BM_ELEM_CD_GET_VOID_P(l_walk, lwc->cd_layer_offset)) ||
       CustomData_data_equals(eCustomDataType(lwc->type),
                              lwc->data_ref,
                              BM_ELEM_CD_GET_VOID_P(l_walk, lwc->cd_layer_offset)));
-  BLI_assert(BM_elem_flag_test(l_walk, BM_ELEM_INTERNAL_TAG));
+  BLD_assert(BM_elem_flag_test(l_walk, BM_ELEM_INTERNAL_TAG));
 
   bm_loop_walk_add(lwc, l_walk);
 
@@ -1172,7 +1172,7 @@ static void bm_loop_walk_data(LoopWalkCtx *lwc, BMLoop *l_walk)
       if (l_other->v != l_walk->v) {
         l_other = l_other->next;
       }
-      BLI_assert(l_other->v == l_walk->v);
+      BLD_assert(l_other->v == l_walk->v);
       if (BM_elem_flag_test(l_other, BM_ELEM_INTERNAL_TAG)) {
         if (CustomData_data_equals(eCustomDataType(lwc->type),
                                    lwc->data_ref,
@@ -1209,13 +1209,13 @@ LinkNode *BM_vert_loop_groups_data_layer_create(
   bm->elem_index_dirty |= BM_LOOP;
 
   lwc.data_len = 0;
-  lwc.data_array = static_cast<void **>(BLI_memarena_alloc(lwc.arena, sizeof(void *) * loop_num));
-  lwc.data_index_array = static_cast<int *>(BLI_memarena_alloc(lwc.arena, sizeof(int) * loop_num));
-  lwc.weight_array = static_cast<float *>(BLI_memarena_alloc(lwc.arena, sizeof(float) * loop_num));
+  lwc.data_array = static_cast<void **>(BLD_memarena_alloc(lwc.arena, sizeof(void *) * loop_num));
+  lwc.data_index_array = static_cast<int *>(BLD_memarena_alloc(lwc.arena, sizeof(int) * loop_num));
+  lwc.weight_array = static_cast<float *>(BLD_memarena_alloc(lwc.arena, sizeof(float) * loop_num));
 
   BM_ITER_ELEM (l, &liter, v, BM_LOOPS_OF_VERT) {
     if (BM_elem_flag_test(l, BM_ELEM_INTERNAL_TAG)) {
-      LoopGroupCD *lf = static_cast<LoopGroupCD *>(BLI_memarena_alloc(lwc.arena, sizeof(*lf)));
+      LoopGroupCD *lf = static_cast<LoopGroupCD *>(BLD_memarena_alloc(lwc.arena, sizeof(*lf)));
       int len_prev = lwc.data_len;
 
       lwc.data_ref = BM_ELEM_CD_GET_VOID_P(l, lwc.cd_layer_offset);
@@ -1237,11 +1237,11 @@ LinkNode *BM_vert_loop_groups_data_layer_create(
         std::fill_n(lf->data_weights, lf->data_len, 1.0f / float(lf->data_len));
       }
 
-      BLI_linklist_prepend_arena(&groups, lf, lwc.arena);
+      BLD_linklist_prepend_arena(&groups, lf, lwc.arena);
     }
   }
 
-  BLI_assert(lwc.data_len == loop_num);
+  BLD_assert(lwc.data_len == loop_num);
 
   return groups;
 }

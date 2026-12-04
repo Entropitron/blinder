@@ -15,9 +15,9 @@
 #include <memory>
 #include <optional>
 
-#include "BLI_function_ref.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 #include "BLD_ID.h"
 
@@ -378,7 +378,7 @@ inline auto BLK_blender_project_read_callback(const Main *bmain, Fn lambda)
       const bke::BlenderProject *project = BLK_blender_project_get(bmain);
       result = lambda(project);
     });
-    BLI_assert(result.has_value());
+    BLD_assert(result.has_value());
     return std::move(*result);
   }
 }
@@ -413,7 +413,7 @@ inline auto BLK_blender_project_write_callback(const Main *bmain, Fn lambda)
       bke::BlenderProject *project = BLK_blender_project_get(bmain);
       result = lambda(project);
     });
-    BLI_assert(result.has_value());
+    BLD_assert(result.has_value());
     return std::move(*result);
   }
 }

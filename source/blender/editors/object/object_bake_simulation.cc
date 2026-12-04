@@ -8,11 +8,11 @@
 
 #include <sstream>
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_vector.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -338,11 +338,11 @@ static void bake_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *wo
 
       if (request.path.has_value()) {
         char meta_path[FILE_MAX];
-        BLI_path_join(meta_path,
+        BLD_path_join(meta_path,
                       sizeof(meta_path),
                       request.path->meta_dir.c_str(),
                       (frame_file_name + ".json").c_str());
-        BLI_file_ensure_parent_dir_exists(meta_path);
+        BLD_file_ensure_parent_dir_exists(meta_path);
         bake::DiskBlobWriter blob_writer{request.path->blobs_dir, frame_file_name};
         fstream meta_file{meta_path, std::ios::out};
         bake::serialize_bake(frame_cache.values, blob_writer, *request.blob_sharing, meta_file);
@@ -410,7 +410,7 @@ static void bake_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *wo
       for (const int i : IndexRange(num)) {
         NodesModifierBakeFile &bake_file = bake_files[i];
         MemoryBakeFile &memory = memory_bake_files[i];
-        bake_file.name = BLI_strdup_null(memory.name.c_str());
+        bake_file.name = BLD_strdup_null(memory.name.c_str());
         const int64_t data_size = memory.data.size();
         if (data_size == 0) {
           continue;
@@ -427,7 +427,7 @@ static void bake_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *wo
         packed_bake->blob_files, packed_data->blob_files.data(), packed_bake->blob_files_num);
 
     /* Should have been freed before. */
-    BLI_assert(bake->packed == nullptr);
+    BLD_assert(bake->packed == nullptr);
     bake->packed = packed_bake;
   }
 
@@ -536,27 +536,27 @@ static void try_delete_bake(
     return;
   }
   const char *meta_dir = bake_path->meta_dir.c_str();
-  if (BLI_exists(meta_dir)) {
-    if (BLI_delete(meta_dir, true, true)) {
+  if (BLD_exists(meta_dir)) {
+    if (BLD_delete(meta_dir, true, true)) {
       BLK_reportf(reports, RPT_ERROR, "Failed to remove metadata directory %s", meta_dir);
     }
   }
   const char *blobs_dir = bake_path->blobs_dir.c_str();
-  if (BLI_exists(blobs_dir)) {
-    if (BLI_delete(blobs_dir, true, true)) {
+  if (BLD_exists(blobs_dir)) {
+    if (BLD_delete(blobs_dir, true, true)) {
       BLK_reportf(reports, RPT_ERROR, "Failed to remove blobs directory %s", blobs_dir);
     }
   }
   if (bake_path->bake_dir.has_value()) {
     const char *zone_bake_dir = bake_path->bake_dir->c_str();
     /* Try to delete zone bake directory if it is empty. */
-    BLI_delete(zone_bake_dir, true, false);
+    BLD_delete(zone_bake_dir, true, false);
   }
   if (const std::optional<std::string> modifier_bake_dir = bake::get_modifier_bake_path(
           *bmain, object, nmd))
   {
     /* Try to delete modifier bake directory if it is empty. */
-    BLI_delete(modifier_bake_dir->c_str(), true, false);
+    BLD_delete(modifier_bake_dir->c_str(), true, false);
   }
 }
 
@@ -708,12 +708,12 @@ struct PathStringHash {
     memcpy(norm_buf.buffer(), s.data(), s.size() + 1);
     char *norm = static_cast<char *>(norm_buf.buffer());
 
-    BLI_path_slash_native(norm);
+    BLD_path_slash_native(norm);
 
     /* Strip ending slash. */
-    BLI_path_slash_rstrip(norm);
+    BLD_path_slash_rstrip(norm);
 
-    BLI_path_normalize(norm);
+    BLD_path_normalize(norm);
     return get_default_hash(norm);
   }
 };
@@ -721,18 +721,18 @@ struct PathStringHash {
 struct PathStringEquality {
   bool operator()(const StringRef a, const StringRef b) const
   {
-    return BLI_path_cmp_normalized(a.data(), b.data()) == 0;
+    return BLD_path_cmp_normalized(a.data(), b.data()) == 0;
   }
 };
 
 static bool bake_directory_has_data(const StringRefNull absolute_bake_dir)
 {
   char meta_dir[FILE_MAX];
-  BLI_path_join(meta_dir, sizeof(meta_dir), absolute_bake_dir.c_str(), "meta");
+  BLD_path_join(meta_dir, sizeof(meta_dir), absolute_bake_dir.c_str(), "meta");
   char blobs_dir[FILE_MAX];
-  BLI_path_join(blobs_dir, sizeof(blobs_dir), absolute_bake_dir.c_str(), "blobs");
+  BLD_path_join(blobs_dir, sizeof(blobs_dir), absolute_bake_dir.c_str(), "blobs");
 
-  if (!BLI_is_dir(meta_dir) || !BLI_is_dir(blobs_dir)) {
+  if (!BLD_is_dir(meta_dir) || !BLD_is_dir(blobs_dir)) {
     return false;
   }
 
@@ -773,7 +773,7 @@ static void initialize_modifier_bake_directory_if_necessary(bContext *C,
               object.id.name + 2,
               nmd.modifier.name);
 
-  nmd.bake_directory = BLI_strdup(
+  nmd.bake_directory = BLD_strdup(
       BLK_path_template_escape(bake::get_default_modifier_bake_directory(*bmain, object, nmd))
           .c_str());
 }

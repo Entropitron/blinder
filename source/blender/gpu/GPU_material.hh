@@ -11,12 +11,12 @@
 #include <string>
 #include <variant>
 
-#include "BLI_assert.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_set.hh"
+#include "BLD_assert.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_set.hh"
 
 #include "BLD_customdata_types.h" /* for eCustomDataType */
 #include "BLD_image_types.h"
@@ -196,7 +196,7 @@ gpu::UniformBuf *GPU_material_uniform_buffer_get(GPUMaterial *material);
 /**
  * Create dynamic UBO from parameters
  *
- * \param inputs: Items are #LinkData, data is #GPUInput (`BLI_genericNodeN(GPUInput)`).
+ * \param inputs: Items are #LinkData, data is #GPUInput (`BLD_genericNodeN(GPUInput)`).
  */
 void GPU_material_uniform_buffer_create(GPUMaterial *material, ListBaseT<LinkData> *inputs);
 
@@ -288,7 +288,7 @@ constexpr int gpu_type_element_count(const GPUType type)
       break;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return 0;
 }
 
@@ -309,7 +309,7 @@ constexpr GPUType gpu_float_type_from_element_count(const int count)
       return GPU_MAT4;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return GPU_NONE;
 }
 
@@ -326,7 +326,7 @@ constexpr GPUType gpu_int_type_from_element_count(const int count)
       return GPU_INT4;
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return GPU_NONE;
 }
 
@@ -490,7 +490,7 @@ struct GPUNodeStack {
       default:
         break;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return true;
   }
 
@@ -509,7 +509,7 @@ struct GPUNodeStack {
       default:
         break;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return true;
   }
 
@@ -528,7 +528,7 @@ struct GPUNodeStack {
       default:
         break;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return true;
   }
 
@@ -551,7 +551,7 @@ struct GPUNodeStack {
       default:
         break;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return true;
   }
 
@@ -574,7 +574,7 @@ struct GPUNodeStack {
       default:
         break;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return true;
   }
 

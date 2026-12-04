@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "ED_numinput.hh"
 #include "ED_transform.hh"
@@ -43,7 +43,7 @@ struct Depsgraph;
 #define TRANS_DATA_CONTAINER_FIRST_OK(t) (&(t)->data_container[0])
 /* For cases we _know_ there is only one handle. */
 #define TRANS_DATA_CONTAINER_FIRST_SINGLE(t) \
-  (BLI_assert((t)->data_container_len == 1), (&(t)->data_container[0]))
+  (BLD_assert((t)->data_container_len == 1), (&(t)->data_container[0]))
 
 #define FOREACH_TRANS_DATA_CONTAINER(t, th) \
   for (TransDataContainer *tc = (t)->data_container, \

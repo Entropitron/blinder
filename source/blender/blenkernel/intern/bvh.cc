@@ -10,10 +10,10 @@
 #include <limits>
 
 #include "BLI_array_utils.hh"
-#include "BLI_index_mask.hh"
-#include "BLI_kdopbvh.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector.hh"
+#include "BLD_index_mask.hh"
+#include "BLD_kdopbvh.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_vector.hh"
 
 #include "BLD_mesh_types.h"
 
@@ -31,7 +31,7 @@
 
 /**
  * \note Embree recommends enabling flush-to-zero and denormals-are-zero. That is done for all
- * threads in #BLI_task_scheduler_init.
+ * threads in #BLD_task_scheduler_init.
  */
 
 namespace blinder::bke::bvh {
@@ -438,7 +438,7 @@ Tree Tree::from_edges(const Span<float3> positions, const Span<int2> edges, cons
 
 std::optional<RayHit> Tree::ray_intersect(const Ray &ray) const
 {
-  BLI_assert(elem_type_ == ElemType::Tris);
+  BLD_assert(elem_type_ == ElemType::Tris);
 #ifdef WITH_EMBREE
   RTCRayHit rtc_hit;
   rtc_hit.ray.org_x = ray.origin.x;
@@ -447,7 +447,7 @@ std::optional<RayHit> Tree::ray_intersect(const Ray &ray) const
   rtc_hit.ray.dir_x = ray.direction.x;
   rtc_hit.ray.dir_y = ray.direction.y;
   rtc_hit.ray.dir_z = ray.direction.z;
-  /* TODO: BLI_kdopbvh fallback does not support a minimum distance. */
+  /* TODO: BLD_kdopbvh fallback does not support a minimum distance. */
   rtc_hit.ray.tnear = 0.0f;
   rtc_hit.ray.tfar = ray.dist_max;
   rtc_hit.ray.time = 0.0f;
@@ -479,7 +479,7 @@ std::optional<RayHit> Tree::ray_intersect(const Ray &ray) const
   BVHTreeRayHit bvh_hit;
   bvh_hit.index = -1;
   bvh_hit.dist = ray.dist_max;
-  BLI_bvhtree_ray_cast(
+  BLD_bvhtree_ray_cast(
       data->tree, ray.origin, ray.direction, 0.0f, &bvh_hit, data->raycast_callback, data);
   if (bvh_hit.index == -1) {
     return std::nullopt;
@@ -500,7 +500,7 @@ std::optional<RayHit> Tree::ray_intersect(const Ray &ray) const
 
 void Tree::ray_intersect_all(const Ray &ray, FunctionRef<void(const RayHit &)> fn) const
 {
-  BLI_assert(elem_type_ == ElemType::Tris);
+  BLD_assert(elem_type_ == ElemType::Tris);
 #ifdef WITH_EMBREE
   struct AllHitsContext {
     RTCRayQueryContext rtc_context;
@@ -570,7 +570,7 @@ void Tree::ray_intersect_all(const Ray &ray, FunctionRef<void(const RayHit &)> f
   };
   AllHitsContext ctx{ray, data, fn};
 
-  BLI_bvhtree_ray_cast_all(
+  BLD_bvhtree_ray_cast_all(
       data->tree,
       ray.origin,
       ray.direction,
@@ -736,7 +736,7 @@ std::optional<ClosestPointResult> Tree::closest_point(const float3 &point,
   BVHTreeNearest nearest;
   nearest.index = -1;
   nearest.dist_sq = radius * radius;
-  BLI_bvhtree_find_nearest(data->tree, point, &nearest, data->nearest_callback, data);
+  BLD_bvhtree_find_nearest(data->tree, point, &nearest, data->nearest_callback, data);
   if (nearest.index == -1) {
     return std::nullopt;
   }
@@ -796,7 +796,7 @@ void Tree::range_query(const float3 &point, const float radius, FunctionRef<bool
   /* The kdop range query cannot stop traversal early, so once #fn requests termination by
    * returning false, skip calling it for the remaining indices to match Embree's behavior. */
   bool stop = false;
-  BLI_bvhtree_range_query_cpp(
+  BLD_bvhtree_range_query_cpp(
       *data->tree,
       point,
       radius,

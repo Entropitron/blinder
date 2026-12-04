@@ -17,11 +17,11 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_assert.hh"
-#include "BLI_mempool.hh"
-#include "BLI_task_c.hh"
-#include "BLI_threads.hh"
-#include "BLI_vector.hh"
+#include "BLD_assert.hh"
+#include "BLD_mempool.hh"
+#include "BLD_task_c.hh"
+#include "BLD_threads.hh"
+#include "BLD_vector.hh"
 
 #ifdef WITH_TBB
 #  include <tbb/blocked_range.h>
@@ -180,7 +180,7 @@ struct TaskPool {
   TaskPool(const TaskPoolType type, const eTaskPriority priority, void *userdata)
       : type(type), userdata(userdata), priority(priority)
   {
-    this->use_threads = BLI_task_scheduler_num_threads() > 1 && type != TASK_POOL_NO_THREADS;
+    this->use_threads = BLD_task_scheduler_num_threads() > 1 && type != TASK_POOL_NO_THREADS;
 
     /* Background task pool uses regular TBB scheduling if available. Only when
      * building without TBB or running with -t 1 do we need to ensure these tasks
@@ -206,8 +206,8 @@ struct TaskPool {
       }
       case TASK_POOL_BACKGROUND:
       case TASK_POOL_BACKGROUND_SERIAL: {
-        this->background_queue = BLI_thread_queue_init();
-        BLI_threadpool_init(&this->background_threads, this->background_task_run, 1);
+        this->background_queue = BLD_thread_queue_init();
+        BLD_threadpool_init(&this->background_threads, this->background_task_run, 1);
         break;
       }
     }
@@ -224,8 +224,8 @@ struct TaskPool {
       case TASK_POOL_BACKGROUND_SERIAL: {
         this->background_task_pool_work_and_wait();
 
-        BLI_threadpool_end(&this->background_threads);
-        BLI_thread_queue_free(this->background_queue);
+        BLD_threadpool_end(&this->background_threads);
+        BLD_thread_queue_free(this->background_queue);
         break;
       }
     }
@@ -308,7 +308,7 @@ struct TaskPool {
 
 void TaskPool::tbb_task_pool_run(Task &&task)
 {
-  BLI_assert(ELEM(this->type, TASK_POOL_TBB, TASK_POOL_TBB_SUSPENDED, TASK_POOL_NO_THREADS));
+  BLD_assert(ELEM(this->type, TASK_POOL_TBB, TASK_POOL_TBB_SUSPENDED, TASK_POOL_NO_THREADS));
   if (this->is_suspended) {
     /* Suspended task that will be executed in work_and_wait(). */
     this->suspended_tasks.append(std::move(task));
@@ -340,10 +340,10 @@ void TaskPool::tbb_task_pool_run(Task &&task)
 
 void TaskPool::tbb_task_pool_work_and_wait()
 {
-  BLI_assert(ELEM(this->type, TASK_POOL_TBB, TASK_POOL_TBB_SUSPENDED, TASK_POOL_NO_THREADS));
+  BLD_assert(ELEM(this->type, TASK_POOL_TBB, TASK_POOL_TBB_SUSPENDED, TASK_POOL_NO_THREADS));
   /* Start any suspended task now. */
   if (!this->suspended_tasks.is_empty()) {
-    BLI_assert(this->is_suspended);
+    BLD_assert(this->is_suspended);
     this->is_suspended = false;
 
     for (Task &task : this->suspended_tasks) {
@@ -364,35 +364,35 @@ void TaskPool::tbb_task_pool_work_and_wait()
 
 void TaskPool::background_task_pool_run(Task &&task)
 {
-  BLI_assert(ELEM(this->type, TASK_POOL_BACKGROUND, TASK_POOL_BACKGROUND_SERIAL));
+  BLD_assert(ELEM(this->type, TASK_POOL_BACKGROUND, TASK_POOL_BACKGROUND_SERIAL));
 
   Task *task_mem = MEM_new<Task>(__func__, std::move(task));
-  BLI_thread_queue_push(this->background_queue,
+  BLD_thread_queue_push(this->background_queue,
                         task_mem,
                         this->priority == TASK_PRIORITY_HIGH ?
-                            BLI_THREAD_QUEUE_WORK_PRIORITY_HIGH :
-                            BLI_THREAD_QUEUE_WORK_PRIORITY_NORMAL);
+                            BLD_THREAD_QUEUE_WORK_PRIORITY_HIGH :
+                            BLD_THREAD_QUEUE_WORK_PRIORITY_NORMAL);
 
-  if (BLI_available_threads(&this->background_threads)) {
-    BLI_threadpool_insert(&this->background_threads, this);
+  if (BLD_available_threads(&this->background_threads)) {
+    BLD_threadpool_insert(&this->background_threads, this);
   }
 }
 
 void TaskPool::background_task_pool_work_and_wait()
 {
-  BLI_assert(ELEM(this->type, TASK_POOL_BACKGROUND, TASK_POOL_BACKGROUND_SERIAL));
+  BLD_assert(ELEM(this->type, TASK_POOL_BACKGROUND, TASK_POOL_BACKGROUND_SERIAL));
 
   /* Signal background thread to stop waiting for new tasks if none are
    * left, and wait for tasks and thread to finish. */
-  BLI_thread_queue_nowait(this->background_queue);
-  BLI_thread_queue_wait_finish(this->background_queue);
-  BLI_threadpool_clear(&this->background_threads);
+  BLD_thread_queue_nowait(this->background_queue);
+  BLD_thread_queue_wait_finish(this->background_queue);
+  BLD_threadpool_clear(&this->background_threads);
 }
 
 void *TaskPool::background_task_run(void *userdata)
 {
   TaskPool *pool = static_cast<TaskPool *>(userdata);
-  while (Task *task = static_cast<Task *>(BLI_thread_queue_pop(pool->background_queue))) {
+  while (Task *task = static_cast<Task *>(BLD_thread_queue_pop(pool->background_queue))) {
     (*task)();
     MEM_delete(task);
   }
@@ -401,16 +401,16 @@ void *TaskPool::background_task_run(void *userdata)
 
 /* Task Pool public API. */
 
-TaskPool *BLI_task_pool_create(void *userdata, eTaskPriority priority)
+TaskPool *BLD_task_pool_create(void *userdata, eTaskPriority priority)
 {
   return MEM_new<TaskPool>(__func__, TASK_POOL_TBB, priority, userdata);
 }
 
-TaskPool *BLI_task_pool_create_background(void *userdata, eTaskPriority priority)
+TaskPool *BLD_task_pool_create_background(void *userdata, eTaskPriority priority)
 {
-  /* NOTE: In multi-threaded context, there is no differences with #BLI_task_pool_create(),
+  /* NOTE: In multi-threaded context, there is no differences with #BLD_task_pool_create(),
    * but in single-threaded case it is ensured to have at least one worker thread to run on
-   * (i.e. you don't have to call #BLI_task_pool_work_and_wait
+   * (i.e. you don't have to call #BLD_task_pool_work_and_wait
    * on it to be sure it will be processed).
    *
    * NOTE: Background pools are non-recursive
@@ -420,30 +420,30 @@ TaskPool *BLI_task_pool_create_background(void *userdata, eTaskPriority priority
   return MEM_new<TaskPool>(__func__, TASK_POOL_BACKGROUND, priority, userdata);
 }
 
-TaskPool *BLI_task_pool_create_suspended(void *userdata, eTaskPriority priority)
+TaskPool *BLD_task_pool_create_suspended(void *userdata, eTaskPriority priority)
 {
-  /* NOTE: Similar to #BLI_task_pool_create() but does not schedule any tasks for execution
-   * for until BLI_task_pool_work_and_wait() is called. This helps reducing threading
+  /* NOTE: Similar to #BLD_task_pool_create() but does not schedule any tasks for execution
+   * for until BLD_task_pool_work_and_wait() is called. This helps reducing threading
    * overhead when pushing huge amount of small initial tasks from the main thread. */
   return MEM_new<TaskPool>(__func__, TASK_POOL_TBB_SUSPENDED, priority, userdata);
 }
 
-TaskPool *BLI_task_pool_create_no_threads(void *userdata)
+TaskPool *BLD_task_pool_create_no_threads(void *userdata)
 {
   return MEM_new<TaskPool>(__func__, TASK_POOL_NO_THREADS, TASK_PRIORITY_HIGH, userdata);
 }
 
-TaskPool *BLI_task_pool_create_background_serial(void *userdata, eTaskPriority priority)
+TaskPool *BLD_task_pool_create_background_serial(void *userdata, eTaskPriority priority)
 {
   return MEM_new<TaskPool>(__func__, TASK_POOL_BACKGROUND_SERIAL, priority, userdata);
 }
 
-void BLI_task_pool_free(TaskPool *pool)
+void BLD_task_pool_free(TaskPool *pool)
 {
   MEM_delete(pool);
 }
 
-void BLI_task_pool_push(TaskPool *pool,
+void BLD_task_pool_push(TaskPool *pool,
                         TaskRunFunction run,
                         void *taskdata,
                         bool free_taskdata,
@@ -452,12 +452,12 @@ void BLI_task_pool_push(TaskPool *pool,
   pool->task_push(run, taskdata, free_taskdata, freedata);
 }
 
-void BLI_task_pool_work_and_wait(TaskPool *pool)
+void BLD_task_pool_work_and_wait(TaskPool *pool)
 {
   pool->work_and_wait();
 }
 
-void *BLI_task_pool_user_data(TaskPool *pool)
+void *BLD_task_pool_user_data(TaskPool *pool)
 {
   return pool->userdata;
 }

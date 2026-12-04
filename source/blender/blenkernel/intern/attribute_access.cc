@@ -23,11 +23,11 @@
 #include "BLD_pointcloud_types.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_color_types.hh"
-#include "BLI_generic_array.hh"
-#include "BLI_implicit_sharing.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_span.hh"
+#include "BLD_color_types.hh"
+#include "BLD_generic_array.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_span.hh"
 
 #include "PRF_profile.hh"
 
@@ -73,7 +73,7 @@ const CPPType &attribute_type_to_cpp_type(const AttrType type)
     case AttrType::Float4:
       return CPPType::get<float4>();
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return CPPType::get<bool>();
 }
 
@@ -121,7 +121,7 @@ AttrType cpp_type_to_attribute_type(const CPPType &type)
   if (type.is<MStringProperty>()) {
     return AttrType::String;
   }
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return AttrType::Bool;
 }
 
@@ -275,7 +275,7 @@ static int attribute_data_type_complexity(const AttrType data_type)
 #endif
     default:
       /* Only accept "generic" custom data types used by the attribute system. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return 0;
   }
 }
@@ -319,7 +319,7 @@ static int attribute_domain_priority(const AttrDomain domain)
       return 6;
     default:
       /* Domain not supported in nodes yet. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return 0;
   }
 }
@@ -408,7 +408,7 @@ GAttributeReader AttributeAccessor::lookup(const StringRef name,
 GAttributeReader AttributeIter::get(std::optional<AttrDomain> domain,
                                     std::optional<AttrType> data_type) const
 {
-  BLI_assert(this->accessor != nullptr);
+  BLD_assert(this->accessor != nullptr);
   return adapt_domain_and_type_if_necessary(this->get(), domain, data_type, *accessor);
 }
 
@@ -476,7 +476,7 @@ struct FinishCallChecker {
   {
     if (!this->finish_called) {
       std::cerr << "Forgot to call `finish()` for '" << this->name << "'.\n";
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
 };
@@ -582,7 +582,7 @@ GAttributeWriter MutableAttributeAccessor::convert_or_add_for_write(
     }
     /* Transfer failed, convert_or_add_for_write() should not be used for attributes
      * that can't be converted. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return {};
   }
   this->add(name, domain, data_type, initializer);
@@ -617,7 +617,7 @@ GSpanAttributeWriter MutableAttributeAccessor::convert_or_add_for_write_span(
 {
   GAttributeWriter attribute = this->convert_or_add_for_write(
       name, domain, data_type, initializer);
-  BLI_assert(attribute);
+  BLD_assert(attribute);
   return GSpanAttributeWriter{std::move(attribute), true};
 }
 
@@ -625,7 +625,7 @@ GSpanAttributeWriter MutableAttributeAccessor::convert_or_add_for_write_only_spa
     const StringRef name, const AttrDomain domain, const AttrType data_type)
 {
   GAttributeWriter attribute = this->convert_or_add_for_write_only(name, domain, data_type);
-  BLI_assert(attribute);
+  BLD_assert(attribute);
   return GSpanAttributeWriter{std::move(attribute), false};
 }
 
@@ -872,7 +872,7 @@ void copy_attributes(const AttributeAccessor src_attributes,
                      MutableAttributeAccessor dst_attributes)
 {
   PRF_scope(ProfileCategory::Default);
-  BLI_assert(src_attributes.domain_size(src_domain) == dst_attributes.domain_size(dst_domain));
+  BLD_assert(src_attributes.domain_size(src_domain) == dst_attributes.domain_size(dst_domain));
   gather_attributes(src_attributes,
                     src_domain,
                     dst_domain,

@@ -29,7 +29,7 @@
 
 #include "MOD_ui_common.hh"
 
-#include "BLI_math_matrix_types.hh"
+#include "BLD_math_matrix_types.hh"
 
 #include "BLR_prototypes.hh"
 #include "BLR_types.hh"

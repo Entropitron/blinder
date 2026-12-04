@@ -17,10 +17,10 @@
 #include "BLD_image_types.h"
 #include "BLD_object_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_image_wrappers.hh"
 #include "BLK_paint.hh"
@@ -260,7 +260,7 @@ static void do_encode_pixels(const uv_islands::MeshData &mesh_data,
                              PixelNode &pixel_node)
 {
   PRF_scope(ProfileCategory::Editor);
-  BLI_assert(pixel_node.flags.rebuild || (pixel_node.uv_primitives.tri_indices.is_empty() &&
+  BLD_assert(pixel_node.flags.rebuild || (pixel_node.uv_primitives.tri_indices.is_empty() &&
                                           pixel_node.uv_primitives.pixel_to_position.is_empty() &&
                                           pixel_node.tiles.is_empty()));
 
@@ -272,7 +272,7 @@ static void do_encode_pixels(const uv_islands::MeshData &mesh_data,
   pixel_to_position.reserve(node.faces().size() * 2);
 
   /* For multiple UDIM tiles, compute which ones this node overlaps with. */
-  const bool multi_tile = BLI_listbase_count(&image.tiles) > 1;
+  const bool multi_tile = BLD_listbase_count(&image.tiles) > 1;
   Vector<int2, 8> node_tiles;
   if (multi_tile) {
     int2 tiles_min(INT_MAX);
@@ -366,7 +366,7 @@ static void do_encode_pixels(const uv_islands::MeshData &mesh_data,
 
     build_pixel_row_runs(build_rows, tile_data);
 
-    BLI_assert(pixel_to_position.size() == tri_indices.size());
+    BLD_assert(pixel_to_position.size() == tri_indices.size());
 
     pixel_node.tiles.append(tile_data);
   }
@@ -575,7 +575,7 @@ static bool update_pixels(const Depsgraph &depsgraph,
 
 PixelData &data_get(Tree &pbvh)
 {
-  BLI_assert(pbvh.pixels_ != nullptr);
+  BLD_assert(pbvh.pixels_ != nullptr);
   PixelData *data = pbvh.pixels_;
   return *data;
 }

@@ -29,7 +29,7 @@
 #include "ED_node.hh"
 #include "ED_screen.hh"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #include "BLDT_translation.hh"
 
@@ -65,12 +65,12 @@ static BundleSyncState get_sync_state_separate_bundle(
     const bNode &separate_bundle_node,
     const bNodeSocket *src_bundle_socket = nullptr)
 {
-  BLI_assert(separate_bundle_node.is_type("NodeSeparateBundle"_ustr));
+  BLD_assert(separate_bundle_node.is_type("NodeSeparateBundle"_ustr));
   snode.edittree->ensure_topology_cache();
   if (!src_bundle_socket) {
     src_bundle_socket = &separate_bundle_node.input_socket(0);
   }
-  BLI_assert(src_bundle_socket->type == SOCK_BUNDLE);
+  BLD_assert(src_bundle_socket->type == SOCK_BUNDLE);
 
   bke::ComputeContextCache compute_context_cache;
   const ComputeContext *current_context = ed::space_node::compute_context_for_edittree_socket(
@@ -101,13 +101,13 @@ static BundleSyncState get_sync_state_separate_bundle(
 static LinkedBundleSignatures get_expected_combine_bundle_signatures(
     const SpaceNode &snode, const bNode &combine_bundle_node, const bNodeSocket *src_bundle_socket)
 {
-  BLI_assert(combine_bundle_node.is_type("NodeCombineBundle"_ustr));
+  BLD_assert(combine_bundle_node.is_type("NodeCombineBundle"_ustr));
   snode.edittree->ensure_topology_cache();
 
   if (!src_bundle_socket) {
     src_bundle_socket = &combine_bundle_node.output_socket(0);
   }
-  BLI_assert(src_bundle_socket->type == SOCK_BUNDLE);
+  BLD_assert(src_bundle_socket->type == SOCK_BUNDLE);
 
   bke::ComputeContextCache compute_context_cache;
   const ComputeContext *current_context = ed::space_node::compute_context_for_edittree_socket(
@@ -165,7 +165,7 @@ static ClosureSyncState get_sync_state_closure_output(
   if (!src_closure_socket) {
     src_closure_socket = &closure_output_node.output_socket(0);
   }
-  BLI_assert(src_closure_socket->type == SOCK_CLOSURE);
+  BLD_assert(src_closure_socket->type == SOCK_CLOSURE);
 
   bke::ComputeContextCache compute_context_cache;
   const ComputeContext *current_context = ed::space_node::compute_context_for_edittree_socket(
@@ -202,7 +202,7 @@ static ClosureSyncState get_sync_state_evaluate_closure(
   if (!src_closure_socket) {
     src_closure_socket = &evaluate_closure_node.input_socket(0);
   }
-  BLI_assert(src_closure_socket->type == SOCK_CLOSURE);
+  BLD_assert(src_closure_socket->type == SOCK_CLOSURE);
 
   bke::ComputeContextCache compute_context_cache;
   const ComputeContext *current_context = ed::space_node::compute_context_for_edittree_socket(

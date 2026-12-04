@@ -13,8 +13,8 @@
 
 #include "BLK_texture.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "NOD_multi_function.hh"
 

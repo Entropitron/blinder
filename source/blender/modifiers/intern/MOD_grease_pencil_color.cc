@@ -9,7 +9,7 @@
 #include "BLD_material_types.h"
 #include "BLD_modifier_types.h"
 
-#include "BLI_math_color_c.hh"
+#include "BLD_math_color_c.hh"
 
 #include "BLK_colortools.hh"
 #include "BLK_curves.hh"
@@ -178,7 +178,7 @@ static void modify_drawing(ModifierData &md, const ModifierEvalContext &ctx, Dra
       modify_fill_color(*ctx.object, cmd, drawing, curves_mask);
       break;
     case MOD_GREASE_PENCIL_COLOR_HARDNESS:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }

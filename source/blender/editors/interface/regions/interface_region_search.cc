@@ -16,13 +16,13 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_task.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_screen.hh"
@@ -158,7 +158,7 @@ bool search_item_add(SearchItems *items,
 
   /* Limit flags that can be set so flags such as 'UI_SELECT' aren't accidentally set
    * which will cause problems, add others as needed. */
-  BLI_assert((but_flag & ~(BUT_DISABLED | BUT_INACTIVE | BUT_REDALERT | BUT_HAS_SEP_CHAR)) == 0);
+  BLD_assert((but_flag & ~(BUT_DISABLED | BUT_INACTIVE | BUT_REDALERT | BUT_HAS_SEP_CHAR)) == 0);
   if (items->but_flags) {
     items->but_flags[items->totitem] = but_flag;
   }
@@ -290,8 +290,8 @@ static void searchbox_butrect(rcti *r_rect, uiSearchboxData *data, int itemnr)
 
   /* thumbnail preview */
   if (data->preview) {
-    const int butw = BLI_rcti_size_x(&data->bbox) / data->prv_cols;
-    const int buth = (BLI_rcti_size_y(&data->bbox) - 2.0f * tria_h) / data->prv_rows;
+    const int butw = BLD_rcti_size_x(&data->bbox) / data->prv_cols;
+    const int buth = (BLD_rcti_size_y(&data->bbox) - 2.0f * tria_h) / data->prv_rows;
     int row, col;
 
     *r_rect = data->bbox;
@@ -307,7 +307,7 @@ static void searchbox_butrect(rcti *r_rect, uiSearchboxData *data, int itemnr)
   }
   /* list view */
   else {
-    const float buth = (BLI_rcti_size_y(&data->bbox) - 2.0f * tria_h) / SEARCH_ITEMS;
+    const float buth = (BLD_rcti_size_y(&data->bbox) - 2.0f * tria_h) / SEARCH_ITEMS;
 
     *r_rect = data->bbox;
 
@@ -329,7 +329,7 @@ bool searchbox_inside(ARegion *region, const int xy[2])
 {
   uiSearchboxData *data = static_cast<uiSearchboxData *>(region->regiondata);
 
-  return BLI_rcti_isect_pt(&data->bbox, xy[0] - region->winrct.xmin, xy[1] - region->winrct.ymin);
+  return BLD_rcti_isect_pt(&data->bbox, xy[0] - region->winrct.xmin, xy[1] - region->winrct.ymin);
 }
 
 bool searchbox_apply(Button *but, ARegion *region)
@@ -337,7 +337,7 @@ bool searchbox_apply(Button *but, ARegion *region)
   uiSearchboxData *data = static_cast<uiSearchboxData *>(region->regiondata);
   ButtonSearch *search_but = static_cast<ButtonSearch *>(but);
 
-  BLI_assert(but->type == ButtonType::SearchMenu);
+  BLD_assert(but->type == ButtonType::SearchMenu);
 
   search_but->item_active = nullptr;
 
@@ -353,12 +353,12 @@ bool searchbox_apply(Button *but, ARegion *region)
     /* Search button with dynamic string properties may have their own method of applying
      * the search results, so only copy the result if there is a proper space for it. */
     if (but->hardmax != 0) {
-      BLI_strncpy(but->editstr, name, name_sep ? (name_sep - name) + 1 : data->items.maxstrlen);
+      BLD_strncpy(but->editstr, name, name_sep ? (name_sep - name) + 1 : data->items.maxstrlen);
     }
 
     search_but->item_active = data->items.pointers[data->active];
     MEM_SAFE_DELETE(search_but->item_active_str);
-    search_but->item_active_str = BLI_strdup(data->items.names[data->active]);
+    search_but->item_active_str = BLD_strdup(data->items.names[data->active]);
 
     return true;
   }
@@ -384,7 +384,7 @@ static ARegion *wm_searchbox_tooltip_init(
       ARegion *searchbox_region = region_searchbox_region_get(region);
       uiSearchboxData *data = static_cast<uiSearchboxData *>(searchbox_region->regiondata);
 
-      BLI_assert(data->items.pointers[data->active] == search_but->item_active);
+      BLD_assert(data->items.pointers[data->active] == search_but->item_active);
 
       rcti rect;
       searchbox_butrect(&rect, data, data->active);
@@ -405,7 +405,7 @@ bool searchbox_event(
   bool handled = false;
   bool tooltip_timer_started = false;
 
-  BLI_assert(but->type == ButtonType::SearchMenu);
+  BLD_assert(but->type == ButtonType::SearchMenu);
 
   if (type == MOUSEPAN) {
     pan_to_scroll(event, &type, &val);
@@ -430,7 +430,7 @@ bool searchbox_event(
              * (a little confusing if this isn't the case, although it does work). */
             rcti rect;
             searchbox_butrect(&rect, data, data->active);
-            if (BLI_rcti_isect_pt(
+            if (BLD_rcti_isect_pt(
                     &rect, event->xy[0] - region->winrct.xmin, event->xy[1] - region->winrct.ymin))
             {
 
@@ -454,13 +454,13 @@ bool searchbox_event(
 
       bool is_inside = false;
 
-      if (BLI_rcti_isect_pt(&region->winrct, event->xy[0], event->xy[1])) {
+      if (BLD_rcti_isect_pt(&region->winrct, event->xy[0], event->xy[1])) {
         rcti rect;
         int a;
 
         for (a = 0; a < data->items.totitem; a++) {
           searchbox_butrect(&rect, data, a);
-          if (BLI_rcti_isect_pt(
+          if (BLD_rcti_isect_pt(
                   &rect, event->xy[0] - region->winrct.xmin, event->xy[1] - region->winrct.ymin))
           {
             is_inside = true;
@@ -517,7 +517,7 @@ void searchbox_update(bContext *C, ARegion *region, Button *but, const bool rese
   ButtonSearch *search_but = static_cast<ButtonSearch *>(but);
   uiSearchboxData *data = static_cast<uiSearchboxData *>(region->regiondata);
 
-  BLI_assert(but->type == ButtonType::SearchMenu);
+  BLD_assert(but->type == ButtonType::SearchMenu);
 
   /* reset vars */
   data->items.totitem = 0;
@@ -590,11 +590,11 @@ void searchbox_update(bContext *C, ARegion *region, Button *but, const bool rese
     if (win && win->runtime && win->runtime->eventstate) {
       const int cursor_x = win->runtime->eventstate->xy[0];
       const int cursor_y = win->runtime->eventstate->xy[1];
-      if (BLI_rcti_isect_pt(&region->winrct, cursor_x, cursor_y)) {
+      if (BLD_rcti_isect_pt(&region->winrct, cursor_x, cursor_y)) {
         rcti rect;
         for (int a = 0; a < data->items.totitem; a++) {
           searchbox_butrect(&rect, data, a);
-          if (BLI_rcti_isect_pt(
+          if (BLD_rcti_isect_pt(
                   &rect, cursor_x - region->winrct.xmin, cursor_y - region->winrct.ymin))
           {
             data->active = a;
@@ -617,7 +617,7 @@ int searchbox_autocomplete(bContext *C, ARegion *region, Button *but, char *str)
   uiSearchboxData *data = static_cast<uiSearchboxData *>(region->regiondata);
   int match = AUTOCOMPLETE_NO_MATCH;
 
-  BLI_assert(but->type == ButtonType::SearchMenu);
+  BLD_assert(but->type == ButtonType::SearchMenu);
 
   if (str[0]) {
     int maxncpy = button_string_get_maxncpy(but);
@@ -643,7 +643,7 @@ int searchbox_autocomplete(bContext *C, ARegion *region, Button *but, char *str)
  */
 static void searchbox_draw_clip_tri_down(rcti *rect, const float zoom)
 {
-  const float x = BLI_rcti_cent_x(rect) - (0.5f * zoom * UI_ICON_SIZE);
+  const float x = BLD_rcti_cent_x(rect) - (0.5f * zoom * UI_ICON_SIZE);
   const float y = rect->ymin - (0.5f * zoom * (UI_SEARCHBOX_TRIA_H - UI_ICON_SIZE) - U.pixelsize) -
                   zoom * UI_ICON_SIZE;
   const float aspect = U.inv_scale_factor / zoom;
@@ -659,7 +659,7 @@ static void searchbox_draw_clip_tri_down(rcti *rect, const float zoom)
  */
 static void searchbox_draw_clip_tri_up(rcti *rect, const float zoom)
 {
-  const float x = BLI_rcti_cent_x(rect) - (0.5f * zoom * UI_ICON_SIZE);
+  const float x = BLD_rcti_cent_x(rect) - (0.5f * zoom * UI_ICON_SIZE);
   const float y = rect->ymax + (0.5f * zoom * (UI_SEARCHBOX_TRIA_H - UI_ICON_SIZE) - U.pixelsize);
   const float aspect = U.inv_scale_factor / zoom;
   GPU_blend(GPU_BLEND_ALPHA);
@@ -889,16 +889,16 @@ static void searchbox_region_layout_fn(const bContext *C, ARegion *region)
     /* Align menu items with the search button. */
     const float zoom = data->zoom;
     const int padding = zoom * UI_SEARCHBOX_BOUNDS - (data->preview ? 0 : U.pixelsize);
-    const int search_but_h = BLI_rctf_size_y(&but->rect) + zoom * UI_SEARCHBOX_BOUNDS;
+    const int search_but_h = BLD_rctf_size_y(&but->rect) + zoom * UI_SEARCHBOX_BOUNDS;
 
     /* widget rect, in region coords */
     data->bbox.xmin = margin + padding;
-    data->bbox.xmax = BLI_rcti_size_x(&region->winrct) - (margin + padding);
+    data->bbox.xmax = BLD_rcti_size_x(&region->winrct) - (margin + padding);
     data->bbox.ymin = margin;
-    data->bbox.ymax = BLI_rcti_size_y(&region->winrct) - UI_POPUP_MENU_TOP;
+    data->bbox.ymax = BLD_rcti_size_y(&region->winrct) - UI_POPUP_MENU_TOP;
 
     /* check if button is lower half */
-    if (but->rect.ymax < BLI_rctf_cent_y(&but->block->rect)) {
+    if (but->rect.ymax < BLD_rctf_cent_y(&but->block->rect)) {
       data->bbox.ymin += search_but_h;
     }
     else {
@@ -917,22 +917,22 @@ static void searchbox_region_layout_fn(const bContext *C, ARegion *region)
     const int ofsx = (but->block->panel) ? but->block->panel->ofsx : 0;
     const int ofsy = (but->block->panel) ? but->block->panel->ofsy : 0;
 
-    BLI_rctf_translate(&rect_fl, ofsx, ofsy);
+    BLD_rctf_translate(&rect_fl, ofsx, ofsy);
 
     /* minimal width */
-    if (BLI_rctf_size_x(&rect_fl) < searchbox_width) {
+    if (BLD_rctf_size_x(&rect_fl) < searchbox_width) {
       rect_fl.xmax = rect_fl.xmin + searchbox_width;
     }
 
     /* copy to int, gets projected if possible too */
     rcti rect_i;
-    BLI_rcti_rctf_copy(&rect_i, &rect_fl);
+    BLD_rcti_rctf_copy(&rect_i, &rect_fl);
 
     if (butregion->v2d.cur.xmin != butregion->v2d.cur.xmax) {
       view2d_view_to_region_rcti(&butregion->v2d, &rect_fl, &rect_i);
     }
 
-    BLI_rcti_translate(&rect_i, butregion->winrct.xmin, butregion->winrct.ymin);
+    BLD_rcti_translate(&rect_i, butregion->winrct.xmin, butregion->winrct.ymin);
 
     int winx = WM_window_native_pixel_x(win);
     // winy = WM_window_pixels_y(win);  /* UNUSED */
@@ -959,15 +959,15 @@ static void searchbox_region_layout_fn(const bContext *C, ARegion *region)
 
       newy1 += butregion->winrct.ymin;
 
-      rect_i.ymax = BLI_rcti_size_y(&rect_i) + newy1;
+      rect_i.ymax = BLD_rcti_size_y(&rect_i) + newy1;
       rect_i.ymin = newy1;
     }
 
     /* widget rect, in region coords */
     data->bbox.xmin = margin;
-    data->bbox.xmax = BLI_rcti_size_x(&rect_i) + margin;
+    data->bbox.xmax = BLD_rcti_size_x(&rect_i) + margin;
     data->bbox.ymin = margin;
-    data->bbox.ymax = BLI_rcti_size_y(&rect_i) + margin;
+    data->bbox.ymax = BLD_rcti_size_y(&rect_i) + margin;
 
     /* region bigger for shadow */
     region->winrct.xmin = rect_i.xmin - margin;
@@ -1131,7 +1131,7 @@ static void searchbox_region_draw_cb__operator(const bContext * /*C*/, ARegion *
         else {
           int text_pre_len;
           text_pre_p += 1;
-          text_pre_len = BLI_strncpy_utf8_rlen(
+          text_pre_len = BLD_strncpy_utf8_rlen(
               text_pre, ot->idname, min_ii(sizeof(text_pre), text_pre_p - ot->idname));
           text_pre[text_pre_len] = ':';
           text_pre[text_pre_len + 1] = '\0';

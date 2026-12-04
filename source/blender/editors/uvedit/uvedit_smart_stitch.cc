@@ -17,11 +17,11 @@
 #include "BLD_scene_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_span.hh"
+#include "BLD_ghash.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_span.hh"
 
 #include "BLDT_translation.hh"
 
@@ -664,7 +664,7 @@ static void state_delete(StitchState *state)
     stitch_preview_delete(state->stitch_preview);
     state->stitch_preview = nullptr;
     if (state->edge_hash) {
-      BLI_ghash_free(state->edge_hash, nullptr, nullptr);
+      BLD_ghash_free(state->edge_hash, nullptr, nullptr);
     }
     MEM_delete(state);
   }
@@ -733,7 +733,7 @@ static void stitch_uv_edge_generate_linked_edges(GHash *edge_hash, StitchState *
           edgetmp.uv2 = index2;
 
           /* get the edge from the hash */
-          edge2 = static_cast<UvEdge *>(BLI_ghash_lookup(edge_hash, &edgetmp));
+          edge2 = static_cast<UvEdge *>(BLD_ghash_lookup(edge_hash, &edgetmp));
 
           /* more iteration to make sure non-manifold case is handled nicely */
           for (eiter = edge; eiter; eiter = eiter->next) {
@@ -779,7 +779,7 @@ static bool stitch_island_pair_excluded(const StitchStateContainer *ssc,
     }
   }
   if (ssc->only_selected_uvs) {
-    BLI_assert(state->orig_bounds != nullptr);
+    BLD_assert(state->orig_bounds != nullptr);
     if (!state->orig_bounds->island_has_selected[island_a] ||
         !state->orig_bounds->island_has_selected[island_b])
     {
@@ -1199,7 +1199,7 @@ static int stitch_process_data(StitchStateContainer *ssc,
           copy_v2_v2(&preview->preview_stitchable[stitchBufferIndex * 4 + 2], luv);
 
           stitchBufferIndex++;
-          BLI_assert(stitchBufferIndex <= preview->num_stitchable);
+          BLD_assert(stitchBufferIndex <= preview->num_stitchable);
         }
         else if (edge->flag & STITCH_SELECTED) {
           luv = BM_ELEM_CD_GET_FLOAT_P(element1->l, cd_loop_uv_offset);
@@ -1209,7 +1209,7 @@ static int stitch_process_data(StitchStateContainer *ssc,
           copy_v2_v2(&preview->preview_unstitchable[unstitchBufferIndex * 4 + 2], luv);
 
           unstitchBufferIndex++;
-          BLI_assert(unstitchBufferIndex <= preview->num_unstitchable);
+          BLD_assert(unstitchBufferIndex <= preview->num_unstitchable);
         }
       }
     }
@@ -1592,16 +1592,16 @@ static int stitch_process_data_all(StitchStateContainer *ssc, const Scene *scene
 static uint uv_edge_hash(const void *key)
 {
   const UvEdge *edge = static_cast<const UvEdge *>(key);
-  BLI_assert(edge->uv1 < edge->uv2);
-  return (BLI_ghashutil_uinthash(edge->uv2) + BLI_ghashutil_uinthash(edge->uv1));
+  BLD_assert(edge->uv1 < edge->uv2);
+  return (BLD_ghashutil_uinthash(edge->uv2) + BLD_ghashutil_uinthash(edge->uv1));
 }
 
 static bool uv_edge_compare(const void *a, const void *b)
 {
   const UvEdge *edge1 = static_cast<const UvEdge *>(a);
   const UvEdge *edge2 = static_cast<const UvEdge *>(b);
-  BLI_assert(edge1->uv1 < edge1->uv2);
-  BLI_assert(edge2->uv1 < edge2->uv2);
+  BLD_assert(edge1->uv1 < edge1->uv2);
+  BLD_assert(edge2->uv1 < edge2->uv2);
 
   if ((edge1->uv1 == edge2->uv1) && (edge1->uv2 == edge2->uv2)) {
     return false;
@@ -1814,7 +1814,7 @@ static void stitch_draw(const bContext * /*C*/, ARegion * /*region*/, void *arg)
       GPU_vertbuf_data_alloc(*vbo_line, num_line * 2);
 
       for (int i = 0; i < stitch_preview->num_polys; i++) {
-        BLI_assert(stitch_preview->uvs_per_polygon[i] >= 3);
+        BLD_assert(stitch_preview->uvs_per_polygon[i] >= 3);
 
         /* Start line */
         GPU_vertbuf_attr_set(vbo_line, pos_id, line_idx++, &stitch_preview->preview_polys[index]);
@@ -1914,7 +1914,7 @@ static UvEdge *uv_edge_get(BMLoop *l, StitchState *state)
     tmp_edge.uv2 = uv1;
   }
 
-  return static_cast<UvEdge *>(BLI_ghash_lookup(state->edge_hash, &tmp_edge));
+  return static_cast<UvEdge *>(BLD_ghash_lookup(state->edge_hash, &tmp_edge));
 }
 
 static StitchState *stitch_init(const Scene *scene,
@@ -1992,10 +1992,10 @@ static StitchState *stitch_init(const Scene *scene,
   state->map = map = MEM_new_array_uninitialized<int>(state->element_map->total_uvs,
                                                       "uv_stitch_unique_map");
   /* Allocate the edge stack */
-  edge_hash = BLI_ghash_new(uv_edge_hash, uv_edge_compare, "stitch_edge_hash");
+  edge_hash = BLD_ghash_new(uv_edge_hash, uv_edge_compare, "stitch_edge_hash");
   all_edges = MEM_new_array_uninitialized<UvEdge>(state->element_map->total_uvs, "ssc_edges");
 
-  BLI_assert(!state->stitch_preview); /* Paranoia. */
+  BLD_assert(!state->stitch_preview); /* Paranoia. */
   if (!state->uvs || !map || !edge_hash || !all_edges) {
     state_delete(state);
     return nullptr;
@@ -2051,19 +2051,19 @@ static StitchState *stitch_init(const Scene *scene,
         all_edges[counter].uv2 = offset1;
       }
 
-      edge = static_cast<UvEdge *>(BLI_ghash_lookup(edge_hash, &all_edges[counter]));
+      edge = static_cast<UvEdge *>(BLD_ghash_lookup(edge_hash, &all_edges[counter]));
       if (edge) {
         edge->flag = 0;
       }
       else {
-        BLI_ghash_insert(edge_hash, &all_edges[counter], &all_edges[counter]);
+        BLD_ghash_insert(edge_hash, &all_edges[counter], &all_edges[counter]);
         all_edges[counter].flag = STITCH_BOUNDARY;
       }
       counter++;
     }
   }
 
-  total_edges = BLI_ghash_len(edge_hash);
+  total_edges = BLD_ghash_len(edge_hash);
   state->edges = edges = MEM_new_array_uninitialized<UvEdge>(total_edges, "stitch_edges");
 
   /* I assume any system will be able to at least allocate an iterator :p */
@@ -2077,18 +2077,18 @@ static StitchState *stitch_init(const Scene *scene,
   /* fill the edges with data */
   int i = 0;
   GHASH_ITER (gh_iter, edge_hash) {
-    edges[i++] = *(static_cast<UvEdge *>(BLI_ghashIterator_getKey(&gh_iter)));
+    edges[i++] = *(static_cast<UvEdge *>(BLD_ghashIterator_getKey(&gh_iter)));
   }
 
   /* cleanup temporary stuff */
   MEM_delete(all_edges);
 
-  BLI_ghash_free(edge_hash, nullptr, nullptr);
+  BLD_ghash_free(edge_hash, nullptr, nullptr);
 
   /* Refill an edge hash to create edge connectivity data. */
-  state->edge_hash = edge_hash = BLI_ghash_new(uv_edge_hash, uv_edge_compare, "stitch_edge_hash");
+  state->edge_hash = edge_hash = BLD_ghash_new(uv_edge_hash, uv_edge_compare, "stitch_edge_hash");
   for (i = 0; i < total_edges; i++) {
-    BLI_ghash_insert(edge_hash, edges + i, edges + i);
+    BLD_ghash_insert(edge_hash, edges + i, edges + i);
   }
   stitch_uv_edge_generate_linked_edges(edge_hash, state);
 
@@ -2171,7 +2171,7 @@ static StitchState *stitch_init(const Scene *scene,
           tmp_edge.uv2 = uv1;
         }
 
-        edge = static_cast<UvEdge *>(BLI_ghash_lookup(edge_hash, &tmp_edge));
+        edge = static_cast<UvEdge *>(BLD_ghash_lookup(edge_hash, &tmp_edge));
 
         stitch_select_edge(edge, state, true);
       }
@@ -2297,7 +2297,7 @@ static StitchStateInit stitch_extract_rna_selection(wmOperator *op, const Span<O
   state_init.selected_uvs = MEM_new_array_zeroed<UvElementID>(total_selected, "selected_uvs_arr");
   int sel_idx = 0;
   BLR_BEGIN (op->ptr, itemptr, "selection") {
-    BLI_assert(sel_idx < total_selected);
+    BLD_assert(sel_idx < total_selected);
     state_init.selected_uvs[sel_idx].faceIndex = BLR_int_get(&itemptr, "face_index");
     state_init.selected_uvs[sel_idx].elementIndex = BLR_int_get(&itemptr, "element_index");
     sel_idx++;

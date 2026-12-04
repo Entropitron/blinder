@@ -9,13 +9,13 @@
 #pragma once
 
 #include "BLK_multires.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_types.hh"
 
 namespace blinder {
 
-BLI_INLINE void BLK_multires_construct_tangent_matrix(float3x3 &tangent_matrix,
+BLD_INLINE void BLK_multires_construct_tangent_matrix(float3x3 &tangent_matrix,
                                                       const float3 &dPdu,
                                                       const float3 &dPdv,
                                                       const int corner)
@@ -37,7 +37,7 @@ BLI_INLINE void BLK_multires_construct_tangent_matrix(float3x3 &tangent_matrix,
     tangent_matrix.y_axis() = dPdv;
   }
   else {
-    BLI_assert_msg(0, "Unhandled corner index");
+    BLD_assert_msg(0, "Unhandled corner index");
   }
   tangent_matrix.z_axis() = math::cross(dPdu, dPdv);
 

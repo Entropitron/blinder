@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_function_ref.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_string_ref.hh"
 
 #include "NOD_socket_items.hh"
 

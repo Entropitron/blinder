@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_assert.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_assert.hh"
+#include "BLD_sys_types.hh"
 
 namespace blinder::gpu {
 
@@ -240,7 +240,7 @@ inline int to_bytesize(const DataFormat format)
       break;
   }
 #undef CASE
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 
@@ -256,7 +256,7 @@ inline int format_component_len(const DataFormat format)
       break;
   }
 #undef CASE
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return -1;
 }
 

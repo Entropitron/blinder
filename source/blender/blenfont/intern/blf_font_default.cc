@@ -12,13 +12,13 @@
 
 #include "BLDF_api.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_fileops.hh"
+#include "BLD_path_utils.hh"
 
 #include "BLK_appdir.hh"
 
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #endif
 
 namespace blinder {
@@ -36,7 +36,7 @@ static int blf_load_font_default(const char *filename, const bool unique)
   }
 
   char filepath[FILE_MAX];
-  BLI_path_join(filepath, sizeof(filepath), dir->c_str(), filename);
+  BLD_path_join(filepath, sizeof(filepath), dir->c_str(), filename);
 
   return (unique) ? BLDF_load_unique(filepath) : BLDF_load(filepath);
 }
@@ -66,14 +66,14 @@ static void blf_load_datafiles_dir()
   }
 
   direntry *file_list;
-  uint file_list_num = BLI_filelist_dir_contents(path->c_str(), &file_list);
+  uint file_list_num = BLD_filelist_dir_contents(path->c_str(), &file_list);
   for (int i = 0; i < file_list_num; i++) {
     if (S_ISDIR(file_list[i].s.st_mode)) {
       continue;
     }
 
     const char *filepath = file_list[i].path;
-    if (!BLI_path_extension_check_n(filepath, ".ttf", ".otf", ".woff", ".woff2", nullptr)) {
+    if (!BLD_path_extension_check_n(filepath, ".ttf", ".otf", ".woff", ".woff2", nullptr)) {
       continue;
     }
     if (BLDF_is_loaded(filepath)) {
@@ -89,7 +89,7 @@ static void blf_load_datafiles_dir()
 
     BLDF_enable(font_id, BLDF_DEFAULT);
   }
-  BLI_filelist_free(file_list, file_list_num);
+  BLD_filelist_free(file_list, file_list_num);
 }
 
 void BLDF_load_font_stack()

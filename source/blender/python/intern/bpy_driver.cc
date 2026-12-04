@@ -14,8 +14,8 @@
 
 #include "BLD_anim_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_animsys.hh"
 #include "BLK_fcurve_driver.h"
@@ -210,7 +210,7 @@ static void bpy_pydriver_namespace_update_depsgraph(Depsgraph *depsgraph)
 {
   /* This should never happen, but it's probably better to have None in Python
    * than a nullptr-wrapping Depsgraph Python struct. */
-  BLI_assert(depsgraph != nullptr);
+  BLD_assert(depsgraph != nullptr);
   if (depsgraph == nullptr) [[unlikely]] {
     PyDict_SetItem(bpy_pydriver_Dict, bpy_intern_str_depsgraph, Py_None);
     g_pydriver_state_prev.depsgraph = nullptr;

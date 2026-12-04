@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_color_c.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_color_c.hh"
 
 #include <cmath>
 
@@ -100,13 +100,13 @@ MINLINE void linearrgb_to_srgb_predivide_v4(float srgb[4], const float linear[4]
 
 /* LUT accelerated conversions */
 
-extern float BLI_color_from_srgb_table[256];
+extern float BLD_color_from_srgb_table[256];
 
 MINLINE void srgb_to_linearrgb_uchar4(float linear[4], const unsigned char srgb[4])
 {
-  linear[0] = BLI_color_from_srgb_table[srgb[0]];
-  linear[1] = BLI_color_from_srgb_table[srgb[1]];
-  linear[2] = BLI_color_from_srgb_table[srgb[2]];
+  linear[0] = BLD_color_from_srgb_table[srgb[0]];
+  linear[1] = BLD_color_from_srgb_table[srgb[1]];
+  linear[2] = BLD_color_from_srgb_table[srgb[2]];
   linear[3] = srgb[3] * (1.0f / 255.0f);
 }
 

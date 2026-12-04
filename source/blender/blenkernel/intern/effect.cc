@@ -24,18 +24,18 @@
 #include "BLD_scene_types.h"
 #include "BLD_texture_types.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_noise_c.hh"
-#include "BLI_rand_c.hh"
-#include "BLI_string.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_noise_c.hh"
+#include "BLD_rand_c.hh"
+#include "BLD_string.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_anim_path.h" /* needed for where_on_path */
 #include "BLK_bvh.hh"
@@ -84,7 +84,7 @@ PartDeflect *BLK_partdeflect_new(ePFieldType type)
   pd->pdef_sbift = 0.2f;
   pd->pdef_sboft = 0.02f;
   pd->pdef_cfrict = 5.0f;
-  pd->seed = (uint(ceil(BLI_time_now_seconds())) + 1) % 128;
+  pd->seed = (uint(ceil(BLD_time_now_seconds())) + 1) % 128;
   pd->f_strength = 1.0f;
   pd->f_damp = 1.0f;
 
@@ -138,7 +138,7 @@ static void precalculate_effector(Depsgraph *depsgraph, EffectorCache *eff)
   float ctime = DEG_get_ctime(depsgraph);
   uint cfra = uint(ctime >= 0 ? ctime : -ctime);
 
-  eff->rng = BLI_rng_new(eff->pd->seed + cfra);
+  eff->rng = BLD_rng_new(eff->pd->seed + cfra);
 
   if (eff->pd->forcefield == PFIELD_GUIDE && eff->ob->type == OB_CURVES_LEGACY) {
     Curve *cu = id_cast<Curve *>(eff->ob->data);
@@ -179,7 +179,7 @@ static void add_effector_relation(ListBaseT<EffectorRelation> *relations,
   relation->psys = psys;
   relation->pd = pd;
 
-  BLI_addtail(relations, relation);
+  BLD_addtail(relations, relation);
 }
 
 static void add_effector_evaluation(ListBaseT<EffectorCache> **effectors,
@@ -200,7 +200,7 @@ static void add_effector_evaluation(ListBaseT<EffectorCache> **effectors,
   eff->psys = psys;
   eff->pd = pd;
   eff->frame = -1;
-  BLI_addtail(*effectors, eff);
+  BLD_addtail(*effectors, eff);
 
   precalculate_effector(depsgraph, eff);
 }
@@ -333,7 +333,7 @@ ListBaseT<EffectorCache> *BLK_effectors_create(Depsgraph *depsgraph,
 
     if (relation.psys) {
       /* Get evaluated particle system. */
-      ParticleSystem *psys = static_cast<ParticleSystem *>(BLI_findstring(
+      ParticleSystem *psys = static_cast<ParticleSystem *>(BLD_findstring(
           &ob->particlesystem, relation.psys->name, offsetof(ParticleSystem, name)));
       ParticleSettings *part = psys->part;
 
@@ -373,7 +373,7 @@ void BLK_effectors_free(ListBaseT<EffectorCache> *lb)
   if (lb) {
     for (EffectorCache &eff : *lb) {
       if (eff.rng) {
-        BLI_rng_free(eff.rng);
+        BLD_rng_free(eff.rng);
       }
       if (eff.guide_data) {
         MEM_delete(eff.guide_data);
@@ -507,7 +507,7 @@ static float eff_calc_visibility(ListBaseT<ColliderCache> *colliders,
       hit.dist = len + FLT_EPSILON;
 
       /* check if the way is blocked */
-      if (BLI_bvhtree_ray_cast_ex(collmd->bvhtree,
+      if (BLD_bvhtree_ray_cast_ex(collmd->bvhtree,
                                   point->loc,
                                   norm,
                                   0.0f,
@@ -538,8 +538,8 @@ static float eff_calc_visibility(ListBaseT<ColliderCache> *colliders,
 /* Noise function for wind e.g. */
 static float wind_func(RNG *rng, float strength)
 {
-  int random = (BLI_rng_get_int(rng) + 1) % 128; /* max 2357 */
-  float force = BLI_rng_get_float(rng) + 1.0f;
+  int random = (BLD_rng_get_int(rng) + 1) % 128; /* max 2357 */
+  float force = BLD_rng_get_float(rng) + 1.0f;
   float ret;
   float sign = 0;
 
@@ -1073,11 +1073,11 @@ static void do_physical_effector(EffectorCache *eff,
       else {
         add_v3_v3v3(temp, efd->vec_to_point2, efd->nor2);
       }
-      force[0] = -1.0f + 2.0f * BLI_noise_generic_turbulence(
+      force[0] = -1.0f + 2.0f * BLD_noise_generic_turbulence(
                                     pd->f_size, temp[0], temp[1], temp[2], 2, false, 2);
-      force[1] = -1.0f + 2.0f * BLI_noise_generic_turbulence(
+      force[1] = -1.0f + 2.0f * BLD_noise_generic_turbulence(
                                     pd->f_size, temp[1], temp[2], temp[0], 2, false, 2);
-      force[2] = -1.0f + 2.0f * BLI_noise_generic_turbulence(
+      force[2] = -1.0f + 2.0f * BLD_noise_generic_turbulence(
                                     pd->f_size, temp[2], temp[0], temp[1], 2, false, 2);
       mul_v3_fl(force, strength * efd->falloff);
       break;
@@ -1226,7 +1226,7 @@ SimDebugData *_sim_debug_data = nullptr;
 
 uint BLK_sim_debug_data_hash(int i)
 {
-  return BLI_ghashutil_uinthash(uint(i));
+  return BLD_ghashutil_uinthash(uint(i));
 }
 
 uint BLK_sim_debug_data_hash_combine(uint kx, uint ky)
@@ -1287,7 +1287,7 @@ void BLK_sim_debug_data_set_enabled(bool enable)
   if (enable) {
     if (!_sim_debug_data) {
       _sim_debug_data = MEM_new_zeroed<SimDebugData>("sim debug data");
-      _sim_debug_data->gh = BLI_ghash_new(
+      _sim_debug_data->gh = BLD_ghash_new(
           debug_element_hash, debug_element_compare, "sim debug element hash");
     }
   }
@@ -1305,7 +1305,7 @@ void BLK_sim_debug_data_free()
 {
   if (_sim_debug_data) {
     if (_sim_debug_data->gh) {
-      BLI_ghash_free(_sim_debug_data->gh, nullptr, debug_element_free);
+      BLD_ghash_free(_sim_debug_data->gh, nullptr, debug_element_free);
     }
     MEM_delete(_sim_debug_data);
   }
@@ -1314,13 +1314,13 @@ void BLK_sim_debug_data_free()
 static void debug_data_insert(SimDebugData *debug_data, SimDebugElement *elem)
 {
   SimDebugElement *old_elem = static_cast<SimDebugElement *>(
-      BLI_ghash_lookup(debug_data->gh, elem));
+      BLD_ghash_lookup(debug_data->gh, elem));
   if (old_elem) {
     *old_elem = *elem;
     MEM_delete(elem);
   }
   else {
-    BLI_ghash_insert(debug_data->gh, elem, elem);
+    BLD_ghash_insert(debug_data->gh, elem, elem);
   }
 }
 
@@ -1334,7 +1334,7 @@ void BLK_sim_debug_data_add_element(int type,
                                     const char *category,
                                     uint hash)
 {
-  uint category_hash = BLI_ghashutil_strhash_p(category);
+  uint category_hash = BLD_ghashutil_strhash_p(category);
   SimDebugElement *elem;
 
   if (!_sim_debug_data) {
@@ -1382,7 +1382,7 @@ void BLK_sim_debug_data_remove_element(uint hash)
     return;
   }
   dummy.hash = hash;
-  BLI_ghash_remove(_sim_debug_data->gh, &dummy, nullptr, debug_element_free);
+  BLD_ghash_remove(_sim_debug_data->gh, &dummy, nullptr, debug_element_free);
 }
 
 void BLK_sim_debug_data_clear()
@@ -1391,13 +1391,13 @@ void BLK_sim_debug_data_clear()
     return;
   }
   if (_sim_debug_data->gh) {
-    BLI_ghash_clear(_sim_debug_data->gh, nullptr, debug_element_free);
+    BLD_ghash_clear(_sim_debug_data->gh, nullptr, debug_element_free);
   }
 }
 
 void BLK_sim_debug_data_clear_category(const char *category)
 {
-  int category_hash = int(BLI_ghashutil_strhash_p(category));
+  int category_hash = int(BLD_ghashutil_strhash_p(category));
 
   if (!_sim_debug_data) {
     return;
@@ -1405,16 +1405,16 @@ void BLK_sim_debug_data_clear_category(const char *category)
 
   if (_sim_debug_data->gh) {
     GHashIterator iter;
-    BLI_ghashIterator_init(&iter, _sim_debug_data->gh);
-    while (!BLI_ghashIterator_done(&iter)) {
+    BLD_ghashIterator_init(&iter, _sim_debug_data->gh);
+    while (!BLD_ghashIterator_done(&iter)) {
       const SimDebugElement *elem = static_cast<const SimDebugElement *>(
-          BLI_ghashIterator_getValue(&iter));
+          BLD_ghashIterator_getValue(&iter));
 
       /* Removing invalidates the current iterator, so step before removing. */
-      BLI_ghashIterator_step(&iter);
+      BLD_ghashIterator_step(&iter);
 
       if (elem->category_hash == category_hash) {
-        BLI_ghash_remove(_sim_debug_data->gh, elem, nullptr, debug_element_free);
+        BLD_ghash_remove(_sim_debug_data->gh, elem, nullptr, debug_element_free);
       }
     }
   }

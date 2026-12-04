@@ -9,7 +9,7 @@
 #include <cstddef>
 #include <cstring>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -201,7 +201,7 @@ static void deform_verts(ModifierData *md,
   if (DEG_is_active(ctx->depsgraph)) {
     Object *object_orig = DEG_get_original(ctx->object);
     ModifierData *md_orig = BLK_modifiers_findby_name(object_orig, psmd->modifier.name);
-    BLI_assert(md_orig != nullptr);
+    BLD_assert(md_orig != nullptr);
     ParticleSystemModifierData *psmd_orig = reinterpret_cast<ParticleSystemModifierData *>(
         md_orig);
     psmd_orig->flag = psmd->flag;

@@ -13,8 +13,8 @@
  * This API uses #BMesh data structures and doesn't have limitations for manifold meshes.
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_editmesh.hh"
 
@@ -118,7 +118,7 @@ int bm_mesh_calc_uv_islands(const Scene *scene,
                             const float aspect_y,
                             const BMUVOffsets &uv_offsets)
 {
-  BLI_assert(uv_offsets.uv >= 0);
+  BLD_assert(uv_offsets.uv >= 0);
   int island_added = 0;
   BM_mesh_elem_table_ensure(bm, BM_FACE);
 
@@ -162,7 +162,7 @@ int bm_mesh_calc_uv_islands(const Scene *scene,
     island->faces_len = faces_len;
     island->offsets = uv_offsets;
     island->aspect_y = aspect_y;
-    BLI_addtail(island_list, island);
+    BLD_addtail(island_list, island);
     island_added += 1;
   }
 

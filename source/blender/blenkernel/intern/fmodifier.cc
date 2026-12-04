@@ -21,11 +21,11 @@
 
 #include "BLDT_translation.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_noise.hh"
-#include "BLI_noise_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_noise.hh"
+#include "BLD_noise_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_fcurve.hh"
 
@@ -632,7 +632,7 @@ static float fcm_cycles_time(
 
   /* It shouldn't be possible for this modifier type to be anywhere other than
    * the top of the stack. If it is, something's wrong. */
-  BLI_assert(fcm->prev == nullptr);
+  BLD_assert(fcm->prev == nullptr);
 
   if (fcu == nullptr || (fcu->bezt == nullptr && fcu->fpt == nullptr)) {
     return evaltime;
@@ -650,7 +650,7 @@ static float fcm_cycles_time(
     lastkey[1] = lastbezt->vec[1][1];
   }
   else {
-    BLI_assert(fcu->fpt != nullptr);
+    BLD_assert(fcu->fpt != nullptr);
     const FPoint *prevfpt = fcu->fpt;
     const FPoint *lastfpt = prevfpt + fcu->totvert - 1;
 
@@ -824,7 +824,7 @@ static void fcm_noise_evaluate(const FCurve * /*fcu*/,
      * - 0.1 is passed as the 'z' value, otherwise evaluation fails for size = phase = 1
      *   with evaltime being an integer (which happens when evaluating on frame by frame basis)
      */
-    noise = BLI_noise_turbulence(
+    noise = BLD_noise_turbulence(
         data->size, evaltime - data->offset, data->phase, 0.1f, data->depth);
   }
   else {
@@ -1019,7 +1019,7 @@ static float fcm_smooth_frame(const FCurve *fcu,
   const int filter_width = data->filter_width;
 
   /* If filter_width is too small, the smoothing weight will become zero. */
-  BLI_assert(filter_width >= 0.1);
+  BLD_assert(filter_width >= 0.1);
 
   /* Hold variables for weight, so we can compensate for the influence of the modifier. */
   float total_weighted_value = 0.0f;
@@ -1047,7 +1047,7 @@ static float fcm_smooth_frame(const FCurve *fcu,
   }
 
   if (total_weight <= 0.0f) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return default_value;
   }
 
@@ -1137,7 +1137,7 @@ static void fmods_init_typeinfo()
     if (!fmodifiersTypeInfo[i]) {
       continue;
     }
-    BLI_assert_msg(i == fmodifiersTypeInfo[i]->type,
+    BLD_assert_msg(i == fmodifiersTypeInfo[i]->type,
                    "fmodifiersTypeInfo should be indexed by the modifier type number");
   }
 #endif
@@ -1194,7 +1194,7 @@ FModifier *add_fmodifier(ListBaseT<FModifier> *modifiers, int type, FCurve *owne
   fcm->ui_expand_flag = UI_PANEL_DATA_EXPAND_ROOT; /* Expand the main panel, not the sub-panels. */
   fcm->curve = owner_fcu;
   fcm->influence = 1.0f;
-  BLI_addtail(modifiers, fcm);
+  BLD_addtail(modifiers, fcm);
 
   BLK_fmodifier_ensure_flag(modifiers);
 
@@ -1259,7 +1259,7 @@ void copy_fmodifiers(ListBaseT<FModifier> *dst, const ListBaseT<FModifier> *src)
   }
 
   dst->clear_no_delete();
-  BLI_duplicatelist(dst, src);
+  BLD_duplicatelist(dst, src);
 
   for (fcm = dst->first(), srcfcm = src->first(); fcm && srcfcm;
        srcfcm = srcfcm->next, fcm = fcm->next)
@@ -1301,7 +1301,7 @@ bool remove_fmodifier(ListBaseT<FModifier> *modifiers, FModifier *fcm)
 
   /* remove modifier from stack */
   if (modifiers) {
-    BLI_freelinkN(modifiers, fcm);
+    BLD_freelinkN(modifiers, fcm);
 
     /* update the fcurve if the Cycles modifier is removed */
     if (update_fcu) {

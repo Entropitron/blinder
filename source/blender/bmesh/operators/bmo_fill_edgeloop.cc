@@ -92,7 +92,7 @@ void bmo_edgeloop_fill_exec(BMesh *bm, BMOperator *op)
 
       /* this should never fail, as long as (totv_used < totv)
        * we should have marked verts available */
-      BLI_assert(BMO_vert_flag_test(bm, v, VERT_USED));
+      BLD_assert(BMO_vert_flag_test(bm, v, VERT_USED));
 
       /* watch it, 'i' is used for final face length */
       i = 0;

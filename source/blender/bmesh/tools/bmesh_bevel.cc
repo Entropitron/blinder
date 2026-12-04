@@ -16,18 +16,18 @@
 #include "BLD_meshdata_types.h"
 #include "BLD_modifier_types.h"
 
-#include "BLI_alloca.hh"
-#include "BLI_map.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_memarena.hh"
-#include "BLI_set.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_alloca.hh"
+#include "BLD_map.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_base_safe.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_memarena.hh"
+#include "BLD_set.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 #include "BLK_curveprofile.h"
 #include "BLK_customdata.hh"
@@ -46,7 +46,7 @@ namespace blinder {
 
 // #define BEVEL_DEBUG_TIME
 #ifdef BEVEL_DEBUG_TIME
-#  include "BLI_time.hh"
+#  include "BLD_time.hh"
 #endif
 
 #define BEVEL_EPSILON_D 1e-6
@@ -347,7 +347,7 @@ struct BevelParams {
   Vector<UVVertMap> uv_vert_maps;
   /**
    * Use for all allocations while bevel runs.
-   * \note If we need to free we can switch to `BLI_mempool`.
+   * \note If we need to free we can switch to `BLD_mempool`.
    */
   MemArena *mem_arena;
   /** Profile vertex location and spacings. */
@@ -802,8 +802,8 @@ static bool nearly_parallel(const float d1[3], const float d2[3])
  */
 static bool nearly_parallel_normalized(const float d1[3], const float d2[3])
 {
-  BLI_ASSERT_UNIT_V3(d1);
-  BLI_ASSERT_UNIT_V3(d2);
+  BLD_ASSERT_UNIT_V3(d1);
+  BLD_ASSERT_UNIT_V3(d2);
 
   const float direction_dot = dot_v3v3(d1, d2);
   return compare_ff(fabsf(direction_dot), 1.0f, BEVEL_EPSILON_ANG_DOT);
@@ -813,7 +813,7 @@ static bool nearly_parallel_normalized(const float d1[3], const float d2[3])
  * list with entry point bv->boundstart, and return it. */
 static BoundVert *add_new_bound_vert(MemArena *mem_arena, VMesh *vm, const float co[3])
 {
-  BoundVert *ans = static_cast<BoundVert *>(BLI_memarena_alloc(mem_arena, sizeof(BoundVert)));
+  BoundVert *ans = static_cast<BoundVert *>(BLD_memarena_alloc(mem_arena, sizeof(BoundVert)));
 
   copy_v3_v3(ans->nv.co, co);
   if (!vm->boundstart) {
@@ -841,7 +841,7 @@ static BoundVert *add_new_bound_vert(MemArena *mem_arena, VMesh *vm, const float
   return ans;
 }
 
-BLI_INLINE void adjust_bound_vert(BoundVert *bv, const float co[3])
+BLD_INLINE void adjust_bound_vert(BoundVert *bv, const float co[3])
 {
   copy_v3_v3(bv->nv.co, co);
 }
@@ -911,7 +911,7 @@ static EdgeHalf *find_other_end_edge_half(BevelParams *bp, EdgeHalf *e, BevVert 
       *r_bvother = bvo;
     }
     EdgeHalf *eother = find_edge_half(bvo, e->e);
-    BLI_assert(eother != nullptr);
+    BLD_assert(eother != nullptr);
     return eother;
   }
   if (r_bvother) {
@@ -977,7 +977,7 @@ static UVFace *register_uv_face(BevelParams *bp, BMFace *fnew, BMFace *frep, BMF
     return nullptr;
   }
 
-  UVFace *uv_face = static_cast<UVFace *>(BLI_memarena_alloc(bp->mem_arena, sizeof(UVFace)));
+  UVFace *uv_face = static_cast<UVFace *>(BLD_memarena_alloc(bp->mem_arena, sizeof(UVFace)));
   uv_face->f = fnew;
   uv_face->attached_frep = nullptr;
   if (frep_arr && frep_arr[0]) {
@@ -1028,7 +1028,7 @@ static void update_uv_vert_map(BevelParams *bp,
        * field. */
       BMVert *orig_v = nv_bv_map ? nv_bv_map->lookup(l->v) : bv;
       BMLoop *orig_l = BM_face_vert_share_loop(uv_face->attached_frep, orig_v);
-      BLI_assert(orig_l != nullptr);
+      BLD_assert(orig_l != nullptr);
 
       bool is_bucket_found = false;
       BMIter iter2;
@@ -1044,7 +1044,7 @@ static void update_uv_vert_map(BevelParams *bp,
         }
 
         BMLoop *orig_l2 = BM_face_vert_share_loop(uv_face2->attached_frep, orig_v);
-        BLI_assert(orig_l2 != nullptr);
+        BLD_assert(orig_l2 != nullptr);
 
         bool is_orig_uv_verts_connected = false;
         Vector<UVVertBucket> &orig_uv_vert_buckets = uv_vert_map.lookup(orig_v);
@@ -1093,7 +1093,7 @@ static void update_uv_vert_map(BevelParams *bp,
 static void determine_uv_vert_connectivity(BevelParams *bp, BMesh *bm, BMVert *v)
 {
   int num_uv_layers = CustomData_number_of_layers(&bm->ldata, CD_PROP_FLOAT2);
-  BLI_assert(bp->uv_vert_maps.size() == num_uv_layers);
+  BLD_assert(bp->uv_vert_maps.size() == num_uv_layers);
 
   for (int i = 0; i < num_uv_layers; ++i) {
     int uv_data_offset = CustomData_get_n_offset(&bm->ldata, CD_PROP_FLOAT2, i);
@@ -1124,7 +1124,7 @@ static void determine_uv_vert_connectivity(BevelParams *bp, BMesh *bm, BMVert *v
     /* For now `determine_uv_vert_connectivity` is expected to be run at the beginning of the bevel
      * operation, determining connectivity for each vertex `v` (from the original mesh). We expect
      * `bp->uv_vert_maps[i]` to not contain vertex `v` at this point in time. */
-    BLI_assert(bp->uv_vert_maps[i].contains(v) == false);
+    BLD_assert(bp->uv_vert_maps[i].contains(v) == false);
     bp->uv_vert_maps[i].add_new(v, uv_vert_buckets);
   }
 }
@@ -1137,7 +1137,7 @@ static void determine_uv_vert_connectivity(BevelParams *bp, BMesh *bm, BMVert *v
 static void bevel_merge_uvs(BevelParams *bp, BMesh *bm)
 {
   int num_uv_layers = CustomData_number_of_layers(&bm->ldata, CD_PROP_FLOAT2);
-  BLI_assert(bp->uv_vert_maps.size() == num_uv_layers);
+  BLD_assert(bp->uv_vert_maps.size() == num_uv_layers);
 
   for (int i = 0; i < num_uv_layers; ++i) {
     int uv_data_offset = CustomData_get_n_offset(&bm->ldata, CD_PROP_FLOAT2, i);
@@ -1260,7 +1260,7 @@ static BMFace *bev_create_ngon(BevelParams *bp,
         BMFace *interp_f;
         if (face_arr) {
           /* Assume loops of created face are in same order as verts. */
-          BLI_assert(l->v == vert_arr[i]);
+          BLD_assert(l->v == vert_arr[i]);
           interp_f = face_arr[i];
         }
         else {
@@ -1343,13 +1343,13 @@ static bool contig_ldata_across_edge(BMesh *bm, BMEdge *e, BMFace *f1, BMFace *f
   if (v1 == v2) {
     return false;
   }
-  BLI_assert((v1 == e->v1 && v2 == e->v2) || (v1 == e->v2 && v2 == e->v1));
+  BLD_assert((v1 == e->v1 && v2 == e->v2) || (v1 == e->v2 && v2 == e->v1));
   UNUSED_VARS_NDEBUG(v1, v2);
   BMLoop *lv1f1 = lef1;
   BMLoop *lv2f1 = lef1->next;
   BMLoop *lv1f2 = lef2->next;
   BMLoop *lv2f2 = lef2;
-  BLI_assert(lv1f1->v == v1 && lv1f1->f == f1 && lv2f1->v == v2 && lv2f1->f == f1 &&
+  BLD_assert(lv1f1->v == v1 && lv1f1->f == f1 && lv2f1->v == v2 && lv2f1->f == f1 &&
              lv1f2->v == v1 && lv1f2->f == f2 && lv2f2->v == v2 && lv2f2->f == f2);
   for (int i = 0; i < bm->ldata.totlayer; i++) {
     if (CustomData_layer_has_math(&bm->ldata, i)) {
@@ -1458,7 +1458,7 @@ static void math_layer_info_init(BevelParams *bp, BMesh *bm)
   BM_mesh_elem_table_ensure(bm, BM_FACE);
   int totface = bm->totface;
   int *face_component = static_cast<int *>(
-      BLI_memarena_alloc(bp->mem_arena, sizeof(int) * totface));
+      BLD_memarena_alloc(bp->mem_arena, sizeof(int) * totface));
   bp->math_layer_info.face_component = face_component;
 
   /* Use an array as a stack. Stack size can't exceed total faces if keep track of what is in
@@ -1476,7 +1476,7 @@ static void math_layer_info_init(BevelParams *bp, BMesh *bm)
     if (face_component[f] == -1 && !in_stack[f]) {
       int stack_top = 0;
       current_component++;
-      BLI_assert(stack_top < totface);
+      BLD_assert(stack_top < totface);
       stack[stack_top] = BM_face_at_index(bm, f);
       in_stack[f] = true;
       while (stack_top >= 0) {
@@ -1505,7 +1505,7 @@ static void math_layer_info_init(BevelParams *bp, BMesh *bm)
               }
               if (contig_ldata_across_edge(bm, bme, bmf, bmf_other)) {
                 stack_top++;
-                BLI_assert(stack_top < totface);
+                BLD_assert(stack_top < totface);
                 stack[stack_top] = bmf_other;
                 in_stack[bmf_other_index] = true;
               }
@@ -1545,7 +1545,7 @@ static void math_layer_info_init(BevelParams *bp, BMesh *bm)
       bot_face_component = face_component[f];
     }
   }
-  BLI_assert(top_face != nullptr && bot_face != nullptr);
+  BLD_assert(top_face != nullptr && bot_face != nullptr);
   UNUSED_VARS_NDEBUG(top_face, bot_face);
   swap_face_components(face_component, totface, face_component[0], top_face_component);
   if (bot_face_component != top_face_component) {
@@ -1575,8 +1575,8 @@ static BMFace *choose_rep_face(BevelParams *bp, BMFace **face, int nfaces)
   float (*value_vecs)[VEC_VALUE_LEN] = nullptr;
   int num_viable = 0;
 
-  value_vecs = BLI_array_alloca(value_vecs, nfaces);
-  bool *still_viable = BLI_array_alloca(still_viable, nfaces);
+  value_vecs = BLD_array_alloca(value_vecs, nfaces);
+  bool *still_viable = BLD_array_alloca(still_viable, nfaces);
   for (int f = 0; f < nfaces; f++) {
     BMFace *bmf = face[f];
     if (bmf == nullptr) {
@@ -1601,7 +1601,7 @@ static BMFace *choose_rep_face(BevelParams *bp, BMFace **face, int nfaces)
     value_vecs[f][value_index++] = cent[2];
     value_vecs[f][value_index++] = cent[0];
     value_vecs[f][value_index++] = cent[1];
-    BLI_assert(value_index == VEC_VALUE_LEN);
+    BLD_assert(value_index == VEC_VALUE_LEN);
   }
 
   /* Look for a face that has a unique minimum value for in a value_index,
@@ -1746,7 +1746,7 @@ static bool point_between_edges(
 static bool edge_edge_angle_less_than_180(const BMEdge *e1, const BMEdge *e2, const BMFace *f)
 {
   float dir1[3], dir2[3], cross[3];
-  BLI_assert(f != nullptr);
+  BLD_assert(f != nullptr);
   BMVert *v, *v1, *v2;
   if (e1->v1 == e2->v1) {
     v = e1->v1;
@@ -1769,7 +1769,7 @@ static bool edge_edge_angle_less_than_180(const BMEdge *e1, const BMEdge *e2, co
     v2 = e2->v1;
   }
   else {
-    BLI_assert(false);
+    BLD_assert(false);
     return false;
   }
   sub_v3_v3v3(dir1, v1->co, v->co);
@@ -2156,7 +2156,7 @@ static bool offset_on_edge_between(BevelParams *bp,
 {
   bool retval = false;
 
-  BLI_assert(e1->is_bev && e2->is_bev && !emid->is_bev);
+  BLD_assert(e1->is_bev && e2->is_bev && !emid->is_bev);
 
   float ang1, ang2;
   float meet1[3], meet2[3];
@@ -2251,7 +2251,7 @@ static void project_to_edge(const BMEdge *e,
   float otherco[3];
   if (!isect_line_line_v3(e->v1->co, e->v2->co, co_a, co_b, projco, otherco)) {
 #ifdef BEVEL_ASSERT_PROJECT
-    BLI_assert_msg(0, "project meet failure");
+    BLD_assert_msg(0, "project meet failure");
 #endif
     copy_v3_v3(projco, e->v1->co);
   }
@@ -2590,7 +2590,7 @@ static void make_unit_cube_map(
  */
 static double superellipse_co(double x, float r, bool rbig)
 {
-  BLI_assert(r > 0.0f);
+  BLD_assert(r > 0.0f);
 
   /* If r<1, mirror the superellipse function by (y=x)-line to get a numerically stable range
    * Possible because of symmetry, later mirror back. */
@@ -2622,11 +2622,11 @@ static void get_profile_point(BevelParams *bp, const Profile *pro, int i, int ns
 
   else {
     if (nseg == bp->seg) {
-      BLI_assert(pro->prof_co != nullptr);
+      BLD_assert(pro->prof_co != nullptr);
       copy_v3_v3(r_co, pro->prof_co + 3 * i);
     }
     else {
-      BLI_assert(is_power_of_2_i(nseg) && nseg <= bp->pro_spacing.seg_2);
+      BLD_assert(is_power_of_2_i(nseg) && nseg <= bp->pro_spacing.seg_2);
       /* Find spacing between sub-samples in `prof_co_2`. */
       int subsample_spacing = bp->pro_spacing.seg_2 / nseg;
       copy_v3_v3(r_co, pro->prof_co_2 + 3 * i * subsample_spacing);
@@ -2707,10 +2707,10 @@ static void calculate_profile(BevelParams *bp, BoundVert *bndv, bool reversed, b
   bool need_2 = bp->seg != bp->pro_spacing.seg_2;
   if (pro->prof_co == nullptr) {
     pro->prof_co = static_cast<float *>(
-        BLI_memarena_alloc(bp->mem_arena, sizeof(float[3]) * (bp->seg + 1)));
+        BLD_memarena_alloc(bp->mem_arena, sizeof(float[3]) * (bp->seg + 1)));
     if (need_2) {
       pro->prof_co_2 = static_cast<float *>(
-          BLI_memarena_alloc(bp->mem_arena, sizeof(float[3]) * (bp->pro_spacing.seg_2 + 1)));
+          BLD_memarena_alloc(bp->mem_arena, sizeof(float[3]) * (bp->pro_spacing.seg_2 + 1)));
     }
     else {
       pro->prof_co_2 = pro->prof_co;
@@ -2775,7 +2775,7 @@ static void snap_to_superellipsoid(float co[3], const float super_r, bool midlin
   float z = c;
   if (ELEM(r, PRO_SQUARE_R, PRO_SQUARE_IN_R)) {
     /* Will only be called for 2d profile. */
-    BLI_assert(fabsf(z) < BEVEL_EPSILON);
+    BLD_assert(fabsf(z) < BEVEL_EPSILON);
     z = 0.0f;
     x = min_ff(1.0f, x);
     y = min_ff(1.0f, y);
@@ -2898,7 +2898,7 @@ static void check_edge_data_seam_sharp_edges(BevVert *bv, int flag)
 
 static void bevel_extend_edge_data_ex(BevVert *bv, int flag)
 {
-  BLI_assert(ELEM(flag, BM_ELEM_SEAM, BM_ELEM_SMOOTH));
+  BLD_assert(ELEM(flag, BM_ELEM_SEAM, BM_ELEM_SMOOTH));
   VMesh *vm = bv->vmesh;
 
   BoundVert *bcur = bv->vmesh->boundstart, *start = bcur;
@@ -3246,7 +3246,7 @@ static void build_boundary_vertex_only(BevelParams *bp, BevVert *bv, bool constr
 {
   VMesh *vm = bv->vmesh;
 
-  BLI_assert(bp->affect_type == BEVEL_AFFECT_VERTICES);
+  BLD_assert(bp->affect_type == BEVEL_AFFECT_VERTICES);
 
   EdgeHalf *efirst = &bv->edges[0];
   EdgeHalf *e = efirst;
@@ -3394,7 +3394,7 @@ static void build_boundary_terminal_edge(BevelParams *bp,
   if (bv->edgecount >= 3) {
     /* Special case: snap profile to plane of adjacent two edges. */
     BoundVert *bndv = vm->boundstart;
-    BLI_assert(bndv->ebev != nullptr);
+    BLD_assert(bndv->ebev != nullptr);
     set_profile_params(bp, bv, bndv);
     move_profile_plane(bndv, bv->v);
   }
@@ -3437,7 +3437,7 @@ static void adjust_miter_coords(BevelParams *bp, BevVert *bv, EdgeHalf *emiter)
     v3 = v2->next;
   }
   else {
-    BLI_assert(miter_outer == BEVEL_MITER_ARC);
+    BLD_assert(miter_outer == BEVEL_MITER_ARC);
     v2 = nullptr;
     v3 = v1->next;
   }
@@ -3536,7 +3536,7 @@ static void build_boundary(BevelParams *bp, BevVert *bv, bool construct)
 
   /* Find a beveled edge to be efirst. */
   EdgeHalf *efirst = next_bev(bv, nullptr);
-  BLI_assert(efirst->is_bev);
+  BLD_assert(efirst->is_bev);
 
   if (bv->selcount == 1) {
     /* Special case: only one beveled edge in. */
@@ -3556,7 +3556,7 @@ static void build_boundary(BevelParams *bp, BevVert *bv, bool construct)
    * Non-beveled edges in between will just join to the appropriate juncture point. */
   EdgeHalf *e = efirst;
   do {
-    BLI_assert(e->is_bev);
+    BLD_assert(e->is_bev);
     EdgeHalf *eon = nullptr;
     /* Make the BoundVert for the right side of e; the other side will be made when the beveled
      * edge to the left of e is handled.
@@ -4283,7 +4283,7 @@ static void adjust_offsets(BevelParams *bp, BMesh *bm)
         if (!enext) {
           break;
         }
-        BLI_assert(enext != nullptr);
+        BLD_assert(enext != nullptr);
         BoundVert *vnext = enext->leftv;
         v->adjchain = vnext;
         vchainend = vnext;
@@ -4387,12 +4387,12 @@ static BoundVert *pipe_test(BevVert *bv)
 
 static VMesh *new_adj_vmesh(MemArena *mem_arena, int count, int seg, BoundVert *bounds)
 {
-  VMesh *vm = static_cast<VMesh *>(BLI_memarena_alloc(mem_arena, sizeof(VMesh)));
+  VMesh *vm = static_cast<VMesh *>(BLD_memarena_alloc(mem_arena, sizeof(VMesh)));
   vm->count = count;
   vm->seg = seg;
   vm->boundstart = bounds;
   vm->mesh = static_cast<NewVert *>(
-      BLI_memarena_alloc(mem_arena, sizeof(NewVert) * count * (1 + seg / 2) * (1 + seg)));
+      BLD_memarena_alloc(mem_arena, sizeof(NewVert) * count * (1 + seg / 2) * (1 + seg)));
   vm->mesh_kind = M_ADJ;
   return vm;
 }
@@ -4413,7 +4413,7 @@ static NewVert *mesh_vert_canon(VMesh *vm, int i, int j, int k)
   int ns = vm->seg;
   int ns2 = ns / 2;
   int odd = ns % 2;
-  BLI_assert(0 <= i && i <= n && 0 <= j && j <= ns && 0 <= k && k <= ns);
+  BLD_assert(0 <= i && i <= n && 0 <= j && j <= ns && 0 <= k && k <= ns);
 
   if (!odd && j == ns2 && k == ns2) {
     return mesh_vert(vm, 0, j, k);
@@ -4597,10 +4597,10 @@ static VMesh *interp_vmesh(BevelParams *bp, VMesh *vm_in, int nseg)
   int odd = nseg % 2;
   VMesh *vm_out = new_adj_vmesh(bp->mem_arena, n_bndv, nseg, vm_in->boundstart);
 
-  float *prev_frac = BLI_array_alloca(prev_frac, (ns_in + 1));
-  float *frac = BLI_array_alloca(frac, (ns_in + 1));
-  float *new_frac = BLI_array_alloca(new_frac, (nseg + 1));
-  float *prev_new_frac = BLI_array_alloca(prev_new_frac, (nseg + 1));
+  float *prev_frac = BLD_array_alloca(prev_frac, (ns_in + 1));
+  float *frac = BLD_array_alloca(frac, (ns_in + 1));
+  float *new_frac = BLD_array_alloca(new_frac, (nseg + 1));
+  float *prev_new_frac = BLD_array_alloca(prev_new_frac, (nseg + 1));
 
   fill_vmesh_fracs(vm_in, prev_frac, n_bndv - 1);
   BoundVert *bndv = vm_in->boundstart;
@@ -4668,7 +4668,7 @@ static VMesh *cubic_subdiv(BevelParams *bp, VMesh *vm_in)
   int n_boundary = vm_in->count;
   int ns_in = vm_in->seg;
   int ns_in2 = ns_in / 2;
-  BLI_assert(ns_in % 2 == 0);
+  BLD_assert(ns_in % 2 == 0);
   int ns_out = 2 * ns_in;
   VMesh *vm_out = new_adj_vmesh(bp->mem_arena, n_boundary, ns_out, vm_in->boundstart);
 
@@ -5280,7 +5280,7 @@ static void get_incident_edges(BMFace *f, BMVert *v, BMEdge **r_e1, BMEdge **r_e
 
 static BMEdge *find_closer_edge(float *co, BMEdge *e1, BMEdge *e2)
 {
-  BLI_assert(e1 != nullptr && e2 != nullptr);
+  BLD_assert(e1 != nullptr && e2 != nullptr);
   float dsq1 = dist_squared_to_line_segment_v3(co, e1->v1->co, e1->v2->co);
   float dsq2 = dist_squared_to_line_segment_v3(co, e2->v1->co, e2->v2->co);
   if (dsq1 < dsq2) {
@@ -5306,7 +5306,7 @@ static int find_face_internal_boundverts(const BevVert *bv,
   }
   int n_internal = 0;
   VMesh *vm = bv->vmesh;
-  BLI_assert(vm != nullptr);
+  BLD_assert(vm != nullptr);
   BoundVert *v = vm->boundstart;
   do {
     /* Possible speedup: do the matrix projection done by the following
@@ -5337,12 +5337,12 @@ static float projected_boundary_area(BevVert *bv, BMFace *f)
 {
   BMEdge *e1, *e2;
   VMesh *vm = bv->vmesh;
-  float (*proj_co)[2] = BLI_array_alloca(proj_co, vm->count);
+  float (*proj_co)[2] = BLD_array_alloca(proj_co, vm->count);
   float axis_mat[3][3];
   axis_dominant_v3_to_m3(axis_mat, f->no);
   get_incident_edges(f, bv->v, &e1, &e2);
-  BLI_assert(e1 != nullptr && e2 != nullptr);
-  BLI_assert(vm != nullptr);
+  BLD_assert(e1 != nullptr && e2 != nullptr);
+  BLD_assert(vm != nullptr);
   BoundVert *v = vm->boundstart;
   int i = 0;
   BoundVert *unsnapped[3];
@@ -5380,7 +5380,7 @@ static float projected_boundary_area(BevVert *bv, BMFace *f)
  */
 static bool is_bad_uv_poly(BevVert *bv, BMFace *frep)
 {
-  BLI_assert(bv->vmesh != nullptr);
+  BLD_assert(bv->vmesh != nullptr);
   float area = projected_boundary_area(bv, frep);
   return area < BEVEL_EPSILON_BIG;
 }
@@ -5408,7 +5408,7 @@ static BMFace *frep_for_center_poly(BevelParams *bp, BevVert *bv)
   BMFace *any_bmf = nullptr;
   bool consider_all_faces = bv->selcount == 1 || bp->affect_vertices_odd;
   /* Make an array that can hold maximum possible number of choices. */
-  BMFace **fchoices = BLI_array_alloca(fchoices, bv->edgecount);
+  BMFace **fchoices = BLD_array_alloca(fchoices, bv->edgecount);
   /* For each choice, need to remember the unsnapped BoundVerts. */
 
   for (int i = 0; i < bv->edgecount; i++) {
@@ -5835,7 +5835,7 @@ static void snap_edges_for_vmesh_vert(int i,
                                       const bool *frep_beats_next,
                                       BMEdge *r_snap_edges[4])
 {
-  BLI_assert(0 <= i && i < n_bndv && 0 <= j && j < ns2 && 0 <= k && k <= ns2);
+  BLD_assert(0 <= i && i < n_bndv && 0 <= j && j < ns2 && 0 <= k && k <= ns2);
   for (int corner = 0; corner < 4; corner++) {
     r_snap_edges[corner] = nullptr;
     if (ns % 2 == 0) {
@@ -5893,7 +5893,7 @@ static void bevel_build_rings(BevelParams *bp, BMesh *bm, BevVert *bv, BoundVert
   int ns = bv->vmesh->seg;
   int ns2 = ns / 2;
   int odd = ns % 2;
-  BLI_assert(n_bndv >= 3 && ns > 1);
+  BLD_assert(n_bndv >= 3 && ns > 1);
 
   VMesh *vm1;
   if (bp->pro_super_r == PRO_SQUARE_R && bv->selcount >= 3 && !odd &&
@@ -5936,7 +5936,7 @@ static void bevel_build_rings(BevelParams *bp, BMesh *bm, BevVert *bv, BoundVert
   vmesh_copy_equiv_verts(vm);
 
   /* Find and store the interpolation face for each BoundVert. */
-  BMFace **bndv_rep_faces = BLI_array_alloca(bndv_rep_faces, n_bndv);
+  BMFace **bndv_rep_faces = BLD_array_alloca(bndv_rep_faces, n_bndv);
   BoundVert *bndv = vm->boundstart;
   do {
     int i = bndv->index;
@@ -5950,10 +5950,10 @@ static void bevel_build_rings(BevelParams *bp, BMesh *bm, BevVert *bv, BoundVert
   bool *frep_beats_next = nullptr;
   BMFace *center_frep = nullptr;
   if (odd && bp->affect_type == BEVEL_AFFECT_EDGES) {
-    center_verts = BLI_array_alloca(center_verts, n_bndv);
-    center_edge_snaps = BLI_array_alloca(center_edge_snaps, n_bndv);
-    center_face_interps = BLI_array_alloca(center_face_interps, n_bndv);
-    frep_beats_next = BLI_array_alloca(frep_beats_next, n_bndv);
+    center_verts = BLD_array_alloca(center_verts, n_bndv);
+    center_edge_snaps = BLD_array_alloca(center_edge_snaps, n_bndv);
+    center_face_interps = BLD_array_alloca(center_face_interps, n_bndv);
+    frep_beats_next = BLD_array_alloca(frep_beats_next, n_bndv);
     center_frep = frep_for_center_poly(bp, bv);
     for (int i = 0; i < n_bndv; i++) {
       center_edge_snaps[i] = nullptr;
@@ -6005,7 +6005,7 @@ static void bevel_build_rings(BevelParams *bp, BMesh *bm, BevVert *bv, BoundVert
         BMVert *bmv3 = mesh_vert(vm, i, j + 1, k + 1)->v;
         BMVert *bmv4 = mesh_vert(vm, i, j + 1, k)->v;
         BMVert *bmvs[4] = {bmv1, bmv2, bmv3, bmv4};
-        BLI_assert(bmv1 && bmv2 && bmv3 && bmv4);
+        BLD_assert(bmv1 && bmv2 && bmv3 && bmv4);
         /* For each created quad, the UVs etc. will be interpolated
          * in potentially a different face for each corner and may need
          * to snap to a particular edge before interpolating.
@@ -6199,7 +6199,7 @@ static void bevel_build_cutoff(BevelParams *bp, BMesh *bm, BevVert *bv)
 #ifdef DEBUG_CUSTOM_PROFILE_CUTOFF
   printf("Building profile cutoff faces.\n");
 #endif
-  BMVert **face_bmverts = static_cast<BMVert **>(BLI_memarena_alloc(
+  BMVert **face_bmverts = static_cast<BMVert **>(BLD_memarena_alloc(
       bp->mem_arena, sizeof(BMVert *) * max_ii(bp->seg + 2 + build_center_face, n_bndv)));
   bndv = bv->vmesh->boundstart;
   do {
@@ -6341,7 +6341,7 @@ static BMFace *bevel_build_poly(BevelParams *bp, BMesh *bm, BevVert *bv)
 
 static void bevel_build_trifan(BevelParams *bp, BMesh *bm, BevVert *bv)
 {
-  BLI_assert(next_bev(bv, nullptr)->seg == 1 || bv->selcount == 1);
+  BLD_assert(next_bev(bv, nullptr)->seg == 1 || bv->selcount == 1);
 
   BMFace *f = bevel_build_poly(bp, bm, bv);
 
@@ -6356,7 +6356,7 @@ static void bevel_build_trifan(BevelParams *bp, BMesh *bm, BevVert *bv)
   while (f->len > 3) {
     BMLoop *l_new;
     BMFace *f_new;
-    BLI_assert(v_fan == l_fan->v);
+    BLD_assert(v_fan == l_fan->v);
     f_new = BM_face_split(bm, f, l_fan, l_fan->next->next, &l_new, nullptr, false);
     flag_out_edge(bm, l_new->e);
 
@@ -6372,7 +6372,7 @@ static void bevel_build_trifan(BevelParams *bp, BMesh *bm, BevVert *bv)
         l_fan = l_new->prev;
       }
       else {
-        BLI_assert(0);
+        BLD_assert(0);
       }
     }
     else {
@@ -6385,7 +6385,7 @@ static void bevel_build_trifan(BevelParams *bp, BMesh *bm, BevVert *bv)
         l_fan = l_fan->prev;
       }
       else {
-        BLI_assert(0);
+        BLD_assert(0);
       }
     }
     record_face_kind(bp, f_new, F_VERT);
@@ -6401,7 +6401,7 @@ static void bevel_vert_two_edges(BevelParams *bp, BMesh *bm, BevVert *bv)
 {
   VMesh *vm = bv->vmesh;
 
-  BLI_assert(vm->count == 2 && bp->affect_type == BEVEL_AFFECT_VERTICES);
+  BLD_assert(vm->count == 2 && bp->affect_type == BEVEL_AFFECT_VERTICES);
 
   BMVert *v1 = mesh_vert(vm, 0, 0, 0)->v;
   BMVert *v2 = mesh_vert(vm, 1, 0, 0)->v;
@@ -6434,11 +6434,11 @@ static void bevel_vert_two_edges(BevelParams *bp, BMesh *bm, BevVert *bv)
 
   if (BM_vert_face_check(bv->v) == false) {
     BMEdge *e_eg = bv->edges[0].e;
-    BLI_assert(e_eg != nullptr);
+    BLD_assert(e_eg != nullptr);
     for (int k = 0; k < ns; k++) {
       v1 = mesh_vert(vm, 0, 0, k)->v;
       v2 = mesh_vert(vm, 0, 0, k + 1)->v;
-      BLI_assert(v1 != nullptr && v2 != nullptr);
+      BLD_assert(v1 != nullptr && v2 != nullptr);
       BMEdge *bme = BM_edge_create(bm, v1, v2, e_eg, BM_CREATE_NO_DOUBLE);
       if (bme) {
         flag_out_edge(bm, bme);
@@ -6459,7 +6459,7 @@ static void build_vmesh(BevelParams *bp, BMesh *bm, BevVert *bv)
   int ns2 = ns / 2;
 
   vm->mesh = static_cast<NewVert *>(
-      BLI_memarena_alloc(bp->mem_arena, sizeof(NewVert) * n * (ns2 + 1) * (ns + 1)));
+      BLD_memarena_alloc(bp->mem_arena, sizeof(NewVert) * n * (ns2 + 1) * (ns + 1)));
 
   /* Special case: just two beveled edges welded together. */
   const bool weld = (bv->selcount == 2) && (vm->count == 2);
@@ -6626,9 +6626,9 @@ static int bevel_edge_order_extend(BMesh *bm, BevVert *bv, int i)
   int j = i;
   for (int sucindex = 0; sucindex < nsucs; sucindex++) {
     BMEdge *nextbme = sucs[sucindex];
-    BLI_assert(nextbme != nullptr);
-    BLI_assert(!BM_BEVEL_EDGE_TAG_TEST(nextbme));
-    BLI_assert(j + 1 < bv->edgecount);
+    BLD_assert(nextbme != nullptr);
+    BLD_assert(!BM_BEVEL_EDGE_TAG_TEST(nextbme));
+    BLD_assert(j + 1 < bv->edgecount);
     bv->edges[j + 1].e = nextbme;
     BM_BEVEL_EDGE_TAG_ENABLE(nextbme);
     int tryj = bevel_edge_order_extend(bm, bv, j + 1);
@@ -6652,7 +6652,7 @@ static int bevel_edge_order_extend(BMesh *bm, BevVert *bv, int i)
     /* Save_path should have from j + 1 to bestj inclusive.
      * Edges to add to edges[] before returning. */
     for (int k = j + 1; k <= bestj; k++) {
-      BLI_assert(save_path[k - (j + 1)] != nullptr);
+      BLD_assert(save_path[k - (j + 1)] != nullptr);
       bv->edges[k].e = save_path[k - (j + 1)];
       BM_BEVEL_EDGE_TAG_ENABLE(bv->edges[k].e);
     }
@@ -6766,7 +6766,7 @@ static void find_bevel_edge_order(BMesh *bm, BevVert *bv, BMEdge *first_bme)
 {
   int ntot = bv->edgecount;
   for (int i = 0;;) {
-    BLI_assert(first_bme != nullptr);
+    BLD_assert(first_bme != nullptr);
     bv->edges[i].e = first_bme;
     BM_BEVEL_EDGE_TAG_ENABLE(first_bme);
     if (i == 0 && fast_bevel_edge_order(bv)) {
@@ -6800,7 +6800,7 @@ static void find_bevel_edge_order(BMesh *bm, BevVert *bv, BMEdge *first_bme)
     EdgeHalf *e2 = (i == bv->edgecount - 1) ? &bv->edges[0] : &bv->edges[i + 1];
     BMEdge *bme = e->e;
     BMEdge *bme2 = e2->e;
-    BLI_assert(bme != nullptr);
+    BLD_assert(bme != nullptr);
     if (e->fnext != nullptr || e2->fprev != nullptr) {
       continue;
     }
@@ -6845,7 +6845,7 @@ static BevVert *bevel_vert_construct(BMesh *bm, BevelParams *bp, BMVert *v)
     int face_count = BM_edge_face_count(bme);
     BM_BEVEL_EDGE_TAG_DISABLE(bme);
     if (BM_elem_flag_test(bme, BM_ELEM_TAG) && bp->affect_type != BEVEL_AFFECT_VERTICES) {
-      BLI_assert(face_count == 2);
+      BLD_assert(face_count == 2);
       nsel++;
       if (!first_bme) {
         first_bme = bme;
@@ -6879,22 +6879,22 @@ static BevVert *bevel_vert_construct(BMesh *bm, BevelParams *bp, BMVert *v)
     return nullptr;
   }
 
-  BevVert *bv = static_cast<BevVert *>(BLI_memarena_alloc(bp->mem_arena, sizeof(BevVert)));
+  BevVert *bv = static_cast<BevVert *>(BLD_memarena_alloc(bp->mem_arena, sizeof(BevVert)));
   bv->v = v;
   bv->edgecount = tot_edges;
   bv->selcount = nsel;
   bv->wirecount = tot_wire;
   bv->offset = bp->offset;
   bv->edges = static_cast<EdgeHalf *>(
-      BLI_memarena_alloc(bp->mem_arena, sizeof(EdgeHalf) * tot_edges));
+      BLD_memarena_alloc(bp->mem_arena, sizeof(EdgeHalf) * tot_edges));
   if (tot_wire) {
     bv->wire_edges = static_cast<BMEdge **>(
-        BLI_memarena_alloc(bp->mem_arena, sizeof(BMEdge *) * tot_wire));
+        BLD_memarena_alloc(bp->mem_arena, sizeof(BMEdge *) * tot_wire));
   }
   else {
     bv->wire_edges = nullptr;
   }
-  bv->vmesh = static_cast<VMesh *>(BLI_memarena_alloc(bp->mem_arena, sizeof(VMesh)));
+  bv->vmesh = static_cast<VMesh *>(BLD_memarena_alloc(bp->mem_arena, sizeof(VMesh)));
   bv->vmesh->seg = bp->seg;
 
   bp->vert_hash.add(v, bv);
@@ -7025,7 +7025,7 @@ static BevVert *bevel_vert_construct(BMesh *bm, BevelParams *bp, BMVert *v)
           break;
         }
         default: {
-          BLI_assert_msg(0, "bad bevel offset kind");
+          BLD_assert_msg(0, "bad bevel offset kind");
           e->offset_l_spec = bp->offset;
           break;
         }
@@ -7104,11 +7104,11 @@ static BevVert *bevel_vert_construct(BMesh *bm, BevelParams *bp, BMVert *v)
     int i = 0;
     BM_ITER_ELEM (bme, &iter, v, BM_EDGES_OF_VERT) {
       if (BM_edge_is_wire(bme)) {
-        BLI_assert(i < bv->wirecount);
+        BLD_assert(i < bv->wirecount);
         bv->wire_edges[i++] = bme;
       }
     }
-    BLI_assert(i == bv->wirecount);
+    BLD_assert(i == bv->wirecount);
   }
 
   return bv;
@@ -7133,10 +7133,10 @@ static bool bev_rebuild_polygon(BMesh *bm,
       BevVert *bv = find_bevvert(bp, l->v);
       VMesh *vm = bv->vmesh;
       EdgeHalf *e = find_edge_half(bv, l->e);
-      BLI_assert(e != nullptr);
+      BLD_assert(e != nullptr);
       BMEdge *bme = e->e;
       EdgeHalf *eprev = find_edge_half(bv, lprev->e);
-      BLI_assert(eprev != nullptr);
+      BLD_assert(eprev != nullptr);
 
       /* Which direction around our vertex do we travel to match orientation of f? */
       bool go_ccw;
@@ -7183,7 +7183,7 @@ static bool bev_rebuild_polygon(BMesh *bm,
           on_profile_start = true;
         }
       }
-      BLI_assert(vstart != nullptr && vend != nullptr);
+      BLD_assert(vstart != nullptr && vend != nullptr);
       BoundVert *v = vstart;
       if (!on_profile_start) {
         vv.append(v->nv.v);
@@ -7259,11 +7259,11 @@ static bool bev_rebuild_polygon(BMesh *bm,
         bp, bm, vv.data(), n, nullptr, f, nullptr, nullptr, &nv_bv_map, -1, true);
 
     /* Copy attributes from old edges. */
-    BLI_assert(n == ee.size());
+    BLD_assert(n == ee.size());
     BMEdge *bme_prev = ee[n - 1];
     for (int k = 0; k < n; k++) {
       BMEdge *bme_new = BM_edge_exists(vv[k], vv[(k + 1) % n]);
-      BLI_assert(ee[k] && bme_new);
+      BLD_assert(ee[k] && bme_new);
       if (ee[k] != bme_new) {
         BM_elem_attrs_copy(bm, ee[k], bme_new);
         /* Want to undo seam and smooth for corner segments
@@ -7432,7 +7432,7 @@ static void weld_cross_attrs_copy(BMesh *bm, BevVert *bv, VMesh *vm, int vmindex
       break;
     }
   }
-  BLI_assert(bme_prev && bme_next);
+  BLD_assert(bme_prev && bme_next);
 
   /* Want seams and sharp edges to cross only if that way on both sides. */
   bool disable_seam = BM_elem_flag_test(bme_prev, BM_ELEM_SEAM) !=
@@ -7444,7 +7444,7 @@ static void weld_cross_attrs_copy(BMesh *bm, BevVert *bv, VMesh *vm, int vmindex
   for (int i = 0; i < nseg; i++) {
     BMEdge *bme = BM_edge_exists(mesh_vert(vm, vmindex, 0, i)->v,
                                  mesh_vert(vm, vmindex, 0, i + 1)->v);
-    BLI_assert(bme);
+    BLD_assert(bme);
     BM_elem_attrs_copy(bm, bme_prev, bme);
     if (disable_seam) {
       BM_elem_flag_disable(bme, BM_ELEM_SEAM);
@@ -7469,12 +7469,12 @@ static void bevel_build_edge_polygons(BMesh *bm, BevelParams *bp, BMEdge *bme)
   BevVert *bv1 = find_bevvert(bp, bme->v1);
   BevVert *bv2 = find_bevvert(bp, bme->v2);
 
-  BLI_assert(bv1 && bv2);
+  BLD_assert(bv1 && bv2);
 
   EdgeHalf *e1 = find_edge_half(bv1, bme);
   EdgeHalf *e2 = find_edge_half(bv2, bme);
 
-  BLI_assert(e1 && e2);
+  BLD_assert(e1 && e2);
 
   /*
    *      bme->v1
@@ -7487,14 +7487,14 @@ static void bevel_build_edge_polygons(BMesh *bm, BevelParams *bp, BMEdge *bme)
    *      bme->v2
    */
   int nseg = e1->seg;
-  BLI_assert(nseg > 0 && nseg == e2->seg);
+  BLD_assert(nseg > 0 && nseg == e2->seg);
 
   BMVert *bmv1 = e1->leftv->nv.v;
   BMVert *bmv4 = e1->rightv->nv.v;
   BMVert *bmv2 = e2->rightv->nv.v;
   BMVert *bmv3 = e2->leftv->nv.v;
 
-  BLI_assert(bmv1 && bmv2 && bmv3 && bmv4);
+  BLD_assert(bmv1 && bmv2 && bmv3 && bmv4);
 
   BMFace *f1 = e1->fprev;
   BMFace *f2 = e1->fnext;
@@ -7607,7 +7607,7 @@ static void bevel_build_edge_polygons(BMesh *bm, BevelParams *bp, BMEdge *bme)
   /* Copy edge data to first and last edge. */
   BMEdge *bme1 = BM_edge_exists(bmv1, bmv2);
   BMEdge *bme2 = BM_edge_exists(bmv3, bmv4);
-  BLI_assert(bme1 && bme2);
+  BLD_assert(bme1 && bme2);
   BM_elem_attrs_copy(bm, bme, bme1);
   BM_elem_attrs_copy(bm, bme, bme2);
 
@@ -7945,9 +7945,9 @@ static void set_profile_spacing(BevelParams *bp, ProfileSpacing *pro_spacing, bo
   }
   else {
     pro_spacing->xvals_2 = static_cast<double *>(
-        BLI_memarena_alloc(bp->mem_arena, sizeof(double) * (seg_2 + 1)));
+        BLD_memarena_alloc(bp->mem_arena, sizeof(double) * (seg_2 + 1)));
     pro_spacing->yvals_2 = static_cast<double *>(
-        BLI_memarena_alloc(bp->mem_arena, sizeof(double) * (seg_2 + 1)));
+        BLD_memarena_alloc(bp->mem_arena, sizeof(double) * (seg_2 + 1)));
     if (custom) {
       /* Make sure the curve profile widget's sample table is full of the seg_2 samples. */
       BLK_curveprofile_init(const_cast<CurveProfile *>(bp->custom_profile), short(seg_2));
@@ -7966,9 +7966,9 @@ static void set_profile_spacing(BevelParams *bp, ProfileSpacing *pro_spacing, bo
 
   /* Sample the input number of segments. */
   pro_spacing->xvals = static_cast<double *>(
-      BLI_memarena_alloc(bp->mem_arena, sizeof(double) * (seg + 1)));
+      BLD_memarena_alloc(bp->mem_arena, sizeof(double) * (seg + 1)));
   pro_spacing->yvals = static_cast<double *>(
-      BLI_memarena_alloc(bp->mem_arena, sizeof(double) * (seg + 1)));
+      BLD_memarena_alloc(bp->mem_arena, sizeof(double) * (seg + 1)));
   if (custom) {
     /* Make sure the curve profile's sample table is full. */
     if (bp->custom_profile->segments_len != seg || !bp->custom_profile->segments) {
@@ -8302,7 +8302,7 @@ void BM_mesh_bevel(BMesh *bm,
   }
 
 #ifdef BEVEL_DEBUG_TIME
-  double start_time = BLI_time_now_seconds();
+  double start_time = BLD_time_now_seconds();
 #endif
 
   /* Disable the miters with the cutoff vertex mesh method, the combination isn't useful anyway. */
@@ -8325,8 +8325,8 @@ void BM_mesh_bevel(BMesh *bm,
   }
 
   /* Primary alloc. */
-  bp.mem_arena = BLI_memarena_new(MEM_SIZE_OPTIMAL(1 << 16), __func__);
-  BLI_memarena_use_calloc(bp.mem_arena);
+  bp.mem_arena = BLD_memarena_new(MEM_SIZE_OPTIMAL(1 << 16), __func__);
+  BLD_memarena_use_calloc(bp.mem_arena);
 
   /* Get the 2D profile point locations from either the superellipse or the custom profile. */
   set_profile_spacing(&bp, &bp.pro_spacing, bp.profile_type == BEVEL_PROFILE_CUSTOM);
@@ -8433,7 +8433,7 @@ void BM_mesh_bevel(BMesh *bm,
 
   BM_ITER_MESH_MUTABLE (v, v_next, &iter, bm, BM_VERTS_OF_MESH) {
     if (BM_elem_flag_test(v, BM_ELEM_TAG)) {
-      BLI_assert(find_bevvert(&bp, v) != nullptr);
+      BLD_assert(find_bevvert(&bp, v) != nullptr);
       uv_vert_map_pop(&bp, v);
       BM_vert_kill(bm, v);
     }
@@ -8474,10 +8474,10 @@ void BM_mesh_bevel(BMesh *bm,
   }
 
   /* Primary free. */
-  BLI_memarena_free(bp.mem_arena);
+  BLD_memarena_free(bp.mem_arena);
 
 #ifdef BEVEL_DEBUG_TIME
-  double end_time = BLI_time_now_seconds();
+  double end_time = BLD_time_now_seconds();
   printf("BMESH BEVEL TIME = %.3f\n", end_time - start_time);
 #endif
 }

@@ -13,9 +13,9 @@
 
 #include "BLD_ID.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "WM_message.hh"
 #include "WM_types.hh"
@@ -30,7 +30,7 @@ namespace blinder {
 /** \name Internal Utilities
  * \{ */
 
-BLI_INLINE uint void_hash_uint(const void *key)
+BLD_INLINE uint void_hash_uint(const void *key)
 {
   size_t y = size_t(key) >> sizeof(void *);
   return uint(y);
@@ -101,15 +101,15 @@ static void wm_msg_rna_update_by_id(wmMsgBus *mbus, ID *id_src, ID *id_dst)
 {
   GSet *gs = mbus->messages_gset[WM_MSG_TYPE_RNA];
   GSetIterator gs_iter;
-  BLI_gsetIterator_init(&gs_iter, gs);
-  while (BLI_gsetIterator_done(&gs_iter) == false) {
+  BLD_gsetIterator_init(&gs_iter, gs);
+  while (BLD_gsetIterator_done(&gs_iter) == false) {
     wmMsgSubscribeKey_RNA *key = static_cast<wmMsgSubscribeKey_RNA *>(
-        BLI_gsetIterator_getKey(&gs_iter));
-    BLI_gsetIterator_step(&gs_iter);
+        BLD_gsetIterator_getKey(&gs_iter));
+    BLD_gsetIterator_step(&gs_iter);
     if (key->msg.params.ptr.owner_id == id_src) {
 
       /* GSet always needs updating since the key changes. */
-      BLI_gset_remove(gs, key, nullptr);
+      BLD_gset_remove(gs, key, nullptr);
 
       /* Remove any non-persistent values, so a single persistent
        * value doesn't modify behavior for the rest. */
@@ -163,15 +163,15 @@ static void wm_msg_rna_update_by_id(wmMsgBus *mbus, ID *id_src, ID *id_dst)
           }
         }
         /* Failed to persist, remove the key. */
-        BLI_remlink(&mbus->messages, key);
+        BLD_remlink(&mbus->messages, key);
         wm_msg_rna_gset_key_free(key);
       }
       else {
         /* Note that it's not impossible this key exists, however it is very unlikely
          * since a subscriber would need to register in the middle of an undo for eg.
          * so assert for now. */
-        BLI_assert(!BLI_gset_haskey(gs, key));
-        BLI_gset_add(gs, key);
+        BLD_assert(!BLD_gset_haskey(gs, key));
+        BLD_gset_add(gs, key);
       }
     }
   }
@@ -181,11 +181,11 @@ static void wm_msg_rna_remove_by_id(wmMsgBus *mbus, const ID *id)
 {
   GSet *gs = mbus->messages_gset[WM_MSG_TYPE_RNA];
   GSetIterator gs_iter;
-  BLI_gsetIterator_init(&gs_iter, gs);
-  while (BLI_gsetIterator_done(&gs_iter) == false) {
+  BLD_gsetIterator_init(&gs_iter, gs);
+  while (BLD_gsetIterator_done(&gs_iter) == false) {
     wmMsgSubscribeKey_RNA *key = static_cast<wmMsgSubscribeKey_RNA *>(
-        BLI_gsetIterator_getKey(&gs_iter));
-    BLI_gsetIterator_step(&gs_iter);
+        BLD_gsetIterator_getKey(&gs_iter));
+    BLD_gsetIterator_step(&gs_iter);
     if (key->msg.params.ptr.owner_id == id) {
       /* Clear here so we can decrement 'messages_tag_count'. */
       for (wmMsgSubscribeValueLink *msg_lnk = key->head.values.first(), *msg_lnk_next; msg_lnk;
@@ -198,8 +198,8 @@ static void wm_msg_rna_remove_by_id(wmMsgBus *mbus, const ID *id)
         wm_msg_subscribe_value_free(&key->head, msg_lnk);
       }
 
-      BLI_remlink(&mbus->messages, key);
-      BLI_gset_remove(gs, key, nullptr);
+      BLD_remlink(&mbus->messages, key);
+      BLD_gset_remove(gs, key, nullptr);
       wm_msg_rna_gset_key_free(key);
     }
   }
@@ -228,7 +228,7 @@ wmMsgSubscribeKey_RNA *WM_msg_lookup_rna(wmMsgBus *mbus, const wmMsgParams_RNA *
   wmMsgSubscribeKey_RNA key_test;
   key_test.msg.params = *msg_key_params;
   return static_cast<wmMsgSubscribeKey_RNA *>(
-      BLI_gset_lookup(mbus->messages_gset[WM_MSG_TYPE_RNA], &key_test));
+      BLD_gset_lookup(mbus->messages_gset[WM_MSG_TYPE_RNA], &key_test));
 }
 
 void WM_msg_publish_rna_params(wmMsgBus *mbus, const wmMsgParams_RNA *msg_key_params)
@@ -317,7 +317,7 @@ void WM_msg_subscribe_rna_params(wmMsgBus *mbus,
         /* We assume prop type can't change. */
         const std::optional<std::string> str = BLR_path_from_ID_to_struct(
             &msg_key->msg.params.ptr);
-        msg_key->msg.params.data_path = str ? BLI_strdupn(str->c_str(), str->size()) : nullptr;
+        msg_key->msg.params.data_path = str ? BLD_strdupn(str->c_str(), str->size()) : nullptr;
       }
     }
   }

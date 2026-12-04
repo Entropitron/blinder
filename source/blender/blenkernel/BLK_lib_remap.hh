@@ -20,12 +20,12 @@
  * - `BLK_lib_remap_callback_` should be used for functions managing remapping callbacks.
  */
 
-#include "BLI_compiler_attrs.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_map.hh"
-#include "BLI_set.hh"
-#include "BLI_span.hh"
+#include "BLD_compiler_attrs.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
+#include "BLD_span.hh"
 
 namespace blinder {
 

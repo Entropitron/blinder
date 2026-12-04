@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "FN_multi_function_registry.hh"
 
@@ -53,7 +53,7 @@ static void node_label(const bNodeTree * /*tree*/,
   if (!enum_label) {
     name = N_("Unknown");
   }
-  BLI_strncpy_utf8(label, IFACE_(name), label_maxncpy);
+  BLD_strncpy_utf8(label, IFACE_(name), label_maxncpy);
 }
 
 static void node_gather_link_searches(GatherLinkSearchOpParams &params)
@@ -100,7 +100,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
       return &fn::multi_function::registry::lookup("bool && !bool"_ustr);
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 
@@ -163,7 +163,7 @@ static const char *gpu_shader_get_name(const NodeBooleanMathOperation operation)
       return "boolean_math_nimply";
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return nullptr;
 }
 

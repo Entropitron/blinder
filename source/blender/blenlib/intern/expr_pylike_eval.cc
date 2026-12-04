@@ -36,11 +36,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_alloca.hh"
-#include "BLI_expr_pylike_eval.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector.hh"
+#include "BLD_alloca.hh"
+#include "BLD_expr_pylike_eval.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 
@@ -109,22 +109,22 @@ struct ExprPyLike_Parsed {
 /** \name Public API
  * \{ */
 
-void BLI_expr_pylike_free(ExprPyLike_Parsed *expr)
+void BLD_expr_pylike_free(ExprPyLike_Parsed *expr)
 {
   MEM_delete(expr);
 }
 
-bool BLI_expr_pylike_is_valid(const ExprPyLike_Parsed *expr)
+bool BLD_expr_pylike_is_valid(const ExprPyLike_Parsed *expr)
 {
   return expr != nullptr && expr->ops.size() > 0;
 }
 
-bool BLI_expr_pylike_is_constant(const ExprPyLike_Parsed *expr)
+bool BLD_expr_pylike_is_constant(const ExprPyLike_Parsed *expr)
 {
   return expr != nullptr && expr->ops.size() == 1 && expr->ops[0].opcode == OPCODE_CONST;
 }
 
-bool BLI_expr_pylike_is_using_param(const ExprPyLike_Parsed *expr, int index)
+bool BLD_expr_pylike_is_using_param(const ExprPyLike_Parsed *expr, int index)
 {
   int i;
 
@@ -147,14 +147,14 @@ bool BLI_expr_pylike_is_using_param(const ExprPyLike_Parsed *expr, int index)
 /** \name Stack Machine Evaluation
  * \{ */
 
-eExprPyLike_EvalStatus BLI_expr_pylike_eval(ExprPyLike_Parsed *expr,
+eExprPyLike_EvalStatus BLD_expr_pylike_eval(ExprPyLike_Parsed *expr,
                                             const double *param_values,
                                             int param_values_len,
                                             double *r_result)
 {
   *r_result = 0.0;
 
-  if (!BLI_expr_pylike_is_valid(expr)) {
+  if (!BLD_expr_pylike_is_valid(expr)) {
     return EXPR_PYLIKE_INVALID;
   }
 
@@ -167,7 +167,7 @@ eExprPyLike_EvalStatus BLI_expr_pylike_eval(ExprPyLike_Parsed *expr,
   /* Check the stack requirement is at least remotely sane and allocate on the actual stack. */
   FAIL_IF(expr->max_stack <= 0 || expr->max_stack > 1000);
 
-  double *stack = BLI_array_alloca(stack, expr->max_stack);
+  double *stack = BLD_array_alloca(stack, expr->max_stack);
 
   /* Evaluate expression. */
   ExprOp *ops = expr->ops.data();
@@ -399,7 +399,7 @@ struct BuiltinOpDef {
       return 3;
     }
 
-    BLI_assert_msg(0, "unexpected function pointer");
+    BLD_assert_msg(0, "unexpected function pointer");
     return -1;
   }
 };
@@ -602,7 +602,7 @@ static bool parse_add_func(ExprParseState *state,
     parse_add_op(state, OPCODE_FUNC3, -2)->arg.func3 = func;
   }
   else {
-    BLI_assert(false);
+    BLD_assert(false);
     return false;
   }
 
@@ -1037,7 +1037,7 @@ static bool parse_expr(ExprParseState *state)
 /** \name Main Parsing Function
  * \{ */
 
-ExprPyLike_Parsed *BLI_expr_pylike_parse(const char *expression,
+ExprPyLike_Parsed *BLD_expr_pylike_parse(const char *expression,
                                          const char **param_names,
                                          int param_names_len)
 {
@@ -1055,7 +1055,7 @@ ExprPyLike_Parsed *BLI_expr_pylike_parse(const char *expression,
   ExprPyLike_Parsed *expr = MEM_new<ExprPyLike_Parsed>("ExprPyLike_Parsed(empty)");
 
   if (parse_next_token(&state) && parse_expr(&state) && state.token == 0) {
-    BLI_assert(state.stack_ptr == 1);
+    BLD_assert(state.stack_ptr == 1);
 
     expr->max_stack = state.max_stack;
     expr->ops = std::move(state.ops);

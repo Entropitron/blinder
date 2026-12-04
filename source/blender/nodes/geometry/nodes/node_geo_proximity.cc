@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_math_vector.hh"
-#include "BLI_task.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_task.hh"
 
 #include "BLK_bvh.hh"
 #include "BLK_geometry_set.hh"
@@ -219,7 +219,7 @@ class ProximityFunction : public mf::MultiFunction {
       case GEO_NODE_PROX_TARGET_FACES:
         return bke::AttrDomain::Face;
     }
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return bke::AttrDomain::Point;
   }
 

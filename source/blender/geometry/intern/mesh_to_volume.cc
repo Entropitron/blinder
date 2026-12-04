@@ -6,8 +6,8 @@
  * \ingroup geo
  */
 
-#include "BLI_math_matrix.hh"
-#include "BLI_task.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_task.hh"
 
 #include "BLK_volume.hh"
 #include "BLK_volume_grid.hh"

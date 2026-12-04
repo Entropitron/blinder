@@ -19,8 +19,8 @@
 
 #include "BLDT_translation.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -74,10 +74,10 @@ Vector<ID *> find_related_ids(Main &bmain, ID &id)
       /* User counting is irrelevant for the logic here, because embedded IDs cannot be shared.
        * Embedded IDs do exist (sometimes) with a non-zero user count, hence the assertion that the
        * user count is not greater than 1. */
-      BLI_assert(ID_REAL_USERS(related_id) <= 1);
+      BLD_assert(ID_REAL_USERS(related_id) <= 1);
       ID *owner_id = BLK_id_owner_get(related_id);
       /* Embedded IDs should always have an owner. */
-      BLI_assert(owner_id != nullptr);
+      BLD_assert(owner_id != nullptr);
       related_ids.append_non_duplicates(owner_id);
     }
 
@@ -108,7 +108,7 @@ Vector<ID *> find_related_ids(Main &bmain, ID &id)
         /* Shape-keys. */
         Key *key = reinterpret_cast<Key *>(related_id);
         /* Shape-keys are not embedded but there is currently no way to reuse them. */
-        BLI_assert(ID_REAL_USERS(related_id) == 1);
+        BLD_assert(ID_REAL_USERS(related_id) == 1);
         related_ids.append_non_duplicates(key->from);
         break;
       }
@@ -163,7 +163,7 @@ Vector<ID *> find_related_ids(Main &bmain, ID &id)
         Key *key = BLK_key_from_id(related_id);
         if (key) {
           /* No check for multi user because the shape-key cannot be shared. */
-          BLI_assert(ID_REAL_USERS(&key->id) == 1);
+          BLD_assert(ID_REAL_USERS(&key->id) == 1);
           related_ids.append_non_duplicates(&key->id);
         }
         break;
@@ -212,7 +212,7 @@ bAction *id_action_ensure(Main *bmain, ID *id)
         /* When the ID is embedded, use the name of the owner ID for clarity. */
         ID *owner_id = BLK_id_owner_get(id);
         /* If the ID is embedded it should have an owner. */
-        BLI_assert(owner_id != nullptr);
+        BLD_assert(owner_id != nullptr);
         SNPRINTF_UTF8(actname, DATA_("%sAction"), owner_id->name + 2);
       }
       else if (GS(id->name) == ID_KE) {
@@ -227,7 +227,7 @@ bAction *id_action_ensure(Main *bmain, ID *id)
       action = BLK_action_add(bmain, actname);
 
       /* Decrement the default-1 user count, as assigning it will increase it again. */
-      BLI_assert(action->id.us == 1);
+      BLD_assert(action->id.us == 1);
       id_us_min(&action->id);
     }
 
@@ -235,7 +235,7 @@ bAction *id_action_ensure(Main *bmain, ID *id)
      * Action of the wrong ID type is assigned, but since in this branch of the code we're only
      * dealing with either new or layered Actions, this will never fail. */
     const bool ok = animrig::assign_action(action, {*id, *adt});
-    BLI_assert_msg(ok, "Expecting Action assignment to work here");
+    BLD_assert_msg(ok, "Expecting Action assignment to work here");
     UNUSED_VARS_NDEBUG(ok);
 
     /* Tag depsgraph to be rebuilt to include time dependency. */
@@ -260,7 +260,7 @@ void animdata_fcurve_delete(AnimData *adt, FCurve *fcu)
 
   const bool is_driver = fcu->driver != nullptr;
   if (is_driver) {
-    BLI_remlink(&adt->drivers, fcu);
+    BLD_remlink(&adt->drivers, fcu);
   }
   else if (adt->action) {
     Action &action = adt->action->wrap();
@@ -270,7 +270,7 @@ void animdata_fcurve_delete(AnimData *adt, FCurve *fcu)
     return;
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   BLK_fcurve_free(fcu);
@@ -298,7 +298,7 @@ const FCurve *fcurve_find_by_rna_path(const AnimData &adt,
                                       const StringRefNull rna_path,
                                       const int array_index)
 {
-  BLI_assert(adt.action);
+  BLD_assert(adt.action);
   if (!adt.action) {
     return nullptr;
   }

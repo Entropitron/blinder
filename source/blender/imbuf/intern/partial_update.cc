@@ -12,11 +12,11 @@
 #include "IMB_imbuf_types.hh"
 #include "IMB_partial_update.hh"
 
-#include "BLI_bit_vector.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_mutex.hh"
-#include "BLI_rect.hh"
-#include "BLI_vector.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_mutex.hh"
+#include "BLD_rect.hh"
+#include "BLD_vector.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -154,8 +154,8 @@ struct Changeset {
   /** Merge the given changeset into the receiver. */
   void merge(const Changeset &other)
   {
-    BLI_assert(chunk_x_len == other.chunk_x_len);
-    BLI_assert(chunk_y_len == other.chunk_y_len);
+    BLD_assert(chunk_x_len == other.chunk_x_len);
+    BLD_assert(chunk_y_len == other.chunk_y_len);
     const int chunk_len = chunk_x_len * chunk_y_len;
 
     for (int chunk_index = 0; chunk_index < chunk_len; chunk_index++) {
@@ -301,7 +301,7 @@ void Changes::set_all_chunks_modified()
 
 Vector<rcti> Changes::modified_regions() const
 {
-  BLI_assert(modified_chunks.size() == int64_t(chunk_x_len) * chunk_y_len);
+  BLD_assert(modified_chunks.size() == int64_t(chunk_x_len) * chunk_y_len);
 
   Vector<rcti> regions;
   BitVector<> remaining = modified_chunks;
@@ -343,7 +343,7 @@ Vector<rcti> Changes::modified_regions() const
       }
 
       rcti region;
-      BLI_rcti_init(&region,
+      BLD_rcti_init(&region,
                     start_x * CHUNK_SIZE,
                     min_ii(end_x * CHUNK_SIZE, buffer_width),
                     start_y * CHUNK_SIZE,

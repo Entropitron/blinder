@@ -13,12 +13,12 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_kdtree.hh"
-#include "BLI_linklist_stack.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_linklist_stack.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -93,7 +93,7 @@ void transform_around_single_fallback(TransInfo *t)
  */
 static void make_sorted_index_map(TransDataContainer *tc, FunctionRef<bool(int, int)> compare)
 {
-  BLI_assert(tc->sorted_index_map == nullptr);
+  BLD_assert(tc->sorted_index_map == nullptr);
   tc->sorted_index_map = MEM_new_array_uninitialized<int>(tc->data_len, __func__);
 
   const MutableSpan sorted_index_span(tc->sorted_index_map, tc->data_len);
@@ -152,7 +152,7 @@ void sort_trans_data_dist(TransInfo *t)
  */
 static void sort_trans_data_selected_first_container(TransDataContainer *tc)
 {
-  BLI_assert_msg(tc->sorted_index_map == nullptr,
+  BLD_assert_msg(tc->sorted_index_map == nullptr,
                  "Expected sorting by selection state to only happen once");
 
   const auto compare = [&](const int a, const int b) {
@@ -259,7 +259,7 @@ static void set_prop_dist(TransInfo *t, const bool with_dist)
       td_table[td_table_index++] = td;
     });
   }
-  BLI_assert(td_table_index == td_table_len);
+  BLD_assert(td_table_index == td_table_len);
 
   kdtree_balance<float3>(td_tree);
 
@@ -393,19 +393,19 @@ void transform_autoik_update(TransInfo *t, short mode)
 void calc_distanceCurveVerts(TransData *head, TransData *tail, bool cyclic)
 {
   TransData *td;
-  BLI_LINKSTACK_DECLARE(queue, TransData *);
-  BLI_LINKSTACK_INIT(queue);
+  BLD_LINKSTACK_DECLARE(queue, TransData *);
+  BLD_LINKSTACK_INIT(queue);
   for (td = head; td <= tail; td++) {
     if (td->flag & TD_SELECTED) {
       td->dist = 0.0f;
-      BLI_LINKSTACK_PUSH(queue, td);
+      BLD_LINKSTACK_PUSH(queue, td);
     }
     else {
       td->dist = FLT_MAX;
     }
   }
 
-  while ((td = BLI_LINKSTACK_POP(queue))) {
+  while ((td = BLD_LINKSTACK_POP(queue))) {
     float dist;
     float vec[3];
 
@@ -425,7 +425,7 @@ void calc_distanceCurveVerts(TransData *head, TransData *tail, bool cyclic)
 
       if (dist < next_td->dist) {
         next_td->dist = dist;
-        BLI_LINKSTACK_PUSH(queue, next_td);
+        BLD_LINKSTACK_PUSH(queue, next_td);
       }
     }
 
@@ -445,11 +445,11 @@ void calc_distanceCurveVerts(TransData *head, TransData *tail, bool cyclic)
 
       if (dist < next_td->dist) {
         next_td->dist = dist;
-        BLI_LINKSTACK_PUSH(queue, next_td);
+        BLD_LINKSTACK_PUSH(queue, next_td);
       }
     }
   }
-  BLI_LINKSTACK_FREE(queue);
+  BLD_LINKSTACK_FREE(queue);
 }
 
 TransDataCurveHandleFlags *initTransDataCurveHandles(TransData *td, BezTriple *bezt)
@@ -652,7 +652,7 @@ void special_aftertrans_update(bContext *C, TransInfo *t)
     return;
   }
 
-  BLI_assert(CTX_data_main(t->context) == CTX_data_main(C));
+  BLD_assert(CTX_data_main(t->context) == CTX_data_main(C));
   t->data_type->special_aftertrans_update(C, t);
 }
 
@@ -685,7 +685,7 @@ int special_transform_moving(TransInfo *t)
 
 static int countAndCleanTransDataContainer(TransInfo *t)
 {
-  BLI_assert(ELEM(t->data_len_all, 0, -1));
+  BLD_assert(ELEM(t->data_len_all, 0, -1));
   t->data_len_all = 0;
   int data_container_len_orig = t->data_container_len;
   for (TransDataContainer *th_end = t->data_container - 1,
@@ -766,7 +766,7 @@ static void init_proportional_edit(TransInfo *t)
       /* Already calculated by #uv_set_connectivity_distance. */
     }
     else if (t->data_type == &TransConvertType_Curve) {
-      BLI_assert(ELEM(t->obedit_type, OB_CURVES_LEGACY, OB_SURF));
+      BLD_assert(ELEM(t->obedit_type, OB_CURVES_LEGACY, OB_SURF));
       if (t->flag & T_PROP_CONNECTED) {
         /* Already calculated by #calc_distanceCurveVerts. */
       }
@@ -778,7 +778,7 @@ static void init_proportional_edit(TransInfo *t)
                   &curves::TransConvertType_Curves,
                   &greasepencil::TransConvertType_GreasePencil))
     {
-      BLI_assert(t->obedit_type == OB_CURVES || t->obedit_type == OB_GREASE_PENCIL);
+      BLD_assert(t->obedit_type == OB_CURVES || t->obedit_type == OB_GREASE_PENCIL);
       if (t->flag & T_PROP_CONNECTED) {
         /* Already calculated by #curve_connected_point_distances /
          * #cyclic_curve_connected_point_distances. */
@@ -886,7 +886,7 @@ static void init_TransDataContainers(TransInfo *t, Object *obact, Span<Object *>
       }
 
       if (tc->use_local_mat) {
-        BLI_assert((t->flag & T_2D_EDIT) == 0);
+        BLD_assert((t->flag & T_2D_EDIT) == 0);
         copy_m4_m4(tc->mat, objects[i]->object_to_world().ptr());
         copy_m3_m4(tc->mat3, tc->mat);
         /* For non-invertible scale matrices, #invert_m4_m4_fallback()
@@ -1053,7 +1053,7 @@ void create_trans_data(bContext *C, TransInfo *t)
   t->data_type = convert_type_get(t, &ob_armature);
   if (t->data_type == nullptr) {
     printf("edit type not implemented!\n");
-    BLI_assert(t->data_len_all == -1);
+    BLD_assert(t->data_len_all == -1);
     t->data_len_all = 0;
     return;
   }
@@ -1244,12 +1244,12 @@ void animrecord_check_state(TransInfo *t, ID *id)
 
           /* Add a new NLA strip to the track, which references the active action + slot. */
           NlaStrip *strip = BLK_nlastack_add_strip({*id, *adt}, ID_IS_OVERRIDE_LIBRARY(id));
-          BLI_assert(strip);
+          BLD_assert(strip);
           animrig::nla::assign_action_slot_handle(*strip, adt->slot_handle, *id);
 
           /* Clear reference to action now that we've pushed it onto the stack. */
           const bool unassign_ok = animrig::unassign_action(*id);
-          BLI_assert_msg(
+          BLD_assert_msg(
               unassign_ok,
               "Expecting un-assigning an action to always work when pushing down an NLA strip");
           UNUSED_VARS_NDEBUG(unassign_ok);

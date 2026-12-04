@@ -13,8 +13,8 @@
 #include "BLD_defs.h"
 #include "BLD_listBase.h"
 
-#include "BLI_assert.hh"
-#include "BLI_compiler_typecheck.hh"
+#include "BLD_assert.hh"
+#include "BLD_compiler_typecheck.hh"
 
 #include <cstring>
 #include <type_traits>
@@ -1394,7 +1394,7 @@ constexpr void id_cast_assert([[maybe_unused]] SrcRuntime *src)
   static_assert(dna::is_ID_v<Dst>);
   if constexpr (std::is_same_v<Src, ID> && !std::is_same_v<Dst, ID>) {
     /* Runtime check for when converting from #ID to subtype like #Object. */
-    BLI_assert(src == nullptr || GS(src->name) == Dst::id_type);
+    BLD_assert(src == nullptr || GS(src->name) == Dst::id_type);
   }
   else if constexpr (!std::is_same_v<Src, ID> && std::is_same_v<Dst, ID>) {
     /* Converting from subtype like #Object to #ID is always allowed. */

@@ -46,14 +46,14 @@
 #include "BLK_report.hh"
 #include "BLK_scene.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_timeit.hh"
+#include "BLD_fileops.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_timeit.hh"
 
 #include "ED_util.hh"
 
@@ -253,16 +253,16 @@ static void process_usdz_textures(const ExportJobData *data, const char *path)
 
   char texture_path[FILE_MAX];
   STRNCPY(texture_path, path);
-  BLI_path_append(texture_path, FILE_MAX, "textures");
-  BLI_path_slash_ensure(texture_path, sizeof(texture_path));
+  BLD_path_append(texture_path, FILE_MAX, "textures");
+  BLD_path_slash_ensure(texture_path, sizeof(texture_path));
 
   direntry *entries;
-  uint num_files = BLI_filelist_dir_contents(texture_path, &entries);
+  uint num_files = BLD_filelist_dir_contents(texture_path, &entries);
 
   for (int index = 0; index < num_files; index++) {
     /* We can skip checking extensions as this folder is only created
      * when we're doing a USDZ export. */
-    if (!BLI_is_dir(entries[index].path)) {
+    if (!BLD_is_dir(entries[index].path)) {
       Image *im = BLK_image_load(data->bmain, entries[index].path);
       if (!im) {
         CLOG_WARN(&LOG, "Unable to open file for downscaling: %s", entries[index].path);
@@ -310,7 +310,7 @@ static void process_usdz_textures(const ExportJobData *data, const char *path)
     }
   }
 
-  BLI_filelist_free(entries, num_files);
+  BLD_filelist_free(entries, num_files);
 }
 
 /**
@@ -324,35 +324,35 @@ static void process_usdz_textures(const ExportJobData *data, const char *path)
 static bool perform_usdz_conversion(const ExportJobData *data)
 {
   char usdc_temp_dir[FILE_MAX], usdc_file[FILE_MAX];
-  BLI_path_split_dir_file(data->unarchived_filepath,
+  BLD_path_split_dir_file(data->unarchived_filepath,
                           usdc_temp_dir,
                           sizeof(usdc_temp_dir),
                           usdc_file,
                           sizeof(usdc_file));
 
   char usdz_file[FILE_MAX];
-  BLI_path_split_file_part(data->usdz_filepath, usdz_file, FILE_MAX);
+  BLD_path_split_file_part(data->usdz_filepath, usdz_file, FILE_MAX);
 
   char original_working_dir_buff[FILE_MAX];
-  const char *original_working_dir = BLI_current_working_dir(original_working_dir_buff,
+  const char *original_working_dir = BLD_current_working_dir(original_working_dir_buff,
                                                              sizeof(original_working_dir_buff));
-  /* Buffer is expected to be returned by #BLI_current_working_dir, although in theory other
+  /* Buffer is expected to be returned by #BLD_current_working_dir, although in theory other
    * returns are possible on some platforms, this is not handled by this code. */
-  BLI_assert(original_working_dir == original_working_dir_buff);
+  BLD_assert(original_working_dir == original_working_dir_buff);
 
-  BLI_change_working_dir(usdc_temp_dir);
+  BLD_change_working_dir(usdc_temp_dir);
 
   process_usdz_textures(data, usdc_temp_dir);
 
   pxr::UsdUtilsCreateNewUsdzPackage(pxr::SdfAssetPath(usdc_file), usdz_file);
-  BLI_change_working_dir(original_working_dir);
+  BLD_change_working_dir(original_working_dir);
 
   char usdz_temp_full_path[FILE_MAX];
-  BLI_path_join(usdz_temp_full_path, FILE_MAX, usdc_temp_dir, usdz_file);
+  BLD_path_join(usdz_temp_full_path, FILE_MAX, usdc_temp_dir, usdz_file);
 
   int result = 0;
-  if (BLI_exists(data->usdz_filepath)) {
-    result = BLI_delete(data->usdz_filepath, false, false);
+  if (BLD_exists(data->usdz_filepath)) {
+    result = BLD_delete(data->usdz_filepath, false, false);
     if (result != 0) {
       BLK_reportf(data->params.worker_status->reports,
                   RPT_ERROR,
@@ -361,7 +361,7 @@ static bool perform_usdz_conversion(const ExportJobData *data)
       return false;
     }
   }
-  result = BLI_path_move(usdz_temp_full_path, data->usdz_filepath);
+  result = BLD_path_move(usdz_temp_full_path, data->usdz_filepath);
   if (result != 0) {
     BLK_reportf(data->params.worker_status->reports,
                 RPT_ERROR,
@@ -377,7 +377,7 @@ static bool perform_usdz_conversion(const ExportJobData *data)
 std::string image_cache_file_path()
 {
   char dir_path[FILE_MAX];
-  BLI_path_join(dir_path, sizeof(dir_path), BLK_tempdir_session(), "usd", "image_cache");
+  BLD_path_join(dir_path, sizeof(dir_path), BLK_tempdir_session(), "usd", "image_cache");
   return dir_path;
 }
 
@@ -385,11 +385,11 @@ std::string get_image_cache_file(const std::string &file_name, bool mkdir)
 {
   std::string dir_path = image_cache_file_path();
   if (mkdir) {
-    BLI_dir_create_recursive(dir_path.c_str());
+    BLD_dir_create_recursive(dir_path.c_str());
   }
 
   char file_path[FILE_MAX];
-  BLI_path_join(file_path, sizeof(file_path), dir_path.c_str(), file_name.c_str());
+  BLD_path_join(file_path, sizeof(file_path), dir_path.c_str(), file_name.c_str());
   return file_path;
 }
 
@@ -400,7 +400,7 @@ std::string cache_image_color(const float color[4])
                                  int(color[1] * 255),
                                  int(color[2] * 255));
   std::string file_path = get_image_cache_file(name);
-  if (BLI_exists(file_path.c_str())) {
+  if (BLD_exists(file_path.c_str())) {
     return file_path;
   }
 
@@ -730,20 +730,20 @@ static void export_startjob(void *customdata, wmJobWorkerStatus *worker_status)
 
 static void export_endjob_usdz_cleanup(const ExportJobData *data)
 {
-  if (!BLI_exists(data->unarchived_filepath)) {
+  if (!BLD_exists(data->unarchived_filepath)) {
     return;
   }
 
   char dir[FILE_MAX];
-  BLI_path_split_dir_part(data->unarchived_filepath, dir, FILE_MAX);
+  BLD_path_split_dir_part(data->unarchived_filepath, dir, FILE_MAX);
 
   char usdc_temp_dir[FILE_MAX];
-  BLI_path_join(usdc_temp_dir, FILE_MAX, BLK_tempdir_session(), "USDZ", SEP_STR);
+  BLD_path_join(usdc_temp_dir, FILE_MAX, BLK_tempdir_session(), "USDZ", SEP_STR);
 
-  BLI_assert_msg(BLI_strcasecmp(dir, usdc_temp_dir) == 0,
+  BLD_assert_msg(BLD_strcasecmp(dir, usdc_temp_dir) == 0,
                  "USD Export: Attempting to delete directory that doesn't match the expected "
                  "temporary directory for usdz export.");
-  BLI_delete(usdc_temp_dir, true, true);
+  BLD_delete(usdc_temp_dir, true, true);
 }
 
 static void export_endjob(void *customdata)
@@ -766,8 +766,8 @@ static void export_endjob(void *customdata)
     export_endjob_usdz_cleanup(data);
   }
 
-  if (!data->export_ok && BLI_exists(data->unarchived_filepath)) {
-    BLI_delete(data->unarchived_filepath, false, false);
+  if (!data->export_ok && BLD_exists(data->unarchived_filepath)) {
+    BLD_delete(data->unarchived_filepath, false, false);
   }
 
   G.is_rendering = false;
@@ -785,14 +785,14 @@ static void export_endjob(void *customdata)
 static void create_temp_path_for_usdz_export(const char *filepath, io::usd::ExportJobData *job)
 {
   char usdc_file[FILE_MAX];
-  STRNCPY(usdc_file, BLI_path_basename(filepath));
+  STRNCPY(usdc_file, BLD_path_basename(filepath));
 
-  if (BLI_path_extension_check(usdc_file, ".usdz")) {
-    BLI_path_extension_replace(usdc_file, sizeof(usdc_file), ".usdc");
+  if (BLD_path_extension_check(usdc_file, ".usdz")) {
+    BLD_path_extension_replace(usdc_file, sizeof(usdc_file), ".usdc");
   }
 
   char usdc_temp_filepath[FILE_MAX];
-  BLI_path_join(usdc_temp_filepath, FILE_MAX, BLK_tempdir_session(), "USDZ", usdc_file);
+  BLD_path_join(usdc_temp_filepath, FILE_MAX, BLK_tempdir_session(), "USDZ", usdc_file);
 
   STRNCPY(job->unarchived_filepath, usdc_temp_filepath);
   STRNCPY(job->usdz_filepath, filepath);
@@ -800,7 +800,7 @@ static void create_temp_path_for_usdz_export(const char *filepath, io::usd::Expo
 
 static void set_job_filepath(io::usd::ExportJobData *job, const char *filepath)
 {
-  if (BLI_path_extension_check_n(filepath, ".usdz", nullptr)) {
+  if (BLD_path_extension_check_n(filepath, ".usdz", nullptr)) {
     create_temp_path_for_usdz_export(filepath, job);
     return;
   }

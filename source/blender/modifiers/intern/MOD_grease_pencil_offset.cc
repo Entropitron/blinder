@@ -6,9 +6,9 @@
  * \ingroup modifiers
  */
 
-#include "BLI_hash_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_rand_c.hh"
+#include "BLD_hash_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_rand_c.hh"
 
 #include "BLD_modifier_types.h"
 
@@ -134,8 +134,8 @@ static void modify_stroke_random(const Object &ob,
       curves, omd.influence);
 
   /* Make sure different modifiers get different seeds. */
-  const int seed = omd.seed + BLI_hash_string(ob.id.name + 2) + BLI_hash_string(omd.modifier.name);
-  const float rand_offset = BLI_hash_int_01(seed);
+  const int seed = omd.seed + BLD_hash_string(ob.id.name + 2) + BLD_hash_string(omd.modifier.name);
+  const float rand_offset = BLD_hash_int_01(seed);
 
   /* Generates a random number for loc/rot/scale channels, based on seed and a per-stroke random
    * value r. */
@@ -149,7 +149,7 @@ static void modify_stroke_random(const Object &ob,
     double halton_offset[3] = {0.0f, 0.0f, 0.0f};
     double r[3];
     /* To ensure a nice distribution, we use halton sequence and offset using the curve index. */
-    BLI_halton_3d(halton_primes, halton_offset, curve_i, r);
+    BLD_halton_3d(halton_primes, halton_offset, curve_i, r);
     return get_random_channel(channel, r[0]);
   };
 
@@ -158,7 +158,7 @@ static void modify_stroke_random(const Object &ob,
     double halton_offset[3] = {0.0f, 0.0f, 0.0f};
     double r[3];
     /* To ensure a nice distribution, we use halton sequence and offset using the curve index. */
-    BLI_halton_3d(halton_primes, halton_offset, curve_i, r);
+    BLD_halton_3d(halton_primes, halton_offset, curve_i, r);
     return float3(get_random_channel(channel, r[0]),
                   get_random_channel(channel, r[1]),
                   get_random_channel(channel, r[2]));
@@ -324,7 +324,7 @@ static void modify_drawing(const ModifierData &md,
       modify_stroke_by_index(omd, curves_mask, curves);
       break;
     case MOD_GREASE_PENCIL_OFFSET_LAYER:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -351,7 +351,7 @@ static void modify_drawing_by_layer(const ModifierData &md,
     case MOD_GREASE_PENCIL_OFFSET_RANDOM:
     case MOD_GREASE_PENCIL_OFFSET_MATERIAL:
     case MOD_GREASE_PENCIL_OFFSET_STROKE:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }

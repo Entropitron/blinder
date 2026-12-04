@@ -14,9 +14,9 @@
 
 #include "BLK_cryptomatte.h"
 
-#include "BLI_hash_mm3.hh"
-#include "BLI_map.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_hash_mm3.hh"
+#include "BLD_map.hh"
+#include "BLD_string_ref.hh"
 
 namespace blinder {
 
@@ -58,7 +58,7 @@ struct CryptomatteHash {
   CryptomatteHash(uint32_t hash);
   CryptomatteHash(const char *name, int name_len)
   {
-    hash = BLI_hash_mm3(reinterpret_cast<const unsigned char *>(name), name_len, 0);
+    hash = BLD_hash_mm3(reinterpret_cast<const unsigned char *>(name), name_len, 0);
   }
 
   static CryptomatteHash from_hex_encoded(StringRef hex_encoded);

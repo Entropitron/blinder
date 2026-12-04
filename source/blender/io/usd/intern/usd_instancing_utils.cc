@@ -7,8 +7,8 @@
 #include "usd.hh"
 #include "usd_utils.hh"
 
-#include "BLI_map.hh"
-#include "BLI_set.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
 
 #include <pxr/usd/sdf/copyUtils.h>
 #include <pxr/usd/sdf/path.h>

@@ -18,9 +18,9 @@
 #include "BLK_main.hh"
 #include "BLK_preferences.h"
 
-#include "BLI_listbase.hh"  // IWYU pragma: keep
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"  // IWYU pragma: keep
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
 
 #include "BLD_asset_types.h"
 #include "BLD_space_types.h"
@@ -94,7 +94,7 @@ std::string AS_asset_library_find_suitable_root_path_from_path(const StringRefNu
   }
 
   char buffer[FILE_MAXDIR];
-  BLI_path_split_dir_part(input_path.c_str(), buffer, FILE_MAXDIR);
+  BLD_path_split_dir_part(input_path.c_str(), buffer, FILE_MAXDIR);
   return buffer;
 }
 
@@ -134,10 +134,10 @@ void AS_asset_full_path_explode_from_weak_ref(const AssetWeakReference *asset_re
     return;
   }
 
-  BLI_assert(!exploded->group_component.is_empty());
-  BLI_assert(!exploded->name_component.is_empty());
+  BLD_assert(!exploded->group_component.is_empty());
+  BLD_assert(!exploded->name_component.is_empty());
 
-  BLI_strncpy(r_path_buffer, exploded->full_path->c_str(), /*FILE_MAX_LIBEXTRA*/ 1282);
+  BLD_strncpy(r_path_buffer, exploded->full_path->c_str(), /*FILE_MAX_LIBEXTRA*/ 1282);
 
   if (!exploded->dir_component.is_empty()) {
     r_path_buffer[exploded->dir_component.size()] = '\0';
@@ -356,7 +356,7 @@ bool AssetLibrary::remove_asset(AssetRepresentation &asset)
   std::scoped_lock lock{asset_storage_.external_assets_mutex,
                         asset_storage_.local_id_assets_mutex};
 
-  BLI_assert(asset_storage_.local_id_assets.contains_as(&asset) ||
+  BLD_assert(asset_storage_.local_id_assets.contains_as(&asset) ||
              asset_storage_.external_assets.contains_as(&asset));
 
   if (asset_storage_.local_id_assets.remove_as(&asset)) {
@@ -374,7 +374,7 @@ void AssetLibrary::remap_ids_and_remove_invalid(const bke::id::IDRemapper &mappi
 
     for (const auto &asset_ptr : asset_storage_.local_id_assets) {
       AssetRepresentation &asset = *asset_ptr;
-      BLI_assert(asset.is_local_id());
+      BLD_assert(asset.is_local_id());
 
       const IDRemapperApplyResult result = mappings.apply(&std::get<ID *>(asset.asset_),
                                                           ID_REMAP_APPLY_DEFAULT);
@@ -401,7 +401,7 @@ void asset_library_on_save_post(Main *bmain,
 
   /* Transform 'runtime' current file library into 'on-disk' current file library. */
   if (asset_lib->library_type() == ASSET_LIBRARY_LOCAL && asset_lib->root_path().is_empty()) {
-    BLI_assert(dynamic_cast<RuntimeAssetLibrary *>(asset_lib) != nullptr);
+    BLD_assert(dynamic_cast<RuntimeAssetLibrary *>(asset_lib) != nullptr);
 
     if (AssetLibrary *on_disk_lib =
             AssetLibraryService::move_runtime_current_file_into_on_disk_library(*bmain))
@@ -412,7 +412,7 @@ void asset_library_on_save_post(Main *bmain,
       /* Force refresh to merge on-disk catalogs with the ones stolen from the runtime library. */
       asset_lib = AssetLibraryService::get()->get_asset_library_on_disk_builtin(
           ASSET_LIBRARY_LOCAL, on_disk_lib->root_path());
-      BLI_assert(asset_lib == on_disk_lib);
+      BLD_assert(asset_lib == on_disk_lib);
     }
   }
 
@@ -457,7 +457,7 @@ std::string AssetLibrary::resolve_asset_weak_reference_to_full_path(
 
 void AssetLibrary::refresh_catalog_simplename(AssetMetaData *asset_data)
 {
-  if (BLI_uuid_is_nil(asset_data->catalog_id)) {
+  if (BLD_uuid_is_nil(asset_data->catalog_id)) {
     asset_data->catalog_simple_name[0] = '\0';
     return;
   }

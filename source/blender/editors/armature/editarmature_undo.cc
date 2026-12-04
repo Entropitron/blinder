@@ -15,10 +15,10 @@
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_array_utils_c.hh"
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_string.hh"
+#include "BLD_array_utils_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_string.hh"
 
 #include "BLK_armature.hh"
 #include "BLK_context.hh"
@@ -124,7 +124,7 @@ static void undoarm_to_editarm(UndoArmature *uarm, bArmature *arm)
 
 static void *undoarm_from_editarm(UndoArmature *uarm, bArmature *arm)
 {
-  BLI_assert(BLI_array_is_zeroed(uarm, 1));
+  BLD_assert(BLD_array_is_zeroed(uarm, 1));
 
   /* Copy edit bones. */
   ED_armature_ebone_listbase_copy(&uarm->ebones, arm->edbo, false);
@@ -255,7 +255,7 @@ static void armature_undosys_step_decode(
   ED_undo_object_editmode_restore_helper(
       scene, view_layer, &us->elems[0].obedit_ref.ptr, us->elems_len, sizeof(*us->elems));
 
-  BLI_assert(BLK_object_is_in_editmode(us->elems[0].obedit_ref.ptr));
+  BLD_assert(BLK_object_is_in_editmode(us->elems[0].obedit_ref.ptr));
 
   for (uint i = 0; i < us->elems_len; i++) {
     ArmatureUndoStep_Elem *elem = &us->elems[i];
@@ -279,7 +279,7 @@ static void armature_undosys_step_decode(
       *bmain, scene, view_layer, us->elems[0].obedit_ref.ptr, us_p->name, &LOG);
 
   /* Check after setting active (unless undoing into another scene). */
-  BLI_assert(armature_undosys_poll(C) || (scene != CTX_data_scene(C)));
+  BLD_assert(armature_undosys_poll(C) || (scene != CTX_data_scene(C)));
 
   bmain->is_memfile_undo_flush_needed = true;
 

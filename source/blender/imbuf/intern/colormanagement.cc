@@ -6,7 +6,7 @@
  * \ingroup imbuf
  */
 
-#include "BLI_utility_mixins.hh"
+#include "BLD_utility_mixins.hh"
 #include "IMB_colormanagement.hh"
 #include "IMB_colormanagement_intern.hh"
 
@@ -32,23 +32,23 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_color.hh"
-#include "BLI_colorspace.hh"
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_task.hh"
-#include "BLI_threads.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_color.hh"
+#include "BLD_colorspace.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_color.hh"
+#include "BLD_math_color_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_task.hh"
+#include "BLD_threads.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_appdir.hh"
 #include "BLK_blender_project.hh"
@@ -81,12 +81,12 @@ static const char *getenv_blinder_or_blender(const char *envvar)
 {
   if (envvar != nullptr && strncmp(envvar, "BLENDER_", 8) == 0) {
     char preferred[96];
-    BLI_snprintf(preferred, sizeof(preferred), "BLINDER_%s", envvar + 8);
-    if (const char *value = BLI_getenv(preferred)) {
+    BLD_snprintf(preferred, sizeof(preferred), "BLINDER_%s", envvar + 8);
+    if (const char *value = BLD_getenv(preferred)) {
       return value;
     }
   }
-  return envvar ? BLI_getenv(envvar) : nullptr;
+  return envvar ? BLD_getenv(envvar) : nullptr;
 }
 
 
@@ -177,7 +177,7 @@ float3x3 global_scene_linear_to_xyz_default = float3x3::zero();
 /* lock used by pre-cached processors getters, so processor wouldn't
  * be created several times
  */
-static pthread_mutex_t processor_lock = BLI_MUTEX_INITIALIZER;
+static pthread_mutex_t processor_lock = BLD_MUTEX_INITIALIZER;
 
 static struct GlobalGPUState : NonCopyable {
   GlobalGPUState() = default;
@@ -249,7 +249,7 @@ static bool colormanage_role_color_space_name_get(const ocio::Config &config,
   }
 
   /* assume function was called with buffer properly allocated to MAX_COLORSPACE_NAME chars */
-  BLI_strncpy_utf8(colorspace_name, ociocs->name().c_str(), MAX_COLORSPACE_NAME);
+  BLD_strncpy_utf8(colorspace_name, ociocs->name().c_str(), MAX_COLORSPACE_NAME);
   return true;
 }
 
@@ -396,16 +396,16 @@ static void colormanage_set_ocio_env(const char *filepath,
    *
    * Work around it by setting the environment variable, which may also be useful for
    * plug-ins to inherit the Blender OCIO config. */
-  if (const char *ocio_env = BLI_getenv("OCIO")) {
+  if (const char *ocio_env = BLD_getenv("OCIO")) {
     r_old_ocio_env = ocio_env;
   }
 
-  BLI_setenv("OCIO", filepath);
+  BLD_setenv("OCIO", filepath);
 }
 
 static void colormanage_restore_ocio_env(const std::optional<std::string> &old_ocio_env)
 {
-  BLI_setenv("OCIO", old_ocio_env.has_value() ? old_ocio_env->c_str() : nullptr);
+  BLD_setenv("OCIO", old_ocio_env.has_value() ? old_ocio_env->c_str() : nullptr);
 }
 
 static std::string colormanage_project_config_path_resolve(const StringRef path,
@@ -453,7 +453,7 @@ static Vector<ColorManagedConfigPath> colormanage_config_candidates_get(const Ma
                                                                     "colormanagement");
   if (configdir.has_value()) {
     char configfile[FILE_MAX];
-    BLI_path_join(configfile, sizeof(configfile), configdir->c_str(), BCM_CONFIG_FILE);
+    BLD_path_join(configfile, sizeof(configfile), configdir->c_str(), BCM_CONFIG_FILE);
     candidates.append({configfile, configfile, ColorManagedConfigSource::Blender});
   }
 
@@ -478,7 +478,7 @@ static const char *colormanage_config_source_identifier(const ColorManagedConfig
       return "fallback";
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return "";
 }
 
@@ -509,7 +509,7 @@ static void colormanage_config_load_candidates(const Span<ColorManagedConfigPath
       config = ocio::Config::create_fallback();
     }
     else {
-      BLI_assert(!candidate.path.empty());
+      BLD_assert(!candidate.path.empty());
       colormanage_set_ocio_env(candidate.path.c_str(), old_ocio_env);
       config = ocio::Config::create_from_environment();
     }
@@ -564,14 +564,14 @@ void colormanagement_init()
   if (const char *env = getenv_blinder_or_blender("BLENDER_OCIO")) {
     g_startup_env().blender_ocio = env;
   }
-  if (const char *env = BLI_getenv("OCIO")) {
+  if (const char *env = BLD_getenv("OCIO")) {
     g_startup_env().ocio = env;
   }
 
   /* No project yet without a `Main`, the config is re-resolved on file read. */
   colormanage_config_load_candidates(colormanage_config_candidates_get(nullptr));
 
-  BLI_init_srgb_conversion();
+  BLD_init_srgb_conversion();
 }
 
 void colormanage_environment_setup_for_test(std::optional<std::string> blender_ocio_env,
@@ -1045,7 +1045,7 @@ static void colormanage_name_to_interop_id(const char *name, char *interop_id)
                                      g_config()->get_color_space(name) :
                                      nullptr;
   const bool is_primary = colorspace && colorspace->is_primary_interop_id();
-  BLI_strncpy(interop_id, is_primary ? colorspace->interop_id().c_str() : "", MAX_COLORSPACE_NAME);
+  BLD_strncpy(interop_id, is_primary ? colorspace->interop_id().c_str() : "", MAX_COLORSPACE_NAME);
 }
 
 static bool colormanage_check_colorspace_name(char *name,
@@ -1082,7 +1082,7 @@ static bool colormanage_check_colorspace_name(char *name,
   if (colorspace->name() != name &&
       !(colorspace == colorspace_by_name && g_config()->is_role(name)))
   {
-    BLI_strncpy(name, colorspace->name().c_str(), MAX_COLORSPACE_NAME);
+    BLD_strncpy(name, colorspace->name().c_str(), MAX_COLORSPACE_NAME);
   }
 
   /* Set interop ID for older blend files that did not have it. */
@@ -1267,7 +1267,7 @@ const char *IMB_colormanagement_role_colorspace_name_get(int role)
       return global_role_aces_interchange;
     default:
       CLOG_WARN(&LOG, "Unknown role was passed to %s", __func__);
-      BLI_assert(0);
+      BLD_assert(0);
       break;
   }
 
@@ -1461,10 +1461,10 @@ Vector<char> IMB_colormanagement_space_to_icc_profile(const ColorSpace *colorspa
 
   char icc_filename[FILE_MAX];
   STRNCPY(icc_filename, (ocio::interop_id_drop_namespace(interop_id) + ".icc").c_str());
-  BLI_path_make_safe_filename(icc_filename);
+  BLD_path_make_safe_filename(icc_filename);
 
   char icc_filepath[FILE_MAX];
-  BLI_path_join(icc_filepath, sizeof(icc_filepath), dir->c_str(), "icc", icc_filename);
+  BLD_path_join(icc_filepath, sizeof(icc_filepath), dir->c_str(), "icc", icc_filename);
 
   icc_profile = imb_icc_profile_from_filepath(icc_filepath);
   if (icc_profile.is_empty()) {
@@ -1755,7 +1755,7 @@ void IMB_colormanagement_colorspace_interop_id_set(char *name, char *interop_id,
 
   IMB_colormanagement_colorspace_name_set(name, interop_id, colorspace->name().c_str());
   if (is_alternate) {
-    BLI_strncpy(interop_id, colorspace->alternate_interop_id().c_str(), MAX_COLORSPACE_NAME);
+    BLD_strncpy(interop_id, colorspace->alternate_interop_id().c_str(), MAX_COLORSPACE_NAME);
   }
 }
 
@@ -1915,7 +1915,7 @@ static void display_buffer_apply_get_linear_buffer(DisplayBufferThread *handle,
         rgba_uchar_to_float(fp, cp);
       }
       else {
-        BLI_assert_msg(0, "Buffers of 3 or 4 channels are only supported here");
+        BLD_assert_msg(0, "Buffers of 3 or 4 channels are only supported here");
       }
     }
 
@@ -2514,9 +2514,9 @@ void IMB_colormanagement_imbuf_to_byte_texture(uchar *out_buffer,
 {
   /* Byte buffer storage, only for scene linear + sRGB, scene linear and data texture
    * since other color space conversions can't currently be done on the GPU. */
-  BLI_assert(ibuf->byte_data());
-  BLI_assert(ibuf->float_data() == nullptr);
-  BLI_assert(IMB_colormanagement_space_is_scene_linear_srgb(ibuf->byte_buffer.colorspace) ||
+  BLD_assert(ibuf->byte_data());
+  BLD_assert(ibuf->float_data() == nullptr);
+  BLD_assert(IMB_colormanagement_space_is_scene_linear_srgb(ibuf->byte_buffer.colorspace) ||
              IMB_colormanagement_space_is_scene_linear(ibuf->byte_buffer.colorspace) ||
              IMB_colormanagement_space_is_data(ibuf->byte_buffer.colorspace));
 
@@ -2644,7 +2644,7 @@ void IMB_colormanagement_scene_linear_to_color_picking_v3(float color_picking[3]
 {
   if (!global_color_picking_state.cpu_processor_to && !global_color_picking_state.failed) {
     /* Create processor if none exists. */
-    BLI_mutex_lock(&processor_lock);
+    BLD_mutex_lock(&processor_lock);
 
     if (!global_color_picking_state.cpu_processor_to && !global_color_picking_state.failed) {
       std::shared_ptr<const ocio::CPUProcessor> cpu_processor = g_config()->get_cpu_processor(
@@ -2658,7 +2658,7 @@ void IMB_colormanagement_scene_linear_to_color_picking_v3(float color_picking[3]
       }
     }
 
-    BLI_mutex_unlock(&processor_lock);
+    BLD_mutex_unlock(&processor_lock);
   }
 
   copy_v3_v3(color_picking, scene_linear);
@@ -2673,7 +2673,7 @@ void IMB_colormanagement_color_picking_to_scene_linear_v3(float scene_linear[3],
 {
   if (!global_color_picking_state.cpu_processor_from && !global_color_picking_state.failed) {
     /* Create processor if none exists. */
-    BLI_mutex_lock(&processor_lock);
+    BLD_mutex_lock(&processor_lock);
 
     if (!global_color_picking_state.cpu_processor_from && !global_color_picking_state.failed) {
       std::shared_ptr<const ocio::CPUProcessor> cpu_processor = g_config()->get_cpu_processor(
@@ -2687,7 +2687,7 @@ void IMB_colormanagement_color_picking_to_scene_linear_v3(float scene_linear[3],
       }
     }
 
-    BLI_mutex_unlock(&processor_lock);
+    BLD_mutex_unlock(&processor_lock);
   }
 
   copy_v3_v3(scene_linear, color_picking);
@@ -3087,7 +3087,7 @@ const char *IMB_colormanagement_view_get_name_by_id(const int index)
    * DNA values from RNA's get() and set(). It is unexpected that an invalid index will be passed
    * here, as it will indicate a coding error somewhere else. */
   if (index < 0 || index >= g_all_view_names().size()) {
-    BLI_assert(0);
+    BLD_assert(0);
     return "";
   }
 
@@ -3188,7 +3188,7 @@ const char *IMB_colormanagement_colorspace_get_name(const ColorSpace *colorspace
 
 void IMB_colormanagement_colorspace_name_set(char *name, char *interop_id, const char *new_name)
 {
-  BLI_strncpy_utf8(name, new_name, MAX_COLORSPACE_NAME);
+  BLD_strncpy_utf8(name, new_name, MAX_COLORSPACE_NAME);
   colormanage_name_to_interop_id(name, interop_id);
 }
 
@@ -3539,7 +3539,7 @@ void IMB_colormanagement_working_space_convert(Main *bmain,
       [&](ImplicitSharingPtr<> &sharing_info, ColorGeometry4f *&data, size_t size) {
         /* No data? */
         if (!sharing_info) {
-          BLI_assert(size == 0);
+          BLD_assert(size == 0);
           return;
         }
         color_array_map.add_or_modify(
@@ -3551,7 +3551,7 @@ void IMB_colormanagement_working_space_convert(Main *bmain,
               value->max_size = size;
             },
             [&](ColorArrayInfo *value) {
-              BLI_assert(data == *value->data_ptrs.last());
+              BLD_assert(data == *value->data_ptrs.last());
               value->data_ptrs.append(&data);
               value->sharing_info_ptrs.append(&sharing_info);
               value->max_size = std::max(value->max_size, size);
@@ -4138,7 +4138,7 @@ void ColormanageProcessor::apply_pixel(float *pixel, int channels) const
     }
   }
   else {
-    BLI_assert_msg(
+    BLD_assert_msg(
         false, "Incorrect number of channels passed to IMB_colormanagement_processor_apply_pixel");
   }
 }
@@ -4185,7 +4185,7 @@ void ColormanageProcessor::apply_byte(uchar *buffer, int width, int height, int 
   /* TODO(sergey): Would be nice to support arbitrary channels configurations,
    * but for now it's not so important.
    */
-  BLI_assert(channels == 4);
+  BLD_assert(channels == 4);
   float pixel[4];
   for (int y = 0; y < height; y++) {
     for (int x = 0; x < width; x++) {

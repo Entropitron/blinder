@@ -6,10 +6,10 @@
  * \ingroup gpu
  */
 
-#include "BLI_colorspace.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_matrix_types.hh"
-#include "BLI_string.hh"
+#include "BLD_colorspace.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_matrix_types.hh"
+#include "BLD_string.hh"
 
 #include "CLG_log.h"
 
@@ -126,14 +126,14 @@ Shader::Shader(const char *sh_name)
 
 Shader::~Shader()
 {
-  BLI_assert_msg(Context::get() == nullptr || Context::get()->shader != this,
+  BLD_assert_msg(Context::get() == nullptr || Context::get()->shader != this,
                  "Shader must be unbound from context before being freed");
   delete interface;
 }
 
 static void standard_defines(Vector<StringRefNull> &sources)
 {
-  BLI_assert(sources.is_empty());
+  BLD_assert(sources.is_empty());
   /* Version and specialization constants needs to be first.
    * Exact values will be added by implementation. */
   sources.append("version");
@@ -177,7 +177,7 @@ static void standard_defines(Vector<StringRefNull> &sources)
       sources.append("#define GPU_VULKAN\n");
       break;
     default:
-      BLI_assert_msg(false, "Invalid GPU Backend Type");
+      BLD_assert_msg(false, "Invalid GPU Backend Type");
       break;
   }
 }
@@ -207,7 +207,7 @@ bool GPU_shader_create_info_check_error(const GPUShaderCreateInfo *_info, char r
     return true;
   }
 
-  BLI_strncpy(r_error, error.c_str(), 128);
+  BLD_strncpy(r_error, error.c_str(), 128);
   return false;
 }
 
@@ -383,7 +383,7 @@ void GPU_shader_bind(gpu::Shader *gpu_shader,
 {
   Shader *shader = gpu_shader;
 
-  BLI_assert_msg(constants_state != nullptr || shader->constants->is_empty(),
+  BLD_assert_msg(constants_state != nullptr || shader->constants->is_empty(),
                  "Shader requires specialization constants but none was passed");
 
   Context *ctx = Context::get();
@@ -457,8 +457,8 @@ const char *GPU_shader_get_name(gpu::Shader *shader)
 
 void GPU_shader_set_parent(gpu::Shader *shader, gpu::Shader *parent)
 {
-  BLI_assert(shader != nullptr);
-  BLI_assert(shader != parent);
+  BLD_assert(shader != nullptr);
+  BLD_assert(shader != parent);
   if (shader != parent) {
     Shader *shd_child = shader;
     Shader *shd_parent = parent;
@@ -601,7 +601,7 @@ bool GPU_shader_get_attribute_info(const gpu::Shader *shader,
     return false;
   }
 
-  BLI_strncpy(r_name, interface->input_name_get(attr), 256);
+  BLD_strncpy(r_name, interface->input_name_get(attr), 256);
   *r_type = attr->location != -1 ? interface->attr_types_[attr->location] : -1;
   return true;
 }
@@ -615,7 +615,7 @@ bool GPU_shader_get_ssbo_input_info(const gpu::Shader *shader, int ssbo_location
     return false;
   }
 
-  BLI_strncpy(r_name, interface->input_name_get(ssbo_input), 256);
+  BLD_strncpy(r_name, interface->input_name_get(ssbo_input), 256);
   return true;
 }
 
@@ -799,7 +799,7 @@ Shader *ShaderCompiler::compile(const shader::ShaderCreateInfo &orig_info, bool 
 
   using namespace blinder::gpu::shader;
   const_cast<ShaderCreateInfo &>(orig_info).finalize();
-  BLI_assert(orig_info.do_static_compilation_ || orig_info.is_generated_);
+  BLD_assert(orig_info.do_static_compilation_ || orig_info.is_generated_);
 
   TimePoint start_time;
 
@@ -1042,14 +1042,14 @@ static ThreadQueueWorkPriority to_work_priority(CompilationPriority priority)
 {
   switch (priority) {
     case CompilationPriority::Low:
-      return BLI_THREAD_QUEUE_WORK_PRIORITY_LOW;
+      return BLD_THREAD_QUEUE_WORK_PRIORITY_LOW;
     case CompilationPriority::Medium:
-      return BLI_THREAD_QUEUE_WORK_PRIORITY_NORMAL;
+      return BLD_THREAD_QUEUE_WORK_PRIORITY_NORMAL;
     case CompilationPriority::High:
-      return BLI_THREAD_QUEUE_WORK_PRIORITY_HIGH;
+      return BLD_THREAD_QUEUE_WORK_PRIORITY_HIGH;
   }
-  BLI_assert_unreachable();
-  return BLI_THREAD_QUEUE_WORK_PRIORITY_NORMAL;
+  BLD_assert_unreachable();
+  return BLD_THREAD_QUEUE_WORK_PRIORITY_NORMAL;
 }
 
 ShaderCompiler::ShaderCompiler(uint32_t threads_count,
@@ -1069,7 +1069,7 @@ ShaderCompiler::~ShaderCompiler()
   compilation_worker_.reset();
 
   /* Ensure all the requested compilations have been retrieved. */
-  BLI_assert(async_compilations_.is_empty());
+  BLD_assert(async_compilations_.is_empty());
 }
 
 Shader *ShaderCompiler::compile_shader(const shader::ShaderCreateInfo &info)
@@ -1219,7 +1219,7 @@ void ShaderCompiler::do_work(ParallelWork &work)
 bool ShaderCompiler::is_compiling_impl()
 {
   /* The mutex should be locked before calling this function. */
-  BLI_assert(!mutex_.try_lock());
+  BLD_assert(!mutex_.try_lock());
 
   if (compilation_worker_ == nullptr) {
     return false;
@@ -1246,17 +1246,17 @@ bool ShaderCompiler::is_compiling()
 
 void ShaderCompiler::wait_for_all()
 {
-  /* NOTE: We can't rely on BLI_thread_queue_wait_finish, since that only waits until the queue is
+  /* NOTE: We can't rely on BLD_thread_queue_wait_finish, since that only waits until the queue is
    * empty, but the works might still being processed. */
   std::unique_lock lock(mutex_);
-  BLI_assert(!is_paused_);
+  BLD_assert(!is_paused_);
   compilation_finished_notification_.wait(lock, [&]() { return !is_compiling_impl(); });
 }
 
 void ShaderCompiler::pause_all()
 {
   std::unique_lock lock(mutex_);
-  BLI_assert(!is_paused_);
+  BLD_assert(!is_paused_);
   is_paused_ = true;
 }
 
@@ -1264,7 +1264,7 @@ void ShaderCompiler::continue_all()
 {
   {
     std::unique_lock lock(mutex_);
-    BLI_assert(is_paused_);
+    BLD_assert(is_paused_);
     is_paused_ = false;
   }
   pause_finished_notification_.notify_all();

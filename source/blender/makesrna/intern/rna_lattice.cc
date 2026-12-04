@@ -20,7 +20,7 @@
 #  include <algorithm>
 #  include <fmt/format.h>
 
-#  include "BLI_string.hh"
+#  include "BLD_string.hh"
 
 #  include "BLD_curve_types.h"
 #  include "BLD_meshdata_types.h"

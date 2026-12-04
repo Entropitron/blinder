@@ -41,15 +41,15 @@
 #include "BLD_windowmanager_types.h"
 #include "BLD_world_types.h"
 
-#include "BLI_function_ref.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLO_readfile.hh"
 
@@ -321,7 +321,7 @@ static void scene_copy_data(Main *bmain,
       BLK_view_layer_synced_ensure(*bmain, scene_src, &view_layer);
     }
   }
-  BLI_duplicatelist(&scene_dst->view_layers, &scene_src->view_layers);
+  BLD_duplicatelist(&scene_dst->view_layers, &scene_src->view_layers);
   for (ViewLayer *view_layer_src = scene_src->view_layers.first(),
                  *view_layer_dst = scene_dst->view_layers.first();
        view_layer_src;
@@ -332,8 +332,8 @@ static void scene_copy_data(Main *bmain,
 
   BLK_copy_time_markers(scene_dst->markers, scene_src->markers, flag);
 
-  BLI_duplicatelist(&(scene_dst->transform_spaces), &(scene_src->transform_spaces));
-  BLI_duplicatelist(&(scene_dst->r.views), &(scene_src->r.views));
+  BLD_duplicatelist(&(scene_dst->transform_spaces), &(scene_src->transform_spaces));
+  BLD_duplicatelist(&(scene_dst->r.views), &(scene_src->r.views));
   BLK_keyingsets_copy(&(scene_dst->keyingsets), &(scene_src->keyingsets));
 
   if (scene_src->rigidbody_world) {
@@ -377,7 +377,7 @@ static void scene_copy_data(Main *bmain,
                                       * recursive ID duplication not, supported at all here). */
                                      seq::StripDuplicate::All,
                                      flag_subdata);
-    BLI_duplicatelist(&scene_dst->ed->channels, &scene_src->ed->channels);
+    BLD_duplicatelist(&scene_dst->ed->channels, &scene_src->ed->channels);
   }
 #endif
 
@@ -413,7 +413,7 @@ static void scene_free_data(ID *id)
 
   BLK_keyingsets_free(&scene->keyingsets);
 
-  BLI_assert_msg(!scene->nodetree && !scene->compositing_node_group,
+  BLD_assert_msg(!scene->nodetree && !scene->compositing_node_group,
                  "Pointer should not be valid after blend file reading.");
 
   if (scene->rigidbody_world) {
@@ -446,7 +446,7 @@ static void scene_free_data(ID *id)
   BLK_curvemapping_free_data(&scene->r.mblur_shutter_curve);
 
   for (ViewLayer &view_layer : scene->view_layers.items_mutable()) {
-    BLI_remlink(&scene->view_layers, &view_layer);
+    BLD_remlink(&scene->view_layers, &view_layer);
     BLK_view_layer_free_ex(&view_layer, do_id_user);
   }
 
@@ -470,7 +470,7 @@ static void scene_free_data(ID *id)
   bke::compositor::free_effects(*scene);
 
   /* These are freed on `do_versions`. */
-  BLI_assert(scene->layer_properties == nullptr);
+  BLD_assert(scene->layer_properties == nullptr);
 
   MEM_delete(scene->runtime);
 }
@@ -518,7 +518,7 @@ static void scene_foreach_toolsettings_id_pointer_process(
         break;
       }
       if (id_old_new != nullptr) {
-        BLI_assert(id_old == id_old_new->orig_id);
+        BLD_assert(id_old == id_old_new->orig_id);
         *id_old_p = id_old_new;
         if (cb_flag & IDWALK_CB_USER) {
           id_us_plus_no_lib(id_old_new);
@@ -568,7 +568,7 @@ static void scene_foreach_toolsettings_id_pointer_process(
           (ID **)(_id_p), _action, _reader, (ID **)(_id_old_p), _cb_flag); \
     } \
     else { \
-      BLI_assert((_data) != nullptr); \
+      BLD_assert((_data) != nullptr); \
       BLK_LIB_FOREACHID_PROCESS_IDSUPER_P(_data, _id_p, _cb_flag); \
     } \
   } \
@@ -581,7 +581,7 @@ static void scene_foreach_toolsettings_id_pointer_process(
       _func_call; \
     } \
     else { \
-      BLI_assert((_data) != nullptr); \
+      BLD_assert((_data) != nullptr); \
       BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(_data, _func_call); \
     } \
   } \
@@ -598,7 +598,7 @@ static void scene_foreach_paint(LibraryForeachIDData *data,
    *
    * This function should never be called in case the old toolsettings do not have the relevant
    * `paint_old` data. */
-  BLI_assert(paint_old != nullptr);
+  BLD_assert(paint_old != nullptr);
 
   Brush *brush_tmp = nullptr;
   Brush **brush_p = paint ? &paint->brush : &brush_tmp;
@@ -632,8 +632,8 @@ static void scene_foreach_toolsettings(LibraryForeachIDData *data,
    *
    * In undo_preserve case, both pointers may be different (see #lib_link_all for why they may be
    * the same in some cases). */
-  BLI_assert(do_undo_restore || (toolsett == toolsett_old));
-  BLI_assert(!ELEM(nullptr, toolsett, toolsett_old));
+  BLD_assert(do_undo_restore || (toolsett == toolsett_old));
+  BLD_assert(!ELEM(nullptr, toolsett, toolsett_old));
 
   /* NOTE: In 'undo_preserve' case, the 'old' data is the source of truth here, since it is the one
    * that will be re-used in newly read Main and therefore needs valid, existing in new Main, ID
@@ -811,7 +811,7 @@ static void scene_foreach_layer_collection(LibraryForeachIDData *data,
 
   for (LayerCollection &lc : *lb) {
     if ((data_flags & IDWALK_NO_ORIG_POINTERS_ACCESS) == 0 && lc.collection != nullptr) {
-      BLI_assert(is_master == ((lc.collection->id.flag & ID_FLAG_EMBEDDED_DATA) != 0));
+      BLD_assert(is_master == ((lc.collection->id.flag & ID_FLAG_EMBEDDED_DATA) != 0));
     }
     const LibraryForeachIDCallbackFlag cb_flag = is_master ? IDWALK_CB_EMBEDDED_NOT_OWNING :
                                                              IDWALK_CB_NOP;
@@ -951,7 +951,7 @@ static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
     const bool is_synced = bmain ? BLK_view_layer_synced_ensure(*bmain, scene, &view_layer) :
                                    BLK_view_layer_is_synced(view_layer);
     if (!is_synced) {
-      BLI_assert_msg((flag & IDWALK_RECURSE) == 0,
+      BLD_assert_msg((flag & IDWALK_RECURSE) == 0,
                      "foreach_id should never recurse in case it cannot ensure that all "
                      "view-layers are in synced with their collections");
     }
@@ -1374,7 +1374,7 @@ static void scene_blend_write(BlendWriter *writer, ID *id, const void *id_addres
   bke::compositor::write_effects(*sce, *writer);
 
   /* Freed on `do_versions()`. */
-  BLI_assert(sce->layer_properties == nullptr);
+  BLD_assert(sce->layer_properties == nullptr);
 }
 
 static void direct_link_paint_helper(BlendDataReader *reader, const Scene *scene, Paint **paint)
@@ -1414,8 +1414,8 @@ static void sequencer_editing_free_file_data(Scene *scene)
   }
 
   sequencer_free_loaded_strips(&ed->seqbase);
-  BLI_freelistN(&ed->channels);
-  BLI_freelistN(&ed->metastack);
+  BLD_freelistN(&ed->channels);
+  BLD_freelistN(&ed->metastack);
   /* `Editing` was allocated by the file reader, not `MEM_new`, and its
    * destructor is defined in the sequencer library. */
   MEM_delete_void(static_cast<void *>(ed));
@@ -1431,7 +1431,7 @@ static void link_recurs_seq(BlendDataReader *reader, ListBaseT<Strip> *lb)
     /* Sanity check. */
 #ifdef WITH_SEQUENCER
     if (!seq::is_valid_strip_channel(&strip)) {
-      BLI_freelinkN(lb, &strip);
+      BLD_freelinkN(lb, &strip);
       BLO_read_data_reports(reader)->count.sequence_strips_skipped++;
       continue;
     }
@@ -1674,7 +1674,7 @@ static void scene_blend_read_after_liblink(BlendLibReader *reader, ID *id)
                        RPT_WARNING,
                        RPT_("LIB: object lost from scene: '%s'"),
                        sce->id.name + 2);
-      BLI_remlink(&sce->base, &base_legacy);
+      BLD_remlink(&sce->base, &base_legacy);
       if (&base_legacy == sce->basact) {
         sce->basact = nullptr;
       }
@@ -2094,7 +2094,7 @@ Scene *BLK_scene_duplicate(Main *bmain,
         BLK_id_copy_for_duplicate(bmain, id_cast<ID *>(sce), duplicate_flags, copy_flags));
   }
   else {
-    BLI_assert(sce->id.newid == nullptr);
+    BLD_assert(sce->id.newid == nullptr);
     sce_copy = id_cast<Scene *>(BLK_id_copy(bmain, id_cast<ID *>(sce)));
     id_us_min(&sce_copy->id);
     /* Usages of the duplicated scene also need to be remapped in new duplicated IDs. */
@@ -2219,7 +2219,7 @@ Scene *BLK_scene_duplicate(Main *bmain,
      * flags. */
     ID *id_iter;
     FOREACH_MAIN_ID_BEGIN (bmain, id_iter) {
-      BLI_assert((id_iter->tag & ID_TAG_NEW) == 0);
+      BLD_assert((id_iter->tag & ID_TAG_NEW) == 0);
     }
     FOREACH_MAIN_ID_END;
 #endif
@@ -2265,7 +2265,7 @@ Scene *BLK_scene_find_replacement(const Main &bmain,
                                   FunctionRef<bool(const Scene &scene)> scene_validate_cb)
 {
   UNUSED_VARS_NDEBUG(bmain);
-  BLI_assert(BLI_findindex(&bmain.scenes, &scene) >= 0);
+  BLD_assert(BLD_findindex(&bmain.scenes, &scene) >= 0);
 
   /* Simply return a closest neighbor scene, unless a validate callback is provided and it rejects
    * the iterated scene. */
@@ -2303,7 +2303,7 @@ bool BLK_scene_object_find(const Main &bmain, Scene *scene, Object *ob)
 {
   for (ViewLayer &view_layer : scene->view_layers) {
     BLK_view_layer_synced_ensure(bmain, scene, &view_layer);
-    if (BLI_findptr(BLK_view_layer_object_bases_get(&view_layer), ob, offsetof(Base, object))) {
+    if (BLD_findptr(BLK_view_layer_object_bases_get(&view_layer), ob, offsetof(Base, object))) {
       return true;
     }
   }
@@ -2386,7 +2386,7 @@ int BLK_scene_base_iter_next(
           BLK_view_layer_synced_ensure(*bmain, *scene, view_layer);
         }
         else {
-          BLI_assert(BLK_view_layer_is_synced(*view_layer));
+          BLD_assert(BLK_view_layer_is_synced(*view_layer));
         }
         *base = BLK_view_layer_object_bases_get(view_layer)->first();
         if (*base) {
@@ -2402,7 +2402,7 @@ int BLK_scene_base_iter_next(
               BLK_view_layer_synced_ensure(*bmain, *scene, view_layer_set);
             }
             else {
-              BLI_assert(BLK_view_layer_is_synced(*view_layer_set));
+              BLD_assert(BLK_view_layer_is_synced(*view_layer_set));
             }
             ListBaseT<Base> *object_bases = BLK_view_layer_object_bases_get(view_layer_set);
             if (object_bases->first()) {
@@ -2430,7 +2430,7 @@ int BLK_scene_base_iter_next(
                   BLK_view_layer_synced_ensure(*bmain, *scene, view_layer_set);
                 }
                 else {
-                  BLI_assert(BLK_view_layer_is_synced(*view_layer_set));
+                  BLD_assert(BLK_view_layer_is_synced(*view_layer_set));
                 }
                 ListBaseT<Base> *object_bases = BLK_view_layer_object_bases_get(view_layer_set);
                 if (object_bases->first()) {
@@ -2514,7 +2514,7 @@ int BLK_scene_base_iter_next(
 
 bool BLK_scene_has_view_layer(const Scene *scene, const ViewLayer *layer)
 {
-  return BLI_findindex(&scene->view_layers, layer) != -1;
+  return BLD_findindex(&scene->view_layers, layer) != -1;
 }
 
 Scene *BLK_scene_find_from_collection(const Main *bmain, const Collection *collection)
@@ -2626,8 +2626,8 @@ float BLK_scene_frame_snap_by_seconds(const Scene *scene,
                                       const double interval_in_seconds,
                                       const float frame)
 {
-  BLI_assert(interval_in_seconds > 0);
-  BLI_assert(scene->frames_per_second() > 0);
+  BLD_assert(interval_in_seconds > 0);
+  BLD_assert(scene->frames_per_second() > 0);
 
   const double interval_in_frames = scene->frames_per_second() * interval_in_seconds;
   const double second_prev = interval_in_frames * floor(frame / interval_in_frames);
@@ -2739,7 +2739,7 @@ TransformOrientationSlot *BLK_scene_orientation_slot_get(Scene *scene, int slot_
 
 TransformOrientationSlot *BLK_scene_orientation_slot_get_from_flag(Scene *scene, int flag)
 {
-  BLI_assert(flag && !(flag & ~(V3D_GIZMO_SHOW_OBJECT_TRANSLATE | V3D_GIZMO_SHOW_OBJECT_ROTATE |
+  BLD_assert(flag && !(flag & ~(V3D_GIZMO_SHOW_OBJECT_TRANSLATE | V3D_GIZMO_SHOW_OBJECT_ROTATE |
                                 V3D_GIZMO_SHOW_OBJECT_SCALE)));
   int slot_index = SCE_ORIENT_DEFAULT;
   if (flag & V3D_GIZMO_SHOW_OBJECT_TRANSLATE) {
@@ -2868,7 +2868,7 @@ void BLK_scene_update_sound(Depsgraph *depsgraph, Main *bmain)
 
 void BLK_scene_update_tag_audio_volume(Depsgraph * /*depsgraph*/, Scene *scene)
 {
-  BLI_assert(DEG_is_evaluated(scene));
+  BLD_assert(DEG_is_evaluated(scene));
   /* The volume is actually updated in BLK_scene_update_sound(), from either
    * scene_graph_update_tagged() or from BLK_scene_graph_update_for_newframe(). */
   scene->id.recalc |= ID_RECALC_AUDIO_VOLUME;
@@ -3064,20 +3064,20 @@ SceneRenderView *BLK_scene_add_render_view(Scene *sce, const char *name)
 
   SceneRenderView *srv = MEM_new<SceneRenderView>(__func__);
   STRNCPY_UTF8(srv->name, name);
-  BLI_uniquename(&sce->r.views,
+  BLD_uniquename(&sce->r.views,
                  srv,
                  DATA_("RenderView"),
                  '.',
                  offsetof(SceneRenderView, name),
                  sizeof(srv->name));
-  BLI_addtail(&sce->r.views, srv);
+  BLD_addtail(&sce->r.views, srv);
 
   return srv;
 }
 
 bool BLK_scene_remove_render_view(Scene *scene, SceneRenderView *srv)
 {
-  const int act = BLI_findindex(&scene->r.views, srv);
+  const int act = BLD_findindex(&scene->r.views, srv);
 
   if (act == -1) {
     return false;
@@ -3087,7 +3087,7 @@ bool BLK_scene_remove_render_view(Scene *scene, SceneRenderView *srv)
     return false;
   }
 
-  BLI_remlink(&scene->r.views, srv);
+  BLD_remlink(&scene->r.views, srv);
   MEM_delete(srv);
 
   scene->r.actview = 0;
@@ -3237,7 +3237,7 @@ int BLK_render_num_threads(const RenderData *rd)
   int threads;
 
   /* override set from command line? */
-  threads = BLI_system_num_threads_override_get();
+  threads = BLD_system_num_threads_override_get();
 
   if (threads > 0) {
     return threads;
@@ -3248,7 +3248,7 @@ int BLK_render_num_threads(const RenderData *rd)
     threads = rd->threads;
   }
   else {
-    threads = BLI_system_thread_count();
+    threads = BLD_system_thread_count();
   }
 
   return max_ii(threads, 1);
@@ -3294,13 +3294,13 @@ int BLK_scene_multiview_num_views_get(const RenderData *rd)
 
   if (rd->views_format == SCE_VIEWS_FORMAT_STEREO_3D) {
     SceneRenderView *srv = static_cast<SceneRenderView *>(
-        BLI_findstring(&rd->views, STEREO_LEFT_NAME, offsetof(SceneRenderView, name)));
+        BLD_findstring(&rd->views, STEREO_LEFT_NAME, offsetof(SceneRenderView, name)));
     if ((srv && srv->viewflag & SCE_VIEW_DISABLE) == 0) {
       totviews++;
     }
 
     srv = static_cast<SceneRenderView *>(
-        BLI_findstring(&rd->views, STEREO_RIGHT_NAME, offsetof(SceneRenderView, name)));
+        BLD_findstring(&rd->views, STEREO_RIGHT_NAME, offsetof(SceneRenderView, name)));
     if ((srv && srv->viewflag & SCE_VIEW_DISABLE) == 0) {
       totviews++;
     }
@@ -3324,9 +3324,9 @@ bool BLK_scene_multiview_is_stereo3d(const RenderData *rd)
   }
 
   srv[0] = static_cast<SceneRenderView *>(
-      BLI_findstring(&rd->views, STEREO_LEFT_NAME, offsetof(SceneRenderView, name)));
+      BLD_findstring(&rd->views, STEREO_LEFT_NAME, offsetof(SceneRenderView, name)));
   srv[1] = static_cast<SceneRenderView *>(
-      BLI_findstring(&rd->views, STEREO_RIGHT_NAME, offsetof(SceneRenderView, name)));
+      BLD_findstring(&rd->views, STEREO_RIGHT_NAME, offsetof(SceneRenderView, name)));
 
   return (srv[0] && ((srv[0]->viewflag & SCE_VIEW_DISABLE) == 0) && srv[1] &&
           ((srv[1]->viewflag & SCE_VIEW_DISABLE) == 0));
@@ -3456,8 +3456,8 @@ void BLK_scene_multiview_filepath_get(const SceneRenderView *srv,
                                       const char *filepath,
                                       char *r_filepath)
 {
-  BLI_strncpy(r_filepath, filepath, FILE_MAX);
-  BLI_path_suffix(r_filepath, FILE_MAX, srv->suffix, "");
+  BLD_strncpy(r_filepath, filepath, FILE_MAX);
+  BLD_path_suffix(r_filepath, FILE_MAX, srv->suffix, "");
 }
 
 void BLK_scene_multiview_view_filepath_get(const RenderData *rd,
@@ -3469,7 +3469,7 @@ void BLK_scene_multiview_view_filepath_get(const RenderData *rd,
   char suffix[FILE_MAX];
 
   srv = static_cast<SceneRenderView *>(
-      BLI_findstring(&rd->views, viewname, offsetof(SceneRenderView, name)));
+      BLD_findstring(&rd->views, viewname, offsetof(SceneRenderView, name)));
   if (srv) {
     STRNCPY(suffix, srv->suffix);
   }
@@ -3477,8 +3477,8 @@ void BLK_scene_multiview_view_filepath_get(const RenderData *rd,
     STRNCPY(suffix, viewname);
   }
 
-  BLI_strncpy(r_filepath, filepath, FILE_MAX);
-  BLI_path_suffix(r_filepath, FILE_MAX, suffix, "");
+  BLD_strncpy(r_filepath, filepath, FILE_MAX);
+  BLD_path_suffix(r_filepath, FILE_MAX, suffix, "");
 }
 
 const char *BLK_scene_multiview_view_suffix_get(const RenderData *rd, const char *viewname)
@@ -3490,7 +3490,7 @@ const char *BLK_scene_multiview_view_suffix_get(const RenderData *rd, const char
   }
 
   srv = static_cast<SceneRenderView *>(
-      BLI_findstring(&rd->views, viewname, offsetof(SceneRenderView, name)));
+      BLD_findstring(&rd->views, viewname, offsetof(SceneRenderView, name)));
   if (srv) {
     return srv->suffix;
   }
@@ -3519,11 +3519,11 @@ void BLK_scene_multiview_view_prefix_get(const Scene *scene,
   r_prefix[0] = '\0';
 
   /* Split `filepath` into base name and extension. */
-  const size_t basename_len = BLI_str_rpartition(filepath, delims, r_ext, &unused);
+  const size_t basename_len = BLD_str_rpartition(filepath, delims, r_ext, &unused);
   if (*r_ext == nullptr) {
     return;
   }
-  BLI_assert(basename_len > 0);
+  BLD_assert(basename_len > 0);
 
   /* Split base name into prefix and known suffix. */
   for (SceneRenderView &srv : scene->r.views) {
@@ -3532,7 +3532,7 @@ void BLK_scene_multiview_view_prefix_get(const Scene *scene,
       if (basename_len >= suffix_len &&
           STREQLEN(filepath + basename_len - suffix_len, srv.suffix, suffix_len))
       {
-        BLI_strncpy(r_prefix, filepath, basename_len - suffix_len + 1);
+        BLD_strncpy(r_prefix, filepath, basename_len - suffix_len + 1);
         break;
       }
     }
@@ -3668,9 +3668,9 @@ static Depsgraph **scene_get_depsgraph_p(Scene *scene,
                                          const bool allocate_ghash_entry)
 {
   /* bmain may be nullptr here! */
-  BLI_assert(scene != nullptr);
-  BLI_assert(view_layer != nullptr);
-  BLI_assert(BLK_scene_has_view_layer(scene, view_layer));
+  BLD_assert(scene != nullptr);
+  BLD_assert(view_layer != nullptr);
+  BLD_assert(BLK_scene_has_view_layer(scene, view_layer));
 
   /* Make sure hash itself exists. */
   if (allocate_ghash_entry) {
@@ -3692,7 +3692,7 @@ static Depsgraph **scene_get_depsgraph_p(Scene *scene,
 
 static Depsgraph **scene_ensure_depsgraph_p(Main *bmain, Scene *scene, ViewLayer *view_layer)
 {
-  BLI_assert(bmain != nullptr);
+  BLD_assert(bmain != nullptr);
 
   Depsgraph **depsgraph_ptr = scene_get_depsgraph_p(scene, view_layer, true);
   if (depsgraph_ptr == nullptr) {
@@ -3724,7 +3724,7 @@ static Depsgraph **scene_ensure_depsgraph_p(Main *bmain, Scene *scene, ViewLayer
 
 Depsgraph *BLK_scene_get_depsgraph(const Scene *scene, const ViewLayer *view_layer)
 {
-  BLI_assert(BLK_scene_has_view_layer(scene, view_layer));
+  BLD_assert(BLK_scene_has_view_layer(scene, view_layer));
 
   if (scene->depsgraph_hash == nullptr) {
     return nullptr;
@@ -3747,21 +3747,21 @@ static char *scene_undo_depsgraph_gen_key(Scene *scene, ViewLayer *view_layer, c
     key_full = MEM_new_array_zeroed<char>(MAX_ID_NAME + FILE_MAX + MAX_NAME, __func__);
   }
 
-  size_t key_full_offset = BLI_strncpy_rlen(key_full, scene->id.name, MAX_ID_NAME);
+  size_t key_full_offset = BLD_strncpy_rlen(key_full, scene->id.name, MAX_ID_NAME);
   if (ID_IS_LINKED(scene)) {
-    key_full_offset += BLI_strncpy_rlen(
+    key_full_offset += BLD_strncpy_rlen(
         key_full + key_full_offset, scene->id.lib->filepath, FILE_MAX);
   }
-  key_full_offset += BLI_strncpy_rlen(key_full + key_full_offset, view_layer->name, MAX_NAME);
-  BLI_assert(key_full_offset < MAX_ID_NAME + FILE_MAX + MAX_NAME);
+  key_full_offset += BLD_strncpy_rlen(key_full + key_full_offset, view_layer->name, MAX_NAME);
+  BLD_assert(key_full_offset < MAX_ID_NAME + FILE_MAX + MAX_NAME);
 
   return key_full;
 }
 
 GHash *BLK_scene_undo_depsgraphs_extract(Main *bmain)
 {
-  GHash *depsgraph_extract = BLI_ghash_new(
-      BLI_ghashutil_strhash_p, BLI_ghashutil_strcmp, __func__);
+  GHash *depsgraph_extract = BLD_ghash_new(
+      BLD_ghashutil_strhash_p, BLD_ghashutil_strcmp, __func__);
 
   for (Scene &scene : bmain->scenes) {
     if (scene.depsgraph_hash == nullptr) {
@@ -3778,7 +3778,7 @@ GHash *BLK_scene_undo_depsgraphs_extract(Main *bmain)
         char *key_full = scene_undo_depsgraph_gen_key(&scene, &view_layer, nullptr);
 
         /* We steal the depsgraph from the scene. */
-        BLI_ghash_insert(depsgraph_extract, key_full, *depsgraph);
+        BLD_ghash_insert(depsgraph_extract, key_full, *depsgraph);
         *depsgraph = nullptr;
       }
     }
@@ -3795,15 +3795,15 @@ void BLK_scene_undo_depsgraphs_restore(Main *bmain, GHash *depsgraph_extract)
       scene_undo_depsgraph_gen_key(&scene, &view_layer, key_full);
 
       Depsgraph **depsgraph_extract_ptr = reinterpret_cast<Depsgraph **>(
-          BLI_ghash_lookup_p(depsgraph_extract, key_full));
+          BLD_ghash_lookup_p(depsgraph_extract, key_full));
       if (depsgraph_extract_ptr == nullptr) {
         continue;
       }
-      BLI_assert(*depsgraph_extract_ptr != nullptr);
+      BLD_assert(*depsgraph_extract_ptr != nullptr);
 
       Depsgraph **depsgraph_scene_ptr = scene_get_depsgraph_p(&scene, &view_layer, true);
-      BLI_assert(depsgraph_scene_ptr != nullptr);
-      BLI_assert(*depsgraph_scene_ptr == nullptr);
+      BLD_assert(depsgraph_scene_ptr != nullptr);
+      BLD_assert(*depsgraph_scene_ptr == nullptr);
 
       /* We steal the depsgraph back from our 'extract' storage to the scene. */
       Depsgraph *depsgraph = *depsgraph_extract_ptr;
@@ -3817,7 +3817,7 @@ void BLK_scene_undo_depsgraphs_restore(Main *bmain, GHash *depsgraph_extract)
     }
   }
 
-  BLI_ghash_free(depsgraph_extract, MEM_delete_void, depsgraph_key_value_free);
+  BLD_ghash_free(depsgraph_extract, MEM_delete_void, depsgraph_key_value_free);
 }
 
 /* -------------------------------------------------------------------- */
@@ -3836,23 +3836,23 @@ void BLK_scene_transform_orientation_remove(Scene *scene, TransformOrientation *
       orient_slot->index_custom = -1;
     }
     else if (orient_slot->index_custom > orientation_index) {
-      BLI_assert(orient_slot->type == V3D_ORIENT_CUSTOM);
+      BLD_assert(orient_slot->type == V3D_ORIENT_CUSTOM);
       orient_slot->index_custom--;
     }
   }
 
-  BLI_freelinkN(&scene->transform_spaces, orientation);
+  BLD_freelinkN(&scene->transform_spaces, orientation);
 }
 
 TransformOrientation *BLK_scene_transform_orientation_find(const Scene *scene, const int index)
 {
-  return static_cast<TransformOrientation *>(BLI_findlink(&scene->transform_spaces, index));
+  return static_cast<TransformOrientation *>(BLD_findlink(&scene->transform_spaces, index));
 }
 
 int BLK_scene_transform_orientation_get_index(const Scene *scene,
                                               const TransformOrientation *orientation)
 {
-  return BLI_findindex(&scene->transform_spaces, orientation);
+  return BLD_findindex(&scene->transform_spaces, orientation);
 }
 
 /** \} */
@@ -3897,7 +3897,7 @@ math::Quaternion View3DCursor::rotation() const
 
 void View3DCursor::set_matrix(const float3x3 &mat, const bool use_compat)
 {
-  BLI_ASSERT_UNIT_M3(mat.ptr());
+  BLD_ASSERT_UNIT_M3(mat.ptr());
 
   switch (this->rotation_mode) {
     case ROT_MODE_QUAT: {
@@ -3932,7 +3932,7 @@ void View3DCursor::set_matrix(const float3x3 &mat, const bool use_compat)
 
 void View3DCursor::set_rotation(const math::Quaternion &quat, bool use_compat)
 {
-  BLI_ASSERT_UNIT_QUAT(&quat.w);
+  BLD_ASSERT_UNIT_QUAT(&quat.w);
 
   switch (this->rotation_mode) {
     case ROT_MODE_QUAT: {

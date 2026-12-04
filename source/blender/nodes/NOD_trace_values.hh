@@ -10,7 +10,7 @@
 
 #include "BLK_compute_context_cache_fwd.hh"
 
-#include "BLI_compute_context.hh"
+#include "BLD_compute_context.hh"
 
 #include "BLD_node_types.h"
 

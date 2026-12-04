@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "BLI_virtual_array.hh"
+#include "BLD_virtual_array.hh"
 
 #include <iostream>
 

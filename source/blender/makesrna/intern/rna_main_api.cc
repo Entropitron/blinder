@@ -19,8 +19,8 @@
 
 #ifdef BLR_RUNTIME
 
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_string.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLK_action.hh"
 #  include "BLK_annotations.h"
@@ -108,8 +108,8 @@ namespace blinder {
 
 static void rna_idname_validate(const char *name, char *r_name)
 {
-  const size_t r_name_len = BLI_strncpy_rlen(r_name, name, MAX_ID_NAME - 2);
-  BLI_str_utf8_invalid_strip(r_name, r_name_len);
+  const size_t r_name_len = BLD_strncpy_rlen(r_name, name, MAX_ID_NAME - 2);
+  BLD_str_utf8_invalid_strip(r_name, r_name_len);
 }
 
 static void rna_Main_ID_remove(Main *bmain,

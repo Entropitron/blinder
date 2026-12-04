@@ -23,8 +23,8 @@
 #include "GHOST_IWindow.hh"
 #include "GHOST_Types.hh"
 
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_listBase.h"
 #include "BLD_userdef_types.h"
@@ -428,7 +428,7 @@ void WM_cursor_set(wmWindow *win, int curs)
   win->cursor = curs;
 
   if (curs < 0 || curs >= WM_CURSOR_NUM) {
-    BLI_assert_msg(0, "Invalid cursor number");
+    BLD_assert_msg(0, "Invalid cursor number");
     return;
   }
 
@@ -755,7 +755,7 @@ static uint8_t *cursor_bitmap_from_text(const char *text,
 
   /* At least 1 even on an empty string else the cursor is blank. */
   const size_t text_len = strlen(text);
-  const int text_units = std::max(1, BLI_str_utf8_column_count(text, text_len));
+  const int text_units = std::max(1, BLD_str_utf8_column_count(text, text_len));
   const bool text_to_draw = text_len != 0;
 
   for (int pass = 0; pass < 2; pass++) {

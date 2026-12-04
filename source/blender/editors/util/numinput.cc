@@ -11,12 +11,12 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_cursor_utf8.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_cursor_utf8.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -151,8 +151,8 @@ void outputNumInput(NumInput *n, char *str, const UnitSettings &unit_settings)
         }
 
         /* +1 because of trailing '\0' */
-        BLI_strncpy_utf8(before_cursor, n->str, n->str_cur + 1);
-        BLI_snprintf_utf8(&str[j * ln],
+        BLD_strncpy_utf8(before_cursor, n->str, n->str_cur + 1);
+        BLD_snprintf_utf8(&str[j * ln],
                           ln,
                           "[%s%s|%s%s] = %s",
                           heading_exp,
@@ -165,23 +165,23 @@ void outputNumInput(NumInput *n, char *str, const UnitSettings &unit_settings)
         const char *cur = (i == n->idx) ? "|" : "";
         if (n->unit_use_radians && n->unit_type[i] == B_UNIT_ROTATION) {
           /* Radian exception... */
-          BLI_snprintf_utf8(&str[j * ln], ln, "%s%.6gr%s", cur, n->val[i], cur);
+          BLD_snprintf_utf8(&str[j * ln], ln, "%s%.6gr%s", cur, n->val[i], cur);
         }
         else {
           char tstr[NUM_STR_REP_LEN];
           BLK_unit_value_as_string_adaptive(
               tstr, ln, double(n->val[i]), prec, n->unit_sys, n->unit_type[i], true, false, true);
-          BLI_snprintf_utf8(&str[j * ln], ln, "%s%s%s", cur, tstr, cur);
+          BLD_snprintf_utf8(&str[j * ln], ln, "%s%s%s", cur, tstr, cur);
         }
       }
     }
     else {
       const char *cur = (i == n->idx) ? "|" : "";
-      BLI_snprintf_utf8(&str[j * ln], ln, "%sNONE%s", cur, cur);
+      BLD_snprintf_utf8(&str[j * ln], ln, "%sNONE%s", cur, cur);
     }
     /* We might have cut some multi-bytes UTF8 chars
      * (e.g. trailing degrees symbol values can become only 'A'). */
-    BLI_str_utf8_invalid_strip(&str[j * ln], strlen(&str[j * ln]));
+    BLD_str_utf8_invalid_strip(&str[j * ln], strlen(&str[j * ln]));
   }
 }
 
@@ -428,7 +428,7 @@ bool handleNumInput(bContext *C, NumInput *n, const wmEvent *event)
         if (event->modifier & KM_CTRL) {
           mode = STRCUR_JUMP_DELIM;
         }
-        BLI_str_cursor_step_utf8(n->str,
+        BLD_str_cursor_step_utf8(n->str,
                                  strlen(n->str),
                                  &t_cur,
                                  eStrCursorJumpDirection(dir),
@@ -459,7 +459,7 @@ bool handleNumInput(bContext *C, NumInput *n, const wmEvent *event)
       if (event->modifier & KM_CTRL) {
         mode = STRCUR_JUMP_DELIM;
       }
-      BLI_str_cursor_step_utf8(n->str,
+      BLD_str_cursor_step_utf8(n->str,
                                strlen(n->str),
                                &cur,
                                eStrCursorJumpDirection(dir),
@@ -593,8 +593,8 @@ bool handleNumInput(bContext *C, NumInput *n, const wmEvent *event)
       }
     }
 
-    const int utf8_buf_len = BLI_str_utf8_size_or_error(utf8_buf);
-    BLI_assert(utf8_buf_len != -1);
+    const int utf8_buf_len = BLD_str_utf8_size_or_error(utf8_buf);
+    BLD_assert(utf8_buf_len != -1);
     if (!editstr_insert_at_cursor(n, utf8_buf, utf8_buf_len)) {
       return false;
     }

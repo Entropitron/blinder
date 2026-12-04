@@ -49,7 +49,7 @@ struct ClosureInputItemsAccessor : public socket_items::SocketItemsAccessorDefau
   static void copy_item(const ItemT &src, ItemT &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(ItemT *item)
@@ -123,7 +123,7 @@ struct ClosureOutputItemsAccessor : public socket_items::SocketItemsAccessorDefa
   static void copy_item(const ItemT &src, ItemT &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(ItemT *item)
@@ -197,7 +197,7 @@ struct EvaluateClosureInputItemsAccessor : public socket_items::SocketItemsAcces
   static void copy_item(const ItemT &src, ItemT &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(ItemT *item)
@@ -272,7 +272,7 @@ struct EvaluateClosureOutputItemsAccessor : public socket_items::SocketItemsAcce
   static void copy_item(const ItemT &src, ItemT &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(ItemT *item)

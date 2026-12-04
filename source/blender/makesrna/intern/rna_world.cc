@@ -11,7 +11,7 @@
 
 #include "BLR_define.hh"
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "rna_internal.hh"
 

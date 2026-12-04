@@ -21,11 +21,11 @@
 #  include "MEM_guardedalloc.h"
 
 #  define WIN32_SKIP_HKEY_PROTECTION /* Need to use HKEY. */
-#  include "BLI_fileops.hh"
-#  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
-#  include "BLI_utildefines.hh"
-#  include "BLI_winstuff.hh"
+#  include "BLD_fileops.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string.hh"
+#  include "BLD_utildefines.hh"
+#  include "BLD_winstuff.hh"
 
 #  include "utf_winfunc.hh"
 #  include "utfconv.hh"
@@ -34,29 +34,29 @@ namespace blinder {
 
 /* FILE_MAXDIR + FILE_MAXFILE */
 
-int BLI_windows_get_executable_dir(char r_dirpath[/*FILE_MAXDIR*/])
+int BLD_windows_get_executable_dir(char r_dirpath[/*FILE_MAXDIR*/])
 {
   char filepath[FILE_MAX];
   char dir[FILE_MAX];
   int a;
   /* Change to UTF support. */
   GetModuleFileName(nullptr, filepath, sizeof(filepath));
-  BLI_path_split_dir_part(filepath, dir, sizeof(dir)); /* shouldn't be relative */
+  BLD_path_split_dir_part(filepath, dir, sizeof(dir)); /* shouldn't be relative */
   a = strlen(dir);
   if (dir[a - 1] == '\\') {
     dir[a - 1] = 0;
   }
 
-  BLI_strncpy(r_dirpath, dir, FILE_MAXDIR);
+  BLD_strncpy(r_dirpath, dir, FILE_MAXDIR);
 
   return 1;
 }
 
-bool BLI_windows_is_store_install(void)
+bool BLD_windows_is_store_install(void)
 {
   char install_dir[FILE_MAXDIR];
-  BLI_windows_get_executable_dir(install_dir);
-  return (BLI_strcasestr(install_dir, "\\WindowsApps\\") != nullptr);
+  BLD_windows_get_executable_dir(install_dir);
+  return (BLD_strcasestr(install_dir, "\\WindowsApps\\") != nullptr);
 }
 
 static void registry_error(HKEY root, const char *message)
@@ -178,9 +178,9 @@ static bool register_blender_prog_id(const char *prog_id,
   return true;
 }
 
-bool BLI_windows_register_blend_extension(const bool all_users)
+bool BLD_windows_register_blend_extension(const bool all_users)
 {
-  if (BLI_windows_is_store_install()) {
+  if (BLD_windows_is_store_install()) {
     fprintf(stderr, "Registration not possible from Microsoft Store installation.");
     return false;
   }
@@ -254,7 +254,7 @@ bool BLI_windows_register_blend_extension(const bool all_users)
     return false;
   }
 
-  if (!BLI_windows_update_pinned_launcher(blender_path)) {
+  if (!BLD_windows_update_pinned_launcher(blender_path)) {
     fprintf(stderr, "Update of pinned launcher failed.");
     return false;
   }
@@ -264,7 +264,7 @@ bool BLI_windows_register_blend_extension(const bool all_users)
     char reg_cmd[MAX_PATH * 2];
     char install_dir[FILE_MAXDIR];
     char system_dir[FILE_MAXDIR];
-    BLI_windows_get_executable_dir(install_dir);
+    BLD_windows_get_executable_dir(install_dir);
     GetSystemDirectory(system_dir, sizeof(system_dir));
     const char *thumbnail_handler = "BlendThumb.dll";
     SNPRINTF(reg_cmd, "%s\\regsvr32 /s \"%s\\%s\"", system_dir, install_dir, thumbnail_handler);
@@ -282,9 +282,9 @@ bool BLI_windows_register_blend_extension(const bool all_users)
   return true;
 }
 
-bool BLI_windows_unregister_blend_extension(const bool all_users)
+bool BLD_windows_unregister_blend_extension(const bool all_users)
 {
-  if (BLI_windows_is_store_install()) {
+  if (BLD_windows_is_store_install()) {
     fprintf(stderr, "Unregistration not possible from Microsoft Store installation.");
     return false;
   }
@@ -316,7 +316,7 @@ bool BLI_windows_unregister_blend_extension(const bool all_users)
     char reg_cmd[MAX_PATH * 2];
     char install_dir[FILE_MAXDIR];
     char system_dir[FILE_MAXDIR];
-    BLI_windows_get_executable_dir(install_dir);
+    BLD_windows_get_executable_dir(install_dir);
     GetSystemDirectory(system_dir, sizeof(system_dir));
     const char *thumbnail_handler = "BlendThumb.dll";
     SNPRINTF(reg_cmd, "%s\\regsvr32 /u /s \"%s\\%s\"", system_dir, install_dir, thumbnail_handler);
@@ -345,7 +345,7 @@ bool BLI_windows_unregister_blend_extension(const bool all_users)
  * but this does allow querying non - extensions *like "Directory", "Drive",
  * "AllProtocols", etc - anything in Classes with a "shell" branch.
  */
-static bool BLI_windows_file_operation_is_registered(const char *extension, const char *operation)
+static bool BLD_windows_file_operation_is_registered(const char *extension, const char *operation)
 {
   HKEY hKey;
   HRESULT hr = AssocQueryKey(ASSOCF_INIT_IGNOREUNKNOWN,
@@ -360,21 +360,21 @@ static bool BLI_windows_file_operation_is_registered(const char *extension, cons
   return false;
 }
 
-bool BLI_windows_external_operation_supported(const char *filepath, const char *operation)
+bool BLD_windows_external_operation_supported(const char *filepath, const char *operation)
 {
   if (STREQ(operation, "open") || STREQ(operation, "properties")) {
     return true;
   }
 
-  if (BLI_is_dir(filepath)) {
-    return BLI_windows_file_operation_is_registered("Directory", operation);
+  if (BLD_is_dir(filepath)) {
+    return BLD_windows_file_operation_is_registered("Directory", operation);
   }
 
-  const char *extension = BLI_path_extension(filepath);
-  return BLI_windows_file_operation_is_registered(extension, operation);
+  const char *extension = BLD_path_extension(filepath);
+  return BLD_windows_file_operation_is_registered(extension, operation);
 }
 
-bool BLI_windows_external_operation_execute(const char *filepath, const char *operation)
+bool BLD_windows_external_operation_execute(const char *filepath, const char *operation)
 {
   WCHAR wpath[FILE_MAX];
   if (conv_utf_8_to_16(filepath, wpath, ARRAY_SIZE(wpath)) != 0) {
@@ -396,7 +396,7 @@ bool BLI_windows_external_operation_execute(const char *filepath, const char *op
   return ShellExecuteExW(&shellinfo);
 }
 
-bool BLI_windows_execute_self(const char *parameters,
+bool BLD_windows_execute_self(const char *parameters,
                               const bool wait,
                               const bool elevated,
                               const bool silent)
@@ -434,7 +434,7 @@ bool BLI_windows_execute_self(const char *parameters,
   return false;
 }
 
-void BLI_windows_get_default_root_dir(char root[4])
+void BLD_windows_get_default_root_dir(char root[4])
 {
   char str[MAX_PATH + 1];
 
@@ -481,7 +481,7 @@ void BLI_windows_get_default_root_dir(char root[4])
         }
       }
       if (0 == rc) {
-        printf("ERROR in 'BLI_windows_get_default_root_dir': cannot find a valid drive!\n");
+        printf("ERROR in 'BLD_windows_get_default_root_dir': cannot find a valid drive!\n");
         root[0] = 'C';
         root[1] = ':';
         root[2] = '\\';
@@ -491,7 +491,7 @@ void BLI_windows_get_default_root_dir(char root[4])
   }
 }
 
-bool BLI_windows_get_directx_driver_version(const wchar_t *deviceSubString,
+bool BLD_windows_get_directx_driver_version(const wchar_t *deviceSubString,
                                             long long *r_driverVersion)
 {
   IDXGIFactory *pFactory = nullptr;
@@ -520,7 +520,7 @@ bool BLI_windows_get_directx_driver_version(const wchar_t *deviceSubString,
   return false;
 }
 
-bool BLI_windows_get_directx_intel_driver_info(uint64_t device_luid,
+bool BLD_windows_get_directx_intel_driver_info(uint64_t device_luid,
                                                int *driver_version_minor,
                                                int *driver_version_major,
                                                uint32_t *device_id)
@@ -555,7 +555,7 @@ bool BLI_windows_get_directx_intel_driver_info(uint64_t device_luid,
   return false;
 }
 
-bool BLI_windows_is_build_version_greater_or_equal(DWORD majorVersion,
+bool BLD_windows_is_build_version_greater_or_equal(DWORD majorVersion,
                                                    DWORD minorVersion,
                                                    DWORD buildNumber)
 {
@@ -567,14 +567,14 @@ bool BLI_windows_is_build_version_greater_or_equal(DWORD majorVersion,
   typedef NTSTATUS(WINAPI * RtlGetVersionPtr)(PRTL_OSVERSIONINFOW);
   RtlGetVersionPtr rtl_get_version = (RtlGetVersionPtr)::GetProcAddress(hMod, "RtlGetVersion");
   if (rtl_get_version == nullptr) {
-    fprintf(stderr, "BLI_windows_is_build_version_greater_or_equal: RtlGetVersion not found.");
+    fprintf(stderr, "BLD_windows_is_build_version_greater_or_equal: RtlGetVersion not found.");
     return false;
   }
 
   RTL_OSVERSIONINFOW osVersioninfo{};
   osVersioninfo.dwOSVersionInfoSize = sizeof(RTL_OSVERSIONINFOW);
   if (rtl_get_version(&osVersioninfo) != 0) {
-    fprintf(stderr, "BLI_windows_is_build_version_greater_or_equal: RtlGetVersion failed.");
+    fprintf(stderr, "BLD_windows_is_build_version_greater_or_equal: RtlGetVersion failed.");
     return false;
   }
   if (majorVersion != osVersioninfo.dwMajorVersion) {
@@ -586,7 +586,7 @@ bool BLI_windows_is_build_version_greater_or_equal(DWORD majorVersion,
   return osVersioninfo.dwBuildNumber >= buildNumber;
 }
 
-void BLI_windows_process_set_qos(QoSMode qos_mode, QoSPrecedence qos_precedence)
+void BLD_windows_process_set_qos(QoSMode qos_mode, QoSPrecedence qos_precedence)
 {
   static QoSPrecedence qos_precedence_last = QoSPrecedence::JOB;
   if (int(qos_precedence) < int(qos_precedence_last)) {
@@ -596,7 +596,7 @@ void BLI_windows_process_set_qos(QoSMode qos_mode, QoSPrecedence qos_precedence)
   /* Only supported on Windows build >= 10.0.22000, i.e., Windows 11 21H2:
    * https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/ne-processthreadsapi-process_information_class
    */
-  if (!BLI_windows_is_build_version_greater_or_equal(10, 0, 22000)) {
+  if (!BLD_windows_is_build_version_greater_or_equal(10, 0, 22000)) {
     return;
   }
 
@@ -623,7 +623,7 @@ void BLI_windows_process_set_qos(QoSMode qos_mode, QoSPrecedence qos_precedence)
                              sizeof(PROCESS_POWER_THROTTLING_STATE)))
   {
     fprintf(stderr,
-            "BLI_windows_set_process_qos: SetProcessInformation failed: %lx\n",
+            "BLD_windows_set_process_qos: SetProcessInformation failed: %lx\n",
             GetLastError());
     return;
   }

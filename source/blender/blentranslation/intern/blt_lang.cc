@@ -21,9 +21,9 @@
 #include "BLDT_lang.hh" /* own include */
 #include "BLDT_translation.hh"
 
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_appdir.hh"
 
@@ -34,8 +34,8 @@
 #include "CLG_log.h"
 
 #ifdef WITH_INTERNATIONAL
-#  include "BLI_fileops.hh"
-#  include "BLI_linklist.hh"
+#  include "BLD_fileops.hh"
+#  include "BLD_linklist.hh"
 #  include "messages.hh"
 #endif
 
@@ -79,9 +79,9 @@ static void fill_locales()
   free_locales();
 
   char languages[FILE_MAX];
-  BLI_path_join(languages, FILE_MAX, languages_path->c_str(), "languages");
+  BLD_path_join(languages, FILE_MAX, languages_path->c_str(), "languages");
 
-  LinkNode *lines = BLI_file_read_as_lines(languages);
+  LinkNode *lines = BLD_file_read_as_lines(languages);
   LinkNode *line = lines;
   int idx = 0;
 
@@ -129,20 +129,20 @@ static void fill_locales()
         if (sep2) {
           locales_menu[idx].value = id;
           locales_menu[idx].icon = 0;
-          locales_menu[idx].name = BLI_strdupn(sep1, sep2 - sep1);
+          locales_menu[idx].name = BLD_strdupn(sep1, sep2 - sep1);
 
           sep2++;
           sep3 = strchr(sep2, ':');
 
           if (sep3) {
-            locales_menu[idx].identifier = loc = BLI_strdupn(sep2, sep3 - sep2);
+            locales_menu[idx].identifier = loc = BLD_strdupn(sep2, sep3 - sep2);
 
             sep3++;
-            desc = BLI_sprintfN("Locale code: %s. Translation progress: %s", loc, sep3);
+            desc = BLD_sprintfN("Locale code: %s. Translation progress: %s", loc, sep3);
           }
           else {
-            locales_menu[idx].identifier = loc = BLI_strdup(sep2);
-            desc = BLI_strdup(sep2);
+            locales_menu[idx].identifier = loc = BLD_strdup(sep2);
+            desc = BLD_strdup(sep2);
           }
 
           if (id == 0) {
@@ -152,7 +152,7 @@ static void fill_locales()
               locales[id] = "";
               /* Keep this tip in sync with the one in rna_userdef
                * (rna_enum_language_default_items). */
-              locales_menu[idx].description = BLI_strdup(
+              locales_menu[idx].description = BLD_strdup(
                   "Automatically choose the system-defined language if available, or fall-back to "
                   "English (US)");
             }
@@ -179,7 +179,7 @@ static void fill_locales()
   locales_menu[idx].value = locales_menu[idx].icon = 0;
   locales_menu[idx].name = locales_menu[idx].description = "";
 
-  BLI_file_free_lines(lines);
+  BLD_file_free_lines(lines);
 }
 #endif /* WITH_INTERNATIONAL */
 
@@ -207,11 +207,11 @@ void BLDT_lang_init()
    *
    * Would also be good to find nicer way to check if LANG is correct.
    */
-  const char *lang = BLI_getenv("LANG");
+  const char *lang = BLD_getenv("LANG");
   if (lang != nullptr) {
     char *old_locale = setlocale(LC_ALL, nullptr);
     /* Make a copy so subsequent #setlocale() doesn't interfere. */
-    old_locale = BLI_strdup(old_locale);
+    old_locale = BLD_strdup(old_locale);
     if (setlocale(LC_ALL, lang) == nullptr) {
       setenv("LANG", "C", 1);
       CLOG_WARN(&LOG, "Falling back to standard locale (\"C\")");
@@ -300,18 +300,18 @@ void BLDT_lang_locale_explode(const char *locale,
 
   if (language || language_variant) {
     if (m1 || m2) {
-      _t = m1 ? BLI_strdupn(locale, m1 - locale) : BLI_strdupn(locale, m2 - locale);
+      _t = m1 ? BLD_strdupn(locale, m1 - locale) : BLD_strdupn(locale, m2 - locale);
       if (language) {
         *language = _t;
       }
     }
     else if (language) {
-      *language = BLI_strdup(locale);
+      *language = BLD_strdup(locale);
     }
   }
   if (country) {
     if (m1) {
-      *country = m2 ? BLI_strdupn(m1 + 1, m2 - (m1 + 1)) : BLI_strdup(m1 + 1);
+      *country = m2 ? BLD_strdupn(m1 + 1, m2 - (m1 + 1)) : BLD_strdup(m1 + 1);
     }
     else {
       *country = nullptr;
@@ -319,7 +319,7 @@ void BLDT_lang_locale_explode(const char *locale,
   }
   if (variant) {
     if (m2) {
-      *variant = BLI_strdup(m2 + 1);
+      *variant = BLD_strdup(m2 + 1);
     }
     else {
       *variant = nullptr;
@@ -327,7 +327,7 @@ void BLDT_lang_locale_explode(const char *locale,
   }
   if (language_country) {
     if (m1) {
-      *language_country = m2 ? BLI_strdupn(locale, m2 - locale) : BLI_strdup(locale);
+      *language_country = m2 ? BLD_strdupn(locale, m2 - locale) : BLD_strdup(locale);
     }
     else {
       *language_country = nullptr;
@@ -335,7 +335,7 @@ void BLDT_lang_locale_explode(const char *locale,
   }
   if (language_variant) {
     if (m2) {
-      *language_variant = m1 ? BLI_strdupcat(_t, m2) : BLI_strdup(locale);
+      *language_variant = m1 ? BLD_strdupcat(_t, m2) : BLD_strdup(locale);
     }
     else {
       *language_variant = nullptr;

@@ -70,7 +70,7 @@ class View {
   View(const char *name, int view_len = 1, bool procedural = false)
       : visibility_buf_(name), debug_name_(name), view_len_(view_len), procedural_(procedural)
   {
-    BLI_assert(view_len <= DRW_VIEW_MAX);
+    BLD_assert(view_len <= DRW_VIEW_MAX);
   }
 
   virtual ~View() = default;
@@ -92,20 +92,20 @@ class View {
 
   bool is_persp(int view_id = 0) const
   {
-    BLI_assert(view_id < view_len_);
+    BLD_assert(view_id < view_len_);
     return data_[view_id].winmat[3][3] == 0.0f;
   }
 
   bool is_inverted(int view_id = 0) const
   {
-    BLI_assert(view_id < view_len_);
+    BLD_assert(view_id < view_len_);
     UNUSED_VARS_NDEBUG(view_id);
     return is_inverted_;
   }
 
   float far_clip(int view_id = 0) const
   {
-    BLI_assert(view_id < view_len_);
+    BLD_assert(view_id < view_len_);
     if (is_persp(view_id)) {
       return -data_[view_id].winmat[3][2] / (data_[view_id].winmat[2][2] + 1.0f);
     }
@@ -114,7 +114,7 @@ class View {
 
   float near_clip(int view_id = 0) const
   {
-    BLI_assert(view_id < view_len_);
+    BLD_assert(view_id < view_len_);
     if (is_persp(view_id)) {
       return -data_[view_id].winmat[3][2] / (data_[view_id].winmat[2][2] - 1.0f);
     }
@@ -123,44 +123,44 @@ class View {
 
   const float3 &location(int view_id = 0) const
   {
-    BLI_assert(view_id < view_len_);
+    BLD_assert(view_id < view_len_);
     return data_[view_id].viewinv.location();
   }
 
   const float3 &forward(int view_id = 0) const
   {
-    BLI_assert(view_id < view_len_);
+    BLD_assert(view_id < view_len_);
     return data_[view_id].viewinv.z_axis();
   }
 
   const float4x4 &viewmat(int view_id = 0) const
   {
-    BLI_assert(view_id < view_len_);
+    BLD_assert(view_id < view_len_);
     return data_[view_id].viewmat;
   }
 
   const float4x4 &viewinv(int view_id = 0) const
   {
-    BLI_assert(view_id < view_len_);
+    BLD_assert(view_id < view_len_);
     return data_[view_id].viewinv;
   }
 
   const float4x4 &winmat(int view_id = 0) const
   {
-    BLI_assert(view_id < view_len_);
+    BLD_assert(view_id < view_len_);
     return data_[view_id].winmat;
   }
 
   const float4x4 &wininv(int view_id = 0) const
   {
-    BLI_assert(view_id < view_len_);
+    BLD_assert(view_id < view_len_);
     return data_[view_id].wininv;
   }
 
   /* Compute and return the perspective matrix. */
   const float4x4 persmat(int view_id = 0) const
   {
-    BLI_assert(view_id < view_len_);
+    BLD_assert(view_id < view_len_);
     return data_[view_id].winmat * data_[view_id].viewmat;
   }
 
@@ -260,7 +260,7 @@ class View {
    * Not reliable enough for general update detection. Only to be used for debugging assertion. */
   uint64_t fingerprint_get() const
   {
-    BLI_assert_msg(sync_counter_ != 0, "View should be synced at least once before use");
+    BLD_assert_msg(sync_counter_ != 0, "View should be synced at least once before use");
     return sync_counter_;
   }
 

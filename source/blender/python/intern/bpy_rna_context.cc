@@ -10,8 +10,8 @@
 
 #include <Python.h>
 
-#include "BLI_listbase.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_main.hh"
@@ -70,7 +70,7 @@ static bool wm_check_screen_switch_supported(const bScreen *screen)
 static bool wm_check_window_exists(const Main *bmain, const wmWindow *win)
 {
   for (wmWindowManager &wm : bmain->wm) {
-    if (BLI_findindex(&wm.windows, win) != -1) {
+    if (BLD_findindex(&wm.windows, win) != -1) {
       return true;
     }
   }
@@ -79,7 +79,7 @@ static bool wm_check_window_exists(const Main *bmain, const wmWindow *win)
 
 static bool wm_check_screen_exists(const Main *bmain, const bScreen *screen)
 {
-  if (BLI_findindex(&bmain->screens, screen) != -1) {
+  if (BLD_findindex(&bmain->screens, screen) != -1) {
     return true;
   }
   return false;
@@ -87,10 +87,10 @@ static bool wm_check_screen_exists(const Main *bmain, const bScreen *screen)
 
 static bool wm_check_area_exists(const wmWindow *win, const bScreen *screen, const ScrArea *area)
 {
-  if (win && (BLI_findindex(&win->global_areas.areabase, area) != -1)) {
+  if (win && (BLD_findindex(&win->global_areas.areabase, area) != -1)) {
     return true;
   }
-  if (screen && (BLI_findindex(&screen->areabase, area) != -1)) {
+  if (screen && (BLD_findindex(&screen->areabase, area) != -1)) {
     return true;
   }
   return false;
@@ -100,10 +100,10 @@ static bool wm_check_region_exists(const bScreen *screen,
                                    const ScrArea *area,
                                    const ARegion *region)
 {
-  if (screen && (BLI_findindex(&screen->regionbase, region) != -1)) {
+  if (screen && (BLD_findindex(&screen->regionbase, region) != -1)) {
     return true;
   }
-  if (area && (BLI_findindex(&area->regionbase, region) != -1)) {
+  if (area && (BLD_findindex(&area->regionbase, region) != -1)) {
     return true;
   }
   return false;
@@ -667,14 +667,14 @@ static PyObject *bpy_context_temp_override_extract_known_args(const char *const 
     switch (PyDict_Pop(kwds, key, &val)) {
       case 1: {
         if (PyDict_SetItem(kwds_parse, key, val) == -1) {
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
         }
         Py_DECREF(val);
         break;
       }
       case -1: {
         /* Not expected, but allow for an error. */
-        BLI_assert(false);
+        BLD_assert(false);
         PyErr_Clear();
         break;
       }
@@ -863,7 +863,7 @@ PyMethodDef BPY_rna_context_temp_override_method_def = {
 void bpy_rna_context_types_init(PyObject *bpy_types)
 {
   if (PyType_Ready(&BPyContextTempOverride_Type) < 0) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
   PyModule_AddType(bpy_types, &BPyContextTempOverride_Type);

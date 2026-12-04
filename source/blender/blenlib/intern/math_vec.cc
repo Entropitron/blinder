@@ -6,9 +6,9 @@
  * \ingroup bli
  */
 
-#include "BLI_hash.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_mpq_types.hh"
+#include "BLD_hash.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_mpq_types.hh"
 
 namespace blinder::math {
 

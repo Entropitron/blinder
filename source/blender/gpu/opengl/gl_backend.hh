@@ -14,8 +14,8 @@
 
 #include "gpu_backend.hh"
 
-#include "BLI_threads.hh"
-#include "BLI_vector.hh"
+#include "BLD_threads.hh"
+#include "BLD_vector.hh"
 
 #include "gpu_capabilities_private.hh"
 
@@ -176,13 +176,13 @@ class GLBackend : public GPUBackend {
   TopLevelAS *tlas_alloc(const char * /*name*/) override
   {
     /* OpenGL doesn't support Ray Queries. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return nullptr;
   }
   BottomLevelAS *blas_alloc(const char * /*name*/) override
   {
     /* OpenGL doesn't support Ray Queries. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return nullptr;
   }
 
@@ -212,7 +212,7 @@ class GLBackend : public GPUBackend {
 
   void shader_cache_dir_clear_old() override
   {
-#if BLI_SUBPROCESS_SUPPORT
+#if BLD_SUBPROCESS_SUPPORT
     GL_shader_cache_dir_clear_old();
 #endif
   }

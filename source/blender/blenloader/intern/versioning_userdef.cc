@@ -12,14 +12,14 @@
 
 #include <fmt/format.h>
 
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_anim_types.h"
 #include "BLD_curve_types.h"
@@ -66,7 +66,7 @@ namespace blinder {
 #endif
 
 /* For versioning we only ever want to manipulate preferences passed in. */
-#define U BLI_STATIC_ASSERT(false, "Global 'U' not allowed, only use arguments passed in!")
+#define U BLD_STATIC_ASSERT(false, "Global 'U' not allowed, only use arguments passed in!")
 
 static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
 {
@@ -135,7 +135,7 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
   }
 
   if (!USER_VERSION_ATLEAST(402, 16)) {
-    BLI_uniquename(
+    BLD_uniquename(
         &userdef->themes, btheme, "Theme", '.', offsetof(bTheme, name), sizeof(btheme->name));
   }
 
@@ -1338,10 +1338,10 @@ void blo_do_versions_userdef(UserDef *userdef)
     };
     const int replace_table_len = ARRAY_SIZE(replace_table);
 
-    BLI_string_replace_table_exact(
+    BLD_string_replace_table_exact(
         userdef->keyconfigstr, sizeof(userdef->keyconfigstr), replace_table, replace_table_len);
     for (wmKeyConfigPref &kpt : userdef->user_keyconfig_prefs) {
-      BLI_string_replace_table_exact(
+      BLD_string_replace_table_exact(
           kpt.idname, sizeof(kpt.idname), replace_table, replace_table_len);
     }
   }
@@ -1437,7 +1437,7 @@ void blo_do_versions_userdef(UserDef *userdef)
 
       STRNCPY(script_dir->dir_path, userdef->pythondir_legacy);
       STRNCPY_UTF8(script_dir->name, DATA_("Untitled"));
-      BLI_addhead(&userdef->script_directories, script_dir);
+      BLD_addhead(&userdef->script_directories, script_dir);
     }
   }
 

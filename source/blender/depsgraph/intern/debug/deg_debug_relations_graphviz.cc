@@ -10,7 +10,7 @@
 
 #include <cstdarg>
 
-#include "BLI_dot_export.hh"
+#include "BLD_dot_export.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_debug.hh"

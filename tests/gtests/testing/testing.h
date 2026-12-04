@@ -207,16 +207,16 @@ inline void EXPECT_NEAR_ARRAY_ND(
 #  define ABORT_PREDICATE ::testing::KilledBySignal(SIGABRT)
 #endif
 
-/* Test macro for when BLI_assert() is expected to fail.
- * Note that the EXPECT_BLI_ASSERT macro is a no-op, unless used in a debug build with
+/* Test macro for when BLD_assert() is expected to fail.
+ * Note that the EXPECT_BLD_ASSERT macro is a no-op, unless used in a debug build with
  * WITH_ASSERT_ABORT=ON. */
 #if defined(WITH_ASSERT_ABORT) && !defined(NDEBUG)
 /* EXPECT_EXIT() is used as that's the only exit-expecting function in GTest that allows us to
  * check for SIGABRT. */
-#  define EXPECT_BLI_ASSERT(function_call, expect_message) \
+#  define EXPECT_BLD_ASSERT(function_call, expect_message) \
     EXPECT_EXIT(function_call, ABORT_PREDICATE, expect_message)
 #else
-#  define EXPECT_BLI_ASSERT(function_call, expect_message) function_call
+#  define EXPECT_BLD_ASSERT(function_call, expect_message) function_call
 #endif
 
 #endif  // __BLENDER_TESTING_H__

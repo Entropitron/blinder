@@ -10,9 +10,9 @@
 
 #include <cstdint>
 
-#include "BLI_compute_context.hh"
-#include "BLI_mutex.hh"
-#include "BLI_vector.hh"
+#include "BLD_compute_context.hh"
+#include "BLD_mutex.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 

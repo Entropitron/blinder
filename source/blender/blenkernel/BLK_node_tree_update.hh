@@ -11,7 +11,7 @@
 #include <functional>
 #include <optional>
 
-#include "BLI_span.hh"
+#include "BLD_span.hh"
 
 namespace blinder {
 

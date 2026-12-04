@@ -21,14 +21,14 @@
 #  include "BLD_userdef_types.h"
 #  include "BLD_windowmanager_enums.h"
 
-#  include "BLI_fileops.hh"
-#  include "BLI_listbase.hh"
-#  include "BLI_path_utils.hh"
-#  include "BLI_set.hh"
-#  include "BLI_string.hh"
-#  include "BLI_task.hh"
-#  include "BLI_utildefines.hh"
-#  include "BLI_vector.hh"
+#  include "BLD_fileops.hh"
+#  include "BLD_listbase.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_set.hh"
+#  include "BLD_string.hh"
+#  include "BLD_task.hh"
+#  include "BLD_utildefines.hh"
+#  include "BLD_vector.hh"
 
 #  include "BLK_bpath.hh"
 #  include "BLK_context.hh"
@@ -107,8 +107,8 @@ static Vector<std::pair<const Image *, std::string>> gather_cache_filepaths(
     /* Get regular absolute path. */
     char filepath[FILE_MAX];
     STRNCPY(filepath, image->filepath);
-    BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&image->id));
-    BLI_path_normalize(filepath);
+    BLD_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&image->id));
+    BLD_path_normalize(filepath);
 
     /* Handle each UDIM tile. */
     if (image->source == IMA_SRC_TILED) {
@@ -120,7 +120,7 @@ static Vector<std::pair<const Image *, std::string>> gather_cache_filepaths(
           char tile_filepath[FILE_MAX];
           BLK_image_set_filepath_from_tile_number(
               tile_filepath, udim_pattern, tile_format, tile.tile_number);
-          if (BLI_is_file(tile_filepath)) {
+          if (BLD_is_file(tile_filepath)) {
             filepaths.append({image, tile_filepath});
           }
         }
@@ -140,7 +140,7 @@ static Vector<std::pair<const Image *, std::string>> gather_cache_filepaths(
     }
 
     /* Handle regular image. */
-    if (BLI_is_file(filepath)) {
+    if (BLD_is_file(filepath)) {
       filepaths.append({image, filepath});
     }
   }
@@ -432,7 +432,7 @@ static wmOperatorStatus clear_texture_cache_exec(bContext *C, wmOperator *op)
 
   int deleted_num = 0;
   for (const std::string &tx_filepath : tx_files) {
-    if (BLI_delete(tx_filepath.c_str(), false, false) == 0) {
+    if (BLD_delete(tx_filepath.c_str(), false, false) == 0) {
       deleted_num++;
     }
     else {

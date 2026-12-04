@@ -6,8 +6,8 @@
  * \ingroup bli
  */
 
-#include "BLI_bit_bool_conversion.hh"
-#include "BLI_simd.hh"
+#include "BLD_bit_bool_conversion.hh"
+#include "BLD_simd.hh"
 
 namespace blinder::bits {
 
@@ -17,7 +17,7 @@ bool or_bytes_into_bits(const Span<char> bytes,
                         const int64_t allowed_overshoot,
                         const ByteToBit &byte_to_bit)
 {
-  BLI_assert(r_bits.size() >= bytes.size());
+  BLD_assert(r_bits.size() >= bytes.size());
   if (bytes.is_empty()) {
     return false;
   }
@@ -29,7 +29,7 @@ bool or_bytes_into_bits(const Span<char> bytes,
 
 /* Conversion from bytes to bits can be way faster with intrinsics. That's because instead of
  * processing one element at a time, we can process 16 at once. */
-#if BLI_HAVE_SSE2
+#if BLD_HAVE_SSE2
   int64_t iteration_end = bytes.size();
   if (iteration_end % 16 > 0) {
     if (allowed_overshoot >= 16) {
@@ -70,7 +70,7 @@ struct BoolToBit {
     return bool(c);
   }
 
-#if BLI_HAVE_SSE2
+#if BLD_HAVE_SSE2
   static uint16_t see2_chunk(const __m128i chunk)
   {
     const __m128i zero_bytes = _mm_set1_epi8(0);

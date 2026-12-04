@@ -6,11 +6,11 @@
  * \ingroup spnode
  */
 
-#include "BLI_map.hh"
-#include "BLI_set.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLD_node_types.h"
 #include "BLD_space_types.h"
@@ -50,7 +50,7 @@ struct LayerSearchData {
 
 /* This class must not have a destructor, since it is used by buttons and freed with
  * #MEM_delete_void. */
-BLI_STATIC_ASSERT(std::is_trivially_destructible_v<LayerSearchData>, "");
+BLD_STATIC_ASSERT(std::is_trivially_destructible_v<LayerSearchData>, "");
 
 static Vector<const std::string *> get_layer_names_from_context(const bContext &C,
                                                                 LayerSearchData &data)
@@ -59,17 +59,17 @@ static Vector<const std::string *> get_layer_names_from_context(const bContext &
 
   SpaceNode *snode = CTX_wm_space_node(&C);
   if (!snode) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return {};
   }
   bNodeTree *node_tree = snode->edittree;
   if (node_tree == nullptr) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return {};
   }
   const bNode *node = node_tree->node_by_id(data.node_id);
   if (node == nullptr) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return {};
   }
   const bke::bNodeTreeZones *tree_zones = node_tree->zones();
@@ -140,7 +140,7 @@ static void layer_search_update_fn(
 
   Vector<const std::string *> names = get_layer_names_from_context(*C, *data);
 
-  BLI_assert(items);
+  BLD_assert(items);
   ui::grease_pencil_layer_search_add_items(str, names, *items, is_first);
 }
 
@@ -155,30 +155,30 @@ static void layer_search_exec_fn(bContext *C, void *data_v, void *item_v)
   }
   SpaceNode *snode = CTX_wm_space_node(C);
   if (!snode) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
   bNodeTree *node_tree = snode->edittree;
   if (node_tree == nullptr) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
   LayerSearchData *data = static_cast<LayerSearchData *>(data_v);
   bNode *node = node_tree->node_by_id(data->node_id);
   if (node == nullptr) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
 
   bNodeSocket *socket = bke::node_find_enabled_input_socket(*node, data->socket_identifier);
   if (socket == nullptr) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return;
   }
-  BLI_assert(socket->type == SOCK_STRING);
+  BLD_assert(socket->type == SOCK_STRING);
 
   bNodeSocketValueString *value = static_cast<bNodeSocketValueString *>(socket->default_value);
-  BLI_strncpy_utf8(value->value, item->c_str(), MAX_NAME);
+  BLD_strncpy_utf8(value->value, item->c_str(), MAX_NAME);
 
   ED_undo_push(C, "Assign Layer Name");
 }

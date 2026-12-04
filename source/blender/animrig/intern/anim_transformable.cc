@@ -8,11 +8,11 @@
 
 #include <fmt/format.h>
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string.hh"
 
 #include "BLD_action_types.h"
 #include "BLD_object_types.h"
@@ -57,7 +57,7 @@ static void copy_span_into_mutable_span(const Span<float> value,
                                         MutableSpan<float> target,
                                         const AxisMutable axis_flag)
 {
-  BLI_assert(target.size() == value.size());
+  BLD_assert(target.size() == value.size());
   for (const int i : value.index_range()) {
     if (!is_axis_mutable(i, axis_flag)) {
       continue;
@@ -91,7 +91,7 @@ static void blend_linear(MutableSpan<float> values,
                          const float factor,
                          const AxisMutable axis_flag)
 {
-  BLI_assert(values.size() == target.size());
+  BLD_assert(values.size() == target.size());
   for (const int i : values.index_range()) {
     if (!is_axis_mutable(i, axis_flag)) {
       continue;
@@ -102,7 +102,7 @@ static void blend_linear(MutableSpan<float> values,
 
 Array<float> property_interpolated(const Span<float> a, const Span<float> b, const float factor)
 {
-  BLI_assert(a.size() == b.size());
+  BLD_assert(a.size() == b.size());
   Array<float> interpolated(a.size());
   for (const int i : a.index_range()) {
     interpolated[i] = interpf(b[i], a[i], factor);
@@ -165,7 +165,7 @@ Rotation Rotation::converted_to_mode(const eRotationModes mode,
       break;
 
     default:
-      BLI_assert(this->mode <= ROT_MODE_ZYX);
+      BLD_assert(this->mode <= ROT_MODE_ZYX);
       eulO_to_quat(quat, this->values.data(), this->mode);
       break;
   }
@@ -186,10 +186,10 @@ Rotation Rotation::converted_to_mode(const eRotationModes mode,
       break;
 
     default:
-      BLI_assert(mode <= ROT_MODE_ZYX);
+      BLD_assert(mode <= ROT_MODE_ZYX);
       converted.values.reinitialize(3);
       if (reference_euler) {
-        BLI_assert(reference_euler->mode >= ROT_MODE_EUL);
+        BLD_assert(reference_euler->mode >= ROT_MODE_EUL);
         quat_to_compatible_eulO(
             converted.values.data(), reference_euler->values.data(), mode, quat);
       }
@@ -213,7 +213,7 @@ void Rotation::mirror()
       break;
 
     default:
-      BLI_assert(mode <= ROT_MODE_ZYX);
+      BLD_assert(mode <= ROT_MODE_ZYX);
       values[1] *= -1;
       values[2] *= -1;
       break;
@@ -228,7 +228,7 @@ Rotation identity_rotation(const eRotationModes mode)
     case ROT_MODE_AXISANGLE:
       return {{0, 0, 1, 0}, mode};
     default:
-      BLI_assert(mode <= ROT_MODE_ZYX);
+      BLD_assert(mode <= ROT_MODE_ZYX);
       return {{0, 0, 0}, mode};
   }
 }
@@ -334,13 +334,13 @@ AnimTransformable::AnimTransformable(Object &obj)
 
 template<> bPoseChannel *AnimTransformable::data<bPoseChannel *>() const
 {
-  BLI_assert(type_ == Type::POSE_BONE);
+  BLD_assert(type_ == Type::POSE_BONE);
   return static_cast<bPoseChannel *>(data_);
 }
 
 template<> Object *AnimTransformable::data<Object *>() const
 {
-  BLI_assert(type_ == Type::OBJECT);
+  BLD_assert(type_ == Type::OBJECT);
   return static_cast<Object *>(data_);
 }
 
@@ -401,7 +401,7 @@ TransformFloats AnimTransformable::get_property(const PropertyType prop_type) co
       return scale_.as_span();
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return {};
 }
 
@@ -416,14 +416,14 @@ void AnimTransformable::set_property(const PropertyType prop_type,
 
     case PropertyType::ROTATION: {
       const TransformFloatPtrs *rotation_array = get_rotation_array_from_mode(*rotation_mode_);
-      BLI_assert(rotation_array->size() == values.size());
+      BLD_assert(rotation_array->size() == values.size());
       if (rotation_array->size() > values.size()) {
         /* Trying to set a rotation with different mode. Use `set_rotation` instead. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         return;
       }
       /* Axis flags don't work with quaternion rotations. */
-      BLI_assert((axis_flag == AXIS_MUTABLE_ALL) || (*rotation_mode_ != ROT_MODE_QUAT));
+      BLD_assert((axis_flag == AXIS_MUTABLE_ALL) || (*rotation_mode_ != ROT_MODE_QUAT));
       for (const int i : rotation_array->index_range()) {
         if (!is_axis_mutable(i, axis_flag)) {
           continue;
@@ -453,7 +453,7 @@ void AnimTransformable::blend_property_to(const PropertyType prop_type,
       if (rotation_array->size() != target.size()) {
         /* This doesn't catch all invalid cases. Differing euler rotation order or quaternion/axis
          * angle will still have the same array size but blending will create bogus data. */
-        BLI_assert_msg(false, "Cannot do blending with differing rotation modes");
+        BLD_assert_msg(false, "Cannot do blending with differing rotation modes");
         return;
       }
       Rotation rotation;
@@ -480,7 +480,7 @@ void AnimTransformable::blend_property_to(const PropertyType prop_type,
       break;
 
     case PropertyType::ROTATION: {
-      BLI_assert(*rotation_mode_ != ROT_MODE_QUAT);
+      BLD_assert(*rotation_mode_ != ROT_MODE_QUAT);
       const TransformFloatPtrs *rotation_array = get_rotation_array_from_mode(*rotation_mode_);
       Rotation rotation;
       /* Assuming the rotation mode. See docstring of function. */
@@ -508,7 +508,7 @@ const TransformFloatPtrs *AnimTransformable::get_rotation_array_from_mode(
       rotations_array = &rotations_[ROT_IDX_AXIS_ANGLE];
       break;
     default:
-      BLI_assert(mode <= ROT_MODE_ZYX);
+      BLD_assert(mode <= ROT_MODE_ZYX);
       rotations_array = &rotations_[ROT_IDX_EULER];
       break;
   }
@@ -525,7 +525,7 @@ Rotation AnimTransformable::get_rotation_for_mode(const eRotationModes mode) con
   Rotation rotation;
   rotation.mode = mode;
   const Array<float *> *rotations_array = get_rotation_array_from_mode(mode);
-  BLI_assert(rotations_array != nullptr);
+  BLD_assert(rotations_array != nullptr);
   rotation.values = copy_pointers_to_values(*rotations_array);
   return rotation;
 }
@@ -533,7 +533,7 @@ Rotation AnimTransformable::get_rotation_for_mode(const eRotationModes mode) con
 void AnimTransformable::set_rotation(const Rotation &rotation)
 {
   const TransformFloatPtrs *rotations_array = get_rotation_array_from_mode(*rotation_mode_);
-  BLI_assert(rotations_array != nullptr);
+  BLD_assert(rotations_array != nullptr);
   if (rotation.mode == *rotation_mode_) {
     /* Easy case, can just copy the values. */
     for (const int i : rotations_array->index_range()) {
@@ -566,7 +566,7 @@ void AnimTransformable::blend_rotation_to(const Rotation &target,
   Rotation compatible_rotation = target.converted_to_mode(*rotation_mode_);
 
   const TransformFloatPtrs *rotations_array = get_rotation_array_from_mode(*rotation_mode_);
-  BLI_assert(rotations_array != nullptr);
+  BLD_assert(rotations_array != nullptr);
 
   TransformFloats result;
   switch (*rotation_mode_) {
@@ -597,7 +597,7 @@ void AnimTransformable::blend_rotation_to(const Rotation &target,
       break;
     }
     default: {
-      BLI_assert(*rotation_mode_ <= ROT_MODE_ZYX);
+      BLD_assert(*rotation_mode_ <= ROT_MODE_ZYX);
       result.reinitialize(3);
       for (const int i : IndexRange(3)) {
         result[i] = *((*rotations_array)[i]);
@@ -607,7 +607,7 @@ void AnimTransformable::blend_rotation_to(const Rotation &target,
     }
   }
 
-  BLI_assert(result.size() == rotations_array->size());
+  BLD_assert(result.size() == rotations_array->size());
   for (const int i : result.index_range()) {
     *(*rotations_array)[i] = result[i];
   }
@@ -616,13 +616,13 @@ void AnimTransformable::blend_rotation_to(const Rotation &target,
 float4x4 AnimTransformable::get_world_space(const Depsgraph &depsgraph) const
 {
   ID *evaluated_id = DEG_get_evaluated_id(&depsgraph, this->owner_id_);
-  BLI_assert(evaluated_id);
+  BLD_assert(evaluated_id);
   switch (this->type_) {
     case AnimTransformable::Type::POSE_BONE: {
       Object *ob_eval = id_cast<Object *>(evaluated_id);
       bPoseChannel *pose_bone_eval = BLK_pose_channel_find_name(ob_eval->pose, this->name_.data());
       if (!pose_bone_eval) {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
       return ob_eval->object_to_world() * float4x4(pose_bone_eval->pose_mat);
@@ -633,7 +633,7 @@ float4x4 AnimTransformable::get_world_space(const Depsgraph &depsgraph) const
     }
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return float4x4::identity();
 }
 
@@ -641,13 +641,13 @@ float4x4 AnimTransformable::world_to_local(const Depsgraph &depsgraph,
                                            const float4x4 &world_matrix) const
 {
   ID *evaluated_id = DEG_get_evaluated_id(&depsgraph, this->owner_id_);
-  BLI_assert(evaluated_id);
+  BLD_assert(evaluated_id);
   switch (this->type_) {
     case AnimTransformable::Type::POSE_BONE: {
       Object *ob_eval = id_cast<Object *>(evaluated_id);
       bPoseChannel *pose_bone_eval = BLK_pose_channel_find_name(ob_eval->pose, this->name_.data());
       if (!pose_bone_eval) {
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
       }
       Bone *bone = pose_bone_eval->bone_get(*ob_eval);
@@ -672,7 +672,7 @@ float4x4 AnimTransformable::world_to_local(const Depsgraph &depsgraph,
     }
   }
 
-  BLI_assert_unreachable();
+  BLD_assert_unreachable();
   return float4x4::identity();
 }
 

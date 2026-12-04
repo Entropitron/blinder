@@ -10,10 +10,10 @@
 
 #pragma once
 
-#include "BLI_enum_flags.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_sys_types.hh"
 
-#include "BLI_implicit_sharing.hh"
+#include "BLD_implicit_sharing.hh"
 
 namespace blinder {
 
@@ -259,7 +259,7 @@ struct CustomData {
   /** In editmode, total size of all data layers. */
   int totsize = 0;
   /** (BMesh Only): Memory pool for allocation of blocks. */
-  struct BLI_mempool *pool = nullptr;
+  struct BLD_mempool *pool = nullptr;
   /** External file storing custom-data layers. */
   CustomDataExternal *external = nullptr;
 };

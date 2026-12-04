@@ -9,7 +9,7 @@
 #include "BLD_mesh_types.h"
 #include "BLD_meshdata_types.h"
 
-#include "BLI_task.hh"
+#include "BLD_task.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_math.hh"
@@ -33,7 +33,7 @@ static void flip_custom_data_type(const OffsetIndices<int> faces,
                                   const IndexMask &face_selection,
                                   const eCustomDataType data_type)
 {
-  BLI_assert(sizeof(T) == CustomData_sizeof(data_type));
+  BLD_assert(sizeof(T) == CustomData_sizeof(data_type));
   for (const int i : IndexRange(CustomData_number_of_layers(&corner_data, data_type))) {
     T *data = static_cast<T *>(
         CustomData_get_layer_n_for_write(&corner_data, data_type, i, faces.total_size()));

@@ -10,9 +10,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLDT_translation.hh"
 
@@ -119,7 +119,7 @@ void BLK_shaderfx_unique_name(ListBaseT<ShaderFxData> *shaders, ShaderFxData *fx
 {
   if (shaders && fx) {
     const ShaderFxTypeInfo *fxi = BLK_shaderfx_get_info(ShaderFxType(fx->type));
-    BLI_uniquename(
+    BLD_uniquename(
         shaders, fx, DATA_(fxi->name), '.', offsetof(ShaderFxData, name), sizeof(fx->name));
   }
 }
@@ -150,7 +150,7 @@ bool BLK_shaderfx_is_nonlocal_in_liboverride(const Object *ob, const ShaderFxDat
 void BLK_shaderfxType_panel_id(ShaderFxType type, char *r_idname)
 {
   const ShaderFxTypeInfo *fxi = BLK_shaderfx_get_info(type);
-  BLI_string_join(r_idname, BLK_ST_MAXNAME, SHADERFX_TYPE_PANEL_PREFIX, fxi->name);
+  BLD_string_join(r_idname, BLK_ST_MAXNAME, SHADERFX_TYPE_PANEL_PREFIX, fxi->name);
 }
 
 void BLK_shaderfx_panel_expand(ShaderFxData *fx)
@@ -171,7 +171,7 @@ void BLK_shaderfx_copydata_generic(const ShaderFxData *fx_src, ShaderFxData *fx_
   const size_t data_size = sizeof(ShaderFxData);
   const char *fx_src_data = (reinterpret_cast<const char *>(fx_src)) + data_size;
   char *fx_dst_data = (reinterpret_cast<char *>(fx_dst)) + data_size;
-  BLI_assert(data_size <= size_t(fxi->struct_size));
+  BLD_assert(data_size <= size_t(fxi->struct_size));
   memcpy(fx_dst_data, fx_src_data, size_t(fxi->struct_size) - data_size);
 }
 
@@ -216,7 +216,7 @@ void BLK_shaderfx_copy(ListBaseT<ShaderFxData> *dst, const ListBaseT<ShaderFxDat
   ShaderFxData *srcfx;
 
   dst->clear_no_delete();
-  BLI_duplicatelist(dst, src);
+  BLD_duplicatelist(dst, src);
 
   for (srcfx = src->first(), fx = dst->first(); srcfx && fx; srcfx = srcfx->next, fx = fx->next) {
     BLK_shaderfx_copydata(srcfx, fx);
@@ -252,7 +252,7 @@ void BLK_shaderfx_foreach_ID_link(Object *ob, ShaderFxIDWalkFunc walk, void *use
 ShaderFxData *BLK_shaderfx_findby_name(Object *ob, const char *name)
 {
   return static_cast<ShaderFxData *>(
-      BLI_findstring(&(ob->shader_fx), name, offsetof(ShaderFxData, name)));
+      BLD_findstring(&(ob->shader_fx), name, offsetof(ShaderFxData, name)));
 }
 
 void BLK_shaderfx_blend_write(BlendWriter *writer, ListBaseT<ShaderFxData> *fxbase)
@@ -284,7 +284,7 @@ void BLK_shaderfx_blend_read_data(BlendDataReader *reader, ListBaseT<ShaderFxDat
     /* Remove if shader disappeared, for upward compatibility. There is no type info for the None
      * type, so this can't be used. */
     if (BLK_shaderfx_get_info(ShaderFxType(fx.type)) == nullptr) {
-      BLI_freelinkN(lb, &fx);
+      BLD_freelinkN(lb, &fx);
       continue;
     }
 

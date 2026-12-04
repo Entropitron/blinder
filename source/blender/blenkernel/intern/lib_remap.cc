@@ -10,8 +10,8 @@
 
 #include "CLG_log.h"
 
-#include "BLI_array.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_array.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_collection_types.h"
 #include "BLD_object_types.h"
@@ -81,7 +81,7 @@ static void foreach_libblock_remap_callback_skip(const ID * /*id_owner*/,
                                                  const bool is_obj_editmode)
 {
   ID *id = *id_ptr;
-  BLI_assert(id != nullptr);
+  BLD_assert(id != nullptr);
 
   if (is_indirect) {
     id->runtime->remap.skipped_indirect++;
@@ -90,7 +90,7 @@ static void foreach_libblock_remap_callback_skip(const ID * /*id_owner*/,
     id->runtime->remap.skipped_direct++;
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 
   if (cb_flag & IDWALK_CB_USER) {
@@ -115,7 +115,7 @@ static void foreach_libblock_remap_callback_apply(ID *id_owner,
   const bool skip_update_tagging = (id_remap_data->flag & ID_REMAP_SKIP_UPDATE_TAGGING) != 0;
   const bool skip_user_refcount = (id_remap_data->flag & ID_REMAP_SKIP_USER_REFCOUNT) != 0;
   const bool force_user_refcount = (id_remap_data->flag & ID_REMAP_FORCE_USER_REFCOUNT) != 0;
-  BLI_assert(!skip_user_refcount || !force_user_refcount);
+  BLD_assert(!skip_user_refcount || !force_user_refcount);
 
   ID *old_id = *id_ptr;
   if (!violates_never_null) {
@@ -192,8 +192,8 @@ static int foreach_libblock_remap_callback(LibraryIDLinkCallbackData *cb_data)
 
   /* Those asserts ensure the general sanity of ID tags regarding 'embedded' ID data (root
    * node-trees and co). */
-  BLI_assert(id_owner == id_remap_data->id_owner);
-  BLI_assert(id_self == id_owner || is_self_embedded);
+  BLD_assert(id_owner == id_remap_data->id_owner);
+  BLD_assert(id_self == id_owner || is_self_embedded);
 
   /* Early exit when id pointer isn't set. */
   if (*id_p == nullptr) {
@@ -234,7 +234,7 @@ static int foreach_libblock_remap_callback(LibraryIDLinkCallbackData *cb_data)
            ID_REMAP_RESULT_SOURCE_UNAVAILABLE,
            ID_REMAP_RESULT_SOURCE_NOT_MAPPABLE))
   {
-    BLI_assert_msg(id_remap_data->type == ID_REMAP_TYPE_REMAP,
+    BLD_assert_msg(id_remap_data->type == ID_REMAP_TYPE_REMAP,
                    "Cleanup should always do unassign.");
     return IDWALK_RET_NOP;
   }
@@ -569,8 +569,8 @@ static void libblock_remap_foreach_idpair(ID *old_id, ID *new_id, Main *bmain, i
     return;
   }
 
-  BLI_assert(old_id != nullptr);
-  BLI_assert((new_id == nullptr) || remap_flags & ID_REMAP_ALLOW_IDTYPE_MISMATCH ||
+  BLD_assert(old_id != nullptr);
+  BLD_assert((new_id == nullptr) || remap_flags & ID_REMAP_ALLOW_IDTYPE_MISMATCH ||
              GS(old_id->name) == GS(new_id->name));
 
   if (free_notifier_reference_cb) {
@@ -740,9 +740,9 @@ static void libblock_relink_foreach_idpair(ID *old_id,
                                            Main *bmain,
                                            const Span<ID *> ids)
 {
-  BLI_assert(old_id != nullptr);
-  BLI_assert((new_id == nullptr) || GS(old_id->name) == GS(new_id->name));
-  BLI_assert(old_id != new_id);
+  BLD_assert(old_id != nullptr);
+  BLD_assert((new_id == nullptr) || GS(old_id->name) == GS(new_id->name));
+  BLD_assert(old_id != new_id);
 
   bool is_object_update_processed = false;
   for (ID *id_iter : ids) {
@@ -796,7 +796,7 @@ void BLK_libblock_relink_multiple(Main *bmain,
                                   IDRemapper &id_remapper,
                                   const int remap_flags)
 {
-  BLI_assert(remap_type == ID_REMAP_TYPE_REMAP || id_remapper.is_empty());
+  BLD_assert(remap_type == ID_REMAP_TYPE_REMAP || id_remapper.is_empty());
 
   for (ID *id_iter : ids) {
     libblock_remap_data(bmain, id_iter, remap_type, id_remapper, remap_flags);
@@ -846,7 +846,7 @@ void BLK_libblock_relink_multiple(Main *bmain,
       break;
     }
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 
   DEG_relations_tag_update(bmain);
@@ -867,15 +867,15 @@ void BLK_libblock_relink_ex(
   IDRemapper id_remapper;
   eIDRemapType remap_type = ID_REMAP_TYPE_REMAP;
 
-  BLI_assert(id != nullptr);
+  BLD_assert(id != nullptr);
   UNUSED_VARS_NDEBUG(id);
   if (old_id != nullptr) {
-    BLI_assert((new_id == nullptr) || GS(old_id->name) == GS(new_id->name));
-    BLI_assert(old_id != new_id);
+    BLD_assert((new_id == nullptr) || GS(old_id->name) == GS(new_id->name));
+    BLD_assert(old_id != new_id);
     id_remapper.add(old_id, new_id);
   }
   else {
-    BLI_assert(new_id == nullptr);
+    BLD_assert(new_id == nullptr);
     remap_type = ID_REMAP_TYPE_CLEANUP;
   }
 
@@ -935,7 +935,7 @@ void BLK_libblock_relink_to_newid(Main *bmain, ID *id, const int remap_flag)
     return;
   }
   /* We do not want to have those cached relationship data here. */
-  BLI_assert(bmain->relations == nullptr);
+  BLD_assert(bmain->relations == nullptr);
 
   RelinkToNewIDData relink_data{};
 

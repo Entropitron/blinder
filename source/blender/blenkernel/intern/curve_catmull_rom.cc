@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BLI_task.hh"
+#include "BLD_task.hh"
 
 #include "BLK_attribute_math.hh"
 #include "BLK_curves.hh"
@@ -117,7 +117,7 @@ static void interpolate_to_evaluated(const Span<T> src,
                                      MutableSpan<T> dst)
 
 {
-  BLI_assert(dst.size() == calculate_evaluated_num(src.size(), cyclic, resolution));
+  BLD_assert(dst.size() == calculate_evaluated_num(src.size(), cyclic, resolution));
   interpolate_to_evaluated(
       src,
       cyclic,

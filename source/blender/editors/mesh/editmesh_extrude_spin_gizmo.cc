@@ -6,11 +6,11 @@
  * \ingroup edmesh
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 #include "BLK_scene.hh"
@@ -615,7 +615,7 @@ static void gizmo_spin_prop_depth_get(const wmGizmo *gz, wmGizmoProperty *gz_pro
   wmOperator *op = ggd->data.op;
   float *value = static_cast<float *>(value_p);
 
-  BLI_assert(gz_prop->type->array_length == 1);
+  BLD_assert(gz_prop->type->array_length == 1);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   const float *plane_no = gz->matrix_basis[2];
@@ -634,7 +634,7 @@ static void gizmo_spin_prop_depth_set(const wmGizmo *gz,
   wmOperator *op = ggd->data.op;
   const float *value = static_cast<const float *>(value_p);
 
-  BLI_assert(gz_prop->type->array_length == 1);
+  BLD_assert(gz_prop->type->array_length == 1);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_co[3], plane[4];
@@ -661,7 +661,7 @@ static void gizmo_spin_prop_translate_get(const wmGizmo *gz,
   wmOperator *op = ggd->data.op;
   float *value = static_cast<float *>(value_p);
 
-  BLI_assert(gz_prop->type->array_length == 3);
+  BLD_assert(gz_prop->type->array_length == 3);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   BLR_property_float_get_array(op->ptr, ggd->data.prop_axis_co, value);
@@ -675,7 +675,7 @@ static void gizmo_spin_prop_translate_set(const wmGizmo *gz,
       gz->parent_gzgroup->customdata);
   wmOperator *op = ggd->data.op;
 
-  BLI_assert(gz_prop->type->array_length == 3);
+  BLD_assert(gz_prop->type->array_length == 3);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   BLR_property_float_set_array(op->ptr, ggd->data.prop_axis_co, static_cast<const float *>(value));
@@ -693,7 +693,7 @@ static void gizmo_spin_prop_axis_angle_get(const wmGizmo *gz,
   wmOperator *op = ggd->data.op;
   float *value = static_cast<float *>(value_p);
 
-  BLI_assert(gz_prop->type->array_length == 1);
+  BLD_assert(gz_prop->type->array_length == 1);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_no[4];
@@ -725,7 +725,7 @@ static void gizmo_spin_prop_axis_angle_set(const wmGizmo *gz,
   wmOperator *op = ggd->data.op;
   const float *value = static_cast<const float *>(value_p);
 
-  BLI_assert(gz_prop->type->array_length == 1);
+  BLD_assert(gz_prop->type->array_length == 1);
   UNUSED_VARS_NDEBUG(gz_prop);
 
   float plane_no[4];
@@ -763,7 +763,7 @@ static void gizmo_spin_prop_angle_get(const wmGizmo *gz, wmGizmoProperty *gz_pro
   wmOperator *op = ggd->data.op;
   float *value = static_cast<float *>(value_p);
 
-  BLI_assert(gz_prop->type->array_length == 1);
+  BLD_assert(gz_prop->type->array_length == 1);
   UNUSED_VARS_NDEBUG(gz_prop);
   value[0] = BLR_property_float_get(op->ptr, ggd->data.prop_angle);
 }
@@ -775,7 +775,7 @@ static void gizmo_spin_prop_angle_set(const wmGizmo *gz,
   GizmoGroupData_SpinRedo *ggd = static_cast<GizmoGroupData_SpinRedo *>(
       gz->parent_gzgroup->customdata);
   wmOperator *op = ggd->data.op;
-  BLI_assert(gz_prop->type->array_length == 1);
+  BLD_assert(gz_prop->type->array_length == 1);
   UNUSED_VARS_NDEBUG(gz_prop);
   const float *value = static_cast<const float *>(value_p);
   BLR_property_float_set(op->ptr, ggd->data.prop_angle, value[0]);

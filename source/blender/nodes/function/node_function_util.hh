@@ -7,7 +7,7 @@
 #include <cstring>
 #include <optional>
 
-#include "BLI_math_vector.hh"  // IWYU pragma: export
+#include "BLD_math_vector.hh"  // IWYU pragma: export
 
 #include "BLD_node_types.h"
 

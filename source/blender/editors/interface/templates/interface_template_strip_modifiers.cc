@@ -14,7 +14,7 @@
 #include "BLK_context.hh"
 #include "BLK_screen.hh"
 
-#include "BLI_listbase.hh"
+#include "BLD_listbase.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_modifier.hh"
@@ -47,7 +47,7 @@ void template_strip_modifiers(Layout * /*layout*/, bContext *C)
     return;
   }
   Strip *active_strip = seq::select_active_get(sequencer_scene);
-  BLI_assert(active_strip != nullptr);
+  BLD_assert(active_strip != nullptr);
   ListBaseT<StripModifierData> *modifiers = &active_strip->modifiers;
 
   const bool panels_match = panel_list_matches_data(region, modifiers, strip_modifier_panel_id);
@@ -83,7 +83,7 @@ void template_strip_modifiers(Layout * /*layout*/, bContext *C)
       while ((panel->type == nullptr) || !(panel->type->flag & PANEL_TYPE_INSTANCED)) {
         panel = panel->next;
         /* There shouldn't be fewer panels than modifiers with UIs. */
-        BLI_assert(panel != nullptr);
+        BLD_assert(panel != nullptr);
       }
 
       PointerRNA *md_ptr = MEM_new<PointerRNA>(__func__);

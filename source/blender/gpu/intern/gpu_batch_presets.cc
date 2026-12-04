@@ -6,10 +6,10 @@
  * \ingroup gpu
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_threads.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_threads.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -100,8 +100,8 @@ static void batch_sphere_lat_lon_vert(GPUVertBufRaw *pos_step,
 }
 gpu::Batch *GPU_batch_preset_sphere(int lod)
 {
-  BLI_assert(lod >= 0 && lod <= 2);
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(lod >= 0 && lod <= 2);
+  BLD_assert(BLD_thread_is_main());
 
   if (lod == 0) {
     return g_presets_3d.batch.sphere_low;
@@ -115,8 +115,8 @@ gpu::Batch *GPU_batch_preset_sphere(int lod)
 
 gpu::Batch *GPU_batch_preset_sphere_wire(int lod)
 {
-  BLI_assert(lod >= 0 && lod <= 1);
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(lod >= 0 && lod <= 1);
+  BLD_assert(BLD_thread_is_main());
 
   if (lod == 0) {
     return g_presets_3d.batch.sphere_wire_low;
@@ -163,8 +163,8 @@ static gpu::Batch *gpu_batch_sphere(int lat_res, int lon_res)
     }
   }
 
-  BLI_assert(vbo_len == GPU_vertbuf_raw_used(&pos_step));
-  BLI_assert(vbo_len == GPU_vertbuf_raw_used(&nor_step));
+  BLD_assert(vbo_len == GPU_vertbuf_raw_used(&pos_step));
+  BLD_assert(vbo_len == GPU_vertbuf_raw_used(&nor_step));
 
   return GPU_batch_create_ex(GPU_PRIM_TRIS, vbo, nullptr, GPU_BATCH_OWNS_VBO);
 }
@@ -197,8 +197,8 @@ static gpu::Batch *batch_sphere_wire(int lat_res, int lon_res)
     }
   }
 
-  BLI_assert(vbo_len == GPU_vertbuf_raw_used(&pos_step));
-  BLI_assert(vbo_len == GPU_vertbuf_raw_used(&nor_step));
+  BLD_assert(vbo_len == GPU_vertbuf_raw_used(&pos_step));
+  BLD_assert(vbo_len == GPU_vertbuf_raw_used(&nor_step));
 
   return GPU_batch_create_ex(GPU_PRIM_LINES, vbo, nullptr, GPU_BATCH_OWNS_VBO);
 }
@@ -229,7 +229,7 @@ gpu::Batch *GPU_batch_preset_quad()
 
 void gpu_batch_presets_init()
 {
-  BLI_mutex_init(&g_presets_3d.mutex);
+  BLD_mutex_init(&g_presets_3d.mutex);
 
   /* Hard coded resolution */
   g_presets_3d.batch.sphere_low = gpu_batch_sphere(8, 16);
@@ -250,27 +250,27 @@ void gpu_batch_presets_init()
 
 void gpu_batch_presets_register(gpu::Batch *preset_batch)
 {
-  BLI_mutex_lock(&g_presets_3d.mutex);
-  BLI_addtail(&presets_list, BLI_genericNodeN(preset_batch));
-  BLI_mutex_unlock(&g_presets_3d.mutex);
+  BLD_mutex_lock(&g_presets_3d.mutex);
+  BLD_addtail(&presets_list, BLD_genericNodeN(preset_batch));
+  BLD_mutex_unlock(&g_presets_3d.mutex);
 }
 
 void gpu_batch_storage_buffer_register(gpu::StorageBuf *preset_buffer)
 {
-  BLI_mutex_lock(&g_presets_3d.mutex);
-  BLI_addtail(&buffer_list, BLI_genericNodeN(preset_buffer));
-  BLI_mutex_unlock(&g_presets_3d.mutex);
+  BLD_mutex_lock(&g_presets_3d.mutex);
+  BLD_addtail(&buffer_list, BLD_genericNodeN(preset_buffer));
+  BLD_mutex_unlock(&g_presets_3d.mutex);
 }
 
 void gpu_batch_presets_exit()
 {
-  while (LinkData *link = static_cast<LinkData *>(BLI_pophead(&presets_list))) {
+  while (LinkData *link = static_cast<LinkData *>(BLD_pophead(&presets_list))) {
     gpu::Batch *preset = static_cast<gpu::Batch *>(link->data);
     GPU_batch_discard(preset);
     MEM_delete(link);
   }
 
-  while (LinkData *link = static_cast<LinkData *>(BLI_pophead(&buffer_list))) {
+  while (LinkData *link = static_cast<LinkData *>(BLD_pophead(&buffer_list))) {
     gpu::StorageBuf *preset = static_cast<gpu::StorageBuf *>(link->data);
     GPU_storagebuf_free(preset);
     MEM_delete(link);
@@ -281,7 +281,7 @@ void gpu_batch_presets_exit()
   g_presets_3d = {{nullptr}};
   presets_list = {nullptr, nullptr};
 
-  BLI_mutex_end(&g_presets_3d.mutex);
+  BLD_mutex_end(&g_presets_3d.mutex);
 }
 
 /** \} */

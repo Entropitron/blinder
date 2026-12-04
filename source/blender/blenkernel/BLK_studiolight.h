@@ -14,9 +14,9 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_sys_types.hh"
+#include "BLD_sys_types.hh"
 
-#include "BLI_path_utils.hh"
+#include "BLD_path_utils.hh"
 
 #include "BLD_userdef_types.h" /* for #SolidLight */
 

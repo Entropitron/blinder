@@ -5,7 +5,7 @@
 #include "BLK_asset.hh"
 #include "BLK_gtest_base.hh"
 
-#include "BLI_uuid.hh"
+#include "BLD_uuid.hh"
 
 #include "BLD_asset_types.h"
 
@@ -18,16 +18,16 @@ class AssetMetadataTest : public bke::BlenderGTestBase {};
 TEST_F(AssetMetadataTest, set_catalog_id)
 {
   AssetMetaData meta{};
-  const bUUID uuid = BLI_uuid_generate_random();
+  const bUUID uuid = BLD_uuid_generate_random();
 
   /* Test trivial values. */
   BLK_asset_metadata_catalog_id_clear(&meta);
-  EXPECT_TRUE(BLI_uuid_is_nil(meta.catalog_id));
+  EXPECT_TRUE(BLD_uuid_is_nil(meta.catalog_id));
   EXPECT_STREQ("", meta.catalog_simple_name);
 
   /* Test simple situation where the given short name is used as-is. */
   BLK_asset_metadata_catalog_id_set(&meta, uuid, "simple");
-  EXPECT_TRUE(BLI_uuid_equal(uuid, meta.catalog_id));
+  EXPECT_TRUE(BLD_uuid_equal(uuid, meta.catalog_id));
   EXPECT_STREQ("simple", meta.catalog_simple_name);
 
   /* Test white-space trimming. */

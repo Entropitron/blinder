@@ -8,8 +8,8 @@
 
 #include <iostream>
 
-#include "BLI_fileops.hh"
-#include "BLI_path_utils.hh"
+#include "BLD_fileops.hh"
+#include "BLD_path_utils.hh"
 
 #include "CLG_log.h"
 
@@ -122,7 +122,7 @@ std::unique_ptr<AssetCatalog> AssetCatalogDefinitionFile::parse_catalog_line(con
   /* Parse the catalog ID. */
   const std::string id_as_string = line.substr(0, first_delim).trim();
   bUUID catalog_id;
-  const bool uuid_parsed_ok = BLI_uuid_parse_string(&catalog_id, id_as_string.c_str());
+  const bool uuid_parsed_ok = BLD_uuid_parse_string(&catalog_id, id_as_string.c_str());
   if (!uuid_parsed_ok) {
     std::cerr << "Invalid UUID in " << this->file_path << ": " << line << std::endl;
     return std::unique_ptr<AssetCatalog>(nullptr);
@@ -160,7 +160,7 @@ AssetCatalogDefinitionFile::AssetCatalogDefinitionFile(const CatalogFilePath &fi
 
 bool AssetCatalogDefinitionFile::write_to_disk() const
 {
-  BLI_assert_msg(!this->file_path.empty(), "Writing to CDF requires its file path to be known");
+  BLD_assert_msg(!this->file_path.empty(), "Writing to CDF requires its file path to be known");
   return this->write_to_disk(this->file_path);
 }
 
@@ -173,13 +173,13 @@ bool AssetCatalogDefinitionFile::write_to_disk(const CatalogFilePath &dest_file_
     /* TODO: communicate what went wrong. */
     return false;
   }
-  if (BLI_exists(dest_file_path.c_str())) {
-    if (BLI_rename_overwrite(dest_file_path.c_str(), backup_path.c_str())) {
+  if (BLD_exists(dest_file_path.c_str())) {
+    if (BLD_rename_overwrite(dest_file_path.c_str(), backup_path.c_str())) {
       /* TODO: communicate what went wrong. */
       return false;
     }
   }
-  if (BLI_rename_overwrite(writable_path.c_str(), dest_file_path.c_str())) {
+  if (BLD_rename_overwrite(writable_path.c_str(), dest_file_path.c_str())) {
     /* TODO: communicate what went wrong. */
     return false;
   }
@@ -189,13 +189,13 @@ bool AssetCatalogDefinitionFile::write_to_disk(const CatalogFilePath &dest_file_
 
 bool AssetCatalogDefinitionFile::exists_on_disk() const
 {
-  return BLI_exists(this->file_path.c_str());
+  return BLD_exists(this->file_path.c_str());
 }
 
 bool AssetCatalogDefinitionFile::write_to_disk_unsafe(const CatalogFilePath &dest_file_path) const
 {
   char directory[PATH_MAX];
-  BLI_path_split_dir_part(dest_file_path.c_str(), directory, sizeof(directory));
+  BLD_path_split_dir_part(dest_file_path.c_str(), directory, sizeof(directory));
   if (!ensure_directory_exists(directory)) {
     /* TODO(Sybren): pass errors to the UI somehow. */
     return false;
@@ -241,8 +241,8 @@ bool AssetCatalogDefinitionFile::ensure_directory_exists(
     return false;
   }
 
-  if (BLI_exists(directory_path.data())) {
-    if (!BLI_is_dir(directory_path.data())) {
+  if (BLD_exists(directory_path.data())) {
+    if (!BLD_is_dir(directory_path.data())) {
       std::cerr << "AssetCatalogService: " << directory_path
                 << " exists but is not a directory, this is not a supported situation."
                 << std::endl;
@@ -255,7 +255,7 @@ bool AssetCatalogDefinitionFile::ensure_directory_exists(
 
   /* Ensure the root directory exists. */
   std::error_code err_code;
-  if (!BLI_dir_create_recursive(directory_path.data())) {
+  if (!BLD_dir_create_recursive(directory_path.data())) {
     std::cerr << "AssetCatalogService: error creating directory " << directory_path << ": "
               << err_code << std::endl;
     return false;
@@ -287,7 +287,7 @@ std::unique_ptr<AssetCatalogDefinitionFile> AssetCatalogDefinitionFile::copy_and
       continue;
     }
 
-    BLI_assert_msg(false, "A CDF should only reference known catalogs.");
+    BLD_assert_msg(false, "A CDF should only reference known catalogs.");
   }
 
   return copy;

@@ -8,10 +8,10 @@
 
 #include <algorithm>
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_task_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_task_c.hh"
+#include "BLD_utildefines.hh"
 #include "BLDT_translation.hh"
 
 #include "BLD_object_types.h"
@@ -34,7 +34,7 @@ namespace blinder {
 
 #define BEND_EPS 0.000001f
 
-BLI_ALIGN_STRUCT struct DeformUserData {
+BLD_ALIGN_STRUCT struct DeformUserData {
   bool invert_vgroup;
   char mode;
   char deform_axis;
@@ -58,14 +58,14 @@ static const uint axis_map_table[3][3] = {
     {0, 1, 2},
 };
 
-BLI_INLINE void copy_v3_v3_map(float a[3], const float b[3], const uint map[3])
+BLD_INLINE void copy_v3_v3_map(float a[3], const float b[3], const uint map[3])
 {
   a[0] = b[map[0]];
   a[1] = b[map[1]];
   a[2] = b[map[2]];
 }
 
-BLI_INLINE void copy_v3_v3_unmap(float a[3], const float b[3], const uint map[3])
+BLD_INLINE void copy_v3_v3_unmap(float a[3], const float b[3], const uint map[3])
 {
   a[map[0]] = b[0];
   a[map[1]] = b[1];
@@ -145,7 +145,7 @@ static void simpleDeform_bend(const float factor,
   float x = r_co[0], y = r_co[1], z = r_co[2];
   float theta, sint, cost;
 
-  BLI_assert(!(fabsf(factor) < BEND_EPS));
+  BLD_assert(!(fabsf(factor) < BEND_EPS));
 
   switch (axis) {
     case 0:
@@ -210,7 +210,7 @@ static void simple_helper(void *__restrict userdata,
     float co[3], dcut[3] = {0.0f, 0.0f, 0.0f};
 
     if (curr_deform_data->transf) {
-      BLI_space_transform_apply(curr_deform_data->transf, curr_deform_data->vertexCos[iter]);
+      BLD_space_transform_apply(curr_deform_data->transf, curr_deform_data->vertexCos[iter]);
     }
 
     copy_v3_v3(co, curr_deform_data->vertexCos[iter]);
@@ -263,7 +263,7 @@ static void simple_helper(void *__restrict userdata,
         curr_deform_data->vertexCos[iter], curr_deform_data->vertexCos[iter], co, weight);
 
     if (curr_deform_data->transf) {
-      BLI_space_transform_invert(curr_deform_data->transf, curr_deform_data->vertexCos[iter]);
+      BLD_space_transform_invert(curr_deform_data->transf, curr_deform_data->vertexCos[iter]);
     }
   }
 }
@@ -315,7 +315,7 @@ static void SimpleDeformModifier_do(SimpleDeformModifierData *smd,
   /* Calculate matrix to convert between coordinate spaces. */
   if (smd->origin != nullptr) {
     transf = &tmp_transf;
-    BLI_SPACE_TRANSFORM_SETUP(transf, ob, smd->origin);
+    BLD_SPACE_TRANSFORM_SETUP(transf, ob, smd->origin);
   }
 
   /* Update limits if needed */
@@ -342,7 +342,7 @@ static void SimpleDeformModifier_do(SimpleDeformModifierData *smd,
       copy_v3_v3(tmp, vertexCos[i]);
 
       if (transf) {
-        BLI_space_transform_apply(transf, tmp);
+        BLD_space_transform_apply(transf, tmp);
       }
 
       lower = min_ff(lower, tmp[limit_axis]);
@@ -382,8 +382,8 @@ static void SimpleDeformModifier_do(SimpleDeformModifierData *smd,
 
   /* Do deformation. */
   TaskParallelSettings settings;
-  BLI_parallel_range_settings_defaults(&settings);
-  BLI_task_parallel_range(
+  BLD_parallel_range_settings_defaults(&settings);
+  BLD_task_parallel_range(
       0, verts_num, static_cast<void *>(&deform_pool_data), simple_helper, &settings);
 }
 

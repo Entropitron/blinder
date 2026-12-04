@@ -10,12 +10,12 @@
  * Used for 3D View
  */
 
-#include "BLI_array_utils_c.hh"
-#include "BLI_bounds.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
+#include "BLD_array_utils_c.hh"
+#include "BLD_bounds.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
 
 #include "BLD_armature_types.h"
 #include "BLD_lattice_types.h"
@@ -192,7 +192,7 @@ struct GizmoGroup {
 
 static wmGizmo *gizmo_get_axis_from_index(const GizmoGroup *ggd, const short axis_idx)
 {
-  BLI_assert(IN_RANGE_INCL(axis_idx, float(MAN_AXIS_TRANS_X), float(MAN_AXIS_LAST)));
+  BLD_assert(IN_RANGE_INCL(axis_idx, float(MAN_AXIS_TRANS_X), float(MAN_AXIS_LAST)));
   return ggd->gizmos[axis_idx];
 }
 
@@ -207,7 +207,7 @@ static short gizmo_get_axis_type(const int axis_idx)
   if (axis_idx >= MAN_AXIS_RANGE_SCALE_START && axis_idx < MAN_AXIS_RANGE_SCALE_END) {
     return MAN_AXES_SCALE;
   }
-  BLI_assert(0);
+  BLD_assert(0);
   return -1;
 }
 
@@ -513,7 +513,7 @@ static Object *gizmo_3d_transform_space_object_get(const Main &bmain,
   if (ob && ob->mode & OB_MODE_WEIGHT_PAINT) {
     /* It is assumed that when the object is in Weight Paint mode, it is not in Edit mode. So we
      * don't need to check the #OB_MODE_EDIT flag. */
-    BLI_assert(!(ob->mode & OB_MODE_EDIT));
+    BLD_assert(!(ob->mode & OB_MODE_EDIT));
     Object *obpose = BLK_object_pose_armature_get(ob);
     if (obpose != nullptr) {
       ob = obpose;
@@ -1321,7 +1321,7 @@ void gizmo_xform_message_subscribe(wmGizmoGroup *gzgroup,
     /* Pass. */
   }
   else {
-    BLI_assert(0);
+    BLD_assert(0);
   }
 
   WM_msg_subscribe_rna_anon_prop(mbus, Window, view_layer, &msg_sub_value_gz_tag_refresh);
@@ -1751,7 +1751,7 @@ static wmOperatorStatus gizmo_modal(bContext *C,
 
     if (op != nullptr) {
       GizmoGroup *ggd = static_cast<GizmoGroup *>(gzgroup->customdata);
-      const int axis_idx = BLI_array_findindex(ggd->gizmos, ARRAY_SIZE(ggd->gizmos), &widget);
+      const int axis_idx = BLD_array_findindex(ggd->gizmos, ARRAY_SIZE(ggd->gizmos), &widget);
       const short axis_type = gizmo_get_axis_type(axis_idx);
 
       float twmat[4][4];
@@ -1887,7 +1887,7 @@ static void WIDGETGROUP_gizmo_setup(const bContext *C, wmGizmoGroup *gzgroup)
                     V3D_GIZMO_SHOW_OBJECT_SCALE;
       ggd->use_twtype_refresh = true;
     }
-    BLI_assert(ggd->twtype != 0);
+    BLD_assert(ggd->twtype != 0);
     ggd->twtype_init = ggd->twtype;
   }
 
@@ -2167,7 +2167,7 @@ static void WIDGETGROUP_gizmo_invoke_prepare(const bContext *C,
                                              const wmEvent *event)
 {
   GizmoGroup *ggd = static_cast<GizmoGroup *>(gzgroup->customdata);
-  const int axis_idx = BLI_array_findindex(ggd->gizmos, ARRAY_SIZE(ggd->gizmos), &gz);
+  const int axis_idx = BLD_array_findindex(ggd->gizmos, ARRAY_SIZE(ggd->gizmos), &gz);
 
   const float mval[2] = {float(event->mval[0]), float(event->mval[1])};
   gizmo_3d_draw_invoke(gzgroup, CTX_wm_region(C), axis_idx, mval);
@@ -2212,7 +2212,7 @@ static void WIDGETGROUP_gizmo_invoke_prepare(const bContext *C,
   if (axis != -1) {
     /* Swap single axis for two-axis constraint. */
     const bool flip = (event->modifier & KM_SHIFT) != 0;
-    BLI_assert(axis_idx != -1);
+    BLD_assert(axis_idx != -1);
     const short axis_type = gizmo_get_axis_type(axis_idx);
     if (axis_type != MAN_AXES_ROTATE) {
       wmGizmoOpElem *gzop = WM_gizmo_operator_get(gz, 0);
@@ -2355,7 +2355,7 @@ static wmGizmoGroup *gizmogroup_xform_find(TransInfo *t)
 {
   wmGizmoMap *gizmo_map = t->region->runtime->gizmo_map;
   if (gizmo_map == nullptr) {
-    BLI_assert_msg(false, "#T_NO_GIZMO should already be set to return early before.");
+    BLD_assert_msg(false, "#T_NO_GIZMO should already be set to return early before.");
     return nullptr;
   }
 
@@ -2435,7 +2435,7 @@ void transform_gizmo_3d_model_from_constraint_and_mode_set(TransInfo *t)
          MAN_AXIS_SCALE_C},
     };
 
-    BLI_STATIC_ASSERT(
+    BLD_STATIC_ASSERT(
         /* Assert mode values. */
         ((TFM_ROTATION == TFM_TRANSLATION + 1) && (TFM_RESIZE == TFM_TRANSLATION + 2) &&
          /* Assert constrain values. */
@@ -2477,7 +2477,7 @@ void transform_gizmo_3d_model_from_constraint_and_mode_set(TransInfo *t)
        * #wmGizmo::scale_final could be calculated wrong. */
       gizmo_refresh_from_matrix(gizmo_expected, axis_idx, ggd->twtype, rv3d->twmat, nullptr);
 
-      BLI_assert_msg(!gizmo_modal_current || gizmo_modal_current->highlight_part == 0,
+      BLD_assert_msg(!gizmo_modal_current || gizmo_modal_current->highlight_part == 0,
                      "Avoid changing the highlight part");
       gizmo_expected->highlight_part = 0;
       WM_gizmo_modal_set_while_modal(

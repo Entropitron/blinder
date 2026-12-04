@@ -8,8 +8,8 @@
 
 #include <fmt/format.h>
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -89,7 +89,7 @@ static std::optional<std::string> rna_NodesModifierPropertyInput_path(const Poin
   StructRNA *srna = ptr->type;
   const char *identifier = BLR_struct_identifier(srna);
   const ModifierData *md = find_modifier_data_from_system_property(ptr);
-  std::string name_esc = BLI_str_escape(md->name);
+  std::string name_esc = BLD_str_escape(md->name);
   return fmt::format("modifiers[\"{}\"].properties.inputs.{}", name_esc, identifier);
 }
 
@@ -139,7 +139,7 @@ static std::optional<std::string> rna_NodesModifierPropertyOutput_path(const Poi
   StructRNA *srna = ptr->type;
   const char *identifier = BLR_struct_identifier(srna);
   const ModifierData *md = find_modifier_data_from_system_property(ptr);
-  std::string name_esc = BLI_str_escape(md->name);
+  std::string name_esc = BLD_str_escape(md->name);
   return fmt::format("modifiers[\"{}\"].properties.outputs.{}", name_esc, identifier);
 }
 

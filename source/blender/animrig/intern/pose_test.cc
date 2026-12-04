@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BLK_pose.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_string.hh"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -61,11 +61,11 @@ class PoseTest : public bke::BlenderGTestBase {
 
     Bone *bone = MEM_new<Bone>("BONE");
     STRNCPY(bone->name, "BoneA");
-    BLI_addtail(&armature->bonebase, bone);
+    BLD_addtail(&armature->bonebase, bone);
 
     bone = MEM_new<Bone>("BONE");
     STRNCPY(bone->name, "BoneB");
-    BLI_addtail(&armature->bonebase, bone);
+    BLD_addtail(&armature->bonebase, bone);
 
     BLK_pose_ensure(bmain, obj_armature_a, armature, false);
 
@@ -74,11 +74,11 @@ class PoseTest : public bke::BlenderGTestBase {
 
     bone = MEM_new<Bone>("BONE");
     STRNCPY(bone->name, "BoneA");
-    BLI_addtail(&armature->bonebase, bone);
+    BLD_addtail(&armature->bonebase, bone);
 
     bone = MEM_new<Bone>("BONE");
     STRNCPY(bone->name, "BoneB");
-    BLI_addtail(&armature->bonebase, bone);
+    BLD_addtail(&armature->bonebase, bone);
 
     BLK_pose_ensure(bmain, obj_armature_b, armature, false);
   }

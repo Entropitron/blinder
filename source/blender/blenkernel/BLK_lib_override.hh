@@ -23,8 +23,8 @@
  *    of IDs in a given Main data-base.
  */
 
-#include "BLI_enum_flags.hh"
-#include "BLI_map.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_map.hh"
 
 #include <optional>
 

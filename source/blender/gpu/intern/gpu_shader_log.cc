@@ -8,8 +8,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_dynstr.hh"
-#include "BLI_vector.hh"
+#include "BLD_dynstr.hh"
+#include "BLD_vector.hh"
 
 #include "GPU_storage_buffer.hh"
 
@@ -52,16 +52,16 @@ void Shader::print_log(Span<StringRefNull> sources,
   char info_col[] = "\033[0;2m";
   char reset_col[] = "\033[0;0m";
   std::string sources_combined = fmt::to_string(fmt::join(sources, ""));
-  DynStr *dynstr = BLI_dynstr_new();
+  DynStr *dynstr = BLD_dynstr_new();
 
   if (!CLG_color_support_get(&LOG)) {
     err_col[0] = warn_col[0] = info_col[0] = reset_col[0] = '\0';
   }
 
-  BLI_dynstr_appendf(dynstr, "\n");
+  BLD_dynstr_appendf(dynstr, "\n");
 
 #if DEBUG_DEPENDENCIES
-  BLI_dynstr_appendf(
+  BLD_dynstr_appendf(
       dynstr, "%s%sIncluded files (in order):%s\n", info_col, line_prefix, reset_col);
 #endif
 
@@ -78,7 +78,7 @@ void Shader::print_log(Span<StringRefNull> sources,
 #if DEBUG_DEPENDENCIES
     StringRefNull filename = shader::gpu_shader_dependency_get_filename_from_source_string(src);
     if (!filename.is_empty()) {
-      BLI_dynstr_appendf(
+      BLD_dynstr_appendf(
           dynstr, "%s%s  %s%s\n", info_col, line_prefix, filename.c_str(), reset_col);
     }
 #endif
@@ -143,10 +143,10 @@ void Shader::print_log(Span<StringRefNull> sources,
     if (previous_location.source != log_item.cursor.source ||
         previous_location.row != log_item.cursor.row)
     {
-      BLI_dynstr_appendf(dynstr, "%s%s%s\n", info_col, line_prefix, reset_col);
+      BLD_dynstr_appendf(dynstr, "%s%s%s\n", info_col, line_prefix, reset_col);
     }
     else if (log_item.cursor.column != previous_location.column) {
-      BLI_dynstr_appendf(dynstr, "%s\n", line_prefix);
+      BLD_dynstr_appendf(dynstr, "%s\n", line_prefix);
     }
     /* Print line from the source file that is producing the error. */
     if ((log_item.cursor.row != -1) && (log_item.cursor.row != previous_location.row ||
@@ -162,8 +162,8 @@ void Shader::print_log(Span<StringRefNull> sources,
           break;
         }
         if (src_line_index >= log_item.cursor.row - DEBUG_CONTEXT_LINES) {
-          BLI_dynstr_appendf(dynstr, "%5d | ", src_line_index);
-          BLI_dynstr_nappend(dynstr, src_line, (src_line_end + 1) - src_line);
+          BLD_dynstr_appendf(dynstr, "%5d | ", src_line_index);
+          BLD_dynstr_nappend(dynstr, src_line, (src_line_end + 1) - src_line);
         }
         /* Continue to next line. */
         src_line = src_line_end + 1;
@@ -172,21 +172,21 @@ void Shader::print_log(Span<StringRefNull> sources,
       /* Print error source. */
       if (found_line_id) {
         if (log_item.cursor.row != previous_location.row) {
-          BLI_dynstr_appendf(dynstr, "%5d | ", src_line_index);
+          BLD_dynstr_appendf(dynstr, "%5d | ", src_line_index);
         }
         else {
-          BLI_dynstr_appendf(dynstr, line_prefix);
+          BLD_dynstr_appendf(dynstr, line_prefix);
         }
-        BLI_dynstr_nappend(dynstr, src_line, (src_line_end + 1) - src_line);
+        BLD_dynstr_nappend(dynstr, src_line, (src_line_end + 1) - src_line);
         /* Print char offset. */
-        BLI_dynstr_appendf(dynstr, line_prefix);
+        BLD_dynstr_appendf(dynstr, line_prefix);
         if (log_item.cursor.column != -1) {
           for (int i = 0; i < log_item.cursor.column; i++) {
-            BLI_dynstr_appendf(dynstr, " ");
+            BLD_dynstr_appendf(dynstr, " ");
           }
-          BLI_dynstr_appendf(dynstr, "^");
+          BLD_dynstr_appendf(dynstr, "^");
         }
-        BLI_dynstr_appendf(dynstr, "\n");
+        BLD_dynstr_appendf(dynstr, "\n");
 
         /* Skip the error line. */
         src_line = src_line_end + 1;
@@ -195,15 +195,15 @@ void Shader::print_log(Span<StringRefNull> sources,
           if (src_line_index > log_item.cursor.row + DEBUG_CONTEXT_LINES) {
             break;
           }
-          BLI_dynstr_appendf(dynstr, "%5d | ", src_line_index);
-          BLI_dynstr_nappend(dynstr, src_line, (src_line_end + 1) - src_line);
+          BLD_dynstr_appendf(dynstr, "%5d | ", src_line_index);
+          BLD_dynstr_nappend(dynstr, src_line, (src_line_end + 1) - src_line);
           /* Continue to next line. */
           src_line = src_line_end + 1;
           src_line_index++;
         }
       }
     }
-    BLI_dynstr_appendf(dynstr, line_prefix);
+    BLD_dynstr_appendf(dynstr, line_prefix);
 
     /* Search the correct source index. */
     int row_in_file = log_item.cursor.row;
@@ -225,13 +225,13 @@ void Shader::print_log(Span<StringRefNull> sources,
       std::string string = log_item.cursor.file_name_and_error_line.substr(0,
                                                                            sizeof(name_buf) - 1);
       StringRefNull(string).copy_utf8_truncated(name_buf);
-      BLI_dynstr_appendf(dynstr, "%s%s: %s", info_col, name_buf, reset_col);
+      BLD_dynstr_appendf(dynstr, "%s%s: %s", info_col, name_buf, reset_col);
     }
     else if (source_index > 0) {
       StringRefNull filename = shader::gpu_shader_dependency_get_filename_from_source_string(
           sources[source_index]);
       if (!filename.is_empty()) {
-        BLI_dynstr_appendf(dynstr,
+        BLD_dynstr_appendf(dynstr,
                            "%s%s:%d:%d: %s",
                            info_col,
                            filename.c_str(),
@@ -242,18 +242,18 @@ void Shader::print_log(Span<StringRefNull> sources,
     }
 
     if (log_item.severity == Severity::Error) {
-      BLI_dynstr_appendf(dynstr, "%s%s%s: ", err_col, "Error", info_col);
+      BLD_dynstr_appendf(dynstr, "%s%s%s: ", err_col, "Error", info_col);
     }
     else if (log_item.severity == Severity::Warning) {
-      BLI_dynstr_appendf(dynstr, "%s%s%s: ", warn_col, "Warning", info_col);
+      BLD_dynstr_appendf(dynstr, "%s%s%s: ", warn_col, "Warning", info_col);
     }
     else if (log_item.severity == Severity::Note) {
-      BLI_dynstr_appendf(dynstr, "%s%s%s: ", warn_col, "Note", info_col);
+      BLD_dynstr_appendf(dynstr, "%s%s%s: ", warn_col, "Note", info_col);
     }
     /* Print the error itself. */
-    BLI_dynstr_append(dynstr, info_col);
-    BLI_dynstr_nappend(dynstr, log_line, (line_end + 1) - log_line);
-    BLI_dynstr_append(dynstr, reset_col);
+    BLD_dynstr_append(dynstr, info_col);
+    BLD_dynstr_nappend(dynstr, log_line, (line_end + 1) - log_line);
+    BLD_dynstr_append(dynstr, reset_col);
     /* Continue to next line. */
     log_line = line_end + 1;
     previous_location = log_item.cursor;
@@ -265,12 +265,12 @@ void Shader::print_log(Span<StringRefNull> sources,
     if (DEBUG_LOG_SHADER_SRC_ON_ERROR && error) {
       CLG_log_raw(LOG.type, sources_combined.c_str());
     }
-    const char *_str = BLI_dynstr_get_cstring(dynstr);
+    const char *_str = BLD_dynstr_get_cstring(dynstr);
     CLOG_AT_LEVEL(&LOG, level, "%s %s: %s", this->name, stage, _str);
     MEM_delete(_str);
   }
 
-  BLI_dynstr_free(dynstr);
+  BLD_dynstr_free(dynstr);
 }
 
 const char *GPULogParser::skip_severity(const char *log_line,
@@ -453,7 +453,7 @@ void printf_end(Context *ctx)
           printf(block.fmt.c_str(), *reinterpret_cast<float *>(&data[cursor++]));
           break;
         default:
-          BLI_assert_unreachable();
+          BLD_assert_unreachable();
           break;
       }
     }

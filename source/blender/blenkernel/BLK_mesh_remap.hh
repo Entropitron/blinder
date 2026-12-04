@@ -8,9 +8,9 @@
  * \ingroup bke
  */
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_offset_indices.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_offset_indices.hh"
 
 #include "BLK_mesh_mapping.hh"
 

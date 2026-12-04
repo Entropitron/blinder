@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "BLI_generic_virtual_vector_array.hh"
+#include "BLD_generic_virtual_vector_array.hh"
 
 namespace blinder {
 

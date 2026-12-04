@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -124,7 +124,7 @@ bMotionPath *copy(const bMotionPath *mpath_src)
   mpath_dst->batch_points = nullptr;
 
   /* Runtime is always created. */
-  BLI_assert(mpath_src->runtime != nullptr);
+  BLD_assert(mpath_src->runtime != nullptr);
   mpath_dst->runtime = MEM_new<bke::motionpath::Runtime>(__func__);
   mpath_dst->runtime->show_preview = mpath_src->runtime->show_preview;
   copy_v3_v3(mpath_dst->runtime->preview_location, mpath_src->runtime->preview_location);
@@ -168,7 +168,7 @@ bMotionPath *ensure(ReportList *reports, Scene *scene, Object *ob, bPoseChannel 
 
   /* Adding 1 because the avs range is inclusive on both ends. */
   const int expected_length = (avs->path_ef - avs->path_sf) + 1;
-  BLI_assert(expected_length > 1); /* Because the `if` above. */
+  BLD_assert(expected_length > 1); /* Because the `if` above. */
 
   /* If there is already a motionpath, just return that, provided its settings
    * are ok (saves extra free+alloc). */

@@ -6,7 +6,7 @@
 
 #include "BLD_curves_types.h"
 
-#include "BLI_string_ref.hh"
+#include "BLD_string_ref.hh"
 
 namespace blinder {
 

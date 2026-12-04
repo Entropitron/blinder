@@ -8,9 +8,9 @@
  * Manage edit mesh cache: #EditMeshData
  */
 
-#include "BLI_bounds.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_span.hh"
+#include "BLD_bounds.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_span.hh"
 
 #include "BLK_editmesh.hh"
 #include "BLK_editmesh_cache.hh" /* own include */

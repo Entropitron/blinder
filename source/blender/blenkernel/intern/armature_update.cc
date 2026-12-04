@@ -10,11 +10,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_armature_types.h"
 #include "BLD_constraint_types.h"
@@ -176,7 +176,7 @@ static void splineik_init_tree_from_pchan(Scene * /*scene*/, Object *ob, bPoseCh
     tree->ik_data = ik_data;
 
     /* AND! Link the tree to the root. */
-    BLI_addtail(&pchan_root->siktree, tree);
+    BLD_addtail(&pchan_root->siktree, tree);
   }
 
   /* Mark root channel having an IK tree. */
@@ -301,7 +301,7 @@ static int position_tail_on_spline(bSplineIKConstraint *ik_data,
   const float spline_len = BLK_anim_path_get_length(cache);
   const float guessed_len = *r_new_curve_pos * spline_len;
 
-  BLI_assert(prev_seg_idx >= 0);
+  BLD_assert(prev_seg_idx >= 0);
   int cur_seg_idx = prev_seg_idx;
   while (cur_seg_idx < max_seg_idx && guessed_len > seg_accum_len[cur_seg_idx]) {
     cur_seg_idx++;
@@ -777,7 +777,7 @@ static void splineik_execute_tree(
     tree->chain = Array<bPoseChannel *>();
 
     /* free this tree */
-    BLI_freelinkN(&pchan_root->siktree, tree);
+    BLD_freelinkN(&pchan_root->siktree, tree);
   }
 }
 
@@ -804,28 +804,28 @@ void BLK_pose_pchan_index_rebuild(bPose *pose)
   }
 }
 
-BLI_INLINE bPoseChannel *pose_pchan_get_indexed(Object *ob, int pchan_index)
+BLD_INLINE bPoseChannel *pose_pchan_get_indexed(Object *ob, int pchan_index)
 {
   bPose *pose = ob->pose;
-  BLI_assert(pose != nullptr);
-  BLI_assert(!pose->runtime->chan_array.is_empty());
-  BLI_assert(pchan_index >= 0);
-  BLI_assert(pchan_index < pose->runtime->chan_array.size());
+  BLD_assert(pose != nullptr);
+  BLD_assert(!pose->runtime->chan_array.is_empty());
+  BLD_assert(pchan_index >= 0);
+  BLD_assert(pchan_index < pose->runtime->chan_array.size());
   return pose->runtime->chan_array[pchan_index];
 }
 
 void BLK_pose_eval_init(Depsgraph *depsgraph, Scene * /*scene*/, Object *object)
 {
   bPose *pose = object->pose;
-  BLI_assert(pose != nullptr);
+  BLD_assert(pose != nullptr);
 
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
 
-  BLI_assert(object->type == OB_ARMATURE);
+  BLD_assert(object->type == OB_ARMATURE);
 
   /* We demand having proper pose. */
-  BLI_assert(object->pose != nullptr);
-  BLI_assert((object->pose->flag & POSE_RECALC) == 0);
+  BLD_assert(object->pose != nullptr);
+  BLD_assert((object->pose->flag & POSE_RECALC) == 0);
 
   /* world_to_object is needed for solvers. */
   invert_m4_m4(object->runtime->world_to_object.ptr(), object->object_to_world().ptr());
@@ -841,13 +841,13 @@ void BLK_pose_eval_init(Depsgraph *depsgraph, Scene * /*scene*/, Object *object)
     }
   }
 
-  BLI_assert(!pose->runtime->chan_array.is_empty() || pose->chanbase.is_empty());
+  BLD_assert(!pose->runtime->chan_array.is_empty() || pose->chanbase.is_empty());
 }
 
 void BLK_pose_eval_init_ik(Depsgraph *depsgraph, Scene *scene, Object *object)
 {
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
-  BLI_assert(object->type == OB_ARMATURE);
+  BLD_assert(object->type == OB_ARMATURE);
   const float ctime = BLK_scene_ctime_get(scene); /* not accurate... */
   bArmature *armature = id_cast<bArmature *>(object->data);
   if (armature->flag & ARM_RESTPOS) {
@@ -870,7 +870,7 @@ void BLK_pose_eval_bone(Depsgraph *depsgraph, Scene *scene, Object *object, int 
   bPoseChannel *pchan = pose_pchan_get_indexed(object, pchan_index);
   DEG_debug_print_eval_subdata(
       depsgraph, __func__, object->id.name, object, "pchan", pchan->name, pchan);
-  BLI_assert(object->type == OB_ARMATURE);
+  BLD_assert(object->type == OB_ARMATURE);
   if (armature->flag & ARM_RESTPOS) {
     Bone *bone = pchan->bone_get(*object);
     if (bone) {
@@ -1004,7 +1004,7 @@ void BLK_pose_iktree_evaluate(Depsgraph *depsgraph,
   bPoseChannel *rootchan = pose_pchan_get_indexed(object, rootchan_index);
   DEG_debug_print_eval_subdata(
       depsgraph, __func__, object->id.name, object, "rootchan", rootchan->name, rootchan);
-  BLI_assert(object->type == OB_ARMATURE);
+  BLD_assert(object->type == OB_ARMATURE);
   const float ctime = BLK_scene_ctime_get(scene); /* not accurate... */
   if (armature->flag & ARM_RESTPOS) {
     return;
@@ -1025,7 +1025,7 @@ void BLK_pose_splineik_evaluate(Depsgraph *depsgraph,
   bPoseChannel *rootchan = pose_pchan_get_indexed(object, rootchan_index);
   DEG_debug_print_eval_subdata(
       depsgraph, __func__, object->id.name, object, "rootchan", rootchan->name, rootchan);
-  BLI_assert(object->type == OB_ARMATURE);
+  BLD_assert(object->type == OB_ARMATURE);
   const float ctime = BLK_scene_ctime_get(scene); /* not accurate... */
   if (armature->flag & ARM_RESTPOS) {
     return;
@@ -1036,28 +1036,28 @@ void BLK_pose_splineik_evaluate(Depsgraph *depsgraph,
 static void pose_eval_cleanup_common(Object *object)
 {
   bPose *pose = object->pose;
-  BLI_assert(pose != nullptr);
-  BLI_assert(!pose->runtime->chan_array.is_empty() || pose->chanbase.is_empty());
+  BLD_assert(pose != nullptr);
+  BLD_assert(!pose->runtime->chan_array.is_empty() || pose->chanbase.is_empty());
   UNUSED_VARS_NDEBUG(pose);
 }
 
 void BLK_pose_eval_done(Depsgraph *depsgraph, Object *object)
 {
   bPose *pose = object->pose;
-  BLI_assert(pose != nullptr);
+  BLD_assert(pose != nullptr);
   UNUSED_VARS_NDEBUG(pose);
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
-  BLI_assert(object->type == OB_ARMATURE);
+  BLD_assert(object->type == OB_ARMATURE);
 }
 
 void BLK_pose_eval_cleanup(Depsgraph *depsgraph, Scene *scene, Object *object)
 {
   bPose *pose = object->pose;
-  BLI_assert(pose != nullptr);
+  BLD_assert(pose != nullptr);
   UNUSED_VARS_NDEBUG(pose);
   const float ctime = BLK_scene_ctime_get(scene); /* not accurate... */
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
-  BLI_assert(object->type == OB_ARMATURE);
+  BLD_assert(object->type == OB_ARMATURE);
   /* Release the IK tree. */
   BIK_release_tree(scene, object, ctime);
   pose_eval_cleanup_common(object);

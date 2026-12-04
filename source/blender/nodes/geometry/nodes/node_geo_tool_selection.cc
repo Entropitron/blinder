@@ -30,7 +30,7 @@ static const void *true_value(const bke::AttrType data_type)
       return &value;
     }
     default: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
     }
   }
@@ -48,7 +48,7 @@ static const void *false_value(const bke::AttrType data_type)
       return &value;
     }
     default: {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
     }
   }
@@ -65,7 +65,7 @@ static StringRef mesh_selection_name(const AttrDomain domain)
     case AttrDomain::Corner:
       return ".select_poly";
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return "";
   }
 }
@@ -138,7 +138,7 @@ class SculptSelectionFieldInput final : public bke::GeometryFieldInput {
             return VArray<float>::from_container(std::move(selection));
           }
           default: {
-            BLI_assert_unreachable();
+            BLD_assert_unreachable();
             return {};
           }
         }

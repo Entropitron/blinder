@@ -7,10 +7,10 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_index_range.hh"
-#include "BLI_span.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_index_range.hh"
+#include "BLD_span.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLD_modifier_types.h"
 
@@ -173,8 +173,8 @@ static void foreach_dash(const PatternInfo &pattern_info,
 
   const int first_segment = find_dash_segment(pattern_info, pattern_info.offset);
   const int last_segment = find_dash_segment(pattern_info, pattern_info.offset + points_num - 1);
-  BLI_assert(first_segment < segments_num);
-  BLI_assert(last_segment >= first_segment);
+  BLD_assert(first_segment < segments_num);
+  BLD_assert(last_segment >= first_segment);
 
   const IndexRange all_segments = IndexRange(first_segment, last_segment - first_segment + 1);
   for (const int i : all_segments) {

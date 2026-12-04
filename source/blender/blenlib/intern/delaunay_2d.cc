@@ -13,18 +13,18 @@
 #include <optional>
 #include <sstream>
 
-#include "BLI_array.hh"
-#include "BLI_linklist.hh"
-#include "BLI_map.hh"
-#include "BLI_math_boolean.hh"
-#include "BLI_math_vector_mpq_types.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_set.hh"
-#include "BLI_task.hh"
-#include "BLI_vector.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_array.hh"
+#include "BLD_linklist.hh"
+#include "BLD_map.hh"
+#include "BLD_math_boolean.hh"
+#include "BLD_math_vector_mpq_types.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_set.hh"
+#include "BLD_task.hh"
+#include "BLD_vector.hh"
+#include "BLD_vector_set.hh"
 
-#include "BLI_delaunay_2d.hh"
+#include "BLD_delaunay_2d.hh"
 
 #include "PRF_profile.hh"
 
@@ -61,7 +61,7 @@ template<> double math_abs<double>(const double v)
 
 template<typename T> double math_to_double(const T /*v*/)
 {
-  BLI_assert(false); /* Need implementation for other type. */
+  BLD_assert(false); /* Need implementation for other type. */
   return 0.0;
 }
 
@@ -1115,7 +1115,7 @@ CDTEdge<T> *CDTArrangement<T>::add_vert_to_symedge_edge(CDTVert<T> *v, SymEdge<T
 template<typename T>
 CDTEdge<T> *CDTArrangement<T>::connect_separate_parts(SymEdge<T> *se1, SymEdge<T> *se2)
 {
-  BLI_assert(se1->face == this->outer_face && se2->face == this->outer_face);
+  BLD_assert(se1->face == this->outer_face && se2->face == this->outer_face);
   SymEdge<T> *se1_rot = se1->rot;
   SymEdge<T> *se1_rotsym = sym(se1_rot);
   SymEdge<T> *se2_rot = se2->rot;
@@ -1158,7 +1158,7 @@ CDTEdge<T> *CDTArrangement<T>::split_edge(SymEdge<T> *se,
   CDTVert<T> *v = this->add_vert(interpolate(*a, *b, lambda));
   /* Fresh allocation: not in either side map, so `add()` below is safe. */
   CDTEdge<T> *e = this->add_edge(v, se->next->vert, se->face, sesym->face);
-  BLI_assert(this->edges.last() == e);
+  BLD_assert(this->edges.last() == e);
   sesym->vert = v;
   SymEdge<T> *newse = &e->symedges[0];
   SymEdge<T> *newsesym = &e->symedges[1];
@@ -1289,7 +1289,7 @@ template<typename T> void CDTArrangement<T>::delete_edge(SymEdge<T> *se)
      * Mark the face deleted so callers checking `deleted` (hole detection, output) skip it.
      * The outer face is the exception: it's dereferenced without null checks so it must never
      * be deleted, only clear its `symedge` (matching the handling in #dissolve_symedge). */
-    BLI_assert(aface == bface);
+    BLD_assert(aface == bface);
     if (aface == this->outer_face) {
       if (ELEM(this->outer_face->symedge, se, sesym)) {
         this->outer_face->symedge = nullptr;
@@ -1428,7 +1428,7 @@ void dc_tri(CDTArrangement<T> *cdt,
   }
   /* Recursive case. Do left (L) and right (R) halves separately, then join. */
   int n2 = n / 2;
-  BLI_assert(n2 >= 2 && end - (start + n2) >= 2);
+  BLD_assert(n2 >= 2 && end - (start + n2) >= 2);
   SymEdge<T> *ldo;
   SymEdge<T> *ldi;
   SymEdge<T> *rdi;
@@ -1566,14 +1566,14 @@ void dc_tri(CDTArrangement<T> *cdt,
     }
     basel = &ebasel->symedges[0];
     basel_sym = &ebasel->symedges[1];
-    BLI_assert(basel_sym->face == cdt->outer_face);
+    BLD_assert(basel_sym->face == cdt->outer_face);
     if (dbg_level > 2) {
       cdt_draw("after adding new crossedge", *cdt);
     }
   }
   *r_le = ldo;
   *r_re = rdo;
-  BLI_assert(sym(ldo)->face == cdt->outer_face && rdo->face == cdt->outer_face);
+  BLD_assert(sym(ldo)->face == cdt->outer_face && rdo->face == cdt->outer_face);
 }
 
 /* Guibas-Stolfi Divide-and_Conquer algorithm. */
@@ -1798,7 +1798,7 @@ void fill_crossdata_for_through_vert(CDTVert<T> *v,
         se = se->next;
       }
     }
-    BLI_assert(se->vert == v);
+    BLD_assert(se->vert == v);
     cd_next->in = se;
   }
 }
@@ -1830,8 +1830,8 @@ void fill_crossdata_for_intersect(const FatCo<T> &curco,
   CDTVert<T> *vc = t->next->next->vert;
   SymEdge<T> *se_vcvb = sym(t->next);
   SymEdge<T> *se_vcva = t->next->next;
-  BLI_assert(se_vcva->vert == vc && se_vcva->next->vert == va);
-  BLI_assert(se_vcvb->vert == vc && se_vcvb->next->vert == vb);
+  BLD_assert(se_vcva->vert == vc && se_vcva->next->vert == va);
+  BLD_assert(se_vcvb->vert == vc && se_vcvb->next->vert == vb);
   UNUSED_VARS_NDEBUG(vc);
   auto isect = isect_seg_seg(va->co.exact, vb->co.exact, curco.exact, v2->co.exact);
   T &lambda = isect.lambda;
@@ -1883,7 +1883,7 @@ void fill_crossdata_for_intersect(const FatCo<T> &curco,
     case isect_result<VecBase<T, 2>>::LINE_LINE_NONE: {
 #ifdef WITH_GMP
       if (std::is_same_v<T, mpq_class>) {
-        BLI_assert(false);
+        BLD_assert(false);
       }
 #endif
       /* It should be very near one end or other of segment. */
@@ -1936,7 +1936,7 @@ bool get_next_crossing_from_vert(CDT_state<T> *cdt_state,
      * and vb is the next vertex (on the next rot edge around vcur, but
      * should also be the next vert of triangle starting with `vcur-va`). */
     if (t->face != cdt_state->cdt.outer_face && tri_orient(t) < 0) {
-      BLI_assert(false); /* Shouldn't happen. */
+      BLD_assert(false); /* Shouldn't happen. */
     }
     CDTVert<T> *va = t->next->vert;
     CDTVert<T> *vb = t->next->next->vert;
@@ -2053,7 +2053,7 @@ void add_edge_constraint(
     /* Segment already there. */
     add_to_input_ids(t->edge->input_ids, input_id);
     if (r_edges != nullptr) {
-      BLI_linklist_append(&edge_list, t->edge);
+      BLD_linklist_append(&edge_list, t->edge);
       *r_edges = edge_list.list;
     }
     return;
@@ -2092,13 +2092,13 @@ void add_edge_constraint(
     constexpr int unreasonably_large_crossings = 100000;
     if (!ok || crossings.size() == unreasonably_large_crossings) {
       /* Shouldn't happen but if does, just bail out. */
-      BLI_assert(false);
+      BLD_assert(false);
       return;
     }
     if (crossings[n].lambda == 0) {
       if (crossings[n].vert->visit_index == visit) {
         /* Shouldn't happen but if it does, just bail out. */
-        BLI_assert(false);
+        BLD_assert(false);
         return;
       }
       crossings[n].vert->visit_index = visit;
@@ -2221,12 +2221,12 @@ void add_edge_constraint(
             break;
           }
         }
-        BLI_assert(cd_prev->lambda == 0.0);
-        BLI_assert(cd_prev->out->next->vert == cd->vert);
+        BLD_assert(cd_prev->lambda == 0.0);
+        BLD_assert(cd_prev->out->next->vert == cd->vert);
         edge = cd_prev->out->edge;
         add_to_input_ids(edge->input_ids, input_id);
         if (r_edges != nullptr) {
-          BLI_linklist_append(&edge_list, edge);
+          BLD_linklist_append(&edge_list, edge);
         }
       }
     }
@@ -2239,7 +2239,7 @@ void add_edge_constraint(
       }
       add_to_input_ids(edge->input_ids, input_id);
       if (r_edges != nullptr) {
-        BLI_linklist_append(&edge_list, edge);
+        BLD_linklist_append(&edge_list, edge);
       }
       /* Now re-triangulate upper and lower gaps. */
       re_delaunay_triangulate(&cdt_state->cdt, &edge->symedges[0]);
@@ -2347,7 +2347,7 @@ static uint32_t power_of_10_greater_equal_to(uint32_t x)
     return 1;
   }
   uint32_t ans = 1;
-  BLI_assert(x < std::numeric_limits<uint32_t>::max() / 10);
+  BLD_assert(x < std::numeric_limits<uint32_t>::max() / 10);
   while (ans < x) {
     ans *= 10;
   }
@@ -2394,7 +2394,7 @@ int add_face_constraints(CDT_state<T> *cdt_state,
    * long anyway.
    */
   /* A zero offset means every face is too small to constrain, so no ids are encoded. */
-  BLI_assert(input_faces.is_empty() || cdt_state->face_edge_offset == 0 ||
+  BLD_assert(input_faces.is_empty() || cdt_state->face_edge_offset == 0 ||
              std::numeric_limits<uint32_t>::max() / cdt_state->face_edge_offset >
                  input_faces.size());
   int faces_added = 0;
@@ -2448,7 +2448,7 @@ int add_face_constraints(CDT_state<T> *cdt_state,
         face_symedge0 = &face_edge->symedges[0];
         if (face_symedge0->vert != v1) {
           face_symedge0 = &face_edge->symedges[1];
-          BLI_assert(face_symedge0->vert == v1);
+          BLD_assert(face_symedge0->vert == v1);
         }
         /* Per-edge: count polygon boundaries for even-odd,
          * accumulate signed winding for non-zero.
@@ -2464,7 +2464,7 @@ int add_face_constraints(CDT_state<T> *cdt_state,
               winding_delta = 1;
             }
             else {
-              BLI_assert(e->symedges[1].vert == curr_vert);
+              BLD_assert(e->symedges[1].vert == curr_vert);
               next_vert = e->symedges[0].vert;
               winding_delta = -1;
             }
@@ -2478,7 +2478,7 @@ int add_face_constraints(CDT_state<T> *cdt_state,
           }
         }
       }
-      BLI_linklist_free(edge_list, nullptr);
+      BLD_linklist_free(edge_list, nullptr);
     }
     uint32_t fedge_end = fedge_start + uint32_t(face.size()) - 1;
     if (face_symedge0 != nullptr) {
@@ -2695,7 +2695,7 @@ template<typename T> void remove_outer_edges_until_constraints(CDT_state<T> *cdt
     if (f->visit_index == visit) {
       continue;
     }
-    BLI_assert(f != cdt_state->cdt.outer_face);
+    BLD_assert(f != cdt_state->cdt.outer_face);
     f->visit_index = visit;
     se_start = se = f->symedge;
     do {
@@ -2706,13 +2706,13 @@ template<typename T> void remove_outer_edges_until_constraints(CDT_state<T> *cdt
           fstack.append(fsym);
         }
         else {
-          BLI_linklist_prepend(&to_dissolve, se);
+          BLD_linklist_prepend(&to_dissolve, se);
         }
       }
       se = se->next;
     } while (se != se_start);
     while (to_dissolve != nullptr) {
-      se = static_cast<SymEdge<T> *>(BLI_linklist_pop(&to_dissolve));
+      se = static_cast<SymEdge<T> *>(BLD_linklist_pop(&to_dissolve));
       if (se->next != nullptr) {
         dissolve_symedge(cdt_state, se);
       }
@@ -2732,7 +2732,7 @@ template<typename T> void remove_faces_in_holes(CDT_state<T> *cdt_state)
       SymEdge<T> *se_start = se;
       SymEdge<T> *se_next = nullptr;
       do {
-        BLI_assert(se != nullptr);
+        BLD_assert(se != nullptr);
         se_next = se->next; /* In case we delete this edge. */
         if (se->edge && !is_constrained_edge(se->edge)) {
           /* Invalidate one half of this edge. The other will be, or has already been handled
@@ -2855,7 +2855,7 @@ template<typename T> void detect_holes_with_fillrule_even_odd(CDT_state<T> *cdt_
   CDTArrangement<T> *cdt = &cdt_state->cdt;
   /* `delaunay_calc` allocates this for any output type that drives this detector,
    * so it is always non-null on this code path. */
-  BLI_assert(cdt_state->polygon_boundary_count_map != nullptr);
+  BLD_assert(cdt_state->polygon_boundary_count_map != nullptr);
   const Map<CDTEdge<T> *, int> &boundary_count = *cdt_state->polygon_boundary_count_map;
 
   /* Boundary regions touch outer_face. Collected during flood-fill so the second edge sweep
@@ -2890,7 +2890,7 @@ template<typename T> void detect_holes_with_fillrule_even_odd(CDT_state<T> *cdt_
 
     while (!fstack.is_empty()) {
       CDTFace<T> *f = fstack.pop_last();
-      BLI_assert(f->visit_index == cur_region);
+      BLD_assert(f->visit_index == cur_region);
 
       SymEdge<T> *se_start = f->symedge;
       SymEdge<T> *se = se_start;
@@ -3055,7 +3055,7 @@ template<typename T> void detect_holes_with_fillrule_nonzero(CDT_state<T> *cdt_s
 
     while (!fstack.is_empty()) {
       CDTFace<T> *f = fstack.pop_last();
-      BLI_assert(f->visit_index == cur_region);
+      BLD_assert(f->visit_index == cur_region);
 
       SymEdge<T> *se_start = f->symedge;
       SymEdge<T> *se = se_start;
@@ -3338,7 +3338,7 @@ CDT_result<T> get_cdt_output(CDT_state<T> *cdt_state, CDT_output_type output_typ
   for (const CDTFace<T> *f : cdt->faces) {
     if (!f->deleted && f != cdt->outer_face) {
       SymEdge<T> *se = f->symedge;
-      BLI_assert(se != nullptr);
+      BLD_assert(se != nullptr);
       SymEdge<T> *se_start = se;
       do {
         result.face[f_out].append(vert_to_output_map[se->vert->index]);
@@ -3378,7 +3378,7 @@ CDT_result<T> delaunay_calc(const CDT_input<T> &input, CDT_output_type output_ty
   /* Only constructed if winding is needed. */
   std::optional<Map<CDTEdge<T> *, int>> edge_winding_map;
   if (need_winding) {
-    BLI_assert(cdt_state.edge_winding_map == nullptr);
+    BLD_assert(cdt_state.edge_winding_map == nullptr);
     edge_winding_map.emplace();
     cdt_state.edge_winding_map = &edge_winding_map.value();
   }
@@ -3386,7 +3386,7 @@ CDT_result<T> delaunay_calc(const CDT_input<T> &input, CDT_output_type output_ty
   /* Only constructed if even-odd hole detection runs. */
   std::optional<Map<CDTEdge<T> *, int>> polygon_boundary_count_map;
   if (need_polygon_boundary_count) {
-    BLI_assert(cdt_state.polygon_boundary_count_map == nullptr);
+    BLD_assert(cdt_state.polygon_boundary_count_map == nullptr);
     polygon_boundary_count_map.emplace();
     cdt_state.polygon_boundary_count_map = &polygon_boundary_count_map.value();
   }

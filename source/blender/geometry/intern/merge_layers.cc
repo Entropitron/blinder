@@ -8,7 +8,7 @@
 
 #include "GEO_merge_layers.hh"
 
-#include "BLI_math_matrix.hh"
+#include "BLD_math_matrix.hh"
 
 #include "BLK_attribute_math.hh"
 #include "BLK_curves.hh"
@@ -23,7 +23,7 @@ static bke::CurvesGeometry join_curves(const GreasePencil &src_grease_pencil,
                                        const Span<float4x4> transforms_to_apply,
                                        const bke::AttributeFilter &attribute_filter)
 {
-  BLI_assert(all_src_curves.size() == transforms_to_apply.size());
+  BLD_assert(all_src_curves.size() == transforms_to_apply.size());
   Vector<bke::GeometrySet> src_geometries(all_src_curves.size());
   for (const int src_curves_i : all_src_curves.index_range()) {
     bke::CurvesGeometry src_curves = *all_src_curves[src_curves_i];
@@ -62,13 +62,13 @@ GreasePencil *merge_layers(const GreasePencil &src_grease_pencil,
   for (const int new_layer_i : IndexRange(new_layers_num)) {
     Layer &layer = new_grease_pencil->layer(new_layer_i);
     const Span<int> src_layer_indices = layers_to_merge[new_layer_i];
-    BLI_assert(!src_layer_indices.is_empty());
+    BLD_assert(!src_layer_indices.is_empty());
     const int first_src_layer_i = src_layer_indices[0];
     const Layer &first_src_layer = src_grease_pencil.layer(first_src_layer_i);
     layer.set_name(first_src_layer.name());
     layer.opacity = first_src_layer.opacity;
     Drawing *drawing = new_grease_pencil->get_eval_drawing(layer);
-    BLI_assert(drawing != nullptr);
+    BLD_assert(drawing != nullptr);
     curves_by_new_layer[new_layer_i] = &drawing->strokes_for_write();
   }
 

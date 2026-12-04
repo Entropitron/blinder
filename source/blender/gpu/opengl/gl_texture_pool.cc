@@ -6,7 +6,7 @@
  * \ingroup gpu
  */
 
-#include "BLI_string.hh"
+#include "BLD_string.hh"
 
 #include "gl_backend.hh"
 #include "gl_texture_pool.hh"
@@ -70,7 +70,7 @@ Texture *GLTexturePool::acquire_texture_impl(int3 extent,
    * compatible format to alias upon, we simply require an exact match
    * for the underlying texture. */
   TextureFormat compatible_format = get_compatible_texture_format(format);
-  BLI_assert(compatible_format != TextureFormat::Invalid);
+  BLD_assert(compatible_format != TextureFormat::Invalid);
 
   /* Determine actual mipmap depth. */
   int mip_len_max = 1 + floorf(log2f(std::max({extent.x, extent.y, extent.z})));
@@ -136,10 +136,10 @@ Texture *GLTexturePool::acquire_texture_impl(int3 extent,
         texture_result = texture->init_cubemap(extent.x, extent.y, mip_len, compatible_format);
         break;
       default:
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         break;
     }
-    BLI_assert(texture_result);
+    BLD_assert(texture_result);
 
     texture_handle.texture = unwrap(texture);
   }
@@ -186,10 +186,10 @@ Texture *GLTexturePool::acquire_texture_impl(int3 extent,
           texture_handle.texture, format, type, 0, mip_len, 0, extent.z, false, false);
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
-  BLI_assert(view_result);
+  BLD_assert(view_result);
 
   /* On integer textures, disable filtering by default, as this is not guaranteed to be
    * consistently supported across backends. */
@@ -214,7 +214,7 @@ Texture *GLTexturePool::acquire_texture_impl(int3 extent,
 
 void GLTexturePool::release_texture(Texture *tex)
 {
-  BLI_assert_msg(acquired_.contains({unwrap(tex)}),
+  BLD_assert_msg(acquired_.contains({unwrap(tex)}),
                  "Unacquired texture passed to TexturePool::release_texture()");
   TextureHandle texture_handle = acquired_.lookup_key({unwrap(tex), {}, 1});
 
@@ -234,7 +234,7 @@ void GLTexturePool::release_texture(Texture *tex)
 
 void GLTexturePool::offset_users_count(Texture *tex, int offset)
 {
-  BLI_assert_msg(acquired_.contains({unwrap(tex)}),
+  BLD_assert_msg(acquired_.contains({unwrap(tex)}),
                  "Unacquired texture passed to TexturePool::offset_users_count()");
   TextureHandle texture_handle = acquired_.lookup_key({unwrap(tex), {}, 1});
   texture_handle.users_count += offset;
@@ -247,7 +247,7 @@ void GLTexturePool::reset(bool force_free)
   /* Iterate acquired textures, and ensure the internal counter equals 0; otherwise
    * this indicates a missing `::retain()` or `::release()`. */
   for (const TextureHandle &tex : acquired_) {
-    BLI_assert_msg(tex.users_count == 0,
+    BLD_assert_msg(tex.users_count == 0,
                    "Missing texture release/retain. Likely TextureFromPool::release(), "
                    "TextureFromPool::retain() or TexturePool::release_texture().");
   }

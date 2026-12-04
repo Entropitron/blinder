@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "GPU_primitive.hh"
 
@@ -18,7 +18,7 @@ namespace blinder::gpu {
 
 static inline GLenum to_gl(GPUPrimType prim_type)
 {
-  BLI_assert(prim_type != GPU_PRIM_NONE);
+  BLD_assert(prim_type != GPU_PRIM_NONE);
   switch (prim_type) {
     default:
     case GPU_PRIM_POINTS:

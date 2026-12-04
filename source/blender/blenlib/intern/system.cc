@@ -14,16 +14,16 @@
 
 #include "CLG_log.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_mutex.hh"
-#include "BLI_string.hh"
-#include "BLI_system.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_mutex.hh"
+#include "BLD_string.hh"
+#include "BLD_system.hh"
 
 /* for backtrace and gethostname/GetComputerName */
 #if defined(WIN32)
 #  include <intrin.h>
 
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #else
 #  if defined(HAVE_EXECINFO_H)
 #    include <execinfo.h>
@@ -36,7 +36,7 @@ namespace blinder {
 
 static CLG_LogRef LOG = {"system"};
 
-int BLI_cpu_support_sse2()
+int BLD_cpu_support_sse2()
 {
 #if defined(__x86_64__) || defined(_M_X64)
   /* x86_64 always has SSE2 instructions */
@@ -70,7 +70,7 @@ int BLI_cpu_support_sse2()
 
 /* Windows stack-walk lives in system_win32.cc */
 #if !defined(_MSC_VER)
-void BLI_system_backtrace_with_os_info(FILE *fp, const void * /*os_info*/)
+void BLD_system_backtrace_with_os_info(FILE *fp, const void * /*os_info*/)
 {
   /* ----------------------- */
   /* If system as execinfo.h */
@@ -107,13 +107,13 @@ void BLI_system_backtrace_with_os_info(FILE *fp, const void * /*os_info*/)
 #  endif
 }
 #endif
-/* end BLI_system_backtrace_with_os_info */
+/* end BLD_system_backtrace_with_os_info */
 
-void BLI_system_backtrace(FILE *fp)
+void BLD_system_backtrace(FILE *fp)
 {
   static Mutex mutex;
   std::scoped_lock lock(mutex);
-  BLI_system_backtrace_with_os_info(fp, nullptr);
+  BLD_system_backtrace_with_os_info(fp, nullptr);
 }
 
 /* NOTE: The code for CPU brand string is adopted from Cycles. */
@@ -142,7 +142,7 @@ static void __cpuid(
 }
 #endif
 
-char *BLI_cpu_brand_string()
+char *BLD_cpu_brand_string()
 {
 #if !defined(_M_ARM64)
   char buf[49] = {0};
@@ -152,7 +152,7 @@ char *BLI_cpu_brand_string()
     __cpuid(reinterpret_cast<int *>(buf + 0), 0x80000002);
     __cpuid(reinterpret_cast<int *>(buf + 16), 0x80000003);
     __cpuid(reinterpret_cast<int *>(buf + 32), 0x80000004);
-    char *brand = BLI_strdup(buf);
+    char *brand = BLD_strdup(buf);
     /* TODO(sergey): Make it a bit more presentable by removing trademark. */
     return brand;
   }
@@ -168,13 +168,13 @@ char *BLI_cpu_brand_string()
                    &processorNameString,
                    &processorNameStringLength) == ERROR_SUCCESS)
   {
-    return BLI_strdup(processorNameString);
+    return BLD_strdup(processorNameString);
   }
 #endif
   return nullptr;
 }
 
-int BLI_cpu_support_sse42()
+int BLD_cpu_support_sse42()
 {
 #if !defined(_M_ARM64)
   int result[4], num;
@@ -189,23 +189,23 @@ int BLI_cpu_support_sse42()
   return 0;
 }
 
-void BLI_hostname_get(char *buffer, size_t buffer_maxncpy)
+void BLD_hostname_get(char *buffer, size_t buffer_maxncpy)
 {
 #ifndef WIN32
   if (gethostname(buffer, buffer_maxncpy - 1) < 0) {
-    BLI_strncpy(buffer, "-unknown-", buffer_maxncpy);
+    BLD_strncpy(buffer, "-unknown-", buffer_maxncpy);
   }
   /* When `gethostname()` truncates, it doesn't guarantee the trailing `\0`. */
   buffer[buffer_maxncpy - 1] = '\0';
 #else
   DWORD buffer_size_in_out = buffer_maxncpy;
   if (!GetComputerName(buffer, &buffer_size_in_out)) {
-    BLI_strncpy(buffer, "-unknown-", buffer_maxncpy);
+    BLD_strncpy(buffer, "-unknown-", buffer_maxncpy);
   }
 #endif
 }
 
-size_t BLI_system_memory_max_in_megabytes()
+size_t BLD_system_memory_max_in_megabytes()
 {
   /* Maximum addressable bytes on this platform.
    *
@@ -215,14 +215,14 @@ size_t BLI_system_memory_max_in_megabytes()
   return (limit_bytes_half >> 20) * 2;
 }
 
-int BLI_system_memory_max_in_megabytes_int()
+int BLD_system_memory_max_in_megabytes_int()
 {
-  const size_t limit_megabytes = BLI_system_memory_max_in_megabytes();
+  const size_t limit_megabytes = BLD_system_memory_max_in_megabytes();
   /* NOTE: The result will fit into integer. */
   return int(min_zz(limit_megabytes, size_t(INT_MAX)));
 }
 
-void BLI_system_max_open_files_ensure()
+void BLD_system_max_open_files_ensure()
 {
   /* The Windows maximum is documented as 8192. */
   constexpr int max_open_files = 8192;

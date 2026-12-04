@@ -26,7 +26,7 @@
 
 namespace blinder {
 
-struct BLI_mempool;
+struct BLD_mempool;
 struct FileLayout;
 struct FileList;
 struct FileSelectParams;
@@ -191,10 +191,10 @@ struct SpaceOutliner {
    * Treestore is an ordered list of TreeStoreElem's from outliner tree;
    * Note that treestore may contain duplicate elements if element
    * is used multiple times in outliner tree (e. g. linked objects)
-   * Also note that BLI_mempool can not be read/written in DNA directly,
+   * Also note that BLD_mempool can not be read/written in DNA directly,
    * therefore `readfile.cc` / `writefile.cc` linearize treestore into #TreeStore structure.
    */
-  struct BLI_mempool *treestore = nullptr;
+  struct BLD_mempool *treestore = nullptr;
 
   char search_string[64] = "";
 
@@ -602,7 +602,7 @@ struct FileDirEntry {
   int preview_icon_id = 0;
 
   eFileEntry_Flag flags = {};
-  /* eFileAttributes defined in BLI_fileops.hh */
+  /* eFileAttributes defined in BLD_fileops.hh */
   int attributes = 0;
 };
 

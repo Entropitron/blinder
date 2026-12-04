@@ -6,8 +6,8 @@
 
 #include "GPU_storage_buffer.hh"
 
-#include "BLI_math_vector.hh"
-#include "BLI_vector.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_vector.hh"
 
 #include "gpu_testing.hh"
 

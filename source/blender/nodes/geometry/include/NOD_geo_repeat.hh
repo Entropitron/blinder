@@ -43,7 +43,7 @@ struct RepeatItemsAccessor : public socket_items::SocketItemsAccessorDefaults {
   static void copy_item(const NodeRepeatItem &src, NodeRepeatItem &dst)
   {
     dst = src;
-    dst.name = BLI_strdup_null(dst.name);
+    dst.name = BLD_strdup_null(dst.name);
   }
 
   static void destruct_item(NodeRepeatItem *item)

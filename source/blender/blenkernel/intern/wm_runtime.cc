@@ -10,8 +10,8 @@
 #include "BLK_undo_system.hh"
 #include "BLK_wm_runtime.hh"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
+#include "BLD_ghash.hh"
+#include "BLD_listbase.hh"
 
 #include "WM_api.hh"
 
@@ -30,7 +30,7 @@ WindowManagerRuntime::~WindowManagerRuntime()
 
   this->notifier_queue.free_no_destruct();
 
-  while (wmOperator *op = static_cast<wmOperator *>(BLI_pophead(&this->operators))) {
+  while (wmOperator *op = static_cast<wmOperator *>(BLD_pophead(&this->operators))) {
     WM_operator_free(op);
   }
 
@@ -39,12 +39,12 @@ WindowManagerRuntime::~WindowManagerRuntime()
   /* NOTE(@ideasman42): typically timers are associated with windows and timers will have been
    * freed when the windows are removed. However timers can be created which don't have windows
    * and in this case it's necessary to free them on exit, see: #109953. */
-  while (wmTimer *timer = static_cast<wmTimer *>(BLI_pophead(&this->timers))) {
+  while (wmTimer *timer = static_cast<wmTimer *>(BLD_pophead(&this->timers))) {
     WM_event_timer_free_data(timer);
     MEM_delete(timer);
   }
 
-  while (wmKeyConfig *keyconf = static_cast<wmKeyConfig *>(BLI_pophead(&this->keyconfigs))) {
+  while (wmKeyConfig *keyconf = static_cast<wmKeyConfig *>(BLD_pophead(&this->keyconfigs))) {
     WM_keyconfig_free(keyconf);
   }
 
@@ -66,7 +66,7 @@ WindowRuntime::~WindowRuntime()
   MEM_delete(this->ime_data);
 #endif
   /** The event_queue should be freed when the window is freed. */
-  BLI_assert(this->event_queue.is_empty());
+  BLD_assert(this->event_queue.is_empty());
 }
 
 }  // namespace blinder::bke

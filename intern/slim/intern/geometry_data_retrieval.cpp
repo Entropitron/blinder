@@ -10,7 +10,7 @@
 
 #include <Eigen/Dense>
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 #include "slim.h"
 #include "slim_matrix_transfer.h"
@@ -123,7 +123,7 @@ void GeometryData::construct_slim_data(SLIMData &slim_data,
                                        bool skip_initialization,
                                        int reflection_mode) const
 {
-  BLI_assert(slim_data.valid);
+  BLD_assert(slim_data.valid);
 
   slim_data.skipInitialization = can_initialization_be_skipped(skip_initialization);
   slim_data.weightInfluence = weight_influence;
@@ -197,7 +197,7 @@ void GeometryData::retrieve_pinned_vertices(bool border_vertices_are_pinned)
 
 void GeometryData::initialize_if_needed(SLIMData &slim_data) const
 {
-  BLI_assert(slim_data.valid);
+  BLD_assert(slim_data.valid);
 
   if (!slim_data.skipInitialization) {
     initialize_uvs(slim_data);

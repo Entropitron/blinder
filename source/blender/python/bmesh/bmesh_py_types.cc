@@ -7,11 +7,11 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_sort.hh"
-#include "BLI_string_utils.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_sort.hh"
+#include "BLD_string_utils.hh"
 
 #include "BLD_material_types.h"
 #include "BLD_mesh_types.h"
@@ -1391,7 +1391,7 @@ static PyObject *bpy_bmesh_to_mesh(BLPy_BMesh *self, PyObject *args)
      * anything in this case. */
   }
   else {
-    BLI_assert(BLK_id_is_in_global_main(&mesh->id));
+    BLD_assert(BLK_id_is_in_global_main(&mesh->id));
     bmain = G_MAIN; /* XXX UGLY! */
     params.calc_object_remap = true;
   }
@@ -3974,7 +3974,7 @@ static PyObject *bpy_bmelemseq_sort(BLPy_BMElemSeq *self, PyObject *args, PyObje
     elem_idx_compare_by_keys = bpy_bmelemseq_sort_cmp_by_keys_ascending;
   }
 
-  BLI_qsort_r(elem_idx, n_elem, sizeof(*elem_idx), elem_idx_compare_by_keys, keys);
+  BLD_qsort_r(elem_idx, n_elem, sizeof(*elem_idx), elem_idx_compare_by_keys, keys);
 
   elem_map_idx = static_cast<uint *>(PyMem_MALLOC(sizeof(*elem_map_idx) * n_elem));
   if (elem_map_idx == nullptr) {
@@ -4569,7 +4569,7 @@ static PyObject *bpy_bmelemseq_subscript_slice(BLPy_BMElemSeq *self,
 
   ok = BM_iter_init(&iter, self->bm, self->itype, self->py_ele ? self->py_ele->ele : nullptr);
 
-  BLI_assert(ok == true);
+  BLD_assert(ok == true);
 
   if (ok == false) [[unlikely]] {
     return list;
@@ -5259,7 +5259,7 @@ PyObject *BLPy_BMVert_CreatePyObject(BMesh *bm, BMVert *v)
   }
   else {
     self = PyObject_New(BLPy_BMVert, &BLPy_BMVert_Type);
-    BLI_assert(v != nullptr);
+    BLD_assert(v != nullptr);
     self->bm = bm;
     self->v = v;
     *ptr = self;
@@ -5286,7 +5286,7 @@ PyObject *BLPy_BMEdge_CreatePyObject(BMesh *bm, BMEdge *e)
   }
   else {
     self = PyObject_New(BLPy_BMEdge, &BLPy_BMEdge_Type);
-    BLI_assert(e != nullptr);
+    BLD_assert(e != nullptr);
     self->bm = bm;
     self->e = e;
     *ptr = self;
@@ -5313,7 +5313,7 @@ PyObject *BLPy_BMFace_CreatePyObject(BMesh *bm, BMFace *f)
   }
   else {
     self = PyObject_New(BLPy_BMFace, &BLPy_BMFace_Type);
-    BLI_assert(f != nullptr);
+    BLD_assert(f != nullptr);
     self->bm = bm;
     self->f = f;
     *ptr = self;
@@ -5340,7 +5340,7 @@ PyObject *BLPy_BMLoop_CreatePyObject(BMesh *bm, BMLoop *l)
   }
   else {
     self = PyObject_New(BLPy_BMLoop, &BLPy_BMLoop_Type);
-    BLI_assert(l != nullptr);
+    BLD_assert(l != nullptr);
     self->bm = bm;
     self->l = l;
     *ptr = self;
@@ -5414,7 +5414,7 @@ PyObject *BLPy_BMElem_CreatePyObject(BMesh *bm, BMHeader *ele)
     case BM_LOOP:
       return BLPy_BMLoop_CreatePyObject(bm, reinterpret_cast<BMLoop *>(ele));
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       PyErr_SetString(PyExc_SystemError, "internal error");
       return nullptr;
   }
@@ -5456,7 +5456,7 @@ int bpy_bm_generic_valid_check_source(BMesh *bm_source,
     BLPy_BMGeneric *py_bm_elem = static_cast<BLPy_BMGeneric *>(args[args_tot]);
     if (py_bm_elem) {
 
-      BLI_assert(BLPy_BMesh_Check(py_bm_elem) || BLPy_BMElem_Check(py_bm_elem));
+      BLD_assert(BLPy_BMesh_Check(py_bm_elem) || BLPy_BMElem_Check(py_bm_elem));
 
       ret = bpy_bm_generic_valid_check(py_bm_elem);
       if (ret == -1) [[unlikely]] {
@@ -5770,7 +5770,7 @@ char *BLPy_BMElem_StringFromHType_ex(const char htype, char ret[32])
     ret_array[i++] = BLPy_BMLoop_Type.tp_name;
   }
   ret[0] = '(';
-  int ret_ofs = BLI_string_join_array_by_sep_char(ret + 1, 30, '/', ret_array, i) + 1;
+  int ret_ofs = BLD_string_join_array_by_sep_char(ret + 1, 30, '/', ret_array, i) + 1;
   ret[ret_ofs] = ')';
   ret[ret_ofs + 1] = '\0';
   return ret;

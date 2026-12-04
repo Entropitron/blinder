@@ -6,7 +6,7 @@
 #include "BLK_gtest_base.hh"
 #include "BLK_main.hh"
 
-#include "BLI_path_utils.hh"
+#include "BLD_path_utils.hh"
 
 #include "testing/testing.h"
 

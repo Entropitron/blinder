@@ -8,18 +8,18 @@
 
 #include <algorithm>
 
-#include "BLI_array.hh"
-#include "BLI_math_base.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_geom_c.hh"
+#include "BLD_array.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_geom_c.hh"
 
-#include "BLI_math_bits.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_math_bits.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blinder {
 
@@ -369,7 +369,7 @@ float closest_seg_seg_v2(float r_closest_a[2],
     *r_lambda_b = 0.0f;
   }
   else {
-    BLI_assert(min_dist_sq == dist_sq4);
+    BLD_assert(min_dist_sq == dist_sq4);
     copy_v2_v2(r_closest_a, p4);
     copy_v2_v2(r_closest_b, b2);
     *r_lambda_a = lambda4;
@@ -458,7 +458,7 @@ void closest_to_plane_v3(float r_close[3], const float plane[4], const float pt[
 void closest_to_plane_normalized_v3(float r_close[3], const float plane[4], const float pt[3])
 {
   const float side = plane_point_side_v3(plane, pt);
-  BLI_ASSERT_UNIT_V3(plane);
+  BLD_ASSERT_UNIT_V3(plane);
   madd_v3_v3v3fl(r_close, pt, plane, -side);
 }
 
@@ -472,7 +472,7 @@ void closest_to_plane3_v3(float r_close[3], const float plane[3], const float pt
 void closest_to_plane3_normalized_v3(float r_close[3], const float plane[3], const float pt[3])
 {
   const float side = dot_v3v3(plane, pt);
-  BLI_ASSERT_UNIT_V3(plane);
+  BLD_ASSERT_UNIT_V3(plane);
   madd_v3_v3v3fl(r_close, pt, plane, -side);
 }
 
@@ -3179,7 +3179,7 @@ bool isect_ray_ray_epsilon_v3(const float ray_origin_a[3],
                               float *r_lambda_a,
                               float *r_lambda_b)
 {
-  BLI_assert(r_lambda_a || r_lambda_b);
+  BLD_assert(r_lambda_a || r_lambda_b);
   float n[3];
   cross_v3_v3v3(n, ray_direction_b, ray_direction_a);
   const float nlen = len_squared_v3(n);
@@ -3574,7 +3574,7 @@ bool isect_point_tri_v3(
 
     /* Could use normal_tri_v3, but doesn't have to be unit-length */
     cross_tri_v3(no, v1, v2, v3);
-    BLI_assert(len_squared_v3(no) != 0.0f);
+    BLD_assert(len_squared_v3(no) != 0.0f);
 
     plane_from_point_normal_v3(plane, v1, no);
     closest_to_plane_v3(r_isect_co, plane, p);
@@ -3701,35 +3701,35 @@ bool clip_segment_v3_plane_n(const float p1[3],
 
 void axis_dominant_v3_to_m3(float r_mat[3][3], const float normal[3])
 {
-  BLI_ASSERT_UNIT_V3(normal);
+  BLD_ASSERT_UNIT_V3(normal);
 
   copy_v3_v3(r_mat[2], normal);
   ortho_basis_v3v3_v3(r_mat[0], r_mat[1], r_mat[2]);
 
-  BLI_ASSERT_UNIT_V3(r_mat[0]);
-  BLI_ASSERT_UNIT_V3(r_mat[1]);
+  BLD_ASSERT_UNIT_V3(r_mat[0]);
+  BLD_ASSERT_UNIT_V3(r_mat[1]);
 
   transpose_m3(r_mat);
 
-  BLI_assert(!is_negative_m3(r_mat));
-  BLI_assert((fabsf(dot_m3_v3_row_z(r_mat, normal) - 1.0f) < BLI_ASSERT_UNIT_EPSILON) ||
+  BLD_assert(!is_negative_m3(r_mat));
+  BLD_assert((fabsf(dot_m3_v3_row_z(r_mat, normal) - 1.0f) < BLD_ASSERT_UNIT_EPSILON) ||
              is_zero_v3(normal));
 }
 
 void axis_dominant_v3_to_m3_negate(float r_mat[3][3], const float normal[3])
 {
-  BLI_ASSERT_UNIT_V3(normal);
+  BLD_ASSERT_UNIT_V3(normal);
 
   negate_v3_v3(r_mat[2], normal);
   ortho_basis_v3v3_v3(r_mat[0], r_mat[1], r_mat[2]);
 
-  BLI_ASSERT_UNIT_V3(r_mat[0]);
-  BLI_ASSERT_UNIT_V3(r_mat[1]);
+  BLD_ASSERT_UNIT_V3(r_mat[0]);
+  BLD_ASSERT_UNIT_V3(r_mat[1]);
 
   transpose_m3(r_mat);
 
-  BLI_assert(!is_negative_m3(r_mat));
-  BLI_assert((dot_m3_v3_row_z(r_mat, normal) < BLI_ASSERT_UNIT_EPSILON) || is_zero_v3(normal));
+  BLD_assert(!is_negative_m3(r_mat));
+  BLD_assert((dot_m3_v3_row_z(r_mat, normal) < BLD_ASSERT_UNIT_EPSILON) || is_zero_v3(normal));
 }
 
 /** \} */
@@ -5131,8 +5131,8 @@ static float snap_coordinate(float u)
   if (u < 0.0f) {
     u += 1.0f; /* Get back into the unit interval. */
   }
-  BLI_assert(!(0.0f > u));
-  BLI_assert(!(1.0f < u));
+  BLD_assert(!(0.0f > u));
+  BLD_assert(!(1.0f < u));
   const float epsilon = 0.25f / 65536.0f; /* i.e. Quarter of a texel on a 65536 x 65536 texture. */
   if (u < epsilon) {
     return 0.0f; /* `u` is close to 0, just return 0. */
@@ -5682,8 +5682,8 @@ bool is_quad_flip_v3_first_third_fast(const float v1[3],
 
 float cubic_tangent_factor_circle_v3(const float tan_l[3], const float tan_r[3])
 {
-  BLI_ASSERT_UNIT_V3(tan_l);
-  BLI_ASSERT_UNIT_V3(tan_r);
+  BLD_ASSERT_UNIT_V3(tan_l);
+  BLD_ASSERT_UNIT_V3(tan_r);
 
   /* -7f causes instability/glitches with Bendy Bones + Custom Refs. */
   const float eps = 1e-5f;

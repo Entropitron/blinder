@@ -27,14 +27,14 @@
 #include "BLD_scene_types.h"
 #include "BLD_vfont_types.h"
 
-#include "BLI_kdtree.hh"
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_kdtree.hh"
+#include "BLD_linklist.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLDT_translation.hh"
 
@@ -486,7 +486,7 @@ void parent_set(Object *ob, Object *par, const eObject_Partype type, const char 
   }
 
   /* Other partypes are deprecated, do not use here! */
-  BLI_assert(ELEM(type & PARTYPE, PAROBJECT, PARSKEL, PARVERT1, PARVERT3, PARBONE));
+  BLD_assert(ELEM(type & PARTYPE, PAROBJECT, PARSKEL, PARVERT1, PARVERT3, PARBONE));
 
   /* this could use some more checks */
 
@@ -585,7 +585,7 @@ static bool parent_set_with_depsgraph(ReportList *reports,
 
       if (pchan == nullptr || pchan_eval == nullptr) {
         /* If pchan_eval is nullptr, pchan should also be nullptr. */
-        BLI_assert_msg(pchan == nullptr, "Missing evaluated bone data");
+        BLD_assert_msg(pchan == nullptr, "Missing evaluated bone data");
         BLK_report(reports, RPT_ERROR, "No active bone");
         return false;
       }
@@ -839,18 +839,18 @@ static void parent_set_vert_find(KDTree<float3> *tree, Object *child, int vert_p
     int tot;
 
     tot = kdtree_find_nearest_n<float3>(tree, co_find, nearest, 3);
-    BLI_assert(tot == 3);
+    BLD_assert(tot == 3);
     UNUSED_VARS(tot);
 
     vert_par[0] = nearest[0].index;
     vert_par[1] = nearest[1].index;
     vert_par[2] = nearest[2].index;
 
-    BLI_assert(std::min({UNPACK3(vert_par)}) >= 0);
+    BLD_assert(std::min({UNPACK3(vert_par)}) >= 0);
   }
   else {
     vert_par[0] = kdtree_find_nearest<float3>(tree, co_find, nullptr);
-    BLI_assert(vert_par[0] >= 0);
+    BLD_assert(vert_par[0] >= 0);
     vert_par[1] = 0;
     vert_par[2] = 0;
   }
@@ -939,7 +939,7 @@ static bool parent_set_vertex_parent(bContext *C, ParentingContext *parenting_co
 
   tree = BLK_object_as_kdtree(par_eval, &tree_tot);
   /* Zero & null for unsupported object types. */
-  BLI_assert((tree != nullptr) || (tree_tot == 0));
+  BLD_assert((tree != nullptr) || (tree_tot == 0));
 
   if (tree_tot < (parenting_context->is_vertex_tri ? 3 : 1)) {
     BLK_report(parenting_context->reports, RPT_ERROR, "Not enough vertices for vertex-parent");
@@ -1435,7 +1435,7 @@ void OBJECT_OT_track_set(wmOperatorType *ot)
 #if 0
 static void link_to_scene(Main * /*bmain*/, ushort /*nr*/)
 {
-  Scene *sce = (Scene *)BLI_findlink(&bmain->scene, G.curscreen->scenenr - 1);
+  Scene *sce = (Scene *)BLD_findlink(&bmain->scene, G.curscreen->scenenr - 1);
   Base *base, *nbase;
 
   if (sce == nullptr) {
@@ -1449,7 +1449,7 @@ static void link_to_scene(Main * /*bmain*/, ushort /*nr*/)
     if (BASE_SELECTED(v3d, base)) {
       nbase = MEM_new_uninitialized<Base>("newbase");
       *nbase = *base;
-      BLI_addhead(&(sce->base), nbase);
+      BLD_addhead(&(sce->base), nbase);
       id_us_plus((ID *)base->object);
     }
   }
@@ -1460,7 +1460,7 @@ static wmOperatorStatus make_links_scene_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   Scene *scene_to = static_cast<Scene *>(
-      BLI_findlink(&bmain->scenes, BLR_enum_get(op->ptr, "scene")));
+      BLD_findlink(&bmain->scenes, BLR_enum_get(op->ptr, "scene")));
 
   if (scene_to == nullptr) {
     BLK_report(op->reports, RPT_ERROR, "Could not find scene");
@@ -1744,7 +1744,7 @@ static wmOperatorStatus make_links_data_exec(bContext *C, wmOperator *op)
 
   if (type == MAKE_LINKS_GROUP) {
     if (ob_collections) {
-      BLI_linklist_free(ob_collections, nullptr);
+      BLD_linklist_free(ob_collections, nullptr);
     }
 
     if (is_cycle) {
@@ -1921,7 +1921,7 @@ static Collection *single_object_users_collection(Main *bmain,
        * reasons. It would be a useless loss of computing anyway, since caller has to fully
        * refresh view-layers/collections caching at the end. */
       BLK_collection_child_add_no_sync(bmain, collection, collection_child_new);
-      BLI_remlink(&collection->children, child);
+      BLD_remlink(&collection->children, child);
       MEM_delete(child);
       if (child == orig_child_last) {
         break;
@@ -2094,7 +2094,7 @@ static void single_obdata_users(
             break;
           default:
             printf("ERROR %s: cannot copy %s\n", __func__, id->name);
-            BLI_assert_msg(0, "This should never happen.");
+            BLD_assert_msg(0, "This should never happen.");
 
             /* We need to end the FOREACH_OBJECT_FLAG_BEGIN iterator to prevent memory leak. */
             BLK_scene_objects_iterator_end(&iter_macro);
@@ -2506,7 +2506,7 @@ static wmOperatorStatus make_override_library_exec(bContext *C, wmOperator *op)
       return OPERATOR_CANCELLED;
     }
     Collection *collection = static_cast<Collection *>(
-        BLI_listbase_bytes_find(&bmain->collections,
+        BLD_listbase_bytes_find(&bmain->collections,
                                 &collection_session_uid,
                                 sizeof(collection_session_uid),
                                 offsetof(ID, session_uid)));
@@ -2516,7 +2516,7 @@ static wmOperatorStatus make_override_library_exec(bContext *C, wmOperator *op)
   /* Else, poll func ensures us that ID_IS_LINKED(obact) is true, or that it is already an
    * existing liboverride. */
   else {
-    BLI_assert(ID_IS_LINKED(obact) || ID_IS_OVERRIDE_LIBRARY_REAL(obact));
+    BLD_assert(ID_IS_LINKED(obact) || ID_IS_OVERRIDE_LIBRARY_REAL(obact));
     id_root = &obact->id;
     user_overrides_from_selected_objects = true;
   }
@@ -2709,14 +2709,14 @@ static wmOperatorStatus make_override_library_invoke(bContext *C,
       bool is_potential_root = false;
       for (auto *collection_root_iter : potential_root_collections) {
         if (BLK_collection_has_collection(collection_root_iter, &collection)) {
-          BLI_assert_msg(!BLK_collection_has_collection(&collection, collection_root_iter),
+          BLD_assert_msg(!BLK_collection_has_collection(&collection, collection_root_iter),
                          "Invalid loop in collection hierarchy");
           /* Current potential root is already 'better' (higher up in the collection hierarchy)
            * than current collection, nothing else to do. */
           has_parents_in_potential_roots = true;
         }
         else if (BLK_collection_has_collection(&collection, collection_root_iter)) {
-          BLI_assert_msg(!BLK_collection_has_collection(collection_root_iter, &collection),
+          BLD_assert_msg(!BLK_collection_has_collection(collection_root_iter, &collection),
                          "Invalid loop in collection hierarchy");
           /* Current potential root is in the current collection's hierarchy, so the later is a
            * better candidate as root collection. */
@@ -2880,7 +2880,7 @@ static wmOperatorStatus clear_override_library_exec(bContext *C, wmOperator * /*
     if (ID_IS_LINKED(ob_iter)) {
       continue;
     }
-    BLI_linklist_prepend_alloca(&todo_objects, ob_iter);
+    BLD_linklist_prepend_alloca(&todo_objects, ob_iter);
   }
   FOREACH_SELECTED_OBJECT_END;
 

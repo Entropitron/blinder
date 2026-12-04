@@ -6,7 +6,7 @@
  * \ingroup edtransform
  */
 
-#include "BLI_span.hh"
+#include "BLD_span.hh"
 
 #include "BLK_lattice.hh"
 #include "BLK_object.hh"

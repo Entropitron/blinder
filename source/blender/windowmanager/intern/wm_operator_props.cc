@@ -15,8 +15,8 @@
 #include "BLK_lib_id.hh"
 #include "BLK_main.hh"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_rect.hh"
 
 #include "UI_resources.hh"
 
@@ -240,7 +240,7 @@ void WM_operator_properties_id_lookup_set_from_id(PointerRNA *ptr, const ID *id)
     BLR_string_set(ptr, "name", id->name + 2);
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
   }
 }
 
@@ -407,7 +407,7 @@ void WM_operator_properties_border_to_rctf(wmOperator *op, rctf *r_rect)
 {
   rcti rect_i;
   WM_operator_properties_border_to_rcti(op, &rect_i);
-  BLI_rctf_rcti_copy(r_rect, &rect_i);
+  BLD_rctf_rcti_copy(r_rect, &rect_i);
 }
 
 Bounds<int2> WM_operator_properties_border_to_bounds(wmOperator *op)

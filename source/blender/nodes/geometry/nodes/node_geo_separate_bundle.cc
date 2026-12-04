@@ -177,7 +177,7 @@ static void node_geo_exec(GeoNodeExecParams params)
         output_value = std::move(*converted_value);
         params.error_message_add(
             NodeWarningType::Info,
-            fmt::format("{}: \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE " {})",
+            fmt::format("{}: \"{}\" ({} " BLD_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE " {})",
                         TIP_("Implicit type conversion when separating bundle"),
                         name,
                         TIP_(socket_value->type->label),
@@ -186,7 +186,7 @@ static void node_geo_exec(GeoNodeExecParams params)
       else {
         params.error_message_add(
             NodeWarningType::Error,
-            fmt::format("{}: \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE " {})",
+            fmt::format("{}: \"{}\" ({} " BLD_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE " {})",
                         TIP_("Conversion not supported when separating bundle"),
                         name,
                         TIP_(socket_value->type->label),
@@ -234,7 +234,7 @@ class SeparateBundleOperation : public NodeOperation {
       }
 
       Result bundle_result = BundleItem::get_result(this->context(), *item_value);
-      BLI_SCOPED_DEFER([&]() { bundle_result.release(); });
+      BLD_SCOPED_DEFER([&]() { bundle_result.release(); });
       if (result.type() == bundle_result.type()) {
         result.share_data(bundle_result);
         continue;
@@ -244,7 +244,7 @@ class SeparateBundleOperation : public NodeOperation {
       if (!conversions.is_convertible(bundle_result.get_cpp_type(), result.get_cpp_type())) {
         this->add_warning(
             NodeWarningType::Error,
-            fmt::format("{}: \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE " {})",
+            fmt::format("{}: \"{}\" ({} " BLD_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE " {})",
                         TIP_("Conversion not supported when separating bundle"),
                         name,
                         TIP_(Result::type_name(bundle_result.type())),
@@ -264,7 +264,7 @@ class SeparateBundleOperation : public NodeOperation {
 
       this->add_warning(
           NodeWarningType::Info,
-          fmt::format("{}: \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE " {})",
+          fmt::format("{}: \"{}\" ({} " BLD_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE " {})",
                       TIP_("Implicit type conversion when separating bundle"),
                       name,
                       TIP_(Result::type_name(bundle_result.type())),

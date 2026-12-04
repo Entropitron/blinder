@@ -15,8 +15,8 @@
 #include <Python.h>
 #include <structmember.h>
 
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "bpy_utils_units.hh"
 
@@ -60,7 +60,7 @@ static const char *bpyunits_ucategories_items[] = {
     nullptr,
 };
 
-BLI_STATIC_ASSERT(
+BLD_STATIC_ASSERT(
     ARRAY_SIZE(bpyunits_ucategories_items) == B_UNIT_TYPE_TOT + 1,
     "`bpyunits_ucategories_items` should match `B_UNIT_` enum items in `BLK_units.h`")
 
@@ -111,7 +111,7 @@ static PyObject *py_structseq_from_strings(PyTypeObject *py_type,
 
   /* Initialize the Python type. */
   py_struct_seq = PyStructSequence_New(py_type);
-  BLI_assert(py_struct_seq != nullptr);
+  BLD_assert(py_struct_seq != nullptr);
 
   for (str_iter = str_items; *str_iter; str_iter++) {
     PyStructSequence_SET_ITEM(py_struct_seq, pos++, PyUnicode_FromString(*str_iter));
@@ -122,13 +122,13 @@ static PyObject *py_structseq_from_strings(PyTypeObject *py_type,
 
 static bool bpyunits_validate(const char *usys_str, const char *ucat_str, int *r_usys, int *r_ucat)
 {
-  *r_usys = BLI_str_index_in_array(usys_str, bpyunits_usystem_items);
+  *r_usys = BLD_str_index_in_array(usys_str, bpyunits_usystem_items);
   if (*r_usys < 0) {
     PyErr_Format(PyExc_ValueError, "Unknown unit system specified: %.200s.", usys_str);
     return false;
   }
 
-  *r_ucat = BLI_str_index_in_array(ucat_str, bpyunits_ucategories_items);
+  *r_ucat = BLD_str_index_in_array(ucat_str, bpyunits_ucategories_items);
   if (*r_ucat < 0) {
     PyErr_Format(PyExc_ValueError, "Unknown unit category specified: %.200s.", ucat_str);
     return false;
@@ -206,7 +206,7 @@ static PyObject *bpyunits_to_value(PyObject * /*self*/, PyObject *args, PyObject
 
   const size_t str_maxncpy = str_len * 2 + 64;
   str = static_cast<char *>(PyMem_MALLOC(sizeof(*str) * str_maxncpy));
-  BLI_strncpy(str, inpt, str_maxncpy);
+  BLD_strncpy(str, inpt, str_maxncpy);
 
   BLK_unit_replace_string(str, int(str_maxncpy), uref, scale, usys, ucat);
 

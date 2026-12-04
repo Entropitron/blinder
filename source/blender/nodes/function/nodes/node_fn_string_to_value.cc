@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_string_utf8.hh"
+#include "BLD_string_utf8.hh"
 
 #include "fast_float.h"
 
@@ -49,7 +49,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
           length = 0;
           return;
         }
-        length = BLI_strnlen_utf8(s.data(), result.ptr - s.data());
+        length = BLD_strnlen_utf8(s.data(), result.ptr - s.data());
       });
 
   static auto str_to_int_fn = mf::build::SI2_SO2<std::string, int, int, int>(
@@ -65,7 +65,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
           length = 0;
           return;
         }
-        length = BLI_strnlen_utf8(s.data(), result.ptr - s.data());
+        length = BLD_strnlen_utf8(s.data(), result.ptr - s.data());
       });
 
   switch (eNodeSocketDatatype(bnode.custom1)) {
@@ -74,7 +74,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
     case SOCK_INT:
       return &str_to_int_fn;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
   }
 }

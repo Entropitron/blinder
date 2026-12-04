@@ -12,7 +12,7 @@
 #include "BLD_image_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "IMB_imbuf_types.hh"
 

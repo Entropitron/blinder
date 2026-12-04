@@ -6,8 +6,8 @@
  * \ingroup edtransform
  */
 
-#include "BLI_math_matrix.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_bvhutils.hh"
 #include "BLK_mesh.hh"
@@ -149,7 +149,7 @@ static bool raycastMesh(SnapObjectContext *sctx,
     return retval;
   }
 
-  BLI_assert(treedata.raycast_callback != nullptr);
+  BLD_assert(treedata.raycast_callback != nullptr);
   if (sctx->runtime.hit_list) {
     RayCastAll_Data data;
 
@@ -162,7 +162,7 @@ static bool raycastMesh(SnapObjectContext *sctx,
     data.hit_list = sctx->runtime.hit_list;
 
     void *hit_last_prev = data.hit_list->last();
-    BLI_bvhtree_ray_cast_all(
+    BLD_bvhtree_ray_cast_all(
         treedata.tree, ray_start_local, ray_normal_local, 0.0f, depth_max, raycast_all_cb, &data);
 
     retval = hit_last_prev != data.hit_list->last();
@@ -172,7 +172,7 @@ static bool raycastMesh(SnapObjectContext *sctx,
     hit.index = -1;
     hit.dist = local_depth;
 
-    if (BLI_bvhtree_ray_cast(treedata.tree,
+    if (BLD_bvhtree_ray_cast(treedata.tree,
                              ray_start_local,
                              ray_normal_local,
                              0.0f,
@@ -447,7 +447,7 @@ eSnapMode snap_polygon_mesh(SnapObjectContext *sctx,
      * "Snap to Edge Perpendicular".
      * This avoids complexity. These snap points will be tested in `snap_edge_points`. */
     elem = SCE_SNAP_TO_EDGE;
-    BLI_assert(nearest2d.edges != nullptr);
+    BLD_assert(nearest2d.edges != nullptr);
     const int *face_edges = &nearest2d.corner_edges[face.start()];
     for (int i = face.size(); i--;) {
       cb_snap_edge(&nearest2d,
@@ -520,7 +520,7 @@ static eSnapMode snapMesh(SnapObjectContext *sctx,
                           bool is_editmesh,
                           eSnapMode snap_to)
 {
-  BLI_assert(snap_to != SCE_SNAP_TO_FACE);
+  BLD_assert(snap_to != SCE_SNAP_TO_FACE);
   SnapData_Mesh nearest2d(sctx, mesh_eval, obmat);
   if (is_editmesh) {
     nearest2d.use_backface_culling = false;
@@ -560,9 +560,9 @@ static eSnapMode snapMesh(SnapObjectContext *sctx,
   eSnapMode elem = SCE_SNAP_TO_NONE;
 
   if (bvhtree[1]) {
-    BLI_assert(snap_to & SCE_SNAP_TO_POINT);
+    BLD_assert(snap_to & SCE_SNAP_TO_POINT);
     /* Snap to loose verts. */
-    BLI_bvhtree_find_nearest_projected(
+    BLD_bvhtree_find_nearest_projected(
         bvhtree[1],
         nearest2d.pmat_local.ptr(),
         sctx->runtime.win_size,
@@ -581,7 +581,7 @@ static eSnapMode snapMesh(SnapObjectContext *sctx,
 
   if (snap_to & SCE_SNAP_TO_FACE_MIDPOINT) {
     if (treedata.tree) {
-      BLI_bvhtree_find_nearest_projected(
+      BLD_bvhtree_find_nearest_projected(
           treedata.tree,
           nearest2d.pmat_local.ptr(),
           sctx->runtime.win_size,
@@ -601,7 +601,7 @@ static eSnapMode snapMesh(SnapObjectContext *sctx,
   if (snap_to & (SNAP_TO_EDGE_ELEMENTS & ~SCE_SNAP_TO_EDGE_ENDPOINT)) {
     if (bvhtree[0]) {
       /* Snap to loose edges. */
-      BLI_bvhtree_find_nearest_projected(
+      BLD_bvhtree_find_nearest_projected(
           bvhtree[0],
           nearest2d.pmat_local.ptr(),
           sctx->runtime.win_size,
@@ -615,7 +615,7 @@ static eSnapMode snapMesh(SnapObjectContext *sctx,
 
     if (treedata.tree) {
       /* Snap to corner_tris. */
-      BLI_bvhtree_find_nearest_projected(
+      BLD_bvhtree_find_nearest_projected(
           treedata.tree,
           nearest2d.pmat_local.ptr(),
           sctx->runtime.win_size,
@@ -634,7 +634,7 @@ static eSnapMode snapMesh(SnapObjectContext *sctx,
   else if (snap_to & SCE_SNAP_TO_EDGE_ENDPOINT) {
     if (bvhtree[0]) {
       /* Snap to loose edges verts. */
-      BLI_bvhtree_find_nearest_projected(
+      BLD_bvhtree_find_nearest_projected(
           bvhtree[0],
           nearest2d.pmat_local.ptr(),
           sctx->runtime.win_size,
@@ -648,7 +648,7 @@ static eSnapMode snapMesh(SnapObjectContext *sctx,
 
     if (treedata.tree) {
       /* Snap to corner_tris verts. */
-      BLI_bvhtree_find_nearest_projected(
+      BLD_bvhtree_find_nearest_projected(
           treedata.tree,
           nearest2d.pmat_local.ptr(),
           sctx->runtime.win_size,

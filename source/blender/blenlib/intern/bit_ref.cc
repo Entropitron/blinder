@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "BLI_bit_ref.hh"
+#include "BLD_bit_ref.hh"
 
 #include <ostream>
 

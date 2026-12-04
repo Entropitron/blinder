@@ -10,8 +10,8 @@
 
 #include <string>
 
-#include "BLI_hash.hh"
-#include "BLI_string_ref.hh"
+#include "BLD_hash.hh"
+#include "BLD_string_ref.hh"
 
 namespace blinder {
 

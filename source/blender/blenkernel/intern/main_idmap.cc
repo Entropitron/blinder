@@ -7,10 +7,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_map.hh"
-#include "BLI_mempool.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_ghash.hh"
+#include "BLD_map.hh"
+#include "BLD_mempool.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_ID.h"
 
@@ -62,7 +62,7 @@ struct IDNameLib_Map {
   int idmap_types;
 
   /* For storage of keys for the #TypeMap #GHash, avoids many single allocations. */
-  BLI_mempool *type_maps_keys_pool;
+  BLD_mempool *type_maps_keys_pool;
 };
 
 static IDNameLib_TypeMap *main_idmap_from_idcode(IDNameLib_Map *id_map, short id_type)
@@ -91,16 +91,16 @@ IDNameLib_Map *BLK_main_idmap_create(Main *bmain,
     IDNameLib_TypeMap *type_map = &id_map->type_maps[index];
     type_map->map = nullptr;
     type_map->id_type = BLK_idtype_idcode_iter_step(&index);
-    BLI_assert(type_map->id_type != 0);
+    BLD_assert(type_map->id_type != 0);
   }
-  BLI_assert(index == INDEX_ID_MAX);
+  BLD_assert(index == INDEX_ID_MAX);
   id_map->type_maps_keys_pool = nullptr;
 
   if (idmap_types & MAIN_IDMAP_TYPE_UID) {
     ID *id;
     id_map->uid_map = MEM_new<Map<uint32_t, ID *>>(__func__);
     FOREACH_MAIN_ID_BEGIN (bmain, id) {
-      BLI_assert(id->session_uid != MAIN_ID_SESSION_UID_UNSET);
+      BLD_assert(id->session_uid != MAIN_ID_SESSION_UID_UNSET);
       id_map->uid_map->add_new(id->session_uid, id);
     }
     FOREACH_MAIN_ID_END;
@@ -130,19 +130,19 @@ void BLK_main_idmap_insert_id(IDNameLib_Map *id_map, ID *id)
 
     /* No need to do anything if map has not been lazily created yet. */
     if (LIKELY(type_map != nullptr) && type_map->map != nullptr) {
-      BLI_assert(id_map->type_maps_keys_pool != nullptr);
+      BLD_assert(id_map->type_maps_keys_pool != nullptr);
 
       IDNameLib_Key *key = static_cast<IDNameLib_Key *>(
-          BLI_mempool_alloc(id_map->type_maps_keys_pool));
+          BLD_mempool_alloc(id_map->type_maps_keys_pool));
       key->name = id->name + 2;
       key->lib = id->lib;
-      BLI_ghash_insert(type_map->map, key, id);
+      BLD_ghash_insert(type_map->map, key, id);
     }
   }
 
   if (id_map->idmap_types & MAIN_IDMAP_TYPE_UID) {
-    BLI_assert(id_map->uid_map != nullptr);
-    BLI_assert(id->session_uid != MAIN_ID_SESSION_UID_UNSET);
+    BLD_assert(id_map->uid_map != nullptr);
+    BLD_assert(id->session_uid != MAIN_ID_SESSION_UID_UNSET);
     id_map->uid_map->add_new(id->session_uid, id);
   }
 }
@@ -155,18 +155,18 @@ void BLK_main_idmap_remove_id(IDNameLib_Map *id_map, const ID *id)
 
     /* No need to do anything if map has not been lazily created yet. */
     if (LIKELY(type_map != nullptr) && type_map->map != nullptr) {
-      BLI_assert(id_map->type_maps_keys_pool != nullptr);
+      BLD_assert(id_map->type_maps_keys_pool != nullptr);
 
       /* NOTE: We cannot free the key from the MemPool here, would need new API from GHash to also
        * retrieve key pointer. Not a big deal for now */
       IDNameLib_Key key{id->name + 2, id->lib};
-      BLI_ghash_remove(type_map->map, &key, nullptr, nullptr);
+      BLD_ghash_remove(type_map->map, &key, nullptr, nullptr);
     }
   }
 
   if (id_map->idmap_types & MAIN_IDMAP_TYPE_UID) {
-    BLI_assert(id_map->uid_map != nullptr);
-    BLI_assert(id->session_uid != MAIN_ID_SESSION_UID_UNSET);
+    BLD_assert(id_map->uid_map != nullptr);
+    BLD_assert(id->session_uid != MAIN_ID_SESSION_UID_UNSET);
     id_map->uid_map->remove(id->session_uid);
   }
 }
@@ -179,9 +179,9 @@ Main *BLK_main_idmap_main_get(IDNameLib_Map *id_map)
 static uint idkey_hash(const void *ptr)
 {
   const IDNameLib_Key *idkey = static_cast<const IDNameLib_Key *>(ptr);
-  uint key = BLI_ghashutil_strhash(idkey->name);
+  uint key = BLD_ghashutil_strhash(idkey->name);
   if (idkey->lib) {
-    key ^= BLI_ghashutil_ptrhash(idkey->lib);
+    key ^= BLD_ghashutil_ptrhash(idkey->lib);
   }
   return key;
 }
@@ -207,23 +207,23 @@ ID *BLK_main_idmap_lookup_name(IDNameLib_Map *id_map,
   /* Lazy init. */
   if (type_map->map == nullptr) {
     if (id_map->type_maps_keys_pool == nullptr) {
-      id_map->type_maps_keys_pool = BLI_mempool_create(
-          sizeof(IDNameLib_Key), 1024, 1024, BLI_MEMPOOL_NOP);
+      id_map->type_maps_keys_pool = BLD_mempool_create(
+          sizeof(IDNameLib_Key), 1024, 1024, BLD_MEMPOOL_NOP);
     }
 
-    GHash *map = type_map->map = BLI_ghash_new(idkey_hash, idkey_cmp, __func__);
+    GHash *map = type_map->map = BLD_ghash_new(idkey_hash, idkey_cmp, __func__);
     ListBaseT<ID> *lb = which_libbase(id_map->bmain, id_type);
     for (ID *id = lb->first(); id; id = static_cast<ID *>(id->next)) {
       IDNameLib_Key *key = static_cast<IDNameLib_Key *>(
-          BLI_mempool_alloc(id_map->type_maps_keys_pool));
+          BLD_mempool_alloc(id_map->type_maps_keys_pool));
       key->name = id->name + 2;
       key->lib = id->lib;
-      BLI_ghash_insert(map, key, id);
+      BLD_ghash_insert(map, key, id);
     }
   }
 
   const IDNameLib_Key key_lookup = {name, lib};
-  return static_cast<ID *>(BLI_ghash_lookup(type_map->map, &key_lookup));
+  return static_cast<ID *>(BLD_ghash_lookup(type_map->map, &key_lookup));
 }
 
 ID *BLK_main_idmap_lookup_id(IDNameLib_Map *id_map, const ID *id)
@@ -253,7 +253,7 @@ void BLK_main_idmap_clear(IDNameLib_Map &id_map)
   if (id_map.idmap_types & MAIN_IDMAP_TYPE_NAME) {
     for (IDNameLib_TypeMap &type_map : id_map.type_maps) {
       if (type_map.map) {
-        BLI_ghash_clear(type_map.map, nullptr, nullptr);
+        BLD_ghash_clear(type_map.map, nullptr, nullptr);
       }
     }
   }
@@ -271,12 +271,12 @@ void BLK_main_idmap_destroy(IDNameLib_Map *id_map)
   if (id_map->idmap_types & MAIN_IDMAP_TYPE_NAME) {
     for (IDNameLib_TypeMap &type_map : id_map->type_maps) {
       if (type_map.map) {
-        BLI_ghash_free(type_map.map, nullptr, nullptr);
+        BLD_ghash_free(type_map.map, nullptr, nullptr);
         type_map.map = nullptr;
       }
     }
     if (id_map->type_maps_keys_pool != nullptr) {
-      BLI_mempool_destroy(id_map->type_maps_keys_pool);
+      BLD_mempool_destroy(id_map->type_maps_keys_pool);
       id_map->type_maps_keys_pool = nullptr;
     }
   }
@@ -284,7 +284,7 @@ void BLK_main_idmap_destroy(IDNameLib_Map *id_map)
     MEM_delete(id_map->uid_map);
   }
 
-  BLI_assert(id_map->type_maps_keys_pool == nullptr);
+  BLD_assert(id_map->type_maps_keys_pool == nullptr);
 
   MEM_delete(id_map->valid_id_pointers);
   MEM_delete(id_map);

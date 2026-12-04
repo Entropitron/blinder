@@ -10,9 +10,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_compositor.hh"
 #include "BLK_context.hh"
@@ -417,7 +417,7 @@ static void cancelTransTracking(TransInfo *t)
       MovieTrackingTrack *track = tdt->track;
       MovieTrackingMarker *marker = BLK_tracking_marker_get_exact(track, tdt->framenr);
 
-      BLI_assert(marker != nullptr);
+      BLD_assert(marker != nullptr);
 
       marker->flag = TrackingMarkerFlag(tdt->flag);
 
@@ -438,7 +438,7 @@ static void cancelTransTracking(TransInfo *t)
       MovieTrackingPlaneMarker *plane_marker = BLK_tracking_plane_marker_get_exact(plane_track,
                                                                                    tdt->framenr);
 
-      BLI_assert(plane_marker != nullptr);
+      BLD_assert(plane_marker != nullptr);
 
       plane_marker->flag = TrackingPlaneMarkerFlag(tdt->flag);
       i += 3;

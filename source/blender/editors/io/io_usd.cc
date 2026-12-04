@@ -14,8 +14,8 @@
 #  include "BLK_file_handler.hh"
 #  include "BLK_report.hh"
 
-#  include "BLI_path_utils.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLD_path_utils.hh"
+#  include "BLD_string_utf8.hh"
 
 #  include "BLDT_translation.hh"
 
@@ -306,7 +306,7 @@ static wmOperatorStatus wm_usd_export_exec(bContext *C, wmOperator *op)
       use_original_paths = false;
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 
@@ -531,8 +531,8 @@ static bool wm_usd_export_check(bContext * /*C*/, wmOperator *op)
   char filepath[FILE_MAX];
   BLR_string_get(op->ptr, "filepath", filepath);
 
-  if (!BLI_path_extension_check_n(filepath, ".usd", ".usda", ".usdc", ".usdz", nullptr)) {
-    BLI_path_extension_ensure(filepath, FILE_MAX, ".usdc");
+  if (!BLD_path_extension_check_n(filepath, ".usd", ".usda", ".usdc", ".usdz", nullptr)) {
+    BLD_path_extension_ensure(filepath, FILE_MAX, ".usdc");
     BLR_string_set(op->ptr, "filepath", filepath);
     return true;
   }

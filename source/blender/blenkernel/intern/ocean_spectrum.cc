@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "BLI_math_base.hh"
-#include "BLI_math_constants.hh"
+#include "BLD_math_base.hh"
+#include "BLD_math_constants.hh"
 
 #include "BLK_ocean.h"
 
@@ -126,7 +126,7 @@ static float jonswap(const Ocean *oc, const float k2)
   return val;
 }
 
-float BLI_ocean_spectrum_piersonmoskowitz(const Ocean *oc, const float kx, const float kz)
+float BLD_ocean_spectrum_piersonmoskowitz(const Ocean *oc, const float kx, const float kz)
 {
   const float k2 = kx * kx + kz * kz;
 
@@ -152,7 +152,7 @@ float BLI_ocean_spectrum_piersonmoskowitz(const Ocean *oc, const float kx, const
   return val;
 }
 
-float BLI_ocean_spectrum_texelmarsenarsloe(const Ocean *oc, const float kx, const float kz)
+float BLD_ocean_spectrum_texelmarsenarsloe(const Ocean *oc, const float kx, const float kz)
 {
   const float k2 = kx * kx + kz * kz;
 
@@ -184,7 +184,7 @@ float BLI_ocean_spectrum_texelmarsenarsloe(const Ocean *oc, const float kx, cons
   return val;
 }
 
-float BLI_ocean_spectrum_jonswap(const Ocean *oc, const float kx, const float kz)
+float BLD_ocean_spectrum_jonswap(const Ocean *oc, const float kx, const float kz)
 {
   const float k2 = kx * kx + kz * kz;
 

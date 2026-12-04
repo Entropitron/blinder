@@ -35,8 +35,8 @@
 #include <fcntl.h>
 
 #ifdef WIN32
-#  include "BLI_string_utf8.hh"
-#  include "BLI_winstuff.hh"
+#  include "BLD_string_utf8.hh"
+#  include "BLD_winstuff.hh"
 #  include "utfconv.hh"
 #  include <ShObjIdl.h>
 #  include <direct.h>
@@ -51,22 +51,22 @@
 /* lib includes */
 #include "MEM_guardedalloc.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_linklist.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_linklist.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
 
 namespace blinder {
 
 /* NOTE: The implementation for Apple lives in storage_apple.mm. */
 #if !defined(__APPLE__)
-bool BLI_change_working_dir(const char *dir)
+bool BLD_change_working_dir(const char *dir)
 {
-  BLI_assert(BLI_thread_is_main());
+  BLD_assert(BLD_thread_is_main());
 
-  if (!BLI_is_dir(dir)) {
+  if (!BLD_is_dir(dir)) {
     return false;
   }
 #  if defined(WIN32)
@@ -80,12 +80,12 @@ bool BLI_change_working_dir(const char *dir)
 #  endif
 }
 
-char *BLI_current_working_dir(char *dir, const size_t maxncpy)
+char *BLD_current_working_dir(char *dir, const size_t maxncpy)
 {
 #  if defined(WIN32)
   wchar_t path[MAX_PATH];
   if (_wgetcwd(path, MAX_PATH)) {
-    if (BLI_strncpy_wchar_as_utf8(dir, path, maxncpy) != maxncpy) {
+    if (BLD_strncpy_wchar_as_utf8(dir, path, maxncpy) != maxncpy) {
       return dir;
     }
   }
@@ -96,12 +96,12 @@ char *BLI_current_working_dir(char *dir, const size_t maxncpy)
 }
 #endif /* !defined (__APPLE__) */
 
-const char *BLI_dir_home()
+const char *BLD_dir_home()
 {
   const char *home_dir;
 
 #ifdef WIN32
-  home_dir = BLI_getenv("userprofile");
+  home_dir = BLD_getenv("userprofile");
 #else
   /* Return the users home directory with a fallback when the environment variable isn't set.
    * Failure to access `$HOME` is rare but possible, see: #2931.
@@ -109,7 +109,7 @@ const char *BLI_dir_home()
    * Any errors accessing home is likely caused by a broken/unsupported configuration,
    * nevertheless, failing to null check would crash which makes the error difficult
    * for users troubleshoot. */
-  home_dir = BLI_getenv("HOME");
+  home_dir = BLD_getenv("HOME");
   if (home_dir == nullptr) {
     if (const passwd *pwuser = getpwuid(getuid())) {
       home_dir = pwuser->pw_dir;
@@ -120,7 +120,7 @@ const char *BLI_dir_home()
   return home_dir;
 }
 
-double BLI_dir_free_space(const char *dir)
+double BLD_dir_free_space(const char *dir)
 {
 #ifdef WIN32
   DWORD sectorspc, bytesps, freec, clusters;
@@ -189,7 +189,7 @@ double BLI_dir_free_space(const char *dir)
 #endif
 }
 
-int64_t BLI_ftell(FILE *stream)
+int64_t BLD_ftell(FILE *stream)
 {
 #ifdef WIN32
   return _ftelli64(stream);
@@ -198,7 +198,7 @@ int64_t BLI_ftell(FILE *stream)
 #endif
 }
 
-int BLI_fseek(FILE *stream, int64_t offset, int whence)
+int BLD_fseek(FILE *stream, int64_t offset, int whence)
 {
 #ifdef WIN32
   return _fseeki64(stream, offset, whence);
@@ -207,7 +207,7 @@ int BLI_fseek(FILE *stream, int64_t offset, int whence)
 #endif
 }
 
-int64_t BLI_lseek(int fd, int64_t offset, int whence)
+int64_t BLD_lseek(int fd, int64_t offset, int whence)
 {
 #ifdef WIN32
   return _lseeki64(fd, offset, whence);
@@ -216,19 +216,19 @@ int64_t BLI_lseek(int fd, int64_t offset, int whence)
 #endif
 }
 
-size_t BLI_file_descriptor_size(int file)
+size_t BLD_file_descriptor_size(int file)
 {
-  BLI_stat_t st;
-  if ((file < 0) || (BLI_fstat(file, &st) == -1)) {
+  BLD_stat_t st;
+  if ((file < 0) || (BLD_fstat(file, &st) == -1)) {
     return -1;
   }
   return st.st_size;
 }
 
-size_t BLI_file_size(const char *path)
+size_t BLD_file_size(const char *path)
 {
-  BLI_stat_t stats;
-  if (BLI_stat(path, &stats) == -1) {
+  BLD_stat_t stats;
+  if (BLD_stat(path, &stats) == -1) {
     return -1;
   }
   return stats.st_size;
@@ -236,13 +236,13 @@ size_t BLI_file_size(const char *path)
 
 /* Return file attributes. Apple version of this function is defined in storage_apple.mm */
 #ifndef __APPLE__
-eFileAttributes BLI_file_attributes(const char *path)
+eFileAttributes BLD_file_attributes(const char *path)
 {
   int ret = 0;
 
 #  ifdef WIN32
 
-  if (BLI_path_extension_check(path, ".lnk")) {
+  if (BLD_path_extension_check(path, ".lnk")) {
     return FILE_ATTR_ALIAS;
   }
 
@@ -253,8 +253,8 @@ eFileAttributes BLI_file_attributes(const char *path)
 
   DWORD attr = GetFileAttributesW(wline);
   if (attr == INVALID_FILE_ATTRIBUTES) {
-    BLI_assert_msg(GetLastError() != ERROR_FILE_NOT_FOUND,
-                   "BLI_file_attributes should only be called on existing files.");
+    BLD_assert_msg(GetLastError() != ERROR_FILE_NOT_FOUND,
+                   "BLD_file_attributes should only be called on existing files.");
     return eFileAttributes(ret);
   }
 
@@ -305,14 +305,14 @@ eFileAttributes BLI_file_attributes(const char *path)
 #endif
 
 #ifndef __APPLE__ /* Apple version is defined in `storage_apple.mm`. */
-bool BLI_file_alias_target(const char *filepath,
+bool BLD_file_alias_target(const char *filepath,
                            /* This parameter can only be `const` on Linux since
                             * redirection is not supported there.
                             * NOLINTNEXTLINE: readability-non-const-parameter. */
                            char r_targetpath[FILE_MAXDIR])
 {
 #  ifdef WIN32
-  if (!BLI_path_extension_check(filepath, ".lnk")) {
+  if (!BLD_path_extension_check(filepath, ".lnk")) {
     return false;
   }
 
@@ -359,10 +359,10 @@ bool BLI_file_alias_target(const char *filepath,
 }
 #endif
 
-int BLI_file_stat_mode(const char *path)
+int BLD_file_stat_mode(const char *path)
 {
 #if defined(WIN32)
-  BLI_stat_t st;
+  BLD_stat_t st;
   wchar_t *tmp_16 = alloc_utf16_from_8(path, 1);
   int len, res;
 
@@ -377,7 +377,7 @@ int BLI_file_stat_mode(const char *path)
    * 2. after the C:\ when the path is the volume only
    */
   if ((len >= 3) && (tmp_16[0] == L'\\') && (tmp_16[1] == L'\\')) {
-    BLI_path_normalize_unc_16(tmp_16);
+    BLD_path_normalize_unc_16(tmp_16);
   }
 
   if ((tmp_16[1] == L':') && (tmp_16[2] == L'\0')) {
@@ -385,7 +385,7 @@ int BLI_file_stat_mode(const char *path)
     tmp_16[3] = L'\0';
   }
 
-  res = BLI_wstat(tmp_16, &st);
+  res = BLD_wstat(tmp_16, &st);
 
   free(tmp_16);
   if (res == -1) {
@@ -393,7 +393,7 @@ int BLI_file_stat_mode(const char *path)
   }
 #else
   struct stat st;
-  BLI_assert(!BLI_path_is_rel(path));
+  BLD_assert(!BLD_path_is_rel(path));
   if (stat(path, &st)) {
     return 0;
   }
@@ -401,7 +401,7 @@ int BLI_file_stat_mode(const char *path)
   return (st.st_mode);
 }
 
-bool BLI_exists(const char *path)
+bool BLD_exists(const char *path)
 {
 #ifdef WIN32
   wchar_t *path_16 = alloc_utf16_from_8(path, 0);
@@ -409,12 +409,12 @@ bool BLI_exists(const char *path)
   free(path_16);
   return exists;
 #else
-  return BLI_file_stat_mode(path) != 0;
+  return BLD_file_stat_mode(path) != 0;
 #endif
 }
 
 #ifdef WIN32
-int BLI_fstat(int fd, BLI_stat_t *buffer)
+int BLD_fstat(int fd, BLD_stat_t *buffer)
 {
 #  if defined(_MSC_VER)
   return _fstat64(fd, buffer);
@@ -423,18 +423,18 @@ int BLI_fstat(int fd, BLI_stat_t *buffer)
 #  endif
 }
 
-int BLI_stat(const char *path, BLI_stat_t *buffer)
+int BLD_stat(const char *path, BLD_stat_t *buffer)
 {
   int r;
   UTF16_ENCODE(path);
 
-  r = BLI_wstat(path_16, buffer);
+  r = BLD_wstat(path_16, buffer);
 
   UTF16_UN_ENCODE(path);
   return r;
 }
 
-int BLI_wstat(const wchar_t *path, BLI_stat_t *buffer)
+int BLD_wstat(const wchar_t *path, BLD_stat_t *buffer)
 {
 #  if defined(_MSC_VER)
   return _wstat64(path, buffer);
@@ -443,18 +443,18 @@ int BLI_wstat(const wchar_t *path, BLI_stat_t *buffer)
 #  endif
 }
 #else
-int BLI_fstat(int fd, struct stat *buffer)
+int BLD_fstat(int fd, struct stat *buffer)
 {
   return fstat(fd, buffer);
 }
 
-int BLI_stat(const char *path, struct stat *buffer)
+int BLD_stat(const char *path, struct stat *buffer)
 {
   return stat(path, buffer);
 }
 #endif
 
-bool BLI_is_dir(const char *path)
+bool BLD_is_dir(const char *path)
 {
 #ifdef WIN32
   wchar_t *tmp_16 = alloc_utf16_from_8(path, 1);
@@ -462,11 +462,11 @@ bool BLI_is_dir(const char *path)
   free(tmp_16);
   return (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY));
 #else
-  return S_ISDIR(BLI_file_stat_mode(path));
+  return S_ISDIR(BLD_file_stat_mode(path));
 #endif
 }
 
-bool BLI_is_file(const char *path)
+bool BLD_is_file(const char *path)
 {
 #ifdef WIN32
   wchar_t *tmp_16 = alloc_utf16_from_8(path, 1);
@@ -474,34 +474,34 @@ bool BLI_is_file(const char *path)
   free(tmp_16);
   return (attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY));
 #else
-  const int mode = BLI_file_stat_mode(path);
+  const int mode = BLD_file_stat_mode(path);
   return (mode && !S_ISDIR(mode));
 #endif
 }
 
-void *BLI_file_read_data_as_mem_from_handle(FILE *fp,
+void *BLD_file_read_data_as_mem_from_handle(FILE *fp,
                                             bool read_size_exact,
                                             size_t pad_bytes,
                                             size_t *r_size)
 {
   /* NOTE: Used for both text and binary file reading. */
 
-  BLI_stat_t st;
-  if (BLI_fstat(fileno(fp), &st) == -1) {
+  BLD_stat_t st;
+  if (BLD_fstat(fileno(fp), &st) == -1) {
     return nullptr;
   }
   if (S_ISDIR(st.st_mode)) {
     return nullptr;
   }
-  if (BLI_fseek(fp, 0L, SEEK_END) == -1) {
+  if (BLD_fseek(fp, 0L, SEEK_END) == -1) {
     return nullptr;
   }
   /* Don't use the 'st_size' because it may be the symlink. */
-  const long int filelen = BLI_ftell(fp);
+  const long int filelen = BLD_ftell(fp);
   if (filelen == -1) {
     return nullptr;
   }
-  if (BLI_fseek(fp, 0L, SEEK_SET) == -1) {
+  if (BLD_fseek(fp, 0L, SEEK_SET) == -1) {
     return nullptr;
   }
 
@@ -536,34 +536,34 @@ void *BLI_file_read_data_as_mem_from_handle(FILE *fp,
   return mem;
 }
 
-char *BLI_file_read_text_as_mem(const char *filepath, size_t pad_bytes, size_t *r_size)
+char *BLD_file_read_text_as_mem(const char *filepath, size_t pad_bytes, size_t *r_size)
 {
-  FILE *fp = BLI_fopen(filepath, "r");
+  FILE *fp = BLD_fopen(filepath, "r");
   char *mem = nullptr;
   if (fp) {
-    mem = static_cast<char *>(BLI_file_read_data_as_mem_from_handle(fp, false, pad_bytes, r_size));
+    mem = static_cast<char *>(BLD_file_read_data_as_mem_from_handle(fp, false, pad_bytes, r_size));
     fclose(fp);
   }
   return mem;
 }
 
-void *BLI_file_read_binary_as_mem(const char *filepath, size_t pad_bytes, size_t *r_size)
+void *BLD_file_read_binary_as_mem(const char *filepath, size_t pad_bytes, size_t *r_size)
 {
-  FILE *fp = BLI_fopen(filepath, "rb");
+  FILE *fp = BLD_fopen(filepath, "rb");
   void *mem = nullptr;
   if (fp) {
-    mem = BLI_file_read_data_as_mem_from_handle(fp, true, pad_bytes, r_size);
+    mem = BLD_file_read_data_as_mem_from_handle(fp, true, pad_bytes, r_size);
     fclose(fp);
   }
   return mem;
 }
 
-char *BLI_file_read_text_as_mem_with_newline_as_nil(const char *filepath,
+char *BLD_file_read_text_as_mem_with_newline_as_nil(const char *filepath,
                                                     bool trim_trailing_space,
                                                     size_t pad_bytes,
                                                     size_t *r_size)
 {
-  char *mem = BLI_file_read_text_as_mem(filepath, pad_bytes, r_size);
+  char *mem = BLD_file_read_text_as_mem(filepath, pad_bytes, r_size);
   if (mem != nullptr) {
     char *mem_end = mem + *r_size;
     if (pad_bytes != 0) {
@@ -588,9 +588,9 @@ char *BLI_file_read_text_as_mem_with_newline_as_nil(const char *filepath,
   return mem;
 }
 
-LinkNode *BLI_file_read_as_lines(const char *filepath)
+LinkNode *BLD_file_read_as_lines(const char *filepath)
 {
-  FILE *fp = BLI_fopen(filepath, "r");
+  FILE *fp = BLD_fopen(filepath, "r");
   LinkNodePair lines = {nullptr, nullptr};
   char *buf;
   size_t size;
@@ -599,9 +599,9 @@ LinkNode *BLI_file_read_as_lines(const char *filepath)
     return nullptr;
   }
 
-  BLI_fseek(fp, 0, SEEK_END);
-  size = size_t(BLI_ftell(fp));
-  BLI_fseek(fp, 0, SEEK_SET);
+  BLD_fseek(fp, 0, SEEK_END);
+  size = size_t(BLD_ftell(fp));
+  BLD_fseek(fp, 0, SEEK_SET);
 
   if (size == size_t(-1)) [[unlikely]] {
     fclose(fp);
@@ -620,8 +620,8 @@ LinkNode *BLI_file_read_as_lines(const char *filepath)
     size = fread(buf, 1, size, fp);
     for (i = 0; i <= size; i++) {
       if (i == size || buf[i] == '\n') {
-        char *line = BLI_strdupn(&buf[last], i - last);
-        BLI_linklist_append(&lines, line);
+        char *line = BLD_strdupn(&buf[last], i - last);
+        BLD_linklist_append(&lines, line);
         last = i + 1;
       }
     }
@@ -634,18 +634,18 @@ LinkNode *BLI_file_read_as_lines(const char *filepath)
   return lines.list;
 }
 
-void BLI_file_free_lines(LinkNode *lines)
+void BLD_file_free_lines(LinkNode *lines)
 {
-  BLI_linklist_freeN(lines);
+  BLD_linklist_freeN(lines);
 }
 
-bool BLI_file_older(const char *file1, const char *file2)
+bool BLD_file_older(const char *file1, const char *file2)
 {
-  BLI_stat_t st1, st2;
-  if (BLI_stat(file1, &st1)) {
+  BLD_stat_t st1, st2;
+  if (BLD_stat(file1, &st1)) {
     return false;
   }
-  if (BLI_stat(file2, &st2)) {
+  if (BLD_stat(file2, &st2)) {
     return false;
   }
   return (st1.st_mtime < st2.st_mtime);

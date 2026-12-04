@@ -12,10 +12,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_linklist_stack.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_ghash.hh"
+#include "BLD_linklist_stack.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_object_types.h"
@@ -86,9 +86,9 @@ struct ULData {
 };
 
 /** Ensure this fits in an int (loop index). */
-BLI_STATIC_ASSERT(sizeof(ULData) <= sizeof(int), "");
+BLD_STATIC_ASSERT(sizeof(ULData) <= sizeof(int), "");
 
-BLI_INLINE ULData *UL(BMLoop *l)
+BLD_INLINE ULData *UL(BMLoop *l)
 {
   return reinterpret_cast<ULData *>(&l->head.index);
 }
@@ -128,7 +128,7 @@ static BMLoop *bm_loop_find_other_fan_loop_with_visible_face(BMLoop *l_src,
                                                              BMVert *v_src,
                                                              const int cd_loop_uv_offset)
 {
-  BLI_assert(BM_vert_in_edge(l_src->e, v_src));
+  BLD_assert(BM_vert_in_edge(l_src->e, v_src));
   BMLoop *l_other = nullptr;
   BMLoop *l_iter = l_src->radial_next;
   if (l_iter != l_src) {
@@ -159,7 +159,7 @@ static BMLoop *bm_loop_find_other_fan_loop_with_visible_face(BMLoop *l_src,
       l_other = l_other->prev;
     }
     else {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
   }
   return l_other;
@@ -179,7 +179,7 @@ static BMLoop *bm_vert_step_fan_loop_uv(BMLoop *l, BMEdge **e_step, const int cd
     l_next = l;
   }
   else {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return nullptr;
   }
 
@@ -408,7 +408,7 @@ static UVRipSingle *uv_rip_single_from_loop(BMLoop *l_init_orig,
       do {
         if (BM_loop_uv_share_edge_check(l_radial_init, l_radial_iter, cd_loop_uv_offset)) {
           BMLoop *l = (l_radial_iter->v == l_init->v) ? l_radial_iter : l_radial_iter->next;
-          BLI_assert(l->v == l_init->v);
+          BLD_assert(l->v == l_init->v);
           /* Keep. */
           UL(l)->side = 1;
         }
@@ -439,8 +439,8 @@ struct UVRipPairs {
 static void uv_rip_pairs_add(UVRipPairs *rip, BMLoop *l)
 {
   ULData *ul = UL(l);
-  BLI_assert(!rip->loops->contains(l));
-  BLI_assert(ul->in_rip_pairs == false);
+  BLD_assert(!rip->loops->contains(l));
+  BLD_assert(ul->in_rip_pairs == false);
   ul->in_rip_pairs = true;
   rip->loops->add(l);
 }
@@ -448,8 +448,8 @@ static void uv_rip_pairs_add(UVRipPairs *rip, BMLoop *l)
 static void uv_rip_pairs_remove(UVRipPairs *rip, BMLoop *l)
 {
   ULData *ul = UL(l);
-  BLI_assert(rip->loops->contains(l));
-  BLI_assert(ul->in_rip_pairs == true);
+  BLD_assert(rip->loops->contains(l));
+  BLD_assert(ul->in_rip_pairs == true);
   ul->in_rip_pairs = false;
   rip->loops->remove(l);
 }
@@ -517,7 +517,7 @@ static bool uv_rip_pairs_loop_change_sides_test(BMLoop *l_switch,
   const int side_a = UL(l_switch)->side;
   const int side_b = UL(l_target)->side;
 
-  BLI_assert(UL(l_switch)->side != UL(l_target)->side);
+  BLD_assert(UL(l_switch)->side != UL(l_target)->side);
 
   /* First, check if this is a simple grid topology,
    * in that case always choose the adjacent edge. */
@@ -561,7 +561,7 @@ static UVRipPairs *uv_rip_pairs_from_loop(BMLoop *l_init,
 
   /* We can rely on this stack being small, as we're walking down two sides of an edge loop,
    * so the stack won't be much larger than the total number of fans at any one vertex. */
-  BLI_SMALLSTACK_DECLARE(stack, BMLoop *);
+  BLD_SMALLSTACK_DECLARE(stack, BMLoop *);
 
   /* Needed for cases when we walk onto loops which already have a side assigned,
    * in this case we need to pick a better side (see #uv_rip_pairs_loop_change_sides_test)
@@ -569,10 +569,10 @@ static UVRipPairs *uv_rip_pairs_from_loop(BMLoop *l_init,
    * which is needed in the case adjacent loops should also switch sides. */
 #define UV_SET_SIDE_AND_REMOVE_FROM_RAIL(loop, side_value) \
   { \
-    BLI_assert(UL(loop)->side_was_swapped == false); \
-    BLI_assert(UL(loop)->side != side_value); \
+    BLD_assert(UL(loop)->side_was_swapped == false); \
+    BLD_assert(UL(loop)->side != side_value); \
     if (!UL(loop)->in_stack) { \
-      BLI_SMALLSTACK_PUSH(stack, loop); \
+      BLD_SMALLSTACK_PUSH(stack, loop); \
       UL(loop)->in_stack = true; \
     } \
     if (UL(loop)->in_rip_pairs) { \
@@ -583,11 +583,11 @@ static UVRipPairs *uv_rip_pairs_from_loop(BMLoop *l_init,
   }
 
   /* Initialize the stack. */
-  BLI_SMALLSTACK_PUSH(stack, l_init);
+  BLD_SMALLSTACK_PUSH(stack, l_init);
   UL(l_init)->in_stack = true;
 
   BMLoop *l_step;
-  while ((l_step = static_cast<BMLoop *>(BLI_SMALLSTACK_POP(stack)))) {
+  while ((l_step = static_cast<BMLoop *>(BLD_SMALLSTACK_POP(stack)))) {
     int side = UL(l_step)->side;
     UL(l_step)->in_stack = false;
 
@@ -601,7 +601,7 @@ static UVRipPairs *uv_rip_pairs_from_loop(BMLoop *l_init,
                                                                          cd_loop_uv_offset);
       if (l_other != nullptr) {
         if (!UL(l_other)->in_rip_pairs && !UL(l_other)->in_stack) {
-          BLI_SMALLSTACK_PUSH(stack, l_other);
+          BLD_SMALLSTACK_PUSH(stack, l_other);
           UL(l_other)->in_stack = true;
           UL(l_other)->side = !side;
         }
@@ -617,7 +617,7 @@ static UVRipPairs *uv_rip_pairs_from_loop(BMLoop *l_init,
       /* Add the next loop along the edge on the same side. */
       l_other = l_step->next;
       if (!UL(l_other)->in_rip_pairs && !UL(l_other)->in_stack) {
-        BLI_SMALLSTACK_PUSH(stack, l_other);
+        BLD_SMALLSTACK_PUSH(stack, l_other);
         UL(l_other)->in_stack = true;
         UL(l_other)->side = side;
       }
@@ -645,10 +645,10 @@ static UVRipPairs *uv_rip_pairs_from_loop(BMLoop *l_init,
           {
             BMLoop *l_other = (l_radial_iter->v == l_step->v) ? l_radial_iter :
                                                                 l_radial_iter->next;
-            BLI_assert(l_other->v == l_step->v);
+            BLD_assert(l_other->v == l_step->v);
             if (BM_edge_uv_share_vert_check(e_radial, l_other, l_step, cd_loop_uv_offset)) {
               if (!UL(l_other)->in_rip_pairs && !UL(l_other)->in_stack) {
-                BLI_SMALLSTACK_PUSH(stack, l_other);
+                BLD_SMALLSTACK_PUSH(stack, l_other);
                 UL(l_other)->in_stack = true;
                 UL(l_other)->side = side;
               }
@@ -742,7 +742,7 @@ static bool uv_rip_object(
 
   if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
     uvedit_select_prepare_sync_select(scene, bm);
-    BLI_assert(bm->uv_select_sync_valid);
+    BLD_assert(bm->uv_select_sync_valid);
   }
   else {
     uvedit_select_prepare_custom_data(scene, bm);

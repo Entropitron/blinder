@@ -10,9 +10,9 @@
  * which the flexible screen-layout system of Blender is established.
  */
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
 
 #include "BLK_screen.hh"
 
@@ -44,7 +44,7 @@ ScrVert *screen_geom_vertex_add_ex(ScrAreaMap *area_map, short x, short y)
   sv->vec.x = x;
   sv->vec.y = y;
 
-  BLI_addtail(&area_map->vertbase, sv);
+  BLD_addtail(&area_map->vertbase, sv);
   return sv;
 }
 ScrVert *screen_geom_vertex_add(bScreen *screen, short x, short y)
@@ -59,7 +59,7 @@ ScrEdge *screen_geom_edge_add_ex(ScrAreaMap *area_map, ScrVert *v1, ScrVert *v2)
   se->v1 = v1;
   se->v2 = v2;
 
-  BLI_addtail(&area_map->edgebase, se);
+  BLD_addtail(&area_map->edgebase, se);
   return se;
 }
 ScrEdge *screen_geom_edge_add(bScreen *screen, ScrVert *v1, ScrVert *v2)
@@ -139,8 +139,8 @@ static bool screen_geom_vertices_scale_pass(const wmWindow *win,
                                             const rcti *screen_rect)
 {
 
-  const int screen_size_x = BLI_rcti_size_x(screen_rect);
-  const int screen_size_y = BLI_rcti_size_y(screen_rect);
+  const int screen_size_x = BLD_rcti_size_x(screen_rect);
+  const int screen_size_y = BLD_rcti_size_y(screen_rect);
   bool needs_another_pass = false;
 
   /* calculate size */
@@ -536,7 +536,7 @@ void screen_geom_edge_aligned_merge(const wmWindow *win, ScrEdge *edge)
   /* Remove. */
   for (ScrVert &v : screen->vertbase.items_mutable()) {
     if (v.newv) {
-      BLI_remlink(&screen->vertbase, &v);
+      BLD_remlink(&screen->vertbase, &v);
       MEM_delete(&v);
     }
   }

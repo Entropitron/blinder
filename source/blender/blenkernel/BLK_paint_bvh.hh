@@ -11,22 +11,22 @@
 
 #include <variant>
 
-#include "BLI_array.hh"
-#include "BLI_bit_group_vector.hh"
-#include "BLI_bit_vector.hh"
-#include "BLI_bounds_types.hh"
-#include "BLI_enum_flags.hh"
-#include "BLI_function_ref.hh"
-#include "BLI_index_mask_fwd.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_offset_indices.hh"
-#include "BLI_set.hh"
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_utility_mixins.hh"
-#include "BLI_vector.hh"
-#include "BLI_vector_set.hh"
+#include "BLD_array.hh"
+#include "BLD_bit_group_vector.hh"
+#include "BLD_bit_vector.hh"
+#include "BLD_bounds_types.hh"
+#include "BLD_enum_flags.hh"
+#include "BLD_function_ref.hh"
+#include "BLD_index_mask_fwd.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_offset_indices.hh"
+#include "BLD_set.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_utility_mixins.hh"
+#include "BLD_vector.hh"
+#include "BLD_vector_set.hh"
 
 namespace blinder {
 

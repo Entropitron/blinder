@@ -10,7 +10,7 @@
 
 #include <memory>
 
-#include "BLI_assert.hh"
+#include "BLD_assert.hh"
 
 namespace blinder::gpu {
 

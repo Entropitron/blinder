@@ -6,13 +6,13 @@
  * \ingroup nodes
  */
 
-#include "BLI_listbase_iterator.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase_iterator.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
 
 #include "BLK_context.hh"
 #include "BLK_image.hh"
@@ -54,7 +54,7 @@ static float2 node_gizmo_safe_calc_dims(const ImBuf *ibuf, const float2 &fallbac
   }
 
   /* We typically want to divide by dims, so avoid returning zero here. */
-  BLI_assert(!math::is_any_zero(fallback_dims));
+  BLD_assert(!math::is_any_zero(fallback_dims));
   return fallback_dims;
 }
 
@@ -178,7 +178,7 @@ static void apply_socket_callback(
     const int index = 0)
 {
   bNodeSocket *socket = bke::node_find_socket(node, SOCK_IN, socket_identifier);
-  BLI_assert(socket != nullptr);
+  BLD_assert(socket != nullptr);
   PointerRNA ptr = BLR_pointer_create_discrete(&node.owner_tree().id, BLR_NodeSocket, socket);
   PropertyRNA *prop = BLR_struct_find_property(&ptr, "default_value");
   callback(ptr, prop, index);
@@ -211,7 +211,7 @@ struct NodeBBoxWidgetGroup {
 static bool show_box_mask_gizmo(const SpaceNode &snode)
 {
   bNodeTree *node_tree = snode.edittree;
-  BLI_assert(node_tree);
+  BLD_assert(node_tree);
 
   bNode *node = bke::node_get_active(*node_tree);
   if (node == nullptr) {
@@ -313,7 +313,7 @@ static void gizmo_node_box_mask_prop_matrix_get(const wmGizmo *gz,
                                                 void *value_p)
 {
   float (*matrix)[4] = static_cast<float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   NodeBBoxWidgetGroup *mask_group = static_cast<NodeBBoxWidgetGroup *>(
       gz->parent_gzgroup->customdata);
   const float2 dims = mask_group->state.dims;
@@ -354,7 +354,7 @@ static void gizmo_node_box_mask_prop_matrix_set(const wmGizmo *gz,
                                                 const void *value_p)
 {
   const float (*matrix)[4] = static_cast<const float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   NodeBBoxWidgetGroup *mask_group = static_cast<NodeBBoxWidgetGroup *>(
       gz->parent_gzgroup->customdata);
   const float2 dims = mask_group->state.dims;
@@ -388,8 +388,8 @@ static void gizmo_node_box_mask_prop_matrix_set(const wmGizmo *gz,
     rotation_input->default_value_typed<bNodeSocketValueFloat>()->value = eul[2];
   }
 
-  BLI_rctf_resize(&rct, fabsf(size[0]), fabsf(size[1]) / aspect);
-  BLI_rctf_recenter(
+  BLD_rctf_resize(&rct, fabsf(size[0]), fabsf(size[1]) / aspect);
+  BLD_rctf_recenter(
       &rct, ((loc[0] - offset.x) / dims.x) + 0.5, ((loc[1] - offset.y) / dims.y) + 0.5);
 
   size_input->default_value_typed<bNodeSocketValueVector>()->value[0] = size[0];
@@ -437,7 +437,7 @@ void box_mask_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
   const SpaceNode *snode = find_active_node_editor(C);
-  BLI_assert(snode != nullptr);
+  BLD_assert(snode != nullptr);
 
   bNode *node = bke::node_get_active(*snode->edittree);
 
@@ -446,7 +446,7 @@ void box_mask_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   mask_group->update_data.ptr = BLR_pointer_create_discrete(
       reinterpret_cast<ID *>(snode->edittree), BLR_NodeSocket, source_input);
   mask_group->update_data.prop = BLR_struct_find_property(&mask_group->update_data.ptr, "enabled");
-  BLI_assert(mask_group->update_data.prop != nullptr);
+  BLD_assert(mask_group->update_data.prop != nullptr);
 
   wmGizmoPropertyFnParams params{};
   params.value_get_fn = gizmo_node_box_mask_prop_matrix_get;
@@ -528,7 +528,7 @@ static void gizmo_node_crop_prop_matrix_get(const wmGizmo *gz,
                                             void *value_p)
 {
   float (*matrix)[4] = static_cast<float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   NodeBBoxWidgetGroup *crop_group = static_cast<NodeBBoxWidgetGroup *>(
       gz->parent_gzgroup->customdata);
   const float2 dims = crop_group->state.dims;
@@ -538,10 +538,10 @@ static void gizmo_node_crop_prop_matrix_get(const wmGizmo *gz,
   rctf rct;
   node_input_to_rect(node, dims, offset, &rct);
 
-  matrix[0][0] = fabsf(BLI_rctf_size_x(&rct));
-  matrix[1][1] = fabsf(BLI_rctf_size_y(&rct));
-  matrix[3][0] = (BLI_rctf_cent_x(&rct) - 0.5f) * dims[0];
-  matrix[3][1] = (BLI_rctf_cent_y(&rct) - 0.5f) * dims[1];
+  matrix[0][0] = fabsf(BLD_rctf_size_x(&rct));
+  matrix[1][1] = fabsf(BLD_rctf_size_y(&rct));
+  matrix[3][0] = (BLD_rctf_cent_x(&rct) - 0.5f) * dims[0];
+  matrix[3][1] = (BLD_rctf_cent_y(&rct) - 0.5f) * dims[1];
 }
 
 static void gizmo_node_crop_prop_matrix_set(const wmGizmo *gz,
@@ -549,7 +549,7 @@ static void gizmo_node_crop_prop_matrix_set(const wmGizmo *gz,
                                             const void *value_p)
 {
   const float (*matrix)[4] = static_cast<const float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   NodeBBoxWidgetGroup *crop_group = static_cast<NodeBBoxWidgetGroup *>(
       gz->parent_gzgroup->customdata);
   const float2 dims = crop_group->state.dims;
@@ -558,14 +558,14 @@ static void gizmo_node_crop_prop_matrix_set(const wmGizmo *gz,
 
   rctf rct;
   node_input_to_rect(node, dims, offset, &rct);
-  BLI_rctf_resize(&rct, fabsf(matrix[0][0]), fabsf(matrix[1][1]));
-  BLI_rctf_recenter(&rct, ((matrix[3][0]) / dims[0]) + 0.5f, ((matrix[3][1]) / dims[1]) + 0.5f);
+  BLD_rctf_resize(&rct, fabsf(matrix[0][0]), fabsf(matrix[1][1]));
+  BLD_rctf_recenter(&rct, ((matrix[3][0]) / dims[0]) + 0.5f, ((matrix[3][1]) / dims[1]) + 0.5f);
   rctf rct_isect{};
   rct_isect.xmin = offset.x / dims.x;
   rct_isect.xmax = offset.x / dims.x + 1;
   rct_isect.ymin = offset.y;
   rct_isect.ymax = offset.y / dims.y + 1;
-  BLI_rctf_isect(&rct_isect, &rct, &rct);
+  BLD_rctf_isect(&rct_isect, &rct, &rct);
   node_input_from_rect(node, &rct, dims, offset);
   gizmo_node_bbox_update(crop_group);
 }
@@ -573,7 +573,7 @@ static void gizmo_node_crop_prop_matrix_set(const wmGizmo *gz,
 static bool show_crop_gizmo(const SpaceNode &snode)
 {
   bNodeTree *node_tree = snode.edittree;
-  BLI_assert(node_tree);
+  BLD_assert(node_tree);
 
   bNode *node = bke::node_get_active(*node_tree);
 
@@ -659,7 +659,7 @@ void crop_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 {
   Main *bmain = CTX_data_main(C);
   const SpaceNode *snode = find_active_node_editor(C);
-  BLI_assert(snode != nullptr);
+  BLD_assert(snode != nullptr);
 
   NodeBBoxWidgetGroup *crop_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
   wmGizmo *gz = crop_group->border;
@@ -689,7 +689,7 @@ void crop_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   crop_group->update_data.ptr = BLR_pointer_create_discrete(
       reinterpret_cast<ID *>(snode->edittree), BLR_NodeSocket, source_input);
   crop_group->update_data.prop = BLR_struct_find_property(&crop_group->update_data.ptr, "enabled");
-  BLI_assert(crop_group->update_data.prop != nullptr);
+  BLD_assert(crop_group->update_data.prop != nullptr);
 
   wmGizmoPropertyFnParams params{};
   params.value_get_fn = gizmo_node_crop_prop_matrix_get;
@@ -735,7 +735,7 @@ struct NodeGlareWidgetGroup {
 static bool show_glare_gizmo(const SpaceNode &snode)
 {
   bNodeTree *node_tree = snode.edittree;
-  BLI_assert(node_tree != nullptr);
+  BLD_assert(node_tree != nullptr);
 
   bNode *node = bke::node_get_active(*node_tree);
 
@@ -866,7 +866,7 @@ void glare_refresh(const bContext *C, wmGizmoGroup *gzgroup)
                                   float2(0.0f);
 
   SpaceNode *snode = find_active_node_editor(C);
-  BLI_assert(snode != nullptr);
+  BLD_assert(snode != nullptr);
 
   bNode *node = bke::node_get_active(*snode->edittree);
 
@@ -1020,7 +1020,7 @@ void corner_pin_refresh(const bContext *C, wmGizmoGroup *gzgroup)
                                  float2(0.0f);
 
   SpaceNode *snode = find_active_node_editor(C);
-  BLI_assert(snode != nullptr);
+  BLD_assert(snode != nullptr);
 
   bNode *node = bke::node_get_active(*snode->edittree);
 
@@ -1128,7 +1128,7 @@ static void gizmo_node_split_prop_matrix_get(const wmGizmo *gz,
                                              void *value_p)
 {
   float (*matrix)[4] = reinterpret_cast<float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   NodeBBoxWidgetGroup *split_group = static_cast<NodeBBoxWidgetGroup *>(
       gz->parent_gzgroup->customdata);
   const float2 dims = split_group->state.dims;
@@ -1158,7 +1158,7 @@ static void gizmo_node_split_prop_matrix_set(const wmGizmo *gz,
                                              const void *value_p)
 {
   const float (*matrix)[4] = reinterpret_cast<const float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   NodeBBoxWidgetGroup *split_group = reinterpret_cast<NodeBBoxWidgetGroup *>(
       gz->parent_gzgroup->customdata);
   const float2 dims = split_group->state.dims;
@@ -1229,7 +1229,7 @@ void split_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
   SpaceNode *snode = find_active_node_editor(C);
-  BLI_assert(snode != nullptr);
+  BLD_assert(snode != nullptr);
 
   bNode *node = bke::node_get_active(*snode->edittree);
 
@@ -1314,7 +1314,7 @@ static void gizmo_node_backdrop_prop_matrix_get(const wmGizmo *gz,
                                                 void *value_p)
 {
   float (*matrix)[4] = static_cast<float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   const SpaceNode *snode = static_cast<const SpaceNode *>(gz_prop->custom_func.user_data);
   NodeTransformWidgetGroup *transform_group = static_cast<NodeTransformWidgetGroup *>(
       gz->parent_gzgroup->customdata);
@@ -1330,7 +1330,7 @@ static void gizmo_node_backdrop_prop_matrix_set(const wmGizmo *gz,
                                                 const void *value_p)
 {
   const float (*matrix)[4] = static_cast<const float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   NodeTransformWidgetGroup *transform_group = static_cast<NodeTransformWidgetGroup *>(
       gz->parent_gzgroup->customdata);
   const float2 offset = transform_group->state.offset;
@@ -1432,7 +1432,7 @@ static void gizmo_node_translate_prop_offset_get(const wmGizmo *gz,
                                                  void *value_p)
 {
   float *gz_offset = static_cast<float(*)>(value_p);
-  BLI_assert(gz_prop->type->array_length == 3);
+  BLD_assert(gz_prop->type->array_length == 3);
   NodeBBoxWidgetGroup *translate_group = static_cast<NodeBBoxWidgetGroup *>(
       gz->parent_gzgroup->customdata);
   const float2 offset = translate_group->state.offset;
@@ -1454,7 +1454,7 @@ static void gizmo_node_translate_prop_offset_set(const wmGizmo *gz,
                                                  const void *value_p)
 {
   const float *gz_offset = static_cast<const float(*)>(value_p);
-  BLI_assert(gz_prop->type->array_length == 3);
+  BLD_assert(gz_prop->type->array_length == 3);
   NodeBBoxWidgetGroup *translate_group = static_cast<NodeBBoxWidgetGroup *>(
       gz->parent_gzgroup->customdata);
   const float2 offset = translate_group->state.offset;
@@ -1548,7 +1548,7 @@ void translate_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   translate_group->state.dims = node_gizmo_safe_calc_dims(ibuf, GIZMO_NODE_DEFAULT_DIMS);
 
   SpaceNode *snode = find_active_node_editor(C);
-  BLI_assert(snode != nullptr);
+  BLD_assert(snode != nullptr);
 
   bNode *node = bke::node_get_active(*snode->edittree);
 
@@ -1561,7 +1561,7 @@ void translate_refresh(const bContext *C, wmGizmoGroup *gzgroup)
       reinterpret_cast<ID *>(snode->edittree), BLR_NodeSocket, source_input);
   translate_group->update_data.prop = BLR_struct_find_property(&translate_group->update_data.ptr,
                                                                "enabled");
-  BLI_assert(translate_group->update_data.prop != nullptr);
+  BLD_assert(translate_group->update_data.prop != nullptr);
 
   wmGizmoPropertyFnParams params{};
   params.value_get_fn = gizmo_node_translate_prop_offset_get;
@@ -1579,7 +1579,7 @@ void translate_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 static bool show_translate_gizmo(const SpaceNode &snode)
 {
   bNodeTree *node_tree = snode.edittree;
-  BLI_assert(node_tree != nullptr);
+  BLD_assert(node_tree != nullptr);
 
   bNode *node = bke::node_get_active(*node_tree);
 
@@ -1631,7 +1631,7 @@ bool translate_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
 static bool show_transform_gizmo(const SpaceNode &snode)
 {
   bNodeTree *node_tree = snode.edittree;
-  BLI_assert(node_tree != nullptr);
+  BLD_assert(node_tree != nullptr);
 
   bNode *node = bke::node_get_active(*node_tree);
 
@@ -1724,7 +1724,7 @@ static void gizmo_node_transform_prop_matrix_get(const wmGizmo *gz,
                                                  void *value_p)
 {
   float (*matrix)[4] = static_cast<float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   NodeBBoxWidgetGroup *mask_group = static_cast<NodeBBoxWidgetGroup *>(
       gz->parent_gzgroup->customdata);
   // const float2 dims = mask_group->state.dims;
@@ -1763,7 +1763,7 @@ static void gizmo_node_transform_prop_matrix_set(const wmGizmo *gz,
                                                  const void *value_p)
 {
   const float (*matrix)[4] = static_cast<const float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   NodeBBoxWidgetGroup *transform_group = static_cast<NodeBBoxWidgetGroup *>(
       gz->parent_gzgroup->customdata);
   const float2 offset = transform_group->state.offset;
@@ -1854,7 +1854,7 @@ void transform_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
   const SpaceNode *snode = find_active_node_editor(C);
-  BLI_assert(snode != nullptr);
+  BLD_assert(snode != nullptr);
 
   bNode *node = bke::node_get_active(*snode->edittree);
 
@@ -1873,7 +1873,7 @@ void transform_refresh(const bContext *C, wmGizmoGroup *gzgroup)
       reinterpret_cast<ID *>(snode->edittree), BLR_NodeSocket, source_input);
   transform_group->update_data.prop = BLR_struct_find_property(&transform_group->update_data.ptr,
                                                                "enabled");
-  BLI_assert(transform_group->update_data.prop != nullptr);
+  BLD_assert(transform_group->update_data.prop != nullptr);
 
   wmGizmoPropertyFnParams params{};
   params.value_get_fn = gizmo_node_transform_prop_matrix_get;
@@ -1918,7 +1918,7 @@ static void gizmo_node_scale_prop_matrix_get(const wmGizmo *gz,
                                              void *value_p)
 {
   float (*matrix)[4] = static_cast<float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   const NodeBBoxWidgetGroup *scale_group = static_cast<NodeBBoxWidgetGroup *>(
       gz->parent_gzgroup->customdata);
   const float2 dims = scale_group->state.dims;
@@ -1940,7 +1940,7 @@ static void gizmo_node_scale_prop_matrix_set(const wmGizmo *gz,
                                              const void *value_p)
 {
   const float (*matrix)[4] = static_cast<const float (*)[4]>(value_p);
-  BLI_assert(gz_prop->type->array_length == 16);
+  BLD_assert(gz_prop->type->array_length == 16);
   NodeBBoxWidgetGroup *scale_group = static_cast<NodeBBoxWidgetGroup *>(
       gz->parent_gzgroup->customdata);
   const float2 dims = scale_group->state.dims;
@@ -1983,7 +1983,7 @@ void scale_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
   const SpaceNode *snode = find_active_node_editor(C);
-  BLI_assert(snode != nullptr);
+  BLD_assert(snode != nullptr);
 
   bNode *node = bke::node_get_active(*snode->edittree);
 
@@ -2000,7 +2000,7 @@ void scale_refresh(const bContext *C, wmGizmoGroup *gzgroup)
       reinterpret_cast<ID *>(snode->edittree), BLR_NodeSocket, source_input);
   scale_group->update_data.prop = BLR_struct_find_property(&scale_group->update_data.ptr,
                                                            "enabled");
-  BLI_assert(scale_group->update_data.prop != nullptr);
+  BLD_assert(scale_group->update_data.prop != nullptr);
 
   wmGizmoPropertyFnParams params{};
   params.value_get_fn = gizmo_node_scale_prop_matrix_get;
@@ -2035,7 +2035,7 @@ void scale_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
 static bool show_scale_gizmo(const SpaceNode &snode)
 {
   bNodeTree *node_tree = snode.edittree;
-  BLI_assert(node_tree != nullptr);
+  BLD_assert(node_tree != nullptr);
 
   bNode *node = bke::node_get_active(*node_tree);
 

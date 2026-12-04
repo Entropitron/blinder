@@ -22,7 +22,7 @@
 #endif
 
 #ifdef WITH_INTERNATIONAL
-#  include "BLI_threads.hh"
+#  include "BLD_threads.hh"
 #  include "messages.hh"
 #endif /* WITH_INTERNATIONAL */
 
@@ -81,7 +81,7 @@ StringRef BLDT_pgettext(StringRef msgctxt, StringRef msgid)
 bool BLDT_translate()
 {
 #ifdef WITH_INTERNATIONAL
-  return BLI_thread_is_main();
+  return BLD_thread_is_main();
 #else
   return false;
 #endif

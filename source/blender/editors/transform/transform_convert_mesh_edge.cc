@@ -8,8 +8,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_context.hh"
 #include "BLK_customdata.hh"
@@ -74,14 +74,14 @@ static void createTransEdge(bContext * /*C*/, TransInfo *t)
           &bm->edata, CD_PROP_FLOAT, "bevel_weight_edge");
     }
     else { /* `if (t->mode == TFM_EDGE_CREASE) {`. */
-      BLI_assert(t->mode == TFM_EDGE_CREASE);
+      BLD_assert(t->mode == TFM_EDGE_CREASE);
       if (!CustomData_has_layer_named(&bm->edata, CD_PROP_FLOAT, "crease_edge")) {
         BM_data_layer_add_named(bm, &bm->edata, CD_PROP_FLOAT, "crease_edge");
       }
       cd_edge_float_offset = CustomData_get_offset_named(&bm->edata, CD_PROP_FLOAT, "crease_edge");
     }
 
-    BLI_assert(cd_edge_float_offset != -1);
+    BLD_assert(cd_edge_float_offset != -1);
 
     BM_ITER_MESH (eed, &iter, bm, BM_EDGES_OF_MESH) {
       if (!BM_elem_flag_test(eed, BM_ELEM_HIDDEN) &&

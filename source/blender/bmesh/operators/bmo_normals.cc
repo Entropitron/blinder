@@ -10,8 +10,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_linklist_stack.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_linklist_stack.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "bmesh.hh"
 
@@ -107,8 +107,8 @@ static int recalc_face_normals_find_index(BMesh *bm,
     madd_v3_v3fl(cent, f_cent, cent_fac * f_area);
     cent_area_accum += f_area;
 
-    BLI_assert(BMO_face_flag_test(bm, faces[i], FACE_TEMP) == 0);
-    BLI_assert(BM_face_is_normal_valid(faces[i]));
+    BLD_assert(BMO_face_flag_test(bm, faces[i], FACE_TEMP) == 0);
+    BLD_assert(BM_face_is_normal_valid(faces[i]));
   }
 
   if (cent_area_accum != 0.0f) {
@@ -200,7 +200,7 @@ static void bmo_recalc_face_normals_array(BMesh *bm,
 
   BMFace *f;
 
-  BLI_LINKSTACK_DECLARE(fstack, BMFace *);
+  BLD_LINKSTACK_DECLARE(fstack, BMFace *);
 
   f_start_index = recalc_face_normals_find_index(bm, faces, faces_len, &is_flip);
 
@@ -212,12 +212,12 @@ static void bmo_recalc_face_normals_array(BMesh *bm,
    * have the same winding.  this is done recursively, using a manual
    * stack (if we use simple function recursion, we'd end up overloading
    * the stack on large meshes). */
-  BLI_LINKSTACK_INIT(fstack);
+  BLD_LINKSTACK_INIT(fstack);
 
-  BLI_LINKSTACK_PUSH(fstack, faces[f_start_index]);
+  BLD_LINKSTACK_PUSH(fstack, faces[f_start_index]);
   BMO_face_flag_enable(bm, faces[f_start_index], FACE_TEMP);
 
-  while ((f = BLI_LINKSTACK_POP(fstack))) {
+  while ((f = BLD_LINKSTACK_POP(fstack))) {
     const bool flip_state = BMO_face_flag_test_bool(bm, f, FACE_FLIP);
     BMLoop *l_iter, *l_first;
 
@@ -229,13 +229,13 @@ static void bmo_recalc_face_normals_array(BMesh *bm,
         if (!BMO_face_flag_test(bm, l_other->f, FACE_TEMP)) {
           BMO_face_flag_enable(bm, l_other->f, FACE_TEMP);
           BMO_face_flag_set(bm, l_other->f, FACE_FLIP, (l_other->v == l_iter->v) != flip_state);
-          BLI_LINKSTACK_PUSH(fstack, l_other->f);
+          BLD_LINKSTACK_PUSH(fstack, l_other->f);
         }
       }
     } while ((l_iter = l_iter->next) != l_first);
   }
 
-  BLI_LINKSTACK_FREE(fstack);
+  BLD_LINKSTACK_FREE(fstack);
 
   /* apply flipping to oflag'd faces */
   for (i = 0; i < faces_len; i++) {

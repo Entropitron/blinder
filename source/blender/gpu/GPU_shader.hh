@@ -14,10 +14,10 @@
 #include <mutex>
 #include <optional>
 
-#include "BLI_span.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_utility_mixins.hh"
-#include "BLI_vector.hh"
+#include "BLD_span.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_utility_mixins.hh"
+#include "BLD_vector.hh"
 
 #include "GPU_common_types.hh"
 #include "GPU_shader_builtin.hh"
@@ -446,7 +446,7 @@ class StaticShader : NonCopyable {
   {
     std::scoped_lock lock1(mutex_);
     std::scoped_lock lock2(other.mutex_);
-    BLI_assert(shader_ == nullptr && info_name_.empty());
+    BLD_assert(shader_ == nullptr && info_name_.empty());
     std::swap(info_name_, other.info_name_);
     /* No std::swap support for atomics. */
     shader_.exchange(other.shader_.exchange(shader_));
@@ -494,7 +494,7 @@ class StaticShader : NonCopyable {
     }
 
     if (!shader_ && !failed_ && !compilation_handle_) {
-      BLI_assert(!info_name_.empty());
+      BLD_assert(!info_name_.empty());
       const GPUShaderCreateInfo *create_info = GPU_shader_create_info_get(info_name_.c_str());
       compilation_handle_ = GPU_shader_async_compilation(create_info);
     }
@@ -518,7 +518,7 @@ class StaticShader : NonCopyable {
         shader_ = GPU_shader_async_compilation_finalize(compilation_handle_);
       }
       else {
-        BLI_assert(!info_name_.empty());
+        BLD_assert(!info_name_.empty());
         shader_ = GPU_shader_create_from_info_name(info_name_.c_str());
       }
       failed_ = shader_ == nullptr;
@@ -532,7 +532,7 @@ class StaticShader : NonCopyable {
   void set(gpu::Shader *shader)
   {
     std::scoped_lock lock(mutex_);
-    BLI_assert(shader_ == nullptr);
+    BLD_assert(shader_ == nullptr);
     shader_ = shader;
   }
 };
@@ -546,7 +546,7 @@ template<typename T> class StaticShaderCache {
  public:
   ~StaticShaderCache()
   {
-    BLI_assert(cache_ == nullptr);
+    BLD_assert(cache_ == nullptr);
   }
 
   template<typename... Args> T &get(Args &&...constructor_args)

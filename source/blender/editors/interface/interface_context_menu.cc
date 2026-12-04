@@ -16,10 +16,10 @@
 
 #include "AS_asset_representation.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -255,7 +255,7 @@ static Block *menu_change_shortcut(bContext *C, ARegion *region, void *arg)
   wmKeyMapItem *kmi = shortcut_find(C, but, idname, prop, EVT_TYPE_MASK_ALL, 0, &km);
   U.runtime.is_dirty = true;
 
-  BLI_assert(kmi != nullptr);
+  BLD_assert(kmi != nullptr);
 
   PointerRNA ptr = BLR_pointer_create_discrete(&wm->id, BLR_KeyMapItem, kmi);
 
@@ -375,7 +375,7 @@ static void remove_shortcut_func(bContext *C, Button *but)
 
   wmKeyMap *km;
   wmKeyMapItem *kmi = shortcut_find(C, but, idname, prop, EVT_TYPE_MASK_ALL, 0, &km);
-  BLI_assert(kmi != nullptr);
+  BLD_assert(kmi != nullptr);
 
   WM_keymap_remove_item(km, kmi);
   U.runtime.is_dirty = true;
@@ -423,7 +423,7 @@ static bUserMenuItem *but_user_menu_find(bContext *C, Button *but, bUserMenu *um
      * constructed RNA paths don't resolve and in this case a crash should be avoided. */
     if (!member_id_data_path.has_value()) [[unlikely]] {
       /* Assert because this should never happen for typical usage. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       return nullptr;
     }
     /* Ignore the actual array index [pass -1] since the index is handled separately. */
@@ -451,7 +451,7 @@ static bUserMenuItem *but_user_menu_find(bContext *C, Button *but, bUserMenu *um
 
 static void but_user_menu_add(bContext *C, Button *but, bUserMenu *um)
 {
-  BLI_assert(but_is_user_menu_compatible(C, but));
+  BLD_assert(but_is_user_menu_compatible(C, but));
 
   std::string drawstr = button_drawstr_without_sep_char(but);
 
@@ -509,7 +509,7 @@ static void but_user_menu_add(bContext *C, Button *but, bUserMenu *um)
                                                                                   &but->rnapoin);
     if (!member_id_data_path.has_value()) {
       /* See #but_user_menu_find code-comment. */
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
     }
     else {
       /* Ignore the actual array index [pass -1] since the index is handled separately. */
@@ -543,12 +543,12 @@ static bool but_menu_add_path_operators(Layout &layout, PointerRNA *ptr, Propert
   char file[FILE_MAXFILE];
   PointerRNA props_ptr;
 
-  BLI_assert(ELEM(subtype, PROP_FILEPATH, PROP_DIRPATH));
+  BLD_assert(ELEM(subtype, PROP_FILEPATH, PROP_DIRPATH));
   UNUSED_VARS_NDEBUG(subtype);
 
   BLR_property_string_get(ptr, prop, filepath);
 
-  if (BLI_path_is_rel(filepath)) {
+  if (BLD_path_is_rel(filepath)) {
     if (ptr->owner_id == nullptr) {
       return false;
     }
@@ -556,15 +556,15 @@ static bool but_menu_add_path_operators(Layout &layout, PointerRNA *ptr, Propert
     if (base_path[0] == '\0') {
       return false;
     }
-    BLI_path_abs(filepath, base_path);
+    BLD_path_abs(filepath, base_path);
   }
 
-  if (!BLI_exists(filepath)) {
+  if (!BLD_exists(filepath)) {
     return false;
   }
 
-  if (BLI_is_file(filepath)) {
-    BLI_assert(subtype == PROP_FILEPATH);
+  if (BLD_is_file(filepath)) {
+    BLD_assert(subtype == PROP_FILEPATH);
     props_ptr = layout.op(ot,
                           CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Open File Externally"),
                           ICON_NONE,
@@ -574,10 +574,10 @@ static bool but_menu_add_path_operators(Layout &layout, PointerRNA *ptr, Propert
   }
   else {
     /* This is a directory, so ensure it ends in a slash. */
-    BLI_path_slash_ensure(filepath, ARRAY_SIZE(filepath));
+    BLD_path_slash_ensure(filepath, ARRAY_SIZE(filepath));
   }
 
-  BLI_path_split_dir_file(filepath, dir, sizeof(dir), file, sizeof(file));
+  BLD_path_split_dir_file(filepath, dir, sizeof(dir), file, sizeof(file));
 
   props_ptr = layout.op(ot,
                         CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Open Location Externally"),
@@ -1048,11 +1048,11 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
     {
       char filepath[FILE_MAX] = {0};
       BLR_property_string_get(but->opptr, prop, filepath);
-      if (filepath[0] && BLI_exists(filepath)) {
+      if (filepath[0] && BLD_exists(filepath)) {
         wmOperatorType *ot = WM_operatortype_find("WM_OT_path_open", true);
         PointerRNA props_ptr;
         char dir[FILE_MAXDIR];
-        BLI_path_split_dir_part(filepath, dir, sizeof(dir));
+        BLD_path_split_dir_part(filepath, dir, sizeof(dir));
         props_ptr = layout.op(ot,
                               CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Open File Location"),
                               ICON_NONE,
@@ -1080,7 +1080,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
                                         static_cast<ButtonViewItem *>(
                                             view_item_find_mouse_over(region, event->xy));
     if (view_item_but) {
-      BLI_assert(view_item_but->type == ButtonType::ViewItem);
+      BLD_assert(view_item_but->type == ButtonType::ViewItem);
 
       const bContextStore *prev_ctx = CTX_store_get(C);
       /* Sub-layout for context override. */

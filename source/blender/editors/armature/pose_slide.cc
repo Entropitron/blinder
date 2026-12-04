@@ -30,10 +30,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string.hh"
+#include "BLD_array.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_string.hh"
 
 #include "BLDT_translation.hh"
 
@@ -264,7 +264,7 @@ static int pose_slide_init(bContext *C, wmOperator *op, ePoseSlide_Modes mode)
   for (ID *id : unique_ids) {
     ObjectFrameRange *range_data = &pso->ob_data_array[i];
     i++;
-    BLI_assert(GS(id->name) == ID_OB);
+    BLD_assert(GS(id->name) == ID_OB);
     range_data->object = id_cast<Object *>(id);
     AnimData *adt = BLK_animdata_from_id(id);
     /* Apply NLA mapping corrections so the frame look-ups work. */
@@ -436,7 +436,7 @@ static void pose_slide_apply_property_snapshots(tPoseSlideOp &pso,
     std::optional<std::string> path = BLR_path_from_ID_to_property(&slide_subject.ptr,
                                                                    snapshot.property);
     if (!path) {
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       continue;
     }
     const float factor = ED_slider_factor_get(pso.slider);
@@ -448,7 +448,7 @@ static void pose_slide_apply_property_snapshots(tPoseSlideOp &pso,
       const bool success = pose_frame_range_from_id_get(
           &pso, slide_subject.ptr.owner_id, &prev_frame, &next_frame);
       /* All `SlideSubject`s should have a frame range. */
-      BLI_assert(success);
+      BLD_assert(success);
       UNUSED_VARS_NDEBUG(success);
       const Vector<FCurve *> fcurves = fcurves_filtered_by_path(slide_subject.fcurves,
                                                                 path.value());
@@ -494,7 +494,7 @@ static void pose_slide_apply_property_snapshots(tPoseSlideOp &pso,
       }
       case POSESLIDE_BLEND_REST:
         /* Those are handled in pose_slide_rest_pose_apply. */
-        BLI_assert_unreachable();
+        BLD_assert_unreachable();
         values = base_values;
         break;
     }
@@ -511,7 +511,7 @@ static void pose_slide_apply_quat(tPoseSlideOp *pso, SlideSubject *slide_subject
   float prev_frame, next_frame;
 
   if (!pose_frame_range_from_id_get(pso, transformable->owner_id(), &prev_frame, &next_frame)) {
-    BLI_assert_msg(0, "Invalid slide_subject data");
+    BLD_assert_msg(0, "Invalid slide_subject data");
     return;
   }
 
@@ -547,7 +547,7 @@ static void pose_slide_apply_quat(tPoseSlideOp *pso, SlideSubject *slide_subject
         transformable->blend_rotation_to(breakdown, -factor, ed::AXIS_MUTABLE_ALL);
       }
       else {
-        BLI_assert(pso->mode == POSESLIDE_RELAX);
+        BLD_assert(pso->mode == POSESLIDE_RELAX);
         transformable->blend_rotation_to(breakdown, factor, ed::AXIS_MUTABLE_ALL);
       }
       break;
@@ -570,7 +570,7 @@ static void pose_slide_apply_quat(tPoseSlideOp *pso, SlideSubject *slide_subject
     }
 
     case POSESLIDE_BLEND_REST:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
       break;
   }
 }
@@ -1593,7 +1593,7 @@ static void get_selected_marker_positions(Scene *scene, ListBaseT<FrameLink> *ta
   for (const CfraElem &marker : selected_markers) {
     FrameLink *link = MEM_new_zeroed<FrameLink>("Marker Key Link");
     link->frame = marker.cfra;
-    BLI_addtail(target_frames, link);
+    BLD_addtail(target_frames, link);
   }
   selected_markers.free_no_destruct();
 }
@@ -1618,7 +1618,7 @@ static void get_keyed_frames_in_range(const ListBaseT<SlideSubject> *slide_subje
     }
     FrameLink *link = MEM_new_zeroed<FrameLink>("Marker Key Link");
     link->frame = column.cfra;
-    BLI_addtail(target_frames, link);
+    BLD_addtail(target_frames, link);
   }
   ED_keylist_free(keylist);
 }
@@ -1638,7 +1638,7 @@ static void get_selected_frames(const ListBaseT<SlideSubject> *slide_subjects,
     }
     FrameLink *link = MEM_new_zeroed<FrameLink>("Marker Key Link");
     link->frame = column.cfra;
-    BLI_addtail(target_frames, link);
+    BLD_addtail(target_frames, link);
   }
   ED_keylist_free(keylist);
 }
@@ -1673,7 +1673,7 @@ static wmOperatorStatus pose_propagate_exec(bContext *C, wmOperator *op)
       float target_frame = find_next_key(&slide_subjects, current_frame);
       FrameLink *link = MEM_new_zeroed<FrameLink>("Next Key Link");
       link->frame = target_frame;
-      BLI_addtail(&target_frames, link);
+      BLD_addtail(&target_frames, link);
       propagate_curve_values(&slide_subjects, current_frame, &target_frames);
       break;
     }
@@ -1682,7 +1682,7 @@ static wmOperatorStatus pose_propagate_exec(bContext *C, wmOperator *op)
       float target_frame = find_last_key(&slide_subjects);
       FrameLink *link = MEM_new_zeroed<FrameLink>("Last Key Link");
       link->frame = target_frame;
-      BLI_addtail(&target_frames, link);
+      BLD_addtail(&target_frames, link);
       propagate_curve_values(&slide_subjects, current_frame, &target_frames);
       break;
     }

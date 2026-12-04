@@ -14,15 +14,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_quaternion.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_geom_c.hh"
+#include "BLD_math_matrix.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_quaternion.hh"
+#include "BLD_math_rotation_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string_utf8.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -197,7 +197,7 @@ static wmOperatorStatus view3d_center_camera_exec(bContext *C, wmOperator * /*op
 
   const rctf viewborder = BLK_camera_view_border(
       scene, depsgraph, v3d, rv3d, region->winx, region->winy, true, true, false);
-  const float2 size = {BLI_rctf_size_x(&viewborder), BLI_rctf_size_y(&viewborder)};
+  const float2 size = {BLD_rctf_size_x(&viewborder), BLD_rctf_size_y(&viewborder)};
 
   /* 4px is just a little room from the edge of the area */
   xfac = float(region->winx) / float(size[0] + 4);
@@ -307,13 +307,13 @@ static wmOperatorStatus render_border_exec(bContext *C, wmOperator *op)
   /* Remove the roll to put the border in view border space, expanding to fully cover the box. */
   if (rv3d->persp == RV3D_CAMOB && rv3d->camroll != 0.0f) {
     const float pivot[2] = {region->winx / 2.0f, region->winy / 2.0f};
-    BLI_rctf_rotate_expand_around(&border, &border, pivot, -rv3d->camroll);
+    BLD_rctf_rotate_expand_around(&border, &border, pivot, -rv3d->camroll);
   }
 
-  border.xmin = (border.xmin - vb.xmin) / BLI_rctf_size_x(&vb);
-  border.ymin = (border.ymin - vb.ymin) / BLI_rctf_size_y(&vb);
-  border.xmax = (border.xmax - vb.xmin) / BLI_rctf_size_x(&vb);
-  border.ymax = (border.ymax - vb.ymin) / BLI_rctf_size_y(&vb);
+  border.xmin = (border.xmin - vb.xmin) / BLD_rctf_size_x(&vb);
+  border.ymin = (border.ymin - vb.ymin) / BLD_rctf_size_y(&vb);
+  border.xmax = (border.xmax - vb.xmin) / BLD_rctf_size_x(&vb);
+  border.ymax = (border.ymax - vb.ymin) / BLD_rctf_size_y(&vb);
 
   /* actually set border */
   CLAMP(border.xmin, 0.0f, 1.0f);
@@ -458,7 +458,7 @@ static void view3d_set_1_to_1_viewborder(Scene *scene,
   const rctf viewborder = BLK_camera_view_border(
       scene, depsgraph, v3d, rv3d, region->winx, region->winy, true, true, false);
 
-  rv3d->camzoom = BLK_screen_view3d_zoom_from_fac(float(im_width) / BLI_rctf_size_x(&viewborder));
+  rv3d->camzoom = BLK_screen_view3d_zoom_from_fac(float(im_width) / BLD_rctf_size_x(&viewborder));
   CLAMP(rv3d->camzoom, RV3D_CAMZOOM_MIN, RV3D_CAMZOOM_MAX);
 }
 
@@ -794,7 +794,7 @@ static wmOperatorStatus camera_background_image_remove_exec(bContext *C, wmOpera
 {
   Camera *cam = static_cast<Camera *>(CTX_data_pointer_get_type(C, "camera", BLR_Camera).data);
   const int index = BLR_int_get(op->ptr, "index");
-  CameraBGImage *bgpic_rem = static_cast<CameraBGImage *>(BLI_findlink(&cam->bg_images, index));
+  CameraBGImage *bgpic_rem = static_cast<CameraBGImage *>(BLD_findlink(&cam->bg_images, index));
 
   if (bgpic_rem) {
     if (ID_IS_OVERRIDE_LIBRARY(cam) &&

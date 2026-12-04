@@ -14,7 +14,7 @@
 #include "GPU_shader.hh"
 #include "GPU_vertex_buffer.hh"
 
-#include "BLI_vector_set.hh"
+#include "BLD_vector_set.hh"
 
 #include "draw_pass.hh"
 

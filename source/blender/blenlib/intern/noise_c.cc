@@ -9,10 +9,10 @@
 #include <algorithm>
 #include <cmath>
 
-#include "BLI_compiler_compat.hh"
-#include "BLI_sys_types.hh"
+#include "BLD_compiler_compat.hh"
+#include "BLD_sys_types.hh"
 
-#include "BLI_noise_c.hh" /* Own include. */
+#include "BLD_noise_c.hh" /* Own include. */
 
 namespace blinder {
 
@@ -119,7 +119,7 @@ static const float hashpntf[768] = {
     0.713870, 0.555261, 0.951333,
 };
 
-const uchar BLI_noise_hash_uchar_512[512] = {
+const uchar BLD_noise_hash_uchar_512[512] = {
     0xA2, 0xA0, 0x19, 0x3B, 0xF8, 0xEB, 0xAA, 0xEE, 0xF3, 0x1C, 0x67, 0x28, 0x1D, 0xED, 0x0,  0xDE,
     0x95, 0x2E, 0xDC, 0x3F, 0x3A, 0x82, 0x35, 0x4D, 0x6C, 0xBA, 0x36, 0xD0, 0xF6, 0xC,  0x79, 0x32,
     0xD1, 0x59, 0xF4, 0x8,  0x8B, 0x63, 0x89, 0x2F, 0xB8, 0xB4, 0x97, 0x83, 0xF2, 0x8F, 0x18, 0xC7,
@@ -153,7 +153,7 @@ const uchar BLI_noise_hash_uchar_512[512] = {
     0x29, 0xA6, 0xC5, 0xE3, 0xF5, 0xF7, 0x4A, 0x41, 0x26, 0x6A, 0x16, 0x5E, 0x52, 0x2D, 0x21, 0xAD,
     0xF0, 0x91, 0xFF, 0xEA, 0x54, 0xFA, 0x66, 0x1A, 0x45, 0x39, 0xCF, 0x75, 0xA4, 0x88, 0xFB, 0x5D,
 };
-#define hash BLI_noise_hash_uchar_512
+#define hash BLD_noise_hash_uchar_512
 
 static const float hashvectf[768] = {
     0.33783,   0.715698,  -0.611206, -0.944031, -0.326599, -0.045624, -0.101074, -0.416443,
@@ -260,17 +260,17 @@ static const float hashvectf[768] = {
 /** \name Improved Perlin Noise Implementation (New)
  * \{ */
 
-BLI_INLINE float lerp(float t, float a, float b)
+BLD_INLINE float lerp(float t, float a, float b)
 {
   return (a + t * (b - a));
 }
 
-BLI_INLINE float npfade(float t)
+BLD_INLINE float npfade(float t)
 {
   return (t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f));
 }
 
-BLI_INLINE float grad(int hash_val, float x, float y, float z)
+BLD_INLINE float grad(int hash_val, float x, float y, float z)
 {
   int h = hash_val & 15;   /* CONVERT LO 4 BITS OF HASH CODE */
   float u = h < 8 ? x : y; /* INTO 12 GRADIENT DIRECTIONS. */
@@ -314,7 +314,7 @@ static float newPerlin(float x, float y, float z)
            lerp(u, grad(hash[AB + 1], x, y - 1, z - 1), grad(hash[BB + 1], x - 1, y - 1, z - 1))));
 }
 
-/* for use with BLI_noise_generic_noise()/BLI_noise_generic_turbulence(), returns unsigned improved
+/* for use with BLD_noise_generic_noise()/BLD_noise_generic_turbulence(), returns unsigned improved
  * perlin noise */
 static float newPerlinU(float x, float y, float z)
 {
@@ -327,7 +327,7 @@ static float newPerlinU(float x, float y, float z)
 /** \name Improved Perlin Noise Implementation (Original)
  * \{ */
 
-/* Was BLI_noise_hnoise(), removed noisesize, so other functions can call it without scaling. */
+/* Was BLD_noise_hnoise(), removed noisesize, so other functions can call it without scaling. */
 static float orgBlenderNoise(float x, float y, float z)
 {
   float cn1, cn2, cn3, cn4, cn5, cn6, i;
@@ -423,7 +423,7 @@ static float orgBlenderNoiseS(float x, float y, float z)
   return (2.0f * orgBlenderNoise(x, y, z) - 1.0f);
 }
 
-float BLI_noise_hnoise(float noisesize, float x, float y, float z)
+float BLD_noise_hnoise(float noisesize, float x, float y, float z)
 {
   /* NOTE: Separated from orgBlenderNoise, with scaling. */
 
@@ -436,15 +436,15 @@ float BLI_noise_hnoise(float noisesize, float x, float y, float z)
   return orgBlenderNoise(x, y, z);
 }
 
-float BLI_noise_turbulence(float noisesize, float x, float y, float z, int nr)
+float BLD_noise_turbulence(float noisesize, float x, float y, float z, int nr)
 {
   float s, d = 0.5, div = 1.0;
 
-  s = BLI_noise_hnoise(noisesize, x, y, z);
+  s = BLD_noise_hnoise(noisesize, x, y, z);
 
   while (nr > 0) {
 
-    s += d * BLI_noise_hnoise(noisesize * d, x, y, z);
+    s += d * BLD_noise_hnoise(noisesize * d, x, y, z);
     div += d;
     d *= 0.5f;
 
@@ -824,14 +824,14 @@ static float noise3_perlin(const float vec[3])
 #undef SURVE
 }
 
-/* for use with BLI_noise_generic_noise/gTurbulence, returns signed noise */
+/* for use with BLD_noise_generic_noise/gTurbulence, returns signed noise */
 static float orgPerlinNoise(float x, float y, float z)
 {
   float v[3] = {x, y, z};
   return noise3_perlin(v);
 }
 
-/* for use with BLI_noise_generic_noise/gTurbulence, returns unsigned noise */
+/* for use with BLD_noise_generic_noise/gTurbulence, returns unsigned noise */
 static float orgPerlinNoiseU(float x, float y, float z)
 {
   float v[3] = {x, y, z};
@@ -840,7 +840,7 @@ static float orgPerlinNoiseU(float x, float y, float z)
 
 /* *************** CALL AS: *************** */
 
-float BLI_noise_hnoisep(float noisesize, float x, float y, float z)
+float BLD_noise_hnoisep(float noisesize, float x, float y, float z)
 {
   float vec[3];
 
@@ -914,7 +914,7 @@ static float dist_Minkovsky(float x, float y, float z, float e)
   return powf(powf(fabsf(x), e) + powf(fabsf(y), e) + powf(fabsf(z), e), 1.0f / e);
 }
 
-void BLI_noise_voronoi(float x, float y, float z, float *da, float *pa, float me, int dtype)
+void BLD_noise_voronoi(float x, float y, float z, float *da, float *pa, float me, int dtype)
 {
   float (*distfunc)(float, float, float, float);
   switch (dtype) {
@@ -1007,39 +1007,39 @@ void BLI_noise_voronoi(float x, float y, float z, float *da, float *pa, float me
   }
 }
 
-/* returns different feature points for use in BLI_noise_generic_noise() */
+/* returns different feature points for use in BLD_noise_generic_noise() */
 static float voronoi_F1(float x, float y, float z)
 {
   float da[4], pa[12];
-  BLI_noise_voronoi(x, y, z, da, pa, 1, 0);
+  BLD_noise_voronoi(x, y, z, da, pa, 1, 0);
   return da[0];
 }
 
 static float voronoi_F2(float x, float y, float z)
 {
   float da[4], pa[12];
-  BLI_noise_voronoi(x, y, z, da, pa, 1, 0);
+  BLD_noise_voronoi(x, y, z, da, pa, 1, 0);
   return da[1];
 }
 
 static float voronoi_F3(float x, float y, float z)
 {
   float da[4], pa[12];
-  BLI_noise_voronoi(x, y, z, da, pa, 1, 0);
+  BLD_noise_voronoi(x, y, z, da, pa, 1, 0);
   return da[2];
 }
 
 static float voronoi_F4(float x, float y, float z)
 {
   float da[4], pa[12];
-  BLI_noise_voronoi(x, y, z, da, pa, 1, 0);
+  BLD_noise_voronoi(x, y, z, da, pa, 1, 0);
   return da[3];
 }
 
 static float voronoi_F1F2(float x, float y, float z)
 {
   float da[4], pa[12];
-  BLI_noise_voronoi(x, y, z, da, pa, 1, 0);
+  BLD_noise_voronoi(x, y, z, da, pa, 1, 0);
   return (da[1] - da[0]);
 }
 
@@ -1061,35 +1061,35 @@ static float voronoi_Cr(float x, float y, float z)
 static float voronoi_F1S(float x, float y, float z)
 {
   float da[4], pa[12];
-  BLI_noise_voronoi(x, y, z, da, pa, 1, 0);
+  BLD_noise_voronoi(x, y, z, da, pa, 1, 0);
   return (2.0f * da[0] - 1.0f);
 }
 
 static float voronoi_F2S(float x, float y, float z)
 {
   float da[4], pa[12];
-  BLI_noise_voronoi(x, y, z, da, pa, 1, 0);
+  BLD_noise_voronoi(x, y, z, da, pa, 1, 0);
   return (2.0f * da[1] - 1.0f);
 }
 
 static float voronoi_F3S(float x, float y, float z)
 {
   float da[4], pa[12];
-  BLI_noise_voronoi(x, y, z, da, pa, 1, 0);
+  BLD_noise_voronoi(x, y, z, da, pa, 1, 0);
   return (2.0f * da[2] - 1.0f);
 }
 
 static float voronoi_F4S(float x, float y, float z)
 {
   float da[4], pa[12];
-  BLI_noise_voronoi(x, y, z, da, pa, 1, 0);
+  BLD_noise_voronoi(x, y, z, da, pa, 1, 0);
   return (2.0f * da[3] - 1.0f);
 }
 
 static float voronoi_F1F2S(float x, float y, float z)
 {
   float da[4], pa[12];
-  BLI_noise_voronoi(x, y, z, da, pa, 1, 0);
+  BLD_noise_voronoi(x, y, z, da, pa, 1, 0);
   return (2.0f * (da[1] - da[0]) - 1.0f);
 }
 
@@ -1110,7 +1110,7 @@ static float voronoi_CrS(float x, float y, float z)
  * \{ */
 
 /** Returns unsigned cell-noise. */
-static float BLI_cellNoiseU(float x, float y, float z)
+static float BLD_cellNoiseU(float x, float y, float z)
 {
   /* avoid precision issues on unit coordinates */
   x = (x + 0.000001f) * 1.00001f;
@@ -1125,12 +1125,12 @@ static float BLI_cellNoiseU(float x, float y, float z)
   return (float(n * (n * n * 15731 + 789221) + 1376312589) / 4294967296.0f);
 }
 
-float BLI_noise_cell(float x, float y, float z)
+float BLD_noise_cell(float x, float y, float z)
 {
-  return (2.0f * BLI_cellNoiseU(x, y, z) - 1.0f);
+  return (2.0f * BLD_cellNoiseU(x, y, z) - 1.0f);
 }
 
-void BLI_noise_cell_v3(float x, float y, float z, float r_ca[3])
+void BLD_noise_cell_v3(float x, float y, float z, float r_ca[3])
 {
   /* avoid precision issues on unit coordinates */
   x = (x + 0.000001f) * 1.00001f;
@@ -1152,7 +1152,7 @@ void BLI_noise_cell_v3(float x, float y, float z, float r_ca[3])
 /** \name Public API's
  * \{ */
 
-float BLI_noise_generic_noise(
+float BLD_noise_generic_noise(
     float noisesize, float x, float y, float z, bool hard, int noisebasis)
 {
   float (*noisefunc)(float, float, float);
@@ -1183,12 +1183,12 @@ float BLI_noise_generic_noise(
       noisefunc = voronoi_Cr;
       break;
     case 14:
-      noisefunc = BLI_cellNoiseU;
+      noisefunc = BLD_cellNoiseU;
       break;
     case 0:
     default: {
       noisefunc = orgBlenderNoise;
-      /* add one to make return value same as BLI_noise_hnoise */
+      /* add one to make return value same as BLD_noise_hnoise */
       x += 1;
       y += 1;
       z += 1;
@@ -1209,7 +1209,7 @@ float BLI_noise_generic_noise(
   return noisefunc(x, y, z);
 }
 
-float BLI_noise_generic_turbulence(
+float BLD_noise_generic_turbulence(
     float noisesize, float x, float y, float z, int oct, bool hard, int noisebasis)
 {
   float (*noisefunc)(float, float, float);
@@ -1239,7 +1239,7 @@ float BLI_noise_generic_turbulence(
       noisefunc = voronoi_Cr;
       break;
     case 14:
-      noisefunc = BLI_cellNoiseU;
+      noisefunc = BLD_cellNoiseU;
       break;
     case 0:
     default:
@@ -1271,7 +1271,7 @@ float BLI_noise_generic_turbulence(
   return sum;
 }
 
-float BLI_noise_mg_fbm(
+float BLD_noise_mg_fbm(
     float x, float y, float z, float H, float lacunarity, float octaves, int noisebasis)
 {
   /* The following code is based on Ken Musgrave's explanations and sample
@@ -1304,7 +1304,7 @@ float BLI_noise_mg_fbm(
       noisefunc = voronoi_CrS;
       break;
     case 14:
-      noisefunc = BLI_noise_cell;
+      noisefunc = BLD_noise_cell;
       break;
     case 0:
     default: {
@@ -1331,7 +1331,7 @@ float BLI_noise_mg_fbm(
 
 } /* fBm() */
 
-float BLI_noise_mg_multi_fractal(
+float BLD_noise_mg_multi_fractal(
     float x, float y, float z, float H, float lacunarity, float octaves, int noisebasis)
 {
   /* This one is in fact rather confusing, there seem to be errors in the original source code
@@ -1365,7 +1365,7 @@ float BLI_noise_mg_multi_fractal(
       noisefunc = voronoi_CrS;
       break;
     case 14:
-      noisefunc = BLI_noise_cell;
+      noisefunc = BLD_noise_cell;
       break;
     case 0:
     default: {
@@ -1390,7 +1390,7 @@ float BLI_noise_mg_multi_fractal(
   return value;
 }
 
-float BLI_noise_mg_hetero_terrain(float x,
+float BLD_noise_mg_hetero_terrain(float x,
                                   float y,
                                   float z,
                                   float H,
@@ -1426,7 +1426,7 @@ float BLI_noise_mg_hetero_terrain(float x,
       noisefunc = voronoi_CrS;
       break;
     case 14:
-      noisefunc = BLI_noise_cell;
+      noisefunc = BLD_noise_cell;
       break;
     case 0:
     default: {
@@ -1460,7 +1460,7 @@ float BLI_noise_mg_hetero_terrain(float x,
   return value;
 }
 
-float BLI_noise_mg_hybrid_multi_fractal(float x,
+float BLD_noise_mg_hybrid_multi_fractal(float x,
                                         float y,
                                         float z,
                                         float H,
@@ -1497,7 +1497,7 @@ float BLI_noise_mg_hybrid_multi_fractal(float x,
       noisefunc = voronoi_CrS;
       break;
     case 14:
-      noisefunc = BLI_noise_cell;
+      noisefunc = BLD_noise_cell;
       break;
     case 0:
     default: {
@@ -1534,7 +1534,7 @@ float BLI_noise_mg_hybrid_multi_fractal(float x,
 
 } /* HybridMultifractal() */
 
-float BLI_noise_mg_ridged_multi_fractal(float x,
+float BLD_noise_mg_ridged_multi_fractal(float x,
                                         float y,
                                         float z,
                                         float H,
@@ -1571,7 +1571,7 @@ float BLI_noise_mg_ridged_multi_fractal(float x,
       noisefunc = voronoi_CrS;
       break;
     case 14:
-      noisefunc = BLI_noise_cell;
+      noisefunc = BLD_noise_cell;
       break;
     case 0:
     default: {
@@ -1605,7 +1605,7 @@ float BLI_noise_mg_ridged_multi_fractal(float x,
   return result;
 } /* RidgedMultifractal() */
 
-float BLI_noise_mg_variable_lacunarity(
+float BLD_noise_mg_variable_lacunarity(
     float x, float y, float z, float distortion, int nbas1, int nbas2)
 {
   float (*noisefunc1)(float, float, float);
@@ -1635,7 +1635,7 @@ float BLI_noise_mg_variable_lacunarity(
       noisefunc1 = voronoi_CrS;
       break;
     case 14:
-      noisefunc1 = BLI_noise_cell;
+      noisefunc1 = BLD_noise_cell;
       break;
     case 0:
     default: {
@@ -1671,7 +1671,7 @@ float BLI_noise_mg_variable_lacunarity(
       noisefunc2 = voronoi_CrS;
       break;
     case 14:
-      noisefunc2 = BLI_noise_cell;
+      noisefunc2 = BLD_noise_cell;
       break;
     case 0:
     default: {

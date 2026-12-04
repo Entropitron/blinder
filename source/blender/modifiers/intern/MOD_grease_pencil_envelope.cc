@@ -9,7 +9,7 @@
 #include "BLD_modifier_types.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_math_geom_c.hh"
+#include "BLD_math_geom_c.hh"
 
 #include "BLK_curves.hh"
 #include "BLK_geometry_set.hh"
@@ -156,7 +156,7 @@ static float calc_radius_limit(const Span<float3> positions,
   float result = unlimited_radius;
   if (is_cyclic) {
     /* Spread should be limited to half the points in the cyclic case. */
-    BLI_assert(spread <= point_num / 2);
+    BLD_assert(spread <= point_num / 2);
     /* Left side. */
     for (const int line_i : IndexRange(spread)) {
       const int from_i = (point - line_i - 2 + point_num) % point_num;
@@ -429,7 +429,7 @@ static void create_envelope_stroke_for_point(const IndexRange src_curve_points,
                                              const MutableSpan<int> point_src_indices)
 {
   const int point_num = src_curve_points.size();
-  BLI_assert(point_src_indices.size() == base_length * 2);
+  BLD_assert(point_src_indices.size() == base_length * 2);
 
   /* Clamp or wrap to ensure a valid index. */
   auto get_index = [=](const int index) -> int {
@@ -464,10 +464,10 @@ static void create_envelope_strokes_for_curve(const EnvelopeInfo &info,
   /* Length of continuous point ranges that get connected. */
   const int base_length = use_fills ? 2 + info.skip : 1;
 
-  BLI_assert(curve_offsets.size() == num_strokes);
-  BLI_assert(material_indices.size() == num_strokes);
-  BLI_assert(curve_src_indices.size() == num_strokes);
-  BLI_assert(point_src_indices.size() == num_strokes * info.points_per_curve);
+  BLD_assert(curve_offsets.size() == num_strokes);
+  BLD_assert(material_indices.size() == num_strokes);
+  BLD_assert(curve_src_indices.size() == num_strokes);
+  BLD_assert(point_src_indices.size() == num_strokes * info.points_per_curve);
 
   curve_src_indices.fill(src_curve_index);
 

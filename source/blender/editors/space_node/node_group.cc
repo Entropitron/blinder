@@ -12,11 +12,11 @@
 
 #include "BLD_node_types.h"
 
-#include "BLI_math_vector_c.hh"
-#include "BLI_math_vector_types.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_vector.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_math_vector_types.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_vector.hh"
 
 #include "BLDT_translation.hh"
 
@@ -507,7 +507,7 @@ static bool node_group_make_test_selected(bNodeTree &ntree,
   }
   /* make a local pseudo node tree to pass to the node poll functions */
   bNodeTree *ngroup = bke::node_tree_add_tree(nullptr, "Pseudo Node Group", ntree_idname);
-  BLI_SCOPED_DEFER([&]() {
+  BLD_SCOPED_DEFER([&]() {
     bke::node_tree_free_tree(*ngroup);
     MEM_delete(ngroup);
   });

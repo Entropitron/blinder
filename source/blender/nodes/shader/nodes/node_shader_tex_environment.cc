@@ -181,7 +181,7 @@ NODE_SHADER_MATERIALX_BEGIN
       filtertype = "cubic";
       break;
     default:
-      BLI_assert_unreachable();
+      BLD_assert_unreachable();
   }
 
   res = create_node("image", NodeItem::Type::Color4);

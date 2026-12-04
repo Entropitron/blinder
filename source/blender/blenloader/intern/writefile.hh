@@ -14,8 +14,8 @@
 #include "BLD_sdna_pointers.hh"
 #include "BLD_sdna_types.h"
 
-#include "BLI_map.hh"
-#include "BLI_set.hh"
+#include "BLD_map.hh"
+#include "BLD_set.hh"
 
 #include "BLO_undofile.hh"
 

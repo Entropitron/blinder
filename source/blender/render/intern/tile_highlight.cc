@@ -8,8 +8,8 @@
 
 #include "tile_highlight.h"
 
-#include "BLI_hash.hh"
-#include "BLI_rect.hh"
+#include "BLD_hash.hh"
+#include "BLD_rect.hh"
 
 #include "RE_pipeline.h"
 
@@ -19,7 +19,7 @@ TilesHighlight::Tile::Tile(const RenderResult *result) : rect(result->tilerect) 
 
 TilesHighlight::Tile::Tile(const int x, const int y, const int width, const int height)
 {
-  BLI_rcti_init(&rect, x, x + width, y, y + height);
+  BLD_rcti_init(&rect, x, x + width, y, y + height);
 }
 
 uint64_t TilesHighlight::Tile::hash() const

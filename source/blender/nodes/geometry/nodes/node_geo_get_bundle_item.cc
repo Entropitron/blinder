@@ -189,7 +189,7 @@ class GetBundleItemOperation : public NodeOperation {
     }
 
     Result bundle_result = BundleItem::get_result(this->context(), *item_value);
-    BLI_SCOPED_DEFER([&]() { bundle_result.release(); });
+    BLD_SCOPED_DEFER([&]() { bundle_result.release(); });
 
     if (item_output.should_compute()) {
       if (item_output.type() == bundle_result.type()) {

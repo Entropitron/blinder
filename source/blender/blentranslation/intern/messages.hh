@@ -11,8 +11,8 @@
 #include <optional>
 #include <string>
 
-#include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_vector.hh"
 
 namespace blinder::locale {
 

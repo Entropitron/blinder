@@ -17,11 +17,11 @@
 #include "BLK_screen.hh"
 #include "BLK_workspace.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
+#include "BLD_listbase.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_string.hh"
 
 #include "BLDF_api.hh"
 #include "BLDT_translation.hh"
@@ -196,11 +196,11 @@ static bool uiTemplateInputStatusBorder(wmWindow *win, Layout *row)
   rcti win_rect;
   const int pad = int((3.0f * UI_SCALE_FAC) + U.pixelsize);
   WM_window_screen_rect_calc(win, &win_rect);
-  BLI_rcti_pad(&win_rect, pad * -2, pad);
-  if (BLI_rcti_isect_pt_v(&win_rect, win->runtime->eventstate->xy)) {
+  BLD_rcti_pad(&win_rect, pad * -2, pad);
+  if (BLD_rcti_isect_pt_v(&win_rect, win->runtime->eventstate->xy)) {
     /* Show options but not along left and right edges. */
-    BLI_rcti_pad(&win_rect, 0, pad * -3);
-    if (BLI_rcti_isect_pt_v(&win_rect, win->runtime->eventstate->xy)) {
+    BLD_rcti_pad(&win_rect, 0, pad * -3);
+    if (BLD_rcti_isect_pt_v(&win_rect, win->runtime->eventstate->xy)) {
       /* No resize at top and bottom. */
       row->label(nullptr, ICON_MOUSE_LMB_DRAG);
       row->separator(-0.2f);
@@ -302,7 +302,7 @@ void uiTemplateInputStatus(Layout *layout, bContext *C)
     /* Check if over an action zone. */
     for (ScrArea &area_iter : screen->areabase) {
       for (AZone &az : area_iter.actionzones) {
-        if (BLI_rcti_isect_pt_v(&az.rect, win->runtime->eventstate->xy)) {
+        if (BLD_rcti_isect_pt_v(&az.rect, win->runtime->eventstate->xy)) {
           region = az.region;
           if (uiTemplateInputStatusAzone(&row, &az, region)) {
             return;
@@ -317,7 +317,7 @@ void uiTemplateInputStatus(Layout *layout, bContext *C)
   if (!area) {
     /* Are we in a global area? */
     for (ScrArea &global_area : win->global_areas.areabase) {
-      if (BLI_rcti_isect_pt_v(&global_area.totrct, win->runtime->eventstate->xy)) {
+      if (BLD_rcti_isect_pt_v(&global_area.totrct, win->runtime->eventstate->xy)) {
         area = &global_area;
         break;
       }
@@ -450,7 +450,7 @@ void uiTemplateStatusInfo(Layout *layout, bContext *C)
       theme::get_color_4ubv(TH_TEXT, color);
       copy_v4_v4_uchar(but->col, color);
 
-      BLI_str_format_integer_unit(but->icon_overlay_text.text, wm->extensions_blocked);
+      BLD_str_format_integer_unit(but->icon_overlay_text.text, wm->extensions_blocked);
       button_icon_indicator_color_set(but, color);
 
       row.separator(1.0f);
@@ -500,7 +500,7 @@ void uiTemplateStatusInfo(Layout *layout, bContext *C)
       copy_v4_v4_uchar(but->col, color);
 
       if (wm->extensions_updates > 0) {
-        BLI_str_format_integer_unit(but->icon_overlay_text.text, wm->extensions_updates);
+        BLD_str_format_integer_unit(but->icon_overlay_text.text, wm->extensions_updates);
         button_icon_indicator_color_set(but, color);
       }
 

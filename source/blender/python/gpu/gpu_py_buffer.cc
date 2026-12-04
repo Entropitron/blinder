@@ -15,7 +15,7 @@
 
 #include <algorithm>
 
-#include "BLI_utildefines.hh"
+#include "BLD_utildefines.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -160,7 +160,7 @@ static BPyGPUBuffer *pygpu_buffer_make_from_data(PyObject *parent,
   if (parent) {
     Py_INCREF(parent);
     buffer->parent = parent;
-    BLI_assert(!PyObject_GC_IsTracked((PyObject *)buffer));
+    BLD_assert(!PyObject_GC_IsTracked((PyObject *)buffer));
     PyObject_GC_Track(buffer);
   }
   return buffer;

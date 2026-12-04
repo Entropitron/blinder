@@ -15,9 +15,9 @@
 
 #include "blendthumb.hh"
 
-#include "BLI_endian_defines.hh"
-#include "BLI_endian_switch.hh"
-#include "BLI_vector.hh"
+#include "BLD_endian_defines.hh"
+#include "BLD_endian_switch.hh"
+#include "BLD_vector.hh"
 
 namespace blinder {
 
@@ -25,7 +25,7 @@ static void png_extend_native_int32(Vector<uint8_t> &output, int32_t data)
 {
   /* NOTE: this is endianness-sensitive. */
   /* PNG is big-endian, its values need to be switched on little-endian systems. */
-  BLI_endian_switch_int32(&data);
+  BLD_endian_switch_int32(&data);
   output.extend_unchecked(Span(reinterpret_cast<uint8_t *>(&data), 4));
 }
 
@@ -59,7 +59,7 @@ static Vector<uint8_t> filtered_rows_from_thumb(const Thumbnail *thumb)
     filtered.append_unchecked(0x00);
     filtered.extend_unchecked(Span(&thumb->data[i * line_size], line_size));
   }
-  BLI_assert(final_size == filtered.size());
+  BLD_assert(final_size == filtered.size());
   return filtered;
 }
 
@@ -113,7 +113,7 @@ std::optional<Vector<uint8_t>> blendthumb_create_png_data_from_thumb(const Thumb
         0x00, /* Filter method. */
         0x00, /* Interlace method. */
     });
-    BLI_assert(size_t(ihdr_data.size()) == ihdr_data_final_size);
+    BLD_assert(size_t(ihdr_data.size()) == ihdr_data_final_size);
   }
 
   /* Join it all together to create a PNG image. */
@@ -138,7 +138,7 @@ std::optional<Vector<uint8_t>> blendthumb_create_png_data_from_thumb(const Thumb
     png_chunk_create(png_buf, MAKE_ID('I', 'D', 'A', 'T'), image_data);
     png_chunk_create(png_buf, MAKE_ID('I', 'E', 'N', 'D'), {});
 
-    BLI_assert(size_t(png_buf.size()) == png_buf_final_size);
+    BLD_assert(size_t(png_buf.size()) == png_buf_final_size);
   }
 
   return png_buf;

@@ -10,8 +10,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_span.hh"
-#include "BLI_vector.hh"
+#include "BLD_span.hh"
+#include "BLD_vector.hh"
 
 #include "gpu_shader_create_info.hh"
 #include "gpu_shader_interface.hh"

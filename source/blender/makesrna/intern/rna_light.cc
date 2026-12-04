@@ -8,7 +8,7 @@
 
 #include <cstdlib>
 
-#include "BLI_math_rotation_c.hh"
+#include "BLD_math_rotation_c.hh"
 
 #include "BLDT_translation.hh"
 
@@ -25,7 +25,7 @@
 
 #  include "MEM_guardedalloc.h"
 
-#  include "BLI_math_matrix_types.hh"
+#  include "BLD_math_matrix_types.hh"
 
 #  include "BLK_context.hh"
 #  include "BLK_light.h"

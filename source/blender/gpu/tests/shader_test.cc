@@ -4,8 +4,8 @@
 
 #include "testing/testing.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_matrix_types.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_matrix_types.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_batch_presets.hh"

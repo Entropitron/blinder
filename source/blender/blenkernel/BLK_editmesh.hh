@@ -14,8 +14,8 @@
 
 #include <array>
 
-#include "BLI_array.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLD_array.hh"
+#include "BLD_math_vector_types.hh"
 
 #include "bmesh.hh"
 

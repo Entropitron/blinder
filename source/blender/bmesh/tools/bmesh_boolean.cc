@@ -10,11 +10,11 @@
 
 #include <functional>
 
-#include "BLI_array.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_mpq.hh"
-#include "BLI_mesh_boolean.hh"
-#include "BLI_mesh_intersect.hh"
+#include "BLD_array.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_math_mpq.hh"
+#include "BLD_mesh_boolean.hh"
+#include "BLD_mesh_intersect.hh"
 
 #include "bmesh.hh"
 #include "bmesh_boolean.hh"
@@ -57,7 +57,7 @@ static IMesh mesh_from_bm(BMesh *bm,
                           IMesh *r_triangulated,
                           IMeshArena *arena)
 {
-  BLI_assert(r_triangulated != nullptr);
+  BLD_assert(r_triangulated != nullptr);
   BM_mesh_elem_index_ensure(bm, BM_VERT | BM_EDGE | BM_FACE);
   BM_mesh_elem_table_ensure(bm, BM_VERT | BM_EDGE | BM_FACE);
   /* Account for triangulation and intersects. */
@@ -180,7 +180,7 @@ static bool apply_mesh_output_to_bmesh(BMesh *bm, IMesh &m_out, bool keep_hidden
     const Vert *vertp = m_out.vert(v);
     int orig = vertp->orig;
     if (orig != NO_INDEX) {
-      BLI_assert(orig >= 0 && orig < bm->totvert);
+      BLD_assert(orig >= 0 && orig < bm->totvert);
       BMVert *bmv = BM_vert_at_index(bm, orig);
       new_bmvs[v] = bmv;
       BM_elem_flag_enable(bmv, KEEP_FLAG);
@@ -238,7 +238,7 @@ static bool apply_mesh_output_to_bmesh(BMesh *bm, IMesh &m_out, bool keep_hidden
     for (int i = 0; i < flen; ++i) {
       const Vert *v = face[i];
       int v_index = m_out.lookup_vert(v);
-      BLI_assert(v_index < new_bmvs.size());
+      BLD_assert(v_index < new_bmvs.size());
       face_bmverts[i] = new_bmvs[v_index];
     }
     BMFace *bmf = BM_face_exists(face_bmverts.data(), flen);
@@ -353,17 +353,17 @@ static bool bmesh_boolean(BMesh *bm,
   IMeshArena arena;
   IMesh m_triangulated;
 #  ifdef PERF_DEBUG
-  double start_time = BLI_time_now_seconds();
+  double start_time = BLD_time_now_seconds();
 #  endif
   IMesh m_in = mesh_from_bm(bm, looptris, &m_triangulated, &arena);
 #  ifdef PERF_DEBUG
-  double mesh_time = BLI_time_now_seconds();
+  double mesh_time = BLD_time_now_seconds();
   std::cout << "bmesh_boolean, imesh_from_bm done, time = " << mesh_time - start_time << "\n";
 #  endif
   std::function<int(int)> shape_fn;
   if (use_self && boolean_mode == BoolOpType::None) {
     /* Unary knife operation. Want every face where test_fn doesn't return -1. */
-    BLI_assert(nshapes == 1);
+    BLD_assert(nshapes == 1);
     shape_fn = [bm, test_fn, user_data](int f) {
       BMFace *bmf = BM_face_at_index(bm, f);
       if (test_fn(bmf, user_data) != -1) {
@@ -385,12 +385,12 @@ static bool bmesh_boolean(BMesh *bm,
   IMesh m_out = boolean_mesh(
       m_in, boolean_mode, nshapes, shape_fn, use_self, hole_tolerant, &m_triangulated, &arena);
 #  ifdef PERF_DEBUG
-  double boolean_time = BLI_time_now_seconds();
+  double boolean_time = BLD_time_now_seconds();
   std::cout << "boolean done, time = " << boolean_time - mesh_time << "\n";
 #  endif
   bool any_change = apply_mesh_output_to_bmesh(bm, m_out, keep_hidden);
 #  ifdef PERF_DEBUG
-  double apply_mesh_time = BLI_time_now_seconds();
+  double apply_mesh_time = BLD_time_now_seconds();
   std::cout << "applied boolean output to bmesh, time = " << apply_mesh_time - boolean_time
             << "\n";
 #  endif

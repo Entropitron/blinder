@@ -8,8 +8,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_math_vector_c.hh"
 
 #include "BLK_layer.hh"
 #include "BLK_object.hh"
@@ -60,7 +60,7 @@ static void createTransTexspace(bContext * /*C*/, TransInfo *t)
   }
 
   {
-    BLI_assert(t->data_container_len == 1);
+    BLD_assert(t->data_container_len == 1);
     TransDataContainer *tc = t->data_container;
     tc->data_len = 1;
     td = tc->data = MEM_new_zeroed<TransData>("TransTexspace");

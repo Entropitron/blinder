@@ -8,11 +8,11 @@
 
 #pragma once
 
-#include "BLI_subprocess.hh"
+#include "BLD_subprocess.hh"
 
 namespace blinder {
 
-#if defined(WITH_OPENGL_BACKEND) && BLI_SUBPROCESS_SUPPORT
+#if defined(WITH_OPENGL_BACKEND) && BLD_SUBPROCESS_SUPPORT
 
 void GPU_compilation_subprocess_run(const char *subprocess_name);
 

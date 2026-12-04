@@ -16,10 +16,10 @@
 
 #include "BLD_userdef_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_time.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_time.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLK_context.hh"
 #include "BLK_screen.hh"
@@ -61,7 +61,7 @@ static Block *block_func_PIE(bContext * /*C*/, PopupBlockHandle *handle, void *a
 
   /* in some cases we create the block before the region,
    * so we set it delayed here if necessary */
-  if (BLI_findindex(&handle->region->runtime->uiblocks, block) == -1) {
+  if (BLD_findindex(&handle->region->runtime->uiblocks, block) == -1) {
     block_region_set(block, handle->region);
   }
 
@@ -170,7 +170,7 @@ void pie_menu_end(bContext *C, PieMenu *pie)
   PopupBlockHandle *menu = popup_block_create(
       C, nullptr, nullptr, nullptr, block_func_PIE, pie, nullptr, false);
   menu->popup = true;
-  menu->towardstime = BLI_time_now_seconds();
+  menu->towardstime = BLD_time_now_seconds();
 
   popup_handlers_add(C, &window->runtime->modalhandlers, menu, WM_HANDLER_ACCEPT_DBL_CLICK);
   WM_event_add_mousemove(window);

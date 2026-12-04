@@ -8,9 +8,9 @@
 
 #include "BLK_context.hh"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_time.hh"
+#include "BLD_math_base_c.hh"
+#include "BLD_rect.hh"
+#include "BLD_time.hh"
 
 #include "ED_screen.hh"
 
@@ -73,9 +73,9 @@ void view2d_edge_pan_init(bContext *C,
   vpd->area = CTX_wm_area(C);
   vpd->region = CTX_wm_region(C);
   vpd->v2d = &vpd->region->v2d;
-  BLI_rctf_init(&vpd->limit, -FLT_MAX, FLT_MAX, -FLT_MAX, FLT_MAX);
+  BLD_rctf_init(&vpd->limit, -FLT_MAX, FLT_MAX, -FLT_MAX, FLT_MAX);
 
-  BLI_assert(speed_ramp > 0.0f);
+  BLD_assert(speed_ramp > 0.0f);
   vpd->inside_pad = inside_pad;
   vpd->outside_pad = outside_pad;
   vpd->speed_ramp = speed_ramp;
@@ -86,10 +86,10 @@ void view2d_edge_pan_init(bContext *C,
   vpd->enabled = false;
 
   /* Calculate translation factor, based on size of view. */
-  const float winx = float(BLI_rcti_size_x(&vpd->region->winrct) + 1);
-  const float winy = float(BLI_rcti_size_y(&vpd->region->winrct) + 1);
-  vpd->facx = BLI_rctf_size_x(&vpd->v2d->cur) / winx;
-  vpd->facy = BLI_rctf_size_y(&vpd->v2d->cur) / winy;
+  const float winx = float(BLD_rcti_size_x(&vpd->region->winrct) + 1);
+  const float winy = float(BLD_rcti_size_y(&vpd->region->winrct) + 1);
+  vpd->facx = BLD_rctf_size_x(&vpd->v2d->cur) / winx;
+  vpd->facy = BLD_rctf_size_y(&vpd->v2d->cur) / winy;
 
   view2d_edge_pan_reset(vpd);
 }
@@ -97,14 +97,14 @@ void view2d_edge_pan_init(bContext *C,
 void view2d_edge_pan_set_limits(
     View2DEdgePanData *vpd, float xmin, float xmax, float ymin, float ymax)
 {
-  BLI_rctf_init(&vpd->limit, xmin, xmax, ymin, ymax);
+  BLD_rctf_init(&vpd->limit, xmin, xmax, ymin, ymax);
 }
 
 void view2d_edge_pan_reset(View2DEdgePanData *vpd)
 {
   vpd->edge_pan_start_time_x = 0.0;
   vpd->edge_pan_start_time_y = 0.0;
-  vpd->edge_pan_last_time = BLI_time_now_seconds();
+  vpd->edge_pan_last_time = BLD_time_now_seconds();
   vpd->initial_rect = vpd->region->v2d.cur;
 }
 
@@ -162,7 +162,7 @@ static float view2d_edge_pan_speed(View2DEdgePanData *vpd,
     distance = min - event_loc;
   }
   else {
-    BLI_assert_msg(0, "Calculating speed outside of pan zones");
+    BLD_assert_msg(0, "Calculating speed outside of pan zones");
     return 0.0f;
   }
   float distance_factor = distance / (vpd->speed_ramp * U.widget_unit);
@@ -175,8 +175,8 @@ static float view2d_edge_pan_speed(View2DEdgePanData *vpd,
                                  1.0f;
 
   /* Zoom factor increases speed when zooming in and decreases speed when zooming out. */
-  const float zoomx = float(BLI_rcti_size_x(&region->winrct) + 1) /
-                      BLI_rctf_size_x(&region->v2d.cur);
+  const float zoomx = float(BLD_rcti_size_x(&region->winrct) + 1) /
+                      BLD_rctf_size_x(&region->v2d.cur);
   const float zoom_factor = 1.0f + std::clamp(vpd->zoom_influence, 0.0f, 1.0f) * (zoomx - 1.0f);
 
   return distance_factor * delay_factor * zoom_factor * vpd->max_speed * U.widget_unit *
@@ -225,12 +225,12 @@ void view2d_edge_pan_apply(bContext *C, View2DEdgePanData *vpd, const int xy[2])
   rcti inside_rect, outside_rect;
   inside_rect = region->winrct;
   outside_rect = region->winrct;
-  BLI_rcti_pad(&inside_rect, -vpd->inside_pad * U.widget_unit, -vpd->inside_pad * U.widget_unit);
-  BLI_rcti_pad(&outside_rect, vpd->outside_pad * U.widget_unit, vpd->outside_pad * U.widget_unit);
+  BLD_rcti_pad(&inside_rect, -vpd->inside_pad * U.widget_unit, -vpd->inside_pad * U.widget_unit);
+  BLD_rcti_pad(&outside_rect, vpd->outside_pad * U.widget_unit, vpd->outside_pad * U.widget_unit);
 
   /* Check if we can actually start the edge pan (e.g. adding nodes outside the view will start
    * disabled). */
-  if (BLI_rcti_isect_pt_v(&inside_rect, xy)) {
+  if (BLD_rcti_isect_pt_v(&inside_rect, xy)) {
     /* We are inside once, can start. */
     vpd->enabled = true;
   }
@@ -240,7 +240,7 @@ void view2d_edge_pan_apply(bContext *C, View2DEdgePanData *vpd, const int xy[2])
 
   int pan_dir_x = 0;
   int pan_dir_y = 0;
-  if (vpd->enabled && ((vpd->outside_pad == 0) || BLI_rcti_isect_pt_v(&outside_rect, xy))) {
+  if (vpd->enabled && ((vpd->outside_pad == 0) || BLD_rcti_isect_pt_v(&outside_rect, xy))) {
     /* Find whether the mouse is beyond X and Y edges. */
     if (xy[0] > inside_rect.xmax && cur->xmax < limit->xmax) {
       pan_dir_x = 1;
@@ -256,7 +256,7 @@ void view2d_edge_pan_apply(bContext *C, View2DEdgePanData *vpd, const int xy[2])
     }
   }
 
-  const double current_time = BLI_time_now_seconds();
+  const double current_time = BLD_time_now_seconds();
   edge_pan_manage_delay_timers(vpd, pan_dir_x, pan_dir_y, current_time);
 
   /* Calculate the delta since the last time the operator was called. */

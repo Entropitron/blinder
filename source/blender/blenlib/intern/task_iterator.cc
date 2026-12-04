@@ -12,9 +12,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_mempool.hh"
-#include "BLI_mempool_private.h"
-#include "BLI_task_c.hh"
+#include "BLD_mempool.hh"
+#include "BLD_mempool_private.h"
+#include "BLD_task_c.hh"
 
 namespace blinder {
 
@@ -44,8 +44,8 @@ struct ParallelMempoolState {
 static void parallel_mempool_func(TaskPool *__restrict pool, void *taskdata)
 {
   ParallelMempoolState *__restrict state = static_cast<ParallelMempoolState *>(
-      BLI_task_pool_user_data(pool));
-  BLI_mempool_threadsafe_iter *iter = &(static_cast<ParallelMempoolTaskData *>(taskdata))->ts_iter;
+      BLD_task_pool_user_data(pool));
+  BLD_mempool_threadsafe_iter *iter = &(static_cast<ParallelMempoolTaskData *>(taskdata))->ts_iter;
   TaskParallelTLS *tls = &(static_cast<ParallelMempoolTaskData *>(taskdata))->tls;
 
   MempoolIterData *item;
@@ -54,12 +54,12 @@ static void parallel_mempool_func(TaskPool *__restrict pool, void *taskdata)
   }
 }
 
-void BLI_task_parallel_mempool(BLI_mempool *mempool,
+void BLD_task_parallel_mempool(BLD_mempool *mempool,
                                void *userdata,
                                TaskParallelMempoolFunc func,
                                const TaskParallelSettings *settings)
 {
-  if (BLI_mempool_len(mempool) == 0) [[unlikely]] {
+  if (BLD_mempool_len(mempool) == 0) [[unlikely]] {
     return;
   }
 
@@ -77,11 +77,11 @@ void BLI_task_parallel_mempool(BLI_mempool *mempool,
       tls.userdata_chunk = userdata_chunk;
     }
 
-    BLI_mempool_iter iter;
-    BLI_mempool_iternew(mempool, &iter);
+    BLD_mempool_iter iter;
+    BLD_mempool_iternew(mempool, &iter);
 
     void *item;
-    while ((item = BLI_mempool_iterstep(&iter))) {
+    while ((item = BLD_mempool_iterstep(&iter))) {
       func(userdata, static_cast<MempoolIterData *>(item), &tls);
     }
 
@@ -96,12 +96,12 @@ void BLI_task_parallel_mempool(BLI_mempool *mempool,
   }
 
   ParallelMempoolState state;
-  TaskPool *task_pool = BLI_task_pool_create(&state, TASK_PRIORITY_HIGH);
-  const int threads_num = BLI_task_scheduler_num_threads();
+  TaskPool *task_pool = BLD_task_pool_create(&state, TASK_PRIORITY_HIGH);
+  const int threads_num = BLD_task_scheduler_num_threads();
 
   /* The idea here is to prevent creating task for each of the loop iterations
    * and instead have tasks which are evenly distributed across CPU cores and
-   * pull next item to be crunched using the threaded-aware BLI_mempool_iter.
+   * pull next item to be crunched using the threaded-aware BLD_mempool_iter.
    */
   const int tasks_num = threads_num + 2;
 
@@ -127,12 +127,12 @@ void BLI_task_parallel_mempool(BLI_mempool *mempool,
     mempool_iterator_data[i].tls.userdata_chunk = userdata_chunk_local;
 
     /* Use this pool's pre-allocated tasks. */
-    BLI_task_pool_push(
+    BLD_task_pool_push(
         task_pool, parallel_mempool_func, &mempool_iterator_data[i], false, nullptr);
   }
 
-  BLI_task_pool_work_and_wait(task_pool);
-  BLI_task_pool_free(task_pool);
+  BLD_task_pool_work_and_wait(task_pool);
+  BLD_task_pool_free(task_pool);
 
   if (use_userdata_chunk) {
     if ((settings->func_free != nullptr) || (settings->func_reduce != nullptr)) {

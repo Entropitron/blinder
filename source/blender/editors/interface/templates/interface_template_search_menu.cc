@@ -18,15 +18,15 @@
 #include "BLD_action_types.h"
 #include "BLD_node_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_map.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_resource_scope.hh"
-#include "BLI_set.hh"
-#include "BLI_stack.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_listbase.hh"
+#include "BLD_map.hh"
+#include "BLD_math_matrix_c.hh"
+#include "BLD_resource_scope.hh"
+#include "BLD_set.hh"
+#include "BLD_stack.hh"
+#include "BLD_string.hh"
+#include "BLD_string_utf8.hh"
+#include "BLD_utildefines.hh"
 
 #include "BLDT_translation.hh"
 
@@ -421,7 +421,7 @@ static MenuSearch_Data *menu_items_from_ui_create(bContext *C,
   const uiStyle *style = style_get_dpi();
 
   const bContextStore *old_context_store = CTX_store_get(C);
-  BLI_SCOPED_DEFER([&]() { CTX_store_set(C, old_context_store); });
+  BLD_SCOPED_DEFER([&]() { CTX_store_set(C, old_context_store); });
   bContextStore context_store;
   if (old_context_store) {
     context_store = *old_context_store;
@@ -478,7 +478,7 @@ static MenuSearch_Data *menu_items_from_ui_create(bContext *C,
      * There is one exception,
      * as the outliner only exposes functionality via the context menu. */
     for (MenuType *mt : WM_menutypes_registered_get()) {
-      if (BLI_str_endswith(mt->idname, "_context_menu")) {
+      if (BLD_str_endswith(mt->idname, "_context_menu")) {
         menu_tagged.add(mt);
       }
     }
@@ -738,7 +738,7 @@ static MenuSearch_Data *menu_items_from_ui_create(bContext *C,
                                           nullptr;
             bool drawstr_is_empty = false;
             if (drawstr_sep != nullptr) {
-              BLI_assert(str_buf.size() == 0);
+              BLD_assert(str_buf.size() == 0);
               /* Detect empty string, fall back to menu name. */
               const char *drawstr = but->drawstr.c_str();
               int drawstr_len = drawstr_sep - but->drawstr.c_str();
@@ -830,14 +830,14 @@ static MenuSearch_Data *menu_items_from_ui_create(bContext *C,
 
           if (region) {
             region->runtime->block_name_map.remove(sub_block->name);
-            BLI_remlink(&region->runtime->uiblocks, sub_block);
+            BLD_remlink(&region->runtime->uiblocks, sub_block);
           }
           block_free(nullptr, sub_block);
         }
       }
       if (region) {
         region->runtime->block_name_map.remove(block->name);
-        BLI_remlink(&region->runtime->uiblocks, block);
+        BLD_remlink(&region->runtime->uiblocks, block);
       }
       block_free(nullptr, block);
 
@@ -858,7 +858,7 @@ static MenuSearch_Data *menu_items_from_ui_create(bContext *C,
 
   /* Set names as full paths. */
   for (MenuSearch_Item &item : data->items) {
-    BLI_assert(str_buf.size() == 0);
+    BLD_assert(str_buf.size() == 0);
 
     if (include_all_areas) {
       fmt::format_to(fmt::appender(str_buf),

@@ -22,17 +22,17 @@
 #  include <dirent.h>
 #  include <unistd.h>
 #else
-#  include "BLI_winstuff.hh"
+#  include "BLD_winstuff.hh"
 #  include <io.h>
 #endif
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLD_fileops.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_utildefines.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -49,7 +49,7 @@
 namespace blinder {
 
 #ifndef _MSC_VER
-#  include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#  include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 #endif
 
 static CLG_LogRef LOG = {"lib.bpath"};
@@ -106,7 +106,7 @@ void BLK_bpath_foreach_path_id(BPathForeachPathData *bpath_data, ID *id)
 
   const IDTypeInfo *id_type = BLK_idtype_get_info_from_id(id);
 
-  BLI_assert(id_type != nullptr);
+  BLD_assert(id_type != nullptr);
   if (id_type == nullptr || id_type->foreach_path == nullptr) {
     return;
   }
@@ -139,7 +139,7 @@ bool BLK_bpath_foreach_path_fixed_process(BPathForeachPathData *bpath_data,
 
   if (absolute_base_path) {
     STRNCPY(path_src_buf, path);
-    BLI_path_abs(path_src_buf, absolute_base_path);
+    BLD_path_abs(path_src_buf, absolute_base_path);
     path_src = path_src_buf;
   }
   else {
@@ -150,7 +150,7 @@ bool BLK_bpath_foreach_path_fixed_process(BPathForeachPathData *bpath_data,
   STRNCPY(path_dst, path);
 
   if (bpath_data->callback_function(bpath_data, path_dst, sizeof(path_dst), path_src)) {
-    BLI_strncpy(path, path_dst, path_maxncpy);
+    BLD_strncpy(path, path_dst, path_maxncpy);
     bpath_data->is_path_modified = true;
     return true;
   }
@@ -165,7 +165,7 @@ void BLK_bpath_foreach_path_readonly_process(BPathForeachPathData *bpath_data, c
 
   STRNCPY(path_src, path);
   if (bpath_data->absolute_base_path) {
-    BLI_path_abs(path_src, bpath_data->absolute_base_path);
+    BLD_path_abs(path_src, bpath_data->absolute_base_path);
   }
   /* Any modification to path_dst will be discarded. */
   STRNCPY(path_dst, path_src);
@@ -175,7 +175,7 @@ void BLK_bpath_foreach_path_readonly_process(BPathForeachPathData *bpath_data, c
       bpath_data, path_dst, sizeof(path_dst), path_src);
   bpath_data->is_readonly = false;
 
-  BLI_assert_msg(!changed, "Read-only path edited in bpath foreach");
+  BLD_assert_msg(!changed, "Read-only path edited in bpath foreach");
   UNUSED_VARS_NDEBUG(changed);
 }
 
@@ -183,15 +183,15 @@ void BLK_bpath_sequence_filepaths_foreach(const char *abs_filepath,
                                           FunctionRef<void(StringRef frame_filepath)> callback)
 {
   char dirname[FILE_MAX], filename[FILE_MAX];
-  BLI_path_split_dir_file(abs_filepath, dirname, sizeof(dirname), filename, sizeof(filename));
+  BLD_path_split_dir_file(abs_filepath, dirname, sizeof(dirname), filename, sizeof(filename));
 
   char head[FILE_MAX], tail[FILE_MAX];
   ushort digits_len = 0;
-  BLI_path_sequence_decode(filename, head, sizeof(head), tail, sizeof(tail), &digits_len);
+  BLD_path_sequence_decode(filename, head, sizeof(head), tail, sizeof(tail), &digits_len);
 
   if (digits_len == 0) {
     /* Not a numbered sequence, treat as a single file. */
-    if (BLI_is_file(abs_filepath)) {
+    if (BLD_is_file(abs_filepath)) {
       callback(abs_filepath);
     }
     return;
@@ -202,7 +202,7 @@ void BLK_bpath_sequence_filepaths_foreach(const char *abs_filepath,
   const size_t expected_len = head_len + size_t(digits_len) + tail_len;
 
   direntry *filelist = nullptr;
-  const uint filelist_num = BLI_filelist_dir_contents(dirname, &filelist);
+  const uint filelist_num = BLD_filelist_dir_contents(dirname, &filelist);
   for (uint i = 0; i < filelist_num; i++) {
     const direntry &entry = filelist[i];
     if (!(entry.type & S_IFREG)) {
@@ -215,7 +215,7 @@ void BLK_bpath_sequence_filepaths_foreach(const char *abs_filepath,
     if (name_len != expected_len) {
       continue;
     }
-    if (!STRPREFIX(name, head) || !BLI_str_endswith(name, tail)) {
+    if (!STRPREFIX(name, head) || !BLD_str_endswith(name, tail)) {
       continue;
     }
     bool all_digits = true;
@@ -229,7 +229,7 @@ void BLK_bpath_sequence_filepaths_foreach(const char *abs_filepath,
       callback(entry.path);
     }
   }
-  BLI_filelist_free(filelist, filelist_num);
+  BLD_filelist_free(filelist, filelist_num);
 }
 
 bool BLK_bpath_foreach_path_dirfile_fixed_process(BPathForeachPathData *bpath_data,
@@ -243,19 +243,19 @@ bool BLK_bpath_foreach_path_dirfile_fixed_process(BPathForeachPathData *bpath_da
   char path_src[FILE_MAX];
   char path_dst[FILE_MAX];
 
-  BLI_path_join(path_src, sizeof(path_src), path_dir, path_file);
+  BLD_path_join(path_src, sizeof(path_src), path_dir, path_file);
 
   /* So that functions can access the old value. */
   STRNCPY(path_dst, path_src);
 
   if (absolute_base_path) {
-    BLI_path_abs(path_src, absolute_base_path);
+    BLD_path_abs(path_src, absolute_base_path);
   }
 
   if (bpath_data->callback_function(
           bpath_data, path_dst, sizeof(path_dst), const_cast<const char *>(path_src)))
   {
-    BLI_path_split_dir_file(path_dst, path_dir, path_dir_maxncpy, path_file, path_file_maxncpy);
+    BLD_path_split_dir_file(path_dst, path_dir, path_dir_maxncpy, path_file, path_file_maxncpy);
     bpath_data->is_path_modified = true;
     return true;
   }
@@ -273,7 +273,7 @@ bool BLK_bpath_foreach_path_allocated_process(BPathForeachPathData *bpath_data, 
 
   if (absolute_base_path) {
     STRNCPY(path_src_buf, *path);
-    BLI_path_abs(path_src_buf, absolute_base_path);
+    BLD_path_abs(path_src_buf, absolute_base_path);
     path_src = path_src_buf;
   }
   else {
@@ -282,7 +282,7 @@ bool BLK_bpath_foreach_path_allocated_process(BPathForeachPathData *bpath_data, 
 
   if (bpath_data->callback_function(bpath_data, path_dst, sizeof(path_dst), path_src)) {
     MEM_delete(*path);
-    (*path) = BLI_strdup(path_dst);
+    (*path) = BLD_strdup(path_dst);
     bpath_data->is_path_modified = true;
     return true;
   }
@@ -303,7 +303,7 @@ static bool check_missing_files_foreach_path_cb(BPathForeachPathData *bpath_data
 {
   ReportList *reports = static_cast<ReportList *>(bpath_data->user_data);
 
-  if (!BLI_exists(path_src)) {
+  if (!BLD_exists(path_src)) {
     ID *owner_id = bpath_data->owner_id;
     if (owner_id) {
       if (ID_IS_LINKED(owner_id)) {
@@ -376,15 +376,15 @@ static bool missing_files_find__recursive(const char *search_directory,
                                           int64_t *r_filesize,
                                           int *r_recurse_depth)
 {
-  /* TODO: Move this function to BLI_path_utils? The 'biggest size' behavior is quite specific
+  /* TODO: Move this function to BLD_path_utils? The 'biggest size' behavior is quite specific
    * though... */
   DIR *dir;
-  BLI_stat_t status;
+  BLD_stat_t status;
   char path[FILE_MAX];
   int64_t size;
   bool found = false;
 
-  BLI_assert(!BLI_path_is_rel(search_directory));
+  BLD_assert(!BLD_path_is_rel(search_directory));
   dir = opendir(search_directory);
 
   if (dir == nullptr) {
@@ -400,19 +400,19 @@ static bool missing_files_find__recursive(const char *search_directory,
       continue;
     }
 
-    BLI_path_join(path, sizeof(path), search_directory, de->d_name);
+    BLD_path_join(path, sizeof(path), search_directory, de->d_name);
 
-    if (BLI_stat(path, &status) == -1) {
+    if (BLD_stat(path, &status) == -1) {
       CLOG_WARN(&LOG, "Cannot get file status (`stat()`) of '%s'", path);
       continue;
     }
 
     if (S_ISREG(status.st_mode)) {                                  /* It is a file. */
-      if (BLI_path_ncmp(filename_src, de->d_name, FILE_MAX) == 0) { /* Names match. */
+      if (BLD_path_ncmp(filename_src, de->d_name, FILE_MAX) == 0) { /* Names match. */
         size = status.st_size;
         if ((size > 0) && (size > *r_filesize)) { /* Find the biggest matching file. */
           *r_filesize = size;
-          BLI_strncpy(r_filepath_new, path, FILE_MAX);
+          BLD_strncpy(r_filepath_new, path, FILE_MAX);
           found = true;
         }
       }
@@ -451,7 +451,7 @@ static bool missing_files_find_foreach_path_cb(BPathForeachPathData *bpath_data,
   int recurse_depth = 0;
   bool is_found;
 
-  if (!data->find_all && BLI_exists(path_src)) {
+  if (!data->find_all && BLD_exists(path_src)) {
     return false;
   }
 
@@ -460,13 +460,13 @@ static bool missing_files_find_foreach_path_cb(BPathForeachPathData *bpath_data,
   filepath_new[0] = '\0';
 
   is_found = missing_files_find__recursive(
-      data->searchdir, BLI_path_basename(path_src), filepath_new, &filesize, &recurse_depth);
+      data->searchdir, BLD_path_basename(path_src), filepath_new, &filesize, &recurse_depth);
 
   if (filesize == FILESIZE_INVALID_DIRECTORY) {
     BLK_reportf(data->reports,
                 RPT_WARNING,
                 "Could not open the directory '%s'",
-                BLI_path_basename(data->searchdir));
+                BLD_path_basename(data->searchdir));
     data->summary.count_failed++;
     return false;
   }
@@ -474,17 +474,17 @@ static bool missing_files_find_foreach_path_cb(BPathForeachPathData *bpath_data,
     BLK_reportf(data->reports,
                 RPT_WARNING,
                 "Could not find '%s' in '%s'",
-                BLI_path_basename(path_src),
+                BLD_path_basename(path_src),
                 data->searchdir);
     data->summary.count_failed++;
     return false;
   }
 
   /* Keep the path relative if the previous one was relative. */
-  if (BLI_path_is_rel(path_dst)) {
-    BLI_path_rel(filepath_new, data->basedir);
+  if (BLD_path_is_rel(path_dst)) {
+    BLD_path_rel(filepath_new, data->basedir);
   }
-  BLI_strncpy(path_dst, filepath_new, path_dst_maxncpy);
+  BLD_strncpy(path_dst, filepath_new, path_dst_maxncpy);
   data->summary.count_changed++;
   return true;
 }
@@ -542,25 +542,25 @@ static bool relative_rebase_foreach_path_cb(BPathForeachPathData *bpath_data,
 
   data->summary.count_total++;
 
-  if (!BLI_path_is_rel(path_src)) {
+  if (!BLD_path_is_rel(path_src)) {
     /* Absolute, leave this as-is. */
     return false;
   }
 
   char filepath[(FILE_MAXDIR * 2) + FILE_MAXFILE];
-  BLI_strncpy(filepath, path_src, FILE_MAX);
-  if (!BLI_path_abs(filepath, data->basedir_src)) {
+  BLD_strncpy(filepath, path_src, FILE_MAX);
+  if (!BLD_path_abs(filepath, data->basedir_src)) {
     BLK_reportf(data->reports, RPT_WARNING, "Path '%s' cannot be made absolute", path_src);
     data->summary.count_failed++;
     return false;
   }
 
-  BLI_path_normalize(filepath);
+  BLD_path_normalize(filepath);
 
   /* This may fail, if so it's fine to leave absolute since the path is still valid. */
-  BLI_path_rel(filepath, data->basedir_dst);
+  BLD_path_rel(filepath, data->basedir_dst);
 
-  BLI_strncpy(path_dst, filepath, path_dst_maxncpy);
+  BLD_strncpy(path_dst, filepath, path_dst_maxncpy);
   data->summary.count_changed++;
   return true;
 }
@@ -574,8 +574,8 @@ void BLK_bpath_relative_rebase(Main *bmain,
   BPathRebase_Data data = {nullptr};
   const int flag = (BLK_BPATH_FOREACH_PATH_SKIP_LINKED | BLK_BPATH_FOREACH_PATH_SKIP_MULTIFILE);
 
-  BLI_assert(basedir_src[0] != '\0');
-  BLI_assert(basedir_dst[0] != '\0');
+  BLD_assert(basedir_src[0] != '\0');
+  BLD_assert(basedir_dst[0] != '\0');
 
   data.basedir_src = basedir_src;
   data.basedir_dst = basedir_dst;
@@ -618,15 +618,15 @@ static bool relative_convert_foreach_path_cb(BPathForeachPathData *bpath_data,
   if (path_src[0] == '\0') {
     return false; /* Empty, nothing to make relative. */
   }
-  if (BLI_path_is_rel(path_src)) {
+  if (BLD_path_is_rel(path_src)) {
     return false; /* Already relative. */
   }
 
   char path_test[FILE_MAX];
   STRNCPY(path_test, path_src);
 
-  BLI_path_rel(path_test, data->basedir);
-  if (!BLI_path_is_rel(path_test)) {
+  BLD_path_rel(path_test, data->basedir);
+  if (!BLD_path_is_rel(path_test)) {
     const char *type_name = BLK_idtype_get_info_from_id(bpath_data->owner_id)->name;
     const char *id_name = bpath_data->owner_id->name + 2;
     BLK_reportf(data->reports,
@@ -639,7 +639,7 @@ static bool relative_convert_foreach_path_cb(BPathForeachPathData *bpath_data,
     return false;
   }
 
-  BLI_strncpy(path_dst, path_test, path_dst_maxncpy);
+  BLD_strncpy(path_dst, path_test, path_dst_maxncpy);
   data->summary.count_changed++;
   return true;
 }
@@ -653,14 +653,14 @@ static bool absolute_convert_foreach_path_cb(BPathForeachPathData *bpath_data,
 
   data->summary.count_total++;
 
-  if (!BLI_path_is_rel(path_src)) {
+  if (!BLD_path_is_rel(path_src)) {
     return false; /* Already absolute. */
   }
 
   char path_test[FILE_MAX];
   STRNCPY(path_test, path_src);
-  BLI_path_abs(path_test, data->basedir);
-  if (BLI_path_is_rel(path_test)) {
+  BLD_path_abs(path_test, data->basedir);
+  if (BLD_path_is_rel(path_test)) {
     const char *type_name = BLK_idtype_get_info_from_id(bpath_data->owner_id)->name;
     const char *id_name = bpath_data->owner_id->name + 2;
     BLK_reportf(data->reports,
@@ -673,7 +673,7 @@ static bool absolute_convert_foreach_path_cb(BPathForeachPathData *bpath_data,
     return false;
   }
 
-  BLI_strncpy(path_dst, path_test, path_dst_maxncpy);
+  BLD_strncpy(path_dst, path_test, path_dst_maxncpy);
   data->summary.count_changed++;
   return true;
 }
@@ -687,7 +687,7 @@ static void bpath_absolute_relative_convert(Main *bmain,
   BPathRemap_Data data = {nullptr};
   const int flag = BLK_BPATH_FOREACH_PATH_SKIP_LINKED;
 
-  BLI_assert(basedir[0] != '\0');
+  BLD_assert(basedir[0] != '\0');
   if (basedir[0] == '\0') {
     CLOG_ERROR(&LOG, "basedir='', this is a bug");
     return;
@@ -754,7 +754,7 @@ static bool bpath_list_append(BPathForeachPathData *bpath_data,
   char *filepath = path_store->filepath;
 
   memcpy(filepath, path_src, path_size);
-  BLI_addtail(path_list, path_store);
+  BLD_addtail(path_list, path_store);
   return false;
 }
 
@@ -767,18 +767,18 @@ static bool bpath_list_restore(BPathForeachPathData *bpath_data,
 
   /* `ls->first` should never be nullptr, because the number of paths should not change.
    * If this happens, there is a bug in caller code. */
-  BLI_assert(!path_list->is_empty());
+  BLD_assert(!path_list->is_empty());
 
   PathStore *path_store = path_list->first();
   const char *filepath = path_store->filepath;
   bool is_path_changed = false;
 
   if (!STREQ(path_src, filepath)) {
-    BLI_strncpy(path_dst, filepath, path_dst_maxncpy);
+    BLD_strncpy(path_dst, filepath, path_dst_maxncpy);
     is_path_changed = true;
   }
 
-  BLI_freelinkN(path_list, path_store);
+  BLD_freelinkN(path_list, path_store);
   return is_path_changed;
 }
 
@@ -813,7 +813,7 @@ void BLK_bpath_list_free(void *path_list_handle)
   ListBaseT<PathStore> *path_list = static_cast<ListBaseT<PathStore> *>(path_list_handle);
   /* The whole list should have been consumed by #BLK_bpath_list_restore, see also comment in
    * #bpath_list_restore. */
-  BLI_assert(path_list->is_empty());
+  BLD_assert(path_list->is_empty());
 
   path_list->free_no_destruct();
   MEM_delete(path_list);

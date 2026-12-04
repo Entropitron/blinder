@@ -22,8 +22,8 @@
 
 #include "BLD_listBase.h"
 
-#include "BLI_implicit_sharing.hh"
-#include "BLI_listbase.hh"
+#include "BLD_implicit_sharing.hh"
+#include "BLD_listbase.hh"
 
 #include "BLO_readfile.hh"
 #include "BLO_undofile.hh"
@@ -32,7 +32,7 @@
 #include "BLK_main.hh"
 #include "BLK_undo_system.hh"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLD_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 #include "writefile.hh"
 
@@ -42,7 +42,7 @@ namespace blinder {
 
 void BLO_memfile_free(MemFile *memfile)
 {
-  while (MemFileChunk *chunk = static_cast<MemFileChunk *>(BLI_pophead(&memfile->chunks))) {
+  while (MemFileChunk *chunk = static_cast<MemFileChunk *>(BLD_pophead(&memfile->chunks))) {
     if (chunk->is_identical == false) {
       MEM_delete(chunk->buf);
     }
@@ -78,7 +78,7 @@ void BLO_memfile_merge(MemFile *first, MemFile *second)
   for (MemFileChunk &fc : first->chunks) {
     if (!fc.is_identical) {
       if (MemFileChunk *sc = buffer_to_second_memchunk.lookup_default(fc.buf, nullptr)) {
-        BLI_assert(sc->is_identical);
+        BLD_assert(sc->is_identical);
         sc->is_identical = false;
         fc.is_identical = true;
       }
@@ -146,7 +146,7 @@ void BLO_memfile_chunk_add(MemFileWriteData *mem_data, const char *buf, size_t s
    * will then not be undo. Though it's not entirely clear that is wrong behavior. */
   curchunk->is_identical_future = true;
   curchunk->id_session_uid = mem_data->current_id_session_uid;
-  BLI_addtail(&memfile->chunks, curchunk);
+  BLD_addtail(&memfile->chunks, curchunk);
 
   /* we compare compchunk with buf */
   if (*compchunk_step != nullptr) {

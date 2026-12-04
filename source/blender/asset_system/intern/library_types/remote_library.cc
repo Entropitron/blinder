@@ -8,14 +8,14 @@
 
 #include <fmt/format.h>
 
-#include "BLI_assert.hh"
-#include "BLI_fileops.hh"
-#include "BLI_hash_md5.hh"
-#include "BLI_listbase.hh"
-#include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_ref.hh"
-#include "BLI_threads.hh"
+#include "BLD_assert.hh"
+#include "BLD_fileops.hh"
+#include "BLD_hash_md5.hh"
+#include "BLD_listbase.hh"
+#include "BLD_path_utils.hh"
+#include "BLD_string.hh"
+#include "BLD_string_ref.hh"
+#include "BLD_threads.hh"
 
 #include "BLDT_translation.hh"
 
@@ -73,7 +73,7 @@ RemoteLibraryDefinitionRef::RemoteLibraryDefinitionRef(const bUserAssetLibrary &
                      std::optional<StringRefNull>(library_definition.auth_token) :
                      std::nullopt)
 {
-  BLI_assert((library_definition.flag & ASSET_LIBRARY_USE_REMOTE_URL) != 0);
+  BLD_assert((library_definition.flag & ASSET_LIBRARY_USE_REMOTE_URL) != 0);
 }
 
 /* -------------------------------------------------------------------- */
@@ -132,7 +132,7 @@ PreferencesRemoteAssetLibrary::PreferencesRemoteAssetLibrary(
       user_library_(custom_library)
 {
   may_override_import_method_ = true;
-  BLI_assert(custom_library.flag & ASSET_LIBRARY_USE_REMOTE_URL);
+  BLD_assert(custom_library.flag & ASSET_LIBRARY_USE_REMOTE_URL);
 }
 
 std::optional<AssetLibraryReference> PreferencesRemoteAssetLibrary::library_reference() const
@@ -142,14 +142,14 @@ std::optional<AssetLibraryReference> PreferencesRemoteAssetLibrary::library_refe
     return {};
   }
 
-  const int index = BLI_findindex(&U.asset_libraries, library_definition);
+  const int index = BLD_findindex(&U.asset_libraries, library_definition);
   if (index == -1) {
     /* Should have been caught by the #user_asset_library() call above already. */
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return {};
   }
 
-  BLI_assert(library_definition->flag & ASSET_LIBRARY_USE_REMOTE_URL);
+  BLD_assert(library_definition->flag & ASSET_LIBRARY_USE_REMOTE_URL);
   AssetLibraryReference library_ref{};
   library_ref.type = ASSET_LIBRARY_CUSTOM;
   library_ref.custom_library_index = index;
@@ -187,7 +187,7 @@ std::optional<StringRefNull> PreferencesRemoteAssetLibrary::auth_token() const
     return std::nullopt;
   }
 
-  BLI_assert(library_definition->flag & ASSET_LIBRARY_USE_AUTH_TOKEN);
+  BLD_assert(library_definition->flag & ASSET_LIBRARY_USE_AUTH_TOKEN);
   return token;
 }
 
@@ -202,7 +202,7 @@ std::optional<eAssetImportMethod> PreferencesRemoteAssetLibrary::import_method()
             ASSET_IMPORT_APPEND_REUSE,
             ASSET_IMPORT_PACK))
   {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return ASSET_IMPORT_PACK;
   }
 
@@ -382,7 +382,7 @@ float remote_library_total_asset_downloads_progress()
   }
 
   const float progress = float(current_bytes) / expected_bytes;
-  BLI_assert(progress >= -0.0001f && progress <= 1.0001f);
+  BLD_assert(progress >= -0.0001f && progress <= 1.0001f);
   return std::clamp(progress, 0.0f, 1.0f);
 }
 
@@ -411,8 +411,8 @@ using UrlToLibraryStatusMap = Map<std::string /*url*/, asset_system::RemoteLibra
 static UrlToLibraryStatusMap &library_to_status_map()
 {
   static UrlToLibraryStatusMap map = UrlToLibraryStatusMap{};
-  BLI_assert_msg(
-      BLI_thread_is_main(),
+  BLD_assert_msg(
+      BLD_thread_is_main(),
       "Remote library status isn't synchronized and should only be accessed from the main thread");
   return map;
 }
@@ -424,7 +424,7 @@ void RemoteLibraryLoadingStatus::reset_timeout()
 
 void RemoteLibraryLoadingStatus::begin_loading(const StringRef url, const float timeout)
 {
-  BLI_assert(timeout > 0.0f);
+  BLD_assert(timeout > 0.0f);
 
   RemoteLibraryLoadingStatus new_status{};
   new_status.timeout_ = timeout;
@@ -660,7 +660,7 @@ bool RemoteLibraryLoadingStatus::handle_timeout(const StringRef url)
 
 void remote_library_request_download(const RemoteLibraryDefinitionRef &library_definition)
 {
-  BLI_assert_msg(BLI_thread_is_main(), "Calling into Python from a thread is not safe");
+  BLD_assert_msg(BLD_thread_is_main(), "Calling into Python from a thread is not safe");
   /* Ensure we don't attempt to download anything when online access is disabled. */
   if ((G.f & G_FLAG_INTERNET_ALLOW) == 0) {
     return;
@@ -670,7 +670,7 @@ void remote_library_request_download(const RemoteLibraryDefinitionRef &library_d
     return;
   }
 
-  BLI_assert_msg(!is_online_essentials_url(library_definition.remote_url) ||
+  BLD_assert_msg(!is_online_essentials_url(library_definition.remote_url) ||
                      is_online_essentials_dirpath(library_definition.cache_dirpath),
                  "The online essentials library must be downloaded to "
                  "online_essentials_cache_directory_path()");
@@ -684,7 +684,7 @@ void remote_library_request_download(const RemoteLibraryDefinitionRef &library_d
   }
 
   /* Returns true if the directory exists, also if it pre-existed. */
-  if (!BLI_dir_create_recursive(library_definition.cache_dirpath.c_str())) {
+  if (!BLD_dir_create_recursive(library_definition.cache_dirpath.c_str())) {
     return;
   }
 
@@ -744,7 +744,7 @@ static std::optional<std::string> remote_library_request_asset_download_file(
     const StringRefNull dst_filepath,
     const URLWithHash &asset_url)
 {
-  BLI_assert(library.remote_url());
+  BLD_assert(library.remote_url());
 
   if (dst_filepath.is_empty()) {
     BLK_reportf(
@@ -757,7 +757,7 @@ static std::optional<std::string> remote_library_request_asset_download_file(
 
   /* Protect against maliciously constructed file paths. This code can just check & reject, as the
    * actual sanitisation happens when the listing is downloaded (see `listing_downloader.py`). */
-  if (BLI_path_is_abs_from_cwd(dst_filepath.c_str())) {
+  if (BLD_path_is_abs_from_cwd(dst_filepath.c_str())) {
     /* Absolute file paths. */
     BLK_reportf(reports,
                 RPT_ERROR,
@@ -769,7 +769,7 @@ static std::optional<std::string> remote_library_request_asset_download_file(
   /* Check '..' entries, which can be "../" at the start of the path, or "/../" in the middle of
    * the path. */
   std::string path_native(dst_filepath);
-  BLI_path_slash_native(path_native.data());
+  BLD_path_slash_native(path_native.data());
 
   static constexpr char slash_dot_dot_slash[]{SEP, '.', '.', SEP, '\0'};
   static constexpr char const *dot_dot_slash = slash_dot_dot_slash + 1;
@@ -822,7 +822,7 @@ static std::optional<std::string> remote_library_request_asset_download_file(
         asset_name.c_str());
     return std::nullopt;
   }
-  BLI_SCOPED_DEFER([&] { IDP_FreeProperty(*abs_url_idptr); });
+  BLD_SCOPED_DEFER([&] { IDP_FreeProperty(*abs_url_idptr); });
   if (!*abs_url_idptr) {
     CLOG_ERROR(&LOG, "Failed to retrieve URL from downloader");
     return std::nullopt;
@@ -1013,7 +1013,7 @@ const int8_t REMOTE_LIBRARY_DIRNAME_LEN = 16;
 
 std::string remote_library_cache_directory_path_from_url(const StringRef remote_url)
 {
-  BLI_assert_msg(
+  BLD_assert_msg(
       remote_url != online_essentials_url(),
       "Online Essentials URL should use asset_system::online_essentials_cache_directory_path()");
 
@@ -1021,11 +1021,11 @@ std::string remote_library_cache_directory_path_from_url(const StringRef remote_
   {
     /* MD5 hash part. */
     uchar digest[16];
-    BLI_hash_md5_buffer(remote_url.data(), remote_url.size(), digest);
+    BLD_hash_md5_buffer(remote_url.data(), remote_url.size(), digest);
     char hex_digest[33];
-    BLI_hash_md5_to_hexdigest(digest, hex_digest);
+    BLD_hash_md5_to_hexdigest(digest, hex_digest);
     /* This adds a null terminator. */
-    BLI_strncpy(library_identifier, hex_digest, REMOTE_LIBRARY_DIRNAME_LEN + 1);
+    BLD_strncpy(library_identifier, hex_digest, REMOTE_LIBRARY_DIRNAME_LEN + 1);
   }
 
   return remote_library_cache_directory_path(library_identifier);
@@ -1037,7 +1037,7 @@ std::string remote_library_cache_directory_path(const StringRefNull library_dirn
   BLK_appdir_folder_caches(cache_path, sizeof(cache_path));
 
   char library_cache_path[FILE_MAXDIR];
-  BLI_path_join(library_cache_path,
+  BLD_path_join(library_cache_path,
                 sizeof(library_cache_path),
                 cache_path,
                 "remote-assets",
@@ -1051,12 +1051,12 @@ std::string remote_library_asset_preview_path(const AssetRepresentation &asset)
   const StringRefNull library_cache_dir = asset.owner_asset_library().root_path();
 
   char thumbs_dir_path[FILE_MAXDIR];
-  BLI_path_join(
+  BLD_path_join(
       thumbs_dir_path, sizeof(thumbs_dir_path), library_cache_dir.c_str(), "_thumbs", "large");
 
   const std::optional<StringRefNull> preview_url = asset.online_asset_preview_url();
   if (!preview_url) {
-    BLI_assert_unreachable();
+    BLD_assert_unreachable();
     return "";
   }
 
@@ -1066,13 +1066,13 @@ std::string remote_library_asset_preview_path(const AssetRepresentation &asset)
   {
     char hexdigest[33];
     uchar digest[16];
-    BLI_hash_md5_buffer(asset_path.data(), asset_path.size(), digest);
-    BLI_hash_md5_to_hexdigest(digest, hexdigest);
+    BLD_hash_md5_buffer(asset_path.data(), asset_path.size(), digest);
+    BLD_hash_md5_to_hexdigest(digest, hexdigest);
 
     /* If the download URL has an extension, preserve that for the downloaded file (will be
      * either the period before the last extension, or the null character at the end of the file
      * name). */
-    const char *ext = BLI_path_extension_or_end(preview_url->c_str());
+    const char *ext = BLD_path_extension_or_end(preview_url->c_str());
     SNPRINTF(thumb_name, "%s%s", hexdigest, ext);
   }
 
@@ -1084,7 +1084,7 @@ std::string remote_library_asset_preview_path(const AssetRepresentation &asset)
 
   /* Finally, the path of the thumbnail itself. */
   char thumb_path[FILE_MAX];
-  BLI_path_join(thumb_path, sizeof(thumb_path), thumbs_dir_path, thumb_prefix, thumb_name + 2);
+  BLD_path_join(thumb_path, sizeof(thumb_path), thumbs_dir_path, thumb_prefix, thumb_name + 2);
 
   return thumb_path;
 }
@@ -1098,7 +1098,7 @@ std::string remote_library_asset_preview_path(const AssetRepresentation &asset)
 std::string remote_library_top_meta_file_path(const RemoteLibraryDefinitionRef &library)
 {
   char filepath[FILE_MAX];
-  BLI_path_join(filepath,
+  BLD_path_join(filepath,
                 sizeof(filepath),
                 library.cache_dirpath.c_str(),
                 asset_system::REMOTE_LIBRARY_TOP_META_FILE_NAME.c_str());

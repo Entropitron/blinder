@@ -6,8 +6,8 @@
  * \ingroup bli
  */
 
-#include "BLI_bit_span.hh"
-#include "BLI_bit_span_ops.hh"
+#include "BLD_bit_span.hh"
+#include "BLD_bit_span_ops.hh"
 
 #include <ostream>
 
@@ -65,25 +65,25 @@ void MutableBitSpan::reset_all()
 
 void MutableBitSpan::copy_from(const BitSpan other)
 {
-  BLI_assert(this->size() == other.size());
+  BLD_assert(this->size() == other.size());
   copy_from_or(*this, other);
 }
 
 void MutableBitSpan::copy_from(const BoundedBitSpan other)
 {
-  BLI_assert(this->size() == other.size());
+  BLD_assert(this->size() == other.size());
   copy_from_or(*this, other);
 }
 
 void MutableBoundedBitSpan::copy_from(const BitSpan other)
 {
-  BLI_assert(this->size() == other.size());
+  BLD_assert(this->size() == other.size());
   copy_from_or(*this, other);
 }
 
 void MutableBoundedBitSpan::copy_from(const BoundedBitSpan other)
 {
-  BLI_assert(this->size() == other.size());
+  BLD_assert(this->size() == other.size());
   copy_from_or(*this, other);
 }
 
