@@ -26,6 +26,8 @@ arbitrary Python into the process.
 - Reference images
 - USD, USDA, USDC, USDZ, GLB, and glTF
 
+You give the agent text and images. The agent uses them to build the model in Blinder.
+
 ## Outputs
 
 - USD, USDA, USDC, USDZ, GLB, and glTF
@@ -39,9 +41,25 @@ agents compile, patch, and diff inside Blinder is `.blinder.json`.
 
 ## Platforms
 
-- **Linux x64** is the working platform.
+- **Linux x64** is the working platform. There is no Linux arm64 build.
 - **macOS arm64** is paused.
 - **Windows** is not supported.
+
+## Install (Linux x64)
+
+The published build is [Blinder v0.1.0](https://github.com/Entropitron/blinder/releases/tag/v0.1.0). Download `blinder-0.1.0-linux-x64.tar.gz` and `SHA256SUMS.txt` from that page. The archive unpacks to `blinder-5.3.0-linux-x64`.
+
+```bash
+curl -fsSL -O https://github.com/Entropitron/blinder/releases/download/v0.1.0/blinder-0.1.0-linux-x64.tar.gz
+curl -fsSL -O https://github.com/Entropitron/blinder/releases/download/v0.1.0/SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt
+tar -xzf blinder-0.1.0-linux-x64.tar.gz
+cd blinder-5.3.0-linux-x64
+./blinder --version
+./print-mcp-config.sh
+```
+
+`./print-mcp-config.sh` prints MCP client configs whose command is this unpacked `blinder` binary.
 
 ## Running
 
@@ -111,7 +129,7 @@ Flags read from `scripts/modules/blinder/server.py`:
 ## Building on Linux x64
 
 The CI preset is `build_files/cmake/config/blinder_agent_full.cmake`. The
-executable is `blinder`. The CMake target is still named `blender`.
+executable and the CMake target are both named `blinder`.
 
 ```bash
 cmake -G Ninja -S . -B build_agent \
