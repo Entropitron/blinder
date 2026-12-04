@@ -89,7 +89,7 @@ PyDoc_STRVAR(
 /* Receive a Python Tuple as parameter to represent the region range. */
 static PyObject *bpy_rna_region_as_string(PyObject *self, PyObject *args, PyObject *kwds)
 {
-  BPy_StructRNA *pyrna = reinterpret_cast<BPy_StructRNA *>(self);
+  BLPy_StructRNA *pyrna = reinterpret_cast<BLPy_StructRNA *>(self);
   Text *text = static_cast<Text *>(pyrna->ptr->data);
   /* Parse the region range. */
   std::optional<TextRegion> region;
@@ -162,7 +162,7 @@ PyDoc_STRVAR(
     "   :type range: tuple[tuple[int, int], tuple[int, int]] | None\n");
 static PyObject *bpy_rna_region_from_string(PyObject *self, PyObject *args, PyObject *kwds)
 {
-  BPy_StructRNA *pyrna = reinterpret_cast<BPy_StructRNA *>(self);
+  BLPy_StructRNA *pyrna = reinterpret_cast<BLPy_StructRNA *>(self);
   Text *text = static_cast<Text *>(pyrna->ptr->data);
 
   /* Parse the region range. */

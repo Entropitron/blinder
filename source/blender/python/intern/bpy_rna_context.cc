@@ -732,10 +732,10 @@ static PyObject *bpy_context_temp_override(PyObject *self, PyObject *args, PyObj
   }
 
   struct {
-    BPy_StructRNA_Parse window;
-    BPy_StructRNA_Parse screen;
-    BPy_StructRNA_Parse area;
-    BPy_StructRNA_Parse region;
+    BLPy_StructRNA_Parse window;
+    BLPy_StructRNA_Parse screen;
+    BLPy_StructRNA_Parse area;
+    BLPy_StructRNA_Parse region;
   } params{};
   params.window.type = BLR_Window;
   params.screen.type = BLR_Screen;

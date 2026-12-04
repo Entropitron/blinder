@@ -560,8 +560,8 @@ enum {
 /* Only for #BMLoop to select an edge. */
 #define BM_ELEM_SELECT_UV_EDGE BM_ELEM_SEAM
 
-struct BPy_BMGeneric;
-extern void bpy_bm_generic_invalidate(struct BPy_BMGeneric *self);
+struct BLPy_BMGeneric;
+extern void bpy_bm_generic_invalidate(struct BLPy_BMGeneric *self);
 
 using BMElemFilterFunc = bool (*)(const BMElem *, void *user_data);
 using BMVertFilterFunc = bool (*)(const BMVert *, void *user_data);

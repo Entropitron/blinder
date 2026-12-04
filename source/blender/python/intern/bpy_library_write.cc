@@ -66,7 +66,7 @@ PyDoc_STRVAR(
     "   :type fake_user: bool\n"
     "   :param compress: When True, write a compressed blend file.\n"
     "   :type compress: bool\n");
-static PyObject *bpy_lib_write(BPy_PropertyRNA *self, PyObject *args, PyObject *kw)
+static PyObject *bpy_lib_write(BLPy_PropertyRNA *self, PyObject *args, PyObject *kw)
 {
   /* args */
   PyC_UnicodeAsBytesAndSize_Data filepath_data = {nullptr};
@@ -183,7 +183,7 @@ static PyObject *bpy_lib_write(BPy_PropertyRNA *self, PyObject *args, PyObject *
     Py_INCREF(py_return_value);
   }
   else {
-    if (BPy_reports_to_error(&reports, PyExc_IOError, false) == 0) {
+    if (BLPy_reports_to_error(&reports, PyExc_IOError, false) == 0) {
       PyErr_SetString(PyExc_IOError, "Unknown error writing library data");
     }
     py_return_value = nullptr;

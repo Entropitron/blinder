@@ -15,7 +15,7 @@
  *
  *   Failure to import any modules prevents any further execution.
  *
- * - `err_info` #BPy_RunErrInfo is passed to some functions so errors can be forwarded to the UI.
+ * - `err_info` #BLPy_RunErrInfo is passed to some functions so errors can be forwarded to the UI.
  *   Option (when NULL errors are printed to the `stdout` and cleared).
  *   However this should be used in any case the error would be useful to show to the user.
  */
@@ -153,7 +153,7 @@ std::optional<IDProperty *> BPY_run_string_exec_with_locals_return_idprop(
  * \note When this struct is passed in as NULL,
  * print errors to the `stdout` and clear.
  */
-struct BPy_RunErrInfo {
+struct BLPy_RunErrInfo {
   /** Brief text, single line (can show this in status bar for example). */
   bool use_single_line_error;
 
@@ -178,7 +178,7 @@ struct BPy_RunErrInfo {
 [[nodiscard]] bool BPY_run_string_as_number(bContext *C,
                                             const char *imports[],
                                             const char *expr,
-                                            BPy_RunErrInfo *err_info,
+                                            BLPy_RunErrInfo *err_info,
                                             double *r_value) ATTR_NONNULL(1, 3, 5);
 /**
  * Evaluate `expr` as an integer or pointer.
@@ -195,7 +195,7 @@ struct BPy_RunErrInfo {
 [[nodiscard]] bool BPY_run_string_as_intptr(bContext *C,
                                             const char *imports[],
                                             const char *expr,
-                                            BPy_RunErrInfo *err_info,
+                                            BLPy_RunErrInfo *err_info,
                                             intptr_t *r_value) ATTR_NONNULL(1, 3, 5);
 /**
  * Evaluate `expr` as a string.
@@ -210,7 +210,7 @@ struct BPy_RunErrInfo {
 [[nodiscard]] bool BPY_run_string_as_string_and_len(bContext *C,
                                                     const char *imports[],
                                                     const char *expr,
-                                                    BPy_RunErrInfo *err_info,
+                                                    BLPy_RunErrInfo *err_info,
                                                     char **r_value,
                                                     size_t *r_value_len) ATTR_NONNULL(1, 3, 5, 6);
 
@@ -218,7 +218,7 @@ struct BPy_RunErrInfo {
 [[nodiscard]] bool BPY_run_string_as_string(bContext *C,
                                             const char *imports[],
                                             const char *expr,
-                                            BPy_RunErrInfo *err_info,
+                                            BLPy_RunErrInfo *err_info,
                                             char **r_value) ATTR_NONNULL(1, 3, 5);
 
 /**
@@ -235,7 +235,7 @@ struct BPy_RunErrInfo {
 [[nodiscard]] bool BPY_run_string_as_string_and_len_or_none(bContext *C,
                                                             const char *imports[],
                                                             const char *expr,
-                                                            BPy_RunErrInfo *err_info,
+                                                            BLPy_RunErrInfo *err_info,
                                                             char **r_value,
                                                             size_t *r_value_len)
     ATTR_NONNULL(1, 3, 5, 6);
@@ -244,7 +244,7 @@ struct BPy_RunErrInfo {
 [[nodiscard]] bool BPY_run_string_as_string_or_none(bContext *C,
                                                     const char *imports[],
                                                     const char *expr,
-                                                    BPy_RunErrInfo *err_info,
+                                                    BLPy_RunErrInfo *err_info,
                                                     char **r_value) ATTR_NONNULL(1, 3, 5);
 
 /** \} */

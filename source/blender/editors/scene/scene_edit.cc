@@ -109,7 +109,7 @@ bool ED_scene_replace_active_for_deletion(bContext &C, Main &bmain, Scene &scene
     return false;
   }
 
-  /* NOTE: Usages of BPy_..._ALLOW_THREADS macros below are necessary because this code is also
+  /* NOTE: Usages of BLPy_..._ALLOW_THREADS macros below are necessary because this code is also
    * called from RNA (and therefore BPY). */
 
   /* Cancel animation playback. */
@@ -117,11 +117,11 @@ bool ED_scene_replace_active_for_deletion(bContext &C, Main &bmain, Scene &scene
     ScreenAnimData *sad = static_cast<ScreenAnimData *>(screen->animtimer->customdata);
     if (sad->scene == &scene) {
 #ifdef WITH_PYTHON
-      BPy_BEGIN_ALLOW_THREADS;
+      BLPy_BEGIN_ALLOW_THREADS;
 #endif
       ED_screen_animation_play(&C, 0, 0);
 #ifdef WITH_PYTHON
-      BPy_END_ALLOW_THREADS;
+      BLPy_END_ALLOW_THREADS;
 #endif
     }
   }
@@ -136,11 +136,11 @@ bool ED_scene_replace_active_for_deletion(bContext &C, Main &bmain, Scene &scene
     }
     if (win.scene == &scene) {
 #ifdef WITH_PYTHON
-      BPy_BEGIN_ALLOW_THREADS;
+      BLPy_BEGIN_ALLOW_THREADS;
 #endif
       WM_window_set_active_scene(&bmain, &C, &win, scene_new);
 #ifdef WITH_PYTHON
-      BPy_END_ALLOW_THREADS;
+      BLPy_END_ALLOW_THREADS;
 #endif
     }
   }
@@ -158,11 +158,11 @@ bool ED_scene_replace_active_for_deletion(bContext &C, Main &bmain, Scene &scene
    * background mode) where the state of available Windows may prevent this from happening. */
   if (CTX_data_scene(&C) == &scene) {
 #ifdef WITH_PYTHON
-    BPy_BEGIN_ALLOW_THREADS;
+    BLPy_BEGIN_ALLOW_THREADS;
 #endif
     CTX_data_scene_set(&C, scene_new);
 #ifdef WITH_PYTHON
-    BPy_END_ALLOW_THREADS;
+    BLPy_END_ALLOW_THREADS;
 #endif
   }
 

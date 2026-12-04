@@ -291,7 +291,7 @@ bool user_string_to_number(bContext *C,
                            char **r_error)
 {
 #ifdef WITH_PYTHON
-  BPy_RunErrInfo err_info{};
+  BLPy_RunErrInfo err_info{};
   err_info.use_single_line_error = use_single_line_error;
   err_info.r_string = r_error;
 

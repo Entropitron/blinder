@@ -21,7 +21,7 @@
 
 namespace blinder {
 
-short BPy_reports_to_error(ReportList *reports, PyObject *exception, const bool clear)
+short BLPy_reports_to_error(ReportList *reports, PyObject *exception, const bool clear)
 {
   char *report_str;
 
@@ -39,7 +39,7 @@ short BPy_reports_to_error(ReportList *reports, PyObject *exception, const bool 
   return (report_str == nullptr) ? 0 : -1;
 }
 
-void BPy_reports_write_stdout(const ReportList *reports, const char *header)
+void BLPy_reports_write_stdout(const ReportList *reports, const char *header)
 {
   const Report *report;
   for (report = reports->list.first(); report; report = report->next) {
@@ -64,7 +64,7 @@ void BPy_reports_write_stdout(const ReportList *reports, const char *header)
   }
 }
 
-bool BPy_errors_to_report_ex(ReportList *reports,
+bool BLPy_errors_to_report_ex(ReportList *reports,
                              const char *error_prefix,
                              const bool use_full,
                              const bool use_location)
@@ -133,9 +133,9 @@ bool BPy_errors_to_report_ex(ReportList *reports,
   return true;
 }
 
-bool BPy_errors_to_report(ReportList *reports)
+bool BLPy_errors_to_report(ReportList *reports)
 {
-  return BPy_errors_to_report_ex(reports, nullptr, true, true);
+  return BLPy_errors_to_report_ex(reports, nullptr, true, true);
 }
 
 }  // namespace blinder

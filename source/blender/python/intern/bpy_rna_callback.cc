@@ -116,7 +116,7 @@ static void cb_wm_cursor_draw(bContext *C,
 }
 
 #if 0
-PyObject *pyrna_callback_add(BPy_StructRNA *self, PyObject *args)
+PyObject *pyrna_callback_add(BLPy_StructRNA *self, PyObject *args)
 {
   void *handle;
 
@@ -167,7 +167,7 @@ PyObject *pyrna_callback_add(BPy_StructRNA *self, PyObject *args)
   return PyCapsule_New((void *)handle, rna_capsule_id, nullptr);
 }
 
-PyObject *pyrna_callback_remove(BPy_StructRNA *self, PyObject *args)
+PyObject *pyrna_callback_remove(BLPy_StructRNA *self, PyObject *args)
 {
   PyObject *py_handle;
   void *handle;
@@ -297,8 +297,8 @@ PyObject *pyrna_callback_classmethod_add(PyObject * /*self*/, PyObject *args)
 
   if (srna == BLR_WindowManager) {
     struct {
-      BPy_EnumProperty_Parse space_type_enum;
-      BPy_EnumProperty_Parse region_type_enum;
+      BLPy_EnumProperty_Parse space_type_enum;
+      BLPy_EnumProperty_Parse region_type_enum;
     } params{};
     params.space_type_enum.items = rna_enum_space_type_items;
     params.space_type_enum.value = SPACE_TYPE_ANY;
@@ -333,8 +333,8 @@ PyObject *pyrna_callback_classmethod_add(PyObject * /*self*/, PyObject *args)
   }
   else if (BLR_struct_is_a(srna, BLR_Space)) {
     struct {
-      BPy_EnumProperty_Parse region_type_enum;
-      BPy_EnumProperty_Parse event_enum;
+      BLPy_EnumProperty_Parse region_type_enum;
+      BLPy_EnumProperty_Parse event_enum;
     } params{};
     params.region_type_enum.items = rna_enum_region_type_items;
     params.event_enum.items = region_draw_mode_items;
@@ -438,7 +438,7 @@ PyObject *pyrna_callback_classmethod_remove(PyObject * /*self*/, PyObject *args)
   else if (BLR_struct_is_a(srna, BLR_Space)) {
     const char *error_prefix = "Space.draw_handler_remove";
     struct {
-      BPy_EnumProperty_Parse region_type_enum;
+      BLPy_EnumProperty_Parse region_type_enum;
     } params{};
     params.region_type_enum.items = rna_enum_region_type_items;
 

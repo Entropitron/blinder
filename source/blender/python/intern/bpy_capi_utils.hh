@@ -27,12 +27,12 @@ struct ReportList;
  * \param clear: When `true`, #BLK_reports_free is called on the given `reports`, which should
  * then be considered as 'freed' data and not used anymore.
  */
-short BPy_reports_to_error(struct ReportList *reports, PyObject *exception, bool clear);
+short BLPy_reports_to_error(struct ReportList *reports, PyObject *exception, bool clear);
 /**
  * A version of #BLK_report_write_file_fp that uses Python's stdout.
  */
-void BPy_reports_write_stdout(const struct ReportList *reports, const char *header);
-bool BPy_errors_to_report_ex(struct ReportList *reports,
+void BLPy_reports_write_stdout(const struct ReportList *reports, const char *header);
+bool BLPy_errors_to_report_ex(struct ReportList *reports,
                              const char *error_prefix,
                              bool use_full,
                              bool use_location);
@@ -45,7 +45,7 @@ bool BPy_errors_to_report_ex(struct ReportList *reports,
  *
  * \note The caller is responsible for clearing the error (see #PyErr_Clear).
  */
-bool BPy_errors_to_report(struct ReportList *reports);
+bool BLPy_errors_to_report(struct ReportList *reports);
 
 struct bContext *BPY_context_get();
 

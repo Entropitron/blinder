@@ -17,7 +17,7 @@ namespace blinder {
 struct bContext;
 
 /** Creates the `blinder` module and adds it to `sys.modules` for importing. */
-void BPy_init_modules(bContext *C);
+void BLPy_init_modules(bContext *C);
 
 extern PyObject *bpy_package_py;
 

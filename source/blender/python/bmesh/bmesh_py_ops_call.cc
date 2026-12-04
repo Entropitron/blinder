@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pybmesh
  *
- * This file provides __call__ aka BPy_BMO_call for
+ * This file provides __call__ aka BLPy_BMO_call for
  * the bmesh operator and has been given its own file
  * because argument conversion is involved.
  */
@@ -50,7 +50,7 @@ static int bpy_bm_op_as_py_error(BMesh *bm)
  * \param htype: Test \a value matches this type.
  * \param descr: Description text.
  */
-static int bpy_slot_from_py_elem_check(BPy_BMElem *value,
+static int bpy_slot_from_py_elem_check(BLPy_BMElem *value,
                                        BMesh *bm,
                                        const char htype,
                                        /* for error messages */
@@ -58,13 +58,13 @@ static int bpy_slot_from_py_elem_check(BPy_BMElem *value,
                                        const char *slot_name,
                                        const char *descr)
 {
-  if (!BPy_BMElem_Check(value) || !(value->ele->head.htype & htype)) {
+  if (!BLPy_BMElem_Check(value) || !(value->ele->head.htype & htype)) {
     PyErr_Format(PyExc_TypeError,
                  "%.200s: keyword \"%.200s\" %.200s, expected a %.200s not %.200s",
                  opname,
                  slot_name,
                  descr,
-                 BPy_BMElem_StringFromHType(htype),
+                 BLPy_BMElem_StringFromHType(htype),
                  Py_TYPE(value)->tp_name);
     return -1;
   }
@@ -96,7 +96,7 @@ static int bpy_slot_from_py_elem_check(BPy_BMElem *value,
  * \param htype_bmo: The type(s) supported by the target slot.
  * \param descr: Description text.
  */
-static int bpy_slot_from_py_elemseq_check(BPy_BMGeneric *value,
+static int bpy_slot_from_py_elemseq_check(BLPy_BMGeneric *value,
                                           BMesh *bm,
                                           const char htype_py,
                                           const char htype_bmo,
@@ -130,8 +130,8 @@ static int bpy_slot_from_py_elemseq_check(BPy_BMGeneric *value,
                  opname,
                  slot_name,
                  descr,
-                 BPy_BMElem_StringFromHType_ex(htype_bmo, str_bmo),
-                 BPy_BMElem_StringFromHType_ex(htype_py, str_py));
+                 BLPy_BMElem_StringFromHType_ex(htype_bmo, str_bmo),
+                 BLPy_BMElem_StringFromHType_ex(htype_py, str_py));
     return -1;
   }
 
@@ -256,7 +256,7 @@ static int bpy_slot_from_py(BMesh *bm,
     }
     case BMO_OP_SLOT_ELEMENT_BUF: {
       if (slot->slot_subtype.elem & BMO_OP_SLOT_SUBTYPE_ELEM_IS_SINGLE) {
-        if (bpy_slot_from_py_elem_check(reinterpret_cast<BPy_BMElem *>(value),
+        if (bpy_slot_from_py_elem_check(reinterpret_cast<BLPy_BMElem *>(value),
                                         bm,
                                         (slot->slot_subtype.elem & BM_ALL_NOLOOP),
                                         opname,
@@ -267,7 +267,7 @@ static int bpy_slot_from_py(BMesh *bm,
         }
 
         BMO_slot_buffer_from_single(
-            bmop, slot, &(reinterpret_cast<BPy_BMElem *>(value))->ele->head);
+            bmop, slot, &(reinterpret_cast<BLPy_BMElem *>(value))->ele->head);
       }
       else {
         /* there are many ways we could interpret arguments, for now...
@@ -280,8 +280,8 @@ static int bpy_slot_from_py(BMesh *bm,
          *   ('VERT', {'TAG'})
          */
 
-        if (BPy_BMVertSeq_Check(value)) {
-          if (bpy_slot_from_py_elemseq_check(reinterpret_cast<BPy_BMGeneric *>(value),
+        if (BLPy_BMVertSeq_Check(value)) {
+          if (bpy_slot_from_py_elemseq_check(reinterpret_cast<BLPy_BMGeneric *>(value),
                                              bm,
                                              BM_VERT,
                                              (slot->slot_subtype.elem & BM_ALL_NOLOOP),
@@ -294,8 +294,8 @@ static int bpy_slot_from_py(BMesh *bm,
 
           BMO_slot_buffer_from_all(bm, bmop, bmop->slots_in, slot_name, BM_VERT);
         }
-        else if (BPy_BMEdgeSeq_Check(value)) {
-          if (bpy_slot_from_py_elemseq_check(reinterpret_cast<BPy_BMGeneric *>(value),
+        else if (BLPy_BMEdgeSeq_Check(value)) {
+          if (bpy_slot_from_py_elemseq_check(reinterpret_cast<BLPy_BMGeneric *>(value),
                                              bm,
                                              BM_EDGE,
                                              (slot->slot_subtype.elem & BM_ALL_NOLOOP),
@@ -308,8 +308,8 @@ static int bpy_slot_from_py(BMesh *bm,
 
           BMO_slot_buffer_from_all(bm, bmop, bmop->slots_in, slot_name, BM_EDGE);
         }
-        else if (BPy_BMFaceSeq_Check(value)) {
-          if (bpy_slot_from_py_elemseq_check(reinterpret_cast<BPy_BMGeneric *>(value),
+        else if (BLPy_BMFaceSeq_Check(value)) {
+          if (bpy_slot_from_py_elemseq_check(reinterpret_cast<BLPy_BMGeneric *>(value),
                                              bm,
                                              BM_FACE,
                                              (slot->slot_subtype.elem & BM_ALL_NOLOOP),
@@ -322,16 +322,16 @@ static int bpy_slot_from_py(BMesh *bm,
           BMO_slot_buffer_from_all(bm, bmop, bmop->slots_in, slot_name, BM_FACE);
         }
 
-        else if (BPy_BMElemSeq_Check(value)) {
+        else if (BLPy_BMElemSeq_Check(value)) {
           BMIter iter;
           BMHeader *ele;
           int tot;
           uint i;
 
           if (bpy_slot_from_py_elemseq_check(
-                  reinterpret_cast<BPy_BMGeneric *>(value),
+                  reinterpret_cast<BLPy_BMGeneric *>(value),
                   bm,
-                  bm_iter_itype_htype_map[(reinterpret_cast<BPy_BMElemSeq *>(value))->itype],
+                  bm_iter_itype_htype_map[(reinterpret_cast<BLPy_BMElemSeq *>(value))->itype],
                   (slot->slot_subtype.elem & BM_ALL_NOLOOP),
                   opname,
                   slot_name,
@@ -348,7 +348,7 @@ static int bpy_slot_from_py(BMesh *bm,
           BMO_slot_buffer_alloc(bmop, bmop->slots_in, slot_name, tot);
 
           i = 0;
-          BM_ITER_BPY_BM_SEQ (ele, &iter, ((BPy_BMElemSeq *)value)) {
+          BM_ITER_BPY_BM_SEQ (ele, &iter, ((BLPy_BMElemSeq *)value)) {
             slot->data.buf[i] = ele;
             i++;
           }
@@ -359,7 +359,7 @@ static int bpy_slot_from_py(BMesh *bm,
           Py_ssize_t elem_array_len;
 
           elem_array = static_cast<BMElem **>(
-              BPy_BMElem_PySeq_As_Array(&bm,
+              BLPy_BMElem_PySeq_As_Array(&bm,
                                         value,
                                         0,
                                         PY_SSIZE_T_MAX,
@@ -421,7 +421,7 @@ static int bpy_slot_from_py(BMesh *bm,
             PyObject *arg_key, *arg_value;
             Py_ssize_t arg_pos = 0;
             while (PyDict_Next(value, &arg_pos, &arg_key, &arg_value)) {
-              if (bpy_slot_from_py_elem_check(reinterpret_cast<BPy_BMElem *>(arg_key),
+              if (bpy_slot_from_py_elem_check(reinterpret_cast<BLPy_BMElem *>(arg_key),
                                               bm,
                                               BM_ALL_NOLOOP,
                                               opname,
@@ -431,7 +431,7 @@ static int bpy_slot_from_py(BMesh *bm,
                 return -1; /* error is set in bpy_slot_from_py_elem_check() */
               }
 
-              if (bpy_slot_from_py_elem_check(reinterpret_cast<BPy_BMElem *>(arg_value),
+              if (bpy_slot_from_py_elem_check(reinterpret_cast<BLPy_BMElem *>(arg_value),
                                               bm,
                                               BM_ALL_NOLOOP,
                                               opname,
@@ -443,8 +443,8 @@ static int bpy_slot_from_py(BMesh *bm,
 
               BMO_slot_map_elem_insert(bmop,
                                        slot,
-                                       (reinterpret_cast<BPy_BMElem *>(arg_key))->ele,
-                                       (reinterpret_cast<BPy_BMElem *>(arg_value))->ele);
+                                       (reinterpret_cast<BLPy_BMElem *>(arg_key))->ele,
+                                       (reinterpret_cast<BLPy_BMElem *>(arg_value))->ele);
             }
           }
           break;
@@ -456,7 +456,7 @@ static int bpy_slot_from_py(BMesh *bm,
             while (PyDict_Next(value, &arg_pos, &arg_key, &arg_value)) {
               float value_f;
 
-              if (bpy_slot_from_py_elem_check(reinterpret_cast<BPy_BMElem *>(arg_key),
+              if (bpy_slot_from_py_elem_check(reinterpret_cast<BLPy_BMElem *>(arg_key),
                                               bm,
                                               BM_ALL_NOLOOP,
                                               opname,
@@ -479,7 +479,7 @@ static int bpy_slot_from_py(BMesh *bm,
               }
 
               BMO_slot_map_float_insert(
-                  bmop, slot, (reinterpret_cast<BPy_BMElem *>(arg_key))->ele, value_f);
+                  bmop, slot, (reinterpret_cast<BLPy_BMElem *>(arg_key))->ele, value_f);
             }
           }
           break;
@@ -491,7 +491,7 @@ static int bpy_slot_from_py(BMesh *bm,
             while (PyDict_Next(value, &arg_pos, &arg_key, &arg_value)) {
               int value_i;
 
-              if (bpy_slot_from_py_elem_check(reinterpret_cast<BPy_BMElem *>(arg_key),
+              if (bpy_slot_from_py_elem_check(reinterpret_cast<BLPy_BMElem *>(arg_key),
                                               bm,
                                               BM_ALL_NOLOOP,
                                               opname,
@@ -514,7 +514,7 @@ static int bpy_slot_from_py(BMesh *bm,
               }
 
               BMO_slot_map_int_insert(
-                  bmop, slot, (reinterpret_cast<BPy_BMElem *>(arg_key))->ele, value_i);
+                  bmop, slot, (reinterpret_cast<BLPy_BMElem *>(arg_key))->ele, value_i);
             }
           }
           break;
@@ -526,7 +526,7 @@ static int bpy_slot_from_py(BMesh *bm,
             while (PyDict_Next(value, &arg_pos, &arg_key, &arg_value)) {
               int value_i;
 
-              if (bpy_slot_from_py_elem_check(reinterpret_cast<BPy_BMElem *>(arg_key),
+              if (bpy_slot_from_py_elem_check(reinterpret_cast<BLPy_BMElem *>(arg_key),
                                               bm,
                                               BM_ALL_NOLOOP,
                                               opname,
@@ -549,7 +549,7 @@ static int bpy_slot_from_py(BMesh *bm,
               }
 
               BMO_slot_map_bool_insert(
-                  bmop, slot, (reinterpret_cast<BPy_BMElem *>(arg_key))->ele, value_i != 0);
+                  bmop, slot, (reinterpret_cast<BLPy_BMElem *>(arg_key))->ele, value_i != 0);
             }
           }
           break;
@@ -562,7 +562,7 @@ static int bpy_slot_from_py(BMesh *bm,
               /* Borrow from the set. */
               Py_DECREF(arg_key);
 
-              if (bpy_slot_from_py_elem_check(reinterpret_cast<BPy_BMElem *>(arg_key),
+              if (bpy_slot_from_py_elem_check(reinterpret_cast<BLPy_BMElem *>(arg_key),
                                               bm,
                                               BM_ALL_NOLOOP,
                                               opname,
@@ -574,7 +574,7 @@ static int bpy_slot_from_py(BMesh *bm,
               }
 
               BMO_slot_map_empty_insert(
-                  bmop, slot, (reinterpret_cast<BPy_BMElem *>(arg_key))->ele);
+                  bmop, slot, (reinterpret_cast<BLPy_BMElem *>(arg_key))->ele);
             }
             Py_DECREF(it);
             if (arg_key) {
@@ -641,7 +641,7 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
     case BMO_OP_SLOT_ELEMENT_BUF: {
       if (slot->slot_subtype.elem & BMO_OP_SLOT_SUBTYPE_ELEM_IS_SINGLE) {
         BMHeader *ele = static_cast<BMHeader *>(BMO_slot_buffer_get_single(slot));
-        item = ele ? BPy_BMElem_CreatePyObject(bm, ele) : Py_NewRef(Py_None);
+        item = ele ? BLPy_BMElem_CreatePyObject(bm, ele) : Py_NewRef(Py_None);
       }
       else {
         const int size = slot->len;
@@ -651,7 +651,7 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
         item = PyList_New(size);
         for (j = 0; j < size; j++) {
           BMHeader *ele = static_cast<BMHeader *>(buffer[j]);
-          PyList_SET_ITEM(item, j, BPy_BMElem_CreatePyObject(bm, ele));
+          PyList_SET_ITEM(item, j, BLPy_BMElem_CreatePyObject(bm, ele));
         }
       }
       break;
@@ -668,8 +668,8 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
               BMHeader *ele_key = static_cast<BMHeader *>(BLI_ghashIterator_getKey(&hash_iter));
               void *ele_val = BLI_ghashIterator_getValue(&hash_iter);
 
-              PyObject *py_key = BPy_BMElem_CreatePyObject(bm, ele_key);
-              PyObject *py_val = BPy_BMElem_CreatePyObject(bm, static_cast<BMHeader *>(ele_val));
+              PyObject *py_key = BLPy_BMElem_CreatePyObject(bm, ele_key);
+              PyObject *py_val = BLPy_BMElem_CreatePyObject(bm, static_cast<BMHeader *>(ele_val));
 
               PyDict_SetItem(item, py_key, py_val);
               Py_DECREF(py_key);
@@ -685,7 +685,7 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
               BMHeader *ele_key = static_cast<BMHeader *>(BLI_ghashIterator_getKey(&hash_iter));
               void *ele_val = BLI_ghashIterator_getValue(&hash_iter);
 
-              PyObject *py_key = BPy_BMElem_CreatePyObject(bm, ele_key);
+              PyObject *py_key = BLPy_BMElem_CreatePyObject(bm, ele_key);
               PyObject *py_val = PyFloat_FromDouble(*reinterpret_cast<float *>(&ele_val));
 
               PyDict_SetItem(item, py_key, py_val);
@@ -702,7 +702,7 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
               BMHeader *ele_key = static_cast<BMHeader *>(BLI_ghashIterator_getKey(&hash_iter));
               void *ele_val = BLI_ghashIterator_getValue(&hash_iter);
 
-              PyObject *py_key = BPy_BMElem_CreatePyObject(bm, ele_key);
+              PyObject *py_key = BLPy_BMElem_CreatePyObject(bm, ele_key);
               PyObject *py_val = PyLong_FromLong(*reinterpret_cast<int *>(&ele_val));
 
               PyDict_SetItem(item, py_key, py_val);
@@ -719,7 +719,7 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
               BMHeader *ele_key = static_cast<BMHeader *>(BLI_ghashIterator_getKey(&hash_iter));
               void *ele_val = BLI_ghashIterator_getValue(&hash_iter);
 
-              PyObject *py_key = BPy_BMElem_CreatePyObject(bm, ele_key);
+              PyObject *py_key = BLPy_BMElem_CreatePyObject(bm, ele_key);
               PyObject *py_val = PyBool_FromLong(*reinterpret_cast<bool *>(&ele_val));
 
               PyDict_SetItem(item, py_key, py_val);
@@ -735,7 +735,7 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
             GHASH_ITER (hash_iter, slot_hash) {
               BMHeader *ele_key = static_cast<BMHeader *>(BLI_ghashIterator_getKey(&hash_iter));
 
-              PyObject *py_key = BPy_BMElem_CreatePyObject(bm, ele_key);
+              PyObject *py_key = BLPy_BMElem_CreatePyObject(bm, ele_key);
 
               PySet_Add(item, py_key);
 
@@ -757,16 +757,16 @@ static PyObject *bpy_slot_to_py(BMesh *bm, BMOpSlot *slot)
   return item;
 }
 
-PyObject *BPy_BMO_call(BPy_BMeshOpFunc *self, PyObject *args, PyObject *kw)
+PyObject *BLPy_BMO_call(BLPy_BMeshOpFunc *self, PyObject *args, PyObject *kw)
 {
   PyObject *ret;
-  BPy_BMesh *py_bm;
+  BLPy_BMesh *py_bm;
   BMesh *bm;
 
   BMOperator bmop;
 
   if ((PyTuple_GET_SIZE(args) == 1) &&
-      (py_bm = reinterpret_cast<BPy_BMesh *> PyTuple_GET_ITEM(args, 0)) && BPy_BMesh_Check(py_bm))
+      (py_bm = reinterpret_cast<BLPy_BMesh *> PyTuple_GET_ITEM(args, 0)) && BLPy_BMesh_Check(py_bm))
   {
     BPY_BM_CHECK_OBJ(py_bm);
     bm = py_bm->bm;

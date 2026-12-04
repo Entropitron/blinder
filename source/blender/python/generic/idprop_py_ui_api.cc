@@ -693,7 +693,7 @@ static bool idprop_ui_data_update_id(IDProperty *idprop, PyObject *args, PyObjec
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_IDPropertyUIManager_update_doc,
+    BLPy_IDPropertyUIManager_update_doc,
     ".. method:: update(*, "
     "subtype=None, "
     "min=None, "
@@ -739,7 +739,7 @@ PyDoc_STRVAR(
     "None] | None\n"
     "   :param description: Tooltip text.\n"
     "   :type description: str | None\n");
-static PyObject *BPy_IDPropertyUIManager_update(BPy_IDPropertyUIManager *self,
+static PyObject *BLPy_IDPropertyUIManager_update(BLPy_IDPropertyUIManager *self,
                                                 PyObject *args,
                                                 PyObject *kwargs)
 {
@@ -929,7 +929,7 @@ static void idprop_ui_data_to_dict_id(IDProperty *property, PyObject *dict)
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_IDPropertyUIManager_as_dict_doc,
+    BLPy_IDPropertyUIManager_as_dict_doc,
     ".. method:: as_dict()\n"
     "\n"
     "   Return a dictionary of the property's RNA UI data. The fields in the\n"
@@ -937,7 +937,7 @@ PyDoc_STRVAR(
     "\n"
     "   :return: The property's UI data.\n"
     "   :rtype: dict[str, Any]\n");
-static PyObject *BPy_IDIDPropertyUIManager_as_dict(BPy_IDPropertyUIManager *self)
+static PyObject *BLPy_IDIDPropertyUIManager_as_dict(BLPy_IDPropertyUIManager *self)
 {
   IDProperty *property = self->property;
   BLI_assert(IDP_ui_data_supported(property));
@@ -998,11 +998,11 @@ static PyObject *BPy_IDIDPropertyUIManager_as_dict(BPy_IDPropertyUIManager *self
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_IDPropertyUIManager_clear_doc,
+    BLPy_IDPropertyUIManager_clear_doc,
     ".. method:: clear()\n"
     "\n"
     "   Remove the RNA UI data from this IDProperty.\n");
-static PyObject *BPy_IDPropertyUIManager_clear(BPy_IDPropertyUIManager *self)
+static PyObject *BLPy_IDPropertyUIManager_clear(BLPy_IDPropertyUIManager *self)
 {
   IDProperty *property = self->property;
   BLI_assert(IDP_ui_data_supported(property));
@@ -1028,7 +1028,7 @@ static PyObject *BPy_IDPropertyUIManager_clear(BPy_IDPropertyUIManager *self)
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_IDPropertyUIManager_update_from_doc,
+    BLPy_IDPropertyUIManager_update_from_doc,
     ".. method:: update_from(ui_manager_source, /)\n"
     "\n"
     "   Copy UI data from an IDProperty in the source group to a property in this group.\n"
@@ -1037,16 +1037,16 @@ PyDoc_STRVAR(
     "   :param ui_manager_source: The UI manager to copy from.\n"
     "   :type ui_manager_source: :class:`IDPropertyUIManager`\n"
     "   :raises TypeError: If the types of the two properties don't match.\n");
-static PyObject *BPy_IDPropertyUIManager_update_from(BPy_IDPropertyUIManager *self, PyObject *args)
+static PyObject *BLPy_IDPropertyUIManager_update_from(BLPy_IDPropertyUIManager *self, PyObject *args)
 {
   IDProperty *property = self->property;
   BLI_assert(IDP_ui_data_supported(property));
 
-  BPy_IDPropertyUIManager *ui_manager_src;
+  BLPy_IDPropertyUIManager *ui_manager_src;
   if (!PyArg_ParseTuple(args,
                         "O!" /* `ui_manager_source` */
                         ":update_from",
-                        &BPy_IDPropertyUIManager_Type,
+                        &BLPy_IDPropertyUIManager_Type,
                         &ui_manager_src))
   {
     return nullptr;
@@ -1085,23 +1085,23 @@ static PyObject *BPy_IDPropertyUIManager_update_from(BPy_IDPropertyUIManager *se
 #  endif
 #endif
 
-static PyMethodDef BPy_IDPropertyUIManager_methods[] = {
+static PyMethodDef BLPy_IDPropertyUIManager_methods[] = {
     {"update",
-     reinterpret_cast<PyCFunction>(BPy_IDPropertyUIManager_update),
+     reinterpret_cast<PyCFunction>(BLPy_IDPropertyUIManager_update),
      METH_VARARGS | METH_KEYWORDS,
-     BPy_IDPropertyUIManager_update_doc},
+     BLPy_IDPropertyUIManager_update_doc},
     {"as_dict",
-     reinterpret_cast<PyCFunction>(BPy_IDIDPropertyUIManager_as_dict),
+     reinterpret_cast<PyCFunction>(BLPy_IDIDPropertyUIManager_as_dict),
      METH_NOARGS,
-     BPy_IDPropertyUIManager_as_dict_doc},
+     BLPy_IDPropertyUIManager_as_dict_doc},
     {"clear",
-     reinterpret_cast<PyCFunction>(BPy_IDPropertyUIManager_clear),
+     reinterpret_cast<PyCFunction>(BLPy_IDPropertyUIManager_clear),
      METH_NOARGS,
-     BPy_IDPropertyUIManager_clear_doc},
+     BLPy_IDPropertyUIManager_clear_doc},
     {"update_from",
-     reinterpret_cast<PyCFunction>(BPy_IDPropertyUIManager_update_from),
+     reinterpret_cast<PyCFunction>(BLPy_IDPropertyUIManager_update_from),
      METH_VARARGS,
-     BPy_IDPropertyUIManager_update_from_doc},
+     BLPy_IDPropertyUIManager_update_from_doc},
     {nullptr, nullptr, 0, nullptr},
 };
 
@@ -1113,53 +1113,53 @@ static PyMethodDef BPy_IDPropertyUIManager_methods[] = {
 #  endif
 #endif
 
-static PyObject *BPy_IDPropertyUIManager_repr(BPy_IDPropertyUIManager *self)
+static PyObject *BLPy_IDPropertyUIManager_repr(BLPy_IDPropertyUIManager *self)
 {
   return PyUnicode_FromFormat(
       "<blinder id prop ui manager: name=\"%s\", address=%p>", self->property->name, self->property);
 }
 
-static Py_hash_t BPy_IDPropertyUIManager_hash(BPy_IDPropertyUIManager *self)
+static Py_hash_t BLPy_IDPropertyUIManager_hash(BLPy_IDPropertyUIManager *self)
 {
   return Py_HashPointer(self->property);
 }
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_IDPropertyUIManager_Type_doc,
+    BLPy_IDPropertyUIManager_Type_doc,
     "Manages the UI data of an ID property, "
     "see :meth:`blinder.types.bpy_struct.id_properties_ui`.");
 
-PyTypeObject BPy_IDPropertyUIManager_Type = {
+PyTypeObject BLPy_IDPropertyUIManager_Type = {
     /*ob_base*/ PyVarObject_HEAD_INIT(nullptr, 0)
     /* For printing, in format `<module>.<name>`. */
     /*tp_name*/ "IDPropertyUIManager",
-    /*tp_basicsize*/ sizeof(BPy_IDPropertyUIManager),
+    /*tp_basicsize*/ sizeof(BLPy_IDPropertyUIManager),
     /*tp_itemsize*/ 0,
     /*tp_dealloc*/ nullptr,
     /*tp_vectorcall_offset*/ 0,
     /*tp_getattr*/ nullptr,
     /*tp_setattr*/ nullptr,
     /*tp_as_async*/ nullptr,
-    /*tp_repr*/ reinterpret_cast<reprfunc>(BPy_IDPropertyUIManager_repr),
+    /*tp_repr*/ reinterpret_cast<reprfunc>(BLPy_IDPropertyUIManager_repr),
     /*tp_as_number*/ nullptr,
     /*tp_as_sequence*/ nullptr,
     /*tp_as_mapping*/ nullptr,
-    /*tp_hash*/ reinterpret_cast<hashfunc>(BPy_IDPropertyUIManager_hash),
+    /*tp_hash*/ reinterpret_cast<hashfunc>(BLPy_IDPropertyUIManager_hash),
     /*tp_call*/ nullptr,
     /*tp_str*/ nullptr,
     /*tp_getattro*/ nullptr,
     /*tp_setattro*/ nullptr,
     /*tp_as_buffer*/ nullptr,
     /*tp_flags*/ Py_TPFLAGS_DEFAULT,
-    /*tp_doc*/ BPy_IDPropertyUIManager_Type_doc,
+    /*tp_doc*/ BLPy_IDPropertyUIManager_Type_doc,
     /*tp_traverse*/ nullptr,
     /*tp_clear*/ nullptr,
     /*tp_richcompare*/ nullptr,
     /*tp_weaklistoffset*/ 0,
     /*tp_iter*/ nullptr,
     /*tp_iternext*/ nullptr,
-    /*tp_methods*/ BPy_IDPropertyUIManager_methods,
+    /*tp_methods*/ BLPy_IDPropertyUIManager_methods,
     /*tp_members*/ nullptr,
     /*tp_getset*/ nullptr,
     /*tp_base*/ nullptr,
@@ -1185,7 +1185,7 @@ PyTypeObject BPy_IDPropertyUIManager_Type = {
 
 void IDPropertyUIData_Init_Types()
 {
-  PyType_Ready(&BPy_IDPropertyUIManager_Type);
+  PyType_Ready(&BLPy_IDPropertyUIManager_Type);
 }
 
 /** \} */

@@ -73,10 +73,10 @@ extern PyTypeObject pyrna_prop_array_Type;
 extern PyTypeObject pyrna_prop_collection_Type;
 extern PyTypeObject pyrna_func_Type;
 
-#define BPy_StructRNA_Check(v) (PyObject_TypeCheck(v, &pyrna_struct_Type))
-#define BPy_StructRNA_CheckExact(v) (Py_TYPE(v) == &pyrna_struct_Type)
-#define BPy_PropertyRNA_Check(v) (PyObject_TypeCheck(v, &pyrna_prop_Type))
-#define BPy_PropertyRNA_CheckExact(v) (Py_TYPE(v) == &pyrna_prop_Type)
+#define BLPy_StructRNA_Check(v) (PyObject_TypeCheck(v, &pyrna_struct_Type))
+#define BLPy_StructRNA_CheckExact(v) (Py_TYPE(v) == &pyrna_struct_Type)
+#define BLPy_PropertyRNA_Check(v) (PyObject_TypeCheck(v, &pyrna_prop_Type))
+#define BLPy_PropertyRNA_CheckExact(v) (Py_TYPE(v) == &pyrna_prop_Type)
 
 #define PYRNA_STRUCT_CHECK_OBJ(obj) \
   if (pyrna_struct_validity_check(obj) == -1) [[unlikely]] { \
@@ -102,7 +102,7 @@ extern PyTypeObject pyrna_func_Type;
 
 #define PYRNA_STRUCT_CHECK_OBJ_UNLESS(obj, unless) \
   { \
-    const BPy_StructRNA *_obj = obj; \
+    const BLPy_StructRNA *_obj = obj; \
     if (UNLIKELY(pyrna_struct_validity_check_only(_obj) == -1) && !(unless)) { \
       pyrna_struct_validity_exception_only(_obj); \
       return NULL; \
@@ -110,12 +110,12 @@ extern PyTypeObject pyrna_func_Type;
   } \
   (void)0
 
-#define PYRNA_STRUCT_IS_VALID(pysrna) (LIKELY(((BPy_StructRNA *)(pysrna))->ptr->has_type()))
-#define PYRNA_PROP_IS_VALID(pysrna) (LIKELY(((BPy_PropertyRNA *)(pysrna))->ptr->has_type()))
+#define PYRNA_STRUCT_IS_VALID(pysrna) (LIKELY(((BLPy_StructRNA *)(pysrna))->ptr->has_type()))
+#define PYRNA_PROP_IS_VALID(pysrna) (LIKELY(((BLPy_PropertyRNA *)(pysrna))->ptr->has_type()))
 
 /* 'in_weakreflist' MUST be aligned */
 
-struct BPy_DummyPointerRNA {
+struct BLPy_DummyPointerRNA {
   PyObject_HEAD /* Required Python macro. */
 #ifdef USE_WEAKREFS
   PyObject *in_weakreflist;
@@ -124,7 +124,7 @@ struct BPy_DummyPointerRNA {
   std::optional<PointerRNA> ptr;
 };
 
-struct BPy_StructRNA {
+struct BLPy_StructRNA {
   PyObject_HEAD /* Required Python macro. */
 #ifdef USE_WEAKREFS
   PyObject *in_weakreflist;
@@ -144,7 +144,7 @@ struct BPy_StructRNA {
 #endif /* PYRNA_FREE_SUPPORT */
 };
 
-struct BPy_PropertyRNA {
+struct BLPy_PropertyRNA {
   PyObject_HEAD /* Required Python macro. */
 #ifdef USE_WEAKREFS
   PyObject *in_weakreflist;
@@ -154,10 +154,10 @@ struct BPy_PropertyRNA {
   PropertyRNA *prop;
 };
 
-struct BPy_PropertyArrayRNA {
+struct BLPy_PropertyArrayRNA {
   PyObject_HEAD /* Required Python macro. */
 
-  /* START Must match #BPy_PropertyRNA. */
+  /* START Must match #BLPy_PropertyRNA. */
 
 #ifdef USE_WEAKREFS
   PyObject *in_weakreflist;
@@ -166,7 +166,7 @@ struct BPy_PropertyArrayRNA {
   std::optional<PointerRNA> ptr;
   PropertyRNA *prop;
 
-  /* END Must match #BPy_PropertyRNA. */
+  /* END Must match #BLPy_PropertyRNA. */
 
   /* Arystan: this is a hack to allow sub-item r/w access like: face.uv[n][m] */
   /** Array dimension, e.g: 0 for face.uv, 2 for face.uv[n][m], etc. */
@@ -175,7 +175,7 @@ struct BPy_PropertyArrayRNA {
   int arrayoffset;
 };
 
-struct BPy_PropertyCollectionIterRNA {
+struct BLPy_PropertyCollectionIterRNA {
   PyObject_HEAD /* Required Python macro. */
 #ifdef USE_WEAKREFS
   PyObject *in_weakreflist;
@@ -185,7 +185,7 @@ struct BPy_PropertyCollectionIterRNA {
   std::optional<CollectionPropertyIterator> iter;
 };
 
-struct BPy_FunctionRNA {
+struct BLPy_FunctionRNA {
   PyObject_HEAD /* Required Python macro. */
 #ifdef USE_WEAKREFS
   PyObject *in_weakreflist;
@@ -243,7 +243,7 @@ const PointerRNA *pyrna_struct_as_ptr_or_null(PyObject *py_obj, const StructRNA 
  * - #pyrna_struct_as_ptr_parse
  * - #pyrna_struct_as_ptr_or_null_parse
  */
-struct BPy_StructRNA_Parse {
+struct BLPy_StructRNA_Parse {
   /** The struct RNA must match this type. */
   StructRNA *type;
   /** Result, may be empty if #pyrna_struct_as_ptr_or_null_parse is used. */
@@ -251,8 +251,8 @@ struct BPy_StructRNA_Parse {
 };
 
 /**
- * Sets #BPy_StructRNA_Parse.ptr to the value in the #BPy_StructRNA.ptr (from `o`)
- * or raise an error if the type isn't a #BPy_StructRNA.
+ * Sets #BLPy_StructRNA_Parse.ptr to the value in the #BLPy_StructRNA.ptr (from `o`)
+ * or raise an error if the type isn't a #BLPy_StructRNA.
  *
  * Use with #PyArg_ParseTuple's `O&` formatting.
  */
@@ -280,7 +280,7 @@ void pyrna_alloc_types();
 [[nodiscard]] PyObject *pyrna_array_index(PointerRNA *ptr, PropertyRNA *prop, int index);
 
 [[nodiscard]] PyObject *pyrna_py_from_array(PointerRNA *ptr, PropertyRNA *prop);
-[[nodiscard]] PyObject *pyrna_py_from_array_index(BPy_PropertyArrayRNA *self,
+[[nodiscard]] PyObject *pyrna_py_from_array_index(BLPy_PropertyArrayRNA *self,
                                                   PointerRNA *ptr,
                                                   PropertyRNA *prop,
                                                   int index);
@@ -292,13 +292,13 @@ void pyrna_write_set(bool val);
 void pyrna_context_init(bContext *C);
 void pyrna_context_clear(bContext *C);
 
-void pyrna_invalidate(BPy_DummyPointerRNA *self);
+void pyrna_invalidate(BLPy_DummyPointerRNA *self);
 
-[[nodiscard]] int pyrna_struct_validity_check_only(const BPy_StructRNA *pysrna);
-void pyrna_struct_validity_exception_only(const BPy_StructRNA *pysrna);
-[[nodiscard]] int pyrna_struct_validity_check(const BPy_StructRNA *pysrna);
+[[nodiscard]] int pyrna_struct_validity_check_only(const BLPy_StructRNA *pysrna);
+void pyrna_struct_validity_exception_only(const BLPy_StructRNA *pysrna);
+[[nodiscard]] int pyrna_struct_validity_check(const BLPy_StructRNA *pysrna);
 
-[[nodiscard]] int pyrna_prop_validity_check(const BPy_PropertyRNA *self);
+[[nodiscard]] int pyrna_prop_validity_check(const BLPy_PropertyRNA *self);
 
 /* blinder.utils.(un)register_class */
 extern PyMethodDef meth_bpy_register_class;
@@ -308,6 +308,6 @@ extern PyMethodDef meth_bpy_unregister_class;
 extern PyMethodDef meth_bpy_owner_id_set;
 extern PyMethodDef meth_bpy_owner_id_get;
 
-extern BPy_StructRNA *bpy_context_module;
+extern BLPy_StructRNA *bpy_context_module;
 
 }  // namespace blinder

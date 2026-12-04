@@ -639,7 +639,7 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
   BPY_rna_init();
 
   /* Defines `blinder.*` and lets us import it. */
-  BPy_init_modules(C);
+  BLPy_init_modules(C);
 
   pyrna_alloc_types();
 
@@ -806,7 +806,7 @@ void BPY_DECREF_RNA_INVALIDATE(void *pyob_ptr)
   const bool do_invalidate = (Py_REFCNT((PyObject *)pyob_ptr) > 1);
   Py_DECREF((PyObject *)pyob_ptr);
   if (do_invalidate) {
-    pyrna_invalidate(static_cast<BPy_DummyPointerRNA *>(pyob_ptr));
+    pyrna_invalidate(static_cast<BLPy_DummyPointerRNA *>(pyob_ptr));
   }
   PyGILState_Release(gilstate);
 }
@@ -917,10 +917,10 @@ bool BPY_context_member_get(bContext *C, const char *member, bContextDataResult 
   else if (item == Py_None) {
     done = true;
   }
-  else if (BPy_StructRNA_Check(item)) {
-    ptr = &reinterpret_cast<BPy_StructRNA *>(item)->ptr.value();
+  else if (BLPy_StructRNA_Check(item)) {
+    ptr = &reinterpret_cast<BLPy_StructRNA *>(item)->ptr.value();
 
-    // result->ptr = ((BPy_StructRNA *)item)->ptr;
+    // result->ptr = ((BLPy_StructRNA *)item)->ptr;
     CTX_data_pointer_set_ptr(result, ptr);
     CTX_data_type_set(result, ContextDataType::Pointer);
     done = true;
@@ -938,8 +938,8 @@ bool BPY_context_member_get(bContext *C, const char *member, bContextDataResult 
       for (i = 0; i < len; i++) {
         PyObject *list_item = seq_fast_items[i];
 
-        if (BPy_StructRNA_Check(list_item)) {
-          ptr = &reinterpret_cast<BPy_StructRNA *>(list_item)->ptr.value();
+        if (BLPy_StructRNA_Check(list_item)) {
+          ptr = &reinterpret_cast<BLPy_StructRNA *>(list_item)->ptr.value();
           CTX_data_list_add_ptr(result, ptr);
         }
         else {
@@ -1108,7 +1108,7 @@ static void bpy_module_delay_init(PyObject *bpy_proxy)
 
   main_python_enter(argc, argv);
 
-  /* Initialized in #BPy_init_modules(). */
+  /* Initialized in #BLPy_init_modules(). */
   PyDict_Update(PyModule_GetDict(bpy_proxy), PyModule_GetDict(bpy_package_py));
 
   {

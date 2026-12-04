@@ -67,7 +67,7 @@ static PyObject *bpy_bm_new(PyObject * /*self*/, PyObject *args, PyObject *kw)
   bm = BM_mesh_create(&bm_mesh_allocsize_default, &params);
   bm->selectmode = SCE_SELECT_VERTEX;
 
-  return BPy_BMesh_CreatePyObject(bm, BPY_BMFLAG_NOP);
+  return BLPy_BMesh_CreatePyObject(bm, BPY_BMFLAG_NOP);
 }
 
 PyDoc_STRVAR(
@@ -96,7 +96,7 @@ static PyObject *bpy_bm_from_edit_mesh(PyObject * /*self*/, PyObject *value)
 
   BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
 
-  return BPy_BMesh_CreatePyObject(bm, BPY_BMFLAG_IS_WRAPPED);
+  return BLPy_BMesh_CreatePyObject(bm, BPY_BMFLAG_IS_WRAPPED);
 }
 
 void EDBM_update_extern(Mesh *mesh, const bool do_tessface, const bool is_destructive);
@@ -168,7 +168,7 @@ static PyObject *bpy_bm_update_edit_mesh(PyObject * /*self*/, PyObject *args, Py
 #  endif
 #endif
 
-static PyMethodDef BPy_BM_methods[] = {
+static PyMethodDef BLPy_BM_methods[] = {
     {"new",
      reinterpret_cast<PyCFunction>(bpy_bm_new),
      METH_VARARGS | METH_KEYWORDS,
@@ -194,16 +194,16 @@ static PyMethodDef BPy_BM_methods[] = {
 
 PyDoc_STRVAR(
     /* Wrap. */
-    BPy_BM_doc,
+    BLPy_BM_doc,
     "This module provides access to Blender's bmesh data structures.\n"
     "\n"
     ".. include:: include__bmesh.rst\n");
-static PyModuleDef BPy_BM_module_def = {
+static PyModuleDef BLPy_BM_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
     /*m_name*/ "bmesh",
-    /*m_doc*/ BPy_BM_doc,
+    /*m_doc*/ BLPy_BM_doc,
     /*m_size*/ 0,
-    /*m_methods*/ BPy_BM_methods,
+    /*m_methods*/ BLPy_BM_methods,
     /*m_slots*/ nullptr,
     /*m_traverse*/ nullptr,
     /*m_clear*/ nullptr,
@@ -216,12 +216,12 @@ PyObject *BPyInit_bmesh()
   PyObject *submodule;
   PyObject *sys_modules = PyImport_GetModuleDict();
 
-  BPy_BM_init_types();
-  BPy_BM_init_types_select();
-  BPy_BM_init_types_customdata();
-  BPy_BM_init_types_meshdata();
+  BLPy_BM_init_types();
+  BLPy_BM_init_types_select();
+  BLPy_BM_init_types_customdata();
+  BLPy_BM_init_types_meshdata();
 
-  mod = PyModule_Create(&BPy_BM_module_def);
+  mod = PyModule_Create(&BLPy_BM_module_def);
 
   /* bmesh.types */
   PyModule_AddObject(mod, "types", (submodule = BPyInit_bmesh_types()));

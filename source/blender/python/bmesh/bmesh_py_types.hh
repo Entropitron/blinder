@@ -21,73 +21,73 @@ struct BMFace;
 struct BMLoop;
 struct BMVert;
 
-extern PyTypeObject BPy_BMesh_Type;
-extern PyTypeObject BPy_BMVert_Type;
-extern PyTypeObject BPy_BMEdge_Type;
-extern PyTypeObject BPy_BMFace_Type;
-extern PyTypeObject BPy_BMLoop_Type;
+extern PyTypeObject BLPy_BMesh_Type;
+extern PyTypeObject BLPy_BMVert_Type;
+extern PyTypeObject BLPy_BMEdge_Type;
+extern PyTypeObject BLPy_BMFace_Type;
+extern PyTypeObject BLPy_BMLoop_Type;
 
-extern PyTypeObject BPy_BMElemSeq_Type;
-extern PyTypeObject BPy_BMVertSeq_Type;
-extern PyTypeObject BPy_BMEdgeSeq_Type;
-extern PyTypeObject BPy_BMFaceSeq_Type;
-extern PyTypeObject BPy_BMLoopSeq_Type;
+extern PyTypeObject BLPy_BMElemSeq_Type;
+extern PyTypeObject BLPy_BMVertSeq_Type;
+extern PyTypeObject BLPy_BMEdgeSeq_Type;
+extern PyTypeObject BLPy_BMFaceSeq_Type;
+extern PyTypeObject BLPy_BMLoopSeq_Type;
 
-extern PyTypeObject BPy_BMIter_Type;
+extern PyTypeObject BLPy_BMIter_Type;
 
-#define BPy_BMesh_Check(v) (Py_TYPE(v) == &BPy_BMesh_Type)
-#define BPy_BMVert_Check(v) (Py_TYPE(v) == &BPy_BMVert_Type)
-#define BPy_BMEdge_Check(v) (Py_TYPE(v) == &BPy_BMEdge_Type)
-#define BPy_BMFace_Check(v) (Py_TYPE(v) == &BPy_BMFace_Type)
-#define BPy_BMLoop_Check(v) (Py_TYPE(v) == &BPy_BMLoop_Type)
-#define BPy_BMElemSeq_Check(v) (Py_TYPE(v) == &BPy_BMElemSeq_Type)
-#define BPy_BMVertSeq_Check(v) (Py_TYPE(v) == &BPy_BMVertSeq_Type)
-#define BPy_BMEdgeSeq_Check(v) (Py_TYPE(v) == &BPy_BMEdgeSeq_Type)
-#define BPy_BMFaceSeq_Check(v) (Py_TYPE(v) == &BPy_BMFaceSeq_Type)
-#define BPy_BMLoopSeq_Check(v) (Py_TYPE(v) == &BPy_BMLoopSeq_Type)
-#define BPy_BMIter_Check(v) (Py_TYPE(v) == &BPy_BMIter_Type)
+#define BLPy_BMesh_Check(v) (Py_TYPE(v) == &BLPy_BMesh_Type)
+#define BLPy_BMVert_Check(v) (Py_TYPE(v) == &BLPy_BMVert_Type)
+#define BLPy_BMEdge_Check(v) (Py_TYPE(v) == &BLPy_BMEdge_Type)
+#define BLPy_BMFace_Check(v) (Py_TYPE(v) == &BLPy_BMFace_Type)
+#define BLPy_BMLoop_Check(v) (Py_TYPE(v) == &BLPy_BMLoop_Type)
+#define BLPy_BMElemSeq_Check(v) (Py_TYPE(v) == &BLPy_BMElemSeq_Type)
+#define BLPy_BMVertSeq_Check(v) (Py_TYPE(v) == &BLPy_BMVertSeq_Type)
+#define BLPy_BMEdgeSeq_Check(v) (Py_TYPE(v) == &BLPy_BMEdgeSeq_Type)
+#define BLPy_BMFaceSeq_Check(v) (Py_TYPE(v) == &BLPy_BMFaceSeq_Type)
+#define BLPy_BMLoopSeq_Check(v) (Py_TYPE(v) == &BLPy_BMLoopSeq_Type)
+#define BLPy_BMIter_Check(v) (Py_TYPE(v) == &BLPy_BMIter_Type)
 /* trick since we know they share a hash function */
-#define BPy_BMElem_Check(v) (Py_TYPE(v)->tp_hash == BPy_BMVert_Type.tp_hash)
+#define BLPy_BMElem_Check(v) (Py_TYPE(v)->tp_hash == BLPy_BMVert_Type.tp_hash)
 
 /* cast from _any_ bmesh type - they all have BMesh first */
-struct BPy_BMGeneric {
+struct BLPy_BMGeneric {
   PyObject_HEAD
   BMesh *bm; /* keep first */
 };
 
-/* BPy_BMVert/BPy_BMEdge/BPy_BMFace/BPy_BMLoop can cast to this */
-struct BPy_BMElem {
+/* BLPy_BMVert/BLPy_BMEdge/BLPy_BMFace/BLPy_BMLoop can cast to this */
+struct BLPy_BMElem {
   PyObject_HEAD
   BMesh *bm; /* keep first */
   BMElem *ele;
 };
 
-struct BPy_BMesh {
+struct BLPy_BMesh {
   PyObject_HEAD
   BMesh *bm; /* keep first */
   int flag;
 };
 
 /* element types */
-struct BPy_BMVert {
+struct BLPy_BMVert {
   PyObject_HEAD
   BMesh *bm; /* keep first */
   BMVert *v;
 };
 
-struct BPy_BMEdge {
+struct BLPy_BMEdge {
   PyObject_HEAD
   BMesh *bm; /* keep first */
   BMEdge *e;
 };
 
-struct BPy_BMFace {
+struct BLPy_BMFace {
   PyObject_HEAD
   BMesh *bm; /* keep first */
   BMFace *f;
 };
 
-struct BPy_BMLoop {
+struct BLPy_BMLoop {
   PyObject_HEAD
   BMesh *bm; /* keep first */
   BMLoop *l;
@@ -96,13 +96,13 @@ struct BPy_BMLoop {
 /* iterators */
 
 /* used for ...
- * - BPy_BMElemSeq_Type
- * - BPy_BMVertSeq_Type
- * - BPy_BMEdgeSeq_Type
- * - BPy_BMFaceSeq_Type
- * - BPy_BMLoopSeq_Type
+ * - BLPy_BMElemSeq_Type
+ * - BLPy_BMVertSeq_Type
+ * - BLPy_BMEdgeSeq_Type
+ * - BLPy_BMFaceSeq_Type
+ * - BLPy_BMLoopSeq_Type
  */
-struct BPy_BMElemSeq {
+struct BLPy_BMElemSeq {
   PyObject_HEAD
   BMesh *bm; /* keep first */
 
@@ -113,19 +113,19 @@ struct BPy_BMElemSeq {
   /* we hold a reference to this.
    * check in case the owner becomes invalid on access */
   /* TODO: make this a GC'd object!, will function OK without this though. */
-  BPy_BMElem *py_ele;
+  BLPy_BMElem *py_ele;
 
   /* iterator type */
   short itype;
 };
 
-struct BPy_BMIter {
+struct BLPy_BMIter {
   PyObject_HEAD
   BMesh *bm; /* keep first */
   BMIter iter;
 };
 
-void BPy_BM_init_types();
+void BLPy_BM_init_types();
 
 [[nodiscard]] PyObject *BPyInit_bmesh_types();
 
@@ -134,20 +134,20 @@ enum {
   BPY_BMFLAG_IS_WRAPPED = 1, /* the mesh is owned by editmode */
 };
 
-[[nodiscard]] PyObject *BPy_BMesh_CreatePyObject(BMesh *bm, int flag);
-[[nodiscard]] PyObject *BPy_BMVert_CreatePyObject(BMesh *bm, BMVert *v);
-[[nodiscard]] PyObject *BPy_BMEdge_CreatePyObject(BMesh *bm, BMEdge *e);
-[[nodiscard]] PyObject *BPy_BMFace_CreatePyObject(BMesh *bm, BMFace *f);
-[[nodiscard]] PyObject *BPy_BMLoop_CreatePyObject(BMesh *bm, BMLoop *l);
-[[nodiscard]] PyObject *BPy_BMElemSeq_CreatePyObject(BMesh *bm, BPy_BMElem *py_ele, char itype);
-[[nodiscard]] PyObject *BPy_BMVertSeq_CreatePyObject(BMesh *bm);
-[[nodiscard]] PyObject *BPy_BMEdgeSeq_CreatePyObject(BMesh *bm);
-[[nodiscard]] PyObject *BPy_BMFaceSeq_CreatePyObject(BMesh *bm);
-[[nodiscard]] PyObject *BPy_BMLoopSeq_CreatePyObject(BMesh *bm);
-[[nodiscard]] PyObject *BPy_BMIter_CreatePyObject(BMesh *bm);
+[[nodiscard]] PyObject *BLPy_BMesh_CreatePyObject(BMesh *bm, int flag);
+[[nodiscard]] PyObject *BLPy_BMVert_CreatePyObject(BMesh *bm, BMVert *v);
+[[nodiscard]] PyObject *BLPy_BMEdge_CreatePyObject(BMesh *bm, BMEdge *e);
+[[nodiscard]] PyObject *BLPy_BMFace_CreatePyObject(BMesh *bm, BMFace *f);
+[[nodiscard]] PyObject *BLPy_BMLoop_CreatePyObject(BMesh *bm, BMLoop *l);
+[[nodiscard]] PyObject *BLPy_BMElemSeq_CreatePyObject(BMesh *bm, BLPy_BMElem *py_ele, char itype);
+[[nodiscard]] PyObject *BLPy_BMVertSeq_CreatePyObject(BMesh *bm);
+[[nodiscard]] PyObject *BLPy_BMEdgeSeq_CreatePyObject(BMesh *bm);
+[[nodiscard]] PyObject *BLPy_BMFaceSeq_CreatePyObject(BMesh *bm);
+[[nodiscard]] PyObject *BLPy_BMLoopSeq_CreatePyObject(BMesh *bm);
+[[nodiscard]] PyObject *BLPy_BMIter_CreatePyObject(BMesh *bm);
 
 /** Just checks type and creates vert/edge/face/loop. */
-[[nodiscard]] PyObject *BPy_BMElem_CreatePyObject(BMesh *bm, BMHeader *ele);
+[[nodiscard]] PyObject *BLPy_BMElem_CreatePyObject(BMesh *bm, BMHeader *ele);
 
 /**
  * Generic python seq as BMVert/Edge/Face array,
@@ -155,7 +155,7 @@ enum {
  *
  * The 'bm_r' value is assigned when empty, and used when set.
  */
-[[nodiscard]] void *BPy_BMElem_PySeq_As_Array_FAST(BMesh **r_bm,
+[[nodiscard]] void *BLPy_BMElem_PySeq_As_Array_FAST(BMesh **r_bm,
                                                    PyObject *seq_fast,
                                                    Py_ssize_t min,
                                                    Py_ssize_t max,
@@ -164,7 +164,7 @@ enum {
                                                    bool do_unique_check,
                                                    bool do_bm_check,
                                                    const char *error_prefix);
-[[nodiscard]] void *BPy_BMElem_PySeq_As_Array(BMesh **r_bm,
+[[nodiscard]] void *BLPy_BMElem_PySeq_As_Array(BMesh **r_bm,
                                               PyObject *seq,
                                               Py_ssize_t min,
                                               Py_ssize_t max,
@@ -174,7 +174,7 @@ enum {
                                               bool do_bm_check,
                                               const char *error_prefix);
 
-[[nodiscard]] BMVert **BPy_BMVert_PySeq_As_Array(BMesh **r_bm,
+[[nodiscard]] BMVert **BLPy_BMVert_PySeq_As_Array(BMesh **r_bm,
                                                  PyObject *seq,
                                                  Py_ssize_t min,
                                                  Py_ssize_t max,
@@ -182,7 +182,7 @@ enum {
                                                  bool do_unique_check,
                                                  bool do_bm_check,
                                                  const char *error_prefix);
-[[nodiscard]] BMEdge **BPy_BMEdge_PySeq_As_Array(BMesh **r_bm,
+[[nodiscard]] BMEdge **BLPy_BMEdge_PySeq_As_Array(BMesh **r_bm,
                                                  PyObject *seq,
                                                  Py_ssize_t min,
                                                  Py_ssize_t max,
@@ -190,7 +190,7 @@ enum {
                                                  bool do_unique_check,
                                                  bool do_bm_check,
                                                  const char *error_prefix);
-[[nodiscard]] BMFace **BPy_BMFace_PySeq_As_Array(BMesh **r_bm,
+[[nodiscard]] BMFace **BLPy_BMFace_PySeq_As_Array(BMesh **r_bm,
                                                  PyObject *seq,
                                                  Py_ssize_t min,
                                                  Py_ssize_t max,
@@ -198,7 +198,7 @@ enum {
                                                  bool do_unique_check,
                                                  bool do_bm_check,
                                                  const char *error_prefix);
-[[nodiscard]] BMLoop **BPy_BMLoop_PySeq_As_Array(BMesh **r_bm,
+[[nodiscard]] BMLoop **BLPy_BMLoop_PySeq_As_Array(BMesh **r_bm,
                                                  PyObject *seq,
                                                  Py_ssize_t min,
                                                  Py_ssize_t max,
@@ -207,25 +207,25 @@ enum {
                                                  bool do_bm_check,
                                                  const char *error_prefix);
 
-[[nodiscard]] PyObject *BPy_BMElem_Array_As_Tuple(BMesh *bm, BMHeader **elem, Py_ssize_t elem_num);
-[[nodiscard]] PyObject *BPy_BMVert_Array_As_Tuple(BMesh *bm, BMVert **elem, Py_ssize_t elem_num);
-[[nodiscard]] PyObject *BPy_BMEdge_Array_As_Tuple(BMesh *bm, BMEdge **elem, Py_ssize_t elem_num);
-[[nodiscard]] PyObject *BPy_BMFace_Array_As_Tuple(BMesh *bm, BMFace **elem, Py_ssize_t elem_num);
-[[nodiscard]] PyObject *BPy_BMLoop_Array_As_Tuple(BMesh *bm,
+[[nodiscard]] PyObject *BLPy_BMElem_Array_As_Tuple(BMesh *bm, BMHeader **elem, Py_ssize_t elem_num);
+[[nodiscard]] PyObject *BLPy_BMVert_Array_As_Tuple(BMesh *bm, BMVert **elem, Py_ssize_t elem_num);
+[[nodiscard]] PyObject *BLPy_BMEdge_Array_As_Tuple(BMesh *bm, BMEdge **elem, Py_ssize_t elem_num);
+[[nodiscard]] PyObject *BLPy_BMFace_Array_As_Tuple(BMesh *bm, BMFace **elem, Py_ssize_t elem_num);
+[[nodiscard]] PyObject *BLPy_BMLoop_Array_As_Tuple(BMesh *bm,
                                                   BMLoop *const *elem,
                                                   Py_ssize_t elem_num);
 
-[[nodiscard]] int BPy_BMElem_CheckHType(PyTypeObject *type, char htype);
+[[nodiscard]] int BLPy_BMElem_CheckHType(PyTypeObject *type, char htype);
 /**
  * Use for error strings only, not thread safe,
  *
  * \return a string like '(BMVert/BMEdge/BMFace/BMLoop)'
  */
-[[nodiscard]] char *BPy_BMElem_StringFromHType_ex(char htype, char ret[32]);
-[[nodiscard]] char *BPy_BMElem_StringFromHType(char htype);
+[[nodiscard]] char *BLPy_BMElem_StringFromHType_ex(char htype, char ret[32]);
+[[nodiscard]] char *BLPy_BMElem_StringFromHType(char htype);
 
-// void bpy_bm_generic_invalidate(BPy_BMGeneric *self);
-[[nodiscard]] int bpy_bm_generic_valid_check(BPy_BMGeneric *self);
+// void bpy_bm_generic_invalidate(BLPy_BMGeneric *self);
+[[nodiscard]] int bpy_bm_generic_valid_check(BLPy_BMGeneric *self);
 [[nodiscard]] int bpy_bm_generic_valid_check_source(BMesh *bm_source,
                                                     const char *error_prefix,
                                                     void **args,
@@ -237,12 +237,12 @@ enum {
                                                  const char *error_prefix);
 
 #define BPY_BM_CHECK_OBJ(obj) \
-  if (bpy_bm_generic_valid_check((BPy_BMGeneric *)obj) == -1) [[unlikely]] { \
+  if (bpy_bm_generic_valid_check((BLPy_BMGeneric *)obj) == -1) [[unlikely]] { \
     return NULL; \
   } \
   (void)0
 #define BPY_BM_CHECK_INT(obj) \
-  if (bpy_bm_generic_valid_check((BPy_BMGeneric *)obj) == -1) [[unlikely]] { \
+  if (bpy_bm_generic_valid_check((BLPy_BMGeneric *)obj) == -1) [[unlikely]] { \
     return -1; \
   } \
   (void)0
@@ -278,7 +278,7 @@ enum {
            iter, \
            (bpy_bmelemseq)->bm, \
            (bpy_bmelemseq)->itype, \
-           (bpy_bmelemseq)->py_ele ? ((BPy_BMElem *)(bpy_bmelemseq)->py_ele)->ele : NULL); \
+           (bpy_bmelemseq)->py_ele ? ((BLPy_BMElem *)(bpy_bmelemseq)->py_ele)->ele : NULL); \
        ele; \
        BM_CHECK_TYPE_ELEM_ASSIGN(ele) = BM_iter_step(iter))
 

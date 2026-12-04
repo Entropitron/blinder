@@ -33,15 +33,15 @@
 
 namespace blinder {
 
-struct BPy_DataContext {
+struct BLPy_DataContext {
   PyObject_HEAD /* Required Python macro. */
-  BPy_StructRNA *data_rna;
+  BLPy_StructRNA *data_rna;
   char filepath[FILE_MAX];
 };
 
 static PyObject *bpy_rna_data_temp_data(PyObject *self, PyObject *args, PyObject *kw);
-static PyObject *bpy_rna_data_context_enter(BPy_DataContext *self);
-static PyObject *bpy_rna_data_context_exit(BPy_DataContext *self, PyObject *args);
+static PyObject *bpy_rna_data_context_enter(BLPy_DataContext *self);
+static PyObject *bpy_rna_data_context_exit(BLPy_DataContext *self, PyObject *args);
 
 #ifdef __GNUC__
 #  ifdef __clang__
@@ -67,19 +67,19 @@ static PyMethodDef bpy_rna_data_context_methods[] = {
 #  endif
 #endif
 
-static int bpy_rna_data_context_traverse(BPy_DataContext *self, visitproc visit, void *arg)
+static int bpy_rna_data_context_traverse(BLPy_DataContext *self, visitproc visit, void *arg)
 {
   Py_VISIT(self->data_rna);
   return 0;
 }
 
-static int bpy_rna_data_context_clear(BPy_DataContext *self)
+static int bpy_rna_data_context_clear(BLPy_DataContext *self)
 {
   Py_CLEAR(self->data_rna);
   return 0;
 }
 
-static void bpy_rna_data_context_dealloc(BPy_DataContext *self)
+static void bpy_rna_data_context_dealloc(BLPy_DataContext *self)
 {
   PyObject_GC_UnTrack(self);
   Py_CLEAR(self->data_rna);
@@ -88,7 +88,7 @@ static void bpy_rna_data_context_dealloc(BPy_DataContext *self)
 static PyTypeObject bpy_rna_data_context_Type = {
     /*ob_base*/ PyVarObject_HEAD_INIT(nullptr, 0)
     /*tp_name*/ "bpy_rna_data_context",
-    /*tp_basicsize*/ sizeof(BPy_DataContext),
+    /*tp_basicsize*/ sizeof(BLPy_DataContext),
     /*tp_itemsize*/ 0,
     /*tp_dealloc*/ reinterpret_cast<destructor>(bpy_rna_data_context_dealloc),
     /*tp_vectorcall_offset*/ 0,
@@ -153,7 +153,7 @@ PyDoc_STRVAR(
 static PyObject *bpy_rna_data_temp_data(PyObject * /*self*/, PyObject *args, PyObject *kw)
 {
   PyC_UnicodeAsBytesAndSize_Data filepath_data = {nullptr};
-  BPy_DataContext *ret;
+  BLPy_DataContext *ret;
   static const char *_keywords[] = {"filepath", nullptr};
   static _PyArg_Parser _parser = {
       "|$" /* Optional, keyword only arguments. */
@@ -168,7 +168,7 @@ static PyObject *bpy_rna_data_temp_data(PyObject * /*self*/, PyObject *args, PyO
     return nullptr;
   }
 
-  ret = PyObject_GC_New(BPy_DataContext, &bpy_rna_data_context_Type);
+  ret = PyObject_GC_New(BLPy_DataContext, &bpy_rna_data_context_Type);
   ret->data_rna = nullptr;
 
   STRNCPY(ret->filepath, filepath_data.value ? filepath_data.value : G_MAIN->filepath);
@@ -177,7 +177,7 @@ static PyObject *bpy_rna_data_temp_data(PyObject * /*self*/, PyObject *args, PyO
   return reinterpret_cast<PyObject *>(ret);
 }
 
-static PyObject *bpy_rna_data_context_enter(BPy_DataContext *self)
+static PyObject *bpy_rna_data_context_enter(BLPy_DataContext *self)
 {
   if (self->data_rna != nullptr) {
     PyErr_SetString(PyExc_RuntimeError, "Context manager already entered");
@@ -189,7 +189,7 @@ static PyObject *bpy_rna_data_context_enter(BPy_DataContext *self)
 
   PointerRNA ptr = BLR_pointer_create_discrete(nullptr, BLR_BlendData, bmain_temp);
 
-  self->data_rna = reinterpret_cast<BPy_StructRNA *>(pyrna_struct_CreatePyObject(&ptr));
+  self->data_rna = reinterpret_cast<BLPy_StructRNA *>(pyrna_struct_CreatePyObject(&ptr));
 
   BLI_assert(!PyObject_GC_IsTracked((PyObject *)self));
   PyObject_GC_Track(self);
@@ -197,7 +197,7 @@ static PyObject *bpy_rna_data_context_enter(BPy_DataContext *self)
   return Py_NewRef(reinterpret_cast<PyObject *>(self->data_rna));
 }
 
-static PyObject *bpy_rna_data_context_exit(BPy_DataContext *self, PyObject * /*args*/)
+static PyObject *bpy_rna_data_context_exit(BLPy_DataContext *self, PyObject * /*args*/)
 {
   /* Only possible when `__exit__` is called directly instead of via a `with` statement. */
   if (self->data_rna == nullptr) {

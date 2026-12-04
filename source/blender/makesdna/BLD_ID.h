@@ -506,10 +506,10 @@ struct ID {
    *
    * This isn't essential, it could be removed however it gives some advantages:
    *
-   * - Every time the #ID is accessed a #BPy_StructRNA doesn't have to be created & destroyed
+   * - Every time the #ID is accessed a #BLPy_StructRNA doesn't have to be created & destroyed
    *   (consider all the polling and drawing functions that access ID's).
    *
-   * - When this #ID is deleted, the #BPy_StructRNA can be invalidated
+   * - When this #ID is deleted, the #BLPy_StructRNA can be invalidated
    *   so accessing it from Python raises an exception instead of crashing.
    *
    *   This is of limited benefit though, as it doesn't apply to non #ID data

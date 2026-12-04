@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file deals with array access for 'BPy_PropertyArrayRNA' from `bpy_rna.cc`.
+ * This file deals with array access for 'BLPy_PropertyArrayRNA' from `bpy_rna.cc`.
  */
 
 #include <Python.h>
@@ -925,13 +925,13 @@ static PyObject *pyrna_py_from_array_internal(PointerRNA *ptr,
 }
 #endif
 
-PyObject *pyrna_py_from_array_index(BPy_PropertyArrayRNA *self,
+PyObject *pyrna_py_from_array_index(BLPy_PropertyArrayRNA *self,
                                     PointerRNA *ptr,
                                     PropertyRNA *prop,
                                     int index)
 {
   int totdim, arraydim, arrayoffset, dimsize[MAX_ARRAY_DIMENSION], i, len;
-  BPy_PropertyArrayRNA *ret = nullptr;
+  BLPy_PropertyArrayRNA *ret = nullptr;
 
   arraydim = self ? self->arraydim : 0;
   arrayoffset = self ? self->arrayoffset : 0;
@@ -949,7 +949,7 @@ PyObject *pyrna_py_from_array_index(BPy_PropertyArrayRNA *self,
   totdim = BLR_property_array_dimension(ptr, prop, dimsize);
 
   if (arraydim + 1 < totdim) {
-    ret = reinterpret_cast<BPy_PropertyArrayRNA *>(pyrna_prop_CreatePyObject(ptr, prop));
+    ret = reinterpret_cast<BLPy_PropertyArrayRNA *>(pyrna_prop_CreatePyObject(ptr, prop));
     ret->arraydim = arraydim + 1;
 
     /* arr[3][4][5]
@@ -968,7 +968,7 @@ PyObject *pyrna_py_from_array_index(BPy_PropertyArrayRNA *self,
   }
   else {
     index = arrayoffset + index;
-    ret = reinterpret_cast<BPy_PropertyArrayRNA *>(pyrna_array_index(ptr, prop, index));
+    ret = reinterpret_cast<BLPy_PropertyArrayRNA *>(pyrna_array_index(ptr, prop, index));
   }
 
   return reinterpret_cast<PyObject *>(ret);

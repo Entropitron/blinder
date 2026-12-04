@@ -981,7 +981,7 @@ static PyObject *C_BVHTree_FromBMesh(PyObject * /*cls*/, PyObject *args, PyObjec
 {
   const char *keywords[] = {"bmesh", "epsilon", nullptr};
 
-  BPy_BMesh *py_bm;
+  BLPy_BMesh *py_bm;
 
   float (*coords)[3] = nullptr;
   uint(*tris)[3] = nullptr;
@@ -997,7 +997,7 @@ static PyObject *C_BVHTree_FromBMesh(PyObject * /*cls*/, PyObject *args, PyObjec
                                    "f"  /* `epsilon` */
                                    ":BVHTree.FromBMesh",
                                    const_cast<char **>(keywords),
-                                   &BPy_BMesh_Type,
+                                   &BLPy_BMesh_Type,
                                    &py_bm,
                                    &epsilon))
   {

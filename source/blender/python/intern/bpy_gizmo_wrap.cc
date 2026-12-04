@@ -44,7 +44,7 @@ static bool bpy_gizmotype_target_property_def(wmGizmoType *gzt, PyObject *item)
 
   struct {
     char *id;
-    BPy_EnumProperty_Parse type_enum;
+    BLPy_EnumProperty_Parse type_enum;
     int array_length;
   } params{};
   params.id = nullptr; /* not optional */

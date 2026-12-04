@@ -59,7 +59,7 @@ bool WM_platform_associate_set(bool do_register, bool all_users, char **r_error_
 #else
   {
 #  ifdef WITH_PYTHON
-    BPy_RunErrInfo err_info = {};
+    BLPy_RunErrInfo err_info = {};
     err_info.use_single_line_error = true;
     err_info.r_string = r_error_msg;
 

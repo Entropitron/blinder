@@ -45,13 +45,13 @@ namespace blinder {
 
 static Main *pyrna_bmain_FromPyObject(PyObject *obj)
 {
-  if (!BPy_StructRNA_Check(obj)) {
+  if (!BLPy_StructRNA_Check(obj)) {
     PyErr_Format(PyExc_TypeError,
                  "Expected a StructRNA of type BlendData, not %.200s",
                  Py_TYPE(obj)->tp_name);
     return nullptr;
   }
-  BPy_StructRNA *pyrna = reinterpret_cast<BPy_StructRNA *>(obj);
+  BLPy_StructRNA *pyrna = reinterpret_cast<BLPy_StructRNA *>(obj);
   PYRNA_STRUCT_CHECK_OBJ(pyrna);
   if (!(pyrna->ptr && pyrna->ptr->type == BLR_BlendData && *pyrna->ptr)) {
     PyErr_Format(PyExc_TypeError,
@@ -604,7 +604,7 @@ const EnumPropertyItem rna_enum_file_path_foreach_flag_items[] = {
  *  - Does the path support templates.
  *  - Is the path referring to input or output (the render output, or file output nodes).
  */
-struct BPy_FilePathMeta {
+struct BLPy_FilePathMeta {
   PyObject_HEAD
   bool is_expanded;
   bool is_cache;
@@ -618,7 +618,7 @@ PyDoc_STRVAR(
     "edited.\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_file_path_meta_get_is_expanded(BPy_FilePathMeta *self, void * /*closure*/)
+static PyObject *bpy_file_path_meta_get_is_expanded(BLPy_FilePathMeta *self, void * /*closure*/)
 {
   return PyBool_FromLong(self->is_expanded);
 }
@@ -630,7 +630,7 @@ PyDoc_STRVAR(
     "edited.\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_file_path_meta_get_is_cache(BPy_FilePathMeta *self, void * /*closure*/)
+static PyObject *bpy_file_path_meta_get_is_cache(BLPy_FilePathMeta *self, void * /*closure*/)
 {
   return PyBool_FromLong(self->is_cache);
 }
@@ -641,7 +641,7 @@ PyDoc_STRVAR(
     "True when the path is read-only and can not be edited.\n"
     "\n"
     ":type: bool\n");
-static PyObject *bpy_file_path_meta_get_is_readonly(BPy_FilePathMeta *self, void * /*closure*/)
+static PyObject *bpy_file_path_meta_get_is_readonly(BLPy_FilePathMeta *self, void * /*closure*/)
 {
   return PyBool_FromLong(self->is_readonly);
 }
@@ -665,7 +665,7 @@ static PyGetSetDef bpy_file_path_meta_getset[] = {
     {nullptr},
 };
 
-static void bpy_file_path_meta_dealloc(BPy_FilePathMeta *self)
+static void bpy_file_path_meta_dealloc(BLPy_FilePathMeta *self)
 {
   Py_TYPE(self)->tp_free(reinterpret_cast<PyObject *>(self));
 }
@@ -677,7 +677,7 @@ PyDoc_STRVAR(
 static PyTypeObject BPyFilePathMeta_Type = {
     /*ob_base*/ PyVarObject_HEAD_INIT(nullptr, 0)
     /*tp_name*/ "BlendDataPathMeta",
-    /*tp_basicsize*/ sizeof(BPy_FilePathMeta),
+    /*tp_basicsize*/ sizeof(BLPy_FilePathMeta),
     /*tp_itemsize*/ 0,
     /*tp_dealloc*/ reinterpret_cast<destructor>(bpy_file_path_meta_dealloc),
     /*tp_vectorcall_offset*/ 0,
@@ -726,7 +726,7 @@ PyObject *BPyInit_blend_data_path_meta_type()
 
 static PyObject *bpy_file_path_meta_CreatePyObject(const BPathForeachPathData *bpath_data)
 {
-  BPy_FilePathMeta *self = reinterpret_cast<BPy_FilePathMeta *>(
+  BLPy_FilePathMeta *self = reinterpret_cast<BLPy_FilePathMeta *>(
       BPyFilePathMeta_Type.tp_alloc(&BPyFilePathMeta_Type, 0));
   if (self == nullptr) {
     return nullptr;

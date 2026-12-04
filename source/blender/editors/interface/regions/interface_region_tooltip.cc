@@ -532,7 +532,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
     }
     else {
       /* Missing `space_toolsystem_common` clears the error and skips the field. */
-      BPy_RunErrInfo err_info{};
+      BLPy_RunErrInfo err_info{};
       if (BPY_run_string_as_string(C, expr_imports, expr, &err_info, &expr_result)) {
         if (STREQ(expr_result, "")) {
           MEM_delete(expr_result);
@@ -581,7 +581,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
       expr_result = BLI_strdup(has_valid_context_error);
     }
     else {
-      BPy_RunErrInfo err_info{};
+      BLPy_RunErrInfo err_info{};
       if (BPY_run_string_as_string(C, expr_imports, expr, &err_info, &expr_result)) {
         if (STREQ(expr_result, "")) {
           MEM_delete(expr_result);
@@ -635,7 +635,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
           shortcut = has_valid_context_error;
         }
         else {
-          BPy_RunErrInfo err_info{};
+          BLPy_RunErrInfo err_info{};
           if (BPY_run_string_as_intptr(C, expr_imports, expr, &err_info, &expr_result) &&
               expr_result != 0)
           {
@@ -696,7 +696,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
         /* pass */
       }
       else {
-        BPy_RunErrInfo err_info{};
+        BLPy_RunErrInfo err_info{};
         BPY_run_string_as_string_and_len(
             C, expr_imports, expr, &err_info, &expr_result, &expr_result_len);
       }
@@ -799,7 +799,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
       /* pass */
     }
     else {
-      BPy_RunErrInfo err_info{};
+      BLPy_RunErrInfo err_info{};
       if (BPY_run_string_as_intptr(C, expr_imports, expr, &err_info, &expr_result) &&
           expr_result != 0)
       {
