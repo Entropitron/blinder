@@ -49,7 +49,7 @@ constexpr toml::spec toml_version = toml::spec::v(1, 0, 0);
  *   changes on major version bumps of Blinder (e.g. 5.x -> 6.x).
  * - In the version just before a major version bump, add forwards compatibility
  *   code for the anticipated breaking changes, so that e.g. the last 5.x release
- *   can still open projects from Blinder 6.0.
+ *   can still open projects from Blender 6.0.
  *
  * For more details, see:
  * https://developer.blender.org/docs/handbook/guidelines/compatibility_handling_for_blend_files/

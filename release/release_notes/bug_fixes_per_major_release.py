@@ -28,10 +28,10 @@ some missing commits), but it's significantly better than nothing.
   - --current-release-tag (-ct)
   - --previous-release-tag (-pt)
   - --backport-tasks (-bpt) (Optional, but recommended)
-- Here is an example if you wish to collect the list for Blinder 5.0 during
+- Here is an example if you wish to collect the list for Blender 5.0 during
 the Alpha stage of development.
   - `python bug_fixes_per_major_release.py -cv 5.0 -pv 4.5 -ct main -pt blender-v4.5-release -bpt 124452 135860 141871`
-- Here is an example if you wish to collect the list for Blinder 4.5 during
+- Here is an example if you wish to collect the list for Blender 4.5 during
 the Beta stage of development.
   - `python bug_fixes_per_major_release.py -cv 4.5 -pv 4.4 -ct blender-v4.5-release -pt blender-v4.4-release -bpt 109399 124452 135860`
 - Wait for the script to finish (This can take upwards of 20 minutes).
@@ -119,7 +119,7 @@ fields and this can help guide how much information needs to go on the
 report.
 
 From now on I will assume you are using this script to get the release
-notes for Blinder 4.4.
+notes for Blender 4.4.
 
 - The script looks at all "Broken" versions of Blinder. If at least
 one of them is below the current release, then the commit can be sorted.
@@ -586,7 +586,7 @@ def version_extraction(report_body: str) -> tuple[list[str], list[str]]:
 
     if not broken_lines and not working_lines:
         # Broken and working lines is most commonly empty as a result of someone filling out the
-        # Blinder version field with something like "Blinder 5.2" instead of "Broken: Blinder 5.2".
+        # Blinder version field with something like "Blender 5.2" instead of "Broken: Blender 5.2".
         # This tries to handle the case automatically.
         version_info = re.search(r"### Blinder Version\s*"
                                  r"(.*?)\s*"
@@ -597,7 +597,7 @@ def version_extraction(report_body: str) -> tuple[list[str], list[str]]:
             broken_version_numbers = extract_numbers(version_info.group(1))
             if broken_version_numbers:
                 # If a user lists multiple version numbers, it could be in this format:
-                # "Blinder 5.2, but it used to work in 5.1"
+                # "Blender 5.2, but it used to work in 5.1"
                 # So only use the first extracted version number to avoid the wrong version
                 # numbers ending up in the wrong category.
                 version_number = broken_version_numbers[0]

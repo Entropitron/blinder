@@ -9,7 +9,7 @@ distances, sizes, and energies to the subject bounding box, and every datablock
 they create is tagged ``blinder_lighting_rig`` so it can be removed without
 touching user assets.
 
-Blinder 5.3 replaced the legacy ``NISHITA`` sky enum with the physical Nishita
+Blender 5.3 replaced the legacy ``NISHITA`` sky enum with the physical Nishita
 models ``MULTIPLE_SCATTERING`` (default) and ``SINGLE_SCATTERING``. Dust is the
 RNA property ``aerosol_density``; the public parameter remains ``dust_density``.
 """
@@ -33,7 +33,7 @@ COLLECTION_PROP = "blinder_lighting_collection"
 PRESET_PROP = "blinder_lighting_preset"
 DEFAULT_COLLECTION = "BlinderLightingRig"
 
-# Blinder 5.3 ShaderNodeTexSky.sky_type for the physical Nishita model.
+# Blender 5.3 ShaderNodeTexSky.sky_type for the physical Nishita model.
 _NISHITA_SKY_TYPE = "MULTIPLE_SCATTERING"
 
 _COMMON_DEFAULTS: dict[str, Any] = {
@@ -142,7 +142,7 @@ LIGHTING_PRESETS: dict[str, dict[str, Any]] = {
         ],
     ),
     "outdoor_sun_sky": _preset(
-        "Physical Blinder 5.3 Cycles Nishita sky (ShaderNodeTexSky sky_type MULTIPLE_SCATTERING) "
+        "Physical Blender 5.3 Cycles Nishita sky (ShaderNodeTexSky sky_type MULTIPLE_SCATTERING) "
         "with a sun disc. Configure sun_elevation_deg, sun_rotation_deg, air_density, dust_density, and strength.",
         background_color=[0.55, 0.72, 0.95, 1.0],
         world_strength=1.0,
@@ -842,7 +842,7 @@ def _build_nishita_sky(
     sky.sun_elevation = math.radians(float(sun_elevation_deg))
     sky.sun_rotation = math.radians(float(sun_rotation_deg))
     sky.air_density = float(air_density)
-    # Blinder 5.3 names Nishita dust `aerosol_density` (the old `dust_density` RNA is gone).
+    # Blender 5.3 names Nishita dust `aerosol_density` (the old `dust_density` RNA is gone).
     sky.aerosol_density = float(dust_density)
     tree.links.new(sky.outputs["Color"], background.inputs["Color"])
 

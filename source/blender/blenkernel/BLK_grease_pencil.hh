@@ -44,7 +44,7 @@ struct AttributeAccessorFunctions;
 
 namespace greasepencil {
 
-/* Prior to Blinder 4.3, Grease Pencil used a radius convention where 1 `px` = 0.001 units. This
+/* Prior to Blender 4.3, Grease Pencil used a radius convention where 1 `px` = 0.001 units. This
  * `px` was the brush size which would be stored in the stroke thickness and then scaled by the
  * point pressure factor. Finally, the render engine would divide this thickness value by
  * 2000 (we're going from a thickness to a radius, hence the factor of two) to convert back

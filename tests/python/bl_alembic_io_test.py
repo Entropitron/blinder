@@ -51,8 +51,8 @@ class SimpleImportTest(AbstractAlembicTest):
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
 
-        # The objects should be linked to scene.collection in Blinder 2.8,
-        # and to scene in Blinder 2.7x.
+        # The objects should be linked to scene.collection in Blender 2.8,
+        # and to scene in Blender 2.7x.
         objects = blinder.context.scene.collection.objects
         self.assertEqual(13, len(objects))
 
@@ -72,8 +72,8 @@ class SimpleImportTest(AbstractAlembicTest):
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
 
-        # The objects should be linked to scene.collection in Blinder 2.8,
-        # and to scene in Blinder 2.7x.
+        # The objects should be linked to scene.collection in Blender 2.8,
+        # and to scene in Blender 2.7x.
         objects = blinder.context.scene.collection.objects
 
         # ABC parent is top-level object, which translates to nothing in Blinder

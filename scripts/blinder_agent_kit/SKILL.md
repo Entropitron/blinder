@@ -9,7 +9,7 @@ description: >-
 
 # Blinder 3D Agent
 
-Blinder is a headless Blinder 5.3 runtime. Persist editable scenes as plain-text **Scene IR** (`.blinder.json`). Exchange geometry as **OpenUSD** or **glTF 2.0**. Do not write `.blend` files.
+Blinder is a headless Blender 5.3 runtime. Persist editable scenes as plain-text **Scene IR** (`.blinder.json`). Exchange geometry as **OpenUSD** or **glTF 2.0**. Do not write `.blend` files.
 
 Connect with `blinder -c mcp`. Read live IR from the resource `blinder://scene/ir` and presets from `blinder://materials/presets`.
 

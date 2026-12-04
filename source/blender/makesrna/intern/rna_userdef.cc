@@ -8056,7 +8056,7 @@ static void rna_def_userdef_experimental(BlenderRNA *brna)
   BLR_def_property_ui_text(
       prop,
       "Write Legacy Blend File Format",
-      "Use file format used before Blinder 5.0. This format is more limited "
+      "Use file format used before Blender 5.0. This format is more limited "
       "but it may have better compatibility with tools that don't support the new format yet");
 
   prop = BLR_def_property(srna, "no_data_block_packing", PROP_BOOLEAN, PROP_NONE);

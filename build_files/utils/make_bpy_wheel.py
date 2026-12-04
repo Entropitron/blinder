@@ -51,15 +51,15 @@ from typing import (
 # ------------------------------------------------------------------------------
 # Long Description
 
-long_description = """# Blinder
+long_description = """# Blender
 
-[Blinder](https://www.blender.org) is the free and open source 3D creation suite. It supports the entirety of the 3D pipeline: modeling, rigging, animation, simulation, rendering, compositing and motion tracking, even video editing.
+[Blender](https://www.blender.org) is the free and open source 3D creation suite. It supports the entirety of the 3D pipeline: modeling, rigging, animation, simulation, rendering, compositing and motion tracking, even video editing.
 
-This package provides Blinder as a Python module for use in studio pipelines, web services, scientific research, and more.
+This package provides Blender as a Python module for use in studio pipelines, web services, scientific research, and more.
 
 ### Archived Versions
 
-Blinder versions outside the current LTS window are removed from PyPI but are available at [https://download.blender.org/pypi/blinder/](https://download.blender.org/pypi/blinder/).
+Blender versions outside the current LTS window are removed from PyPI but are available at [https://download.blender.org/pypi/blinder/](https://download.blender.org/pypi/blinder/).
 
 These versions can still be installed manually. For example, to install version 3.6.0:
 
@@ -69,14 +69,14 @@ pip install blinder==3.6.0 --extra-index-url https://download.blender.org/pypi/
 
 ## Documentation
 
-* [Blinder Python API](https://docs.blender.org/api/current/)
-* [Blinder as a Python Module](https://docs.blender.org/api/current/info_advanced_blender_as_bpy.html)
+* [Blender Python API](https://docs.blender.org/api/current/)
+* [Blender as a Python Module](https://docs.blender.org/api/current/info_advanced_blender_as_bpy.html)
 
 ## Requirements
 
-[System requirements](https://www.blender.org/download/requirements/) are the same as Blinder.
+[System requirements](https://www.blender.org/download/requirements/) are the same as Blender.
 
-Each Blinder release supports one Python version, and the package is only compatible with that version.
+Each Blender release supports one Python version, and the package is only compatible with that version.
 
 ## Source Code
 
@@ -85,7 +85,7 @@ Each Blinder release supports one Python version, and the package is only compat
 
 ## Credits
 
-Created by the [Blinder developer community](https://www.blender.org/about/credits/).
+Created by the [Blender developer community](https://www.blender.org/about/credits/).
 
 Thanks to Tyler Alden Gubala for maintaining the original version of this package."""
 

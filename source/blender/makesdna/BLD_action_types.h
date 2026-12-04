@@ -173,7 +173,7 @@ ENUM_OPERATORS(bPoseChannelRuntimeFlag);
 enum ePchan_Flag : short {
   /* (1 << 0) to (1 << 3) used to be flags to determine if a type of channel
    * should be modified by pose sliding.
-   * This has been moved to the `SlideSubject` struct in Blinder 5.2. */
+   * This has been moved to the `SlideSubject` struct in Blender 5.2. */
 
   /* old IK/cache stuff
    * - used to be here from (1 << 3) to (1 << 8)
@@ -1089,19 +1089,19 @@ struct bAction {
 
   /* Note about legacy animation data:
    *
-   * Blinder 2.5 introduced a new animation system 'Animato'. This replaced the
+   * Blender 2.5 introduced a new animation system 'Animato'. This replaced the
    * IPO ('interpolation') curves with F-Curves. Both are considered 'legacy' at
    * different levels:
    *
-   * - Actions with F-Curves in `curves`, as introduced in Blinder 2.5, are
+   * - Actions with F-Curves in `curves`, as introduced in Blender 2.5, are
    *   considered 'legacy' but still functional in current Blinder.
    * - Pre-2.5 data are deprecated and old files are automatically converted to
    *   the post-2.5 data model.
    */
 
-  /** Legacy F-Curves (FCurve), introduced in Blinder 2.5. */
+  /** Legacy F-Curves (FCurve), introduced in Blender 2.5. */
   ListBaseT<FCurve> curves = {nullptr, nullptr};
-  /** Legacy Groups of function-curves (bActionGroup), introduced in Blinder 2.5. */
+  /** Legacy Groups of function-curves (bActionGroup), introduced in Blender 2.5. */
   ListBaseT<bActionGroup> groups = {nullptr, nullptr};
 
   /** Markers local to the Action (used to provide Pose-Libraries). */

@@ -1521,7 +1521,7 @@ namespace versioning_internal {
  */
 constexpr int MIN_BLENDFILE_VERSION_FOR_MODERN_NODE_SOCKET_DEFAULT_VALUE_READING = 300;
 
-/* The `_404` structs below are copies of DNA structs as they were in Blinder 4.4 and before. Their
+/* The `_404` structs below are copies of DNA structs as they were in Blender 4.4 and before. Their
  * data layout should never have to be modified in any way, as it matches the expected data layout
  * in the raw bytes buffers read from older blend-files.
  *
@@ -2439,7 +2439,7 @@ IDProperty *node_create_asset_meta_data_properties(const bNodeTree &node_tree)
   IDP_AddToGroup(properties.get(), panels.release());
 
   /* NOTE: The `output` group is kept for compatibility. This should be replaced by
-   * `output_sockets` in Blinder 6.0 (next breaking release). */
+   * `output_sockets` in Blender 6.0 (next breaking release). */
   auto outputs = idprop::create_group("outputs");
   for (const bNodeTreeInterfaceSocket *socket : node_tree.interface_outputs()) {
     auto *prop = idprop::create(socket->name(), socket->socket_type).release();

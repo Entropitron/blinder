@@ -716,7 +716,7 @@ static int multitex(Tex *tex,
   texres->talpha = false; /* Is set when image texture returns alpha (considered pre-multiplied) */
 
   if (use_nodes && tex->use_nodes && tex->nodetree) {
-    const float cfra = 1.0f; /* This was only set for Blinder Internal render before. */
+    const float cfra = 1.0f; /* This was only set for Blender Internal render before. */
     retval = ntreeTexExecTree(
         tex->nodetree, texres, texvec, thread, tex, which_output, cfra, texnode_preview, nullptr);
   }

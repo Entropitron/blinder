@@ -84,7 +84,7 @@ OneapiDevice::OneapiDevice(const DeviceInfo &info, Stats &stats, Profiler &profi
   /* Currently, multiple level zero is indicating that there are several different Intel
    * drivers in the system (for example, Intel(R) 11th - 14th Gen Processor Graphics Driver
    * (legacy) for iGPU and Intel(R) Arc(TM) Graphics Driver for dGPU). In such cases, copy
-   * extension is not working correctly and would lead to crashes, as reported in the Blinder bug
+   * extension is not working correctly and would lead to crashes, as reported in the Blender bug
    * report #155964, so in order to ensure functionality we are disabling this extension on such
    * configuration - in the future, this workaround can be removed, then minimal supported
    * driver version would be high enough to include all Driver versions with the future fix.
