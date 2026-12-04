@@ -38,8 +38,8 @@ _SOCKET_TYPE_MAP: dict[str, str] = {
 }
 
 _REMOVED_NODE_HINTS: dict[str, str] = {
-    "ShaderNodeMixRGB": "ShaderNodeMixRGB was removed in Blender 4+; use 'ShaderNodeMix' with properties={'data_type': 'RGBA'}.",
-    "ShaderNodeTexMusgrave": "ShaderNodeTexMusgrave was merged into 'ShaderNodeTexNoise' in Blender 4.1+ (set properties={'noise_type': 'MULTIFRACTAL'}).",
+    "ShaderNodeMixRGB": "ShaderNodeMixRGB was removed in Blinder 4+; use 'ShaderNodeMix' with properties={'data_type': 'RGBA'}.",
+    "ShaderNodeTexMusgrave": "ShaderNodeTexMusgrave was merged into 'ShaderNodeTexNoise' in Blinder 4.1+ (set properties={'noise_type': 'MULTIFRACTAL'}).",
 }
 
 _SOCKET_ALIASES: dict[str, dict[str, str]] = {
@@ -192,7 +192,7 @@ def _resolve_socket(
         if s.name == ref:
             return s
 
-    # 3. Blender 3.x/4.x compatibility alias on enabled sockets.
+    # 3. Blinder 3.x/4.x compatibility alias on enabled sockets.
     alias = _SOCKET_ALIASES.get(node.bl_idname, {}).get(ref)
     if alias is not None:
         for s in enabled:
@@ -290,7 +290,7 @@ def _configure_color_ramp(node: blinder.types.Node, ramp_spec: dict[str, Any]) -
         if not isinstance(stops, list) or len(stops) < 1:
             raise ValueError("'color_ramp.stops' must be a non-empty list")
         sorted_stops = sorted(stops, key=lambda s: float(s["position"]))
-        # Keep existing elements while adjusting count (Blender requires >= 1 element).
+        # Keep existing elements while adjusting count (Blinder requires >= 1 element).
         while len(cr.elements) > len(sorted_stops):
             cr.elements.remove(cr.elements[-1])
         while len(cr.elements) < len(sorted_stops):
@@ -558,7 +558,7 @@ def _compile_graph_into_tree(
 
         node_type = nspec.get("type")
         if not isinstance(node_type, str) or not node_type.strip():
-            raise ValueError(f"Node {node_id!r} requires a non-empty Blender node 'type'")
+            raise ValueError(f"Node {node_id!r} requires a non-empty Blinder node 'type'")
         node_type = node_type.strip()
         if node_type in _REMOVED_NODE_HINTS:
             raise ValueError(f"Unsupported node type {node_type!r}: {_REMOVED_NODE_HINTS[node_type]}")
@@ -625,7 +625,7 @@ def _get_gn_interface_inputs(node_group: blinder.types.NodeTree) -> dict[str, An
 
 
 def _to_plain_value(val: Any) -> Any:
-    """Convert Blender mathutils/bpy_prop_array/ID values to plain JSON-serializable primitives."""
+    """Convert Blinder mathutils/bpy_prop_array/ID values to plain JSON-serializable primitives."""
     import blinder
     if val is None or isinstance(val, (bool, int, float, str)):
         return val
@@ -1310,7 +1310,7 @@ def set_geometry_node_inputs(
     modifier_name: str,
     inputs: dict[str, Any],
 ) -> dict[str, Any]:
-    """Update named Geometry Nodes modifier inputs on an object (Blender 5.3 compatible)."""
+    """Update named Geometry Nodes modifier inputs on an object (Blinder 5.3 compatible)."""
     obj = api.get_object(target)
     mod = obj.modifiers.get(modifier_name)
     if mod is None or mod.type != "NODES":

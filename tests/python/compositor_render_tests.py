@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 
-# When run from inside Blender, render and exit.
+# When run from inside Blinder, render and exit.
 try:
     import blinder
     inside_blender = True

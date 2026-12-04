@@ -909,7 +909,7 @@ static void engine_render_view_layer(Render *re,
        *
        * Only do it for background renders to avoid possible extra global locking during the
        * context initialization. For the non-background renders the GPU context is already
-       * initialized for the Blender interface and no workaround is needed.
+       * initialized for the Blinder interface and no workaround is needed.
        *
        * Technically it is enough to only call WM_init_gpu_offscreen() here, but it expects
        * to only be called once, and from here it is not possible to know whether GPU
@@ -1096,7 +1096,7 @@ bool RE_engine_render(Render *re, bool do_all)
 
       /* If render passes are not allocated the render engine deferred final pixels write for
        * later. Need to defer the grease pencil for until after the engine has written the
-       * render result to Blender. */
+       * render result to Blinder. */
       delay_grease_pencil = use_grease_pencil && engine->has_grease_pencil &&
                             !re->result->passes_allocated;
 
@@ -1383,7 +1383,7 @@ bool RE_engine_gpu_context_enable(RenderEngine *engine)
      * restore this when disabling the RenderEngine context. */
     engine->gpu_restore_context = DRW_gpu_context_release();
 
-    /* Activate RenderEngine System and Blender GPU Context. */
+    /* Activate RenderEngine System and Blinder GPU Context. */
     WM_system_gpu_context_activate(engine->system_gpu_context);
     if (engine->blender_gpu_context) {
       GPU_render_begin();

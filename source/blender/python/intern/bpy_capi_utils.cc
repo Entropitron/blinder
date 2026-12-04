@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * This file contains Blender/Python utility functions to help implementing API's.
+ * This file contains Blinder/Python utility functions to help implementing API's.
  * This is not related to a particular module.
  */
 

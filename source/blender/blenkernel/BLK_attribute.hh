@@ -552,7 +552,7 @@ class AttributeAccessor {
   }
 
   /**
-   * \return True, when the attribute has a special meaning for Blender and can't be used for
+   * \return True, when the attribute has a special meaning for Blinder and can't be used for
    * arbitrary things.
    */
   bool is_builtin(const StringRef name) const

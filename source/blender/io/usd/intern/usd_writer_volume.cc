@@ -130,7 +130,7 @@ std::optional<std::string> USDVolumeWriter::resolve_vdb_file(const Volume *volum
   const bool needs_vdb_save = volume->filepath[0] == '\0' || has_modifiers;
   if (needs_vdb_save) {
     /* Entering this section means that the Volume object contains OpenVDB data that is not
-     * obtained solely from external `.vdb` files but is generated or modified inside of Blender.
+     * obtained solely from external `.vdb` files but is generated or modified inside of Blinder.
      * Write this data as a new `.vdb` files. */
 
     vdb_file_path = construct_vdb_file_path(volume);
@@ -210,7 +210,7 @@ std::optional<std::string> USDVolumeWriter::construct_vdb_relative_file_path(
     return std::nullopt;
   }
 
-  /* Following code was written with an assumption that Blender's relative paths start with
+  /* Following code was written with an assumption that Blinder's relative paths start with
    * `//` characters as well as have OS dependent slashes. Inside of USD files those relative
    * paths should start with either `./` or `../` characters and have always forward slashes (`/`)
    * separating directories. This is the convention used in USD documentation (and it seems

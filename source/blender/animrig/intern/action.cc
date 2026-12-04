@@ -2924,7 +2924,7 @@ ID *action_slot_get_id_for_keying(Main &bmain,
   if (users.size() == 1) {
     /* We only do this for `users.size() == 1` and not `users.size() >= 1`
      * because when there's more than one user it's ambiguous which user we
-     * should return, and that would be unpredictable for end users of Blender.
+     * should return, and that would be unpredictable for end users of Blinder.
      * We also expect that to be a corner case anyway.  So instead we let that
      * case either get disambiguated by the primary ID in the case below, or
      * return null. */
@@ -3064,7 +3064,7 @@ void move_slot(Main &bmain, Slot &source_slot, Action &from_action, Action &to_a
        * the animated ID.
        *
        * This line was added here for now, to fix #136388 with minimal impact on
-       * other code, so that the fix can be easily back-ported to Blender 4.4. */
+       * other code, so that the fix can be easily back-ported to Blinder 4.4. */
       DEG_id_tag_update(user, ID_RECALC_ANIMATION);
       return true;
     };

@@ -1,20 +1,20 @@
 <!--
 
 This document is auto-generated with `make license`.
-To update it, edit (paths relative to Blender projects root):
+To update it, edit (paths relative to Blinder projects root):
 
  * Introduction and formatting: ./tools/utils_maintenance/make_license.py
  * External libraries: ./build_files/build_environment/cmake/versions.cmake
- * Internal libraries: ./extern/*/Blender.README
+ * Internal libraries: ./extern/*/Blinder.README
  * Fonts: ./tools/utils_maintenance/make_license.py
  * New licenses: ./release/license/licenses.json
 
 Then run `make license` and commit `license.md`.
 
 -->
-# Blender Third-Party Licenses
+# Blinder Third-Party Licenses
 
-While Blender itself is released under [GPU-GPL 3.0 or later](https://spdx.org/licenses/GPL-3.0-or-later.html)
+While Blinder itself is released under [GPU-GPL 3.0 or later](https://spdx.org/licenses/GPL-3.0-or-later.html)
 `© 2011-2026 Blender Foundation`,
 it contains dependencies which have different licenses.
 
@@ -701,7 +701,7 @@ Public License instead of this License.  But first, please read
 
 ## Fonts
 
-Blender distributes a number of font files to support many different language and uses.
+Blinder distributes a number of font files to support many different language and uses.
 They work together as a stack.
 
 | Font     | License | Copyright |

@@ -618,7 +618,7 @@ static void rna_def_canvas_surface(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_MULALPHA);
   BLR_def_property_ui_text(
-      prop, "Premultiply Alpha", "Multiply color by alpha (recommended for Blender input)");
+      prop, "Premultiply Alpha", "Multiply color by alpha (recommended for Blinder input)");
 
   prop = BLR_def_property(srna, "image_output_path", PROP_STRING, PROP_DIRPATH);
   BLR_def_property_string_sdna(prop, nullptr, "image_output_path");
@@ -878,7 +878,7 @@ static void rna_def_dynamic_paint_brush_settings(BlenderRNA *brna)
   BLR_def_property_range(prop, 0.0001, 10.0);
   BLR_def_property_ui_range(prop, 0.1, 2.0, 5, 2);
   BLR_def_property_ui_text(
-      prop, "Max Velocity", "Velocity considered as maximum influence (Blender units per frame)");
+      prop, "Max Velocity", "Velocity considered as maximum influence (Blinder units per frame)");
 
   prop = BLR_def_property(srna, "use_velocity_alpha", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "flags", MOD_DPAINT_VELOCITY_ALPHA);

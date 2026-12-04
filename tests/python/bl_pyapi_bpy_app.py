@@ -19,7 +19,7 @@ class AppCachedirTest(unittest.TestCase):
     def test_app_cachedir(self) -> None:
         match sys.platform:
             case 'darwin':
-                expect = '$HOME/Library/Caches/Blender/'
+                expect = '$HOME/Library/Caches/Blinder/'
             case 'win32':
                 expect = '%USERPROFILE%\\AppData\\Local\\Blender Foundation\\Blender\\Cache\\'
             case _:  # Linux or other POSIX-ish system.

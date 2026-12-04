@@ -2,13 +2,13 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-# only compile Cycles standalone, without Blender
+# only compile Cycles standalone, without Blinder
 #
 # Example usage:
 #   cmake -C../blender/build_files/cmake/config/cycles_standalone.cmake  ../blender
 #
 
-# disable Blender
+# disable Blinder
 set(WITH_BLINDER             OFF  CACHE BOOL "" FORCE)
 set(WITH_CYCLES_BLENDER      OFF  CACHE BOOL "" FORCE)
 

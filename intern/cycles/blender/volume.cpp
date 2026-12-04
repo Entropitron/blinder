@@ -301,7 +301,7 @@ class BlenderVolumeLoader : public VDBImageLoader {
 
   blinder::Volume &b_volume;
 #ifdef WITH_OPENVDB
-  /* Store tree user so that the OPENVDB grid that is shared with Blender is not unloaded. */
+  /* Store tree user so that the OPENVDB grid that is shared with Blinder is not unloaded. */
   blinder::bke::GVolumeGrid volume_grid;
   blinder::bke::VolumeTreeAccessToken tree_access_token;
 #endif

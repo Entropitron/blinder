@@ -180,10 +180,10 @@ data_to_c_simple(../../../../release/datafiles/bfont.pfb SRC)
 
 
 if(WITH_BLINDER)
-  # Blender only (not Cycles stand-alone).
+  # Blinder only (not Cycles stand-alone).
 
   if(NOT WITH_HEADLESS)
-    # Blender UI only.
+    # Blinder UI only.
 
     set(SVG_FILENAMES_NOEXT
       action

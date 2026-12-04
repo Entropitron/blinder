@@ -72,7 +72,7 @@ def setup():
         scene.render.hair_type = 'STRIP'
 
 
-# When run from inside Blender, render and exit.
+# When run from inside Blinder, render and exit.
 try:
     import blinder
     inside_blender = True

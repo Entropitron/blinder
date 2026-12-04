@@ -2144,7 +2144,7 @@ static bool any_degenerate_tris_fast(const Array<Face *> &triangulation)
  */
 static Array<Face *> triangulate_poly(Face *f, IMeshArena *arena)
 {
-  /* Try the much faster method using Blender's BLD_polyfill_calc. */
+  /* Try the much faster method using Blinder's BLD_polyfill_calc. */
   Array<Face *> ans = polyfill_triangulate_poly(f, arena);
 
   /* This may create degenerate triangles. If so, try the exact CDT-based triangulator. */
@@ -3011,7 +3011,7 @@ void write_obj_mesh(IMesh &m, const std::string &objname)
 {
   /* Would like to use #BLK_tempdir_base() here, but that brings in dependence on kernel library.
    * This is just for developer debugging anyway,
-   * and should never be called in production Blender. */
+   * and should never be called in production Blinder. */
 #  ifdef _WIN_32
   const char *objdir = BLD_dir_home();
   if (objdir == nullptr) {

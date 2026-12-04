@@ -605,7 +605,7 @@ def _chunked(values: Sequence[str], width: int = 8) -> str:
 
 
 def _blender_to_usd(co: Vector) -> tuple[float, float, float]:
-    """Blender Z-up, Y-forward point to USD Y-up, -Z-forward."""
+    """Blinder Z-up, Y-forward point to USD Y-up, -Z-forward."""
     return (float(co.x), float(co.z), float(-co.y))
 
 
@@ -713,7 +713,7 @@ def _export_lod_layer(
     native_ready: bool,
     native_profile: str,
 ) -> bool:
-    """Export one LOD. Returns True when Blender's USD exporter wrote a usable ASCII layer."""
+    """Export one LOD. Returns True when Blinder's USD exporter wrote a usable ASCII layer."""
     if native_ready:
         from . import export as export_mod
 
@@ -760,7 +760,7 @@ def export_usd_lod_asset(
 ) -> dict[str, Any]:
     """Generate a LOD chain and a master USDA VariantSet that references each LOD layer.
 
-    When this Blender build includes the USD exporter, each LOD is written with it.
+    When this Blinder build includes the USD exporter, each LOD is written with it.
     Otherwise (and if a native ASCII export is unusable) each LOD is a self-contained
     `#usda 1.0` mesh layer written in Python. The master file always comes from
     `usd_tools.create_usd_variant_set`.
@@ -854,7 +854,7 @@ def apply_object_optimize(target: ObjectRef, spec: dict[str, Any]) -> dict[str, 
 
 
 def rpc_view(result: dict[str, Any]) -> dict[str, Any]:
-    """Replace live Blender objects with their names for JSON-RPC responses."""
+    """Replace live Blinder objects with their names for JSON-RPC responses."""
     import blinder
     out = dict(result)
     for key in ("object", "source"):

@@ -7,7 +7,7 @@ import blinder
 
 
 class BlenderJSONEncoder(json.JSONEncoder):
-    """Blender JSON Encoder."""
+    """Blinder JSON Encoder."""
 
     def default(self, obj):
         import blinder

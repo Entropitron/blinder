@@ -34,7 +34,7 @@
 namespace blinder {
 
 /**
- * Get a reference to the global Blender project.
+ * Get a reference to the global Blinder project.
  *
  * As a general rule, the project's mutex should be held while accessing this to
  * prevent data races. The public APIs `BLK_blender_project_read_callback()` and
@@ -56,7 +56,7 @@ static std::optional<bke::BlenderProject> &get_project()
 }
 
 /**
- * Get a reference to the global Blender project's mutex.
+ * Get a reference to the global Blinder project's mutex.
  *
  * \see get_project()
  */

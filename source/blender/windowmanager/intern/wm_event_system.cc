@@ -4107,7 +4107,7 @@ static void wm_event_handle_xrevent(wmWindowManager *wm,
   BLD_assert(event->customdata);
   wmXrActionData *actiondata = static_cast<wmXrActionData *>(event->customdata);
 
-  /* Check if the XR context scene matches the main Blender context scene to counter-act possible
+  /* Check if the XR context scene matches the main Blinder context scene to counter-act possible
    * re-allocation on undo operator execution. */
   const uint xr_ctx_scene_uid = CTX_data_scene(xr_context)->id.session_uid;
   const uint main_ctx_scene_uid = CTX_data_scene(main_context)->id.session_uid;
@@ -4171,7 +4171,7 @@ static void wm_event_handle_xrevent(wmWindowManager *wm,
   }
 
   /* The undo operator may have re-allocated the XR context Scene and Main data pointers.
-   * Prevent dangling pointers in the main Blender context by re-assigning them as needed.
+   * Prevent dangling pointers in the main Blinder context by re-assigning them as needed.
    *
    * This is the inverse of the re-anchoring in #WM_xr_session_context_ensure(). */
   CTX_data_main_set(main_context, CTX_data_main(xr_context));
@@ -4494,7 +4494,7 @@ void wm_event_do_handlers(bContext *C)
       /* Update previous mouse position for following events to use. */
       copy_v2_v2_int(win.runtime->eventstate->prev_xy, event->xy);
 
-      /* Un-link and free here, Blender-quit then frees all. */
+      /* Un-link and free here, Blinder-quit then frees all. */
       BLD_remlink(&win.runtime->event_queue, event);
       wm_event_free_last_handled(&win, event);
     }

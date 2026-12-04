@@ -1309,7 +1309,7 @@ struct SpreadsheetRowFilter {
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Blender Project
+/** \name Blinder Project
  * \{ */
 
 struct SpaceProject {

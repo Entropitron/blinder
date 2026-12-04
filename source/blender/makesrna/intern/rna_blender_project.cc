@@ -48,19 +48,19 @@ const EnumPropertyItem rna_enum_project_variable_string_subtype_items[] = {
 };
 
 enum class ProjectOCIOConfig {
-  Blender = 0,
+  Blinder = 0,
   ACES_2_0_Studio = 1,
   ACES_1_3_Studio = 2,
   Path = 3,
 };
 
 static const EnumPropertyItem rna_enum_project_ocio_config_items[] = {
-    {int(ProjectOCIOConfig::Blender),
+    {int(ProjectOCIOConfig::Blinder),
      "BLENDER",
      0,
-     "Blender",
-     "The default Blender OpenColorIO configuration. Works with both ACES workflows "
-     "and Blender specific views and color spaces"},
+     "Blinder",
+     "The default Blinder OpenColorIO configuration. Works with both ACES workflows "
+     "and Blinder specific views and color spaces"},
     {int(ProjectOCIOConfig::ACES_2_0_Studio),
      "ACES_2_0_STUDIO",
      0,
@@ -522,7 +522,7 @@ static int rna_BlenderProject_ocio_config_get(PointerRNA *ptr)
     /* Determine preset from the path. */
     const StringRefNull path = project->get_ocio_config_path();
     if (path.is_empty()) {
-      ocio_config = ProjectOCIOConfig::Blender;
+      ocio_config = ProjectOCIOConfig::Blinder;
       return;
     }
     for (const auto &preset : project_ocio_config_presets) {
@@ -836,7 +836,7 @@ static void rna_def_project_variable(BlenderRNA *brna)
   PropertyRNA *prop;
 
   srna = BLR_def_struct(brna, "ProjectVariable", nullptr);
-  BLR_def_struct_ui_text(srna, "Blender Project Variable", "");
+  BLR_def_struct_ui_text(srna, "Blinder Project Variable", "");
   BLR_def_struct_refine_func(srna, "rna_ProjectVariable_refine");
 
   prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
@@ -973,7 +973,7 @@ static void rna_def_project_asset_library_collection(BlenderRNA *brna, PropertyR
 static void rna_def_blender_project(BlenderRNA *brna)
 {
   StructRNA *srna = BLR_def_struct(brna, "BlenderProject", nullptr);
-  BLR_def_struct_ui_text(srna, "Blender Project", "");
+  BLR_def_struct_ui_text(srna, "Blinder Project", "");
 
   PropertyRNA *prop;
   prop = BLR_def_property(srna, "is_dirty", PROP_BOOLEAN, PROP_NONE);

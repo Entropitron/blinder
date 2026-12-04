@@ -1,7 +1,7 @@
 #usda 1.0
 (
     defaultPrim = "root"
-    doc = "Blender v5.0.0 Alpha"
+    doc = "Blinder v5.0.0 Alpha"
     endTimeCode = 5
     metersPerUnit = 1
     startTimeCode = 1
@@ -11,7 +11,7 @@
 
 def Xform "root" (
     customData = {
-        dictionary Blender = {
+        dictionary Blinder = {
             bool generated = 1
         }
     }

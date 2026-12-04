@@ -58,7 +58,7 @@ struct IDProperty;
  */
 bool BPY_run_filepath(bContext *C, const char *filepath, ReportList *reports) ATTR_NONNULL(1, 2);
 /**
- * Execute a Blender `text` block as a Python script.
+ * Execute a Blinder `text` block as a Python script.
  *
  * Wrapper for `Py_CompileStringObject` & `PyEval_EvalCode`.
  * Used for the `--python-text` command line argument.

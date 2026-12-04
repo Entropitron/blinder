@@ -8,7 +8,7 @@
 
 def Xform "root" (
     customData = {
-        dictionary Blender = {
+        dictionary Blinder = {
             bool generated = 1
         }
     }

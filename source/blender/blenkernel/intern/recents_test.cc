@@ -121,7 +121,7 @@ TEST_F(RecentsTest, BuiltinRootDefaultsAreReadable)
 {
   Section root("");
   EXPECT_EQ(root.get<std::string>("title"), "Saved UI State Settings");
-  EXPECT_EQ(root.get<std::string>("name"), "Blender");
+  EXPECT_EQ(root.get<std::string>("name"), "Blinder");
 }
 
 TEST_F(RecentsTest, SectionsAreIsolated)
@@ -224,7 +224,7 @@ TEST_F(RecentsTest, SaveIsNoOpInBackgroundMode)
 
 TEST_F(RecentsTest, SaveStampsBlenderVersion)
 {
-  /* `save()` still stamps the current Blender version onto the in-memory data
+  /* `save()` still stamps the current Blinder version onto the in-memory data
    * even in background mode, though the no-op path skips writing it to disk. */
   ASSERT_FALSE(save());
   EXPECT_EQ(Section("").get<int32_t>("blender_version"), BLENDER_VERSION);

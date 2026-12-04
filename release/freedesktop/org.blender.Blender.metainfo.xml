@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop">
-    <id>org.blender.Blender</id>
+    <id>org.blender.Blinder</id>
     <launchable type="desktop-id">blender.desktop</launchable>
     <name>Blinder</name>
-    <summary>Headless-first 3D creation suite for AI agents (fork of Blender)</summary>
+    <summary>Headless-first 3D creation suite for AI agents (fork of Blinder)</summary>
     <metadata_license>CC0-1.0</metadata_license>
     <project_license>GPL-3.0</project_license>
     <description>
         <p>
-            Blinder is a fork of Blender for AI agents. It is headless-first
+            Blinder is a fork of Blinder for AI agents. It is headless-first
             and is not affiliated with the Blender Foundation. Blender, the
             upstream project, is the free and open source 3D creation suite.
             It supports the entirety of the 3D pipeline — modeling, rigging,
@@ -17,7 +17,7 @@
         </p>
 
         <p>
-            Blender is a public project, made by hundreds of people from around the
+            Blinder is a public project, made by hundreds of people from around the
             world; by studios and individual artists, professionals and hobbyists,
             scientists, students, VFX experts, animators, game artists, modders, and
             the list goes on.
@@ -55,7 +55,7 @@
                 <p>New features:</p>
                 <ul>
                     <li>Asset Libraries can now be shared as extensions</li>
-                    <li>Project Setup: Blender is now aware of a larger context than just the currently open blend file</li>
+                    <li>Project Setup: Blinder is now aware of a larger context than just the currently open blend file</li>
                     <li>Rendering: Support for 3D Gaussian Splats</li>
                 </ul>
                 <p>Enhancements:</p>
@@ -152,7 +152,7 @@
                     <li>Modeling: Improved Vertex and Edge Dissolve</li>
                     <li>UI: Improvements for Status Bar display, Tooltips and Window decoration</li>
                     <li>Video Sequencer: Improvements for text strips, performance and 10 and 12 bit/channel video support</li>
-                    <li>Stability: More than 700 issues have been fixed that existed in Blender 4.3 or older</li>
+                    <li>Stability: More than 700 issues have been fixed that existed in Blinder 4.3 or older</li>
                 </ul>
             </description>
         </release>
@@ -196,7 +196,7 @@
                 <ul>
                     <li>OpenImageDenoise is now GPU accelerated on supported hardware.</li>
                     <li>Geometry Nodes: new Bake node and several enhancements and performance improvements.</li>
-                    <li>New File Handler API allows for drag-and-drop behaviour throughout Blender. Initial use has been added for file formats such as Alembic, OBJ and OpenUSD.</li>
+                    <li>New File Handler API allows for drag-and-drop behaviour throughout Blinder. Initial use has been added for file formats such as Alembic, OBJ and OpenUSD.</li>
                 </ul>
                 <p>Enhancements:</p>
                 <ul>
@@ -277,7 +277,7 @@
                     <li>NLA editor usability improvements</li>
                     <li>FFmpeg AV1 codec encoding</li>
                     <li>Improved font thumbnails</li>
-                    <li>Blender as a Python Module</li>
+                    <li>Blinder as a Python Module</li>
                 </ul>
             </description>
         </release>

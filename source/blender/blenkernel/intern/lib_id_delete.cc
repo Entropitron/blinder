@@ -323,7 +323,7 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
           process_id_to_delete(lb, id_iter);
 
           /* Forcefully also delete shapekeys of the deleted ID if any, 'orphaned' shapekeys are
-           * not allowed in Blender and will cause lots of problem in modern code (liboverrides,
+           * not allowed in Blinder and will cause lots of problem in modern code (liboverrides,
            * warning on write & read, etc.). */
           Key *shape_key = BLK_key_from_id(id_iter);
           if (shape_key && !ids_to_delete.contains(&shape_key->id)) {

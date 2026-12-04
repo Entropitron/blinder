@@ -151,7 +151,7 @@ bool GHOST_XrGraphicsBindingVulkan::checkVersionRequirements(GHOST_Context &ghos
     }
     if (vk_version > xr_graphics_requirements.maxApiVersionSupported) {
       CLOG_INFO(LOG_GHOST_XR,
-                "OpenXR platform vulkan version requirements do not match with Blender. "
+                "OpenXR platform vulkan version requirements do not match with Blinder. "
                 "This is known to happen when using Oculus/Meta Quest. A workaround for this is "
                 "already enabled by enabling extensions that are known to be in core vulkan. "
                 "(minimum vulkan version=%d.%d, maximum vulkan version=%d.%d).",
@@ -182,7 +182,7 @@ bool GHOST_XrGraphicsBindingVulkan::checkVersionRequirements(GHOST_Context &ghos
     }
     if (vk_version > xr_graphics_requirements2.maxApiVersionSupported) {
       CLOG_INFO(LOG_GHOST_XR,
-                "OpenXR platform vulkan version requirements do not match with Blender. "
+                "OpenXR platform vulkan version requirements do not match with Blinder. "
                 "This is known to happen when using Oculus/Meta Quest. A workaround for this is "
                 "already enabled by enabling extensions that are known to be in core vulkan. "
                 "(minimum vulkan version=%d.%d, maximum vulkan version=%d.%d).",

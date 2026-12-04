@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-# Update "languages" text file used by Blender at runtime to build translations menu.
+# Update "languages" text file used by Blinder at runtime to build translations menu.
 
 
 OK = 0
@@ -18,7 +18,7 @@ FLAG_MESSAGES = {
 
 
 def gen_menu_file(stats, settings):
-    # Generate languages file content used by Blender's i18n system.
+    # Generate languages file content used by Blinder's i18n system.
     # First, match all entries in LANGUAGES to a `lang` in stats, if possible!
     # Returns a iterable of text lines.
     tmp = []
@@ -48,7 +48,7 @@ def gen_menu_file(stats, settings):
     langs.sort(key=lambda it: it[1])
     langs.insert(0, default_lang)
     data_lines = [
-        "# File used by Blender to know which languages (translations) are available, ",
+        "# File used by Blinder to know which languages (translations) are available, ",
         "# and to generate translation menu.",
         "#",
         "# File format:",

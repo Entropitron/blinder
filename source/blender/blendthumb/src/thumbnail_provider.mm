@@ -51,16 +51,16 @@
  *
  * # Troubleshooting
  * - The appex shouldn't have any quarantine flag.
- *   xattr -rl bin/Blender.app/Contents/Plugins/blender-thumbnailer.appex
+ *   xattr -rl bin/Blinder.app/Contents/Plugins/blender-thumbnailer.appex
  * - Is it registered with lsregister and there isn't a conflict with another plugin taking
  *   precedence? lsregister -dump | grep blender-thumbnailer.appex
  * - For RBSLaunchRequest error: is the executable flag set? chmod u+x
- * bin/Blender.app/Contents/PlugIns/blender-thumbnailer.appex/Contents/MacOS/blender-thumbnailer
+ * bin/Blinder.app/Contents/PlugIns/blender-thumbnailer.appex/Contents/MacOS/blender-thumbnailer
  * - Is it codesigned and sandboxed?
  *   codesign --display --verbose --entitlements - --xml \
- * bin/Blender.app/Contents/Plugins/blender-thumbnailer.appex codesign --deep --force --sign - \
+ * bin/Blinder.app/Contents/Plugins/blender-thumbnailer.appex codesign --deep --force --sign - \
  * --entitlements ../blender/release/darwin/thumbnailer_entitlements.plist --timestamp=none \
- * bin/Blender.app/Contents/Plugins/blender-thumbnailer.appex
+ * bin/Blinder.app/Contents/Plugins/blender-thumbnailer.appex
  * - Sometimes blender-thumbnailer running in background can be killed.
  * - qlmanage -r && killall Finder
  * - The code cannot attempt to do anything outside sandbox like writing to blend.
@@ -87,7 +87,7 @@ class FileDescriptorRAII : blinder::NonCopyable, blinder::NonMovable {
     if (good()) {
       int ok = close(src_fd);
       if (!ok) {
-        NSLog(@"Blender Thumbnailer Error: Failed to close the blend file.");
+        NSLog(@"Blinder Thumbnailer Error: Failed to close the blend file.");
       }
     }
   }
@@ -105,7 +105,7 @@ class FileDescriptorRAII : blinder::NonCopyable, blinder::NonMovable {
 
 static NSError *create_nserror_from_string(NSString *errorStr)
 {
-  NSLog(@"Blender Thumbnailer Error: %@", errorStr);
+  NSLog(@"Blinder Thumbnailer Error: %@", errorStr);
   return [NSError errorWithDomain:@"org.blenderfoundation.blender.thumbnailer"
                              code:-1
                          userInfo:@{NSLocalizedDescriptionKey : errorStr}];

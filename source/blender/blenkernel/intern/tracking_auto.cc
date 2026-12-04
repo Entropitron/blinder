@@ -126,7 +126,7 @@ struct AutoTrackContext {
   int num_autotrack_markers;
   AutoTrackMarker *autotrack_markers;
 
-  /* Tracking results which are to be synchronized from the AutoTrack context to the Blender's
+  /* Tracking results which are to be synchronized from the AutoTrack context to the Blinder's
    * DNA to make the results visible for users. */
   ListBaseT<AutoTrackTrackingResult> results_to_sync;
   int synchronized_scene_frame;
@@ -175,7 +175,7 @@ static void libmv_frame_to_normalized_relative(const float frame_coord[2],
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Conversion of markers between Blender's DNA and Libmv.
+/** \name Conversion of markers between Blinder's DNA and Libmv.
  * \{ */
 
 static libmv_Marker dna_marker_to_libmv_marker(/*const*/ MovieTrackingTrack &track,
@@ -681,7 +681,7 @@ static void autotrack_context_step_cb(void *__restrict userdata,
                                                     &autotrack_result->libmv_result);
 
   /* If tracking failed restore initial position.
-   * This is how Blender side is currently expecting failed track to be handled. Without this the
+   * This is how Blinder side is currently expecting failed track to be handled. Without this the
    * marker is left in an arbitrary position which did not provide good correlation. */
   if (!autotrack_result->success) {
     autotrack_result->libmv_marker = libmv_current_marker;
@@ -753,7 +753,7 @@ bool BLK_autotrack_context_step(AutoTrackContext *context)
 /* -------------------------------------------------------------------- */
 /** \name Context data synchronization.
  *
- * Used to copy tracking result to Blender side, while the tracking is still happening in its
+ * Used to copy tracking result to Blinder side, while the tracking is still happening in its
  * thread.
  *
  * \{ */

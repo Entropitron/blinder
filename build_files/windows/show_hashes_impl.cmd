@@ -1,5 +1,5 @@
 REM Usage: show_hashes_impl.cmd <title> <folder>
-REM   title: Section title (e.g., "Blender" or "Libraries")
+REM   title: Section title (e.g., "Blinder" or "Libraries")
 REM   folder: Git repository folder path
 setlocal enabledelayedexpansion
 set "TITLE=%~1"

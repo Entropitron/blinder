@@ -70,7 +70,7 @@ _LINUX_SYSTEM_LIB_PREFIXES = (
     # blinder, libusd_ms.so, and the pxr modules NEEDED it
     # (GLSLPatchShaderSource), so dropping it from the link line fails.
     # These come from the host
-    # driver/display stack (Blender's release checker treats them as external).
+    # driver/display stack (Blinder's release checker treats them as external).
     # Ubuntu's libgl-dev does not install libopengl0, so headless CI often has
     # no libOpenGL.so.0 / libXt.so.6 even when the rest of the build succeeded.
     "libICE.so",
@@ -310,7 +310,7 @@ def _bundle_python(
 ) -> Path:
     """Ensure `<bundle>/<resource_dir>/python/` holds Python stdlib + lib-dynload + numpy.
 
-    The portable install directory is ``resources``, not the Blender version
+    The portable install directory is ``resources``, not the Blinder version
     (``5.3``). A preinstalled embedded interpreter there already includes numpy.
     """
     py_root = bundle_dir / resource_dir / "python"

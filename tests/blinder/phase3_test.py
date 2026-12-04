@@ -68,7 +68,7 @@ def run_script(
     *,
     timeout: int = 300,
 ) -> tuple[dict[str, Any], float]:
-    """Run a Blender Python script and return its JSON marker payload.
+    """Run a Blinder Python script and return its JSON marker payload.
 
     The script's ``OUTDIR`` is the temporary directory, removed in ``finally``.
     """

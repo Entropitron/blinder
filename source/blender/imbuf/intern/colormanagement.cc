@@ -395,7 +395,7 @@ static void colormanage_set_ocio_env(const char *filepath,
    * and there appears to be no way to escape the symbol.
    *
    * Work around it by setting the environment variable, which may also be useful for
-   * plug-ins to inherit the Blender OCIO config. */
+   * plug-ins to inherit the Blinder OCIO config. */
   if (const char *ocio_env = BLD_getenv("OCIO")) {
     r_old_ocio_env = ocio_env;
   }
@@ -448,13 +448,13 @@ static Vector<ColorManagedConfigPath> colormanage_config_candidates_get(const Ma
     });
   }
 
-  /* Blender config. */
+  /* Blinder config. */
   const std::optional<std::string> configdir = BLK_appdir_folder_id(BLENDER_DATAFILES,
                                                                     "colormanagement");
   if (configdir.has_value()) {
     char configfile[FILE_MAX];
     BLD_path_join(configfile, sizeof(configfile), configdir->c_str(), BCM_CONFIG_FILE);
-    candidates.append({configfile, configfile, ColorManagedConfigSource::Blender});
+    candidates.append({configfile, configfile, ColorManagedConfigSource::Blinder});
   }
 
   /* Fallback config. */
@@ -472,8 +472,8 @@ static const char *colormanage_config_source_identifier(const ColorManagedConfig
       return "OCIO";
     case ColorManagedConfigSource::Project:
       return "project";
-    case ColorManagedConfigSource::Blender:
-      return "Blender";
+    case ColorManagedConfigSource::Blinder:
+      return "Blinder";
     case ColorManagedConfigSource::Fallback:
       return "fallback";
   }
@@ -544,8 +544,8 @@ static void colormanage_config_load_candidates(const Span<ColorManagedConfigPath
                candidate.path.c_str());
   }
 
-  if (g_config_active().source == ColorManagedConfigSource::Blender) {
-    CLOG_INFO(&LOG, "Using Blender config: \"%s\"", g_config_active().path.c_str());
+  if (g_config_active().source == ColorManagedConfigSource::Blinder) {
+    CLOG_INFO(&LOG, "Using Blinder config: \"%s\"", g_config_active().path.c_str());
   }
   else if (g_config_active().source == ColorManagedConfigSource::Project) {
     CLOG_INFO(&LOG, "Using project config: \"%s\"", g_config_active().path.c_str());
@@ -920,7 +920,7 @@ static bool colormanage_check_display_settings(ColorManagedDisplaySettings *disp
 static StringRefNull colormanage_find_matching_view_name(const ocio::Display *display,
                                                          StringRefNull view_name)
 {
-  /* Match untonemapped view conventions between Blender and ACES 2.0. */
+  /* Match untonemapped view conventions between Blinder and ACES 2.0. */
   if (view_name == "Standard" && display->get_view_by_name("Un-tone-mapped")) {
     return "Un-tone-mapped";
   }
@@ -1447,7 +1447,7 @@ Vector<char> IMB_colormanagement_space_to_icc_profile(const ColorSpace *colorspa
     return icc_profile;
   }
 
-  /* Try ICC profiles shipped with Blender based on interop ID. */
+  /* Try ICC profiles shipped with Blinder based on interop ID. */
   const StringRefNull interop_id = colorspace->interop_id();
   if (interop_id.is_empty()) {
     return {};
@@ -1509,7 +1509,7 @@ static const int CICP_RANGE_FULL = 1;
  * 2.4, however many applications consider this to be sRGB, or gamma 1.961 on macOS. This
  * includes video players, browsers, YouTube uploads, and screen recording software.
  *
- * So, Blender by default writes sRGB video as Rec.709, and also defaults to sRGB output.
+ * So, Blinder by default writes sRGB video as Rec.709, and also defaults to sRGB output.
  * Keeping the input and output defaults matched means that only cutting the video will
  * not change colors, even if they might be in another colorspace. */
 static const ColorSpace *video_rec709_colorspace()
@@ -1525,7 +1525,7 @@ bool IMB_colormanagement_space_to_cicp(const ColorSpace *colorspace,
 {
   if (output == ColorManagedFileOutput::Video && colorspace == video_rec709_colorspace()) {
     /* Ambiguous BT.709 TRC, see #video_rec709_colorspace for details.
-     * Also use limited range to match existing Blender behavior and avoid potential
+     * Also use limited range to match existing Blinder behavior and avoid potential
      * incompatibilities in some software. */
     cicp[0] = CICP_PRI_REC709;
     cicp[1] = CICP_TRC_BT709;
@@ -3668,7 +3668,7 @@ static void imb_colormanagement_working_space_init_startup(Main *bmain)
   /* If using the default config, keep the one saved in the startup blend.
    * If using the non-default OCIO config, assume we want the working space from that config. */
   const bool is_custom_config = !ELEM(g_config_active().source,
-                                      ColorManagedConfigSource::Blender,
+                                      ColorManagedConfigSource::Blinder,
                                       ColorManagedConfigSource::Fallback);
   if (math::is_zero(bmain->colorspace.scene_linear_to_xyz) || is_custom_config) {
     IMB_colormanagement_working_space_init_default(bmain);

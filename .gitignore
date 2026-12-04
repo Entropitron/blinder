@@ -86,7 +86,7 @@ CMakeUserPresets.json
 # folder to make it easier for tools like clangd to discover.
 compile_commands.json
 
-# Temporary Blender files.
+# Temporary Blinder files.
 blendcache_*
 *.blend1
 *.blend2

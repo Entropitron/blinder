@@ -759,9 +759,9 @@ void WM_window_dpi_set_userdef(const wmWindow *win)
     CLAMP(U.ui_scale, 0.25f, 4.0f);
   }
 
-  /* Blender's UI drawing assumes DPI 72 as a good default following macOS
+  /* Blinder's UI drawing assumes DPI 72 as a good default following macOS
    * while Windows and Linux use DPI 96. GHOST assumes a default 96 so we
-   * remap the DPI to Blender's convention. */
+   * remap the DPI to Blinder's convention. */
   auto_dpi *= ghost_window->getNativePixelSize();
   U.dpi = auto_dpi * U.ui_scale * (72.0 / 96.0f);
 
@@ -2450,7 +2450,7 @@ void wm_test_gpu_backend_fallback(bContext *C)
     return;
   }
 
-  /* Have we already shown a message during this Blender session. */
+  /* Have we already shown a message during this Blinder session. */
   if (bool(G.f & G_FLAG_GPU_BACKEND_FALLBACK_QUIET)) {
     return;
   }
@@ -3126,7 +3126,7 @@ uint WM_cursor_preferred_logical_size(const bool hardware_cursor)
     if (hardware_cursor) {
       /* On macOS 21 logical pixels is the expected "default", so follow this here.
        *
-       * NOTE(@ideasman42): visually Blender's cursors do look bigger then the systems
+       * NOTE(@ideasman42): visually Blinder's cursors do look bigger then the systems
        * when set to #WM_CURSOR_DEFAULT_LOGICAL_SIZE, so use macOS's default size. */
       return 21;
     }
@@ -3456,7 +3456,7 @@ void WM_window_set_active_layout(wmWindow *win, WorkSpace *workspace, WorkSpaceL
 bScreen *WM_window_get_active_screen(const wmWindow *win)
 {
   const WorkSpace *workspace = WM_window_get_active_workspace(win);
-  /* May be null in rare cases like closing Blender. */
+  /* May be null in rare cases like closing Blinder. */
   return (LIKELY(workspace != nullptr) ? BLK_workspace_active_screen_get(win->workspace_hook) :
                                          nullptr);
 }

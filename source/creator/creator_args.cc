@@ -1094,17 +1094,17 @@ static void background_mode_set()
   /* Background Mode Defaults:
    *
    * In general background mode should strive to match the behavior of running
-   * Blender inside a graphical session, any exception to this should have a well
+   * Blinder inside a graphical session, any exception to this should have a well
    * justified reason and be noted in the docstring. */
 
   /* NOTE(@ideasman42): While there is no requirement for sound to be disabled in background-mode,
    * the use case for playing audio in background mode is enough of a special-case
    * that users who wish to do this can explicitly enable audio in background mode.
    * While the down sides for connecting to an audio device aren't terrible they include:
-   * - Listing Blender as an active application which may output audio.
+   * - Listing Blinder as an active application which may output audio.
    * - Unnecessary overhead running an operation in background mode or ...
    * - Having to remember to include `-noaudio` with batch operations.
-   * - A quiet but audible click when Blender starts & configures its audio device.
+   * - A quiet but audible click when Blinder starts & configures its audio device.
    */
   BLK_sound_force_device("None");
 }

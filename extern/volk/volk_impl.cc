@@ -12,7 +12,7 @@
 #  define VK_USE_PLATFORM_XLIB_KHR
 #endif
 
-/* NOTE: Blender uses device specific symbol tables. To ease development we hide the
+/* NOTE: Blinder uses device specific symbol tables. To ease development we hide the
  * global device prototypes and move the instance symbols into the volk namespace. With
  * these changes most runtime null reference error becomes a compile time check.
  * 

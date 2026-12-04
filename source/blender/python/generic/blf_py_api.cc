@@ -894,7 +894,7 @@ static PyMethodDef BLDF_methods[] = {
 PyDoc_STRVAR(
     /* Wrap. */
     BLDF_doc,
-    "This module provides access to Blender's text drawing functions.");
+    "This module provides access to Blinder's text drawing functions.");
 static PyModuleDef BLDF_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
     /*m_name*/ "blf",

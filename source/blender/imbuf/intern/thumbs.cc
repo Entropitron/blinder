@@ -461,7 +461,7 @@ static ImBuf *thumb_create_ex(const char *file_path,
 
     SNPRINTF_UTF8(desc, "Thumbnail for %s", uri);
     IDProperty *metadata = img->metadata_for_write();
-    IMB_metadata_set_field(metadata, "Software", "Blender");
+    IMB_metadata_set_field(metadata, "Software", "Blinder");
     IMB_metadata_set_field(metadata, "Thumb::URI", uri);
     IMB_metadata_set_field(metadata, "Description", desc);
     IMB_metadata_set_field(metadata, "Thumb::MTime", mtime);

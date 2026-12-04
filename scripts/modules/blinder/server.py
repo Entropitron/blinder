@@ -65,7 +65,7 @@ def _fds_share_file(fd_a: int, fd_b: int) -> bool:
 def _isolate_stdio_protocol_stream() -> TextIO:
     """Duplicate fd 1 for exclusive JSON-RPC responses and route all other stdout writes away.
 
-    Blender's C/C++ code (`CLOG`, `printf`, Cycles, `WM_exit`) writes directly to fd 1 / `stdout`.
+    Blinder's C/C++ code (`CLOG`, `printf`, Cycles, `WM_exit`) writes directly to fd 1 / `stdout`.
     Moving fd 1 -> fd 2 (or `/dev/null` if fd 1 and fd 2 share the same open file, e.g. `2>&1`)
     keeps the JSON-RPC protocol stream strictly framing-clean.
     """

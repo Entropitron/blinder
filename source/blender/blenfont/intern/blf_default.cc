@@ -5,7 +5,7 @@
 /** \file
  * \ingroup blf
  *
- * Default API, that uses Blender's user preferences for the default size.
+ * Default API, that uses Blinder's user preferences for the default size.
  */
 
 #include "BLD_userdef_types.h"

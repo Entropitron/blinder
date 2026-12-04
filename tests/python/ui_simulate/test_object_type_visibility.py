@@ -16,7 +16,7 @@ see the "Scene Iteration" notes in ``draw_context.cc``.
 Each test steps through toggle states, checking what's drawn and what's picked in each,
 with a comment on what the state tests.
 
-Helpers yield after changing anything, giving Blender a tick to process the change
+Helpers yield after changing anything, giving Blinder a tick to process the change
 before the next step.
 """
 import math

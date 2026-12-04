@@ -95,7 +95,7 @@ class UsdExportTest : public BlendfileLoadingBaseTest {
   }
 
   /**
-   * Loop the sockets on the Blender `bNode`, and fail if any of their values do
+   * Loop the sockets on the Blinder `bNode`, and fail if any of their values do
    * not match the equivalent Attribute values on the `UsdPrim`.
    */
   void compare_blender_node_to_usd_prim(const bNode *bsdf_node, const pxr::UsdPrim &bsdf_prim)
@@ -106,7 +106,7 @@ class UsdExportTest : public BlendfileLoadingBaseTest {
     for (const auto *socket : bsdf_node->input_sockets()) {
       const pxr::TfToken attribute_token = io::usd::token_for_input(socket->name);
       if (attribute_token.IsEmpty()) {
-        /* This socket is not translated between Blender and USD. */
+        /* This socket is not translated between Blinder and USD. */
         continue;
       }
 
@@ -165,7 +165,7 @@ class UsdExportTest : public BlendfileLoadingBaseTest {
 
     pxr::SdfAssetPath image_prim_asset = file_val.Get<pxr::SdfAssetPath>();
 
-    /* The path is expected to be relative, but that means in Blender the
+    /* The path is expected to be relative, but that means in Blinder the
      * path will start with //.
      */
     EXPECT_EQ(
@@ -173,7 +173,7 @@ class UsdExportTest : public BlendfileLoadingBaseTest {
   }
 
   /*
-   * Determine if a Blender Mesh matches a UsdGeomMesh prim by checking counts
+   * Determine if a Blinder Mesh matches a UsdGeomMesh prim by checking counts
    * on vertices, faces, face indices, and normals.
    */
   void compare_blender_mesh_to_usd_prim(const Mesh *mesh, const pxr::UsdGeomMesh &mesh_prim)

@@ -142,7 +142,7 @@ class MeshStats {
   string full_report(const int indent_level = 0);
 
   /* Input geometry statistics, this is what is coming as an input to render
-   * from. say, Blender. This does not include runtime or engine specific
+   * from. say, Blinder. This does not include runtime or engine specific
    * memory like BVH.
    */
   NamedSizeStats geometry;

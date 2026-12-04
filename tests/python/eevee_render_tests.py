@@ -148,7 +148,7 @@ BLOCKLIST_NVIDIA_GL = [
 def uses_any_lit_material(scene):
     import blinder
 
-    # Define what we consider a "lit" BSDF node type in Blender
+    # Define what we consider a "lit" BSDF node type in Blinder
     lit_node_types = {
         "BSDF_PRINCIPLED",
         "BSDF_DIFFUSE",
@@ -187,7 +187,7 @@ def uses_any_lit_material(scene):
                 if node.type in lit_node_types:
                     return True  # We found one, no need to check the rest of the nodes
         else:
-            return True  # If use_nodes is False, Blender defaults to a basic lit surface
+            return True  # If use_nodes is False, Blinder defaults to a basic lit surface
 
     return False
 
@@ -305,7 +305,7 @@ def setup():
             blinder.ops.object.lightprobe_cache_bake(subset='ACTIVE')
 
 
-# When run from inside Blender, render and exit.
+# When run from inside Blinder, render and exit.
 try:
     import blinder
     inside_blender = True

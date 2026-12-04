@@ -7,7 +7,7 @@
 # with OpenVDB and Vulkan off, and replace the precompiled USD in LIBDIR.
 # Blinder does not use Hydra or Vulkan, and the CI lib snapshot has no
 # VulkanHeaders, ShaderC, or SPIRV-Reflect packages.
-# The Blender lib-linux_x64 snapshot ships a monolithic libusd_ms that DT_NEEDs
+# The Blinder lib-linux_x64 snapshot ships a monolithic libusd_ms that DT_NEEDs
 # libopenvdb.so. Blinder does not ship OpenVDB, so that library has to be rebuilt.
 #
 # Usage:

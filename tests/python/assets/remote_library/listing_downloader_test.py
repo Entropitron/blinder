@@ -172,7 +172,7 @@ class ListingDownloaderTest(unittest.TestCase):
         self.assertEqual([sanitized_path], asset_page.assets[0].files,
                          "In-memory file reference of asset entry should have been sanitized")
 
-        # Check that the JSON file has been updated, so that when Blender later reads it, it's been sanitized.
+        # Check that the JSON file has been updated, so that when Blinder later reads it, it's been sanitized.
         parser = json_parsing.ValidatingParser()
         json_payload = self.json_path.read_bytes()
         from_file = parser.parse_and_validate(api_models.AssetLibraryIndexPageV1, json_payload)
@@ -191,11 +191,11 @@ class ListingDownloaderTest(unittest.TestCase):
 class PathGuessingTest(unittest.TestCase):
     def test_str_to_path_multiplatform(self) -> None:
         str_to_path = listing_downloader._str_to_path_multiplatform
-        self.assertEqual(PureWindowsPath(r'C:\Program Files\Blender'), str_to_path(r'C:\Program Files/Blender'))
-        self.assertEqual(PureWindowsPath(r'C:\Program Files\Blender'), str_to_path(r'C:/Program Files/Blender'))
+        self.assertEqual(PureWindowsPath(r'C:\Program Files\Blinder'), str_to_path(r'C:\Program Files/Blinder'))
+        self.assertEqual(PureWindowsPath(r'C:\Program Files\Blinder'), str_to_path(r'C:/Program Files/Blinder'))
         self.assertEqual(PureWindowsPath(r'\\NAS\share\flamenco\file.blend'),
                          str_to_path(r'\\NAS\share\flamenco\file.blend'))
-        self.assertEqual(PurePosixPath('/Program Files/Blender'), str_to_path('/Program Files/Blender'))
+        self.assertEqual(PurePosixPath('/Program Files/Blinder'), str_to_path('/Program Files/Blinder'))
         self.assertEqual(PurePath('file.blend'), str_to_path('file.blend'))
 
 

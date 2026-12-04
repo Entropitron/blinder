@@ -98,7 +98,7 @@ class BlenderSession {
   blinder::Main *b_data;
   blinder::RenderData *b_render;
   blinder::Depsgraph *b_depsgraph;
-  /* NOTE: Blender's scene might become invalid after call
+  /* NOTE: Blinder's scene might become invalid after call
    * #free_blender_memory_if_possible(). */
   blinder::Scene *b_scene;
   blinder::bScreen *b_screen;
@@ -119,12 +119,12 @@ class BlenderSession {
 
   bool use_developer_ui;
 
-  /* Global state which is common for all render sessions created from Blender.
+  /* Global state which is common for all render sessions created from Blinder.
    * Usually denotes command line arguments.
    */
   static DeviceTypeMask device_override;
 
-  /* Blender is running from the command line, no windows are shown and some
+  /* Blinder is running from the command line, no windows are shown and some
    * extra render optimization is possible (possible to free draw-only data and
    * so on.
    */
@@ -143,7 +143,7 @@ class BlenderSession {
   void builtin_images_load();
 
   /* Is used after each render layer synchronization is done with the goal
-   * of freeing render engine data which is held from Blender side (for
+   * of freeing render engine data which is held from Blinder side (for
    * example, dependency graph).
    */
   void free_blender_memory_if_possible();

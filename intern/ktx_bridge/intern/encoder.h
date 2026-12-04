@@ -9,7 +9,7 @@
 #include <ktx.h>
 
 /* Encodes a tightly packed RGB(A)8 pixel buffer (`channels` is 3 or 4, rows bottom-to-top,
- * matching Blender's `Image.pixels` convention) as a Basis Universal KTX2 file.
+ * matching Blinder's `Image.pixels` convention) as a Basis Universal KTX2 file.
  * `quality` is in [0, 100]. `is_data` selects a UNORM VkFormat instead of sRGB, for data
  * textures (normal maps, roughness, etc.) that must not be gamma-encoded. `use_uastc` selects
  * UASTC (higher quality, larger output) instead of ETC1S (smaller, lower quality, faster).

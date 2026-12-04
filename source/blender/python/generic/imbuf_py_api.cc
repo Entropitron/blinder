@@ -1767,9 +1767,9 @@ static PyMethodDef IMB_methods[] = {
 PyDoc_STRVAR(
     /* Wrap. */
     IMB_doc,
-    "This module provides access to Blender's image manipulation API.\n"
+    "This module provides access to Blinder's image manipulation API.\n"
     "\n"
-    "It provides access to image buffers outside of Blender's\n"
+    "It provides access to image buffers outside of Blinder's\n"
     ":class:`blinder.types.Image` data-block context.\n");
 static PyModuleDef IMB_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,

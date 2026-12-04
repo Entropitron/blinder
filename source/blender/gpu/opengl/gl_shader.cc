@@ -1692,7 +1692,7 @@ GLCompilerWorker::GLCompilerWorker()
   size_t pipe_id = g_pipe_id++;
 
   /* Use a timestamp on top of the PID.
-   * If a Blender session crashes without unlinking its shared memory, and the PID is reused, we
+   * If a Blinder session crashes without unlinking its shared memory, and the PID is reused, we
    * may run into a name collision otherwise. */
   static size_t time_id =
       duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();

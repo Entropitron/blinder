@@ -562,7 +562,7 @@ class Report:
         arguments_cb: ArgumentsCallback,
         batch: bool,
     ) -> list[TestResult]:
-        # Run multiple tests in a single Blender process since startup can be
+        # Run multiple tests in a single Blinder process since startup can be
         # a significant factor. In case of crashes, re-run the remaining tests.
         verbose = os.environ.get("BLENDER_VERBOSE") is not None
 
@@ -668,7 +668,7 @@ class Report:
 
         for test in test_results:
             if test.error == "CRASH":
-                print_message("Crash running Blender")
+                print_message("Crash running Blinder")
                 print_message(test.name, 'FAILURE', 'FAILED')
             elif test.error == "NO OUTPUT":
                 print_message("No render result file found")
@@ -685,7 +685,7 @@ class Report:
 
     def postprocess_test(self, blender: Path, test: TestResult) -> None:
         """
-        Post-process test result after the Blender has run.
+        Post-process test result after the Blinder has run.
         For example, this function is where conversion from video to a still image suitable for image diffing.
         """
 
@@ -701,7 +701,7 @@ class Report:
         fail_silently: bool,
     ) -> bool:
         if self.filter:
-            print_message(f"Note: Blender Test filter = {self.filter}", type='WARNING', status="RAW")
+            print_message(f"Note: Blinder Test filter = {self.filter}", type='WARNING', status="RAW")
 
         passed_tests = []
         failed_tests = []

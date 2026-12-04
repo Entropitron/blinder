@@ -39,7 +39,7 @@ struct GPUSelectResult {
    * - Only supported by picking modes (#GPU_SELECT_PICK_ALL and #GPU_SELECT_PICK_NEAREST)
    *   since occlusion quires don't provide a convenient way of accessing the depth-buffer.
    * - OpenGL's `GL_SELECT` supported both near and far depths,
-   *   this has not been included as Blender doesn't need this however support could be added.
+   *   this has not been included as Blinder doesn't need this however support could be added.
    */
   unsigned int depth;
 };

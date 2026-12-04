@@ -209,7 +209,7 @@ namespace blinder {
  *
  * This is a subset of the `WM_JOB_TYPE_...` anonymous enum defined in `WM_api.hh`. It is
  * intentionally kept as a subset, such that by default how jobs are handled is kept as an
- * "internal implementation detail" of Blender, rather than a public, reliable part of the API.
+ * "internal implementation detail" of Blinder, rather than a public, reliable part of the API.
  *
  * This array can be expanded on a case-by-case basis, when there is a clear and testable use case.
  */
@@ -558,7 +558,7 @@ const EnumPropertyItem rna_enum_operator_type_flag_items[] = {
      0,
      "Undo",
      "Push an undo event when the operator returns `FINISHED` (needed for operator redo, "
-     "mandatory if the operator modifies Blender data)"},
+     "mandatory if the operator modifies Blinder data)"},
     {OPTYPE_UNDO_GROUPED,
      "UNDO_GROUPED",
      0,

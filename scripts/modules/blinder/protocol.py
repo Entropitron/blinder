@@ -39,7 +39,7 @@ class RpcError(Exception):
 
 
 def to_jsonable(value: Any, _depth: int = 0) -> Any:
-    """Convert Python / mathutils / Blender values into JSON-safe structures."""
+    """Convert Python / mathutils / Blinder values into JSON-safe structures."""
     if _depth > 16:
         return repr(value)
 

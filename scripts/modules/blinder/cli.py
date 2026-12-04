@@ -7,7 +7,7 @@
 Each command is registered from ``scripts/startup/blinder_cli.py`` via
 ``blinder.utils.register_cli_command`` and is invoked as ``blinder -c <command>``.
 Pass ``--json`` to emit one machine-readable JSON object on stdout. When
-``--json`` is set, C/C++ Blender logs are diverted away from fd 1 with
+``--json`` is set, C/C++ Blinder logs are diverted away from fd 1 with
 ``blinder.server._isolate_stdio_protocol_stream`` so the JSON line stays intact.
 """
 
@@ -531,7 +531,7 @@ def _build_inspect_parser() -> _CLIParser:
         description="Inspect a .blinder.json scene, a USD stage, or an external 3D asset.",
     )
     parser.add_argument("file", help="Path to a .blinder.json scene, USD stage, or 3D asset.")
-    parser.add_argument("--mesh", default=None, help="Inspect one mesh (Blender object name, or USD prim name).")
+    parser.add_argument("--mesh", default=None, help="Inspect one mesh (Blinder object name, or USD prim name).")
     parser.add_argument("--spatial", action="store_true", help="Include intersection and grounding checks.")
     parser.add_argument(
         "--usd-stage",

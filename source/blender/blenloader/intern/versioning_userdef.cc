@@ -1332,7 +1332,7 @@ void blo_do_versions_userdef(UserDef *userdef)
   if (!USER_VERSION_ATLEAST(293, 1)) {
     /* This rename was made after 2.93.0, harmless to run when it's not needed. */
     const char *replace_table[][2] = {
-        {"blender", "Blender"},
+        {"blender", "Blinder"},
         {"blender_27x", "Blender_27x"},
         {"industry_compatible", "Industry_Compatible"},
     };
@@ -1746,7 +1746,7 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(500, 101)) {
-    /* The Copy Global Transform add-on was moved into Blender itself, and thus
+    /* The Copy Global Transform add-on was moved into Blinder itself, and thus
      * is no longer an add-on. */
     BLK_addon_remove_safe(&userdef->addons, "copy_global_transform");
   }

@@ -2143,7 +2143,7 @@ static std::string node_errors_tooltip_fn(const Span<nodes::NodeWarning> warning
   for (const nodes::NodeWarning &warning : warnings.drop_back(1)) {
     complete_string += warning.message;
     /* Adding the period is not ideal for multi-line messages, but it is consistent
-     * with other tooltip implementations in Blender, so it is added here. */
+     * with other tooltip implementations in Blinder, so it is added here. */
     complete_string += '.';
     complete_string += '\n';
   }

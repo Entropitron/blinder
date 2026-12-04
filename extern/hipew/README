@@ -4,7 +4,7 @@ C/C++ library to dynamically load the HIP library.
 HIP (Heterogeneous-Compute Interface for Portability) is an API for C++
 programming on AMD GPUs.
 
-It is maintained as part of the Blender project, but included in extern/
+It is maintained as part of the Blinder project, but included in extern/
 for consistency with CUEW and CLEW libraries.
 
 LICENSE

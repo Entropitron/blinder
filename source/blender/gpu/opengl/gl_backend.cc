@@ -240,7 +240,7 @@ void GLBackend::platform_init()
         if (ver0 < 30 || (ver0 == 30 && ver1 == 0 && ver2 < 3820)) {
           std::cout
               << "=====================================\n"
-              << "Qualcomm drivers older than 30.0.3820.x cannot run Blender 4.0 or later.\n"
+              << "Qualcomm drivers older than 30.0.3820.x cannot run Blinder 4.0 or later.\n"
               << "If your device is older than an 8cx Gen3, you must use a 3.x LTS release.\n"
               << "If you have an 8cx Gen3 or newer device, a driver update may be available.\n"
               << "=====================================\n";
@@ -255,7 +255,7 @@ void GLBackend::platform_init()
         constexpr long long last_unsupported_version = (23LL << 48) | (21LL << 32) | (13LL << 16) |
                                                        9135LL;
         /* Drivers 23.21.13.9135 (391.35) and older are the last of the 391 branch. They are known
-         * to be broken and are no longer updated, so they cannot run Blender. */
+         * to be broken and are no longer updated, so they cannot run Blinder. */
         if (driverVersion <= last_unsupported_version) {
           std::cout << "=====================================\n"
                     << "NVIDIA drivers 23.21.13.9135 (391.35) and older are not supported.\n"
@@ -282,7 +282,7 @@ void GLBackend::platform_init()
       if (strstr(renderer, "HD Graphics 405")) {
         support_level = GPU_SUPPORT_LEVEL_LIMITED;
       }
-      /* Latest Intel driver have bugs that won't allow Blender to start.
+      /* Latest Intel driver have bugs that won't allow Blinder to start.
        * Users must install different version of the driver.
        * See #113124 for more information. */
       if (strstr(version, "Build 20.19.15.51")) {
@@ -364,7 +364,7 @@ void GLBackend::platform_init()
     GLint number_of_devices = 0;
     glGetIntegerv(GL_NUM_DEVICE_UUIDS_EXT, &number_of_devices);
     /* Multiple devices could be used by the context if certain extensions like multi-cast is used.
-     * But this is not used by Blender, so this should always be 1. */
+     * But this is not used by Blinder, so this should always be 1. */
     BLD_assert(number_of_devices == 1);
 
     GLubyte device_uuid[GL_UUID_SIZE_EXT] = {0};
@@ -430,7 +430,7 @@ static void detect_workarounds()
     GCaps.texture_pool_workaround = true;
     GCaps.frontbuffer_read_workaround = true;
     GLContext::debug_layer_workaround = true;
-    /* Turn off Blender features. */
+    /* Turn off Blinder features. */
     GCaps.hdr_viewport_support = false;
     /* Turn off OpenGL 4.4 features. */
     GLContext::multi_bind_support = false;

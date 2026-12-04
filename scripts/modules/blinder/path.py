@@ -4,7 +4,7 @@
 
 """
 This module has a similar scope to os.path, containing utility
-functions for dealing with paths in Blender.
+functions for dealing with paths in Blinder.
 """
 
 __all__ = (

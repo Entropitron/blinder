@@ -6,7 +6,7 @@
 
 /** \file
  * \ingroup bke
- * \brief Blender kernel freestyle line style functionality.
+ * \brief Blinder kernel freestyle line style functionality.
  */
 
 #include <optional>

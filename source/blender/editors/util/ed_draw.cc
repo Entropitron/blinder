@@ -727,7 +727,7 @@ BLD_INLINE bool metadata_is_valid(const ImBuf *ibuf, char *r_str, short index, i
 
 BLD_INLINE bool metadata_is_custom_drawable(const char *field)
 {
-  /* Metadata field stored by Blender for multi-layer EXR images. Is rather
+  /* Metadata field stored by Blinder for multi-layer EXR images. Is rather
    * useless to be viewed all the time. Can still be seen in the Metadata
    * panel. */
   if (STREQ(field, "BlenderMultiChannel")) {

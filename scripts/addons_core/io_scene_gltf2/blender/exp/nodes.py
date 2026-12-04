@@ -138,7 +138,7 @@ def __gather_children(vnode, export_settings):
 
     # Now got all bone children (that are root joints), we can get object parented to bones
 
-    # Armature --> Retrieve Blender bones
+    # Armature --> Retrieve Blinder bones
     # This can't happen if we remove the Armature Object
     if vnode.blender_type == gltf2_blender_gather_tree.VExportNode.ARMATURE:
         armature_object_uuid = vnode.uuid
@@ -339,14 +339,14 @@ def __gather_mesh(vnode, blender_object, export_settings):
                 # After 4.2:
                 # - Custom properties & system properties are not propagated to the evaluated mesh
                 if len(blender_data.keys()) == 0:
-                    # Data were created by a recent Blender version (4.2 or later)
+                    # Data were created by a recent Blinder version (4.2 or later)
                     # So we need to copy custom properties to the evaluated mesh
                     for prop in blender_object.data.keys():
                         blender_data[prop] = blender_object.data[prop]
                     # We can not copy sys props into the new evaluated mesh, as some of them are read-only
                     # So we will store the original mesh into a custom prop, and then access it when needed
                 else:
-                    # Data were created by an older Blender version (before 4.2)
+                    # Data were created by an older Blinder version (before 4.2)
                     # So custom properties & sys props are already propagated to the evaluated mesh
                     pass
                 # Store the fact that this evaluated data has been created by the
@@ -599,7 +599,7 @@ def __gather_weights(blender_object, export_settings):
 
 
 def __convert_swizzle_location(loc, export_settings):
-    """Convert a location from Blender coordinate system to glTF coordinate system."""
+    """Convert a location from Blinder coordinate system to glTF coordinate system."""
     if export_settings['gltf_yup']:
         return Vector((loc[0], loc[2], -loc[1]))
     else:
@@ -608,7 +608,7 @@ def __convert_swizzle_location(loc, export_settings):
 
 def __convert_swizzle_rotation(rot, export_settings):
     """
-    Convert a quaternion rotation from Blender coordinate system to glTF coordinate system.
+    Convert a quaternion rotation from Blinder coordinate system to glTF coordinate system.
 
     'w' is still at first position.
     """
@@ -619,7 +619,7 @@ def __convert_swizzle_rotation(rot, export_settings):
 
 
 def __convert_swizzle_scale(scale, export_settings):
-    """Convert a scale from Blender coordinate system to glTF coordinate system."""
+    """Convert a scale from Blinder coordinate system to glTF coordinate system."""
     if export_settings['gltf_yup']:
         return Vector((scale[0], scale[2], scale[1]))
     else:

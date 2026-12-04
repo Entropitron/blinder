@@ -125,7 +125,7 @@ char **environ = nullptr;
 
 #include "creator_intern.h" /* Own include. */
 
-BLD_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endian systems")
+BLD_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blinder only builds on little endian systems")
 
 /* -------------------------------------------------------------------- */
 /** \name GMP Allocator Workaround
@@ -229,7 +229,7 @@ static void main_callback_setup()
   MEM_set_error_callback(callback_mem_error);
 }
 
-/** Data to free when Blender exits early on. */
+/** Data to free when Blinder exits early on. */
 struct CreatorAtExitData_EarlyExit {
   bContext *C;
 };
@@ -298,8 +298,8 @@ static void callback_clg_fatal(void *fp)
 
 static void restore_ld_preload()
 {
-  /* LD_PRELOAD may have been modified on startup for Blender. However
-   * we don't want it for other executables launched from Blender. */
+  /* LD_PRELOAD may have been modified on startup for Blinder. However
+   * we don't want it for other executables launched from Blinder. */
   const char *restore_ld_preload = getenv_blinder_or_blender("BLENDER_RESTORE_LD_PRELOAD");
   if (restore_ld_preload) {
     BLD_setenv("LD_PRELOAD", restore_ld_preload);
@@ -309,7 +309,7 @@ static void restore_ld_preload()
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Blender as a Stand-Alone Python Module (blinder)
+/** \name Blinder as a Stand-Alone Python Module (blinder)
  *
  * While not officially supported, this can be useful for Python developers.
  * See: https://developer.blender.org/docs/handbook/building_blender/python_module/
@@ -344,7 +344,7 @@ extern "C" int GHOST_HACK_getFirstFile(char buf[]);
 #endif
 
 /**
- * Blender's main function responsibilities are:
+ * Blinder's main function responsibilities are:
  * - setup subsystems.
  * - handle arguments.
  * - run #WM_main() event loop,

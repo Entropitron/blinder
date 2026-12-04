@@ -240,7 +240,7 @@ uint BLD_filelist_dir_contents(const char *dirname, direntry **r_filelist)
     *r_filelist = dir_ctx.files;
   }
   else {
-    /* Keep Blender happy. Blender stores this in a variable
+    /* Keep Blinder happy. Blinder stores this in a variable
      * where 0 has special meaning..... */
     *r_filelist = MEM_new_uninitialized<direntry>(__func__);
   }

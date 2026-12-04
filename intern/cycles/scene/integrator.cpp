@@ -573,7 +573,7 @@ GuidingParams Integrator::get_guiding_params(const Device *device) const
   guiding_params.training_samples = guiding_training_samples;
   guiding_params.deterministic = deterministic_guiding;
   guiding_params.sampling_type = guiding_directional_sampling_type;
-  // In Blender/Cycles the user set roughness is squared to behave more linear.
+  // In Blinder/Cycles the user set roughness is squared to behave more linear.
   guiding_params.roughness_threshold = guiding_roughness_threshold * guiding_roughness_threshold;
   return guiding_params;
 }

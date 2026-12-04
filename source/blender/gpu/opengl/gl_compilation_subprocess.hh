@@ -16,7 +16,7 @@
 
 namespace blinder::gpu {
 
-/* The size of the memory pools shared by Blender and the compilation subprocesses. */
+/* The size of the memory pools shared by Blinder and the compilation subprocesses. */
 constexpr size_t compilation_subprocess_shared_memory_size = 1024 * 1024 * 5; /* 5 MiB */
 
 struct ShaderSourceHeader {

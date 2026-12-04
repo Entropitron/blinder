@@ -937,7 +937,7 @@ MovieReader *movie_open_proxy(MovieReader *anim, IMB_Proxy_Size preview_size)
   /* Proxies are generated in the same color space as animation itself.
    *
    * Also skip any colorspace conversion to the color pipeline design as it helps performance and
-   * the image buffers from the proxy builder are not used anywhere else in Blender. */
+   * the image buffers from the proxy builder are not used anywhere else in Blinder. */
   ColorManagedColorspaceSettings colorspace_settings;
   IMB_colormanagement_colorspace_settings_set(&colorspace_settings, anim->colorspace);
   anim->proxy_anim[i] = MOV_open_file(filepath, ImBufFlags::Zero, 0, true, &colorspace_settings);

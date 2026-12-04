@@ -17,7 +17,7 @@ from .gsplat import convert_sh_d1_batch, convert_sh_d2_batch, convert_sh_d3_batc
 
 
 class BlenderMesh():
-    """Blender Mesh."""
+    """Blinder Mesh."""
     def __new__(cls, *args, **kwargs):
         raise RuntimeError("%s should not be instantiated" % cls)
 
@@ -75,7 +75,7 @@ def create_pointcloud(gltf, mesh_idx):
     do_primitives_pointcloud(gltf, mesh_idx, pointcloud)
     set_extras(pointcloud, gltf.data.meshes[mesh_idx].extras)
 
-    # If the Point Cloud is Gaussian Splats, set the Blender property to display it correctly
+    # If the Point Cloud is Gaussian Splats, set the Blinder property to display it correctly
     if any(prim.extensions and "KHR_gaussian_splatting" in prim.extensions for prim in pypc.primitives):
         pointcloud.type = 'GAUSSIAN_SPLAT'
 
@@ -248,10 +248,10 @@ def do_primitives_pointcloud(gltf, mesh_idx, pointcloud):
         # Special cases for glTF official extensions (for example Gaussian Splatting)
         # where you know the content of the attribute, and you need to convert (for example, rotation)
         if attr == "KHR_gaussian_splatting:ROTATION":
-            # Convert quaternions from glTF to Blender
+            # Convert quaternions from glTF to Blinder
             gltf.quats_batch_gltf_to_blender(attributes[attr])
         elif attr == "KHR_gaussian_splatting:SCALE":
-            # Convert scale from glTF to Blender
+            # Convert scale from glTF to Blinder
             gltf.scales_batch_gltf_to_blender(attributes[attr])
         elif attr == "KHR_gaussian_splatting:SH_DEGREE_0_COEF_0" and "KHR_gaussian_splatting:OPACITY" in attributes:
             # We need to merge concatenate the data with the opacity
@@ -511,7 +511,7 @@ def do_primitives(gltf, mesh_idx, skin_idx, mesh, ob):
             )
 
     # ---------------
-    # Convert all the arrays glTF -> Blender
+    # Convert all the arrays glTF -> Blinder
 
     # Change from relative to absolute positions for morph locs
     for sk_locs in sk_vert_locs:
@@ -609,7 +609,7 @@ def do_primitives(gltf, mesh_idx, skin_idx, mesh, ob):
                 continue
 
             key_block = ob.shape_key_add(name=sk_name)
-            key_block.value = 0.0  # Starting Blender 5.0, SK are created with weight 1.0, so setting to 0.0, as 0.0 is the default glTF SK weight
+            key_block.value = 0.0  # Starting Blinder 5.0, SK are created with weight 1.0, so setting to 0.0, as 0.0 is the default glTF SK weight
             key_block.points.foreach_set('co', squish(sk_vert_locs[sk_i], np.float32))
 
             sk_i += 1
@@ -644,7 +644,7 @@ def do_primitives(gltf, mesh_idx, skin_idx, mesh, ob):
     # Set polys smooth/flat
     set_poly_smoothing(gltf, pymesh, mesh, vert_normals, loop_vidxs)
     has_loose_edges = len(edge_vidxs) != 0  # need to calc_loose_edges for them to show up
-    # Make sure edges are calculated (new for Blender 5.1+)
+    # Make sure edges are calculated (new for Blinder 5.1+)
     mesh.update(calc_edges=True, calc_edges_loose=has_loose_edges)
     mesh.validate()
 

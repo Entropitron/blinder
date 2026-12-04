@@ -9,8 +9,8 @@
 
 define HELP_TEXT
 
-Blender Convenience Targets
-   Provided for building Blender (multiple targets can be used at once).
+Blinder Convenience Targets
+   Provided for building Blinder (multiple targets can be used at once).
 
    * debug:         Build a debug binary.
    * full:          Enable all supported dependencies & options.
@@ -18,7 +18,7 @@ Blender Convenience Targets
    * release:       Complete build with all options enabled including CUDA and Optix, matching the releases on blender.org
    * headless:      Build without an interface (renderfarm or server automation).
    * agent:         Build headless Blinder CLI tuned for AI-agent 3D workflows.
-   * cycles:        Build Cycles standalone only, without Blender.
+   * cycles:        Build Cycles standalone only, without Blinder.
    * bpy:           Build as a python module which can be loaded from python directly.
    * developer:     Enable faster builds, error checking and tests, recommended for developers.
    * ninja:         Use ninja build tool for faster builds.
@@ -50,13 +50,13 @@ Package Targets
    * package_archive:   Build an archive package.
 
 Testing Targets
-   Not associated with building Blender.
+   Not associated with building Blinder.
 
    * test:
      Run automated tests with ctest.
 
 Static Source Code Checking
-   Not associated with building Blender.
+   Not associated with building Blinder.
 
    * check_cppcheck:
      Run blender source through cppcheck (C & C++).
@@ -82,7 +82,7 @@ Documentation Checking
 
    * check_docs_file_structure:
      Check the documentation for the source-tree's file structure
-     matches Blender's source-code.
+     matches Blinder's source-code.
      See: https://developer.blender.org/docs/features/code_layout/
 
 Spell Checkers
@@ -105,7 +105,7 @@ Spell Checkers
    See the output of './tools/check_source/check_spelling.py --help' for details.
 
 Utilities
-   Not associated with building Blender.
+   Not associated with building Blinder.
 
    * icons_geom:
      Updates Geometry icons from BLEND file.
@@ -146,7 +146,7 @@ Environment Variables
    * AUTOPEP8:              Command used for Python code-formatting (used for the format target).
 
 Documentation Targets
-   Not associated with building Blender.
+   Not associated with building Blinder.
 
    * doc_py:
      Generate sphinx Python API docs.
@@ -353,7 +353,7 @@ else
 endif
 
 # -----------------------------------------------------------------------------
-# Blender binary path
+# Blinder binary path
 #
 
 # Allow passing in own BLENDER_BIN so developers who don't
@@ -363,8 +363,8 @@ ifeq ($(OS), Darwin)
 		BLENDER_BIN?="$(BUILD_DIR)/bin/blinder"
 		BLENDER_BIN_DIR?="$(BUILD_DIR)/bin"
 	else
-		BLENDER_BIN?="$(BUILD_DIR)/bin/Blender.app/Contents/MacOS/Blender"
-		BLENDER_BIN_DIR?="$(BUILD_DIR)/bin/Blender.app/Contents/MacOS/Blender"
+		BLENDER_BIN?="$(BUILD_DIR)/bin/Blinder.app/Contents/MacOS/Blinder"
+		BLENDER_BIN_DIR?="$(BUILD_DIR)/bin/Blinder.app/Contents/MacOS/Blinder"
 	endif
 else
 	BLENDER_BIN?="$(BUILD_DIR)/bin/blinder"
@@ -413,12 +413,12 @@ endif
 
 
 # -----------------------------------------------------------------------------
-# Build Blender
+# Build Blinder
 #
 
 all: .FORCE
 	@echo
-	@echo Configuring Blender in \"$(BUILD_DIR)\" ...
+	@echo Configuring Blinder in \"$(BUILD_DIR)\" ...
 
 #	# if test ! -f $(BUILD_DIR)/CMakeCache.txt ; then \
 #	# 	$(CMAKE_CONFIG); \
@@ -428,14 +428,14 @@ all: .FORCE
 	@$(CMAKE_CONFIG)
 
 	@echo
-	@echo Building Blender ...
+	@echo Building Blinder ...
 	$(BUILD_COMMAND) -C "$(BUILD_DIR)" -j $(NPROCS) install
 	@echo
 	@echo Edit build configuration with: \"$(BUILD_DIR)/CMakeCache.txt\" run make again to rebuild.
 	@if test -z "$(BLENDER_IS_PYTHON_MODULE)"; then \
-		echo Blender successfully built, run from: $(BLENDER_BIN); \
+		echo Blinder successfully built, run from: $(BLENDER_BIN); \
 	else \
-		echo Blender successfully built as a Python module, \"bpy\" can be imported from: $(BLENDER_BIN_DIR); \
+		echo Blinder successfully built as a Python module, \"bpy\" can be imported from: $(BLENDER_BIN_DIR); \
 	fi
 	@echo
 

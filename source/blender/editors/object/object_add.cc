@@ -3189,14 +3189,14 @@ static bool object_convert_poll(bContext *C)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
   /* Don't use `active_object` in the context, it's important this value
-   * is from the view-layer as it's used to check if Blender is in object mode. */
+   * is from the view-layer as it's used to check if Blinder is in object mode. */
   Object *obact = BLK_view_layer_active_object_get(view_layer);
   if (obact && obact->mode != OB_MODE_OBJECT) {
     return false;
   }
 
   /* Note that `obact` may not be editable,
-   * only check the active object to ensure Blender is in object mode. */
+   * only check the active object to ensure Blinder is in object mode. */
   return true;
 }
 

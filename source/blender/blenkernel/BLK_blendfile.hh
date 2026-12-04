@@ -65,7 +65,7 @@ bool BLK_blendfile_library_path_explode(const char *path,
                                         char **r_name);
 
 /**
- * Check whether a given path is actually a Blender-readable, valid .blend file.
+ * Check whether a given path is actually a Blinder-readable, valid .blend file.
  *
  * \note Currently does attempt to open and read (part of) the given file.
  */

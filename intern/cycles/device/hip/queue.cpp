@@ -34,7 +34,7 @@ ConcurrentStatesParams HIPDeviceQueue::concurrent_states_params() const
 
   /* Only shrink to fit within available memory. Growing up to 10x does show
    * performance improvements, however it causes TDR timeouts, too much memory
-   * usage when there are multiple Blender instances, etc. */
+   * usage when there are multiple Blinder instances, etc. */
   ConcurrentStatesParams params;
   params.baseline = ((max_num_threads == 0) ? 65536 : max_num_threads) * 16;
   params.min = params.baseline / 2;

@@ -59,7 +59,7 @@ void convert_legacy_animato_actions(Main &bmain)
     animrig::Action &action = dna_action.wrap();
 
     if (action_is_layered(action) && !action.is_empty()) {
-      /* This is just a safety net. Blender files that trigger this versioning code are not
+      /* This is just a safety net. Blinder files that trigger this versioning code are not
        * expected to have any layered/slotted Actions.
        *
        * Empty Actions, even though they are valid "layered" Actions, should still get through

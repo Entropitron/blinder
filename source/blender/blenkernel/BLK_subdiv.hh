@@ -105,7 +105,7 @@ struct SubdivStats {
     struct {
       /**
        * Time spent on creating topology refiner, which includes time
-       * spend on conversion from Blender data to OpenSubdiv data, and
+       * spend on conversion from Blinder data to OpenSubdiv data, and
        * time spent on topology orientation on OpenSubdiv C-API side.
        */
       double topology_refiner_creation_time;
@@ -186,7 +186,7 @@ struct Subdiv {
    */
   Settings settings;
   /**
-   * Topology refiner includes all the glue logic to feed Blender side
+   * Topology refiner includes all the glue logic to feed Blinder side
    * topology to OpenSubdiv. It can be shared by both evaluator and GL mesh drawer.
    */
   opensubdiv::TopologyRefinerImpl *topology_refiner;
@@ -360,7 +360,7 @@ BLD_INLINE float2 rotate_quad_to_corner(int corner, const float2 &quad);
 BLD_INLINE void rotate_grid_to_quad(
     int corner, float grid_u, float grid_v, float *r_quad_u, float *r_quad_v);
 
-/** Convert Blender edge crease value to OpenSubdiv sharpness. */
+/** Convert Blinder edge crease value to OpenSubdiv sharpness. */
 BLD_INLINE float crease_to_sharpness(float crease);
 BLD_INLINE float sharpness_to_crease(float sharpness);
 

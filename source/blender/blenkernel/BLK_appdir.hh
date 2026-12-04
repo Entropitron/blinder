@@ -59,7 +59,7 @@ bool BLK_appdir_folder_documents(char *dir) ATTR_NONNULL(1) ATTR_WARN_UNUSED_RES
  * Get the user's cache directory, i.e.
  * - Linux: `$HOME/.cache/blender/`
  * - Windows: `%USERPROFILE%\AppData\Local\Blender Foundation\Blender\Cache\`
- * - MacOS: `$HOME/Library/Caches/Blender/`
+ * - MacOS: `$HOME/Library/Caches/Blinder/`
  *
  * \note In rare cases when the cache directory is inaccessible,
  * the temporary session directory is used with a `.cache/` subdirectory.

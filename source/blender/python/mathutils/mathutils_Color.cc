@@ -1341,9 +1341,9 @@ PyDoc_STRVAR(
     color_doc,
     ".. class:: Color(rgb=(0.0, 0.0, 0.0), /)\n"
     "\n"
-    "   This object gives access to Colors in Blender.\n"
+    "   This object gives access to Colors in Blinder.\n"
     "\n"
-    "   Most colors returned by Blender APIs are in scene linear color space, as defined by "
+    "   Most colors returned by Blinder APIs are in scene linear color space, as defined by "
     "the OpenColorIO configuration. The notable exception is user interface theming colors, "
     "which are in sRGB color space.\n"
     "\n"

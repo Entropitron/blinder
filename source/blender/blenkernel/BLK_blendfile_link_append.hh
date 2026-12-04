@@ -214,14 +214,14 @@ void BLK_blendfile_link_append_context_flag_set(BlendfileLinkAppendContext *lapp
                                                 bool do_set);
 
 /**
- * Store reference to a Blender's embedded memfile into the context.
+ * Store reference to a Blinder's embedded memfile into the context.
  *
  * \note This is required since embedded startup blender file is handled in `ED` module, which
  * cannot be linked in BKE code.
  */
 void BLK_blendfile_link_append_context_embedded_blendfile_set(
     BlendfileLinkAppendContext *lapp_context, const void *blendfile_mem, int blendfile_memsize);
-/** Clear reference to Blender's embedded startup file into the context. */
+/** Clear reference to Blinder's embedded startup file into the context. */
 void BLK_blendfile_link_append_context_embedded_blendfile_clear(
     BlendfileLinkAppendContext *lapp_context);
 

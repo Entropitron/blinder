@@ -55,7 +55,7 @@ DEFAULT_MCP_VERSION = "2025-03-26"
 DEFAULT_MAX_INLINE_IMAGE_BYTES = 8 * 1024 * 1024  # 8 MiB
 
 SERVER_INSTRUCTIONS = (
-    "Blinder is a headless-first, USD/glTF-native Blender 5.3 runtime built for AI agents. "
+    "Blinder is a headless-first, USD/glTF-native Blinder 5.3 runtime built for AI agents. "
     "Prefer authoring and versioning scenes as declarative plain-text Scene IR (`.blinder.json`) using "
     "`blinder_compile_scene`, `blinder_patch_scene`, `blinder_save_scene`, and `blinder_load_scene` "
     "(inspect live state anytime via resource `blinder://scene/ir`). "
@@ -68,7 +68,7 @@ SERVER_INSTRUCTIONS = (
     "`blinder_bake_material` so glTF, USD, Unity, and Unreal match the Cycles look. "
     "Eliminate floating or clipping parts using `blinder_spatial_place` (`snap_to_ground`, `place_on_top`, `align`) "
     "and verify zero collisions/floating via `blinder_spatial_check` and `blinder_spatial_raycast`. "
-    "Light a subject with `blinder_setup_lighting` (studio three-point, product softbox, Blender 5.3 Nishita sky, "
+    "Light a subject with `blinder_setup_lighting` (studio three-point, product softbox, Blinder 5.3 Nishita sky, "
     "dramatic rim, gallery spot, or an HDRI) and read presets from `blinder://lighting/presets`. "
     "Visually verify assets with `blinder_render_view` / `blinder_render_multiview` (returns base64 PNGs directly; "
     "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, or object_id segmentation). "
@@ -88,7 +88,7 @@ SERVER_INSTRUCTIONS = (
     "Cut, join, or intersect meshes with `blinder_boolean` (Exact GMP or Float solver; the result is baked into the target). "
     "Articulate mechanical assemblies with `blinder_rig`: build an armature, bind rigid links or a smooth skin, "
     "pose and keyframe joints, reset the pose, or inspect rest and posed world-space bones. "
-    "Query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
+    "Query live Blinder 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
     "Note: legacy `.blend` files are retired from Blinder's public scene format; persist editable scenes as `.blinder.json` and exchange geometry as USD or glTF."
 )
 
@@ -317,7 +317,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "material_name": {"type": "string", "description": "Name of the baked Principled material. Defaults to '<object>_BakedPBR'."},
             "assign": {"type": "boolean", "default": True, "description": "Assign the baked material to the mesh. The original material datablock is kept."},
             "auto_uv": {"type": "boolean", "default": True, "description": "Smart-project UVs when the mesh has no UV map."},
-            "pack_into_blend": {"type": "boolean", "default": False, "description": "Pack baked images into the current Blender session."},
+            "pack_into_blend": {"type": "boolean", "default": False, "description": "Pack baked images into the current Blinder session."},
             "margin": {"type": "integer", "minimum": 0, "maximum": 64, "default": 8},
             "timeout_s": {"type": "number", "minimum": 0},
         },
@@ -363,7 +363,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_introspect",
-        "Inspect live Blinder Python API signatures, Blender 5.3 operator kwargs, blinder.types RNA properties & node sockets, available Shader/Geometry node types, or standardized export profiles.",
+        "Inspect live Blinder Python API signatures, Blinder 5.3 operator kwargs, blinder.types RNA properties & node sockets, available Shader/Geometry node types, or standardized export profiles.",
         {
             "kind": {
                 "type": "string",
@@ -434,7 +434,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_build_shader",
-        "Build a Cycles material declaratively from either a curated procedural PBR preset (brushed_metal, wood, concrete, frosted_glass, ceramic, fabric, matte_plastic, emissive_neon) or a full node-graph spec {nodes, links} with automatic Blender 5.3 socket resolution and layout.",
+        "Build a Cycles material declaratively from either a curated procedural PBR preset (brushed_metal, wood, concrete, frosted_glass, ceramic, fabric, matte_plastic, emissive_neon) or a full node-graph spec {nodes, links} with automatic Blinder 5.3 socket resolution and layout.",
         {
             "name": {"type": "string", "description": "Material name (optional when using a preset; defaults to Mat_<preset>)."},
             "preset": {
@@ -464,7 +464,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_build_geometry_nodes",
-        "Compile a declarative Geometry Nodes graph {interface, nodes, links} into a GeometryNodeTree, optionally attach it as a NODES modifier on a target object, bind named Blender 5.3 modifier_inputs, and optionally apply it.",
+        "Compile a declarative Geometry Nodes graph {interface, nodes, links} into a GeometryNodeTree, optionally attach it as a NODES modifier on a target object, bind named Blinder 5.3 modifier_inputs, and optionally apply it.",
         {
             "name": {"type": "string", "description": "Geometry node group name."},
             "spec": {"type": "object", "description": "Declarative Geometry Nodes spec {'interface': {...}, 'nodes': [...], 'links': [...]}."},
@@ -512,7 +512,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "default": "AUTO",
             },
             "collection": {"type": "string", "description": "Optional collection name to place imported objects into."},
-            "options": {"type": "object", "description": "Optional format-specific Blender importer kwargs."},
+            "options": {"type": "object", "description": "Optional format-specific Blinder importer kwargs."},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["filepath"],
@@ -711,7 +711,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "sun_elevation_deg": {"type": "number", "default": 35.0, "description": "Nishita sun elevation in degrees for outdoor_sun_sky."},
             "sun_rotation_deg": {"type": "number", "default": 45.0, "description": "Nishita sun rotation in degrees for outdoor_sun_sky."},
             "air_density": {"type": "number", "minimum": 0, "default": 1.0},
-            "dust_density": {"type": "number", "minimum": 0, "default": 1.0, "description": "Nishita aerosol/dust density (Blender 5.3 RNA aerosol_density)."},
+            "dust_density": {"type": "number", "minimum": 0, "default": 1.0, "description": "Nishita aerosol/dust density (Blinder 5.3 RNA aerosol_density)."},
             "strength": {"type": "number", "minimum": 0, "default": 1.0, "description": "World background strength multiplier."},
             "collection_name": {"type": "string", "default": "BlinderLightingRig"},
             "replace": {"type": "boolean", "default": True, "description": "Replace an existing Blinder lighting rig in collection_name."},

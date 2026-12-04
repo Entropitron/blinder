@@ -84,7 +84,7 @@ if(DEFINED LIBDIR)
   file(GLOB LIB_SUBDIRS ${LIBDIR}/*)
 
   # Ignore DPC++ as it contains its own copy of LLVM/CLang which we do
-  # not need to be ever discovered for the Blender linking.
+  # not need to be ever discovered for the Blinder linking.
   list(REMOVE_ITEM LIB_SUBDIRS ${LIBDIR}/dpcpp)
 
   # NOTE: Make sure "proper" compiled zlib comes first
@@ -241,7 +241,7 @@ if(WITH_PYTHON)
       cmake_path(IS_PREFIX LIBDIR "${PYTHON_SITE_PACKAGES}" NORMALIZE _is_prefix)
       if(_is_prefix)
         message(WARNING "
-Building Blender with the following configuration:
+Building Blinder with the following configuration:
   - WITH_PYTHON_MODULE=ON
   - WITH_INSTALL_PORTABLE=OFF
   - LIBDIR=\"${LIBDIR}\"
@@ -1105,7 +1105,7 @@ endif()
 unset(_IS_LINKER_DEFAULT)
 
 # Avoid conflicts with Mesa llvmpipe, Luxrender, and other plug-ins that may
-# use the same libraries as Blender with a different version or build options.
+# use the same libraries as Blinder with a different version or build options.
 set(PLATFORM_SYMBOLS_MAP ${CMAKE_SOURCE_DIR}/source/creator/symbols_unix.map)
 set(PLATFORM_LINKFLAGS_SYMBOL_HIDING "-Wl,--version-script='${PLATFORM_SYMBOLS_MAP}'")
 
@@ -1158,7 +1158,7 @@ endfunction()
 configure_atomic_lib_if_needed()
 
 if(PLATFORM_BUNDLED_LIBRARIES)
-  # For the installed Python module and installed Blender executable, we set the
+  # For the installed Python module and installed Blinder executable, we set the
   # rpath to the relative path where the install step will copy the shared libraries.
   set(CMAKE_SKIP_INSTALL_RPATH FALSE)
   list(APPEND CMAKE_INSTALL_RPATH $ORIGIN/lib)

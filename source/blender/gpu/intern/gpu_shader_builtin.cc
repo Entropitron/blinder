@@ -274,7 +274,7 @@ void GPU_shader_builtin_warm_up()
 {
   if ((G.debug & G_DEBUG_GPU) && (GPU_backend_get_type() == GPU_BACKEND_OPENGL)) {
     /* On some system (Mesa OpenGL), doing this warm up seems to breaks something related to debug
-     * hooks and makes the Blender application hang. */
+     * hooks and makes the Blinder application hang. */
     return;
   }
 

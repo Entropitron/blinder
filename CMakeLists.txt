@@ -69,12 +69,12 @@ endif()
 # -----------------------------------------------------------------------------
 # Initialize Project
 
-project(Blender)
+project(Blinder)
 
 enable_testing()
 
 # -----------------------------------------------------------------------------
-# Load Blender's Local Macros
+# Load Blinder's Local Macros
 
 include(build_files/cmake/macros.cmake)
 
@@ -169,7 +169,7 @@ if(WIN32)
     # there really is no nice way to get this information consistent without a global define.
     -DBLENDER_WIN_APPID="blender.${BLENDER_VERSION_MAJOR}.${BLENDER_VERSION_MINOR}"
     # This is the name that will be shown in the taskbar and OpenWith windows UI
-    -DBLENDER_WIN_APPID_FRIENDLY_NAME="Blender ${BLENDER_VERSION_MAJOR}.${BLENDER_VERSION_MINOR}"
+    -DBLENDER_WIN_APPID_FRIENDLY_NAME="Blinder ${BLENDER_VERSION_MAJOR}.${BLENDER_VERSION_MINOR}"
   )
 endif()
 
@@ -226,7 +226,7 @@ Enable internal API error checking to track invalid data to prevent a crash on a
 mark_as_advanced(WITH_PYTHON_SAFETY)
 option(WITH_PYTHON_MODULE "\
 Enable building as a Python module which runs without a user interface, \
-like running regular Blender in background mode. \
+like running regular Blinder in background mode. \
 This installs to PYTHON_SITE_PACKAGES (or CMAKE_INSTALL_PREFIX if WITH_INSTALL_PORTABLE is enabled)."
   OFF
 )
@@ -338,16 +338,16 @@ option(WITH_GHOST_DEBUG "Enable debugging output for the GHOST library" OFF)
 mark_as_advanced(WITH_GHOST_DEBUG)
 
 option(WITH_GHOST_SDL "\
-Enable building Blender against SDL for windowing rather than the native APIs"
+Enable building Blinder against SDL for windowing rather than the native APIs"
   OFF
 )
 mark_as_advanced(WITH_GHOST_SDL)
 
 if(UNIX AND NOT (APPLE OR HAIKU))
-  option(WITH_GHOST_X11 "Enable building Blender against X11 for windowing" ON)
+  option(WITH_GHOST_X11 "Enable building Blinder against X11 for windowing" ON)
   mark_as_advanced(WITH_GHOST_X11)
 
-  option(WITH_GHOST_WAYLAND "Enable building Blender against Wayland for windowing" ON)
+  option(WITH_GHOST_WAYLAND "Enable building Blinder against Wayland for windowing" ON)
   mark_as_advanced(WITH_GHOST_WAYLAND)
 
   if(WITH_GHOST_WAYLAND)
@@ -373,8 +373,8 @@ Enable runtime dynamic loading of `libdbus` (avoids a link time dependency)"
     mark_as_advanced(WITH_GHOST_WAYLAND_DYNLOAD)
 
     set(WITH_GHOST_WAYLAND_APP_ID "" CACHE STRING "\
-The application ID used for Blender (the default is used when empty). \
-This can be used to differentiate Blender instances by version or branch for example."
+The application ID used for Blinder (the default is used when empty). \
+This can be used to differentiate Blinder instances by version or branch for example."
     )
     mark_as_advanced(WITH_GHOST_WAYLAND_APP_ID)
   endif()
@@ -399,7 +399,7 @@ option(WITH_BLINDER_AGENT
 
 option(WITH_QUADRIFLOW "Build with QuadriFlow remesher support" OFF)
 
-option(WITH_AUDASPACE "Build with Audaspace (base Blender audio library)" OFF)
+option(WITH_AUDASPACE "Build with Audaspace (base Blinder audio library)" OFF)
 option(WITH_SYSTEM_AUDASPACE "Build with external Audaspace library installed on the system" OFF)
 option(WITH_RUBBERBAND "\
 Build with Rubber Band for audio time-stretching and pitch-scaling (used by Audaspace)"
@@ -572,7 +572,7 @@ endif()
 
 # The compositor evaluator and the viewport engines (EEVEE, Workbench, overlay,
 # grease pencil, selection). The draw manager stays: headless Cycles uses it for
-# the GPU context. Defaults match an upstream Blender build.
+# the GPU context. Defaults match an upstream Blinder build.
 option(WITH_COMPOSITOR "Enable the compositor evaluator" OFF)
 if(WITH_COMPOSITOR)
   add_definitions(-DWITH_COMPOSITOR)
@@ -597,7 +597,7 @@ that point to pre-compiled libraries will be left as-is."
 
   option(WITH_STATIC_LIBS "\
 Try to link with static libraries, as much as possible, \
-to make Blender more portable across distributions"
+to make Blinder more portable across distributions"
     OFF
   )
 endif()
@@ -609,7 +609,7 @@ else()
   set(WITH_INPUT_IME OFF)
 endif()
 option(WITH_INPUT_NDOF "Enable NDOF input devices (SpaceNavigator and friends)" ON)
-# On Windows and for the Blender application on macOS, portable install
+# On Windows and for the Blinder application on macOS, portable install
 # is the only supported installation type, so there is no option.
 if(UNIX AND (NOT APPLE OR WITH_PYTHON_MODULE))
   option(WITH_INSTALL_PORTABLE "\
@@ -622,7 +622,7 @@ else()
   set(WITH_INSTALL_PORTABLE ON)
 endif()
 
-option(WITH_PYTHON_INSTALL "Copy Python into the Blender install directory" ON)
+option(WITH_PYTHON_INSTALL "Copy Python into the Blinder install directory" ON)
 
 option(WITH_INSTALL_COPYRIGHT "\
 Copy the official Blender Authors copyright.txt into the Blender install directory"
@@ -631,7 +631,7 @@ Copy the official Blender Authors copyright.txt into the Blender install directo
 mark_as_advanced(WITH_INSTALL_COPYRIGHT)
 
 if((WITH_AUDASPACE AND NOT WITH_SYSTEM_AUDASPACE) OR WITH_MOD_FLUID)
-  option(WITH_PYTHON_NUMPY "Include NumPy in Blender (used by Audaspace and Mantaflow)" ON)
+  option(WITH_PYTHON_NUMPY "Include NumPy in Blinder (used by Audaspace and Mantaflow)" ON)
 endif()
 
 if(WIN32 OR APPLE)
@@ -645,11 +645,11 @@ Path to python site-packages or dist-packages containing 'numpy' module"
   mark_as_advanced(PYTHON_NUMPY_INCLUDE_DIRS)
 endif()
 if(WITH_PYTHON_INSTALL)
-  option(WITH_PYTHON_INSTALL_NUMPY "Copy system NumPy into the Blender install directory" ON)
+  option(WITH_PYTHON_INSTALL_NUMPY "Copy system NumPy into the Blinder install directory" ON)
 
   if(UNIX AND NOT APPLE)
     option(WITH_PYTHON_INSTALL_REQUESTS "\
-Copy system requests into the Blender install directory"
+Copy system requests into the Blinder install directory"
       ON
     )
     set(PYTHON_REQUESTS_PATH "" CACHE PATH "\
@@ -658,7 +658,7 @@ Path to python site-packages or dist-packages containing 'requests' module"
     mark_as_advanced(PYTHON_REQUESTS_PATH)
   endif()
 
-  option(WITH_PYTHON_INSTALL_ZSTANDARD "Copy Zstandard Python module into the Blender install directory" ON)
+  option(WITH_PYTHON_INSTALL_ZSTANDARD "Copy Zstandard Python module into the Blinder install directory" ON)
   set(PYTHON_ZSTANDARD_PATH "" CACHE PATH "\
 Path to python site-packages or dist-packages containing 'zstandard' module"
   )
@@ -666,13 +666,13 @@ Path to python site-packages or dist-packages containing 'zstandard' module"
 endif()
 
 option(WITH_COMPILER_SIMD "\
-Add the recommended Blender default SIMD flags to the compiler's C_FLAGS/CXX_FLAGS"
+Add the recommended Blinder default SIMD flags to the compiler's C_FLAGS/CXX_FLAGS"
   ON
 )
 mark_as_advanced(WITH_COMPILER_SIMD)
 
 
-option(WITH_EMBREE "Build Cycles with Embree support, and use Embree BVH in Blender" ON)
+option(WITH_EMBREE "Build Cycles with Embree support, and use Embree BVH in Blinder" ON)
 
 
 # Cycles
@@ -854,7 +854,7 @@ Enable experimental features (alpha builds only, forced OFF for beta/rc/release)
   ON
 )
 
-# This should be turned off when Blender enter beta/rc/release
+# This should be turned off when Blinder enter beta/rc/release
 if("${BLENDER_VERSION_CYCLE}" STREQUAL "alpha" AND WITH_EXPERIMENTAL_FEATURES)
   set(WITH_EXPERIMENTAL_FEATURES ON)
 else()
@@ -941,9 +941,9 @@ mark_as_advanced(WITH_TESTS_EXPERIMENTAL)
 
 # Enabled by default for typical use cases to speed up development cycles. However, when looking
 # into threading or memory related issues (in dependency graph, out-of-bounds, etc) forcing single
-# test per Blender instance could give much better clues about the root of the problem.
+# test per Blinder instance could give much better clues about the root of the problem.
 option(WITH_TESTS_BATCHED "\
-Run multiple tests in a single Blender invocation, for faster test execution"
+Run multiple tests in a single Blinder invocation, for faster test execution"
   ON
 )
 mark_as_advanced(WITH_TESTS_BATCHED)
@@ -963,7 +963,7 @@ mark_as_advanced(TEST_PYTHON_EXE)
 # System python tests.
 option(WITH_SYSTEM_PYTHON_TESTS "\
 Enable tests validating some build-related scripts against the 'system' version of Python \
-(buildbots currently can use significantly older versions of Python than Blender's)"
+(buildbots currently can use significantly older versions of Python than Blinder's)"
   OFF
 )
 mark_as_advanced(WITH_SYSTEM_PYTHON_TESTS)
@@ -1658,7 +1658,7 @@ endif()
 
 # Test endianness and set the endian define.
 if(CMAKE_CXX_BYTE_ORDER STREQUAL "BIG_ENDIAN")
-  message(FATAL_ERROR "Blender does not support building on Big Endian systems" )
+  message(FATAL_ERROR "Blinder does not support building on Big Endian systems" )
 else()
   add_definitions(-D__LITTLE_ENDIAN__)
 endif()
@@ -2076,7 +2076,7 @@ if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
 
     # NOTE(@ideasman42): In GCC 13.2.1 on Linux this causes internal compiler errors.
     # The crashes can be resolved by disabling the flag per module (but not via pragmas).
-    # However this also causes a type mix-up FreeStyle  (Blender & FreeStyle's `Curve`)
+    # However this also causes a type mix-up FreeStyle  (Blinder & FreeStyle's `Curve`)
     # so it seems to impact GCC's the internal state enough that it's too risky to enable.
     # When this is resolved the check can be enabled for fixed GCC versions.
     #
@@ -2547,7 +2547,7 @@ add_subdirectory(tests)
 
 
 # -----------------------------------------------------------------------------
-# Add Blender Application
+# Add Blinder Application
 
 if(WITH_BLINDER)
   add_subdirectory(source/creator)

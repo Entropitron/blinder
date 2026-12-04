@@ -312,7 +312,7 @@ class ArmatureSymmetrizeTargetsTest(unittest.TestCase):
         self.assertEqual(symm_constraint.subtarget, "target.r")
 
     def test_symmetrize_invalid_subtarget(self):
-        # Blender shouldn't crash when there is an invalid subtarget specified.
+        # Blinder shouldn't crash when there is an invalid subtarget specified.
         import blinder
         blinder.ops.object.mode_set(mode='OBJECT')
         target_ob = blinder.data.objects.new("target", None)

@@ -309,7 +309,7 @@ def enum_preview_denoiser(self, context):
                 "Prefer OpenImageDenoise over OptiX"),
              0)]
     else:
-        items = [('AUTO', "None", n_("Blender was compiled without a viewport denoiser"), 0)]
+        items = [('AUTO', "None", n_("Blinder was compiled without a viewport denoiser"), 0)]
 
     items += optix_items
     items += oidn_items
@@ -1760,7 +1760,7 @@ class CyclesPreferences(blinder.types.AddonPreferences):
     )
 
     # Be careful when deciding when to call this function,
-    # as Blender can crash with `_cycles.available_devices()` on some drivers.
+    # as Blinder can crash with `_cycles.available_devices()` on some drivers.
     def get_device_list(self, compute_device_type):
         import _cycles
         device_list = _cycles.available_devices(compute_device_type)
@@ -1816,7 +1816,7 @@ class CyclesPreferences(blinder.types.AddonPreferences):
             devices.extend(cpu_devices)
         return devices
 
-    # Refresh device list. This does not happen automatically on Blender
+    # Refresh device list. This does not happen automatically on Blinder
     # startup due to unstable drivers that can cause crashes.
     def refresh_devices(self):
         # Ensure `self.devices` is not re-allocated when the second call to

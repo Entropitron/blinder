@@ -72,7 +72,7 @@ def get_process_rss_mb() -> float:
 
 
 class BlinderWorker:
-    """Persistent single-threaded Blender/Blinder worker handling JSON-RPC 2.0 requests."""
+    """Persistent single-threaded Blinder/Blinder worker handling JSON-RPC 2.0 requests."""
 
     def __init__(self, config: WorkerConfig) -> None:
         self.config = config
@@ -208,7 +208,7 @@ class BlinderWorker:
             # without an explicit `undo_push`) onto the undo stack first. This ensures:
             # 1. Restoring to the currently active checkpoint (`target_index == active_index`)
             #    still discards uncommitted Python edits instead of being a no-op.
-            # 2. Blender's incremental `memfile_undo` decoder sees every ID mutated since
+            # 2. Blinder's incremental `memfile_undo` decoder sees every ID mutated since
             #    `active_index` and restores them cleanly from `target_index`.
             push_res = blinder.ops.ed.undo_push(message="__blinder_pre_restore__")
             if "FINISHED" not in push_res:

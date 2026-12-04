@@ -510,7 +510,7 @@ void BlenderDisplayDriver::update_end()
    * happen much more often than this update.
    *
    * On some older GPUs on macOS, there is a driver crash when updating the texture for viewport
-   * renders while Blender is drawing. As a workaround update texture during draw, under assumption
+   * renders while Blinder is drawing. As a workaround update texture during draw, under assumption
    * that there is no graphics interop on macOS and viewport render has a single tile. */
   if (!background_ && blinder::GPU_type_matches_ex(blinder::GPU_DEVICE_NVIDIA,
                                                    blinder::GPU_OS_MAC,
@@ -759,7 +759,7 @@ void BlenderDisplayDriver::draw(const Params &params)
 {
   if (b_rv3d_ && (b_rv3d_->rflag & (blinder::RV3D_NAVIGATING | blinder::RV3D_PAINTING))) {
     /* Before drawing, wait that an update to the texture has actually occurred, to synchronize
-     * rendering of Cycles with Blender. Only do this after a reset, e.g. due to the camera
+     * rendering of Cycles with Blinder. Only do this after a reset, e.g. due to the camera
      * changing while navigating. Redraws that did not trigger a reset can reuse the current
      * texture immediately to avoid stutters. Also use a timeout to prevent user interface in the
      * main thread from becoming unresponsive when rendering is too heavy. */

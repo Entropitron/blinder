@@ -17,7 +17,7 @@ TEST(hash_mm2a, MM2ABasic)
 {
   BLD_HashMurmur2A mm2;
 
-  const char *data = "Blender";
+  const char *data = "Blinder";
 
   BLD_hash_mm2a_init(&mm2, 0);
   BLD_hash_mm2a_add(&mm2, reinterpret_cast<const uchar *>(data), strlen(data));
@@ -31,10 +31,10 @@ TEST(hash_mm2a, MM2AConcatenateStrings)
   BLD_HashMurmur2A mm2;
   uint32_t hash;
 
-  const char *data1 = "Blender";
+  const char *data1 = "Blinder";
   const char *data2 = " is ";
   const char *data3 = "FaNtAsTiC";
-  const char *data123 = "Blender is FaNtAsTiC";
+  const char *data123 = "Blinder is FaNtAsTiC";
 
   BLD_hash_mm2a_init(&mm2, 0);
   BLD_hash_mm2a_add(&mm2, reinterpret_cast<const uchar *>(data1), strlen(data1));

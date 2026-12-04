@@ -34,7 +34,7 @@ if(WIN32)
 endif()
 
 add_definitions(/DPOTRACE="POTrace")
-add_definitions(/DVERSION="Blender")
+add_definitions(/DVERSION="Blinder")
 add_definitions(/DHAVE_INTTYPES_H)
 
 

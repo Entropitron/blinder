@@ -95,7 +95,7 @@ if(WITH_USD)
   # ensures `usd_ms` can find `MaterialXRender` and friends.
   #
   # NOTE: This is _only_ needed when linking blinder before the install target runs.
-  # Once MATERIALX libraries have been copied into `TARGETDIR_LIB` then Blender will link.
+  # Once MATERIALX libraries have been copied into `TARGETDIR_LIB` then Blinder will link.
   # Don't rely on this though as failing on a fresh build is no good and the library
   # files could get outdated too.
   if(DEFINED LIBDIR)
@@ -197,7 +197,7 @@ if(WITH_BUILDINFO)
 
   if(WITH_COMPILER_SHORT_FILE_MACRO)
     # It's not necessary to include path information
-    # about the system building Blender in the executable.
+    # about the system building Blinder in the executable.
     string(REPLACE "${PLATFORM_CFLAGS_FMACRO_PREFIX_MAP}" " " BUILD_CFLAGS "${BUILD_CFLAGS}")
     string(REPLACE "${PLATFORM_CFLAGS_FMACRO_PREFIX_MAP}" " " BUILD_CXXFLAGS "${BUILD_CXXFLAGS}")
   endif()
@@ -283,7 +283,7 @@ if(WITH_BUILDINFO)
   unset(buildinfo_h_real)
   unset(buildinfo_h_fake)
 
-  # Add dependencies below, after adding Blender
+  # Add dependencies below, after adding Blinder
   # -------------- done with header values.
 
   list(APPEND SRC
@@ -364,7 +364,7 @@ else()
   # Blinder: the file people run is `blinder`. The CMake target stays
   # `blinder` so in-tree references keep working. The Python-module
   # branch above keeps OUTPUT_NAME `__init__`. macOS sets OUTPUT_NAME
-  # back to `Blender` later; that bundle name is tied to install paths.
+  # back to `Blinder` later; that bundle name is tied to install paths.
   set_target_properties(blinder PROPERTIES OUTPUT_NAME blinder)
 endif()
 
@@ -449,9 +449,9 @@ elseif(APPLE)
     set(TARGETDIR_LIB "lib")
     set(TARGETDIR_TEXT ".")
   else()
-    set(TARGETDIR_VER "Blender.app/Contents/Resources/resources")
-    set(TARGETDIR_LIB "Blender.app/Contents/Resources/lib")
-    set(TARGETDIR_TEXT "Blender.app/Contents/Resources/text")
+    set(TARGETDIR_VER "Blinder.app/Contents/Resources/resources")
+    set(TARGETDIR_LIB "Blinder.app/Contents/Resources/lib")
+    set(TARGETDIR_TEXT "Blinder.app/Contents/Resources/text")
   endif()
   set(TARGETDIR_SITE_PACKAGES "${TARGETDIR_VER}/python/lib/python${PYTHON_VERSION}/site-packages")
   # Skip re-linking on CPACK / install.
@@ -910,7 +910,7 @@ if(UNIX AND NOT APPLE)
       DESTINATION "./share/applications"
     )
     install(
-      FILES ${CMAKE_SOURCE_DIR}/release/freedesktop/org.blender.Blender.metainfo.xml
+      FILES ${CMAKE_SOURCE_DIR}/release/freedesktop/org.blender.Blinder.metainfo.xml
       DESTINATION "./share/metainfo"
     )
     install(
@@ -1131,7 +1131,7 @@ if(UNIX AND NOT APPLE)
     endif()
 
     if(WITH_INSTALL_PORTABLE)
-      # The script uses the version of Python installed with Blender,
+      # The script uses the version of Python installed with Blinder,
       # so it must only be inside installed if `WITH_PYTHON AND WITH_PYTHON_INSTALL`
       # are active.
       cmake_path(GET PYTHON_EXECUTABLE FILENAME PYTHON_EXECUTABLE_NAME_ONLY)
@@ -1396,7 +1396,7 @@ elseif(WIN32)
       endif()
     endif()
 
-    # VFX libs are bundled with both Blender executable and Python module.
+    # VFX libs are bundled with both Blinder executable and Python module.
     if(WITH_PYTHON_INSTALL OR WITH_PYTHON_MODULE)
       # NOTE: as far as python is concerned `RelWithDebInfo`
       # is not debug since its without debug flags.
@@ -1872,10 +1872,10 @@ elseif(APPLE)
   else()
     if(NOT WITH_PYTHON_MODULE)
       # Uppercase name for app bundle.
-      set_target_properties(blinder PROPERTIES OUTPUT_NAME Blender)
+      set_target_properties(blinder PROPERTIES OUTPUT_NAME Blinder)
     endif()
 
-    set(OSX_APP_SOURCEDIR ${CMAKE_SOURCE_DIR}/release/darwin/Blender.app)
+    set(OSX_APP_SOURCEDIR ${CMAKE_SOURCE_DIR}/release/darwin/Blinder.app)
 
     # Setup `Info.plist`.
     execute_process(
@@ -1916,11 +1916,11 @@ elseif(APPLE)
     # Give the bundle actual creation/modification date.
     #
     # Note that the directory might not yet exist, which happens when CMAKE is first run.
-    if(NOT EXISTS ${EXECUTABLE_OUTPUT_PATH}/Blender.app)
-      file(MAKE_DIRECTORY ${EXECUTABLE_OUTPUT_PATH}/Blender.app)
+    if(NOT EXISTS ${EXECUTABLE_OUTPUT_PATH}/Blinder.app)
+      file(MAKE_DIRECTORY ${EXECUTABLE_OUTPUT_PATH}/Blinder.app)
     endif()
     execute_process(
-      COMMAND SetFile -d ${SETFILE_DATE} -m ${SETFILE_DATE} ${EXECUTABLE_OUTPUT_PATH}/Blender.app
+      COMMAND SetFile -d ${SETFILE_DATE} -m ${SETFILE_DATE} ${EXECUTABLE_OUTPUT_PATH}/Blinder.app
     )
 
     set(BLENDER_BIN "bin/blender")
@@ -1931,18 +1931,18 @@ elseif(APPLE)
 
     install(
       FILES ${OSX_APP_SOURCEDIR}/Contents/PkgInfo
-      DESTINATION "Blender.app/Contents"
+      DESTINATION "Blinder.app/Contents"
     )
 
     install_dir(
       ${OSX_APP_SOURCEDIR}/Contents/Resources
-      "Blender.app/Contents"
+      "Blinder.app/Contents"
     )
 
     if(WITH_BLENDER_THUMBNAILER)
       install(
         TARGETS blender-thumbnailer
-        DESTINATION "./Blender.app/Contents/PlugIns"
+        DESTINATION "./Blinder.app/Contents/PlugIns"
       )
     endif()
   endif()
@@ -2003,7 +2003,7 @@ elseif(APPLE)
     if(WITH_HEADLESS)
       set(_sysinfo_dest ".")
     else()
-      set(_sysinfo_dest "Blender.app/Contents/Resources")
+      set(_sysinfo_dest "Blinder.app/Contents/Resources")
     endif()
     install(
       PROGRAMS ${CMAKE_BINARY_DIR}/release/darwin/scripts/blender-system-info.sh
@@ -2144,7 +2144,7 @@ if(WITH_USD)
   absolute_include_dirs(../blender/io/usd)
 endif()
 
-# Always install USD shared library and `datafiles` regardless if Blender
+# Always install USD shared library and `datafiles` regardless if Blinder
 # itself uses them, the bundled Python module still needs it.
 if((DEFINED LIBDIR) AND TARGETDIR_LIB)
   # On windows the USD library sits in `./blender.shared` copy the files
@@ -2204,7 +2204,7 @@ if((DEFINED LIBDIR) AND TARGETDIR_LIB)
   endif()
 endif()
 
-# Always install MaterialX files regardless if Blender itself uses them, the
+# Always install MaterialX files regardless if Blinder itself uses them, the
 # bundled Python module still needs it.
 if((DEFINED LIBDIR) AND TARGETDIR_LIB AND WITH_MATERIALX)
   install(
@@ -2263,13 +2263,13 @@ if(WIN32 AND NOT WITH_PYTHON_MODULE)
   set(BLENDER_BIN "blinder.exe")
   install(
     TARGETS blinder blinder-launcher
-    COMPONENT Blender
+    COMPONENT Blinder
     DESTINATION "."
   )
   if(WITH_CPU_CHECK)
     install(
       TARGETS blender_cpu_check
-      COMPONENT Blender
+      COMPONENT Blinder
       DESTINATION "."
     )
   endif()
@@ -2287,9 +2287,9 @@ if(WIN32)
 endif()
 
 # -----------------------------------------------------------------------------
-# Steps that Run Blender
+# Steps that Run Blinder
 #
-# As executing Blender is needed - it's important this operation runs after the shared
+# As executing Blinder is needed - it's important this operation runs after the shared
 # libraries have been installed to their destination.
 
 if(UNIX AND NOT APPLE)
@@ -2302,7 +2302,7 @@ if(UNIX AND NOT APPLE)
       # The `IS_NEWER_THAN` checks always run when files are missing.
 
       # NOTE: While `${EXECUTABLE_OUTPUT_PATH}/blender` may work in some cases
-      # Blender's requirement of libraries mean the installation path must be used.
+      # Blinder's requirement of libraries mean the installation path must be used.
       install(
         CODE "\
 set(BLENDER_BIN \"${CMAKE_INSTALL_PREFIX}/${BLENDER_BIN}\")\n\

@@ -28,9 +28,9 @@ OneapiDeviceQueue::OneapiDeviceQueue(OneapiDevice *device)
 ConcurrentStatesParams OneapiDeviceQueue::concurrent_states_params() const
 {
 #  if 1
-  /* Keep the same number of concurrent states as Blender 5.2 and earlier.
+  /* Keep the same number of concurrent states as Blinder 5.2 and earlier.
    * For other GPU backends there have been reports about TDR timeouts,
-   * excessive memory usage with multiple Blender instances, etc. Assume
+   * excessive memory usage with multiple Blinder instances, etc. Assume
    * oneAPI is likely affected too and don't use more memory. */
   const int max_num_threads = oneapi_device_->get_num_multiprocessors() *
                               oneapi_device_->get_max_num_threads_per_multiprocessor();

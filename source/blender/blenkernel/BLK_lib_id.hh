@@ -6,7 +6,7 @@
 /** \file
  * \ingroup bke
  *
- * API to manage data-blocks inside of Blender's Main data-base, or as independent runtime-only
+ * API to manage data-blocks inside of Blinder's Main data-base, or as independent runtime-only
  * data.
  *
  * \note `BLK_lib_` files are for operations over data-blocks themselves, although they might
