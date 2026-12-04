@@ -66,8 +66,8 @@ def test_srgb_display_icc_is_not_an_lfs_pointer() -> None:
 def test_version(blinder_bin: str) -> None:
     proc, elapsed = run_blinder(blinder_bin, ["--version"])
     assert proc.returncode == 0, f"--version failed ({proc.returncode}):\n{proc.stderr}"
-    assert "Blinder" in proc.stdout, f"Expected 'Blinder' in --version output:\n{proc.stdout}"
     first_line = proc.stdout.splitlines()[0].strip()
+    assert first_line == "Blinder 0.1.0", f"Expected 'Blinder 0.1.0', got:\n{proc.stdout}"
     print(f"[PASS] version ({elapsed:.3f}s): {first_line}")
 
 

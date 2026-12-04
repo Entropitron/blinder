@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version label (defaults to 5.3.0-dev for manual runs)"
+        description: "Release version label (defaults to 0.1.0-dev for manual runs)"
         required: false
         default: ""
 
@@ -43,7 +43,7 @@ jobs:
           elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VER="${GITHUB_REF#refs/tags/v}"
           else
-            VER="5.3.0-dev-${GITHUB_SHA::7}"
+            VER="0.1.0-dev-${GITHUB_SHA::7}"
           fi
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
 
@@ -207,7 +207,7 @@ jobs:
           elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VER="${GITHUB_REF#refs/tags/v}"
           else
-            VER="5.3.0-dev-${GITHUB_SHA::7}"
+            VER="0.1.0-dev-${GITHUB_SHA::7}"
           fi
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
 

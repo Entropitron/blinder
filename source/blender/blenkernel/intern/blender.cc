@@ -134,17 +134,17 @@ static void blender_version_init()
 
   SNPRINTF_UTF8(blender_version_string,
                 "%d.%01d.%d%s%s",
-                BLENDER_VERSION / 100,
-                BLENDER_VERSION % 100,
-                BLENDER_VERSION_PATCH,
+                BLINDER_VERSION_MAJOR,
+                BLINDER_VERSION_MINOR,
+                BLINDER_VERSION_PATCH,
                 version_suffix,
                 version_cycle);
 
   SNPRINTF_UTF8(blender_version_string_compact,
                 "%d.%01d.%d%s",
-                BLENDER_VERSION / 100,
-                BLENDER_VERSION % 100,
-                BLENDER_VERSION_PATCH,
+                BLINDER_VERSION_MAJOR,
+                BLINDER_VERSION_MINOR,
+                BLINDER_VERSION_PATCH,
                 version_cycle_compact);
 }
 

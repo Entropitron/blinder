@@ -219,8 +219,8 @@ static PyObject *make_app_info()
 #define SetBytesItem(str) PyStructSequence_SET_ITEM(app_info, pos++, PyBytes_FromString(str))
 #define SetObjItem(obj) PyStructSequence_SET_ITEM(app_info, pos++, obj)
 
-  SetObjItem(
-      PyC_Tuple_Pack_I32({BLENDER_VERSION / 100, BLENDER_VERSION % 100, BLENDER_VERSION_PATCH}));
+  SetObjItem(PyC_Tuple_Pack_I32(
+      {BLINDER_VERSION_MAJOR, BLINDER_VERSION_MINOR, BLINDER_VERSION_PATCH}));
   SetObjItem(PyC_Tuple_Pack_I32(
       {BLENDER_FILE_VERSION / 100, BLENDER_FILE_VERSION % 100, BLENDER_FILE_SUBVERSION}));
   SetStrItem(BLK_blender_version_string());
