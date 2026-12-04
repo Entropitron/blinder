@@ -9,7 +9,7 @@
 #include <climits>
 #include <cstdlib>
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 
@@ -186,7 +186,7 @@ static void rna_def_text_line(BlenderRNA *brna)
       prop, "rna_TextLine_body_get", "rna_TextLine_body_length", "rna_TextLine_body_set");
   BLR_def_property_ui_text(prop, "Line", "Text in the line");
   BLR_def_property_update(prop, NC_TEXT | NA_EDITED, nullptr);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXT);
 }
 
 static void rna_def_text(BlenderRNA *brna)
@@ -220,7 +220,7 @@ static void rna_def_text(BlenderRNA *brna)
   prop = BLR_def_property(srna, "is_modified", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_boolean_funcs(prop, "rna_Text_modified_get", nullptr);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXT);
   BLR_def_property_ui_text(
       prop, "Modified", "Text file on disk is different than the one in memory");
 
@@ -237,13 +237,13 @@ static void rna_def_text(BlenderRNA *brna)
   prop = BLR_def_property(srna, "indentation", PROP_ENUM, PROP_NONE); /* as an enum */
   BLR_def_property_enum_bitflag_sdna(prop, nullptr, "flags");
   BLR_def_property_enum_items(prop, indentation_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXT);
   BLR_def_property_ui_text(prop, "Indentation", "Use tabs or spaces for indentation");
 
   prop = BLR_def_property(srna, "lines", PROP_COLLECTION, PROP_NONE);
   BLR_def_property_struct_type(prop, "TextLine");
   BLR_def_property_ui_text(prop, "Lines", "Lines of text");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXT);
 
   prop = BLR_def_property(srna, "current_line", PROP_POINTER, PROP_NONE);
   BLR_def_property_flag(prop, PROP_NEVER_NULL);

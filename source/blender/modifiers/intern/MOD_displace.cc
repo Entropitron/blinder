@@ -12,7 +12,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_task_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_meshdata_types.h"

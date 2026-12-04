@@ -54,10 +54,10 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_output<decl::Geometry>("Mesh"_ustr);
   b.add_output<decl::Bool>("Top"_ustr)
       .anonymous_attribute_output()
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE);
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE);
   b.add_output<decl::Bool>("Bottom"_ustr)
       .anonymous_attribute_output()
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE);
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE);
   b.add_output<decl::Bool>("Side"_ustr).anonymous_attribute_output();
   b.add_output<decl::Vector>("UV Map"_ustr).anonymous_attribute_output();
 

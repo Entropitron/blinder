@@ -33,7 +33,7 @@
 #  include "BLI_utildefines.hh"
 #  include "BLI_vector.hh"
 
-#  include "BLT_translation.hh"
+#  include "BLDT_translation.hh"
 
 #  include "BLR_access.hh"
 #  include "BLR_define.hh"
@@ -185,7 +185,7 @@ static void ui_alembic_export_settings(const bContext *C, ui::Layout &layout, Po
     sub->prop(ptr,
               "sh_close",
               ui::ITEM_R_SLIDER,
-              CTX_IFACE_(BLT_I18NCONTEXT_ID_CAMERA, "Close"),
+              CTX_IFACE_(BLDT_I18NCONTEXT_ID_CAMERA, "Close"),
               ICON_NONE);
 
     col->separator();

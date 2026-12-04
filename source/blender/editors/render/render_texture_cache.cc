@@ -39,7 +39,7 @@
 #  include "BLK_node.hh"
 #  include "BLK_report.hh"
 
-#  include "BLT_translation.hh"
+#  include "BLDT_translation.hh"
 
 #  include "BLR_access.hh"
 #  include "BLR_define.hh"

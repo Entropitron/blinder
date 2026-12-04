@@ -20,7 +20,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_listbase.hh"

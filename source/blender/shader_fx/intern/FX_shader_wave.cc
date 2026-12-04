@@ -11,7 +11,7 @@
 #include "BLK_context.hh"
 #include "BLK_screen.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"

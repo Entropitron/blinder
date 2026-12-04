@@ -15,7 +15,7 @@
 #include "BLK_volume_grid_process.hh"
 #include "BLK_volume_openvdb.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_object_types.h"
 #include "BLD_screen_types.h"

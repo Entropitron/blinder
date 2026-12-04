@@ -38,7 +38,7 @@
 #include "BLD_userdef_types.h"
 #include "BLD_windowmanager_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLI_dial_2d.hh"
 #include "BLI_listbase.hh"
@@ -2552,7 +2552,7 @@ static wmOperatorStatus wm_console_toggle_exec(bContext * /*C*/, wmOperator * /*
 static void WM_OT_console_toggle(wmOperatorType *ot)
 {
   /* XXX Have to mark these for xgettext, as under linux they do not exists... */
-  ot->name = CTX_N_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Toggle System Console");
+  ot->name = CTX_N_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Toggle System Console");
   ot->idname = "WM_OT_console_toggle";
   ot->description = N_("Toggle System Console");
 

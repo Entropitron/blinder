@@ -29,7 +29,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_collection.hh"
@@ -1878,9 +1878,9 @@ static void property_enum_translate(PropertyRNA *prop,
   if (!(BLR_property_flag(prop) & PROP_ENUM_NO_TRANSLATE)) {
     int i;
 
-    /* NOTE: Only do those tests once, and then use BLT_pgettext. */
-    bool do_iface = BLT_translate_iface();
-    bool do_tooltip = BLT_translate_tooltips();
+    /* NOTE: Only do those tests once, and then use BLDT_pgettext. */
+    bool do_iface = BLDT_translate_iface();
+    bool do_tooltip = BLDT_translate_tooltips();
     EnumPropertyItem *nitem;
 
     if (!(do_iface || do_tooltip)) {
@@ -1914,10 +1914,10 @@ static void property_enum_translate(PropertyRNA *prop,
 
     for (i = 0; nitem[i].identifier; i++) {
       if (nitem[i].name && do_iface) {
-        nitem[i].name = BLT_pgettext(translation_context, nitem[i].name);
+        nitem[i].name = BLDT_pgettext(translation_context, nitem[i].name);
       }
       if (nitem[i].description && do_tooltip) {
-        nitem[i].description = BLT_pgettext(nullptr, nitem[i].description);
+        nitem[i].description = BLDT_pgettext(nullptr, nitem[i].description);
       }
     }
 
@@ -2086,7 +2086,7 @@ bool BLR_enum_name_gettexted(const EnumPropertyItem *item,
   result = BLR_enum_name(item, value, r_name);
 
   if (result) {
-    *r_name = BLT_translate_do_iface(translation_context, *r_name);
+    *r_name = BLDT_translate_do_iface(translation_context, *r_name);
   }
 
   return result;
@@ -2207,7 +2207,7 @@ bool BLR_property_enum_name_gettexted(
 
   if (result) {
     if (!(prop->flag & PROP_ENUM_NO_TRANSLATE)) {
-      *r_name = BLT_translate_do_iface(BLR_property_translation_context(prop), *r_name);
+      *r_name = BLDT_translate_do_iface(BLR_property_translation_context(prop), *r_name);
     }
   }
 
@@ -2248,8 +2248,8 @@ bool BLR_property_enum_item_from_value_gettexted(
   const bool result = BLR_property_enum_item_from_value(C, ptr, prop, value, r_item);
 
   if (result && !(BLR_property_flag(prop) & PROP_ENUM_NO_TRANSLATE)) {
-    r_item->name = BLT_translate_do_iface(BLR_property_translation_context(prop), r_item->name);
-    r_item->description = BLT_translate_do_tooltip(nullptr, r_item->description);
+    r_item->name = BLDT_translate_do_iface(BLR_property_translation_context(prop), r_item->name);
+    r_item->description = BLDT_translate_do_tooltip(nullptr, r_item->description);
   }
 
   return result;

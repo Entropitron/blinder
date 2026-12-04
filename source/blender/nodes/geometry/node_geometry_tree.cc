@@ -21,7 +21,7 @@
 
 #include "UI_resources.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "node_common.h"
 

@@ -32,7 +32,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .default_value(1.0f)
       .min(0.0f)
       .max(2.0f)
-      .translation_context(BLT_I18NCONTEXT_COLOR)
+      .translation_context(BLDT_I18NCONTEXT_COLOR)
       .description(
           "Value shift. 0 makes the color black, 1 keeps it the same, and higher values make it "
           "brighter");

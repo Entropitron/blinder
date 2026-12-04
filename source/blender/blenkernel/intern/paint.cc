@@ -40,7 +40,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_asset.hh"
 #include "BLK_asset_edit.hh"
@@ -166,7 +166,7 @@ IDTypeInfo IDType_ID_PAL = {
     .struct_size = sizeof(Palette),
     .name = "Palette",
     .name_plural = N_("palettes"),
-    .translation_context = BLT_I18NCONTEXT_ID_PALETTE,
+    .translation_context = BLDT_I18NCONTEXT_ID_PALETTE,
     .flags = IDTYPE_FLAGS_NO_ANIMDATA,
     .asset_type_info = nullptr,
 
@@ -237,7 +237,7 @@ IDTypeInfo IDType_ID_PC = {
     .struct_size = sizeof(PaintCurve),
     .name = "PaintCurve",
     .name_plural = N_("paint_curves"),
-    .translation_context = BLT_I18NCONTEXT_ID_PAINTCURVE,
+    .translation_context = BLDT_I18NCONTEXT_ID_PAINTCURVE,
     .flags = IDTYPE_FLAGS_NO_ANIMDATA,
     .asset_type_info = nullptr,
 

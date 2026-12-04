@@ -20,7 +20,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_layer_types.h"
 #include "BLD_node_types.h"
@@ -251,7 +251,7 @@ void rename_effect(Scene &scene,
   new_name.copy_utf8_truncated(effect.name);
   BLI_uniquename(&scene.compositor_effects,
                  &effect,
-                 CTX_DATA_(BLT_I18NCONTEXT_ID_SCENE, "Scene Effect"),
+                 CTX_DATA_(BLDT_I18NCONTEXT_ID_SCENE, "Scene Effect"),
                  '.',
                  offsetof(SceneCompositorEffect, name),
                  sizeof(effect.name));

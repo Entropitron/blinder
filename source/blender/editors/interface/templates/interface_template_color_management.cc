@@ -8,7 +8,7 @@
 
 #include "BLI_string_ref.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_color_types.h"
 

@@ -23,7 +23,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_curve_types.h"
 #include "BLD_object_types.h"
@@ -172,7 +172,7 @@ IDTypeInfo IDType_ID_VF = {
     .struct_size = sizeof(VFont),
     .name = "Font",
     .name_plural = N_("fonts"),
-    .translation_context = BLT_I18NCONTEXT_ID_VFONT,
+    .translation_context = BLDT_I18NCONTEXT_ID_VFONT,
     .flags = IDTYPE_FLAGS_NO_ANIMDATA | IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

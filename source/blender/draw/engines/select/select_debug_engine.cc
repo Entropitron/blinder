@@ -8,7 +8,7 @@
  * Engine for debugging the selection map drawing.
  */
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_ID.h"
 

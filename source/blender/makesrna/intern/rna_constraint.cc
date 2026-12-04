@@ -10,7 +10,7 @@
 
 #include "BLI_math_rotation_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_constraint_types.h"
 #include "BLD_modifier_types.h"
@@ -1641,7 +1641,7 @@ static void rna_def_constraint_size_like(BlenderRNA *brna)
   BLR_def_property_float_default(prop, 1.0f);
   BLR_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, 3);
   BLR_def_property_ui_text(prop, "Power", "Raise the target's scale to the specified power");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_CONSTRAINT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_CONSTRAINT);
   BLR_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   prop = BLR_def_property(srna, "use_make_uniform", PROP_BOOLEAN, PROP_NONE);
@@ -1663,7 +1663,7 @@ static void rna_def_constraint_size_like(BlenderRNA *brna)
       prop,
       "Additive",
       "Use addition instead of multiplication to combine scale (2.7 compatibility)");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_CONSTRAINT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_CONSTRAINT);
   BLR_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   BLR_define_lib_overridable(false);
@@ -3513,7 +3513,7 @@ static void rna_def_constraint_follow_track(BlenderRNA *brna)
   prop = BLR_def_property(srna, "track", PROP_STRING, PROP_NONE);
   BLR_def_property_string_sdna(prop, nullptr, "track");
   BLR_def_property_ui_text(prop, "Track", "Movie tracking track to follow");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
   BLR_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
   /* use default clip */

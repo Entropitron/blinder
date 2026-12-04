@@ -11,7 +11,7 @@
 
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_screen_types.h"
@@ -224,12 +224,12 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   if (!(ob->mode & OB_MODE_PARTICLE_EDIT)) {
     if (ELEM(psys->part->ren_as, PART_DRAW_GR, PART_DRAW_OB)) {
       layout.op("OBJECT_OT_duplicates_make_real",
-                CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Make Instances Real"),
+                CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Make Instances Real"),
                 ICON_NONE);
     }
     else if (psys->part->ren_as == PART_DRAW_PATH) {
       layout.op("OBJECT_OT_modifier_convert",
-                CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Convert to Mesh"),
+                CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Convert to Mesh"),
                 ICON_NONE);
     }
   }

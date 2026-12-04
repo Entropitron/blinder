@@ -25,7 +25,7 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -434,7 +434,7 @@ void OBJECT_OT_select_by_type(wmOperatorType *ot)
                   "Extend",
                   "Extend selection instead of deselecting everything first");
   ot->prop = BLR_def_enum(ot->srna, "type", rna_enum_object_type_items, 1, "Type", "");
-  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(ot->prop, BLDT_I18NCONTEXT_ID_ID);
 }
 
 /** \} */

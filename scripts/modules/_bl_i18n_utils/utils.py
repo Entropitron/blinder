@@ -71,7 +71,7 @@ _locale_explode_re = re.compile(r"^([a-z]{2,})(?:_([A-Za-z]{2,}))?(?:@([a-z]{2,}
 
 
 def locale_explode(locale):
-    """Copies behavior of `BLT_lang_locale_explode`, keep them in sync."""
+    """Copies behavior of `BLDT_lang_locale_explode`, keep them in sync."""
     ret = (None, None, None, None, None)
     m = _locale_explode_re.match(locale)
     if m:

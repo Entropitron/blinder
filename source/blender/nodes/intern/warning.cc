@@ -6,7 +6,7 @@
  * \ingroup nodes
  */
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_report.hh"
 
@@ -66,7 +66,7 @@ StringRefNull node_warning_type_name(const NodeWarningType type)
 {
   const char *name = nullptr;
   BLR_enum_name_gettexted(
-      rna_enum_node_warning_type_items, int(type), BLT_I18NCONTEXT_DEFAULT, &name);
+      rna_enum_node_warning_type_items, int(type), BLDT_I18NCONTEXT_DEFAULT, &name);
   BLI_assert(name);
   return name;
 }

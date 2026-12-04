@@ -23,7 +23,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_text_types.h"
 #include "BLD_userdef_types.h"
@@ -235,7 +235,7 @@ IDTypeInfo IDType_ID_TXT = {
     .struct_size = sizeof(Text),
     .name = "Text",
     .name_plural = N_("texts"),
-    .translation_context = BLT_I18NCONTEXT_ID_TEXT,
+    .translation_context = BLDT_I18NCONTEXT_ID_TEXT,
     .flags = IDTYPE_FLAGS_NO_ANIMDATA | IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

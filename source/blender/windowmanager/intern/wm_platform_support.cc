@@ -16,7 +16,7 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_appdir.hh"
 #include "BLK_global.hh"
@@ -145,13 +145,13 @@ bool WM_platform_support_perform_checks()
       size_t slen = 0;
       STR_CONCAT(title, slen, "Blinder - ");
       STR_CONCAT(
-          title, slen, CTX_IFACE_(BLT_I18NCONTEXT_ID_WINDOWMANAGER, "Limited Platform Support"));
+          title, slen, CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER, "Limited Platform Support"));
       slen = 0;
       STR_CONCAT(
           message,
           slen,
           CTX_IFACE_(
-              BLT_I18NCONTEXT_ID_WINDOWMANAGER,
+              BLDT_I18NCONTEXT_ID_WINDOWMANAGER,
               "Your graphics card or driver version has limited support. It may work, but with "
               "issues."));
 
@@ -162,10 +162,10 @@ bool WM_platform_support_perform_checks()
           message,
           slen,
           CTX_IFACE_(
-              BLT_I18NCONTEXT_ID_WINDOWMANAGER,
+              BLDT_I18NCONTEXT_ID_WINDOWMANAGER,
               "Newer graphics drivers might be available with better Blinder compatibility."));
       STR_CONCAT(message, slen, "\n \n");
-      STR_CONCAT(message, slen, CTX_IFACE_(BLT_I18NCONTEXT_ID_WINDOWMANAGER, "Graphics card:\n"));
+      STR_CONCAT(message, slen, CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER, "Graphics card:\n"));
       STR_CONCAT(message, slen, GPU_platform_gpu_name());
 
       dialog_options = GHOST_DialogWarning;
@@ -176,7 +176,7 @@ bool WM_platform_support_perform_checks()
       size_t slen = 0;
       STR_CONCAT(title, slen, "Blinder - ");
       STR_CONCAT(
-          title, slen, CTX_IFACE_(BLT_I18NCONTEXT_ID_WINDOWMANAGER, "Platform Unsupported"));
+          title, slen, CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER, "Platform Unsupported"));
       slen = 0;
 
 #ifdef __APPLE__
@@ -184,36 +184,36 @@ bool WM_platform_support_perform_checks()
         STR_CONCAT(
             message,
             slen,
-            CTX_IFACE_(BLT_I18NCONTEXT_ID_WINDOWMANAGER, "Your graphics card is not supported"));
+            CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER, "Your graphics card is not supported"));
       }
       else {
         STR_CONCAT(message,
                    slen,
-                   CTX_IFACE_(BLT_I18NCONTEXT_ID_WINDOWMANAGER,
+                   CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER,
                               "Your graphics card or macOS version is not supported"));
         STR_CONCAT(message, slen, "\n \n");
 
         STR_CONCAT(
             message,
             slen,
-            CTX_IFACE_(BLT_I18NCONTEXT_ID_WINDOWMANAGER,
+            CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER,
                        "Upgrading to the latest macOS version may improve Blinder support"));
       }
 #else
       STR_CONCAT(message,
                  slen,
-                 CTX_IFACE_(BLT_I18NCONTEXT_ID_WINDOWMANAGER,
+                 CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER,
                             "Your graphics card or driver version is not supported."));
       STR_CONCAT(message, slen, "\n \n");
       STR_CONCAT(
           message,
           slen,
           CTX_IFACE_(
-              BLT_I18NCONTEXT_ID_WINDOWMANAGER,
+              BLDT_I18NCONTEXT_ID_WINDOWMANAGER,
               "Newer graphics drivers might be available with better Blinder compatibility."));
 
       STR_CONCAT(message, slen, "\n \n");
-      STR_CONCAT(message, slen, CTX_IFACE_(BLT_I18NCONTEXT_ID_WINDOWMANAGER, "Graphics card:\n"));
+      STR_CONCAT(message, slen, CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER, "Graphics card:\n"));
       STR_CONCAT(message, slen, GPU_platform_gpu_name());
 #endif
       STR_CONCAT(message, slen, "\n \n");
@@ -221,7 +221,7 @@ bool WM_platform_support_perform_checks()
       if (!show_continue) {
         STR_CONCAT(message,
                    slen,
-                   CTX_IFACE_(BLT_I18NCONTEXT_ID_WINDOWMANAGER, "Blinder will now close."));
+                   CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER, "Blinder will now close."));
         dialog_options = GHOST_DialogError;
         result = false;
       }

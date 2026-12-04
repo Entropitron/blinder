@@ -47,7 +47,7 @@
 #include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_anim_path.h"
 #include "BLK_boids.h"
@@ -418,7 +418,7 @@ IDTypeInfo IDType_ID_PA = {
     .struct_size = sizeof(ParticleSettings),
     .name = "ParticleSettings",
     .name_plural = N_("particles"),
-    .translation_context = BLT_I18NCONTEXT_ID_PARTICLESETTINGS,
+    .translation_context = BLDT_I18NCONTEXT_ID_PARTICLESETTINGS,
     .flags = 0,
     .asset_type_info = nullptr,
 

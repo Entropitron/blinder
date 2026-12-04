@@ -60,7 +60,7 @@
 #include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -1277,7 +1277,7 @@ IDTypeInfo IDType_ID_OB = {
     .struct_size = sizeof(Object),
     .name = "Object",
     .name_plural = N_("objects"),
-    .translation_context = BLT_I18NCONTEXT_ID_OBJECT,
+    .translation_context = BLDT_I18NCONTEXT_ID_OBJECT,
     .flags = 0,
     .asset_type_info = &AssetType_OB,
 
@@ -2133,7 +2133,7 @@ static const char *get_obdata_defname(ObjectType type)
     case OB_CAMERA:
       return DATA_("Camera");
     case OB_LAMP:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_LIGHT, "Light");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_LIGHT, "Light");
     case OB_LATTICE:
       return DATA_("Lattice");
     case OB_ARMATURE:
@@ -2145,16 +2145,16 @@ static const char *get_obdata_defname(ObjectType type)
     case OB_POINTCLOUD:
       return DATA_("PointCloud");
     case OB_VOLUME:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_ID, "Volume");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_ID, "Volume");
     case OB_EMPTY:
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_ID, "Empty");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_ID, "Empty");
     case OB_LIGHTPROBE:
       return DATA_("LightProbe");
     case OB_GREASE_PENCIL:
       return DATA_("GreasePencil");
     default:
       CLOG_ERROR(&LOG, "Internal error, bad type: %d", type);
-      return CTX_DATA_(BLT_I18NCONTEXT_ID_ID, "Empty");
+      return CTX_DATA_(BLDT_I18NCONTEXT_ID_ID, "Empty");
   }
 }
 

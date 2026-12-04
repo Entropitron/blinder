@@ -13,7 +13,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_mempool.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_context.hh"
@@ -1342,7 +1342,7 @@ void CURVES_OT_draw(wmOperatorType *ot)
                                 "Error distance threshold (in object units)",
                                 0.0001f,
                                 10.0f);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_AMOUNT);
   BLR_def_property_ui_range(prop, 0.0, 10, 1, 4);
 
   BLR_def_enum(ot->srna,

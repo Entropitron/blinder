@@ -28,7 +28,7 @@
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_context.hh"
 #include "BLK_customdata.hh"
@@ -2663,10 +2663,10 @@ static wmOperatorStatus uv_mark_seam_invoke(bContext *C, wmOperator *op, const w
 
   layout.operator_context_set(wm::OpCallContext::ExecDefault);
   PointerRNA op_ptr = layout.op(
-      op->type->idname, CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Mark Seam"), ICON_NONE);
+      op->type->idname, CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Mark Seam"), ICON_NONE);
   BLR_boolean_set(&op_ptr, "clear", false);
   op_ptr = layout.op(
-      op->type->idname, CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Seam"), ICON_NONE);
+      op->type->idname, CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Clear Seam"), ICON_NONE);
   BLR_boolean_set(&op_ptr, "clear", true);
 
   popup_menu_end(C, pup);

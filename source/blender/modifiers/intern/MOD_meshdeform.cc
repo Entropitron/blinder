@@ -14,7 +14,7 @@
 #include "BLI_simd.hh"
 #include "BLI_task_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_meshdata_types.h"
 #include "BLD_object_types.h"

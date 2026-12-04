@@ -8,7 +8,7 @@
  * \brief Contains procedural GPU hair drawing methods.
  */
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 #include "BLD_curves_types.h"
 
 #include "BLI_math_base_c.hh"

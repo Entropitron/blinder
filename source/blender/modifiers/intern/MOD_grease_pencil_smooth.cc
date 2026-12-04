@@ -8,7 +8,7 @@
 
 #include "BLI_index_mask.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLO_read_write.hh"
 
@@ -233,7 +233,7 @@ static void panel_draw(const bContext *C, Panel *panel)
   row.prop(ptr,
            "use_edit_strength",
            ui::ITEM_R_TOGGLE,
-           CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL, "Strength"),
+           CTX_IFACE_(BLDT_I18NCONTEXT_ID_GPENCIL, "Strength"),
            ICON_NONE);
   row.prop(ptr, "use_edit_thickness", ui::ITEM_R_TOGGLE, IFACE_("Thickness"), ICON_NONE);
 

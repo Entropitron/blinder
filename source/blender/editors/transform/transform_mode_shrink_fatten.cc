@@ -23,7 +23,7 @@
 
 #include "UI_interface.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_access.hh"
 

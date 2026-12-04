@@ -22,7 +22,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_armature_types.h"
 #include "BLD_asset_types.h"
@@ -2280,7 +2280,7 @@ static void move_to_collection_menu_draw(Menu *menu,
   }
 
   PointerRNA op_ptr = layout.op(
-      ot, CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "New Collection"), ICON_ADD);
+      ot, CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "New Collection"), ICON_ADD);
   BLR_int_set(&op_ptr, "collection_uid", collection->id.session_uid);
   BLR_boolean_set(&op_ptr, "is_new", true);
 
@@ -2319,7 +2319,7 @@ static void move_to_collection_menu_draw(const bContext *C, Menu *menu)
   if (layout.operator_context() == wm::OpCallContext::ExecRegionWin) {
     layout.operator_context_set(wm::OpCallContext::InvokeRegionWin);
     PointerRNA op_ptr = layout.op("WM_OT_search_single_menu",
-                                  CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Search..."),
+                                  CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Search..."),
                                   ICON_VIEWZOOM);
     BLR_string_set(&op_ptr, "menu_idname", menu->type->idname);
     layout.separator();
@@ -2333,7 +2333,7 @@ void move_to_collection_menu_register()
   MenuType *mt = MEM_new_zeroed<MenuType>("OBJECT_MT_move_to_collection_recursive");
   STRNCPY_UTF8(mt->idname, "OBJECT_MT_move_to_collection_recursive");
   STRNCPY_UTF8(mt->label, N_("Move to Collection Recursive"));
-  STRNCPY_UTF8(mt->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(mt->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   mt->draw = move_to_collection_recursive_menu_draw;
   mt->flag = MenuTypeFlag::ContextDependent;
   WM_menutype_add(mt);
@@ -2341,7 +2341,7 @@ void move_to_collection_menu_register()
   mt = MEM_new_zeroed<MenuType>("OBJECT_MT_move_to_collection");
   STRNCPY_UTF8(mt->idname, "OBJECT_MT_move_to_collection");
   STRNCPY_UTF8(mt->label, N_("Move to Collection"));
-  STRNCPY_UTF8(mt->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(mt->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   mt->draw = move_to_collection_menu_draw;
   mt->flag = MenuTypeFlag::SearchOnKeyPress;
   WM_menutype_add(mt);
@@ -2353,7 +2353,7 @@ void link_to_collection_menu_register()
   MenuType *mt = MEM_new_zeroed<MenuType>("OBJECT_MT_link_to_collection_recursive");
   STRNCPY_UTF8(mt->idname, "OBJECT_MT_link_to_collection_recursive");
   STRNCPY_UTF8(mt->label, N_("Link to Collection Recursive"));
-  STRNCPY_UTF8(mt->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(mt->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   mt->draw = move_to_collection_recursive_menu_draw;
   mt->flag = MenuTypeFlag::ContextDependent;
   WM_menutype_add(mt);
@@ -2361,7 +2361,7 @@ void link_to_collection_menu_register()
   mt = MEM_new_zeroed<MenuType>("OBJECT_MT_link_to_collection");
   STRNCPY_UTF8(mt->idname, "OBJECT_MT_link_to_collection");
   STRNCPY_UTF8(mt->label, N_("Link to Collection"));
-  STRNCPY_UTF8(mt->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(mt->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   mt->draw = move_to_collection_menu_draw;
   mt->flag = MenuTypeFlag::SearchOnKeyPress;
   WM_menutype_add(mt);

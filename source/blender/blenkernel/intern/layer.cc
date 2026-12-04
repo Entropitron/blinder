@@ -20,7 +20,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 #include "BLI_threads.hh"
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_animsys.hh"
 #include "BLK_collection.hh"

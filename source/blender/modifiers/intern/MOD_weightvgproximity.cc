@@ -16,7 +16,7 @@
 #include "BLI_rand_c.hh"
 #include "BLI_task_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_color_types.h" /* CurveMapping. */
 #include "BLD_mesh_types.h"

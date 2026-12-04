@@ -16,7 +16,7 @@
 #include "BLI_rect.hh"
 #include "BLI_string_ref.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_screen.hh"
 #include "ED_undo.hh"
@@ -396,7 +396,7 @@ static void curvemap_buttons_layout(Layout *layout,
     if (cumap->cm[3].curve) {
       bt = uiDefButV(block,
                      ButtonType::Row,
-                     CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "C"),
+                     CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "C"),
                      0,
                      0,
                      dx,
@@ -410,7 +410,7 @@ static void curvemap_buttons_layout(Layout *layout,
     if (cumap->cm[0].curve) {
       bt = uiDefButV(block,
                      ButtonType::Row,
-                     CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "R"),
+                     CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "R"),
                      0,
                      0,
                      dx,
@@ -424,7 +424,7 @@ static void curvemap_buttons_layout(Layout *layout,
     if (cumap->cm[1].curve) {
       bt = uiDefButV(block,
                      ButtonType::Row,
-                     CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "G"),
+                     CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "G"),
                      0,
                      0,
                      dx,
@@ -438,7 +438,7 @@ static void curvemap_buttons_layout(Layout *layout,
     if (cumap->cm[2].curve) {
       bt = uiDefButV(block,
                      ButtonType::Row,
-                     CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "B"),
+                     CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "B"),
                      0,
                      0,
                      dx,
@@ -458,7 +458,7 @@ static void curvemap_buttons_layout(Layout *layout,
     if (cumap->cm[0].curve) {
       bt = uiDefButV(block,
                      ButtonType::Row,
-                     CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "H"),
+                     CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "H"),
                      0,
                      0,
                      dx,
@@ -472,7 +472,7 @@ static void curvemap_buttons_layout(Layout *layout,
     if (cumap->cm[1].curve) {
       bt = uiDefButV(block,
                      ButtonType::Row,
-                     CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "S"),
+                     CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "S"),
                      0,
                      0,
                      dx,
@@ -486,7 +486,7 @@ static void curvemap_buttons_layout(Layout *layout,
     if (cumap->cm[2].curve) {
       bt = uiDefButV(block,
                      ButtonType::Row,
-                     CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "V"),
+                     CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "V"),
                      0,
                      0,
                      dx,

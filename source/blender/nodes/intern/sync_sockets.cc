@@ -31,7 +31,7 @@
 
 #include "BLI_listbase.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "NOD_bundle_type.hh"
 #include "NOD_geo_bundle.hh"

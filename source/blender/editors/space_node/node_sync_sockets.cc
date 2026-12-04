@@ -22,7 +22,7 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_node_tree_update.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_node.hh"
 #include "ED_screen.hh"

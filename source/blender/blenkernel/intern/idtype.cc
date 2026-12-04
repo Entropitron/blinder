@@ -12,7 +12,7 @@
 #include "BLI_ghash.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_ID.h"
 #include "BLD_collection_types.h"
@@ -276,7 +276,7 @@ const char *BLK_idtype_idcode_to_translation_context(const short idcode)
 {
   const IDTypeInfo *id_type = BLK_idtype_get_info_from_idcode(idcode);
   BLI_assert(id_type != nullptr);
-  return id_type != nullptr ? id_type->translation_context : BLT_I18NCONTEXT_DEFAULT;
+  return id_type != nullptr ? id_type->translation_context : BLDT_I18NCONTEXT_DEFAULT;
 }
 
 short BLK_idtype_idcode_from_name(const char *idtype_name)

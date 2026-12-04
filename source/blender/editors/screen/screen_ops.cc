@@ -21,7 +21,7 @@
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_anim_types.h"
 #include "BLD_armature_types.h"
@@ -5406,7 +5406,7 @@ static wmOperatorStatus area_join_modal(bContext *C, wmOperator *op, const wmEve
         else {
           status.item(IFACE_("Select Location"), ICON_MOUSE_LMB_DRAG);
           status.item(IFACE_("Cancel"), ICON_EVENT_ESC);
-          status.item_bool(CTX_IFACE_(BLT_I18NCONTEXT_ID_SCREEN, "Precision"),
+          status.item_bool(CTX_IFACE_(BLDT_I18NCONTEXT_ID_SCREEN, "Precision"),
                            event->modifier & KM_ALT,
                            ICON_EVENT_ALT);
           status.item_bool(IFACE_("Snap"), event->modifier & KM_CTRL, ICON_EVENT_CTRL);

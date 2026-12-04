@@ -11,7 +11,7 @@
 #include "BLI_math_constants.hh"
 #include "BLI_string_utf8_symbols.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 
@@ -1253,7 +1253,7 @@ void rna_def_bone_curved_common(StructRNA *srna, bool is_posebone, bool is_editb
   BLR_def_property_ui_range(prop, -5.0f, 5.0f, 1, 3);
   BLR_def_property_float_default(prop, is_posebone ? 0.0f : 1.0f);
   BLR_def_property_ui_text(prop, "Ease In", "Length of first Bézier Handle (for B-Bones only)");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ARMATURE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ARMATURE);
   BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
 
   prop = BLR_def_property(srna, "bbone_easeout", PROP_FLOAT, PROP_NONE);
@@ -1261,7 +1261,7 @@ void rna_def_bone_curved_common(StructRNA *srna, bool is_posebone, bool is_editb
   BLR_def_property_ui_range(prop, -5.0f, 5.0f, 1, 3);
   BLR_def_property_float_default(prop, is_posebone ? 0.0f : 1.0f);
   BLR_def_property_ui_text(prop, "Ease Out", "Length of second Bézier Handle (for B-Bones only)");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ARMATURE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ARMATURE);
   BLR_DEF_CURVEBONE_UPDATE(prop, is_posebone, is_editbone);
 
   if (is_posebone == false) {

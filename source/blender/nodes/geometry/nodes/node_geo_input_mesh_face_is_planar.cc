@@ -23,7 +23,7 @@ static void node_declare(NodeDeclarationBuilder &b)
           "The distance a point can be from the surface before the face is no longer "
           "considered planar");
   b.add_output<decl::Bool>("Planar"_ustr)
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE)
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE)
       .structure_type(StructureType::Field);
 }
 

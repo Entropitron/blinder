@@ -29,7 +29,7 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_colorband.hh"
 #include "BLK_colortools.hh"
@@ -721,7 +721,7 @@ IDTypeInfo IDType_ID_LS = {
     .struct_size = sizeof(FreestyleLineStyle),
     .name = "FreestyleLineStyle",
     .name_plural = N_("linestyles"),
-    .translation_context = BLT_I18NCONTEXT_ID_FREESTYLELINESTYLE,
+    .translation_context = BLDT_I18NCONTEXT_ID_FREESTYLELINESTYLE,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

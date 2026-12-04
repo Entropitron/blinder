@@ -19,7 +19,7 @@
 #include "BLI_timecode.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_object_types.h"
 #include "BLD_scene_types.h"
@@ -1188,7 +1188,7 @@ void RENDER_OT_shutter_curve_preset(wmOperatorType *ot)
 
   prop = BLR_def_enum(ot->srna, "shape", prop_shape_items, CURVE_PRESET_SMOOTH, "Mode", "");
   BLR_def_property_translation_context(prop,
-                                       BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
+                                       BLDT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
 }
 
 }  // namespace blinder

@@ -73,7 +73,7 @@
 #  include "ED_sculpt.hh"
 #endif
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "NOD_dependencies.hh"
 #include "NOD_geometry_nodes_caller_ui.hh"

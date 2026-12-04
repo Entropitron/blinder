@@ -21,7 +21,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_time.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_context.hh"
 #include "BLK_curves.hh"
@@ -1092,7 +1092,7 @@ static void WM_OT_xr_navigation_fly(wmOperatorType *ot)
   static const float default_speed_p1[2] = {1.0f, 1.0f};
 
   prop = BLR_def_enum(ot->srna, "mode", fly_modes, XR_FLY_VIEWER_FORWARD, "Mode", "Fly mode");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_NAVIGATION);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_NAVIGATION);
 
   BLR_def_float(ot->srna,
                 "snap_turn_threshold",

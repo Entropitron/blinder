@@ -17,7 +17,7 @@
 #include "BLK_material.hh"
 #include "BLK_node.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"

@@ -9,7 +9,7 @@
 #include "BLI_hash_c.hh"
 #include "BLI_rand_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLO_read_write.hh"
 

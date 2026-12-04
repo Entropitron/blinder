@@ -23,7 +23,7 @@
 #include "BLD_object_types.h"
 #include "BLD_userdef_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_context.hh"

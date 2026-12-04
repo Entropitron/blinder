@@ -36,7 +36,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_compute_context_cache.hh"
 #include "BLK_compute_contexts.hh"

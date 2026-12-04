@@ -45,7 +45,7 @@
 #include "GPU_state.hh"
 
 #include "BLDF_api.hh"
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "UI_abstract_view.hh"
 #include "UI_interface.hh"
@@ -5898,14 +5898,14 @@ const char *button_placeholder_get(Button *but)
       const short idcode = BLR_type_to_ID_code(type);
       if (idcode != 0) {
         BLR_enum_name(rna_enum_id_type_items, idcode, &placeholder);
-        placeholder = CTX_IFACE_(BLT_I18NCONTEXT_ID_ID, placeholder);
+        placeholder = CTX_IFACE_(BLDT_I18NCONTEXT_ID_ID, placeholder);
       }
       else if (type && !STREQ(BLR_struct_identifier(type), "UnknownType")) {
         placeholder = BLR_struct_ui_name(type);
       }
     }
     else if (but->type == ButtonType::Text && but->icon == ICON_VIEWZOOM) {
-      placeholder = CTX_IFACE_(BLT_I18NCONTEXT_ID_WINDOWMANAGER, "Search");
+      placeholder = CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER, "Search");
     }
   }
 
@@ -6805,7 +6805,7 @@ std::string button_string_get_rna_label_context(const Button &but)
       return BLR_struct_translation_context(mt->rna_ext.srna);
     }
   }
-  return BLT_I18NCONTEXT_DEFAULT_BPYRNA;
+  return BLDT_I18NCONTEXT_DEFAULT_BPYRNA;
 }
 
 std::string button_string_get_tooltip(bContext &C, Button &but)

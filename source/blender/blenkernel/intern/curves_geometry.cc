@@ -23,7 +23,7 @@
 
 #include "BLO_read_write.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_curves_types.h"
 #include "BLD_material_types.h"

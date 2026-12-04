@@ -67,7 +67,7 @@
 
 #include "BLO_read_write.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_ID.h"
 #include "BLD_ID_enums.h"
@@ -428,7 +428,7 @@ IDTypeInfo IDType_ID_GP = {
     .struct_size = sizeof(GreasePencil),
     .name = "GreasePencil",
     .name_plural = N_("grease_pencils"),
-    .translation_context = BLT_I18NCONTEXT_ID_GPENCIL,
+    .translation_context = BLDT_I18NCONTEXT_ID_GPENCIL,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

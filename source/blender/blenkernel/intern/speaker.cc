@@ -11,7 +11,7 @@
 
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_idtype.hh"
 #include "BLK_lib_id.hh"
@@ -55,7 +55,7 @@ IDTypeInfo IDType_ID_SPK = {
     .struct_size = sizeof(Speaker),
     .name = "Speaker",
     .name_plural = N_("speakers"),
-    .translation_context = BLT_I18NCONTEXT_ID_SPEAKER,
+    .translation_context = BLDT_I18NCONTEXT_ID_SPEAKER,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

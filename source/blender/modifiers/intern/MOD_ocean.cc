@@ -11,7 +11,7 @@
 #include "BLI_task_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_customdata_types.h"
 #include "BLD_mesh_types.h"
@@ -568,7 +568,7 @@ static void spray_panel_draw_header(const bContext * /*C*/, Panel *panel)
   ui::Layout &row = layout.row(false);
   row.active_set(use_foam);
   row.prop(
-      ptr, "use_spray", UI_ITEM_NONE, CTX_IFACE_(BLT_I18NCONTEXT_ID_MESH, "Spray"), ICON_NONE);
+      ptr, "use_spray", UI_ITEM_NONE, CTX_IFACE_(BLDT_I18NCONTEXT_ID_MESH, "Spray"), ICON_NONE);
 }
 
 static void spray_panel_draw(const bContext * /*C*/, Panel *panel)

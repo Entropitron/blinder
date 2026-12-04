@@ -16,7 +16,7 @@
 #include "BLI_rand_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_meshdata_types.h"
@@ -570,7 +570,7 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   layout.prop(ptr,
               "particle_amount",
               UI_ITEM_NONE,
-              CTX_IFACE_(BLT_I18NCONTEXT_COUNTABLE, "Amount"),
+              CTX_IFACE_(BLDT_I18NCONTEXT_COUNTABLE, "Amount"),
               ICON_NONE);
   layout.prop(ptr, "particle_offset", UI_ITEM_NONE, IFACE_("Offset"), ICON_NONE);
 

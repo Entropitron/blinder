@@ -16,7 +16,7 @@
 #include "BLK_modifier.hh"
 #include "BLK_volume.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_mesh_types.h"
 #include "BLD_object_types.h"

@@ -18,7 +18,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_collection_types.h"
 #include "BLD_dynamicpaint_types.h"
@@ -237,7 +237,7 @@ static void vicon_rgb_red_draw(
 {
   const float color[4] = {0.5f, 0.0f, 0.0f, 1.0f * alpha};
   vicon_rgb_color_draw(x, y, w, h, color, 0.25f * alpha);
-  const char *text = CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "R");
+  const char *text = CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "R");
   vicon_rgb_text_draw(x, y, w, h, text, mono_rgba);
 }
 
@@ -246,7 +246,7 @@ static void vicon_rgb_green_draw(
 {
   const float color[4] = {0.0f, 0.4f, 0.0f, 1.0f * alpha};
   vicon_rgb_color_draw(x, y, w, h, color, 0.2f * alpha);
-  const char *text = CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "G");
+  const char *text = CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "G");
   vicon_rgb_text_draw(x, y, w, h, text, mono_rgba);
 }
 
@@ -255,7 +255,7 @@ static void vicon_rgb_blue_draw(
 {
   const float color[4] = {0.0f, 0.0f, 1.0f, 1.0f * alpha};
   vicon_rgb_color_draw(x, y, w, h, color, 0.3f * alpha);
-  const char *text = CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "B");
+  const char *text = CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "B");
   vicon_rgb_text_draw(x, y, w, h, text, mono_rgba);
 }
 

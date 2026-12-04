@@ -126,7 +126,7 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
        item++)
   {
     if (item->name != nullptr && item->identifier[0] != '\0') {
-      params.add_item(CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, item->name),
+      params.add_item(CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, item->name),
                       SocketSearchOp{"Value"_ustr, NodeIntegerMathOperation(item->value)},
                       weight);
     }
@@ -141,9 +141,9 @@ static void node_label(const bNodeTree * /*ntree*/,
   const char *name;
   bool enum_label = BLR_enum_name(rna_enum_node_integer_math_items, node->custom1, &name);
   if (!enum_label) {
-    name = CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Unknown");
+    name = CTX_N_(BLDT_I18NCONTEXT_ID_NODETREE, "Unknown");
   }
-  BLI_strncpy(label, CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, name), label_maxncpy);
+  BLI_strncpy(label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, name), label_maxncpy);
 }
 
 static const mf::MultiFunction *get_multi_function(const bNode &bnode)
@@ -337,7 +337,7 @@ static void node_rna(StructRNA *srna)
                            rna_enum_node_integer_math_items,
                            NOD_inline_enum_accessors(custom1),
                            NODE_INTEGER_MATH_ADD);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_NODETREE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_NODETREE);
   BLR_def_property_update_runtime(prop, rna_Node_socket_update);
 }
 

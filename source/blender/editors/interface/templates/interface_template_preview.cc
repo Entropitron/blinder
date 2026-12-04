@@ -14,7 +14,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_light_types.h"
 #include "BLD_material_types.h"
@@ -196,7 +196,7 @@ void template_preview(Layout *layout,
       else if (GS(parent->name) == ID_LA) {
         but = uiDefButV(block,
                         ButtonType::Row,
-                        CTX_IFACE_(BLT_I18NCONTEXT_ID_LIGHT, "Light"),
+                        CTX_IFACE_(BLDT_I18NCONTEXT_ID_LIGHT, "Light"),
                         0,
                         0,
                         UI_UNIT_X * 10,
@@ -212,7 +212,7 @@ void template_preview(Layout *layout,
       else if (GS(parent->name) == ID_WO) {
         but = uiDefButV(block,
                         ButtonType::Row,
-                        CTX_IFACE_(BLT_I18NCONTEXT_ID_WORLD, "World"),
+                        CTX_IFACE_(BLDT_I18NCONTEXT_ID_WORLD, "World"),
                         0,
                         0,
                         UI_UNIT_X * 10,

@@ -40,7 +40,7 @@
 #include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_animsys.hh" /* <------ should this be here?, needed for sequencer update */

@@ -44,7 +44,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -430,9 +430,9 @@ static wmOperatorStatus workspace_append_activate_exec(bContext *C, wmOperator *
 
   if (appended_workspace) {
     /* Translate workspace name, unless it was taken from current blendfile. */
-    if (BLT_translate_new_dataname()) {
+    if (BLDT_translate_new_dataname()) {
       BLK_libblock_rename(
-          *bmain, appended_workspace->id, CTX_DATA_(BLT_I18NCONTEXT_ID_WORKSPACE, idname));
+          *bmain, appended_workspace->id, CTX_DATA_(BLDT_I18NCONTEXT_ID_WORKSPACE, idname));
     }
 
     /* Set defaults. */
@@ -528,7 +528,7 @@ static void workspace_append_button(ui::Layout &layout,
 
   PointerRNA opptr;
   opptr = layout.op(ot_append,
-                    CTX_DATA_(BLT_I18NCONTEXT_ID_WORKSPACE, workspace->id.name + 2),
+                    CTX_DATA_(BLDT_I18NCONTEXT_ID_WORKSPACE, workspace->id.name + 2),
                     ICON_NONE,
                     wm::OpCallContext::ExecDefault,
                     UI_ITEM_NONE);
@@ -614,7 +614,7 @@ static void workspace_add_menu_draw(ui::Layout &layout)
 
   layout.separator();
   layout.op("WORKSPACE_OT_duplicate",
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Duplicate Current"),
+            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Duplicate Current"),
             ICON_DUPLICATE);
 }
 

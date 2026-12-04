@@ -22,7 +22,7 @@
 
 #include "ED_object.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -222,7 +222,7 @@ static void modifier_ops_extra_draw(bContext *C, ui::Layout *layout, void *md_v)
   /* Apply. */
   if (ob->type == OB_GREASE_PENCIL) {
     layout->op("OBJECT_OT_modifier_apply",
-               CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Apply (Active Keyframe)"),
+               CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Apply (Active Keyframe)"),
                ICON_CHECKMARK);
 
     op_ptr = layout->op("OBJECT_OT_modifier_apply",
@@ -234,7 +234,7 @@ static void modifier_ops_extra_draw(bContext *C, ui::Layout *layout, void *md_v)
   }
   else {
     layout->op("OBJECT_OT_modifier_apply",
-               CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Apply"),
+               CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Apply"),
                ICON_CHECKMARK);
   }
 
@@ -242,12 +242,12 @@ static void modifier_ops_extra_draw(bContext *C, ui::Layout *layout, void *md_v)
   if (BLK_modifier_is_same_topology(md) && !BLK_modifier_is_non_geometrical(md)) {
     PointerRNA op_ptr = layout->op(
         "OBJECT_OT_modifier_apply_as_shapekey",
-        CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Apply as Shape Key"),
+        CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Apply as Shape Key"),
         ICON_SHAPEKEY_DATA);
     BLR_boolean_set(&op_ptr, "keep_modifier", false);
 
     op_ptr = layout->op("OBJECT_OT_modifier_apply_as_shapekey",
-                        CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Save as Shape Key"),
+                        CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Save as Shape Key"),
                         ICON_NONE);
     BLR_boolean_set(&op_ptr, "keep_modifier", true);
     layout->separator();
@@ -262,12 +262,12 @@ static void modifier_ops_extra_draw(bContext *C, ui::Layout *layout, void *md_v)
             eModifierType_Fluid))
   {
     layout->op("OBJECT_OT_modifier_copy",
-               CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Duplicate"),
+               CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Duplicate"),
                ICON_DUPLICATE);
   }
 
   layout->op("OBJECT_OT_modifier_copy_to_selected",
-             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy to Selected"),
+             CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Copy to Selected"),
              0);
 
   layout->separator();
@@ -474,7 +474,7 @@ PanelType *modifier_panel_register(ARegionType *region_type, ModifierType type, 
   BLK_modifier_type_panel_id(type, panel_type->idname);
   STRNCPY_UTF8(panel_type->label, "");
   STRNCPY_UTF8(panel_type->context, "modifier");
-  STRNCPY_UTF8(panel_type->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(panel_type->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   STRNCPY_UTF8(panel_type->active_property, "is_active");
   STRNCPY_UTF8(panel_type->pin_to_last_property, "use_pin_to_last");
 
@@ -507,7 +507,7 @@ PanelType *modifier_subpanel_register(ARegionType *region_type,
   SNPRINTF_UTF8(panel_type->idname, "%s_%s", parent->idname, name);
   STRNCPY_UTF8(panel_type->label, label);
   STRNCPY_UTF8(panel_type->context, "modifier");
-  STRNCPY_UTF8(panel_type->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(panel_type->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   STRNCPY_UTF8(panel_type->active_property, "is_active");
 
   panel_type->draw_header = draw_header;

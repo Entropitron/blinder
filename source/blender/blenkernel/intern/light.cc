@@ -31,7 +31,7 @@
 #include "BLK_node.hh"
 #include "BLK_preview_image.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -175,7 +175,7 @@ IDTypeInfo IDType_ID_LA = {
     .struct_size = sizeof(Light),
     .name = "Light",
     .name_plural = N_("lights"),
-    .translation_context = BLT_I18NCONTEXT_ID_LIGHT,
+    .translation_context = BLDT_I18NCONTEXT_ID_LIGHT,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

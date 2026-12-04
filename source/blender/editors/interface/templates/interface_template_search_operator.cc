@@ -16,7 +16,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_string.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_global.hh"
 

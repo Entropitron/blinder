@@ -31,7 +31,7 @@
 #include "BLK_paint.hh"
 #include "BLK_report.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_access.hh"
 #include "BLR_define.hh"
@@ -452,7 +452,7 @@ static wmOperatorStatus geometry_attribute_add_invoke(bContext *C,
     }
   }
   return WM_operator_props_popup_confirm_ex(
-      C, op, event, IFACE_("Add Attribute"), CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add"));
+      C, op, event, IFACE_("Add Attribute"), CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Add"));
 }
 
 void GEOMETRY_OT_attribute_add(wmOperatorType *ot)
@@ -607,7 +607,7 @@ static wmOperatorStatus geometry_color_attribute_add_invoke(bContext *C,
                                             op,
                                             event,
                                             IFACE_("Add Color Attribute"),
-                                            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add"));
+                                            CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Add"));
 }
 
 enum class ConvertAttributeMode {

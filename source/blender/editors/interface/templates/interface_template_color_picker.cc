@@ -10,7 +10,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string_ref.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_brush_types.h"
 
@@ -222,7 +222,7 @@ static void template_palette_menu(bContext * /*C*/, Layout *layout, void * /*but
   op_ptr = row->op("PALETTE_OT_sort", IFACE_("Saturation"), ICON_NONE);
   BLR_enum_set(&op_ptr, "type", 2);
   row = &layout->row(false);
-  op_ptr = row->op("PALETTE_OT_sort", CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "Value"), ICON_NONE);
+  op_ptr = row->op("PALETTE_OT_sort", CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "Value"), ICON_NONE);
   BLR_enum_set(&op_ptr, "type", 3);
   row = &layout->row(false);
   op_ptr = row->op("PALETTE_OT_sort", IFACE_("Luminance"), ICON_NONE);

@@ -18,7 +18,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_action.hh"
 #include "BLK_animsys.hh"
@@ -450,7 +450,7 @@ static wmOperatorStatus node_group_separate_invoke(bContext *C,
                                                    const wmEvent * /*event*/)
 {
   ui::PopupMenu *pup = ui::popup_menu_begin(
-      C, CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Separate"), ICON_NONE);
+      C, CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Separate"), ICON_NONE);
   ui::Layout *layout = popup_menu_layout(pup);
 
   layout->operator_context_set(wm::OpCallContext::ExecDefault);

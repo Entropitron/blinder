@@ -16,7 +16,7 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -725,7 +725,7 @@ void properties_register(wmOperatorType *ot, int flags)
                         "Proportional Falloff",
                         "Falloff type for proportional editing mode");
     /* Abusing id_curve :/ */
-    BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CURVE_LEGACY);
+    BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_CURVE_LEGACY);
     BLR_def_float(ot->srna,
                   "proportional_size",
                   1,

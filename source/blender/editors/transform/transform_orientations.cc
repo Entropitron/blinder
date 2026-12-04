@@ -40,7 +40,7 @@
 #include "BLK_report.hh"
 #include "BLK_scene.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_armature.hh"
 
@@ -87,7 +87,7 @@ static void uniqueOrientationName(ListBaseT<TransformOrientation> *lb, char *nam
       [&](const StringRefNull check_name) {
         return findOrientationName(lb, check_name.c_str()) != nullptr;
       },
-      CTX_DATA_(BLT_I18NCONTEXT_ID_SCENE, "Space"),
+      CTX_DATA_(BLDT_I18NCONTEXT_ID_SCENE, "Space"),
       '.',
       name,
       sizeof(TransformOrientation::name));

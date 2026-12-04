@@ -24,7 +24,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLI_bounds_types.hh"
 #include "BLI_hash_c.hh"

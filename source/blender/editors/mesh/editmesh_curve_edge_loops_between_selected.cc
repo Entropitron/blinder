@@ -16,7 +16,7 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_mesh.hh"
 #include "ED_screen.hh"

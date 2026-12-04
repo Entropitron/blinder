@@ -63,44 +63,44 @@ static void sh_node_mix_declare(NodeDeclarationBuilder &b)
       .min(-10000.0f)
       .max(10000.0f)
       .is_default_link_socket()
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE)
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE)
       .description("Value of the first floating number input")
       .compositor_domain_priority(0);
   b.add_input<decl::Float>("B"_ustr, "B_Float"_ustr)
       .min(-10000.0f)
       .max(10000.0f)
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE)
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE)
       .description("Value of the second floating number input")
       .compositor_domain_priority(1);
 
   b.add_input<decl::Vector>("A"_ustr, "A_Vector"_ustr)
       .is_default_link_socket()
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE)
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE)
       .description("Value of the first vector input")
       .compositor_domain_priority(0);
   b.add_input<decl::Vector>("B"_ustr, "B_Vector"_ustr)
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE)
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE)
       .description("Value of the second vector input")
       .compositor_domain_priority(1);
 
   b.add_input<decl::Color>("A"_ustr, "A_Color"_ustr)
       .default_value({0.5f, 0.5f, 0.5f, 1.0f})
       .is_default_link_socket()
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE)
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE)
       .description("Value of the first color input")
       .compositor_domain_priority(0);
   b.add_input<decl::Color>("B"_ustr, "B_Color"_ustr)
       .default_value({0.5f, 0.5f, 0.5f, 1.0f})
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE)
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE)
       .description("Value of the second color input")
       .compositor_domain_priority(1);
 
   b.add_input<decl::Rotation>("A"_ustr, "A_Rotation"_ustr)
       .is_default_link_socket()
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE)
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE)
       .compositor_domain_priority(0);
   b.add_input<decl::Rotation>("B"_ustr, "B_Rotation"_ustr)
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE)
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE)
       .compositor_domain_priority(1);
 
   b.add_output<decl::Float>("Result"_ustr, "Result_Float"_ustr);
@@ -141,9 +141,9 @@ static void sh_node_mix_label(const bNodeTree * /*ntree*/,
     const char *name;
     bool enum_label = BLR_enum_name(rna_enum_ramp_blend_items, storage.blend_type, &name);
     if (!enum_label) {
-      name = CTX_N_(BLT_I18NCONTEXT_COLOR, "Unknown");
+      name = CTX_N_(BLDT_I18NCONTEXT_COLOR, "Unknown");
     }
-    BLI_strncpy_utf8(label, CTX_IFACE_(BLT_I18NCONTEXT_COLOR, name), label_maxncpy);
+    BLI_strncpy_utf8(label, CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, name), label_maxncpy);
     return;
   }
   BLI_strncpy_utf8(label, IFACE_("Mix"), label_maxncpy);
@@ -234,7 +234,7 @@ static void node_mix_gather_link_searches(GatherLinkSearchOpParams &params)
   }
   else {
     params.add_item(
-        CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, "A"),
+        CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, "A"),
         [type](LinkSearchOpParams &params) {
           bNode &node = params.add_node("ShaderNodeMix"_ustr);
           node_storage(node).data_type = type;
@@ -243,7 +243,7 @@ static void node_mix_gather_link_searches(GatherLinkSearchOpParams &params)
         weight);
     weight--;
     params.add_item(
-        CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, "B"),
+        CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, "B"),
         [type](LinkSearchOpParams &params) {
           bNode &node = params.add_node("ShaderNodeMix"_ustr);
           node_storage(node).data_type = type;

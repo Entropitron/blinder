@@ -23,7 +23,7 @@
 #include "BLI_string_utils.hh"
 #include "BLI_uuid.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "WM_api.hh"
 

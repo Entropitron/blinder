@@ -17,7 +17,7 @@
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "rna_internal.hh"
 
@@ -1967,7 +1967,7 @@ static void rna_def_particle_settings_mtex(BlenderRNA *brna)
   prop = BLR_def_property(srna, "texture_coords", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "texco");
   BLR_def_property_enum_items(prop, texco_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXTURE);
   BLR_def_property_ui_text(prop,
                            "Texture Coordinates",
                            "Texture coordinates used to map the texture onto the background");
@@ -2009,7 +2009,7 @@ static void rna_def_particle_settings_mtex(BlenderRNA *brna)
   prop = BLR_def_property(srna, "mapping", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, prop_mapping_items);
   BLR_def_property_ui_text(prop, "Mapping", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_IMAGE);
   BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
   /* map to */
@@ -2489,7 +2489,7 @@ static void rna_def_particle_settings(BlenderRNA *brna)
   prop = BLR_def_property(srna, "use_parent_particles", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "draw", PART_DRAW_PARENT);
   BLR_def_property_ui_text(prop, "Parents", "Render parent particles");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_PARTICLESETTINGS);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_PARTICLESETTINGS);
   BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
   prop = BLR_def_property(srna, "show_number", PROP_BOOLEAN, PROP_NONE);
@@ -2550,7 +2550,7 @@ static void rna_def_particle_settings(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, part_draw_as_items);
   BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Particle_draw_as_itemf");
   BLR_def_property_ui_text(prop, "Particle Display", "How particles are displayed in viewport");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_PARTICLESETTINGS);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_PARTICLESETTINGS);
   BLR_def_property_update(prop, 0, "rna_Particle_redo");
 
   prop = BLR_def_property(srna, "render_type", PROP_ENUM, PROP_NONE);
@@ -2654,7 +2654,7 @@ static void rna_def_particle_settings(BlenderRNA *brna)
   prop = BLR_def_property(srna, "kink", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, kink_type_items);
   BLR_def_property_ui_text(prop, "Kink", "Type of periodic offset on the path");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_PARTICLESETTINGS);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_PARTICLESETTINGS);
   BLR_def_property_update(prop, 0, "rna_Particle_redo_child");
 
   prop = BLR_def_property(srna, "kink_axis", PROP_ENUM, PROP_NONE);
@@ -2756,7 +2756,7 @@ static void rna_def_particle_settings(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_ui_range(prop, 0, 1000000, 1, -1);
   BLR_def_property_ui_text(prop, "Number", "Total number of particles");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_AMOUNT);
   BLR_def_property_update(prop, 0, "rna_Particle_reset");
 
   prop = BLR_def_property(

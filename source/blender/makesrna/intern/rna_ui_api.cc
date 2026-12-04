@@ -70,7 +70,7 @@ enum class TextAlignAnchor : int {
 
 #ifdef BLR_RUNTIME
 
-#  include "BLT_translation.hh"
+#  include "BLDT_translation.hh"
 
 #  include "BLD_asset_types.h"
 
@@ -93,13 +93,13 @@ std::optional<StringRefNull> rna_translate_ui_text(
     return std::nullopt;
   }
   /* Also return text if UI labels translation is disabled. */
-  if (!text[0] || !translate || !BLT_translate_iface()) {
+  if (!text[0] || !translate || !BLDT_translate_iface()) {
     return text;
   }
 
   /* If a text_ctxt is specified, use it! */
   if (text_ctxt && text_ctxt[0]) {
-    return BLT_pgettext(text_ctxt, text);
+    return BLDT_pgettext(text_ctxt, text);
   }
 
   /* Else, if an RNA type or property is specified, use its context. */
@@ -112,17 +112,17 @@ std::optional<StringRefNull> rna_translate_ui_text(
    *     functions, if default context is not suitable.
    */
   if (prop) {
-    return BLT_pgettext(BLR_property_translation_context(prop), text);
+    return BLDT_pgettext(BLR_property_translation_context(prop), text);
   }
 #  else
   (void)prop;
 #  endif
   if (type) {
-    return BLT_pgettext(BLR_struct_translation_context(type), text);
+    return BLDT_pgettext(BLR_struct_translation_context(type), text);
   }
 
   /* Else, default context! */
-  return BLT_pgettext(BLT_I18NCONTEXT_DEFAULT, text);
+  return BLDT_pgettext(BLDT_I18NCONTEXT_DEFAULT, text);
 }
 
 static void rna_uiItemTextBox(Layout *layout,
@@ -729,8 +729,8 @@ static void rna_uiItemProgress(Layout *layout,
                                float factor,
                                int progress_type)
 {
-  if (translate && BLT_translate_iface()) {
-    text = BLT_pgettext((text_ctxt && text_ctxt[0]) ? text_ctxt : BLT_I18NCONTEXT_DEFAULT, text);
+  if (translate && BLDT_translate_iface()) {
+    text = BLDT_pgettext((text_ctxt && text_ctxt[0]) ? text_ctxt : BLDT_I18NCONTEXT_DEFAULT, text);
   }
 
   layout->progress_indicator(text, factor, ui::ButProgressType(progress_type));

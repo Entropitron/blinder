@@ -133,7 +133,7 @@ static void node_label(const bNodeTree * /*ntree*/,
   /* NOTE: This assumes that the matching RNA enum property also uses the default i18n context, and
    * needs to be kept manually in sync. */
   BLR_enum_name_gettexted(
-      bit_math_operation_items.data(), node->custom1, BLT_I18NCONTEXT_DEFAULT, &operation_name);
+      bit_math_operation_items.data(), node->custom1, BLDT_I18NCONTEXT_DEFAULT, &operation_name);
   BLI_snprintf_utf8(label, label_maxncpy, IFACE_("Bitwise %s"), operation_name);
 }
 

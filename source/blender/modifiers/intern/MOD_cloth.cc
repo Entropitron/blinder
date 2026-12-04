@@ -12,7 +12,7 @@
 
 #include "BLI_listbase.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_cloth_types.h"
 #include "BLD_key_types.h"

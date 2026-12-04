@@ -21,7 +21,7 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_string_utf8_symbols.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_paint.hh"
 
@@ -3783,7 +3783,7 @@ static void rna_def_tool_settings(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "workspace_tool_type");
   BLR_def_property_flag(prop, PROP_DEG_SYNC_ONLY);
   BLR_def_property_enum_items(prop, workspace_tool_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_VIEW3D);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_VIEW3D);
   BLR_def_property_ui_text(prop, "Drag", "Action when dragging in the viewport");
 
   /* Transform */
@@ -3851,7 +3851,7 @@ static void rna_def_tool_settings(BlenderRNA *brna)
   BLR_def_property_ui_text(
       prop, "Proportional Editing Falloff", "Falloff type for proportional editing mode");
   /* Abusing id_curve :/ */
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CURVE_LEGACY);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_CURVE_LEGACY);
   BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr); /* header redraw */
 
   prop = BLR_def_property(srna, "proportional_size", PROP_FLOAT, PROP_NONE);
@@ -4103,7 +4103,7 @@ static void rna_def_tool_settings(BlenderRNA *brna)
   BLR_def_property_flag(prop, PROP_DEG_SYNC_ONLY);
   BLR_def_property_enum_items(prop, rna_enum_snap_animation_element_items);
   BLR_def_property_ui_text(prop, "Snap Animation Element", "Type of element to snap to");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_UNIT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_UNIT);
   BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr); /* header redraw */
 
   prop = BLR_def_property(srna, "use_snap_playhead", PROP_BOOLEAN, PROP_NONE);
@@ -4120,7 +4120,7 @@ static void rna_def_tool_settings(BlenderRNA *brna)
   BLR_def_property_flag(prop, PROP_ENUM_FLAG);
   BLR_def_property_enum_items(prop, rna_enum_snap_playhead_element_items);
   BLR_def_property_ui_text(prop, "Snap Playhead Element", "Type of element to snap to");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_UNIT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_UNIT);
   BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr);
 
   prop = BLR_def_property(srna, "snap_playhead_frame_step", PROP_INT, PROP_NONE);
@@ -4539,7 +4539,7 @@ static void rna_def_tool_settings(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, rna_enum_beztriple_keyframe_type_items);
   BLR_def_property_ui_text(
       prop, "New Keyframe Type", "Type of keyframes to create when inserting keyframes");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ACTION);
   BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr);
 
   /* Animation */
@@ -5587,7 +5587,7 @@ void rna_def_view_layer_common(BlenderRNA *brna, StructRNA *srna, const bool sce
   prop = BLR_def_property(srna, "use_pass_object_index", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "passflag", SCE_PASS_INDEXOB);
   BLR_def_property_ui_text(prop, "Object Index", "Deliver object index pass");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SCENE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SCENE);
   if (scene) {
     BLR_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, "rna_ViewLayer_pass_update");
   }
@@ -7230,7 +7230,7 @@ static void rna_def_scene_ffmpeg_settings(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_range(prop, 0.0f, 1.0f);
   BLR_def_property_ui_text(prop, "Volume", "Audio volume");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SOUND);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SOUND);
   BLR_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
 #  endif
 
@@ -7612,7 +7612,7 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
   prop = BLR_def_property(srna, "hair_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, hair_shape_type_items);
   BLR_def_property_ui_text(prop, "Curves Shape Type", "Curves shape type");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CURVES);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_CURVES);
   BLR_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, "rna_Scene_render_update");
 
   prop = BLR_def_property(srna, "hair_subdiv", PROP_INT, PROP_NONE);
@@ -9389,7 +9389,7 @@ void BLR_def_scene(BlenderRNA *brna)
   BLR_def_property_flag(prop, PROP_EDITABLE);
   BLR_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
   BLR_def_property_ui_text(prop, "World", "World used for rendering the scene");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_WORLD);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_WORLD);
   BLR_def_property_update(prop, NC_SCENE | ND_WORLD, "rna_Scene_world_update");
 
   prop = BLR_def_property(srna, "objects", PROP_COLLECTION, PROP_NONE);
@@ -9469,7 +9469,7 @@ void BLR_def_scene(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, time_jump_unit_items);
   BLR_def_property_ui_text(
       prop, "Time Jump Unit", "Which unit to use for time jumps in the timeline");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_UNIT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_UNIT);
   BLR_def_property_update(prop, NC_SCENE | ND_FRAME_RANGE, nullptr);
 
   prop = BLR_def_property(srna, "time_jump_delta", PROP_FLOAT, PROP_TIME);
@@ -9815,7 +9815,7 @@ void BLR_def_scene(BlenderRNA *brna)
   BLR_def_property_float_sdna(prop, nullptr, "audio.volume");
   BLR_def_property_range(prop, 0.0f, 100.0f);
   BLR_def_property_ui_text(prop, "Volume", "Audio volume");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SOUND);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SOUND);
   BLR_def_property_update(prop, NC_SCENE, nullptr);
   BLR_def_property_update(prop, NC_SCENE, "rna_Scene_volume_update");
 

@@ -6,7 +6,7 @@
  * \ingroup nodes
  */
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "NOD_string_pattern.hh"
 

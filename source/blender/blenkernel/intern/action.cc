@@ -35,7 +35,7 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -753,7 +753,7 @@ IDTypeInfo IDType_ID_AC = {
     .struct_size = sizeof(bAction),
     .name = "Action",
     .name_plural = N_("actions"),
-    .translation_context = BLT_I18NCONTEXT_ID_ACTION,
+    .translation_context = BLDT_I18NCONTEXT_ID_ACTION,
     .flags = IDTYPE_FLAGS_NO_ANIMDATA,
     .asset_type_info = &bke::AssetType_AC,
 

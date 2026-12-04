@@ -32,7 +32,7 @@
 #include "BLI_task.hh"
 #include "BLI_vector_set.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_animsys.hh"
@@ -210,7 +210,7 @@ void BLK_fmodifier_name_set(FModifier *fcm, const char *name)
   ListBaseT<FModifier> list = BLI_listbase_from_link(fcm);
   BLI_uniquename(&list,
                  fcm,
-                 CTX_DATA_(BLT_I18NCONTEXT_ID_ACTION, fmi->name),
+                 CTX_DATA_(BLDT_I18NCONTEXT_ID_ACTION, fmi->name),
                  '.',
                  offsetof(FModifier, name),
                  sizeof(fcm->name));

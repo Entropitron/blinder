@@ -14,7 +14,7 @@
 #include "BLI_string.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"

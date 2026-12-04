@@ -58,7 +58,7 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_output<decl::Geometry>("Mesh"_ustr).propagate_all_geometry();
   b.add_output<decl::Bool>("Top"_ustr)
       .anonymous_attribute_output()
-      .translation_context(BLT_I18NCONTEXT_ID_NODETREE);
+      .translation_context(BLDT_I18NCONTEXT_ID_NODETREE);
   b.add_output<decl::Bool>("Side"_ustr).anonymous_attribute_output();
 
   const bNode *node = b.node_or_null();

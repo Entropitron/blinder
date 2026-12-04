@@ -23,7 +23,7 @@
 #include "BLK_image_format.hh"
 #include "BLK_path_templates.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 namespace blinder {
 

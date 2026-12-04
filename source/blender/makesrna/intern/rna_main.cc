@@ -12,7 +12,7 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string_ref.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -352,7 +352,7 @@ static void rna_def_main_colorspace(BlenderRNA *brna)
                            "Working Space",
                            "Color space used for all scene linear colors in this file, and "
                            "for compositing, shader and geometry nodes processing");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR_MANAGEMENT);
   BLR_def_property_enum_funcs(prop,
                               "rna_MainColorspace_working_space_get",
                               nullptr,
@@ -745,7 +745,7 @@ void BLR_def_main(BlenderRNA *brna)
   BLR_def_property_struct_type(prop, "BlenderProject");
   BLR_def_property_pointer_funcs(prop, "rna_Main_blender_project_get", nullptr, nullptr, nullptr);
   BLR_def_property_ui_text(prop, "Project", "The currently active Blender project, if any");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_PREFERENCES);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_PREFERENCES);
 
   BLR_api_main(srna);
 

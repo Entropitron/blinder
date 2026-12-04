@@ -13,9 +13,9 @@
 
 #include <fmt/format.h>
 
-#include "BLT_date_string.hh"
+#include "BLDT_date_string.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 namespace blinder::date_string {
 
@@ -77,24 +77,24 @@ std::string time(const std::tm &date_time, TimeFormat format)
                      fmt::arg("S", date_time.tm_sec),
                      fmt::arg("I", (date_time.tm_hour % 12) == 0 ? 12 : (date_time.tm_hour % 12)),
                      fmt::arg("p",
-                              (date_time.tm_hour < 12) ? CTX_IFACE_(BLT_I18NCONTEXT_TIME, "AM") :
-                                                         CTX_IFACE_(BLT_I18NCONTEXT_TIME, "PM")));
+                              (date_time.tm_hour < 12) ? CTX_IFACE_(BLDT_I18NCONTEXT_TIME, "AM") :
+                                                         CTX_IFACE_(BLDT_I18NCONTEXT_TIME, "PM")));
 }
 
 std::string date(const std::tm &date_time, const StringRef locale_iso, DateFormat format)
 {
-  static constexpr std::array<StringRef, 12> months = {CTX_N_(BLT_I18NCONTEXT_TIME, "Jan"),
-                                                       CTX_N_(BLT_I18NCONTEXT_TIME, "Feb"),
-                                                       CTX_N_(BLT_I18NCONTEXT_TIME, "Mar"),
-                                                       CTX_N_(BLT_I18NCONTEXT_TIME, "Apr"),
-                                                       CTX_N_(BLT_I18NCONTEXT_TIME, "May"),
-                                                       CTX_N_(BLT_I18NCONTEXT_TIME, "Jun"),
-                                                       CTX_N_(BLT_I18NCONTEXT_TIME, "Jul"),
-                                                       CTX_N_(BLT_I18NCONTEXT_TIME, "Aug"),
-                                                       CTX_N_(BLT_I18NCONTEXT_TIME, "Sep"),
-                                                       CTX_N_(BLT_I18NCONTEXT_TIME, "Oct"),
-                                                       CTX_N_(BLT_I18NCONTEXT_TIME, "Nov"),
-                                                       CTX_N_(BLT_I18NCONTEXT_TIME, "Dec")};
+  static constexpr std::array<StringRef, 12> months = {CTX_N_(BLDT_I18NCONTEXT_TIME, "Jan"),
+                                                       CTX_N_(BLDT_I18NCONTEXT_TIME, "Feb"),
+                                                       CTX_N_(BLDT_I18NCONTEXT_TIME, "Mar"),
+                                                       CTX_N_(BLDT_I18NCONTEXT_TIME, "Apr"),
+                                                       CTX_N_(BLDT_I18NCONTEXT_TIME, "May"),
+                                                       CTX_N_(BLDT_I18NCONTEXT_TIME, "Jun"),
+                                                       CTX_N_(BLDT_I18NCONTEXT_TIME, "Jul"),
+                                                       CTX_N_(BLDT_I18NCONTEXT_TIME, "Aug"),
+                                                       CTX_N_(BLDT_I18NCONTEXT_TIME, "Sep"),
+                                                       CTX_N_(BLDT_I18NCONTEXT_TIME, "Oct"),
+                                                       CTX_N_(BLDT_I18NCONTEXT_TIME, "Nov"),
+                                                       CTX_N_(BLDT_I18NCONTEXT_TIME, "Dec")};
 
   BLI_assert(date_time.tm_mon >= 0 && date_time.tm_mon < 12);
   const int month_index = std::clamp(date_time.tm_mon, 0, 11);
@@ -132,7 +132,7 @@ std::string date(const std::tm &date_time, const StringRef locale_iso, DateForma
   return fmt::format(fmt::runtime(date_format_str),
                      fmt::arg("Y", date_time.tm_year + 1900),
                      fmt::arg("m", date_time.tm_mon + 1),
-                     fmt::arg("b", CTX_IFACE_(BLT_I18NCONTEXT_TIME, months[month_index])),
+                     fmt::arg("b", CTX_IFACE_(BLDT_I18NCONTEXT_TIME, months[month_index])),
                      fmt::arg("d", date_time.tm_mday));
 }
 

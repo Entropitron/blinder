@@ -11,7 +11,7 @@
 
 #include "BLI_math_constants.hh"
 #include "BLI_string_ref.hh"
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_context.hh"
 #include "BLK_geometry_set.hh"
@@ -544,7 +544,7 @@ static const EnumPropertyItem rna_enum_studio_light_items[] = {
 };
 
 static const EnumPropertyItem rna_enum_view3dshading_render_pass_type_items[] = {
-    BLR_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_RENDER_LAYER, "General"), nullptr),
+    BLR_ENUM_ITEM_HEADING(CTX_N_(BLDT_I18NCONTEXT_RENDER_LAYER, "General"), nullptr),
     {EEVEE_RENDER_PASS_COMBINED, "COMBINED", 0, "Combined", ""},
     {EEVEE_RENDER_PASS_EMIT, "EMISSION", 0, "Emission", ""},
     {EEVEE_RENDER_PASS_ENVIRONMENT, "ENVIRONMENT", 0, "Environment", ""},
@@ -552,14 +552,14 @@ static const EnumPropertyItem rna_enum_view3dshading_render_pass_type_items[] = 
     {EEVEE_RENDER_PASS_SHADOW, "SHADOW", 0, "Shadow", ""},
     {EEVEE_RENDER_PASS_TRANSPARENT, "TRANSPARENT", 0, "Transparent", ""},
 
-    BLR_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_RENDER_LAYER, "Light"), nullptr),
+    BLR_ENUM_ITEM_HEADING(CTX_N_(BLDT_I18NCONTEXT_RENDER_LAYER, "Light"), nullptr),
     {EEVEE_RENDER_PASS_DIFFUSE_LIGHT, "DIFFUSE_LIGHT", 0, "Diffuse Light", ""},
     {EEVEE_RENDER_PASS_DIFFUSE_COLOR, "DIFFUSE_COLOR", 0, "Diffuse Color", ""},
     {EEVEE_RENDER_PASS_SPECULAR_LIGHT, "SPECULAR_LIGHT", 0, "Specular Light", ""},
     {EEVEE_RENDER_PASS_SPECULAR_COLOR, "SPECULAR_COLOR", 0, "Specular Color", ""},
     {EEVEE_RENDER_PASS_VOLUME_LIGHT, "VOLUME_LIGHT", 0, "Volume Light", ""},
 
-    BLR_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_RENDER_LAYER, "Data"), nullptr),
+    BLR_ENUM_ITEM_HEADING(CTX_N_(BLDT_I18NCONTEXT_RENDER_LAYER, "Data"), nullptr),
     {EEVEE_RENDER_PASS_POSITION, "POSITION", 0, "Position", ""},
     {EEVEE_RENDER_PASS_NORMAL, "NORMAL", 0, "Normal", ""},
     {EEVEE_RENDER_PASS_MIST, "MIST", 0, "Mist", ""},
@@ -567,7 +567,7 @@ static const EnumPropertyItem rna_enum_view3dshading_render_pass_type_items[] = 
     {EEVEE_RENDER_PASS_CRYPTOMATTE_ASSET, "CryptoAsset", 0, "CryptoAsset", ""},
     {EEVEE_RENDER_PASS_CRYPTOMATTE_MATERIAL, "CryptoMaterial", 0, "CryptoMaterial", ""},
 
-    BLR_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_RENDER_LAYER, "Denoising Data"), nullptr),
+    BLR_ENUM_ITEM_HEADING(CTX_N_(BLDT_I18NCONTEXT_RENDER_LAYER, "Denoising Data"), nullptr),
     {EEVEE_RENDER_PASS_DENOISING_DEPTH, "DENOISING_DEPTH", 0, "Denoising Depth", ""},
     {EEVEE_RENDER_PASS_DENOISING_NORMAL, "DENOISING_NORMAL", 0, "Denoising Normal", ""},
     {EEVEE_RENDER_PASS_DENOISING_ROUGHNESS, "DENOISING_ROUGHNESS", 0, "Denoising Roughness", ""},
@@ -582,7 +582,7 @@ static const EnumPropertyItem rna_enum_view3dshading_render_pass_type_items[] = 
      "Denoising Specular Albedo",
      ""},
 
-    BLR_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_RENDER_LAYER, "Shader AOV"), nullptr),
+    BLR_ENUM_ITEM_HEADING(CTX_N_(BLDT_I18NCONTEXT_RENDER_LAYER, "Shader AOV"), nullptr),
     {EEVEE_RENDER_PASS_AOV, "AOV", 0, "AOV", ""},
 
     {0, nullptr, 0, nullptr, nullptr},
@@ -4454,7 +4454,7 @@ static void rna_def_space_image_uv(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "dt_uvstretch");
   BLR_def_property_enum_items(prop, dt_uvstretch_items);
   BLR_def_property_ui_text(prop, "Display Stretch Type", "Type of stretch to display");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MESH);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
 
   prop = BLR_def_property(srna, "show_modified_edges", PROP_BOOLEAN, PROP_NONE);
@@ -4843,7 +4843,7 @@ static void rna_def_space_outliner(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "filter_id_type");
   BLR_def_property_enum_items(prop, rna_enum_id_type_items);
   BLR_def_property_ui_text(prop, "Filter by Type", "Data-block type to show");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID);
 
   prop = BLR_def_property(srna, "use_filter_lib_override_system", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "filter", SO_FILTER_SHOW_SYSTEM_OVERRIDES);
@@ -5022,7 +5022,7 @@ static void rna_def_space_view3d_shading(BlenderRNA *brna)
   prop = BLR_def_property(srna, "cavity_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, cavity_type_items);
   BLR_def_property_ui_text(prop, "Cavity Type", "Way to display the cavity shading");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_VIEW3D);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_VIEW3D);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
 
   prop = BLR_def_property(srna, "curvature_ridge_factor", PROP_FLOAT, PROP_FACTOR);
@@ -5076,7 +5076,7 @@ static void rna_def_space_view3d_shading(BlenderRNA *brna)
   BLR_def_property_float_sdna(prop, nullptr, "studiolight_intensity");
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_ui_text(prop, "Strength", "Strength of the studiolight");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_AMOUNT);
   BLR_def_property_range(prop, 0.0f, FLT_MAX);
   BLR_def_property_ui_range(prop, 0.0f, 2.0f, 1, 3);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
@@ -5129,7 +5129,7 @@ static void rna_def_space_view3d_shading(BlenderRNA *brna)
   prop = BLR_def_property(srna, "background_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, background_type_items);
   BLR_def_property_ui_text(prop, "Background", "Way to display the background");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_VIEW3D);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_VIEW3D);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
 
   prop = BLR_def_property(srna, "background_color", PROP_FLOAT, PROP_COLOR);
@@ -5230,7 +5230,7 @@ static void rna_def_space_view3d_shading(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "render_pass");
   BLR_def_property_enum_items(prop, rna_enum_view3dshading_render_pass_type_items);
   BLR_def_property_ui_text(prop, "Render Pass", "Render Pass to show in the viewport");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_RENDER_LAYER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_RENDER_LAYER);
   BLR_def_property_enum_funcs(prop,
                               "rna_3DViewShading_render_pass_get",
                               "rna_3DViewShading_render_pass_set",
@@ -6476,7 +6476,7 @@ static void rna_def_space_properties(BlenderRNA *brna)
   BLR_def_property_enum_funcs(
       prop, nullptr, "rna_SpaceProperties_context_set", "rna_SpaceProperties_context_itemf");
   BLR_def_property_ui_text(prop, "", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID);
   BLR_def_property_update(
       prop, NC_SPACE | ND_SPACE_PROPERTIES, "rna_SpaceProperties_context_update");
 
@@ -7849,7 +7849,7 @@ static void rna_def_console_line(BlenderRNA *brna)
       prop, "rna_ConsoleLine_body_get", "rna_ConsoleLine_body_length", "rna_ConsoleLine_body_set");
   BLR_def_property_ui_text(prop, "Line", "Text in the line");
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_CONSOLE, nullptr);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXT);
 
   prop = BLR_def_property(
       srna, "current_character", PROP_INT, PROP_NONE); /* copied from text editor */
@@ -7896,7 +7896,7 @@ static void rna_def_space_console(BlenderRNA *brna)
 
   prop = BLR_def_property(srna, "language", PROP_STRING, PROP_NONE);
   BLR_def_property_ui_text(prop, "Language", "Command line prompt language");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_PYTHON_CONSOLE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_PYTHON_CONSOLE);
 
   prop = BLR_def_property(srna, "history", PROP_COLLECTION, PROP_NONE);
   BLR_def_property_collection_sdna(prop, nullptr, "history", nullptr);
@@ -8333,7 +8333,7 @@ static void rna_def_filemenu_entry(BlenderRNA *brna)
                                 "rna_FileBrowser_FSMenuEntry_path_length",
                                 "rna_FileBrowser_FSMenuEntry_path_set");
   BLR_def_property_ui_text(prop, "Path", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_FILEBROWSER);
 
   /* Use #PROP_FILENAME sub-type so the UI can manipulate non-UTF8 names. */
   prop = BLR_def_property(srna, "name", PROP_STRING, PROP_FILENAME);
@@ -8647,7 +8647,7 @@ static void rna_def_space_node_path_api(BlenderRNA *brna, PropertyRNA *cprop)
       prop, "rna_SpaceNodeEditor_path_get", "rna_SpaceNodeEditor_path_length", nullptr);
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_struct_ui_text(srna, "Path", "Get the node tree path as a string");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_EDITOR_FILEBROWSER);
 
   func = BLR_def_function(srna, "clear", "rna_SpaceNodeEditor_path_clear");
   BLR_def_function_ui_description(func, "Reset the node tree path");
@@ -8841,14 +8841,14 @@ static void rna_def_space_node(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "texfrom");
   BLR_def_property_enum_items(prop, texture_id_type_items);
   BLR_def_property_ui_text(prop, "Texture Type", "Type of data to take texture from");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
 
   prop = BLR_def_property(srna, "shader_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "shaderfrom");
   BLR_def_property_enum_items(prop, shader_type_items);
   BLR_def_property_ui_text(prop, "Shader Type", "Type of data to take shader from");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ID);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
 
   prop = BLR_def_property(srna, "node_tree_sub_type", PROP_ENUM, PROP_NONE);
@@ -9093,7 +9093,7 @@ static void rna_def_space_clip(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "mode");
   BLR_def_property_enum_items(prop, rna_enum_clip_editor_mode_items);
   BLR_def_property_ui_text(prop, "Mode", "Editing context being displayed");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, "rna_SpaceClipEditor_clip_mode_update");
 
   /* view */
@@ -9101,7 +9101,7 @@ static void rna_def_space_clip(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "view");
   BLR_def_property_enum_items(prop, view_items);
   BLR_def_property_ui_text(prop, "View", "Type of the clip editor view");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, "rna_SpaceClipEditor_view_type_update");
 
   /* show pattern */
@@ -9296,7 +9296,7 @@ static void rna_def_space_clip(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "gpencil_src");
   BLR_def_property_enum_items(prop, annotation_source_items);
   BLR_def_property_ui_text(prop, "Annotation Source", "Where the annotation comes from");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MOVIECLIP);
   BLR_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
 
   /* transform */

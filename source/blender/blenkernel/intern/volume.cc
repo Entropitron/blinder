@@ -48,7 +48,7 @@
 #include "BLK_volume_grid_file_cache.hh"
 #include "BLK_volume_openvdb.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -299,7 +299,7 @@ IDTypeInfo IDType_ID_VO = {
     .struct_size = sizeof(Volume),
     .name = "Volume",
     .name_plural = N_("volumes"),
-    .translation_context = BLT_I18NCONTEXT_ID_VOLUME,
+    .translation_context = BLDT_I18NCONTEXT_ID_VOLUME,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

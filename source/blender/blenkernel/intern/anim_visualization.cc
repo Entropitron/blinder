@@ -13,7 +13,7 @@
 #include "BLD_action_types.h"
 #include "BLD_object_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_anim_visualization.h"
 #include "BLK_report.hh"

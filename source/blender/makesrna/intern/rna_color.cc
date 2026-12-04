@@ -11,7 +11,7 @@
 #include "BLD_color_types.h"
 #include "BLD_texture_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -1094,7 +1094,7 @@ static void rna_def_curvemapping(BlenderRNA *brna)
   BLR_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
   BLR_def_property_enum_items(prop, prop_extend_items);
   BLR_def_property_ui_text(prop, "Extend", "Extrapolate the curve or extend it horizontally");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CURVE_LEGACY);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_CURVE_LEGACY);
   BLR_def_property_update(prop, 0, "rna_CurveMapping_extend_update");
 
   prop = BLR_def_property(srna, "curves", PROP_COLLECTION, PROP_NONE);
@@ -1345,7 +1345,7 @@ static void rna_def_histogram(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "mode");
   BLR_def_property_enum_items(prop, prop_mode_items);
   BLR_def_property_ui_text(prop, "Mode", "Channels to display in the histogram");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR);
 
   prop = BLR_def_property(srna, "show_line", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "flag", HISTO_FLAG_LINE);
@@ -1479,7 +1479,7 @@ static void rna_def_colormanage(BlenderRNA *brna)
       "Display name. For viewing, this is the display device that will be emulated by limiting "
       "the gamut and HDR colors. For image and video output, this is the display space used for "
       "writing.");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR_MANAGEMENT);
   BLR_def_property_update(
       prop, NC_WINDOW, "rna_ColorManagedDisplaySettings_display_device_update");
 
@@ -1507,7 +1507,7 @@ static void rna_def_colormanage(BlenderRNA *brna)
                               "rna_ColorManagedViewSettings_look_itemf");
   BLR_def_property_ui_text(
       prop, "Look", "Additional transform applied before view transform for artistic needs");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR_MANAGEMENT);
   BLR_def_property_update(prop, NC_WINDOW, "rna_ColorManagement_update");
 
   prop = BLR_def_property(srna, "view_transform", PROP_ENUM, PROP_NONE);
@@ -1517,7 +1517,7 @@ static void rna_def_colormanage(BlenderRNA *brna)
                               "rna_ColorManagedViewSettings_view_transform_set",
                               "rna_ColorManagedViewSettings_view_transform_itemf");
   BLR_def_property_ui_text(prop, "View", "View used when converting image to a display space");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR_MANAGEMENT);
   BLR_def_property_update(prop, NC_WINDOW, "rna_ColorManagement_update");
 
   prop = BLR_def_property(srna, "exposure", PROP_FLOAT, PROP_FACTOR);
@@ -1628,7 +1628,7 @@ static void rna_def_colormanage(BlenderRNA *brna)
       prop,
       "Input Color Space",
       "Color space in the image file, to convert to and from when saving and loading the image");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR_MANAGEMENT);
   BLR_def_property_update(prop, NC_WINDOW, "rna_ColorManagedColorspaceSettings_reload_update");
 
   prop = BLR_def_property(srna, "interop_id", PROP_ENUM, PROP_NONE);
@@ -1670,7 +1670,7 @@ static void rna_def_colormanage(BlenderRNA *brna)
                               "rna_ColorManagedColorspaceSettings_colorspace_set",
                               "rna_ColorManagedColorspaceSettings_colorspace_itemf");
   BLR_def_property_ui_text(prop, "Color Space", "Color space that the sequencer operates in");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR_MANAGEMENT);
   BLR_def_property_update(prop, NC_WINDOW, "rna_ColorManagedColorspaceSettings_reload_update");
 
   prop = BLR_def_property(srna, "interop_id", PROP_ENUM, PROP_NONE);

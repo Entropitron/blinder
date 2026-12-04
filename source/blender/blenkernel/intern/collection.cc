@@ -24,7 +24,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_anim_data.hh"
 #include "BLK_collection.hh"
@@ -446,7 +446,7 @@ IDTypeInfo IDType_ID_GR = {
     .struct_size = sizeof(Collection),
     .name = "Collection",
     .name_plural = N_("collections"),
-    .translation_context = BLT_I18NCONTEXT_ID_COLLECTION,
+    .translation_context = BLDT_I18NCONTEXT_ID_COLLECTION,
     .flags = IDTYPE_FLAGS_NO_ANIMDATA | IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

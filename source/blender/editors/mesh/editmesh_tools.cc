@@ -52,7 +52,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_access.hh"
 #include "BLR_define.hh"
@@ -278,7 +278,7 @@ static void mesh_operator_edgering_props(wmOperatorType *ot,
   BLR_def_property_enum_default(prop, PROP_SMOOTH);
   BLR_def_property_ui_text(prop, "Profile Shape", "Shape of the profile");
   BLR_def_property_translation_context(prop,
-                                       BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
+                                       BLDT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
 }
 
 static void mesh_operator_edgering_props_get(wmOperator *op, EdgeRingOpSubdProps *op_props)
@@ -3605,7 +3605,7 @@ void MESH_OT_merge(wmOperatorType *ot)
   /* properties */
   ot->prop = BLR_def_enum(
       ot->srna, "type", merge_type_items, MESH_MERGE_CENTER, "Type", "Merge method to use");
-  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_property_translation_context(ot->prop, BLDT_I18NCONTEXT_ID_MESH);
   BLR_def_enum_funcs(ot->prop, merge_type_itemf);
 
   WM_operatortype_props_advanced_begin(ot);
@@ -4717,7 +4717,7 @@ void MESH_OT_fill(wmOperatorType *ot)
   ot->name = "Fill";
   ot->idname = "MESH_OT_fill";
   ot->description = "Fill a selected edge loop with faces";
-  ot->translation_context = BLT_I18NCONTEXT_ID_MESH;
+  ot->translation_context = BLDT_I18NCONTEXT_ID_MESH;
 
   /* API callbacks. */
   ot->exec = edbm_fill_exec;

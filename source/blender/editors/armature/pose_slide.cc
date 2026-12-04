@@ -35,7 +35,7 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_string.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_anim_types.h"
 #include "BLD_object_types.h"

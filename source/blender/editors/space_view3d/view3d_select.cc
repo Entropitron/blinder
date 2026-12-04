@@ -36,7 +36,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_action.hh"
 #include "BLK_armature.hh"
@@ -1683,12 +1683,12 @@ static wmOperatorStatus object_select_menu_exec(bContext *C, wmOperator *op)
 static std::string object_select_menu_get_name(wmOperatorType * /*ot*/, PointerRNA *ptr)
 {
   if (BLR_boolean_get(ptr, "deselect")) {
-    return CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Deselect Object");
+    return CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Deselect Object");
   }
   if (BLR_boolean_get(ptr, "toggle")) {
-    return CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Toggle Object Selection");
+    return CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Toggle Object Selection");
   }
-  return CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Select Object");
+  return CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Select Object");
 }
 
 void VIEW3D_OT_select_menu(wmOperatorType *ot)

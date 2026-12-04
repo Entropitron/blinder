@@ -22,7 +22,7 @@
 #include "BLI_string_search.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -736,10 +736,10 @@ static void template_ui_delete(bContext &C, PropertyPointerRNA &pprop)
     id_us_clear_real(id);
     id_fake_user_clear(id);
     id->us = 0;
-    undo_push_label = CTX_N_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Data-Block");
+    undo_push_label = CTX_N_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Delete Data-Block");
   }
   else {
-    undo_push_label = CTX_N_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Unlink Data-Block");
+    undo_push_label = CTX_N_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Unlink Data-Block");
   }
   ED_undo_push(&C, undo_push_label);
   WM_event_add_notifier(&C, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
@@ -765,7 +765,7 @@ static void template_ui_make_local(bContext &C, PropertyPointerRNA &pprop)
 
       /* Reassign to get proper updates/notifiers. */
       idptr = BLR_property_pointer_get(&pprop.ptr, pprop.prop);
-      undo_push_label = CTX_N_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Make Local");
+      undo_push_label = CTX_N_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Make Local");
     }
   }
   if (undo_push_label) {
@@ -797,7 +797,7 @@ static void template_ui_override(bContext &C, PropertyPointerRNA &pprop)
     BLR_property_pointer_set(&pprop.ptr, pprop.prop, idptr, nullptr);
     BLR_property_update(&C, &pprop.ptr, pprop.prop);
 
-    undo_push_label = CTX_N_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Make Local");
+    undo_push_label = CTX_N_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Make Local");
   }
   if (undo_push_label != nullptr) {
     ED_undo_push(&C, undo_push_label);
@@ -830,7 +830,7 @@ static void template_ui_alone(bContext &C, PropertyPointerRNA &pprop)
     DEG_relations_tag_update(bmain);
   }
   BLK_main_ensure_invariants(*CTX_data_main(&C));
-  ED_undo_push(&C, CTX_N_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Make Single User"));
+  ED_undo_push(&C, CTX_N_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Make Single User"));
   WM_event_add_notifier(&C, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
 }
 
@@ -949,7 +949,7 @@ static const char *template_id_context(StructRNA *type)
   if (type) {
     return BLK_idtype_idcode_to_translation_context(BLR_type_to_ID_code(type));
   }
-  return BLT_I18NCONTEXT_DEFAULT;
+  return BLDT_I18NCONTEXT_DEFAULT;
 }
 #else
 #  define template_id_context(type) 0
@@ -970,41 +970,41 @@ static Button *template_id_def_new_but(Block *block,
   const ButtonType but_type = use_tab_but ? ButtonType::Tab : ButtonType::But;
 
   /* i18n markup, does nothing! */
-  BLT_I18N_MSGID_MULTI_CTXT("New",
-                            BLT_I18NCONTEXT_DEFAULT,
-                            BLT_I18NCONTEXT_ID_ACTION,
-                            BLT_I18NCONTEXT_ID_ARMATURE,
-                            BLT_I18NCONTEXT_ID_BRUSH,
-                            BLT_I18NCONTEXT_ID_CAMERA,
-                            BLT_I18NCONTEXT_ID_CURVES,
-                            BLT_I18NCONTEXT_ID_CURVE_LEGACY,
-                            BLT_I18NCONTEXT_ID_FREESTYLELINESTYLE,
-                            BLT_I18NCONTEXT_ID_GPENCIL,
-                            BLT_I18NCONTEXT_ID_IMAGE,
-                            BLT_I18NCONTEXT_ID_LATTICE,
-                            BLT_I18NCONTEXT_ID_LIGHT,
-                            BLT_I18NCONTEXT_ID_LIGHTPROBE,
-                            BLT_I18NCONTEXT_ID_MASK,
-                            BLT_I18NCONTEXT_ID_MATERIAL,
-                            BLT_I18NCONTEXT_ID_MESH, );
-  BLT_I18N_MSGID_MULTI_CTXT("New",
-                            BLT_I18NCONTEXT_ID_METABALL,
-                            BLT_I18NCONTEXT_ID_NODETREE,
-                            BLT_I18NCONTEXT_ID_OBJECT,
-                            BLT_I18NCONTEXT_ID_PAINTCURVE,
-                            BLT_I18NCONTEXT_ID_PALETTE,
-                            BLT_I18NCONTEXT_ID_PARTICLESETTINGS,
-                            BLT_I18NCONTEXT_ID_POINTCLOUD,
-                            BLT_I18NCONTEXT_ID_SCENE,
-                            BLT_I18NCONTEXT_ID_SCREEN,
-                            BLT_I18NCONTEXT_ID_SOUND,
-                            BLT_I18NCONTEXT_ID_SPEAKER,
-                            BLT_I18NCONTEXT_ID_TEXT,
-                            BLT_I18NCONTEXT_ID_TEXTURE,
-                            BLT_I18NCONTEXT_ID_VOLUME,
-                            BLT_I18NCONTEXT_ID_WORKSPACE,
-                            BLT_I18NCONTEXT_ID_WORLD, );
-  /* NOTE: BLT_I18N_MSGID_MULTI_CTXT takes a maximum number of parameters,
+  BLDT_I18N_MSGID_MULTI_CTXT("New",
+                            BLDT_I18NCONTEXT_DEFAULT,
+                            BLDT_I18NCONTEXT_ID_ACTION,
+                            BLDT_I18NCONTEXT_ID_ARMATURE,
+                            BLDT_I18NCONTEXT_ID_BRUSH,
+                            BLDT_I18NCONTEXT_ID_CAMERA,
+                            BLDT_I18NCONTEXT_ID_CURVES,
+                            BLDT_I18NCONTEXT_ID_CURVE_LEGACY,
+                            BLDT_I18NCONTEXT_ID_FREESTYLELINESTYLE,
+                            BLDT_I18NCONTEXT_ID_GPENCIL,
+                            BLDT_I18NCONTEXT_ID_IMAGE,
+                            BLDT_I18NCONTEXT_ID_LATTICE,
+                            BLDT_I18NCONTEXT_ID_LIGHT,
+                            BLDT_I18NCONTEXT_ID_LIGHTPROBE,
+                            BLDT_I18NCONTEXT_ID_MASK,
+                            BLDT_I18NCONTEXT_ID_MATERIAL,
+                            BLDT_I18NCONTEXT_ID_MESH, );
+  BLDT_I18N_MSGID_MULTI_CTXT("New",
+                            BLDT_I18NCONTEXT_ID_METABALL,
+                            BLDT_I18NCONTEXT_ID_NODETREE,
+                            BLDT_I18NCONTEXT_ID_OBJECT,
+                            BLDT_I18NCONTEXT_ID_PAINTCURVE,
+                            BLDT_I18NCONTEXT_ID_PALETTE,
+                            BLDT_I18NCONTEXT_ID_PARTICLESETTINGS,
+                            BLDT_I18NCONTEXT_ID_POINTCLOUD,
+                            BLDT_I18NCONTEXT_ID_SCENE,
+                            BLDT_I18NCONTEXT_ID_SCREEN,
+                            BLDT_I18NCONTEXT_ID_SOUND,
+                            BLDT_I18NCONTEXT_ID_SPEAKER,
+                            BLDT_I18NCONTEXT_ID_TEXT,
+                            BLDT_I18NCONTEXT_ID_TEXTURE,
+                            BLDT_I18NCONTEXT_ID_VOLUME,
+                            BLDT_I18NCONTEXT_ID_WORKSPACE,
+                            BLDT_I18NCONTEXT_ID_WORLD, );
+  /* NOTE: BLDT_I18N_MSGID_MULTI_CTXT takes a maximum number of parameters,
    * check the definition to see if a new call must be added when the limit
    * is exceeded. */
 
@@ -1143,7 +1143,7 @@ static void template_ID(const bContext *C,
     text_button_func_rename_full_set(
         but, [bmain, id](StringRefNull new_name) { ED_id_rename(*bmain, *id, new_name); });
     button_func_set(but, [](bContext &C) {
-      ED_undo_push(&C, CTX_N_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Rename Data-Block"));
+      ED_undo_push(&C, CTX_N_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Rename Data-Block"));
       WM_event_add_notifier(&C, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
     });
 

@@ -16,7 +16,7 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_string_utf8_symbols.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -828,12 +828,12 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
       {0,
        "SMOOTH",
        ICON_ADD,
-       CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Smooth"),
+       CTX_N_(BLDT_I18NCONTEXT_ID_BRUSH, "Smooth"),
        N_("Smooth the surface")},
       {BRUSH_DIR_IN,
        "ENHANCE_DETAILS",
        ICON_REMOVE,
-       CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Enhance Details"),
+       CTX_N_(BLDT_I18NCONTEXT_ID_BRUSH, "Enhance Details"),
        N_("Enhance the surface detail")},
       {0, nullptr, 0, nullptr, nullptr},
   };
@@ -842,12 +842,12 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
       {BRUSH_DIR_IN,
        "MAGNIFY",
        ICON_ADD,
-       CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Magnify"),
+       CTX_N_(BLDT_I18NCONTEXT_ID_BRUSH, "Magnify"),
        N_("Subtract effect of brush")},
       {0,
        "PINCH",
        ICON_REMOVE,
-       CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Pinch"),
+       CTX_N_(BLDT_I18NCONTEXT_ID_BRUSH, "Pinch"),
        N_("Add effect of brush")},
       {0, nullptr, 0, nullptr, nullptr},
   };
@@ -856,12 +856,12 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
       {0,
        "INFLATE",
        ICON_ADD,
-       CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Inflate"),
+       CTX_N_(BLDT_I18NCONTEXT_ID_BRUSH, "Inflate"),
        N_("Add effect of brush")},
       {BRUSH_DIR_IN,
        "DEFLATE",
        ICON_REMOVE,
-       CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Deflate"),
+       CTX_N_(BLDT_I18NCONTEXT_ID_BRUSH, "Deflate"),
        N_("Subtract effect of brush")},
       {0, nullptr, 0, nullptr, nullptr},
   };
@@ -871,23 +871,23 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
       {BRUSH_DIR_IN,
        "SHARPEN",
        ICON_ADD,
-       CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Sharpen"),
+       CTX_N_(BLDT_I18NCONTEXT_ID_BRUSH, "Sharpen"),
        N_("Sharpen effect of brush")},
       {0,
        "SOFTEN",
        ICON_REMOVE,
-       CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Soften"),
+       CTX_N_(BLDT_I18NCONTEXT_ID_BRUSH, "Soften"),
        N_("Blur effect of brush")},
       {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* gpencil sculpt */
   static const EnumPropertyItem prop_pinch_items[] = {
-      {0, "ADD", ICON_ADD, CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Pinch"), N_("Add effect of brush")},
+      {0, "ADD", ICON_ADD, CTX_N_(BLDT_I18NCONTEXT_ID_BRUSH, "Pinch"), N_("Add effect of brush")},
       {BRUSH_DIR_IN,
        "SUBTRACT",
        ICON_REMOVE,
-       CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Inflate"),
+       CTX_N_(BLDT_I18NCONTEXT_ID_BRUSH, "Inflate"),
        N_("Subtract effect of brush")},
       {0, nullptr, 0, nullptr, nullptr},
   };
@@ -895,12 +895,12 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
       {0,
        "ADD",
        ICON_ADD,
-       CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Counter-Clockwise"),
+       CTX_N_(BLDT_I18NCONTEXT_ID_BRUSH, "Counter-Clockwise"),
        N_("Add effect of brush")},
       {BRUSH_DIR_IN,
        "SUBTRACT",
        ICON_REMOVE,
-       CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Clockwise"),
+       CTX_N_(BLDT_I18NCONTEXT_ID_BRUSH, "Clockwise"),
        N_("Subtract effect of brush")},
       {0, nullptr, 0, nullptr, nullptr},
   };
@@ -1430,7 +1430,7 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
   BLR_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
   BLR_def_property_ui_text(
       prop, "Strength", "Color strength for new strokes (affect alpha factor of color)");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
@@ -1440,7 +1440,7 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
   BLR_def_property_range(prop, 0.0f, 100.0f);
   BLR_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
   BLR_def_property_ui_text(prop, "Jitter", "Jitter factor of brush radius for new strokes");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
@@ -1493,7 +1493,7 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
       prop,
       "Smooth",
       "Amount of smoothing to apply after finish newly created strokes, to reduce jitter/noise");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_AMOUNT);
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
@@ -1752,7 +1752,7 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, rna_enum_gpencil_fill_extend_modes_items);
   BLR_def_property_ui_text(
       prop, "Closure Mode", "Types of stroke extensions used for closing gaps");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
   BLR_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
 
@@ -1902,7 +1902,7 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
   BLR_def_property_enum_bitflag_sdna(prop, nullptr, "flag2");
   BLR_def_property_enum_items(prop, rna_enum_gpencil_brush_stroke_type_items);
   BLR_def_property_ui_text(prop, "Stroke Mode", "Mode to use when creating strokes");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
@@ -1928,7 +1928,7 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "eraser_mode");
   BLR_def_property_enum_items(prop, rna_enum_gpencil_brush_eraser_modes_items);
   BLR_def_property_ui_text(prop, "Mode", "Eraser Mode");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
@@ -1936,7 +1936,7 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "caps_type");
   BLR_def_property_enum_items(prop, rna_enum_gpencil_brush_caps_types_items);
   BLR_def_property_ui_text(prop, "Caps Type", "The shape of the start and end of the stroke");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
 
@@ -1958,7 +1958,7 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "fill_direction");
   BLR_def_property_enum_items(prop, rna_enum_gpencil_fill_direction_items);
   BLR_def_property_ui_text(prop, "Direction", "Direction of the fill");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
 
@@ -2106,7 +2106,7 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, rna_enum_curves_type_items);
   BLR_def_property_ui_text(prop, "Curve Type", "Type of curves");
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
   BLR_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
 
   prop = BLR_def_property(srna, "use_fill_limit", PROP_BOOLEAN, PROP_NONE);
@@ -2282,7 +2282,7 @@ static void rna_def_curves_sculpt_options(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, density_mode_items);
   BLR_def_property_ui_text(
       prop, "Density Mode", "Determines whether the brush adds or removes curves");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
   BLR_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
 
   prop = BLR_def_property(srna, "curve_parameter_falloff", PROP_POINTER, PROP_NONE);
@@ -2663,7 +2663,7 @@ static void rna_def_brush(BlenderRNA *brna)
   prop = BLR_def_property(srna, "blend", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, prop_blend_items);
   BLR_def_property_ui_text(prop, "Blending Mode", "Brush blending mode");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_COLOR);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
   /**
@@ -2675,7 +2675,7 @@ static void rna_def_brush(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "sculpt_brush_type");
   BLR_def_property_enum_items(prop, rna_enum_brush_sculpt_brush_type_items);
   BLR_def_property_ui_text(prop, "Brush Type", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = BLR_def_property(srna, "vertex_brush_type", PROP_ENUM, PROP_NONE);
@@ -2694,14 +2694,14 @@ static void rna_def_brush(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "image_brush_type");
   BLR_def_property_enum_items(prop, rna_enum_brush_image_brush_type_items);
   BLR_def_property_ui_text(prop, "Brush Type", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, "rna_Brush_update");
 
   prop = BLR_def_property(srna, "gpencil_brush_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "gpencil_brush_type");
   BLR_def_property_enum_items(prop, rna_enum_brush_gpencil_types_items);
   BLR_def_property_ui_text(prop, "Brush Type", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
@@ -2716,7 +2716,7 @@ static void rna_def_brush(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "gpencil_sculpt_brush_type");
   BLR_def_property_enum_items(prop, rna_enum_brush_gpencil_sculpt_types_items);
   BLR_def_property_ui_text(prop, "Brush Type", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
@@ -2731,7 +2731,7 @@ static void rna_def_brush(BlenderRNA *brna)
   BLR_def_property_enum_sdna(prop, nullptr, "curves_sculpt_brush_type");
   BLR_def_property_enum_items(prop, rna_enum_brush_curves_sculpt_brush_type_items);
   BLR_def_property_ui_text(prop, "Brush Type", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CURVES);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_CURVES);
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
@@ -2742,14 +2742,14 @@ static void rna_def_brush(BlenderRNA *brna)
   BLR_def_property_enum_items(prop, prop_direction_items);
   BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Brush_direction_itemf");
   BLR_def_property_ui_text(prop, "Direction", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = BLR_def_property(srna, "stroke_method", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, sculpt_stroke_method_items);
   BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Brush_stroke_itemf");
   BLR_def_property_ui_text(prop, "Stroke Method", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_GPENCIL);
   BLR_def_property_update(prop, 0, "rna_Brush_stroke_update");
 
   prop = BLR_def_property(srna, "sculpt_plane", PROP_ENUM, PROP_NONE);
@@ -2760,14 +2760,14 @@ static void rna_def_brush(BlenderRNA *brna)
   prop = BLR_def_property(srna, "mask_tool", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, brush_mask_tool_items);
   BLR_def_property_ui_text(prop, "Mask Tool", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MASK);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MASK);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = BLR_def_property(srna, "curve_distance_falloff_preset", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, rna_enum_brush_curve_preset_items);
   BLR_def_property_ui_text(prop, "Falloff Curve Preset", "");
   BLR_def_property_translation_context(prop,
-                                       BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
+                                       BLDT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = BLR_def_property(srna, "deform_target", PROP_ENUM, PROP_NONE);
@@ -2779,7 +2779,7 @@ static void rna_def_brush(BlenderRNA *brna)
   prop = BLR_def_property(srna, "elastic_deform_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, brush_elastic_deform_type_items);
   BLR_def_property_ui_text(prop, "Deformation", "Deformation type that is used in the brush");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = BLR_def_property(srna, "snake_hook_deform_type", PROP_ENUM, PROP_NONE);
@@ -2810,7 +2810,7 @@ static void rna_def_brush(BlenderRNA *brna)
   prop = BLR_def_property(srna, "cloth_deform_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, brush_cloth_deform_type_items);
   BLR_def_property_ui_text(prop, "Deformation", "Deformation type that is used in the brush");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = BLR_def_property(srna, "cloth_force_falloff_type", PROP_ENUM, PROP_NONE);
@@ -2841,19 +2841,19 @@ static void rna_def_brush(BlenderRNA *brna)
   prop = BLR_def_property(srna, "smear_deform_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, brush_smear_deform_type_items);
   BLR_def_property_ui_text(prop, "Deformation", "Deformation type that is used in the brush");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = BLR_def_property(srna, "slide_deform_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, brush_slide_deform_type_items);
   BLR_def_property_ui_text(prop, "Deformation", "Deformation type that is used in the brush");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = BLR_def_property(srna, "boundary_deform_type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, brush_boundary_deform_type_items);
   BLR_def_property_ui_text(prop, "Deformation", "Deformation type that is used in the brush");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = BLR_def_property(srna, "pose_deform_type", PROP_ENUM, PROP_NONE);
@@ -2911,7 +2911,7 @@ static void rna_def_brush(BlenderRNA *brna)
   BLR_def_property_range(prop, 0.0f, 1000.0f);
   BLR_def_property_ui_range(prop, 0.0f, 2.0f, 0.1, 4);
   BLR_def_property_ui_text(prop, "Jitter", "Jitter the position of the brush while painting");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = BLR_def_property(srna, "jitter_absolute", PROP_INT, PROP_PIXEL);
@@ -2919,7 +2919,7 @@ static void rna_def_brush(BlenderRNA *brna)
   BLR_def_property_range(prop, 0, 1000000);
   BLR_def_property_ui_text(
       prop, "Jitter", "Jitter the position of the brush in pixels while painting");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_BRUSH);
   BLR_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = BLR_def_property(srna, "spacing", PROP_INT, PROP_PERCENTAGE);

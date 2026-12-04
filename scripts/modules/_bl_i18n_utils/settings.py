@@ -94,7 +94,7 @@ LANGUAGES = (
     (59, "Norwegian (Bokmål) - Norsk bokmål", "nb"),
 )
 
-# Default context, in py (keep in sync with `BLT_translation.hh`)!
+# Default context, in py (keep in sync with `BLDT_translation.hh`)!
 if blinder is not None:
     assert blinder.app.translations.contexts.default == "*"
 DEFAULT_CONTEXT = "*"
@@ -188,15 +188,15 @@ DOMAIN = "blender"
 # File type (ext) to parse.
 PYGETTEXT_ALLOWED_EXTS = {".c", ".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx", ".h"}
 
-# Max number of contexts into a BLT_I18N_MSGID_MULTI_CTXT macro...
+# Max number of contexts into a BLDT_I18N_MSGID_MULTI_CTXT macro...
 PYGETTEXT_MAX_MULTI_CTXT = 16
 
 # Where to search contexts definitions, relative to SOURCE_DIR (defined below).
-PYGETTEXT_CONTEXTS_DEFSRC = os.path.join("source", "blender", "blentranslation", "BLT_translation.h")
+PYGETTEXT_CONTEXTS_DEFSRC = os.path.join("source", "blender", "blentranslation", "BLDT_translation.h")
 
-# Regex to extract contexts defined in BLT_translation.h
+# Regex to extract contexts defined in BLDT_translation.h
 # XXX Not full-proof, but should be enough here!
-PYGETTEXT_CONTEXTS = "#define\\s+(BLT_I18NCONTEXT_[A-Z_0-9]+)\\s+\"([^\"]*)\""
+PYGETTEXT_CONTEXTS = "#define\\s+(BLDT_I18NCONTEXT_[A-Z_0-9]+)\\s+\"([^\"]*)\""
 
 # autopep8: off
 
@@ -271,12 +271,12 @@ PYGETTEXT_KEYWORDS = (() +
 
     # ED_undo_push() is used in Undo History menu and has the "Operator" context, same as operators.
     tuple(PyGettextKeyword(("{}\\((?:[^\"',]+,)\\s*" + _msg_re + r"\s*(?:\))").format(it),
-                           context_override='BLT_I18NCONTEXT_OPERATOR_DEFAULT')
+                           context_override='BLDT_I18NCONTEXT_OPERATOR_DEFAULT')
           for it in ("ED_undo_push", "ED_undo_grouped_push")) +
 
     # File handler labels
     (PyGettextKeyword(r"STRNCPY_UTF8\(fh->label,\s*" + _msg_re + r"\s*\)",
-                      context_override='BLT_I18NCONTEXT_OPERATOR_DEFAULT'),) +
+                      context_override='BLDT_I18NCONTEXT_OPERATOR_DEFAULT'),) +
 
     # bmesh operator errors
     tuple(PyGettextKeyword(("{}\\((?:[^\"',]+,){{3}}\\s*" + _msg_re + r"\s*\)").format(it))
@@ -341,7 +341,7 @@ PYGETTEXT_KEYWORDS = (() +
          + r"\s*,\s*)?(?:".join(_ctxt_re_gen(i) for i in range(PYGETTEXT_MAX_MULTI_CTXT))
          + r")?\s*,?\s*\)"
          ).format(it)
-    ) for it in ("BLT_I18N_MSGID_MULTI_CTXT",))
+    ) for it in ("BLDT_I18N_MSGID_MULTI_CTXT",))
 )
 
 # autopep8: on

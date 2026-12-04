@@ -54,9 +54,9 @@
 #include "BLO_core_file_reader.hh"
 #include "BLO_readfile.hh"
 
-#include "BLT_date_string.hh"
-#include "BLT_lang.hh"
-#include "BLT_translation.hh"
+#include "BLDT_date_string.hh"
+#include "BLDT_lang.hh"
+#include "BLDT_translation.hh"
 
 #include "BLDF_api.hh"
 
@@ -767,11 +767,11 @@ static void wm_file_read_post(bContext *C,
     }
   }
 
-  if (is_factory_startup && BLT_translate_new_dataname()) {
+  if (is_factory_startup && BLDT_translate_new_dataname()) {
     /* Translate workspace names. */
     for (WorkSpace &workspace : bmain->workspaces.items_mutable()) {
       BLK_libblock_rename(
-          *bmain, workspace.id, CTX_DATA_(BLT_I18NCONTEXT_ID_WORKSPACE, workspace.id.name + 2));
+          *bmain, workspace.id, CTX_DATA_(BLDT_I18NCONTEXT_ID_WORKSPACE, workspace.id.name + 2));
     }
   }
 
@@ -3102,7 +3102,7 @@ static wmOperatorStatus wm_homefile_read_exec(bContext *C, wmOperator *op)
   }
 
   if (use_userdef) {
-    BLT_lang_set(nullptr);
+    BLDT_lang_set(nullptr);
     BLK_callback_exec_null(CTX_data_main(C), BLK_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
   }
 
@@ -3452,7 +3452,7 @@ static std::string wm_open_mainfile_get_description(bContext * /*C*/,
   const tm mod_time = date_string::localtime_safe(stats.st_mtime);
   const time_t ts_now = time(nullptr);
   const tm now_tm = date_string::localtime_safe(ts_now);
-  const char *lang = BLT_lang_get();
+  const char *lang = BLDT_lang_get();
   std::string modified_s = blinder::date_string::datetime(mod_time,
                                                           lang,
                                                           date_string::DateFormat(U.date_format),

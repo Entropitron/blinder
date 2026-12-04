@@ -15,7 +15,7 @@
 #include "BLR_access.hh"
 #include "BLR_types.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ANIM_keyframing.hh"
 #include "ANIM_nla.hh"

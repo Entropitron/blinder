@@ -24,8 +24,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLT_lang.hh"
-#include "BLT_translation.hh"
+#include "BLDT_lang.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_types.hh"
 
@@ -73,8 +73,8 @@ struct MessageKeyRef {
 
   uint64_t hash() const
   {
-    BLI_assert(this->context == BLT_I18NCONTEXT_DEFAULT_BPYRNA ||
-               !BLT_is_default_context(this->context));
+    BLI_assert(this->context == BLDT_I18NCONTEXT_DEFAULT_BPYRNA ||
+               !BLDT_is_default_context(this->context));
     return get_default_hash(this->context, this->str);
   }
 };
@@ -136,7 +136,7 @@ static void _build_translations_cache(PyObject *py_messages, const char *locale)
 
   /* For each py dict, we'll search for full locale, then language+country, then language+variant,
    * then only language keys... */
-  BLT_lang_locale_explode(
+  BLDT_lang_locale_explode(
       locale, &language, nullptr, nullptr, &language_country, &language_variant);
 
   /* Clear the cached #Map if needed, and create a new one. */
@@ -196,7 +196,7 @@ static void _build_translations_cache(PyObject *py_messages, const char *locale)
         else {
           PyObject *tmp = PyTuple_GET_ITEM(pykey, 0);
           if (tmp == Py_None) {
-            msgctxt = BLT_I18NCONTEXT_DEFAULT_BPYRNA;
+            msgctxt = BLDT_I18NCONTEXT_DEFAULT_BPYRNA;
           }
           else if (PyUnicode_Check(tmp)) {
             msgctxt = PyUnicode_AsUTF8(tmp);
@@ -238,7 +238,7 @@ static void _build_translations_cache(PyObject *py_messages, const char *locale)
         /* Do not overwrite existing keys! */
         if (!BPY_app_translations_py_pgettext(msgctxt, msgid).has_value()) {
           MessageKey key;
-          key.context = BLT_is_default_context(msgctxt) ? BLT_I18NCONTEXT_DEFAULT_BPYRNA : msgctxt;
+          key.context = BLDT_is_default_context(msgctxt) ? BLDT_I18NCONTEXT_DEFAULT_BPYRNA : msgctxt;
           key.str = msgid;
           Py_ssize_t trans_str_len;
           const char *trans_str = PyUnicode_AsUTF8AndSize(trans, &trans_str_len);
@@ -267,7 +267,7 @@ std::optional<StringRefNull> BPY_app_translations_py_pgettext(const StringRef ms
     return std::nullopt;
   }
 
-  tmp = BLT_lang_get();
+  tmp = BLDT_lang_get();
   if (!STREQ(tmp, locale) || !get_translations_cache()) {
     /* This function may be called from C (i.e. outside of python interpreter 'context'). */
     PyGILState_STATE _py_state = PyGILState_Ensure();
@@ -282,7 +282,7 @@ std::optional<StringRefNull> BPY_app_translations_py_pgettext(const StringRef ms
 
   /* And now, simply create the key (context, messageid) and find it in the cached dict! */
   MessageKeyRef key;
-  key.context = BLT_is_default_context(msgctxt) ? BLT_I18NCONTEXT_DEFAULT_BPYRNA : msgctxt;
+  key.context = BLDT_is_default_context(msgctxt) ? BLDT_I18NCONTEXT_DEFAULT_BPYRNA : msgctxt;
   key.str = msgid;
 
   const std::string *result = get_translations_cache()->lookup_ptr_as(key);
@@ -414,11 +414,11 @@ static PyObject *app_translations_py_messages_unregister(BlenderAppTranslations 
 
 static PyTypeObject BlenderAppTranslationsContextsType;
 
-static BLT_i18n_contexts_descriptor _contexts[] = BLT_I18NCONTEXTS_DESC;
+static BLDT_i18n_contexts_descriptor _contexts[] = BLDT_I18NCONTEXTS_DESC;
 
 /* These fields are just empty placeholders, actual values get set in app_translations_struct().
  * This allows us to avoid many handwriting, and above all,
- * to keep all context definition stuff in BLT_translation.hh! */
+ * to keep all context definition stuff in BLDT_translation.hh! */
 static PyStructSequence_Field app_translations_contexts_fields[ARRAY_SIZE(_contexts)] = {
     {nullptr}};
 
@@ -432,7 +432,7 @@ static PyStructSequence_Desc app_translations_contexts_desc = {
 static PyObject *app_translations_contexts_make()
 {
   PyObject *translations_contexts;
-  BLT_i18n_contexts_descriptor *ctxt;
+  BLDT_i18n_contexts_descriptor *ctxt;
   int pos = 0;
 
   translations_contexts = PyStructSequence_New(&BlenderAppTranslationsContextsType);
@@ -471,7 +471,7 @@ PyDoc_STRVAR(
     "A named tuple containing all predefined translation contexts.\n"
     "\n"
     ".. warning::\n"
-    "   Never use a (new) context starting with \"" BLT_I18NCONTEXT_DEFAULT_BPYRNA
+    "   Never use a (new) context starting with \"" BLDT_I18NCONTEXT_DEFAULT_BPYRNA
     "\", it would be internally\n"
     "   assimilated as the default one!\n");
 PyDoc_STRVAR(
@@ -503,7 +503,7 @@ PyDoc_STRVAR(
     ":type: str\n");
 static PyObject *app_translations_locale_get(PyObject * /*self*/, void * /*userdata*/)
 {
-  return PyUnicode_FromString(BLT_lang_get());
+  return PyUnicode_FromString(BLDT_lang_get());
 }
 
 /* NOTE: defining as getter, as (even if quite unlikely), this *may* change during runtime... */
@@ -516,7 +516,7 @@ PyDoc_STRVAR(
 static PyObject *app_translations_locales_get(PyObject * /*self*/, void * /*userdata*/)
 {
   PyObject *ret;
-  const EnumPropertyItem *it, *items = BLT_lang_RNA_enum_properties();
+  const EnumPropertyItem *it, *items = BLDT_lang_RNA_enum_properties();
   int num_locales = 0, pos = 0;
 
   if (items) {
@@ -584,7 +584,7 @@ static PyObject *_py_pgettext(PyObject *args,
     return nullptr;
   }
 
-  return PyUnicode_FromString((*_pgettext)(msgctxt ? msgctxt : BLT_I18NCONTEXT_DEFAULT, msgid));
+  return PyUnicode_FromString((*_pgettext)(msgctxt ? msgctxt : BLDT_I18NCONTEXT_DEFAULT, msgid));
 #else
   PyObject *msgid, *msgctxt;
   (void)_pgettext;
@@ -609,7 +609,7 @@ PyDoc_STRVAR(
     "   .. note::\n"
     "      The ``(msgid, msgctxt)`` parameters order has been switched compared to gettext "
     "function, to allow\n"
-    "      single-parameter calls (context then defaults to BLT_I18NCONTEXT_DEFAULT).\n"
+    "      single-parameter calls (context then defaults to BLDT_I18NCONTEXT_DEFAULT).\n"
     "\n"
     "   .. note::\n"
     "      You should really rarely need to use this function in regular addon code, as all "
@@ -625,7 +625,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param msgid: The string to translate.\n"
     "   :type msgid: str\n"
-    "   :param msgctxt: The translation context (defaults to BLT_I18NCONTEXT_DEFAULT).\n"
+    "   :param msgctxt: The translation context (defaults to BLDT_I18NCONTEXT_DEFAULT).\n"
     "   :type msgctxt: str | None\n"
     "   :return: The translated string (or msgid if no translation was found).\n"
     "   :rtype: str\n"
@@ -634,7 +634,7 @@ static PyObject *app_translations_pgettext(BlenderAppTranslations * /*self*/,
                                            PyObject *args,
                                            PyObject *kw)
 {
-  return _py_pgettext(args, kw, PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext", BLT_pgettext);
+  return _py_pgettext(args, kw, PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext", BLDT_pgettext);
 }
 
 PyDoc_STRVAR(
@@ -650,7 +650,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param msgid: The string to extract.\n"
     "   :type msgid: str\n"
-    "   :param msgctxt: The translation context (defaults to BLT_I18NCONTEXT_DEFAULT).\n"
+    "   :param msgctxt: The translation context (defaults to BLDT_I18NCONTEXT_DEFAULT).\n"
     "   :type msgctxt: str | None\n"
     "   :return: The original string.\n"
     "   :rtype: str\n"
@@ -692,7 +692,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param msgid: The string to translate.\n"
     "   :type msgid: str\n"
-    "   :param msgctxt: The translation context (defaults to BLT_I18NCONTEXT_DEFAULT).\n"
+    "   :param msgctxt: The translation context (defaults to BLDT_I18NCONTEXT_DEFAULT).\n"
     "   :type msgctxt: str | None\n"
     "   :return: The translated string (or msgid if no translation was found).\n"
     "   :rtype: str\n"
@@ -702,7 +702,7 @@ static PyObject *app_translations_pgettext_iface(BlenderAppTranslations * /*self
                                                  PyObject *kw)
 {
   return _py_pgettext(
-      args, kw, PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext_iface", BLT_translate_do_iface);
+      args, kw, PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext_iface", BLDT_translate_do_iface);
 }
 
 PyDoc_STRVAR(
@@ -718,7 +718,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param msgid: The string to translate.\n"
     "   :type msgid: str\n"
-    "   :param msgctxt: The translation context (defaults to BLT_I18NCONTEXT_DEFAULT).\n"
+    "   :param msgctxt: The translation context (defaults to BLDT_I18NCONTEXT_DEFAULT).\n"
     "   :type msgctxt: str | None\n"
     "   :return: The translated string (or msgid if no translation was found).\n"
     "   :rtype: str\n"
@@ -728,7 +728,7 @@ static PyObject *app_translations_pgettext_tip(BlenderAppTranslations * /*self*/
                                                PyObject *kw)
 {
   return _py_pgettext(
-      args, kw, PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext_tip", BLT_translate_do_tooltip);
+      args, kw, PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext_tip", BLDT_translate_do_tooltip);
 }
 
 PyDoc_STRVAR(
@@ -744,7 +744,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param msgid: The string to translate.\n"
     "   :type msgid: str\n"
-    "   :param msgctxt: The translation context (defaults to BLT_I18NCONTEXT_DEFAULT).\n"
+    "   :param msgctxt: The translation context (defaults to BLDT_I18NCONTEXT_DEFAULT).\n"
     "   :type msgctxt: str | None\n"
     "   :return: The translated string (or msgid if no translation was found).\n"
     "   :rtype: str\n"
@@ -754,7 +754,7 @@ static PyObject *app_translations_pgettext_rpt(BlenderAppTranslations * /*self*/
                                                PyObject *kw)
 {
   return _py_pgettext(
-      args, kw, PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext_rpt", BLT_translate_do_report);
+      args, kw, PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext_rpt", BLDT_translate_do_report);
 }
 
 PyDoc_STRVAR(
@@ -770,7 +770,7 @@ PyDoc_STRVAR(
     "\n"
     "   :param msgid: The string to translate.\n"
     "   :type msgid: str\n"
-    "   :param msgctxt: The translation context (defaults to BLT_I18NCONTEXT_DEFAULT).\n"
+    "   :param msgctxt: The translation context (defaults to BLDT_I18NCONTEXT_DEFAULT).\n"
     "   :type msgctxt: str | None\n"
     "   :return: The translated string (or ``msgid`` if no translation was found).\n"
     "   :rtype: str\n"
@@ -782,7 +782,7 @@ static PyObject *app_translations_pgettext_data(BlenderAppTranslations * /*self*
   return _py_pgettext(args,
                       kw,
                       PY_PGETTEXT_FORMAT ":blinder.app.translations.pgettext_data",
-                      BLT_translate_do_new_dataname);
+                      BLDT_translate_do_new_dataname);
 }
 
 PyDoc_STRVAR(
@@ -821,7 +821,7 @@ static PyObject *app_translations_locale_explode(BlenderAppTranslations * /*self
     return nullptr;
   }
 
-  BLT_lang_locale_explode(
+  BLDT_lang_locale_explode(
       locale, &language, &country, &variant, &language_country, &language_variant);
 
   ret_tuple = Py_BuildValue(
@@ -907,7 +907,7 @@ static PyObject *app_translations_new(PyTypeObject *type, PyObject *args, PyObje
     _translations = reinterpret_cast<BlenderAppTranslations *>(type->tp_alloc(type, 0));
     if (_translations) {
       PyObject *py_ctxts;
-      BLT_i18n_contexts_descriptor *ctxt;
+      BLDT_i18n_contexts_descriptor *ctxt;
 
       _translations->contexts = app_translations_contexts_make();
 
@@ -1006,7 +1006,7 @@ PyObject *BPY_app_translations_struct()
 
   /* Let's finalize our contexts `PyStructSequence` definition! */
   {
-    BLT_i18n_contexts_descriptor *ctxt;
+    BLDT_i18n_contexts_descriptor *ctxt;
     PyStructSequence_Field *desc;
 
     /* We really populate the contexts' fields here! */

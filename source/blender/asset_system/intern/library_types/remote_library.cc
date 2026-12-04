@@ -17,7 +17,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_threads.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_appdir.hh"
 #include "BLK_context.hh"

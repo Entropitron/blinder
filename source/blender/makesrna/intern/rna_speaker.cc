@@ -15,7 +15,7 @@
 
 #include "BLD_speaker_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #ifdef BLR_RUNTIME
 
@@ -43,7 +43,7 @@ static void rna_def_speaker(BlenderRNA *brna)
   BLR_def_property_boolean_sdna(prop, nullptr, "flag", SPK_MUTED);
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_ui_text(prop, "Mute", "Mute the speaker");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SOUND);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SOUND);
 #  if 0
   BLR_def_property_update(prop, 0, "rna_Speaker_update");
 #  endif
@@ -148,7 +148,7 @@ static void rna_def_speaker(BlenderRNA *brna)
   prop = BLR_def_property(srna, "volume", PROP_FLOAT, PROP_FACTOR);
   BLR_def_property_range(prop, 0.0f, 1.0f);
   BLR_def_property_ui_text(prop, "Volume", "How loud the sound is");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SOUND);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SOUND);
 #  if 0
   BLR_def_property_float_funcs(prop, nullptr, "rna_Speaker_volume_set", nullptr);
   BLR_def_property_update(prop, 0, "rna_Speaker_update");
@@ -157,7 +157,7 @@ static void rna_def_speaker(BlenderRNA *brna)
   prop = BLR_def_property(srna, "pitch", PROP_FLOAT, PROP_NONE);
   BLR_def_property_range(prop, 0.1f, 10.0f);
   BLR_def_property_ui_text(prop, "Pitch", "Playback pitch of the sound");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SOUND);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_SOUND);
 #  if 0
   BLR_def_property_float_funcs(prop, nullptr, "rna_Speaker_pitch_set", nullptr);
   BLR_def_property_update(prop, 0, "rna_Speaker_update");

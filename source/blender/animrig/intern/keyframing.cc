@@ -33,7 +33,7 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_task.hh"
 #include "BLI_utildefines.hh"
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"

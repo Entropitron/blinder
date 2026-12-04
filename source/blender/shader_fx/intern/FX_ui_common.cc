@@ -22,7 +22,7 @@
 
 #include "ED_object.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -122,7 +122,7 @@ static void gpencil_shaderfx_ops_extra_draw(bContext *C, ui::Layout *layout, voi
 
   /* Duplicate. */
   layout->op("OBJECT_OT_shaderfx_copy",
-             CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Duplicate"),
+             CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Duplicate"),
              ICON_DUPLICATE);
 
   layout->separator();
@@ -218,7 +218,7 @@ PanelType *shaderfx_panel_register(ARegionType *region_type, ShaderFxType type, 
   BLK_shaderfxType_panel_id(type, panel_type->idname);
   STRNCPY_UTF8(panel_type->label, "");
   STRNCPY_UTF8(panel_type->context, "shaderfx");
-  STRNCPY_UTF8(panel_type->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(panel_type->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
 
   panel_type->draw_header = shaderfx_panel_header;
   panel_type->draw = draw;
@@ -249,7 +249,7 @@ PanelType *shaderfx_subpanel_register(ARegionType *region_type,
   SNPRINTF_UTF8(panel_type->idname, "%s_%s", parent->idname, name);
   STRNCPY_UTF8(panel_type->label, label);
   STRNCPY_UTF8(panel_type->context, "shaderfx");
-  STRNCPY_UTF8(panel_type->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(panel_type->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
 
   panel_type->draw_header = draw_header;
   panel_type->draw = draw;

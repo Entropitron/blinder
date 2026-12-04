@@ -46,7 +46,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .default_value(1)
       .evaluated_geometry_field()
       .description("The number of duplicates to create for each element")
-      .translation_context(BLT_I18NCONTEXT_COUNTABLE);
+      .translation_context(BLDT_I18NCONTEXT_COUNTABLE);
 
   b.add_output<decl::Geometry>("Geometry"_ustr)
       .propagate_all_geometry()

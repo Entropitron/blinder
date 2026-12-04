@@ -20,7 +20,7 @@
 
 #include "GEO_transform.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"

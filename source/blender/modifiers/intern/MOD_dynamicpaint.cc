@@ -12,7 +12,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_dynamicpaint_types.h"
 #include "BLD_object_force_types.h"

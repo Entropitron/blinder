@@ -33,7 +33,7 @@
 
 #include "UI_interface_layout.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "interface_intern.hh"
 #include "interface_regions_intern.hh"

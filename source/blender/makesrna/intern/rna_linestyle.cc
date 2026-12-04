@@ -10,7 +10,7 @@
 
 #include "BLI_math_rotation_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -615,7 +615,7 @@ static void rna_def_linestyle_mtex(BlenderRNA *brna)
   prop = BLR_def_property(srna, "mapping", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, prop_mapping_items);
   BLR_def_property_ui_text(prop, "Mapping", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_IMAGE);
   BLR_def_property_update(prop, 0, "rna_LineStyle_update");
 
   /* map to */
@@ -632,7 +632,7 @@ static void rna_def_linestyle_mtex(BlenderRNA *brna)
   prop = BLR_def_property(srna, "texture_coords", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_sdna(prop, nullptr, "texco");
   BLR_def_property_enum_items(prop, texco_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_TEXTURE);
   BLR_def_property_ui_text(prop,
                            "Texture Coordinates",
                            "Texture coordinates used to map the texture onto the background");
@@ -1316,7 +1316,7 @@ static void rna_def_linestyle_modifiers(BlenderRNA *brna)
                            "Error",
                            "Maximum distance allowed between the new Bézier curve and the "
                            "original backbone geometry");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_AMOUNT);
   BLR_def_property_update(prop, NC_LINESTYLE, "rna_LineStyle_update");
 
   srna = BLR_def_struct(
@@ -1365,7 +1365,7 @@ static void rna_def_linestyle_modifiers(BlenderRNA *brna)
   prop = BLR_def_property(srna, "smooth", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "flags", LS_MODIFIER_SPATIAL_NOISE_SMOOTH);
   BLR_def_property_ui_text(prop, "Smooth", "If true, the spatial noise is smooth");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_FREESTYLELINESTYLE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_FREESTYLELINESTYLE);
   BLR_def_property_update(prop, NC_LINESTYLE, "rna_LineStyle_update");
 
   prop = BLR_def_property(srna, "use_pure_random", PROP_BOOLEAN, PROP_NONE);
@@ -1479,7 +1479,7 @@ static void rna_def_linestyle_modifiers(BlenderRNA *brna)
       prop,
       "Error",
       "Maximum distance between the original stroke and its polygonal approximation");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_AMOUNT);
   BLR_def_property_update(prop, NC_LINESTYLE, "rna_LineStyle_update");
 
   srna = BLR_def_struct(

@@ -17,7 +17,7 @@
 #include "BLK_node_legacy_types.hh"
 #include "BLK_node_runtime.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_curves.hh"
 #include "ED_node.hh"

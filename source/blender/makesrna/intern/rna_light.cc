@@ -10,7 +10,7 @@
 
 #include "BLI_math_rotation_c.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -154,13 +154,13 @@ static void rna_def_light(BlenderRNA *brna)
   BLR_def_struct_sdna(srna, "Light");
   BLR_def_struct_refine_func(srna, "rna_Light_refine");
   BLR_def_struct_ui_text(srna, "Light", "Light data-block for lighting a scene");
-  BLR_def_struct_translation_context(srna, BLT_I18NCONTEXT_ID_LIGHT);
+  BLR_def_struct_translation_context(srna, BLDT_I18NCONTEXT_ID_LIGHT);
   BLR_def_struct_ui_icon(srna, ICON_LIGHT_DATA);
 
   prop = BLR_def_property(srna, "type", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, rna_enum_light_type_items);
   BLR_def_property_ui_text(prop, "Type", "Type of light");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_LIGHT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_LIGHT);
   BLR_def_property_update(prop, 0, "rna_Light_draw_update");
 
   BLR_define_lib_overridable(true);
@@ -169,7 +169,7 @@ static void rna_def_light(BlenderRNA *brna)
   BLR_def_property_boolean_sdna(prop, nullptr, "mode", LA_USE_TEMPERATURE);
   BLR_def_property_ui_text(
       prop, "Use Temperature", "Use blackbody temperature to define a natural light color");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_LIGHT);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_LIGHT);
   BLR_def_property_update(prop, 0, "rna_Light_draw_update");
 
   prop = BLR_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
@@ -304,7 +304,7 @@ static void rna_def_light_energy(StructRNA *srna, const short light_type)
       BLR_def_property_ui_range(prop, 0.0f, 10.0f, 1, 3);
       BLR_def_property_ui_text(
           prop, "Strength", "Sunlight strength in watts per meter squared (W/m²)");
-      BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_LIGHT);
+      BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_LIGHT);
       BLR_def_property_update(prop, 0, "rna_Light_draw_update");
       break;
     }
@@ -318,7 +318,7 @@ static void rna_def_light_energy(StructRNA *srna, const short light_type)
           "Power",
           "The energy this light would emit over its entire area "
           "if it wasn't limited by the spot angle, in units of radiant power (W)");
-      BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_LIGHT);
+      BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_LIGHT);
       BLR_def_property_update(prop, 0, "rna_Light_draw_update");
       break;
     }
@@ -331,7 +331,7 @@ static void rna_def_light_energy(StructRNA *srna, const short light_type)
                                "Power",
                                "Light energy emitted over the entire area of the light in all "
                                "directions, in units of radiant power (W)");
-      BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_LIGHT);
+      BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_LIGHT);
       BLR_def_property_update(prop, 0, "rna_Light_draw_update");
       break;
     }

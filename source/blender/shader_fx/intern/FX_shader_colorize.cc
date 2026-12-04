@@ -12,7 +12,7 @@
 
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_screen_types.h"
 #include "BLD_shader_fx_types.h"

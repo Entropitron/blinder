@@ -39,7 +39,7 @@
 #include "BLK_screen.hh"
 #include "BLK_workspace.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_access.hh"
 #include "BLR_enum_types.hh"
@@ -1160,7 +1160,7 @@ const char *WM_key_event_string(const short type, const bool compact)
           single_glyph = BLI_STR_UTF8_UPWARDS_WHITE_ARROW;
         }
         return key_event_glyph_or_text(
-            font_id, CTX_IFACE_(BLT_I18NCONTEXT_ID_WINDOWMANAGER, "Shift"), single_glyph);
+            font_id, CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER, "Shift"), single_glyph);
       }
       case EVT_LEFTCTRLKEY:
       case EVT_RIGHTCTRLKEY:
@@ -1190,7 +1190,7 @@ const char *WM_key_event_string(const short type, const bool compact)
       }
       case EVT_TABKEY:
         return key_event_glyph_or_text(
-            font_id, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Tab"), BLI_STR_UTF8_HORIZONTAL_TAB_KEY);
+            font_id, CTX_N_(BLDT_I18NCONTEXT_UI_EVENTS, "Tab"), BLI_STR_UTF8_HORIZONTAL_TAB_KEY);
       case EVT_BACKSPACEKEY:
         return key_event_glyph_or_text(font_id, IFACE_("Bksp"), BLI_STR_UTF8_ERASE_TO_THE_LEFT);
       case EVT_ESCKEY:
@@ -1202,7 +1202,7 @@ const char *WM_key_event_string(const short type, const bool compact)
         return key_event_glyph_or_text(font_id, IFACE_("Enter"), BLI_STR_UTF8_RETURN_SYMBOL);
       case EVT_SPACEKEY:
         return key_event_glyph_or_text(
-            font_id, CTX_IFACE_(BLT_I18NCONTEXT_UI_EVENTS, "Space"), BLI_STR_UTF8_OPEN_BOX);
+            font_id, CTX_IFACE_(BLDT_I18NCONTEXT_UI_EVENTS, "Space"), BLI_STR_UTF8_OPEN_BOX);
       case EVT_LEFTARROWKEY:
         return key_event_glyph_or_text(font_id, IFACE_("Left"), BLI_STR_UTF8_LEFTWARDS_ARROW);
       case EVT_UPARROWKEY:
@@ -1229,7 +1229,7 @@ const char *WM_key_event_string(const short type, const bool compact)
     return IFACE_(it->description);
   }
 
-  return CTX_IFACE_(BLT_I18NCONTEXT_UI_EVENTS, it->name);
+  return CTX_IFACE_(BLDT_I18NCONTEXT_UI_EVENTS, it->name);
 }
 
 std::optional<std::string> WM_keymap_item_raw_to_string(const int8_t shift,

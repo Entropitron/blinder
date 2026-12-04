@@ -74,7 +74,7 @@
 #include "BLR_prototypes.hh"
 
 #include "BLDF_api.hh"
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #ifdef WITH_PYTHON
 #  include "BPY_extern_run.hh"
@@ -544,7 +544,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
     if (expr_result != nullptr) {
       /* NOTE: This is a very weak hack to get a valid translation most of the time...
        * Proper way to do would be to get i18n context from the item, somehow. */
-      const char *label_str = CTX_TIP_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, expr_result);
+      const char *label_str = CTX_TIP_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, expr_result);
       if (label_str == expr_result) {
         label_str = TIP_(expr_result);
       }
@@ -1384,11 +1384,11 @@ static std::unique_ptr<TooltipData> tooltip_data_from_gizmo(bContext *C, wmGizmo
     GizmoOpActions gzop_actions[] = {
         {
             gz->highlight_part,
-            use_drag ? CTX_TIP_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Click") : nullptr,
+            use_drag ? CTX_TIP_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Click") : nullptr,
         },
         {
             use_drag ? gz->drag_part : -1,
-            use_drag ? CTX_TIP_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Drag") : nullptr,
+            use_drag ? CTX_TIP_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Drag") : nullptr,
         },
     };
 

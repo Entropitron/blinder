@@ -14,7 +14,7 @@
 #include "BLK_node.hh"
 #include "BLK_node_legacy_types.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "UI_resources.hh"
 

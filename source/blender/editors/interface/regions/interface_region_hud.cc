@@ -29,7 +29,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_view2d.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_screen.hh"
 
@@ -188,7 +188,7 @@ static void hud_panels_register(ARegionType *art, int space_type, int region_typ
   PanelType *pt = MEM_new_zeroed<PanelType>(__func__);
   STRNCPY_UTF8(pt->idname, "OPERATOR_PT_redo");
   STRNCPY_UTF8(pt->label, N_("Redo"));
-  STRNCPY_UTF8(pt->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+  STRNCPY_UTF8(pt->translation_context, BLDT_I18NCONTEXT_DEFAULT_BPYRNA);
   pt->draw_header = hud_panel_operator_redo_draw_header;
   pt->draw = hud_panel_operator_redo_draw;
   pt->poll = hud_panel_operator_redo_poll;

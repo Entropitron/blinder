@@ -32,7 +32,7 @@
 #include "BLK_context.hh"
 #include "BLK_preferences.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -527,7 +527,7 @@ static ui::Block *wm_block_splash_create(bContext *C, ARegion *region, void * /*
                ICON_STATUS_WARNING_FILLED);
 
     PointerRNA op_ptr = row2.op("WM_OT_url_open",
-                                CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Learn More"),
+                                CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT, "Learn More"),
                                 ICON_URL,
                                 wm::OpCallContext::InvokeDefault,
                                 UI_ITEM_NONE);

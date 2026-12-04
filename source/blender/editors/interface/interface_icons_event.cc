@@ -16,7 +16,7 @@
 
 #include "BLDF_api.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "interface_intern.hh"
 
@@ -278,7 +278,7 @@ void icon_draw_rect_input(const float x,
   }
   else if (icon_id == ICON_EVENT_HOME) {
     icon_draw_rect_input_text(&rect,
-                              CTX_IFACE_(BLT_I18NCONTEXT_UI_EVENTS, "Home"),
+                              CTX_IFACE_(BLDT_I18NCONTEXT_UI_EVENTS, "Home"),
                               aspect,
                               alpha,
                               inverted,
@@ -315,7 +315,7 @@ void icon_draw_rect_input(const float x,
   }
   else if (icon_id == ICON_EVENT_SPACEKEY) {
     icon_draw_rect_input_text(&rect,
-                              CTX_IFACE_(BLT_I18NCONTEXT_UI_EVENTS, "Space"),
+                              CTX_IFACE_(BLDT_I18NCONTEXT_UI_EVENTS, "Space"),
                               aspect,
                               alpha,
                               inverted,

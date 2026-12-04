@@ -22,7 +22,7 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_global.hh" /* G.background only */
 #include "BLK_report.hh"

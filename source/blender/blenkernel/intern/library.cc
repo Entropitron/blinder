@@ -26,7 +26,7 @@
 #include "BLI_string.hh"
 #include "BLI_vector_set.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLO_read_write.hh"
 
@@ -222,7 +222,7 @@ IDTypeInfo IDType_ID_LI = {
     .struct_size = sizeof(Library),
     .name = "Library",
     .name_plural = N_("libraries"),
-    .translation_context = BLT_I18NCONTEXT_ID_LIBRARY,
+    .translation_context = BLDT_I18NCONTEXT_ID_LIBRARY,
     .flags = IDTYPE_FLAGS_NO_LIBLINKING | IDTYPE_FLAGS_NO_ANIMDATA | IDTYPE_FLAGS_NEVER_UNUSED,
     .asset_type_info = nullptr,
 

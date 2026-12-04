@@ -26,7 +26,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_vector_set.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLO_read_write.hh"
 

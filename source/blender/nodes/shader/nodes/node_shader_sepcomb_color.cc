@@ -55,7 +55,7 @@ static void sh_node_sepcolor_declare(NodeDeclarationBuilder &b)
       case NODE_COMBSEP_COLOR_HSL:
         return IFACE_("Lightness");
       case NODE_COMBSEP_COLOR_HSV:
-        return CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "Value");
+        return CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "Value");
     }
   });
 }
@@ -191,7 +191,7 @@ static void sh_node_combcolor_declare(NodeDeclarationBuilder &b)
           case NODE_COMBSEP_COLOR_HSL:
             return IFACE_("Lightness");
           case NODE_COMBSEP_COLOR_HSV:
-            return CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "Value");
+            return CTX_IFACE_(BLDT_I18NCONTEXT_COLOR, "Value");
         }
       });
   b.add_output<decl::Color>("Color"_ustr);

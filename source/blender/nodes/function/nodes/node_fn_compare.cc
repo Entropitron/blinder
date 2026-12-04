@@ -8,7 +8,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -69,9 +69,9 @@ static void node_declare(NodeDeclarationBuilder &b)
     const bool is_data_block = is_supported_data_block_type(ntree, data_type);
 
     auto &a_input =
-        b.add_input(data_type, "A"_ustr).translation_context(BLT_I18NCONTEXT_ID_NODETREE);
+        b.add_input(data_type, "A"_ustr).translation_context(BLDT_I18NCONTEXT_ID_NODETREE);
     auto &b_input =
-        b.add_input(data_type, "B"_ustr).translation_context(BLT_I18NCONTEXT_ID_NODETREE);
+        b.add_input(data_type, "B"_ustr).translation_context(BLDT_I18NCONTEXT_ID_NODETREE);
 
     if (data_type == SOCK_STRING || is_data_block) {
       a_input.optional_label();

@@ -47,7 +47,7 @@
 #include "BLI_string_utils.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_anim_types.h"
 #include "BLD_brush_types.h"

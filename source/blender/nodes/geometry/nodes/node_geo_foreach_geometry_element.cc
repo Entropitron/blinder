@@ -200,7 +200,7 @@ static void node_label(const bNodeTree * /*ntree*/,
                        const int label_maxncpy)
 {
   BLI_strncpy_utf8(
-      label, CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, "For Each Element"), label_maxncpy);
+      label, CTX_IFACE_(BLDT_I18NCONTEXT_ID_NODETREE, "For Each Element"), label_maxncpy);
 }
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)

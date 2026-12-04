@@ -95,7 +95,7 @@
 
 #  include "NOD_defaults.hh"
 
-#  include "BLT_translation.hh"
+#  include "BLDT_translation.hh"
 
 #  ifdef WITH_PYTHON
 #    include "BPY_extern.hh"

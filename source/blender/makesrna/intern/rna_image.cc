@@ -11,7 +11,7 @@
 #include "BLD_image_types.h"
 #include "BLD_scene_types.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -1178,7 +1178,7 @@ static void rna_def_image(BlenderRNA *brna)
 
   prop = BLR_def_property(srna, "source", PROP_ENUM, PROP_NONE);
   BLR_def_property_enum_items(prop, image_source_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_IMAGE);
   BLR_def_property_enum_funcs(prop, nullptr, "rna_Image_source_set", "rna_Image_source_itemf");
   BLR_def_property_ui_text(prop, "Source", "Where the image comes from");
   BLR_def_property_update(prop, NC_IMAGE | ND_DISPLAY, nullptr);

@@ -16,7 +16,7 @@
 
 #include "ED_screen.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "UI_interface_types.hh"
 

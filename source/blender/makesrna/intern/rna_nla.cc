@@ -14,7 +14,7 @@
 #include "ANIM_action.hh"
 #include "ANIM_nla.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -819,7 +819,7 @@ static void rna_def_nlastrip(BlenderRNA *brna)
   BLR_def_property_clear_flag(
       prop, PROP_EDITABLE); /* XXX for now, not editable, since this is dangerous */
   BLR_def_property_enum_items(prop, prop_type_items);
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_ACTION);
   BLR_def_property_ui_text(prop, "Type", "Type of NLA Strip");
   BLR_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
 

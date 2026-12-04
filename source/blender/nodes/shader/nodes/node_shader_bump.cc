@@ -28,7 +28,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description(
           "Strength of the bump mapping effect, interpolating between "
           "no bump mapping and full bump mapping")
-      .translation_context(BLT_I18NCONTEXT_AMOUNT);
+      .translation_context(BLDT_I18NCONTEXT_AMOUNT);
 #define SOCK_DISTANCE_ID 1
   b.add_input<decl::Float>("Distance"_ustr)
       .default_value(0.001f)

@@ -53,7 +53,7 @@
 
 #include "BLO_readfile.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_action.hh"
 #include "BLK_anim_data.hh"
@@ -1739,7 +1739,7 @@ IDTypeInfo IDType_ID_SCE = {
     .struct_size = sizeof(Scene),
     .name = "Scene",
     .name_plural = N_("scenes"),
-    .translation_context = BLT_I18NCONTEXT_ID_SCENE,
+    .translation_context = BLDT_I18NCONTEXT_ID_SCENE,
     .flags = IDTYPE_FLAGS_NEVER_UNUSED,
     .asset_type_info = nullptr,
 

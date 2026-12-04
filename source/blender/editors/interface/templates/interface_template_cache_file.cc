@@ -14,7 +14,7 @@
 #include "BLK_scene.hh"
 #include "BLK_screen.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_cachefile_types.h"
 #include "BLD_space_types.h"

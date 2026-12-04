@@ -52,7 +52,7 @@
 #include "BLK_undo_system.hh"
 #include "BLK_workspace.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_fileselect.hh"
 #include "ED_geometry.hh"

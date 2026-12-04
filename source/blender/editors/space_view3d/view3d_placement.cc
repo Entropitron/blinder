@@ -23,7 +23,7 @@
 #include "BLK_paint.hh"
 #include "BLK_screen.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLR_access.hh"
 #include "BLR_define.hh"

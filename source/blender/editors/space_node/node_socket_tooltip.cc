@@ -23,7 +23,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_string.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_collection_types.h"
 #include "BLD_material_types.h"

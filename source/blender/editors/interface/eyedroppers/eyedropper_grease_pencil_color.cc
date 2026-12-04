@@ -16,7 +16,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_brush_types.h"
 #include "BLD_material_types.h"
@@ -107,7 +107,7 @@ static void eyedropper_grease_pencil_status_indicators(bContext *C,
       break;
     }
     case MaterialMode::Both: {
-      header += CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL, "Both");
+      header += CTX_IFACE_(BLDT_I18NCONTEXT_ID_GPENCIL, "Both");
       break;
     }
   }
@@ -475,7 +475,7 @@ void UI_OT_eyedropper_grease_pencil_color(wmOperatorType *ot)
                           int(greasepencil::MaterialMode::Stroke),
                           "Material Mode",
                           "");
-  BLR_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  BLR_def_property_translation_context(ot->prop, BLDT_I18NCONTEXT_ID_GPENCIL);
 }
 
 }  // namespace blinder::ui

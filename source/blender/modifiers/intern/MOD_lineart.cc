@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLO_read_write.hh"
 
@@ -368,7 +368,7 @@ static void edge_types_panel_draw(const bContext * /*C*/, Panel *panel)
   entry->prop(ptr,
               "use_shadow",
               UI_ITEM_NONE,
-              CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL, "Cast Shadow"),
+              CTX_IFACE_(BLDT_I18NCONTEXT_ID_GPENCIL, "Cast Shadow"),
               ICON_NONE);
 
   layout.label(IFACE_("Options"), ICON_NONE);

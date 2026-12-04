@@ -24,7 +24,7 @@
 #include "BLI_string.hh"
 
 #include "BLDF_api.hh"
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_space_types.h"
 #include "BLD_workspace_types.h"
@@ -353,9 +353,9 @@ void uiTemplateInputStatus(Layout *layout, bContext *C)
   for (int i = 0; i < 3; i++) {
     row.alignment_set(LayoutAlign::Left);
 
-    const char *msg = CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT,
+    const char *msg = CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT,
                                  WM_window_cursor_keymap_status_get(win, i, 0));
-    const char *msg_drag = CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT,
+    const char *msg_drag = CTX_IFACE_(BLDT_I18NCONTEXT_OPERATOR_DEFAULT,
                                       WM_window_cursor_keymap_status_get(win, i, 1));
 
     if (msg) {

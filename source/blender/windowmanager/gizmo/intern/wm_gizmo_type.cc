@@ -77,8 +77,8 @@ static wmGizmoType *wm_gizmotype_append__begin()
   gzt->srna = BLR_def_struct_ptr(&BLR_blender_rna_get(), "", BLR_GizmoProperties);
 #if 0
   /* Set the default i18n context now, so that opfunc can redefine it if needed! */
-  BLR_def_struct_translation_context(ot->srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  ot->translation_context = BLT_I18NCONTEXT_OPERATOR_DEFAULT;
+  BLR_def_struct_translation_context(ot->srna, BLDT_I18NCONTEXT_OPERATOR_DEFAULT);
+  ot->translation_context = BLDT_I18NCONTEXT_OPERATOR_DEFAULT;
 #endif
   return gzt;
 }

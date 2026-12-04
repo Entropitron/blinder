@@ -25,7 +25,7 @@
 #include "BLK_appdir.hh" /* own include */
 #include "BLK_blender_version.h"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "GHOST_ISystemPaths.hh"
 

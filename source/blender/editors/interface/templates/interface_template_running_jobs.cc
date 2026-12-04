@@ -20,7 +20,7 @@
 #include "BLI_time.hh"
 
 #include "BLI_timecode.hh"
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "ED_screen.hh"
 

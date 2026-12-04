@@ -53,7 +53,7 @@
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 #include "BLI_vector_set.hh"
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "IMB_imbuf.hh"
 
@@ -2533,7 +2533,7 @@ IDTypeInfo IDType_ID_NT = {
     .struct_size = sizeof(bNodeTree),
     .name = "NodeTree",
     .name_plural = N_("node_groups"),
-    .translation_context = BLT_I18NCONTEXT_ID_NODETREE,
+    .translation_context = BLDT_I18NCONTEXT_ID_NODETREE,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = &AssetType_NT,
 

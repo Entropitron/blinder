@@ -24,7 +24,7 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLD_mask_types.h"
 #include "BLD_movieclip_types.h"
@@ -200,7 +200,7 @@ IDTypeInfo IDType_ID_MSK = {
     .struct_size = sizeof(Mask),
     .name = "Mask",
     .name_plural = N_("masks"),
-    .translation_context = BLT_I18NCONTEXT_ID_MASK,
+    .translation_context = BLDT_I18NCONTEXT_ID_MASK,
     .flags = IDTYPE_FLAGS_APPEND_IS_REUSABLE,
     .asset_type_info = nullptr,
 

@@ -13,7 +13,7 @@
 #include "BLR_access.hh"
 #include "BLR_enum_types.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_attribute.hh"
 #include "BLK_attribute_legacy_convert.hh"

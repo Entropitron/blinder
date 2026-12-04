@@ -13,7 +13,7 @@
 #include "BLK_object.hh"
 
 #include "BLI_listbase.hh"
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_tree_view.hh"

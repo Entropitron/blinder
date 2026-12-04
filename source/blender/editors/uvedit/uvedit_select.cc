@@ -34,7 +34,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector_list.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "BLK_context.hh"
 #include "BLK_customdata.hh"
@@ -7037,7 +7037,7 @@ void UV_OT_select_similar(wmOperatorType *ot)
   /* properties */
   PropertyRNA *prop = ot->prop = BLR_def_enum(
       ot->srna, "type", uv_select_similar_type_items, SIMVERT_NORMAL, "Type", "");
-  BLR_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
+  BLR_def_property_translation_context(prop, BLDT_I18NCONTEXT_ID_MESH);
   BLR_def_enum_funcs(prop, uv_select_similar_type_itemf);
   BLR_def_enum(ot->srna, "compare", prop_similar_compare_types, SIM_CMP_EQ, "Compare", "");
   BLR_def_float(ot->srna, "threshold", 0.0f, 0.0f, 1.0f, "Threshold", "", 0.0f, 1.0f);

@@ -8,7 +8,7 @@
 
 #include "BLI_string_ref.hh"
 
-#include "BLT_translation.hh"
+#include "BLDT_translation.hh"
 
 #include "WM_keymap.hh"
 
@@ -203,14 +203,14 @@ bool template_event_from_keymap_item(Layout *layout,
     }
 
     layout->separator(0.2f);
-    layout->label(CTX_IFACE_(BLT_I18NCONTEXT_ID_WINDOWMANAGER, text.c_str()), ICON_NONE);
+    layout->label(CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER, text.c_str()), ICON_NONE);
     layout->separator(0.6f);
     ok = true;
   }
   else if (text_fallback) {
     const char *event_text = WM_key_event_string(kmi->type, true);
     layout->label(event_text, ICON_NONE);
-    layout->label(CTX_IFACE_(BLT_I18NCONTEXT_ID_WINDOWMANAGER, text.c_str()), ICON_NONE);
+    layout->label(CTX_IFACE_(BLDT_I18NCONTEXT_ID_WINDOWMANAGER, text.c_str()), ICON_NONE);
     layout->separator(0.6f);
     ok = true;
   }
