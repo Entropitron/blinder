@@ -61,7 +61,7 @@ TEST(bsl_grammar, PreprocessorDirectives)
 TEST(bsl_grammar, NamespaceDeclarations)
 {
   TestParser parser(
-      "namespace blender::gpu::shader {\n"
+      "namespace blinder::gpu::shader {\n"
       "  struct InnerStruct {};\n"
       "}");
   EXPECT_EQ(parser.error(), "");
@@ -70,7 +70,7 @@ TEST(bsl_grammar, NamespaceDeclarations)
 TEST(bsl_grammar, UsingStatements)
 {
   TestParser parser(
-      "using namespace blender::gpu;\n"
+      "using namespace blinder::gpu;\n"
       "using MyType = other::Namespace::Type;");
   EXPECT_EQ(parser.error(), "");
 }

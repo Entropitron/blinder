@@ -55,14 +55,14 @@ TEST(makesrna_test, forward_struct_declarations_scoped_struct_set)
       "POINTERRNA1",
       "pointerrna3",
       "Object",
-      "blender::UI::FooStruct",
+      "blinder::UI::FooStruct",
       "Scene",
       "Addons",
       "bAddon",
-      "blender::Vector",
-      "blender::Map",
-      "blender::ui::Layout",
-      "blender::ui::PieLayout",
+      "blinder::Vector",
+      "blinder::Map",
+      "blinder::ui::Layout",
+      "blinder::ui::PieLayout",
   };
   rna_write_struct_forward_declarations(stream, test_structs);
   const char *expected_stream =
@@ -76,19 +76,19 @@ TEST(makesrna_test, forward_struct_declarations_scoped_struct_set)
       "struct pointerrna3;\n"
       "struct Scene;\n"
 
-      "namespace blender {\n"
+      "namespace blinder {\n"
       "struct Map;\n"
       "struct Vector;\n"
-      "}; // namespace blender\n"
+      "}; // namespace blinder\n"
 
-      "namespace blender::UI {\n"
+      "namespace blinder::UI {\n"
       "struct FooStruct;\n"
-      "}; // namespace blender::UI\n"
+      "}; // namespace blinder::UI\n"
 
-      "namespace blender::ui {\n"
+      "namespace blinder::ui {\n"
       "struct Layout;\n"
       "struct PieLayout;\n"
-      "}; // namespace blender::ui\n";
+      "}; // namespace blinder::ui\n";
 
   EXPECT_EQ(stream.str(), expected_stream);
 }
