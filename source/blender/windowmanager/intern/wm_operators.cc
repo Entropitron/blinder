@@ -279,7 +279,7 @@ std::string WM_operator_pystring_ex(bContext *C,
   int max_prop_length = 10;
 
   WM_operator_py_idname(idname_py, ot->idname);
-  ss << "bpy.ops." << idname_py << "(";
+  ss << "blinder.ops." << idname_py << "(";
 
   if (op && op->macro.first()) {
     /* Special handling for macros, else we only get default values in this case... */
@@ -726,7 +726,7 @@ static std::optional<std::string> wm_prop_pystring_from_context(bContext *C,
   if (!member_id_data_path.has_value()) {
     return std::nullopt;
   }
-  return "bpy.context." + member_id_data_path.value();
+  return "blinder.context." + member_id_data_path.value();
 }
 
 std::optional<std::string> WM_prop_pystring_assign(bContext *C,

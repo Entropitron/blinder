@@ -445,8 +445,8 @@ void WM_keyconfig_reload(bContext *C)
 {
   if (CTX_py_init_get(C) && !G.background) {
 #ifdef WITH_PYTHON
-    const char *imports[] = {"bpy", nullptr};
-    BPY_run_string_eval(C, imports, "bpy.utils.keyconfig_init()");
+    const char *imports[] = {"blinder", nullptr};
+    BPY_run_string_eval(C, imports, "blinder.utils.keyconfig_init()");
 #endif
   }
 }
