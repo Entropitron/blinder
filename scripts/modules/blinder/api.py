@@ -15,7 +15,6 @@ Design principles:
   and performs a single view-layer sync on exit.
 """
 
-import blinder
 from __future__ import annotations
 
 import contextlib
@@ -26,6 +25,7 @@ from typing import Any, Iterable, Iterator, Sequence
 import _bpy
 import bmesh
 import bpy
+import blinder
 import mathutils
 from mathutils import Euler, Matrix, Vector
 
