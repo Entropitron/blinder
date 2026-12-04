@@ -517,12 +517,12 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
 
   /* Title (when icon-only). */
   if (but->drawstr.empty()) {
-    const char *expr_imports[] = {"bpy", "bl_ui", nullptr};
+    const char *expr_imports[] = {"blinder", "bl_ui", nullptr};
     char expr[256];
     SNPRINTF_UTF8(expr,
                   "bl_ui.space_toolsystem_common.item_from_id("
-                  "bpy.context, "
-                  "bpy.context.space_data.type, "
+                  "blinder.context, "
+                  "blinder.context.space_data.type, "
                   "'%s').label",
                   tool_id);
     char *expr_result = nullptr;
@@ -566,12 +566,12 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
 
   /* Tip. */
   if (is_quick_tip == false) {
-    const char *expr_imports[] = {"bpy", "bl_ui", nullptr};
+    const char *expr_imports[] = {"blinder", "bl_ui", nullptr};
     char expr[256];
     SNPRINTF_UTF8(expr,
                   "bl_ui.space_toolsystem_common.description_from_id("
-                  "bpy.context, "
-                  "bpy.context.space_data.type, "
+                  "blinder.context, "
+                  "blinder.context.space_data.type, "
                   "'%s')",
                   tool_id);
 
@@ -621,12 +621,12 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
         /* Generate keymap in order to inspect it.
          * NOTE: we could make a utility to avoid the keymap generation part of this. */
         const char *expr_imports[] = {
-            "bpy", "bl_keymap_utils", "bl_keymap_utils.keymap_from_toolbar", nullptr};
+            "blinder", "bl_keymap_utils", "bl_keymap_utils.keymap_from_toolbar", nullptr};
         const char *expr =
             ("getattr("
              "bl_keymap_utils.keymap_from_toolbar.generate("
-             "bpy.context, "
-             "bpy.context.space_data.type), "
+             "blinder.context, "
+             "blinder.context.space_data.type), "
              "'as_pointer', lambda: 0)()");
 
         intptr_t expr_result = 0;
@@ -682,13 +682,13 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
     size_t expr_result_len;
 
     {
-      const char *expr_imports[] = {"bpy", "bl_ui", nullptr};
+      const char *expr_imports[] = {"blinder", "bl_ui", nullptr};
       char expr[256];
       SNPRINTF_UTF8(expr,
                     "'\\x00'.join("
                     "item.idname for item in bl_ui.space_toolsystem_common.item_group_from_id("
-                    "bpy.context, "
-                    "bpy.context.space_data.type, '%s', coerce=True) "
+                    "blinder.context, "
+                    "blinder.context.space_data.type, '%s', coerce=True) "
                     "if item is not None)",
                     tool_id);
 
@@ -782,13 +782,13 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
 
   /* This is too handy not to expose somehow, let's be sneaky for now. */
   if ((is_quick_tip == false) && CTX_wm_window(C)->runtime->eventstate->modifier & KM_SHIFT) {
-    const char *expr_imports[] = {"bpy", "bl_ui", nullptr};
+    const char *expr_imports[] = {"blinder", "bl_ui", nullptr};
     char expr[256];
     SNPRINTF_UTF8(expr,
                   "getattr("
                   "bl_ui.space_toolsystem_common.keymap_from_id("
-                  "bpy.context, "
-                  "bpy.context.space_data.type, "
+                  "blinder.context, "
+                  "blinder.context.space_data.type, "
                   "'%s'), "
                   "'as_pointer', lambda: 0)()",
                   tool_id);

@@ -4,7 +4,7 @@
 import unittest
 
 # ./blender.bin --background --python tests/python/bl_blendfile_autosave.py -- --output-dir=/tmp/
-import bpy
+import blinder
 import os
 import re
 import sys
@@ -32,33 +32,33 @@ class TestBlendFileAutosave(TestHelper):
     def test_autosave_restore(self):
         import blinder
         blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
-        orig_mesh = bpy.data.meshes.new("OrigCubeMesh")
+        orig_mesh = blinder.data.meshes.new("OrigCubeMesh")
         orig_mesh.use_fake_user = True
 
         output_dir = self.args.output_dir
         self.ensure_path(output_dir)
-        bpy.context.preferences.filepaths.temporary_directory = output_dir
+        blinder.context.preferences.filepaths.temporary_directory = output_dir
 
         output_path = os.path.join(output_dir, "blendfile_autosave.blend")
 
-        orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
+        orig_data = self.blender_data_to_tuple(blinder.data, "orig_data")
 
         blinder.ops.wm.save_as_mainfile(filepath=output_path, check_existing=False, compress=False)
 
-        new_mesh = bpy.data.meshes.new("NewCubeMesh")
+        new_mesh = blinder.data.meshes.new("NewCubeMesh")
         new_mesh.use_fake_user = True
 
-        autosave_data = self.blender_data_to_tuple(bpy.data, "autosave_data")
+        autosave_data = self.blender_data_to_tuple(blinder.data, "autosave_data")
 
         blinder.ops.wm.save_auto_save()
         blinder.ops.wm.open_mainfile(filepath=output_path, load_ui=False)
 
-        read_data = self.blender_data_to_tuple(bpy.data, "read_data")
+        read_data = self.blender_data_to_tuple(blinder.data, "read_data")
 
         self.assertEqual(read_data, orig_data)
         self.assertNotEqual(read_data, autosave_data)
-        self.assertIn("OrigCubeMesh", bpy.data.meshes)
-        self.assertNotIn("NewCubeMesh", bpy.data.meshes)
+        self.assertIn("OrigCubeMesh", blinder.data.meshes)
+        self.assertNotIn("NewCubeMesh", blinder.data.meshes)
 
         autosave_path = self.find_autosave_path(output_dir, "blendfile_autosave")
         self.assertTrue(autosave_path)
@@ -67,10 +67,10 @@ class TestBlendFileAutosave(TestHelper):
         retval = blinder.ops.wm.recover_auto_save(filepath=autosave_path)
         self.assertEqual(retval, {'FINISHED'})
 
-        recover_data = self.blender_data_to_tuple(bpy.data, "recover_data")
+        recover_data = self.blender_data_to_tuple(blinder.data, "recover_data")
         self.assertEqual(recover_data, autosave_data)
-        self.assertIn("OrigCubeMesh", bpy.data.meshes)
-        self.assertIn("NewCubeMesh", bpy.data.meshes)
+        self.assertIn("OrigCubeMesh", blinder.data.meshes)
+        self.assertIn("NewCubeMesh", blinder.data.meshes)
 
 
 class TestBlendFileImageAutosave(TestHelper):
@@ -122,14 +122,14 @@ class TestBlendFileImageAutosave(TestHelper):
         import blinder
         self.ensure_path(self.args.output_dir)
         with tempfile.TemporaryDirectory(dir=self.args.output_dir) as output_dir:
-            bpy.context.preferences.filepaths.temporary_directory = output_dir
+            blinder.context.preferences.filepaths.temporary_directory = output_dir
             output_path = os.path.join(output_dir, "blendfile_autosave_generated_image.blend")
 
             # Immediately create the file so we can ensure we're working on a
             # "generated" and not packed image with autosave
             blinder.ops.wm.save_as_mainfile(filepath=output_path, check_existing=False, compress=False)
 
-            orig_image = bpy.data.images.new("GeneratedImage", 2, 2, alpha=True)
+            orig_image = blinder.data.images.new("GeneratedImage", 2, 2, alpha=True)
             orig_image.use_fake_user = True
 
             self.modify_image(orig_image)
@@ -139,7 +139,7 @@ class TestBlendFileImageAutosave(TestHelper):
             blinder.ops.wm.open_mainfile(filepath=output_path, load_ui=False)
 
             # File should not have image, only autosave should have image
-            self.assertNotIn("GeneratedImage", bpy.data.images)
+            self.assertNotIn("GeneratedImage", blinder.data.images)
 
             autosave_path = self.find_autosave_path(output_dir, "blendfile_autosave_generated_image")
             self.assertTrue(autosave_path)
@@ -147,17 +147,17 @@ class TestBlendFileImageAutosave(TestHelper):
             retval = blinder.ops.wm.recover_auto_save(filepath=autosave_path)
             self.assertEqual(retval, {'FINISHED'})
 
-            self.assertIn("GeneratedImage", bpy.data.images)
-            self.check_image(bpy.data.images["GeneratedImage"], (1.0, 1.0, 1.0, 1.0))
+            self.assertIn("GeneratedImage", blinder.data.images)
+            self.check_image(blinder.data.images["GeneratedImage"], (1.0, 1.0, 1.0, 1.0))
 
             blinder.ops.wm.open_mainfile(filepath=output_path, load_ui=False)
-            self.assertNotIn("GeneratedImage", bpy.data.images)
+            self.assertNotIn("GeneratedImage", blinder.data.images)
 
     def test_packed_image_restore(self):
         import blinder
         self.ensure_path(self.args.output_dir)
         with tempfile.TemporaryDirectory(dir=self.args.output_dir) as output_dir:
-            bpy.context.preferences.filepaths.temporary_directory = output_dir
+            blinder.context.preferences.filepaths.temporary_directory = output_dir
 
             input_blendfile_path = os.path.join(self.args.src_test_dir, "autosave_image_test.blend")
             blinder.ops.wm.open_mainfile(filepath=input_blendfile_path)
@@ -165,14 +165,14 @@ class TestBlendFileImageAutosave(TestHelper):
             output_path = os.path.join(output_dir, "blendfile_autosave_packed_image.blend")
             blinder.ops.wm.save_as_mainfile(filepath=output_path, check_existing=False, compress=False)
 
-            self.modify_image(bpy.data.images["PackedImage"])
-            self.check_image(bpy.data.images["PackedImage"], (1.0, 1.0, 1.0, 1.0))
+            self.modify_image(blinder.data.images["PackedImage"])
+            self.check_image(blinder.data.images["PackedImage"], (1.0, 1.0, 1.0, 1.0))
 
             blinder.ops.wm.save_auto_save()
             blinder.ops.wm.open_mainfile(filepath=output_path, load_ui=False)
 
-            self.assertIn("PackedImage", bpy.data.images)
-            self.check_image(bpy.data.images["PackedImage"], (0.0, 0.0, 0.0, 1.0))
+            self.assertIn("PackedImage", blinder.data.images)
+            self.check_image(blinder.data.images["PackedImage"], (0.0, 0.0, 0.0, 1.0))
 
             autosave_path = self.find_autosave_path(output_dir, "blendfile_autosave_packed_image")
             self.assertTrue(autosave_path)
@@ -181,14 +181,14 @@ class TestBlendFileImageAutosave(TestHelper):
             self.assertEqual(retval, {'FINISHED'})
 
             # Loading the autosave file should show the "temporary" changes
-            self.assertIn("PackedImage", bpy.data.images)
-            self.check_image(bpy.data.images["PackedImage"], (1.0, 1.0, 1.0, 1.0))
+            self.assertIn("PackedImage", blinder.data.images)
+            self.check_image(blinder.data.images["PackedImage"], (1.0, 1.0, 1.0, 1.0))
 
     def test_external_image_restore(self):
         import blinder
         self.ensure_path(self.args.output_dir)
         with tempfile.TemporaryDirectory(dir=self.args.output_dir) as output_dir:
-            bpy.context.preferences.filepaths.temporary_directory = output_dir
+            blinder.context.preferences.filepaths.temporary_directory = output_dir
 
             input_blendfile_path = os.path.join(self.args.src_test_dir, "autosave_image_test.blend")
             blinder.ops.wm.open_mainfile(filepath=input_blendfile_path)
@@ -196,14 +196,14 @@ class TestBlendFileImageAutosave(TestHelper):
             output_path = os.path.join(output_dir, "blendfile_autosave_external_image.blend")
             blinder.ops.wm.save_as_mainfile(filepath=output_path, check_existing=False, compress=False)
 
-            self.modify_image(bpy.data.images["ExternalImage"])
-            self.check_image(bpy.data.images["ExternalImage"], (1.0, 1.0, 1.0, 1.0))
+            self.modify_image(blinder.data.images["ExternalImage"])
+            self.check_image(blinder.data.images["ExternalImage"], (1.0, 1.0, 1.0, 1.0))
 
             blinder.ops.wm.save_auto_save()
             blinder.ops.wm.open_mainfile(filepath=output_path, load_ui=False)
 
-            self.assertIn("ExternalImage", bpy.data.images)
-            self.check_image(bpy.data.images["ExternalImage"], (0.0, 0.0, 0.0, 1.0))
+            self.assertIn("ExternalImage", blinder.data.images)
+            self.check_image(blinder.data.images["ExternalImage"], (0.0, 0.0, 0.0, 1.0))
 
             autosave_path = self.find_autosave_path(output_dir, "blendfile_autosave_external_image")
             self.assertTrue(autosave_path)
@@ -212,12 +212,12 @@ class TestBlendFileImageAutosave(TestHelper):
             self.assertEqual(retval, {'FINISHED'})
 
             # Loading the autosave file should show the "temporary" changes
-            self.assertIn("ExternalImage", bpy.data.images)
-            self.check_image(bpy.data.images["ExternalImage"], (1.0, 1.0, 1.0, 1.0))
+            self.assertIn("ExternalImage", blinder.data.images)
+            self.check_image(blinder.data.images["ExternalImage"], (1.0, 1.0, 1.0, 1.0))
 
             # Loading the actual file should show the original data
-            bpy.data.images["ExternalImage"].reload()
-            self.check_image(bpy.data.images["ExternalImage"], (0.0, 0.0, 0.0, 1.0))
+            blinder.data.images["ExternalImage"].reload()
+            self.check_image(blinder.data.images["ExternalImage"], (0.0, 0.0, 0.0, 1.0))
 
         return
 
@@ -254,7 +254,7 @@ def main():
     args = argparse_create().parse_args()
 
     # Don't write thumbnails into the home directory.
-    bpy.context.preferences.filepaths.file_preview_type = 'NONE'
+    blinder.context.preferences.filepaths.file_preview_type = 'NONE'
 
     for Test in TESTS:
         Test(args).run_all_tests()

@@ -16,7 +16,7 @@ import pathlib
 import unittest
 import sys
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from modules.test_helpers import set_view3d_context_override, generate_stroke
@@ -29,7 +29,7 @@ def get_attribute_data(
         attribute_domain='CORNER',
         attribute_size=4,
         attribute_type=np.float32):
-    mesh = bpy.context.object.data
+    mesh = blinder.context.object.data
 
     num_elements = mesh.attributes.domain_size(attribute_domain)
     attribute_data = np.zeros((num_elements * attribute_size), dtype=attribute_type)
@@ -65,9 +65,9 @@ class MeshBrushTests(unittest.TestCase):
         import blinder
         initial_data = get_attribute_data()
 
-        context_override = bpy.context.copy()
+        context_override = blinder.context.copy()
         set_view3d_context_override(context_override)
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.paint.vertex_paint(stroke=generate_stroke(context_override), override_location=True)
 
         new_data = get_attribute_data()

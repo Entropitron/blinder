@@ -26,9 +26,9 @@ def _km_hierarchy_iter_recursive(items):
 
 
 def generate():
-    import bpy
+    import blinder
 
-    if bpy.app.background:
+    if blinder.app.background:
         from bl_ui.space_toolsystem_common import ToolSelectPanelHelper
         for cls in ToolSelectPanelHelper.__subclasses__():
             cls.register_ensure()
@@ -36,7 +36,7 @@ def generate():
     return list(_km_hierarchy_iter_recursive(_km_hierarchy))
 
 
-# bpy.type.KeyMap: (km.name, km.space_type, km.region_type, [...])
+# blinder.type.KeyMap: (km.name, km.space_type, km.region_type, [...])
 
 #    ('Script', 'EMPTY', 'WINDOW', []),
 

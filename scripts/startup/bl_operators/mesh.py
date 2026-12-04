@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from bpy.types import Operator
+from blinder.types import Operator
 
 
 class MeshSelectNext(Operator):

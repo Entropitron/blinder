@@ -76,7 +76,7 @@ def batch_import(
     if len(files) != files_len:
         print(" using a subset in (%d, %d), total %d" % (start, end, len(files)), end="")
 
-    import bpy
+    import blinder
     op = eval(operator)
 
     tot_done = 0

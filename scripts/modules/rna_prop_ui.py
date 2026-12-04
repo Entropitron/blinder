@@ -2,10 +2,10 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
+import blinder
 
 from mathutils import Vector
-from bpy.types import bpy_prop_array
+from blinder.types import bpy_prop_array
 from idprop.types import IDPropertyArray, IDPropertyGroup
 
 ARRAY_TYPES = (list, tuple, IDPropertyArray, Vector, bpy_prop_array)
@@ -16,13 +16,13 @@ MAX_DISPLAY_ROWS = 8
 
 
 def rna_idprop_quote_path(prop):
-    return "[\"{:s}\"]".format(bpy.utils.escape_identifier(prop))
+    return "[\"{:s}\"]".format(blinder.utils.escape_identifier(prop))
 
 
 def rna_idprop_ui_prop_update(item, prop):
     prop_path = rna_idprop_quote_path(prop)
     prop_rna = item.path_resolve(prop_path, False)
-    if isinstance(prop_rna, bpy.types.bpy_prop):
+    if isinstance(prop_rna, blinder.types.bpy_prop):
         prop_rna.update()
 
 
@@ -34,7 +34,7 @@ def rna_idprop_ui_prop_clear(item, prop):
 def rna_idprop_context_value(context, context_member, property_type):
     space = context.space_data
 
-    if space is None or isinstance(space, bpy.types.SpaceProperties):
+    if space is None or isinstance(space, blinder.types.SpaceProperties):
         pin_id = space.pin_id
     else:
         pin_id = None
@@ -110,7 +110,7 @@ def rna_idprop_ui_create(
             description=description,
             default=default,
         )
-    elif proptype is type(None) or issubclass(proptype, bpy.types.ID):
+    elif proptype is type(None) or issubclass(proptype, blinder.types.ID):
         ui_data.update(
             description=description,
             id_type=id_type,
@@ -199,7 +199,7 @@ def draw(layout, context, context_member, property_type, *, use_edit=True):
 
         to_dict = getattr(value, "to_dict", None)
         to_list = getattr(value, "to_list", None)
-        is_datablock = value is None or isinstance(value, bpy.types.ID)
+        is_datablock = value is None or isinstance(value, blinder.types.ID)
 
         if to_dict:
             value = to_dict()

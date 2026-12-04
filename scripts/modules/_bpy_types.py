@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-# NOTE: all members of this module which are _not_ exposed by `bpy.types`
+# NOTE: all members of this module which are _not_ exposed by `blinder.types`
 # must use a `_` prefix to prevent attempts to have their `bl_rna` initialized.
 
 from _bpy import types as _types
@@ -129,9 +129,9 @@ class Library(_types.ID):
         .. note::
 
             Takes ``O(n)`` time, where ``n`` is the total number of all
-            linkable ID types in ``bpy.data``.
+            linkable ID types in ``blinder.data``.
         """
-        import bpy
+        import blinder
 
         # See: `readblenentry.cc`, IDTYPE_FLAGS_ISLINKABLE,
         # we could make this an attribute in rna.
@@ -147,7 +147,7 @@ class Library(_types.ID):
         return tuple(
             id_block
             for attr in attr_links
-            for id_block in getattr(bpy.data, attr)
+            for id_block in getattr(blinder.data, attr)
             if id_block.library == self
         )
 
@@ -162,11 +162,11 @@ class Texture(_types.ID):
 
         :type: tuple[:class:`Material`, ...]
 
-        .. note:: Takes ``O(len(bpy.data.materials) * len(material.texture_slots))`` time.
+        .. note:: Takes ``O(len(blinder.data.materials) * len(material.texture_slots))`` time.
         """
-        import bpy
+        import blinder
         return tuple(
-            mat for mat in bpy.data.materials
+            mat for mat in blinder.data.materials
             if self in (
                 slot.texture for slot in mat.texture_slots
                 if slot is not None
@@ -180,11 +180,11 @@ class Texture(_types.ID):
 
         :type: tuple[:class:`Object`, ...]
 
-        .. note:: Takes ``O(len(bpy.data.objects) * len(obj.modifiers))`` time.
+        .. note:: Takes ``O(len(blinder.data.objects) * len(obj.modifiers))`` time.
         """
-        import bpy
+        import blinder
         return tuple(
-            obj for obj in bpy.data.objects
+            obj for obj in blinder.data.objects
             if self in (
                 mod.texture for mod in obj.modifiers
                 if mod.type == 'DISPLACE'
@@ -224,11 +224,11 @@ class Collection(_types.ID):
 
         :type: tuple[:class:`Object`, ...]
 
-        .. note:: Takes ``O(len(bpy.data.objects))`` time.
+        .. note:: Takes ``O(len(blinder.data.objects))`` time.
         """
-        import bpy
+        import blinder
         return tuple(
-            obj for obj in bpy.data.objects
+            obj for obj in blinder.data.objects
             if self == obj.instance_collection
         )
 
@@ -243,11 +243,11 @@ class Object(_types.ID):
 
         :type: tuple[:class:`Object`, ...]
 
-        .. note:: Takes ``O(len(bpy.data.objects))`` time.
+        .. note:: Takes ``O(len(blinder.data.objects))`` time.
         """
-        import bpy
+        import blinder
         return tuple(
-            child for child in bpy.data.objects
+            child for child in blinder.data.objects
             if child.parent == self
         )
 
@@ -258,11 +258,11 @@ class Object(_types.ID):
 
         :type: list[:class:`Object`]
 
-        .. note:: Takes ``O(len(bpy.data.objects))`` time.
+        .. note:: Takes ``O(len(blinder.data.objects))`` time.
         """
-        import bpy
+        import blinder
         parent_child_map = {}
-        for child in bpy.data.objects:
+        for child in blinder.data.objects:
             if (parent := child.parent) is not None:
                 parent_child_map.setdefault(parent, []).append(child)
 
@@ -283,15 +283,15 @@ class Object(_types.ID):
 
         :type: tuple[:class:`Collection`, ...]
 
-        .. note:: Takes ``O(len(bpy.data.collections) + len(bpy.data.scenes))`` time.
+        .. note:: Takes ``O(len(blinder.data.collections) + len(blinder.data.scenes))`` time.
         """
-        import bpy
+        import blinder
         return (
             tuple(
-                collection for collection in bpy.data.collections
+                collection for collection in blinder.data.collections
                 if self in collection.objects[:]
             ) + tuple(
-                scene.collection for scene in bpy.data.scenes
+                scene.collection for scene in blinder.data.scenes
                 if self in scene.collection.objects[:]
             )
         )
@@ -303,11 +303,11 @@ class Object(_types.ID):
 
         :type: tuple[:class:`Scene`, ...]
 
-        .. note:: Takes ``O(len(bpy.data.scenes) * len(bpy.data.objects))`` time.
+        .. note:: Takes ``O(len(blinder.data.scenes) * len(blinder.data.objects))`` time.
         """
-        import bpy
+        import blinder
         return tuple(
-            scene for scene in bpy.data.scenes
+            scene for scene in blinder.data.scenes
             if self in scene.objects[:]
         )
 
@@ -319,7 +319,7 @@ class Object(_types.ID):
         :return: The evaluated geometry.
         :rtype: :class:`GeometrySet`
         """
-        from bpy.types import GeometrySet
+        from blinder.types import GeometrySet
         return GeometrySet.from_evaluated_object(self)
 
 
@@ -341,11 +341,11 @@ class WindowManager(_types.ID):
         :param icon: Icon shown next to the title.
         :type icon: str
         """
-        import bpy
+        import blinder
         popup = self.popmenu_begin__internal(title, icon=icon)
 
         try:
-            draw_func(popup, bpy.context)
+            draw_func(popup, blinder.context)
         finally:
             self.popmenu_end__internal(popup)
 
@@ -371,7 +371,7 @@ class WindowManager(_types.ID):
            shown as underlined characters.
         :type auto_keymap: bool
         """
-        import bpy
+        import blinder
         popup = self.popover_begin__internal(
             ui_units_x=ui_units_x,
             from_active_button=from_active_button,
@@ -379,7 +379,7 @@ class WindowManager(_types.ID):
         )
 
         try:
-            draw_func(popup, bpy.context)
+            draw_func(popup, blinder.context)
         finally:
             self.popover_end__internal(popup, keymap=keymap)
 
@@ -400,12 +400,12 @@ class WindowManager(_types.ID):
         :param icon: Icon shown next to the title.
         :type icon: str
         """
-        import bpy
+        import blinder
         pie = self.piemenu_begin__internal(title, icon=icon, event=event)
 
         if pie:
             try:
-                draw_func(pie, bpy.context)
+                draw_func(pie, blinder.context)
             finally:
                 self.piemenu_end__internal(pie)
 
@@ -945,7 +945,7 @@ class Text(_types.ID):
         :return: A new module containing the text block's executed contents.
         :rtype: ModuleType
         """
-        import bpy
+        import blinder
         from os.path import splitext, join
         from types import ModuleType
         name = self.name
@@ -954,7 +954,7 @@ class Text(_types.ID):
         # error messages may include this as well.
         # NOTE: the file path may be a blank string if the file hasn't been saved.
         mod.__dict__.update({
-            "__file__": join(bpy.data.filepath, name),
+            "__file__": join(blinder.data.filepath, name),
         })
         # TODO: We could use Text.compiled (C struct member)
         # if this is called often it will be much faster.
@@ -1350,9 +1350,9 @@ class Menu(_StructRNA, _GenericUI, metaclass=_RNAMeta):
 
         import os
         import re
-        import bpy
-        import bpy.utils
-        from bpy.app.translations import pgettext_iface as iface_
+        import blinder
+        import blinder.utils
+        from blinder.app.translations import pgettext_iface as iface_
 
         layout = self.layout
 
@@ -1360,7 +1360,7 @@ class Menu(_StructRNA, _GenericUI, metaclass=_RNAMeta):
             layout.label(text="* Missing Paths *")
 
         # When invoked as a submenu, use the directory from context.
-        subdir = getattr(bpy.context, "path_menu_directory", None)
+        subdir = getattr(blinder.context, "path_menu_directory", None)
         if subdir:
             searchpaths = [subdir]
 
@@ -1390,7 +1390,7 @@ class Menu(_StructRNA, _GenericUI, metaclass=_RNAMeta):
             subdirs.sort(key=natural_sort_key)
             for subdir_name, subdir_fullpath in subdirs:
                 layout.context_string_set("path_menu_directory", subdir_fullpath)
-                layout.menu(self.bl_idname, text=bpy.path.display_name(subdir_name))
+                layout.menu(self.bl_idname, text=blinder.path.display_name(subdir_name))
             if files:
                 layout.separator()
 
@@ -1401,7 +1401,7 @@ class Menu(_StructRNA, _GenericUI, metaclass=_RNAMeta):
             # since the callback may want to use part a directory in the name.
             row = col.row(align=True)
             name = (
-                bpy.path.display_name(f) if display_name is None else
+                blinder.path.display_name(f) if display_name is None else
                 display_name(filepath)
             )
             props = row.operator(
@@ -1427,7 +1427,7 @@ class Menu(_StructRNA, _GenericUI, metaclass=_RNAMeta):
                         setattr(props, attr, value)
 
         if add_operator:
-            wm = bpy.data.window_managers[0]
+            wm = blinder.data.window_managers[0]
 
             layout.separator()
             row = layout.row()
@@ -1457,19 +1457,19 @@ class Menu(_StructRNA, _GenericUI, metaclass=_RNAMeta):
         :type context: :class:`Context`
         """
         del context
-        import bpy
+        import blinder
         ext_valid = getattr(self, "preset_extensions", {".py", ".xml"})
         props_default = getattr(self, "preset_operator_defaults", None)
         add_operator = getattr(self, "preset_add_operator", None)
         add_operator_props = getattr(self, "preset_add_operator_properties", None)
         self.path_menu(
-            bpy.utils.preset_paths(self.preset_subdir),
+            blinder.utils.preset_paths(self.preset_subdir),
             self.preset_operator,
             props_default=props_default,
             filter_ext=lambda ext: ext.lower() in ext_valid,
             add_operator=add_operator,
             add_operator_props=add_operator_props,
-            display_name=lambda name: bpy.path.display_name(name, title_case=False)
+            display_name=lambda name: blinder.path.display_name(name, title_case=False)
         )
 
     @classmethod
@@ -1559,7 +1559,7 @@ class NodeTreeInterfaceSocket(NodeTreeInterfaceItem, metaclass=_RNAMetaPropGroup
     __slots__ = ()
 
 
-# These are intermediate subclasses, need a bpy type too
+# These are intermediate subclasses, need a blinder type too
 class CompositorNode(NodeInternal):
     __slots__ = ()
 
@@ -1747,7 +1747,7 @@ class Material(_types.ID):
         :return: The inlined shader nodes.
         :rtype: :class:`InlineShaderNodes`
         """
-        from bpy.types import InlineShaderNodes
+        from blinder.types import InlineShaderNodes
         return InlineShaderNodes.from_material(self)
 
 
@@ -1762,7 +1762,7 @@ class Light(_types.ID):
         :return: The inlined shader nodes.
         :rtype: :class:`InlineShaderNodes`
         """
-        from bpy.types import InlineShaderNodes
+        from blinder.types import InlineShaderNodes
         return InlineShaderNodes.from_light(self)
 
 
@@ -1777,5 +1777,5 @@ class World(_types.ID):
         :return: The inlined shader nodes.
         :rtype: :class:`InlineShaderNodes`
         """
-        from bpy.types import InlineShaderNodes
+        from blinder.types import InlineShaderNodes
         return InlineShaderNodes.from_world(self)

@@ -26,18 +26,18 @@ LOG_KEY = "ANIMATION_PERFORMANCE: "
 
 def _run(args):
     import blinder
-    import bpy
+    import blinder
 
     global record_stage
     record_stage = RecordStage.INIT
 
-    bpy.app.handlers.frame_change_post.append(frame_change_handler)
+    blinder.app.handlers.frame_change_post.append(frame_change_handler)
     blinder.ops.screen.animation_play()
 
 
 def frame_change_handler(scene):
     import blinder
-    import bpy
+    import blinder
 
     global record_stage
     global frame_set_mode
@@ -50,11 +50,11 @@ def frame_change_handler(scene):
     global num_frames
 
     if record_stage == RecordStage.INIT:
-        screen = bpy.context.window_manager.windows[0].screen
-        bpy.context.scene.sync_mode = 'NONE'
+        screen = blinder.context.window_manager.windows[0].screen
+        blinder.context.scene.sync_mode = 'NONE'
         frame_set_mode = False
         # Overwrite animation FPS limit set by .blend files.
-        bpy.context.scene.render.fps = 1000
+        blinder.context.scene.render.fps = 1000
 
         for area in screen.areas:
             if area.type == 'VIEW_3D':
@@ -67,8 +67,8 @@ def frame_change_handler(scene):
 
     elif record_stage == RecordStage.WAIT_SHADERS:
         shaders_compiled = False
-        if hasattr(bpy.app, 'is_job_running'):
-            shaders_compiled = not bpy.app.is_job_running("SHADER_COMPILATION")
+        if hasattr(blinder.app, 'is_job_running'):
+            shaders_compiled = not blinder.app.is_job_running("SHADER_COMPILATION")
         else:
             # Fallback when is_job_running doesn't exists by waiting for a time.
             shaders_compiled = time.perf_counter() - start_time > SHADER_FALLBACK_SECONDS
@@ -85,12 +85,12 @@ def frame_change_handler(scene):
             return
         warmup_frame += 1
         # Check for two-stage shader compilation that can happen later than the first frame.
-        if hasattr(bpy.app, 'is_job_running') and bpy.app.is_job_running("SHADER_COMPILATION"):
+        if hasattr(blinder.app, 'is_job_running') and blinder.app.is_job_running("SHADER_COMPILATION"):
             record_stage = RecordStage.WAIT_SHADERS
         elif time.perf_counter() - start_warmup_time > WARMUP_SECONDS and warmup_frame > WARMUP_FRAMES:
             playback_iteration = 0
             num_frames = 0
-            scene = bpy.context.scene
+            scene = blinder.context.scene
             frame_set_mode = True
             scene.frame_set(scene.frame_start)
             frame_set_mode = False
@@ -99,7 +99,7 @@ def frame_change_handler(scene):
 
     elif record_stage == RecordStage.RECORD:
         current_time = time.perf_counter()
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         num_frames += 1
         if scene.frame_current == scene.frame_end:
             playback_iteration += 1
@@ -124,7 +124,7 @@ def frame_change_handler(scene):
         avg_frame_time = elapsed_seconds / num_frames
         fps = 1.0 / avg_frame_time
         print(f"{LOG_KEY}{{'fps': {fps} }}")
-        bpy.app.handlers.frame_change_post.remove(frame_change_handler)
+        blinder.app.handlers.frame_change_post.remove(frame_change_handler)
         blinder.ops.wm.quit_blender()
 
 

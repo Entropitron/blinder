@@ -12,8 +12,8 @@ __all__ = (
 )
 
 
-import bpy
-from bpy.app.translations import (
+import blinder
+from blinder.app.translations import (
     contexts as i18n_contexts,
     pgettext_iface as iface_,
     pgettext_rpt as rpt_,
@@ -27,7 +27,7 @@ def _is_operator_available(idname):
     return (
         module and
         operator and
-        getattr(getattr(bpy.ops, module, None), operator, None) is not None
+        getattr(getattr(blinder.ops, module, None), operator, None) is not None
     )
 
 
@@ -35,7 +35,7 @@ def _indented_layout(layout, level):
     indentpx = 16
     if level == 0:
         level = 0.0001   # Tweak so that a percentage of 0 won't split by half
-    indent = level * indentpx / bpy.context.region.width
+    indent = level * indentpx / blinder.context.region.width
 
     split = layout.split(factor=indent)
     col = split.column()
@@ -278,7 +278,7 @@ def _init_search_tables():
     # Build all search lookup tables once from bl_rna enums + translations.
     global _search_tables_language_init
 
-    current_language = bpy.context.preferences.view.language
+    current_language = blinder.context.preferences.view.language
     if _search_tables_language_init == current_language:
         return
 
@@ -294,7 +294,7 @@ def _init_search_tables():
     from sys import platform
 
     # Event type tables.
-    enum = bpy.types.Event.bl_rna.properties["type"].enum_items
+    enum = blinder.types.Event.bl_rna.properties["type"].enum_items
     _EVENT_TYPES.update(enum.keys())
     _EVENT_TYPE_MAP.update({
         item.name.replace(" ", "_").upper(): key
@@ -381,7 +381,7 @@ def _init_search_tables():
     })
 
     # Translated event value names from bl_rna.
-    value_prop = bpy.types.Event.bl_rna.properties["value"]
+    value_prop = blinder.types.Event.bl_rna.properties["value"]
     value_enum = value_prop.enum_items
     for key, item in value_enum.items():
         english_norm = item.name.replace(" ", "").replace("-", "").lower()
@@ -544,7 +544,7 @@ def draw_keymaps(context, layout):
     spref = context.space_data
 
     # row.prop_search(wm.keyconfigs, "active", wm, "keyconfigs", text="Key Config")
-    text = bpy.path.display_name(kc_active.name, has_ext=False)
+    text = blinder.path.display_name(kc_active.name, has_ext=False)
     if not text:
         text = "Blender (default)"
 

@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-import bpy
+import blinder
 
 
 args = None
@@ -34,12 +34,12 @@ class CollectionIOTestBase(unittest.TestCase):
     def reset_blender():
         import blinder
         blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
-        bpy.data.orphans_purge(do_recursive=True)
+        blinder.data.orphans_purge(do_recursive=True)
 
     @staticmethod
     def create_collections(parent_collection, collection_names):
         for collection_name in collection_names:
-            coll = bpy.data.collections.new(collection_name)
+            coll = blinder.data.collections.new(collection_name)
             parent_collection.children.link(coll)
 
     @staticmethod
@@ -58,11 +58,11 @@ class CollectionIOTestBase(unittest.TestCase):
         shutil.copy(path_src, path_dst)
 
     def set_active_collection(self, collection_name):
-        lc_main = bpy.context.view_layer.layer_collection
+        lc_main = blinder.context.view_layer.layer_collection
         lc_target = CollectionIOTestBase.find_layer_collection(lc_main, collection_name)
         self.assertIsNotNone(lc_target, f"Could not find layer collection for {collection_name}")
 
-        bpy.context.view_layer.active_layer_collection = lc_target
+        blinder.context.view_layer.active_layer_collection = lc_target
 
     def add_collection_importer(self, collection_name, importer_type, expected_result={'FINISHED'}):
         import blinder
@@ -71,7 +71,7 @@ class CollectionIOTestBase(unittest.TestCase):
         res = blinder.ops.collection.importer_add(name=importer_type)
         self.assertEqual(res, expected_result)
         self.assertIsNotNone(
-            bpy.data.collections[collection_name].importer,
+            blinder.data.collections[collection_name].importer,
             f"Failed to add {importer_type} importer on collection {collection_name}")
 
     def remove_collection_importer(self, collection_name, expected_result={'FINISHED'}):
@@ -81,7 +81,7 @@ class CollectionIOTestBase(unittest.TestCase):
         res = blinder.ops.collection.importer_remove()
         self.assertEqual(res, expected_result)
         self.assertIsNone(
-            bpy.data.collections[collection_name].importer,
+            blinder.data.collections[collection_name].importer,
             f"Failed to remove importer on collection {collection_name}")
 
     def reload_collection_importer(self, collection_name):
@@ -90,7 +90,7 @@ class CollectionIOTestBase(unittest.TestCase):
 
         blinder.ops.collection.importer_reload()
         self.assertIsNotNone(
-            bpy.data.collections[collection_name].importer,
+            blinder.data.collections[collection_name].importer,
             f"Reload incorrectly removed importer on collection {collection_name}")
 
     def clear_collection_importer(self, collection_name):
@@ -99,7 +99,7 @@ class CollectionIOTestBase(unittest.TestCase):
 
         blinder.ops.collection.importer_clear()
         self.assertIsNotNone(
-            bpy.data.collections[collection_name].importer,
+            blinder.data.collections[collection_name].importer,
             f"Clear incorrectly removed importer on collection {collection_name}")
 
     def make_local_collection(self, collection_name):
@@ -108,7 +108,7 @@ class CollectionIOTestBase(unittest.TestCase):
 
         blinder.ops.collection.importer_make_local()
         self.assertIsNone(
-            bpy.data.collections[collection_name].importer,
+            blinder.data.collections[collection_name].importer,
             f"Make local failed to remove importer on collection {collection_name}")
 
     def do_collection_import(self, collection_name):
@@ -129,7 +129,7 @@ class TestCollectionImport(CollectionIOTestBase):
 
         coll_A = "CollectionA"
         coll_B = "CollectionB"
-        coll_main = bpy.context.scene.collection
+        coll_main = blinder.context.scene.collection
         self.create_collections(coll_main, (coll_A, coll_B))
 
         self.add_collection_importer(coll_A, "IO_FH_usd")
@@ -149,7 +149,7 @@ class TestCollectionImport(CollectionIOTestBase):
         coll_A = "CollectionA"
         coll_B = "CollectionB"
         coll_C = "CollectionC"
-        coll_main = bpy.context.scene.collection
+        coll_main = blinder.context.scene.collection
         self.create_collections(coll_main, (coll_A, coll_B, coll_C))
 
         self.add_collection_importer(coll_A, "IO_FH_usd")
@@ -161,14 +161,14 @@ class TestCollectionImport(CollectionIOTestBase):
         self.copy_file(self.testdir / "import-default.usda", self.tempdir / "file2.usda")
         self.copy_file(self.testdir / "import-default.usda", self.tempdir / "file3.usda")
 
-        coll = bpy.data.collections[coll_A]
+        coll = blinder.data.collections[coll_A]
         coll.importer.filepath = str(self.tempdir / "file1.usda")
 
-        coll = bpy.data.collections[coll_B]
+        coll = blinder.data.collections[coll_B]
         coll.importer.filepath = str(self.tempdir / "file2.usda")
         coll.importer.import_properties.prim_path_mask = "/root/Cube"
 
-        coll = bpy.data.collections[coll_C]
+        coll = blinder.data.collections[coll_C]
         coll.importer.filepath = str(self.tempdir / "file3.usda")
         coll.importer.import_properties.prim_path_mask = "/root/does_not_exist"
 
@@ -176,25 +176,25 @@ class TestCollectionImport(CollectionIOTestBase):
         self.do_collection_import(coll_A)
         self.do_collection_import(coll_B)
         self.do_collection_import(coll_C)
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
-        self.assertEqual(len(bpy.data.collections[coll_B].all_objects), 1)
-        self.assertEqual(len(bpy.data.collections[coll_C].all_objects), 0)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 4)
+        self.assertEqual(len(blinder.data.collections[coll_B].all_objects), 1)
+        self.assertEqual(len(blinder.data.collections[coll_C].all_objects), 0)
 
         # Scenario should produce 2 main libraries and 2 archives (empty imports should not
         # result in libraries being created).
-        self.assertEqual(len(bpy.data.libraries), 4)
-        self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive == False]), 2)
-        self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive]), 2)
+        self.assertEqual(len(blinder.data.libraries), 4)
+        self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive == False]), 2)
+        self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive]), 2)
 
         # Ensure remove works here as well
         self.remove_collection_importer(coll_A)
-        self.assertEqual(len(bpy.data.libraries), 2)
-        self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive == False]), 1)
-        self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive]), 1)
+        self.assertEqual(len(blinder.data.libraries), 2)
+        self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive == False]), 1)
+        self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive]), 1)
 
         self.remove_collection_importer(coll_B)
         self.remove_collection_importer(coll_C)
-        self.assertEqual(len(bpy.data.libraries), 0)
+        self.assertEqual(len(blinder.data.libraries), 0)
 
     def test_import_multi(self):
         # Validate multiple importers all using the same external file.
@@ -203,7 +203,7 @@ class TestCollectionImport(CollectionIOTestBase):
         coll_A = "CollectionA"
         coll_B = "CollectionB"
         coll_C = "CollectionC"
-        coll_main = bpy.context.scene.collection
+        coll_main = blinder.context.scene.collection
         self.create_collections(coll_main, (coll_A, coll_B, coll_C))
 
         self.add_collection_importer(coll_A, "IO_FH_usd")
@@ -211,14 +211,14 @@ class TestCollectionImport(CollectionIOTestBase):
         self.add_collection_importer(coll_C, "IO_FH_usd")
 
         # Setup each importer using the same external file
-        coll = bpy.data.collections[coll_A]
+        coll = blinder.data.collections[coll_A]
         coll.importer.filepath = str(self.testdir / "import-default.usda")
 
-        coll = bpy.data.collections[coll_B]
+        coll = blinder.data.collections[coll_B]
         coll.importer.filepath = str(self.testdir / "import-default.usda")
         coll.importer.import_properties.prim_path_mask = "/root/Cube"
 
-        coll = bpy.data.collections[coll_C]
+        coll = blinder.data.collections[coll_C]
         coll.importer.filepath = str(self.testdir / "import-default.usda")
         coll.importer.import_properties.prim_path_mask = "/root/does_not_exist"
 
@@ -226,14 +226,14 @@ class TestCollectionImport(CollectionIOTestBase):
         self.do_collection_import(coll_A)
         self.do_collection_import(coll_B)
         self.do_collection_import(coll_C)
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
-        self.assertEqual(len(bpy.data.collections[coll_B].all_objects), 1)
-        self.assertEqual(len(bpy.data.collections[coll_C].all_objects), 0)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 4)
+        self.assertEqual(len(blinder.data.collections[coll_B].all_objects), 1)
+        self.assertEqual(len(blinder.data.collections[coll_C].all_objects), 0)
 
         # Scenario should produce 1 main library and 2 archives
-        self.assertEqual(len(bpy.data.libraries), 3)
-        self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive == False]), 1)
-        self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive]), 2)
+        self.assertEqual(len(blinder.data.libraries), 3)
+        self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive == False]), 1)
+        self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive]), 2)
 
     def test_link_after_import(self):
         # Validate that a remote collection, which has an importer, is able to
@@ -242,7 +242,7 @@ class TestCollectionImport(CollectionIOTestBase):
         self.reset_blender()
 
         coll_A = "CollectionA"
-        coll_main = bpy.context.scene.collection
+        coll_main = blinder.context.scene.collection
         self.create_collections(coll_main, (coll_A, ))
 
         remote_blend = self.tempdir / "remote.blend"
@@ -250,25 +250,25 @@ class TestCollectionImport(CollectionIOTestBase):
         # Add a new importer and perform the import
         self.add_collection_importer(coll_A, "IO_FH_usd")
 
-        coll = bpy.data.collections[coll_A]
+        coll = blinder.data.collections[coll_A]
         coll.importer.filepath = str(self.testdir / "import-default.usda")
 
         self.do_collection_import(coll_A)
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 4)
 
         # Save the current file and reset back to an empty state
         blinder.ops.wm.save_mainfile(filepath=str(remote_blend), check_existing=False, compress=True)
 
         self.reset_blender()
-        self.assertIsNone(bpy.data.collections.get(coll_A))
+        self.assertIsNone(blinder.data.collections.get(coll_A))
 
         # Link in the remote collection and validate all the objects are still in place
-        with bpy.data.libraries.load(filepath=str(remote_blend), link=True) as (data_from, data_to):
+        with blinder.data.libraries.load(filepath=str(remote_blend), link=True) as (data_from, data_to):
             data_to.collections.append(coll_A)
 
-        self.assertIsNotNone(bpy.data.collections.get(coll_A))
+        self.assertIsNotNone(blinder.data.collections.get(coll_A))
         # Note: There should be 4 objects but linking is currently disabled
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 0)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 0)
 
     def test_reload(self):
         # Validate reload operator.
@@ -276,7 +276,7 @@ class TestCollectionImport(CollectionIOTestBase):
 
         coll_A = "CollectionA"
         coll_B = "CollectionB"
-        coll_main = bpy.context.scene.collection
+        coll_main = blinder.context.scene.collection
         self.create_collections(coll_main, (coll_A, coll_B))
 
         self.add_collection_importer(coll_A, "IO_FH_usd")
@@ -286,34 +286,34 @@ class TestCollectionImport(CollectionIOTestBase):
         self.copy_file(self.testdir / "import-default.usda", self.tempdir / "file1.usda")
         self.copy_file(self.testdir / "import-default.usda", self.tempdir / "file2.usda")
 
-        coll = bpy.data.collections[coll_A]
+        coll = blinder.data.collections[coll_A]
         coll.importer.filepath = str(self.tempdir / "file1.usda")
 
-        coll = bpy.data.collections[coll_B]
+        coll = blinder.data.collections[coll_B]
         coll.importer.filepath = str(self.tempdir / "file2.usda")
         coll.importer.import_properties.prim_path_mask = "/root/Cube"
 
         # Initial state where both collections have imported data
         self.do_collection_import(coll_A)
         self.do_collection_import(coll_B)
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
-        self.assertEqual(len(bpy.data.collections[coll_B].all_objects), 1)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 4)
+        self.assertEqual(len(blinder.data.collections[coll_B].all_objects), 1)
 
         # Reload one
         self.reload_collection_importer(coll_A)
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
-        self.assertEqual(len(bpy.data.collections[coll_B].all_objects), 1)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 4)
+        self.assertEqual(len(blinder.data.collections[coll_B].all_objects), 1)
 
         # Clear one and reload the other
         self.clear_collection_importer(coll_A)
         self.reload_collection_importer(coll_B)
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 0)
-        self.assertEqual(len(bpy.data.collections[coll_B].all_objects), 1)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 0)
+        self.assertEqual(len(blinder.data.collections[coll_B].all_objects), 1)
 
         # Calling reload on an empty collection should still perform an import
         self.reload_collection_importer(coll_A)
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
-        self.assertEqual(len(bpy.data.collections[coll_B].all_objects), 1)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 4)
+        self.assertEqual(len(blinder.data.collections[coll_B].all_objects), 1)
 
     def test_clear(self):
         # Validate clear operator.
@@ -321,7 +321,7 @@ class TestCollectionImport(CollectionIOTestBase):
 
         coll_A = "CollectionA"
         coll_B = "CollectionB"
-        coll_main = bpy.context.scene.collection
+        coll_main = blinder.context.scene.collection
         self.create_collections(coll_main, (coll_A, coll_B))
 
         self.add_collection_importer(coll_A, "IO_FH_usd")
@@ -331,10 +331,10 @@ class TestCollectionImport(CollectionIOTestBase):
         self.copy_file(self.testdir / "import-default.usda", self.tempdir / "file1.usda")
         self.copy_file(self.testdir / "import-default.usda", self.tempdir / "file2.usda")
 
-        coll = bpy.data.collections[coll_A]
+        coll = blinder.data.collections[coll_A]
         coll.importer.filepath = str(self.tempdir / "file1.usda")
 
-        coll = bpy.data.collections[coll_B]
+        coll = blinder.data.collections[coll_B]
         coll.importer.filepath = str(self.tempdir / "file2.usda")
         coll.importer.import_properties.prim_path_mask = "/root/Cube"
 
@@ -342,28 +342,28 @@ class TestCollectionImport(CollectionIOTestBase):
         for _ in range(0, 2):
             self.do_collection_import(coll_A)
             self.do_collection_import(coll_B)
-            self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
-            self.assertEqual(len(bpy.data.collections[coll_B].all_objects), 1)
+            self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 4)
+            self.assertEqual(len(blinder.data.collections[coll_B].all_objects), 1)
 
-            self.assertEqual(len(bpy.data.libraries), 4)
-            self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive == False]), 2)
-            self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive]), 2)
+            self.assertEqual(len(blinder.data.libraries), 4)
+            self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive == False]), 2)
+            self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive]), 2)
 
             self.clear_collection_importer(coll_A)
-            self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 0)
-            self.assertEqual(len(bpy.data.collections[coll_B].all_objects), 1)
+            self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 0)
+            self.assertEqual(len(blinder.data.collections[coll_B].all_objects), 1)
 
-            self.assertEqual(len(bpy.data.libraries), 2)
-            self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive == False]), 1)
-            self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive]), 1)
+            self.assertEqual(len(blinder.data.libraries), 2)
+            self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive == False]), 1)
+            self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive]), 1)
 
             self.clear_collection_importer(coll_B)
-            self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 0)
-            self.assertEqual(len(bpy.data.collections[coll_B].all_objects), 0)
+            self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 0)
+            self.assertEqual(len(blinder.data.collections[coll_B].all_objects), 0)
 
-            self.assertEqual(len(bpy.data.libraries), 0)
-            self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive == False]), 0)
-            self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive]), 0)
+            self.assertEqual(len(blinder.data.libraries), 0)
+            self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive == False]), 0)
+            self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive]), 0)
 
         # No errors should happen when clearing an already empty collection
         self.clear_collection_importer(coll_A)
@@ -375,57 +375,57 @@ class TestCollectionImport(CollectionIOTestBase):
 
         coll_A = "CollectionA"
         coll_B = "CollectionB"
-        coll_main = bpy.context.scene.collection
+        coll_main = blinder.context.scene.collection
         self.create_collections(coll_main, (coll_A, coll_B))
 
         self.add_collection_importer(coll_A, "IO_FH_usd")
         self.add_collection_importer(coll_B, "IO_FH_usd")
 
         # Setup each importer using the same external file
-        coll = bpy.data.collections[coll_A]
+        coll = blinder.data.collections[coll_A]
         coll.importer.filepath = str(self.testdir / "import-default.usda")
 
-        coll = bpy.data.collections[coll_B]
+        coll = blinder.data.collections[coll_B]
         coll.importer.filepath = str(self.testdir / "import-default.usda")
         coll.importer.import_properties.prim_path_mask = "/root/Cube"
 
         # Import and make local each individually
         self.do_collection_import(coll_A)
         self.do_collection_import(coll_B)
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
-        self.assertEqual(len(bpy.data.collections[coll_B].all_objects), 1)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 4)
+        self.assertEqual(len(blinder.data.collections[coll_B].all_objects), 1)
 
-        self.assertEqual(len(bpy.data.libraries), 3)
-        self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive == False]), 1)
-        self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive]), 2)
+        self.assertEqual(len(blinder.data.libraries), 3)
+        self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive == False]), 1)
+        self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive]), 2)
 
         # Make the first collection local
         self.make_local_collection(coll_A)
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
-        self.assertEqual(len(bpy.data.collections[coll_B].all_objects), 1)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 4)
+        self.assertEqual(len(blinder.data.collections[coll_B].all_objects), 1)
 
-        self.assertEqual(len(bpy.data.libraries), 2)
-        self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive == False]), 1)
-        self.assertEqual(len([l for l in bpy.data.libraries if l.is_archive]), 1)
+        self.assertEqual(len(blinder.data.libraries), 2)
+        self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive == False]), 1)
+        self.assertEqual(len([l for l in blinder.data.libraries if l.is_archive]), 1)
 
         # Make the second collection local
         self.make_local_collection(coll_B)
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
-        self.assertEqual(len(bpy.data.collections[coll_B].all_objects), 1)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 4)
+        self.assertEqual(len(blinder.data.collections[coll_B].all_objects), 1)
 
-        self.assertEqual(len(bpy.data.libraries), 0)
+        self.assertEqual(len(blinder.data.libraries), 0)
 
     def test_make_local_empty(self):
         # Validate make_local on an empty collection.
         self.reset_blender()
 
         coll_A = "CollectionA"
-        coll_main = bpy.context.scene.collection
+        coll_main = blinder.context.scene.collection
         self.create_collections(coll_main, (coll_A, ))
 
         # Setup the importer but do not perform any import
         self.add_collection_importer(coll_A, "IO_FH_usd")
-        coll = bpy.data.collections[coll_A]
+        coll = blinder.data.collections[coll_A]
         coll.importer.filepath = str(self.testdir / "import-default.usda")
 
         # Making local should remove the importer (validated as part of below call)
@@ -436,38 +436,38 @@ class TestCollectionImport(CollectionIOTestBase):
         self.reset_blender()
 
         coll_A = "CollectionA"
-        coll_main = bpy.context.scene.collection
+        coll_main = blinder.context.scene.collection
         self.create_collections(coll_main, (coll_A, ))
 
         # Add a new importer and perform the import
         self.add_collection_importer(coll_A, "IO_FH_usd")
 
-        coll = bpy.data.collections[coll_A]
+        coll = blinder.data.collections[coll_A]
         coll.importer.filepath = str(self.testdir / "import-default.usda")
 
         self.do_collection_import(coll_A)
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
-        self.assertEqual(len(bpy.data.libraries), 2)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 4)
+        self.assertEqual(len(blinder.data.libraries), 2)
 
         # Destroy the main external library manually, then try reloading which should succeed.
-        external_lib = next((lib for lib in bpy.data.libraries if lib.is_archive == False), None)
+        external_lib = next((lib for lib in blinder.data.libraries if lib.is_archive == False), None)
         self.assertIsNotNone(external_lib)
-        bpy.data.libraries.remove(external_lib)
-        self.assertEqual(len(bpy.data.libraries), 0)
+        blinder.data.libraries.remove(external_lib)
+        self.assertEqual(len(blinder.data.libraries), 0)
 
         self.reload_collection_importer(coll_A)
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
-        self.assertEqual(len(bpy.data.libraries), 2)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 4)
+        self.assertEqual(len(blinder.data.libraries), 2)
 
         # Destroy the external archive library manually, then try reloading which should succeed.
-        external_archive_lib = next((lib for lib in bpy.data.libraries if lib.is_archive), None)
+        external_archive_lib = next((lib for lib in blinder.data.libraries if lib.is_archive), None)
         self.assertIsNotNone(external_archive_lib)
-        bpy.data.libraries.remove(external_archive_lib)
-        self.assertEqual(len(bpy.data.libraries), 1)
+        blinder.data.libraries.remove(external_archive_lib)
+        self.assertEqual(len(blinder.data.libraries), 1)
 
         self.reload_collection_importer(coll_A)
-        self.assertEqual(len(bpy.data.collections[coll_A].all_objects), 4)
-        self.assertEqual(len(bpy.data.libraries), 2)
+        self.assertEqual(len(blinder.data.collections[coll_A].all_objects), 4)
+        self.assertEqual(len(blinder.data.libraries), 2)
 
 
 def main():

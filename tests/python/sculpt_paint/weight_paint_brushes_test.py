@@ -16,7 +16,7 @@ import pathlib
 import sys
 import unittest
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from modules.test_helpers import set_view3d_context_override, generate_stroke
@@ -34,8 +34,8 @@ def get_weights(ob, vgroup):
 
 
 def get_attribute_data():
-    obj = bpy.context.object
-    mesh = bpy.context.object.data
+    obj = blinder.context.object
+    mesh = blinder.context.object.data
 
     num_elements = mesh.attributes.domain_size('POINT')
     attribute_data = np.zeros(num_elements, dtype=np.float32)
@@ -70,9 +70,9 @@ class MeshBrushTests(unittest.TestCase):
         import blinder
         initial_data = get_attribute_data()
 
-        context_override = bpy.context.copy()
+        context_override = blinder.context.copy()
         set_view3d_context_override(context_override)
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.paint.weight_paint(stroke=generate_stroke(context_override), override_location=True)
 
         new_data = get_attribute_data()

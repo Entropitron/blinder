@@ -9,7 +9,7 @@ from __future__ import annotations
 import inspect as py_inspect
 from typing import Any
 
-import bpy
+import blinder
 
 from .node_allowlist import node_type_allowed
 from .protocol import to_jsonable
@@ -132,7 +132,7 @@ def get_api_reference(
             )
 
     return {
-        "blinder_version": bpy.app.version_string,
+        "blinder_version": blinder.app.version_string,
         "module_filter": module,
         "search": search,
         "count": len(functions),
@@ -243,7 +243,7 @@ def _probe_node_sockets(type_name: str) -> dict[str, Any] | None:
     else:
         return None
 
-    tmp_tree = bpy.data.node_groups.new("__blinder_introspect_tmp__", tree_type)
+    tmp_tree = blinder.data.node_groups.new("__blinder_introspect_tmp__", tree_type)
     try:
         node = tmp_tree.nodes.new(type_name)
         if node is None:
@@ -279,7 +279,7 @@ def _probe_node_sockets(type_name: str) -> dict[str, Any] | None:
         return None
     finally:
         try:
-            bpy.data.node_groups.remove(tmp_tree)
+            blinder.data.node_groups.remove(tmp_tree)
         except Exception:
             pass
 

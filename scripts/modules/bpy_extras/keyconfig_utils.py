@@ -21,8 +21,8 @@ def addon_keymap_register(keymap_data):
     :param keymap_data: A list of keymap definitions to register.
     :type keymap_data: list[tuple[str, dict[str, Any], dict[str, Any]]]
     """
-    import bpy
-    wm = bpy.context.window_manager
+    import blinder
+    wm = blinder.context.window_manager
 
     from bl_keymap_utils.io import keymap_init_from_data
 
@@ -54,8 +54,8 @@ def addon_keymap_unregister(keymap_data):
     """
     # NOTE: We must also clean up user keyconfig, else, if user has customized one of add-on's shortcut, this
     #       customization remains in memory, and comes back when re-enabling the addon, causing a segfault... :/
-    import bpy
-    wm = bpy.context.window_manager
+    import blinder
+    wm = blinder.context.window_manager
 
     kconfs = wm.keyconfigs
     for kconf in (kconfs.user, kconfs.addon):
@@ -86,7 +86,7 @@ def keyconfig_test(kc):
     Test a key configuration for duplicate key-map item assignments.
 
     :param kc: The key configuration to test.
-    :type kc: :class:`bpy.types.KeyConfig`
+    :type kc: :class:`blinder.types.KeyConfig`
     :return: True if any duplicates were found.
     :rtype: bool
     """

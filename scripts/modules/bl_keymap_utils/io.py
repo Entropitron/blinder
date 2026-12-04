@@ -66,7 +66,7 @@ def kmi_args_as_data(kmi):
 
 
 def _kmi_properties_to_lines_recursive(level, properties, lines):
-    from bpy.types import OperatorProperties
+    from blinder.types import OperatorProperties
 
     def string_value(value):
         if isinstance(value, (str, bool, int, set)):
@@ -153,7 +153,7 @@ def keyconfig_export_as_data(wm, kc, filepath, *, all_keymaps=False):
 
         # Use the file version since it includes the sub-version
         # which we can bump multiple times between releases.
-        from bpy.app import version_file
+        from blinder.app import version_file
         fw(f"keyconfig_version = {version_file!r}\n")
         del version_file
 
@@ -210,7 +210,7 @@ def keyconfig_export_as_data(wm, kc, filepath, *, all_keymaps=False):
         # We could remove this in the future, as loading new key-maps in older Blender versions
         # makes less and less sense as Blender changes.
         fw("    # Only add keywords that are supported.\n")
-        fw("    from bpy.app import version as blender_version\n")
+        fw("    from blinder.app import version as blender_version\n")
         fw("    keywords = {}\n")
         fw("    if blender_version >= (2, 92, 0):\n")
         fw("        keywords[\"keyconfig_version\"] = keyconfig_version\n")
@@ -281,8 +281,8 @@ def keyconfig_import_from_data(name, keyconfig_data, *, keyconfig_version=(0, 0,
     #
     # Runs at load time, keep this fast!
 
-    import bpy
-    wm = bpy.context.window_manager
+    import blinder
+    wm = blinder.context.window_manager
     kc = wm.keyconfigs.new(name)
     if keyconfig_version is not None:
         from .versioning import keyconfig_update

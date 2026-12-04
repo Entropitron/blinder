@@ -18,13 +18,13 @@ __all__ = (
     "unique_name",
 )
 
-import bpy
-from bpy.props import (
+import blinder
+from blinder.props import (
     BoolProperty,
     EnumProperty,
     StringProperty,
 )
-from bpy.app.translations import (
+from blinder.app.translations import (
     contexts as i18n_contexts,
     pgettext_iface as iface_,
     pgettext_data as data_,
@@ -65,9 +65,9 @@ class ExportHelper:
         based on the current blend file name.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :param event: The window event.
-        :type event: :class:`bpy.types.Event`
+        :type event: :class:`blinder.types.Event`
         :return: The operator return value.
         :rtype: set[str]
         """
@@ -90,7 +90,7 @@ class ExportHelper:
         Validate the filepath and axis conversion settings.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :return: True when a property was updated.
         :rtype: bool
         """
@@ -105,7 +105,7 @@ class ExportHelper:
             filepath = self.filepath
             if os.path.basename(filepath):
                 if check_extension:
-                    filepath = bpy.path.ensure_ext(
+                    filepath = blinder.path.ensure_ext(
                         os.path.splitext(filepath)[0],
                         self.filename_ext,
                     )
@@ -130,9 +130,9 @@ class ImportHelper:
         Invoke the file selector for importing.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :param event: The window event.
-        :type event: :class:`bpy.types.Event`
+        :type event: :class:`blinder.types.Event`
         :return: The operator return value.
         :rtype: set[str]
         """
@@ -146,7 +146,7 @@ class ImportHelper:
         otherwise fall back to the file selector.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :param confirm_text: Label for the confirm button,
            defaults to the operator label.
         :type confirm_text: str
@@ -179,7 +179,7 @@ class ImportHelper:
         Validate axis conversion settings.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :return: True when a property was updated.
         :rtype: bool
         """
@@ -410,10 +410,10 @@ def axis_conversion(from_forward='Y', from_up='Z', to_forward='Y', to_up='Z'):
 def axis_conversion_ensure(operator, forward_attr, up_attr):
     """
     Function to ensure an operator has valid axis conversion settings, intended
-    to be used from :class:`bpy.types.Operator.check`.
+    to be used from :class:`blinder.types.Operator.check`.
 
     :param operator: the operator to access axis attributes from.
-    :type operator: :class:`bpy.types.Operator`
+    :type operator: :class:`blinder.types.Operator`
     :param forward_attr: attribute storing the forward axis
     :type forward_attr: str
     :param up_attr: attribute storing the up axis
@@ -444,12 +444,12 @@ def create_derived_objects(depsgraph, objects):
     This function takes a sequence of objects, returning their instances.
 
     :param depsgraph: The evaluated depsgraph.
-    :type depsgraph: :class:`bpy.types.Depsgraph`
+    :type depsgraph: :class:`blinder.types.Depsgraph`
     :param objects: A sequence of objects.
-    :type objects: Sequence[:class:`bpy.types.Object`]
+    :type objects: Sequence[:class:`blinder.types.Object`]
     :return: A dictionary where each key is an object from ``objects``,
        values are lists of (object, matrix) tuples representing instances.
-    :rtype: dict[:class:`bpy.types.Object`, list[tuple[:class:`bpy.types.Object`, :class:`mathutils.Matrix`]]]
+    :rtype: dict[:class:`blinder.types.Object`, list[tuple[:class:`blinder.types.Object`, :class:`mathutils.Matrix`]]]
     """
     result = {}
     for ob in objects:
@@ -524,7 +524,7 @@ def poll_file_object_drop(context):
     the Outliner (in ViewLayer display mode) to be targets for file drag and drop.
 
     :param context: The context.
-    :type context: :class:`bpy.types.Context`
+    :type context: :class:`blinder.types.Context`
     :return: Whether the drop target is valid.
     :rtype: bool
     """
@@ -584,13 +584,13 @@ def path_reference(
        pass to *path_reference_copy* when exporting is done.
     :type copy_set: set[tuple[str, str]] | None
     :param library: The library this path is relative to.
-    :type library: :class:`bpy.types.Library` | None
+    :type library: :class:`blinder.types.Library` | None
     :return: the new filepath.
     :rtype: str
     """
     import os
     is_relative = filepath.startswith("//")
-    filepath_abs = bpy.path.abspath(filepath, start=base_src, library=library)
+    filepath_abs = blinder.path.abspath(filepath, start=base_src, library=library)
     filepath_abs = os.path.normpath(filepath_abs)
 
     if mode in {'ABSOLUTE', 'RELATIVE', 'STRIP'}:
@@ -599,7 +599,7 @@ def path_reference(
         mode = 'RELATIVE' if is_relative else 'ABSOLUTE'
     elif mode == 'AUTO':
         mode = (
-            'RELATIVE' if bpy.path.is_subdir(filepath_abs, base_dst) else
+            'RELATIVE' if blinder.path.is_subdir(filepath_abs, base_dst) else
             'ABSOLUTE'
         )
     elif mode == 'COPY':

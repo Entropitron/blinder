@@ -73,7 +73,7 @@ def test_difference_union_intersect_and_errors(blinder_bin: str) -> None:
 
         def inside(obj, point):
             blinder.sync()
-            depsgraph = __import__("bpy").context.evaluated_depsgraph_get()
+            depsgraph = __import__("blinder").context.evaluated_depsgraph_get()
             direction = Vector((1.0, 0.07, 0.03)).normalized()
             origin = Vector(point)
             hits = 0
@@ -88,7 +88,7 @@ def test_difference_union_intersect_and_errors(blinder_bin: str) -> None:
         blinder.clear_scene()
         box = blinder.create_cube("Box", size=2.0)
         drill = blinder.create_cylinder("Drill", radius=0.3, depth=4.0, segments=16)
-        selected_before = [obj.name for obj in __import__("bpy").context.selected_objects]
+        selected_before = [obj.name for obj in __import__("blinder").context.selected_objects]
         diff = blinder.mesh_boolean(box, drill, "DIFFERENCE", solver="EXACT", hide_cutters=True)
         assert diff["operation"] == "DIFFERENCE"
         assert diff["solver"] == "EXACT"
@@ -96,7 +96,7 @@ def test_difference_union_intersect_and_errors(blinder_bin: str) -> None:
         assert diff["hidden_cutters"] == ["Drill"]
         assert drill.hide_render and drill.hide_viewport
         assert "BOOLEAN" not in {{mod.type for mod in box.modifiers}}
-        assert [obj.name for obj in __import__("bpy").context.selected_objects] == selected_before
+        assert [obj.name for obj in __import__("blinder").context.selected_objects] == selected_before
         assert inside(box, (0.0, 0.0, 0.0)) is False
         assert inside(box, (0.75, 0.75, 0.0)) is True
         assert bool(box.get("blinder_boolean_baked"))
@@ -161,7 +161,7 @@ def test_scene_ir_bakes_and_does_not_replay(blinder_bin: str) -> None:
 
         def inside(obj, point):
             blinder.sync()
-            depsgraph = __import__("bpy").context.evaluated_depsgraph_get()
+            depsgraph = __import__("blinder").context.evaluated_depsgraph_get()
             direction = Vector((1.0, 0.07, 0.03)).normalized()
             origin = Vector(point)
             hits = 0

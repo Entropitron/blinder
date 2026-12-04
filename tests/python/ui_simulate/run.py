@@ -146,7 +146,7 @@ def run():
         list_tests(directory)
         sys.exit(0)
 
-    if "bpy" in sys.modules:
+    if "blinder" in sys.modules:
         raise Exception("Cannot run inside Blender")
 
     parser = create_parser()

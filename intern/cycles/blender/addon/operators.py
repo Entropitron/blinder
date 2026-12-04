@@ -4,11 +4,11 @@
 
 from __future__ import annotations
 
-import bpy
-from bpy.types import Operator
-from bpy.props import StringProperty
+import blinder
+from blinder.types import Operator
+from blinder.props import StringProperty
 
-from bpy.app.translations import pgettext_tip as tip_
+from blinder.app.translations import pgettext_tip as tip_
 
 
 class CYCLES_OT_use_shading_nodes(Operator):
@@ -156,12 +156,12 @@ classes = (
 
 
 def register():
-    from bpy.utils import register_class
+    from blinder.utils import register_class
     for cls in classes:
         register_class(cls)
 
 
 def unregister():
-    from bpy.utils import unregister_class
+    from blinder.utils import unregister_class
     for cls in classes:
         unregister_class(cls)

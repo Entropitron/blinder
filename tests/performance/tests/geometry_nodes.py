@@ -8,10 +8,10 @@ import api
 MODIFIER_ENABLE_MARKER = "benchmark_enable_modifier"
 
 
-def _find_marked_modifiers(bpy):
+def _find_marked_modifiers(blinder):
     marked_modifiers = []
 
-    for ob in bpy.data.objects:
+    for ob in blinder.data.objects:
         if MODIFIER_ENABLE_MARKER not in ob:
             continue
 
@@ -22,7 +22,7 @@ def _find_marked_modifiers(bpy):
                 "expected the Boolean value True"
             )
 
-        if bpy.context.view_layer.objects.get(ob.name) is None:
+        if blinder.context.view_layer.objects.get(ob.name) is None:
             raise RuntimeError(
                 f"Object {ob.name!r} marked with {MODIFIER_ENABLE_MARKER!r} "
                 "is not in the active view layer"
@@ -54,13 +54,13 @@ def _find_marked_modifiers(bpy):
 
 
 def _run(args):
-    import bpy
+    import blinder
     import time
 
-    marked_modifiers = _find_marked_modifiers(bpy)
+    marked_modifiers = _find_marked_modifiers(blinder)
 
     # Evaluate objects once first, to avoid any possible lazy evaluation later.
-    bpy.context.view_layer.update()
+    blinder.context.view_layer.update()
 
     if marked_modifiers:
         # Enable the marked modifiers outside the timed section. The following update is the
@@ -70,7 +70,7 @@ def _run(args):
             ob.update_tag()
 
         start_time = time.time()
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         elapsed_time = time.time() - start_time
         return {'time': elapsed_time}
 
@@ -83,14 +83,14 @@ def _run(args):
 
     while True:
         # Tag all objects with geometry nodes modifiers to be recalculated.
-        for ob in bpy.context.view_layer.objects:
+        for ob in blinder.context.view_layer.objects:
             for modifier in ob.modifiers:
                 if modifier.type == 'NODES':
                     ob.update_tag()
                     break
 
         start_time = time.time()
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         elapsed_time = time.time() - start_time
         measured_times.append(elapsed_time)
 

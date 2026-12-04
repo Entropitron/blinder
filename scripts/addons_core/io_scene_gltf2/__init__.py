@@ -44,11 +44,11 @@ def reload_package(module_dict_main):
     reload_package_recursive(Path(__file__).parent, module_dict_main)
 
 
-if "bpy" in locals():
+if "blinder" in locals():
     reload_package(locals())
 
-import bpy
-from bpy.props import (StringProperty,
+import blinder
+from blinder.props import (StringProperty,
                        BoolProperty,
                        EnumProperty,
                        IntProperty,
@@ -57,7 +57,7 @@ from bpy.props import (StringProperty,
 import blinder
 from blinder.types import Operator
 from bpy_extras.io_utils import ImportHelper, ExportHelper, poll_file_object_drop
-from bpy.app.translations import pgettext_n as n_
+from blinder.app.translations import pgettext_n as n_
 
 
 #
@@ -121,18 +121,18 @@ def on_export_format_changed(self, context):
 def on_export_action_filter_changed(self, context):
     import blinder
     if self.export_action_filter is True:
-        blinder.types.Scene.gltf_action_filter = bpy.props.CollectionProperty(type=GLTF2_filter_action)
-        blinder.types.Scene.gltf_action_filter_active = bpy.props.IntProperty()
+        blinder.types.Scene.gltf_action_filter = blinder.props.CollectionProperty(type=GLTF2_filter_action)
+        blinder.types.Scene.gltf_action_filter_active = blinder.props.IntProperty()
 
-        for action in bpy.data.actions:
-            if id(action) not in [id(item.action) for item in bpy.data.scenes[0].gltf_action_filter]:
-                item = bpy.data.scenes[0].gltf_action_filter.add()
+        for action in blinder.data.actions:
+            if id(action) not in [id(item.action) for item in blinder.data.scenes[0].gltf_action_filter]:
+                item = blinder.data.scenes[0].gltf_action_filter.add()
                 item.keep = True
                 item.action = action
 
     else:
-        if hasattr(bpy.data.scenes[0], 'gltf_action_filter'):
-            bpy.data.scenes[0].gltf_action_filter.clear()
+        if hasattr(blinder.data.scenes[0], 'gltf_action_filter'):
+            blinder.data.scenes[0].gltf_action_filter.clear()
             del blinder.types.Scene.gltf_action_filter
             del blinder.types.Scene.gltf_action_filter_active
 
@@ -146,7 +146,7 @@ def get_format_items(scene, context):
               n_('Exports multiple files, with separate JSON, binary and texture data. '
                  'Easiest to edit later')))
 
-    addon_preferences = bpy.context.preferences.addons['io_scene_gltf2'].preferences
+    addon_preferences = blinder.context.preferences.addons['io_scene_gltf2'].preferences
     if addon_preferences and addon_preferences.allow_embedded_format:
         # At initialization, the preferences are not yet loaded
         # The second line check is needed until the PR is merge in Blender, for github CI tests
@@ -179,15 +179,15 @@ def is_meshopt_available():
 
 def set_debug_log():
     import logging
-    if bpy.app.debug_value == 0:      # Default values => Display all messages except debug ones
+    if blinder.app.debug_value == 0:      # Default values => Display all messages except debug ones
         return logging.INFO
-    elif bpy.app.debug_value == 1:
+    elif blinder.app.debug_value == 1:
         return logging.WARNING
-    elif bpy.app.debug_value == 2:
+    elif blinder.app.debug_value == 2:
         return logging.ERROR
-    elif bpy.app.debug_value == 3:
+    elif blinder.app.debug_value == 3:
         return logging.CRITICAL
-    elif bpy.app.debug_value == 4:
+    elif blinder.app.debug_value == 4:
         return logging.DEBUG
     else:
         return logging.INFO
@@ -1182,8 +1182,8 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         is_file_browser = context.space_data and context.space_data.type == 'FILE_BROWSER'
         if not is_file_browser:
             if not hasattr(context.scene, "gltf_action_filter") and self.export_action_filter:
-                blinder.types.Scene.gltf_action_filter = bpy.props.CollectionProperty(type=GLTF2_filter_action)
-                blinder.types.Scene.gltf_action_filter_active = bpy.props.IntProperty()
+                blinder.types.Scene.gltf_action_filter = blinder.props.CollectionProperty(type=GLTF2_filter_action)
+                blinder.types.Scene.gltf_action_filter_active = blinder.props.IntProperty()
 
         # Get log level from parameters
         # If not set, get it from Blender app debug value
@@ -1416,7 +1416,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         post_export_callbacks = []
 
         import sys
-        preferences = bpy.context.preferences
+        preferences = blinder.context.preferences
         for addon_name in preferences.addons.keys():
             try:
                 module = sys.modules[addon_name]
@@ -1443,7 +1443,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         # Pre-export hook
         export_user_extensions('pre_export_hook', export_settings)
 
-        profile = bpy.app.debug_value == 102
+        profile = blinder.app.debug_value == 102
         if profile:
             import cProfile
             import pstats
@@ -2130,7 +2130,7 @@ class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
 
     def invoke(self, context, event):
         import sys
-        preferences = bpy.context.preferences
+        preferences = blinder.context.preferences
         for addon_name in preferences.addons.keys():
             try:
                 if hasattr(
@@ -2158,7 +2158,7 @@ class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
         user_extensions = []
 
         import sys
-        preferences = bpy.context.preferences
+        preferences = blinder.context.preferences
         for addon_name in preferences.addons.keys():
             try:
                 module = sys.modules[addon_name]
@@ -2260,8 +2260,8 @@ class GLTF2_filter_action(blinder.types.PropertyGroup):
     import blinder
     __slots__ = ()
 
-    keep: bpy.props.BoolProperty(name="Keep Animation")
-    action: bpy.props.PointerProperty(type=blinder.types.Action)
+    keep: blinder.props.BoolProperty(name="Keep Animation")
+    action: blinder.props.PointerProperty(type=blinder.types.Action)
 
 
 def gltf_variant_ui_update(self, context):
@@ -2285,31 +2285,31 @@ def gltf_animation_ui_update(self, context):
 class GLTF_AddonPreferences(blinder.types.AddonPreferences):
     bl_idname = __package__
 
-    settings_node_ui: bpy.props.BoolProperty(
+    settings_node_ui: blinder.props.BoolProperty(
         default=False,
         description="Displays glTF Material Output node in Shader Editor (Menu Add > Output)"
     )
 
-    KHR_materials_variants_ui: bpy.props.BoolProperty(
+    KHR_materials_variants_ui: blinder.props.BoolProperty(
         default=False,
         description="Displays glTF UI to manage material variants",
         update=gltf_variant_ui_update
     )
 
-    animation_ui: bpy.props.BoolProperty(
+    animation_ui: blinder.props.BoolProperty(
         default=False,
         description="Display glTF UI to manage animations",
         update=gltf_animation_ui_update
     )
 
-    gltfpack_path_ui: bpy.props.StringProperty(
+    gltfpack_path_ui: blinder.props.StringProperty(
         default="",
         name="glTFpack file path",
         description="Path to gltfpack binary",
         subtype='FILE_PATH'
     )
 
-    allow_embedded_format: bpy.props.BoolProperty(
+    allow_embedded_format: blinder.props.BoolProperty(
         default=False,
         name='Allow glTF Embedded format',
         description="Allow glTF Embedded format"
@@ -2356,23 +2356,23 @@ def register():
     from .blender.com import gltf2_blender_ui as blender_ui
 
     for c in classes:
-        bpy.utils.register_class(c)
-    # bpy.utils.register_module(__name__)
+        blinder.utils.register_class(c)
+    # blinder.utils.register_module(__name__)
 
     blender_ui.register()
-    if bpy.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is True:
+    if blinder.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is True:
         blender_ui.variant_register()
-    if bpy.context.preferences.addons['io_scene_gltf2'].preferences.animation_ui is True:
+    if blinder.context.preferences.addons['io_scene_gltf2'].preferences.animation_ui is True:
         blender_ui.anim_ui_register()
 
 def unregister():
     from .blender.com import gltf2_blender_ui as blender_ui
     blender_ui.unregister()
-    if bpy.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is True:
+    if blinder.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is True:
         blender_ui.variant_unregister()
-    if bpy.context.preferences.addons['io_scene_gltf2'].preferences.animation_ui is True:
+    if blinder.context.preferences.addons['io_scene_gltf2'].preferences.animation_ui is True:
         blender_ui.anim_ui_unregister()
 
     for c in classes:
-        bpy.utils.unregister_class(c)
-    # bpy.utils.unregister_module(__name__)
+        blinder.utils.unregister_class(c)
+    # blinder.utils.unregister_module(__name__)

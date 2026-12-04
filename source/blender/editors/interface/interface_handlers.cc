@@ -2885,7 +2885,7 @@ static bool but_copy_menu(bContext *C, Button *but, char *output, int output_max
 {
   MenuType *mt = button_menutype_get(but);
   if (mt) {
-    BLI_snprintf_utf8(output, output_maxncpy, "bpy.ops.wm.call_menu(name=\"%s\")", mt->idname);
+    BLI_snprintf_utf8(output, output_maxncpy, "blinder.ops.wm.call_menu(name=\"%s\")", mt->idname);
     return true;
   }
 
@@ -2954,7 +2954,7 @@ static bool but_copy_popover(Button *but, char *output, int output_maxncpy)
 {
   PanelType *pt = button_paneltype_get(but);
   if (pt) {
-    BLI_snprintf_utf8(output, output_maxncpy, "bpy.ops.wm.call_panel(name=\"%s\")", pt->idname);
+    BLI_snprintf_utf8(output, output_maxncpy, "blinder.ops.wm.call_panel(name=\"%s\")", pt->idname);
     return true;
   }
   return false;

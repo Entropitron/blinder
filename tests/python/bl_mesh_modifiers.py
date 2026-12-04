@@ -30,7 +30,7 @@ def render_gl(context, filepath, shade):
                 space.shading.type = shade
 
     import blinder
-    import bpy
+    import blinder
     scene = context.scene
     render = scene.render
     render.filepath = filepath
@@ -104,18 +104,18 @@ def render_gl_all_modes(context, obj, filepath=""):
 
 
 def ctx_clear_scene():  # copied from batch_import.py
-    import bpy
+    import blinder
     unique_obs = set()
-    for scene in bpy.data.scenes:
+    for scene in blinder.data.scenes:
         for obj in scene.objects[:]:
             scene.objects.unlink(obj)
             unique_obs.add(obj)
 
     # remove obdata, for now only worry about the startup scene
-    for bpy_data_iter in (bpy.data.objects,
-                          bpy.data.meshes,
-                          bpy.data.lights,
-                          bpy.data.cameras,
+    for bpy_data_iter in (blinder.data.objects,
+                          blinder.data.meshes,
+                          blinder.data.lights,
+                          blinder.data.cameras,
                           ):
 
         for id_data in bpy_data_iter:
@@ -139,8 +139,8 @@ def ctx_camera_setup(context,
                      up_axis='Y',
                      ):
 
-    camera = bpy.data.cameras.new(whoami())
-    obj = bpy.data.objects.new(whoami(), camera)
+    camera = blinder.data.cameras.new(whoami())
+    obj = blinder.data.objects.new(whoami(), camera)
 
     scene = context.scene
     scene.objects.link(obj)
@@ -324,8 +324,8 @@ def modifier_armature_add(scene, obj):
     mod = obj.modifiers.new(name=whoami(), type='ARMATURE')
     defaults_modifier(mod)
 
-    arm_data = bpy.data.armatures.new(whoami())
-    obj_arm = bpy.data.objects.new(whoami(), arm_data)
+    arm_data = blinder.data.armatures.new(whoami())
+    obj_arm = blinder.data.objects.new(whoami(), arm_data)
 
     scene.objects.link(obj_arm)
 
@@ -596,11 +596,11 @@ def make_cube_extra(scene):
 
 
 def make_cube_like(scene):
-    mesh = bpy.data.meshes.new(whoami())
+    mesh = blinder.data.meshes.new(whoami())
 
     mesh.from_pydata(cube_like_vertices, (), cube_like_faces)
     mesh.update()  # add edges
-    obj = bpy.data.objects.new(whoami(), mesh)
+    obj = blinder.data.objects.new(whoami(), mesh)
     scene.objects.link(obj)
 
     defaults_object(obj)
@@ -619,11 +619,11 @@ def make_cube_like_extra(scene):
 
 
 def make_cube_shell(scene):
-    mesh = bpy.data.meshes.new(whoami())
+    mesh = blinder.data.meshes.new(whoami())
 
     mesh.from_pydata(cube_shell_vertices, (), cube_shell_face)
     mesh.update()  # add edges
-    obj = bpy.data.objects.new(whoami(), mesh)
+    obj = blinder.data.objects.new(whoami(), mesh)
     scene.objects.link(obj)
 
     defaults_object(obj)
@@ -805,10 +805,10 @@ def test_cube_shell(context, test):
 
 def main():
     print("Calling main!")
-    # render_gl(bpy.context, "/testme")
+    # render_gl(blinder.context, "/testme")
     # ctx_clear_scene()
 
-    context = bpy.context
+    context = blinder.context
 
     ctx_clear_scene()
 
@@ -825,17 +825,17 @@ def main():
 # annoying workaround for theme initialization
 
 if __name__ == "__main__":
-    import bpy
-    from bpy.app.handlers import persistent
+    import blinder
+    from blinder.app.handlers import persistent
 
     @persistent
     def load_handler(dummy):
-        print("Load Handler:", bpy.data.filepath)
+        print("Load Handler:", blinder.data.filepath)
         if load_handler.first is False:
-            bpy.app.handlers.scene_update_post.remove(load_handler)
+            blinder.app.handlers.scene_update_post.remove(load_handler)
             main()
         else:
             load_handler.first = False
 
     load_handler.first = True
-    bpy.app.handlers.scene_update_post.append(load_handler)
+    blinder.app.handlers.scene_update_post.append(load_handler)

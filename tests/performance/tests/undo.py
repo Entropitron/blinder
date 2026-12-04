@@ -10,12 +10,12 @@ import api
 #  - Writing and loading memfile undo steps of changes to the object using the heavy geometry.
 def _run_heavy_geometry(dummy_):
     import blinder
-    import bpy
+    import blinder
     import mathutils
     import time
 
-    ob = bpy.data.objects["Cube"]
-    assert (bpy.context.object == ob)
+    ob = blinder.data.objects["Cube"]
+    assert (blinder.context.object == ob)
     ob.modifiers.new(name="Subsurf", type='SUBSURF').levels = 9
     blinder.ops.object.modifier_apply(modifier="Subsurf")
 
@@ -30,8 +30,8 @@ def _run_heavy_geometry(dummy_):
     blinder.ops.ed.redo()
 
     # Object-modified undo step.
-    ob = bpy.data.objects["Cube"]
-    assert (bpy.context.object == ob)
+    ob = blinder.data.objects["Cube"]
+    assert (blinder.context.object == ob)
     ob.location.x += 1.0
     blinder.ops.ed.undo_push()
     blinder.ops.ed.undo()
@@ -40,8 +40,8 @@ def _run_heavy_geometry(dummy_):
     blinder.ops.ed.redo()
 
     # Mesh-modified undo step.
-    ob = bpy.data.objects["Cube"]
-    assert (bpy.context.object == ob)
+    ob = blinder.data.objects["Cube"]
+    assert (blinder.context.object == ob)
     ob.data.transform(mathutils.Matrix.Translation((1, 0, 0)))
     blinder.ops.ed.undo_push()
     blinder.ops.ed.undo()
@@ -52,7 +52,7 @@ def _run_heavy_geometry(dummy_):
     blinder.ops.ed.redo()
     elapsed_time = time.time() - start_time
 
-    result = {'time': elapsed_time, 'undo_stack_memory': getattr(bpy.app, "memory_usage_undo", lambda: 0)()}
+    result = {'time': elapsed_time, 'undo_stack_memory': getattr(blinder.app, "memory_usage_undo", lambda: 0)()}
     return result
 
 
@@ -72,7 +72,7 @@ class BlendUndoMemfileHeavyGeometryTest(api.Test):
 # This is generating many IDProperties in an ID.
 def _run_many_bheads_and_pointers(args):
     import blinder
-    import bpy
+    import blinder
     import mathutils
     import time
 
@@ -89,7 +89,7 @@ def _run_many_bheads_and_pointers(args):
                 id_prop_owner[str(i)] = {}
                 gen_idprops(id_prop_owner[str(i)], num_props_per_level, num_levels, curr_level + 1)
 
-    ob = bpy.data.objects["Cube"]
+    ob = blinder.data.objects["Cube"]
 
     # Generate many IDProps in the object.
     ob['test_idproperties'] = {}
@@ -106,7 +106,7 @@ def _run_many_bheads_and_pointers(args):
     blinder.ops.ed.redo()
 
     # Object-modified undo step.
-    ob = bpy.data.objects["Cube"]
+    ob = blinder.data.objects["Cube"]
     ob['test_idproperties_empty'] = {}
     blinder.ops.ed.undo_push()
     blinder.ops.ed.undo()
@@ -115,7 +115,7 @@ def _run_many_bheads_and_pointers(args):
     blinder.ops.ed.redo()
     elapsed_time = time.time() - start_time
 
-    result = {'time': elapsed_time, 'undo_stack_memory': getattr(bpy.app, "memory_usage_undo", lambda: 0)()}
+    result = {'time': elapsed_time, 'undo_stack_memory': getattr(blinder.app, "memory_usage_undo", lambda: 0)()}
     return result
 
 

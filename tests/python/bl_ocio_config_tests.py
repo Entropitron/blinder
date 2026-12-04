@@ -11,7 +11,7 @@ import sys
 import tempfile
 import unittest
 
-import bpy
+import blinder
 
 
 class OCIOConfigProjectTest(unittest.TestCase):
@@ -20,7 +20,7 @@ class OCIOConfigProjectTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import blinder
-        colorspace = bpy.data.colorspace
+        colorspace = blinder.data.colorspace
         if colorspace.ocio_config_source != 'BLENDER':
             raise unittest.SkipTest("Expected the blender config, is OCIO or BLENDER_OCIO set?")
         cls.blender_config_path = colorspace.ocio_config_path
@@ -65,7 +65,7 @@ class OCIOConfigProjectTest(unittest.TestCase):
     def open_blend(self, filepath):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(filepath))
-        colorspace = bpy.data.colorspace
+        colorspace = blinder.data.colorspace
         return colorspace.ocio_config_source, colorspace.ocio_config_path
 
     def test_project_config_in_nested_blend_dir(self):
@@ -81,8 +81,8 @@ class OCIOConfigProjectTest(unittest.TestCase):
         """A `project.toml` written before this field existed must still work."""
         blendfile = self.make_project("proj-old")
         self.assertEqual(self.open_blend(blendfile), ('BLENDER', self.blender_config_path))
-        self.assertIsNotNone(bpy.data.project)
-        self.assertEqual(bpy.data.project.name, "proj-old")
+        self.assertIsNotNone(blinder.data.project)
+        self.assertEqual(blinder.data.project.name, "proj-old")
 
     def test_config_switches_between_projects_in_one_session(self):
         """Opening files in different projects in one process follows each project."""

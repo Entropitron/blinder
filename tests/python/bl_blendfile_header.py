@@ -4,7 +4,7 @@
 
 import _blendfile_header  # Not part of the Public API, allow use for testing.
 import blend_render_info
-import bpy
+import blinder
 import pathlib
 import sys
 import unittest
@@ -122,13 +122,13 @@ class BlendFileHeaderTest(unittest.TestCase):
 
         blinder.ops.wm.read_factory_settings(use_empty=True)
 
-        scene = bpy.data.scenes[0]
+        scene = blinder.data.scenes[0]
         scene.name = "Test Scene"
         scene.frame_start = 10
         scene.frame_end = 20
         blinder.ops.wm.save_as_mainfile(filepath=str(path), compress=False, copy=True)
 
-        version = bpy.app.version
+        version = blinder.app.version
         version_int = version[0] * 100 + version[1]
 
         with open(path, "rb") as f:

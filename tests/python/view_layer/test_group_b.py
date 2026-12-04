@@ -24,8 +24,8 @@ class UnitTesting(ViewLayerTesting):
         See if the creation of new groups is preserving visibility flags
         from the original collections.
         """
-        import bpy
-        scene = bpy.context.scene
+        import blinder
+        scene = blinder.context.scene
 
         # clean slate
         self.cleanup_tree()
@@ -34,7 +34,7 @@ class UnitTesting(ViewLayerTesting):
         grandma = master_collection.collections.new('бабушка')
         mom = grandma.collections.new('матушка')
 
-        child = bpy.data.objects.new("Child", None)
+        child = blinder.data.objects.new("Child", None)
         mom.objects.link(child)
 
         grandma_layer_collection = scene.view_layers[0].collections.link(grandma)
@@ -46,13 +46,13 @@ class UnitTesting(ViewLayerTesting):
         mom_layer_collection.selectable = True
 
         # update depsgraph
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
 
         # create group
         group = grandma_layer_collection.create_group()
 
         # update depsgraph
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
 
         # compare
         self.assertEqual(len(group.view_layer.collections), 1)

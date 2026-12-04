@@ -8,7 +8,7 @@ import unittest
 
 class TestBpyPath(unittest.TestCase):
     def test_ensure_ext(self):
-        from bpy.path import ensure_ext
+        from blinder.path import ensure_ext
 
         # Should work with both strings and bytes.
         self.assertEqual(ensure_ext('demo', '.blend'), 'demo.blend')
@@ -37,7 +37,7 @@ class TestBpyPath(unittest.TestCase):
 
     def test_abspath(self):
         import os
-        from bpy.path import abspath
+        from blinder.path import abspath
 
         def assert_equal_abspath(path, start, expect):
             # Test both strings and bytes.
@@ -62,10 +62,10 @@ class TestBpyPath(unittest.TestCase):
         assert_equal_abspath("///", "", "")
 
     def test_is_autoexec(self):
-        import bpy
-        from bpy.path import is_autoexec
+        import blinder
+        from blinder.path import is_autoexec
 
-        prefs = bpy.context.preferences
+        prefs = blinder.context.preferences
 
         path_cmp = prefs.autoexec_paths.new()
         self.addCleanup(prefs.autoexec_paths.remove, path_cmp)

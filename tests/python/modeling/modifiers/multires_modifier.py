@@ -9,7 +9,7 @@ __all__ = (
 import os
 import sys
 
-import bpy
+import blinder
 
 """
 blender -b --factory-startup tests/files/modeling/modifiers/multires_modifier --python tests/python/modeling/modifiers/multires_modifier.py

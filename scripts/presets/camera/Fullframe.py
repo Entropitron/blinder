@@ -1,4 +1,4 @@
-import bpy
-bpy.context.camera.sensor_width = 36
-bpy.context.camera.sensor_height = 24
-bpy.context.camera.sensor_fit = 'HORIZONTAL'
+import blinder
+blinder.context.camera.sensor_width = 36
+blinder.context.camera.sensor_height = 24
+blinder.context.camera.sensor_fit = 'HORIZONTAL'

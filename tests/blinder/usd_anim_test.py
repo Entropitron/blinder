@@ -156,7 +156,7 @@ def test_usd_animation_and_turntable(blinder_bin: str) -> None:
         render_dir = os.path.join(tmp, "turntable")
         script = f"""
 import json, math, os
-import bpy
+import blinder
 from mathutils import Vector
 import blinder
 
@@ -246,7 +246,7 @@ blinder.clear_scene()
 cube = blinder.create_cube("AnimCube", size=1.0, location=(0.0, 0.0, 0.0))
 other = blinder.create_cube("Other", size=0.5, location=(3.0, 0.0, 0.0))
 blinder.sync()
-view_layer = bpy.context.view_layer
+view_layer = blinder.context.view_layer
 for obj in view_layer.objects:
     obj.select_set(obj.name == "Other")
 view_layer.objects.active = other
@@ -269,7 +269,7 @@ assert keys["frame_range"] == [1, 20]
 selected = sorted(obj.name for obj in view_layer.objects if obj.select_get())
 assert selected == ["Other"], selected
 assert view_layer.objects.active.name == "Other"
-scene = bpy.context.scene
+scene = blinder.context.scene
 assert scene.frame_start == 1 and scene.frame_end == 20
 
 def _close(actual, expected, eps=1e-4):
@@ -357,10 +357,10 @@ assert scene.frame_current == 1
 # Turntable render: 4 frames + contact sheet, no leftover cameras/lights/temps.
 blinder.clear_scene()
 blinder.create_cube("Hero", size=1.2, location=(0.0, 0.0, 0.6))
-cams_before = set(bpy.data.cameras.keys())
-lights_before = set(bpy.data.lights.keys())
-objs_before = set(bpy.data.objects.keys())
-worlds_before = set(bpy.data.worlds.keys())
+cams_before = set(blinder.data.cameras.keys())
+lights_before = set(blinder.data.lights.keys())
+objs_before = set(blinder.data.objects.keys())
+worlds_before = set(blinder.data.worlds.keys())
 rendered = blinder.render_turntable(
     render_dir,
     targets=["Hero"],
@@ -376,34 +376,34 @@ rendered = blinder.render_turntable(
 assert rendered["frame_count"] == 4
 assert rendered["resolution"] == [64, 64]
 assert rendered["mode"] == "beauty"
-assert set(bpy.data.cameras.keys()) == cams_before
-assert set(bpy.data.lights.keys()) == lights_before
-assert set(bpy.data.objects.keys()) == objs_before
-assert set(bpy.data.worlds.keys()) == worlds_before
-assert not any(name.startswith("__blinder") for name in bpy.data.objects.keys())
+assert set(blinder.data.cameras.keys()) == cams_before
+assert set(blinder.data.lights.keys()) == lights_before
+assert set(blinder.data.objects.keys()) == objs_before
+assert set(blinder.data.worlds.keys()) == worlds_before
+assert not any(name.startswith("__blinder") for name in blinder.data.objects.keys())
 angles = []
 for index, frame in enumerate(rendered["frames"]):
     assert frame["index"] == index
     assert os.path.basename(frame["filepath"]) == f"frame_{{index:04d}}.png"
     assert frame["width"] == 64 and frame["height"] == 64
-    img = bpy.data.images.load(frame["filepath"], check_existing=False)
+    img = blinder.data.images.load(frame["filepath"], check_existing=False)
     try:
         import numpy as np
         buf = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32)
         img.pixels.foreach_get(buf)
         assert float(buf.max() - buf.min()) > 0.02, (frame["filepath"], float(buf.max()), float(buf.min()))
     finally:
-        bpy.data.images.remove(img)
+        blinder.data.images.remove(img)
     angles.append(frame["angle_deg"])
 assert angles == [0.0, 90.0, 180.0, 270.0], angles
 sheet = rendered["contact_sheet"]
 assert sheet and os.path.basename(sheet) == "turntable_sheet.png"
-sheet_img = bpy.data.images.load(sheet, check_existing=False)
+sheet_img = blinder.data.images.load(sheet, check_existing=False)
 try:
     # 2 columns, pad 8: 2*64 + 3*8 = 152.
     assert tuple(sheet_img.size) == (152, 152), tuple(sheet_img.size)
 finally:
-    bpy.data.images.remove(sheet_img)
+    blinder.data.images.remove(sheet_img)
 
 # Scene IR animation round-trip.
 blinder.clear_scene()
@@ -437,9 +437,9 @@ assert len(blinder.list_objects()) == 0
 loaded = blinder.load_scene_ir(ir_path)
 assert loaded["objects_created"] == ["Mover"]
 mover = blinder.get_object("Mover")
-bpy.context.scene.frame_set(1)
+blinder.context.scene.frame_set(1)
 _close(mover.location.z, 0.0)
-bpy.context.scene.frame_set(10)
+blinder.context.scene.frame_set(10)
 _close(mover.location.z, 3.0)
 
 patched = blinder.patch_scene_ir(
@@ -462,9 +462,9 @@ patched = blinder.patch_scene_ir(
 assert patched["diff"]["animation_changed"] is True, patched["diff"]
 assert blinder.get_object("IrRig").type == "EMPTY"
 assert blinder.get_object("Mover").parent.name == "IrRig"
-bpy.context.scene.frame_set(1)
+blinder.context.scene.frame_set(1)
 assert abs(blinder.get_object("IrRig").rotation_euler.z) < 1e-3
-bpy.context.scene.frame_set(5)
+blinder.context.scene.frame_set(5)
 assert abs(blinder.get_object("IrRig").rotation_euler.z - math.pi) < 1e-3
 api_ref = blinder.get_api_reference(module="animation")
 names = {{item["name"] for item in api_ref["functions"]}}

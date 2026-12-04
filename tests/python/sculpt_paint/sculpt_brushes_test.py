@@ -15,7 +15,7 @@ import pathlib
 import sys
 import unittest
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from modules.test_helpers import AttributeType, BackendType, COLOR_BACKEND_TYPES, MASK_BACKEND_TYPES, get_attribute_data, set_view3d_context_override, generate_stroke, generate_monkey
@@ -61,9 +61,9 @@ class MeshBrushTests(unittest.TestCase):
 
         initial_data = get_attribute_data(backend, attribute)
 
-        context_override = bpy.context.copy()
+        context_override = blinder.context.copy()
         set_view3d_context_override(context_override)
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.sculpt.brush_stroke(
                 stroke=generate_stroke(
                     context_override,

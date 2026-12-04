@@ -16,7 +16,7 @@ bl_info = {
     "category": "Render"}
 
 # Support 'reload' case.
-if "bpy" in locals():
+if "blinder" in locals():
     import importlib
     if "engine" in locals():
         importlib.reload(engine)
@@ -33,7 +33,7 @@ if "bpy" in locals():
     if "maketx" in locals():
         importlib.reload(maketx)
 
-import bpy
+import blinder
 
 from . import (
     engine,
@@ -41,7 +41,7 @@ from . import (
 )
 
 
-class CyclesRender(bpy.types.RenderEngine):
+class CyclesRender(blinder.types.RenderEngine):
     bl_idname = 'CYCLES'
     bl_label = "Cycles"
     bl_use_eevee_viewport = True
@@ -61,7 +61,7 @@ class CyclesRender(bpy.types.RenderEngine):
     def update(self, data, depsgraph):
         if not self.session:
             if self.is_preview:
-                cscene = bpy.context.scene.cycles
+                cscene = blinder.context.scene.cycles
                 use_osl = cscene.shading_system
 
                 engine.create(self, data, preview_osl=use_osl)
@@ -131,7 +131,7 @@ cli_commands = []
 
 
 def register():
-    from bpy.utils import register_class
+    from blinder.utils import register_class
     from . import operators
     from . import properties
     from . import presets
@@ -145,7 +145,7 @@ def register():
     engine.init()
 
     properties.register()
-    if not bpy.app.build_options.blinder_agent:
+    if not blinder.app.build_options.blinder_agent:
         from . import ui
         ui.register()
     operators.register()
@@ -154,24 +154,24 @@ def register():
     for cls in classes:
         register_class(cls)
 
-    bpy.app.handlers.version_update.append(version_update.do_versions)
+    blinder.app.handlers.version_update.append(version_update.do_versions)
 
-    cli_commands.append(bpy.utils.register_cli_command("maketx", maketx_command))
+    cli_commands.append(blinder.utils.register_cli_command("maketx", maketx_command))
 
 
 def unregister():
-    from bpy.utils import unregister_class
+    from blinder.utils import unregister_class
     from . import operators
     from . import properties
     from . import presets
 
-    bpy.app.handlers.version_update.remove(version_update.do_versions)
+    blinder.app.handlers.version_update.remove(version_update.do_versions)
 
     for cmd in cli_commands:
-        bpy.utils.unregister_cli_command(cmd)
+        blinder.utils.unregister_cli_command(cmd)
     cli_commands.clear()
 
-    if not bpy.app.build_options.blinder_agent:
+    if not blinder.app.build_options.blinder_agent:
         from . import ui
         ui.unregister()
     operators.unregister()

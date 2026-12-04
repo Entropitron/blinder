@@ -113,7 +113,7 @@ def test_usd_ascii_usdc_usdz_and_materialx_roundtrip(blinder_bin: str, caps: dic
     tmp = tempfile.mkdtemp(prefix="blinder_usd_stack_")
     try:
         script = f"""
-import json, os, blinder, bpy
+import json, os, blinder
 
 outdir = {tmp!r}
 usd_on = {caps['usd']!r}
@@ -296,7 +296,7 @@ def test_embree_oidn_and_opensubdiv(blinder_bin: str, caps: dict[str, bool]) -> 
     tmp = tempfile.mkdtemp(prefix="blinder_oidn_stack_")
     try:
         script = f"""
-import json, os, bpy, blinder
+import json, os, blinder
 
 outdir = {tmp!r}
 oidn_on = {caps['openimagedenoise']!r}
@@ -309,7 +309,7 @@ with blinder.batch():
     blinder.assign_material(cube, mat)
 
 blinder.sync()
-depsgraph = bpy.context.evaluated_depsgraph_get()
+depsgraph = blinder.context.evaluated_depsgraph_get()
 eval_mesh = cube.evaluated_get(depsgraph).to_mesh()
 eval_verts = len(eval_mesh.vertices)
 cube.evaluated_get(depsgraph).to_mesh_clear()
@@ -328,9 +328,9 @@ assert os.path.isfile(out_png) and os.path.getsize(out_png) > 200
 with open(out_png, "rb") as fh:
     assert fh.read(8) == b"\\x89PNG\\r\\n\\x1a\\n"
 
-img = bpy.data.images.load(out_png, check_existing=False)
+img = blinder.data.images.load(out_png, check_existing=False)
 px = list(img.pixels)
-bpy.data.images.remove(img)
+blinder.data.images.remove(img)
 rgb = [px[i] for i in range(len(px)) if (i % 4) != 3]
 std_val = (sum((v - sum(rgb) / len(rgb)) ** 2 for v in rgb) / len(rgb)) ** 0.5
 assert std_val > 0.01, f"Render looks blank (std={{std_val}})"

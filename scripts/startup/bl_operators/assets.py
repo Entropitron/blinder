@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-import bpy
-from bpy.types import Operator
-from bpy.app.translations import (
+import blinder
+from blinder.types import Operator
+from blinder.app.translations import (
     pgettext_data as data_,
     pgettext_rpt as rpt_,
 )
@@ -141,8 +141,8 @@ class ASSET_OT_open_containing_blend_file(Operator):
         if returncode:
             self.report({'WARNING'}, rpt_("Blender sub-process exited with error code {:d}").format(returncode))
 
-        if bpy.ops.asset.library_refresh.poll():
-            bpy.ops.asset.library_refresh()
+        if blinder.ops.asset.library_refresh.poll():
+            blinder.ops.asset.library_refresh()
 
         self.cancel(context)
         return {'FINISHED'}
@@ -154,7 +154,7 @@ class ASSET_OT_open_containing_blend_file(Operator):
     def open_in_new_blender(self, filepath):
         import subprocess
 
-        cli_args = [bpy.app.binary_path, str(filepath)]
+        cli_args = [blinder.app.binary_path, str(filepath)]
         self._process = subprocess.Popen(cli_args)
 
 
@@ -172,7 +172,7 @@ class ASSET_OT_browse_containing_blend_file(Operator):
         if not asset:
             cls.poll_message_set("No asset selected")
             return False
-        if asset.local_id and not bpy.data.filepath:
+        if asset.local_id and not blinder.data.filepath:
             cls.poll_message_set("Asset local to the current file, which is not saved anywhere")
             return False
         if asset.is_online:
@@ -186,10 +186,10 @@ class ASSET_OT_browse_containing_blend_file(Operator):
         asset = context.asset
 
         if asset.local_id:
-            asset_path = Path(bpy.data.filepath)
+            asset_path = Path(blinder.data.filepath)
         else:
             asset_path = Path(asset.full_library_path)
-        return bpy.ops.wm.path_open(filepath=str(asset_path.parent))
+        return blinder.ops.wm.path_open(filepath=str(asset_path.parent))
 
 
 classes = (

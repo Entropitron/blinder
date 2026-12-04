@@ -13,7 +13,7 @@ import os
 import time
 from typing import Any, Iterable, Iterator, Sequence
 
-import bpy
+import blinder
 import numpy as np
 from mathutils import Vector
 
@@ -72,7 +72,7 @@ def _get_cycles_native_caps() -> dict[str, bool]:
 
 
 def _snapshot_cycles_prefs() -> tuple[Any, str, list[tuple[str, str, bool]]] | None:
-    addon = bpy.context.preferences.addons.get("cycles")
+    addon = blinder.context.preferences.addons.get("cycles")
     if addon is None:
         return None
     cprefs = addon.preferences
@@ -99,9 +99,9 @@ def _restore_cycles_prefs(snapshot: tuple[Any, str, list[tuple[str, str, bool]]]
 
 def probe_render_devices(*, prefer_gpu: bool = True, apply: bool = False) -> dict[str, Any]:
     """Probe Cycles GPU/CPU availability and report safe device selection with CPU fallback."""
-    cycles_built = bool(getattr(bpy.app.build_options, "cycles", False))
+    cycles_built = bool(getattr(blinder.app.build_options, "cycles", False))
     caps = _get_cycles_native_caps()
-    addon = bpy.context.preferences.addons.get("cycles") if cycles_built else None
+    addon = blinder.context.preferences.addons.get("cycles") if cycles_built else None
 
     if not cycles_built or addon is None:
         return {
@@ -155,7 +155,7 @@ def probe_render_devices(*, prefer_gpu: bool = True, apply: bool = False) -> dic
                     d.use = d.type == chosen_backend
                 else:
                     d.use = d.type == "CPU"
-            scene = bpy.context.scene
+            scene = blinder.context.scene
             if scene is not None and hasattr(scene, "cycles"):
                 scene.cycles.device = chosen_device
         else:
@@ -187,7 +187,7 @@ def configure_render(
     color_depth: str = "8",
 ) -> dict[str, Any]:
     """Configure headless Cycles rendering with automatic GPU -> CPU fallback."""
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     if scene is None:
         raise RuntimeError("No active scene available")
 
@@ -238,7 +238,7 @@ def _collect_target_corners(
 ) -> tuple[list[Vector], dict[str, list[float]]]:
     """Return world-space AABB corners and bounds dict for targets (or all scene meshes)."""
     api.sync()
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
 
     if targets is not None:
         objs = api._resolve_objects(targets)
@@ -405,7 +405,7 @@ def _create_studio_rig(
     """Create temporary 3-point lighting + neutral world when the scene has no lights."""
     import blinder
     temp_objs: list[blinder.types.Object] = []
-    has_lights = any(o.type == "LIGHT" and not o.hide_render for o in bpy.data.objects)
+    has_lights = any(o.type == "LIGHT" and not o.hide_render for o in blinder.data.objects)
 
     scale_r = max(radius, 1.0)
     if not has_lights:
@@ -430,7 +430,7 @@ def _create_studio_rig(
     prev_world = scene.world
     temp_world: blinder.types.World | None = None
     if prev_world is None:
-        temp_world = bpy.data.worlds.new("__blinder_studio_world")
+        temp_world = blinder.data.worlds.new("__blinder_studio_world")
         if not temp_world.use_nodes:
             temp_world.use_nodes = True
         bg = next((n for n in temp_world.node_tree.nodes if n.type == "BACKGROUND"), None)
@@ -451,7 +451,7 @@ def _build_contact_sheet(
     pad: int = 8,
     bg_rgba: tuple[float, float, float, float] = (0.06, 0.06, 0.07, 1.0),
 ) -> str:
-    """Stitch rendered view PNGs into a single grid contact sheet using pure numpy + bpy.data.images."""
+    """Stitch rendered view PNGs into a single grid contact sheet using pure numpy + blinder.data.images."""
     if not image_paths:
         raise ValueError("Cannot build contact sheet from empty image list")
 
@@ -459,7 +459,7 @@ def _build_contact_sheet(
     tile_w = 0
     tile_h = 0
     for path in image_paths:
-        img = bpy.data.images.load(path, check_existing=False)
+        img = blinder.data.images.load(path, check_existing=False)
         try:
             w, h = img.size[0], img.size[1]
             if tile_w == 0:
@@ -468,7 +468,7 @@ def _build_contact_sheet(
             img.pixels.foreach_get(buf)
             tiles.append(buf.reshape((h, w, 4)))
         finally:
-            bpy.data.images.remove(img)
+            blinder.data.images.remove(img)
 
     n = len(tiles)
     ncols = max(1, min(int(cols), n))
@@ -488,14 +488,14 @@ def _build_contact_sheet(
         th, tw = tile.shape[0], tile.shape[1]
         canvas[y0 : y0 + th, x0 : x0 + tw, :] = tile
 
-    out_img = bpy.data.images.new("__blinder_contact_sheet", width=sheet_w, height=sheet_h, alpha=True)
+    out_img = blinder.data.images.new("__blinder_contact_sheet", width=sheet_w, height=sheet_h, alpha=True)
     try:
         out_img.pixels.foreach_set(canvas.ravel())
         out_img.filepath_raw = output_path
         out_img.file_format = "PNG"
         out_img.save()
     finally:
-        bpy.data.images.remove(out_img)
+        blinder.data.images.remove(out_img)
     return output_path
 
 
@@ -521,7 +521,7 @@ def _mix_rgba_sockets(mix_node: blinder.types.Node) -> tuple[blinder.types.NodeS
 
 
 def _build_diagnostic_material(mode: str) -> blinder.types.Material:
-    mat = bpy.data.materials.new(name=f"__blinder_diag_{mode}")
+    mat = blinder.data.materials.new(name=f"__blinder_diag_{mode}")
     nt = mat.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
@@ -625,7 +625,7 @@ def _diagnostic_render_override(
         yield None
         return
 
-    view_layer = bpy.context.view_layer
+    view_layer = blinder.context.view_layer
     if view_layer is None:
         raise RuntimeError("No active view layer available")
 
@@ -673,7 +673,7 @@ def _diagnostic_render_override(
                     }
                 )
 
-            temp_world = bpy.data.worlds.new("__blinder_object_id_world")
+            temp_world = blinder.data.worlds.new("__blinder_object_id_world")
             bg = next((n for n in temp_world.node_tree.nodes if n.type == "BACKGROUND"), None)
             if bg is not None:
                 bg.inputs["Color"].default_value = (0.0, 0.0, 0.0, 1.0)
@@ -701,7 +701,7 @@ def _diagnostic_render_override(
         if temp_world is not None:
             scene.world = prev_world
             if temp_world.users == 0:
-                bpy.data.worlds.remove(temp_world)
+                blinder.data.worlds.remove(temp_world)
         if neutralize_cm:
             # Restore view_transform before look (look depends on active view_transform).
             vs.view_transform = prev_cm[0]
@@ -712,7 +712,7 @@ def _diagnostic_render_override(
             if hasattr(vs, "use_white_balance"):
                 vs.use_white_balance = prev_cm[5]
         if diag_mat.users == 0:
-            bpy.data.materials.remove(diag_mat)
+            blinder.data.materials.remove(diag_mat)
 
 
 def render_multiview(
@@ -742,7 +742,7 @@ def render_multiview(
     builds that preset for the render and removes it before returning.
     """
     import blinder
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     if scene is None:
         raise RuntimeError("No active scene available")
     if not views:
@@ -812,7 +812,7 @@ def render_multiview(
         if lighting_preset and mode_key != "object_id":
             if not isinstance(lighting_preset, str) or not lighting_preset.strip():
                 raise ValueError("'lighting_preset' must be a preset name or None")
-            for obj in list(bpy.data.objects):
+            for obj in list(blinder.data.objects):
                 if obj.get("blinder_lighting_rig") and not obj.hide_render:
                     obj.hide_render = True
                     hidden_rig.append(obj.name)
@@ -828,11 +828,11 @@ def render_multiview(
                 scene, center, radius, background_color
             )
 
-        cam_data = bpy.data.cameras.new("__blinder_diag_cam_data")
+        cam_data = blinder.data.cameras.new("__blinder_diag_cam_data")
         cam_data.lens = float(lens)
         cam_data.clip_start = max(radius * 0.002, 0.01)
         cam_data.clip_end = max(radius * 200.0, 1000.0)
-        cam_obj = bpy.data.objects.new("__blinder_diag_cam", cam_data)
+        cam_obj = blinder.data.objects.new("__blinder_diag_cam", cam_data)
         scene.collection.objects.link(cam_obj)
         scene.camera = cam_obj
 
@@ -926,21 +926,21 @@ def render_multiview(
                         pass
             finally:
                 for name in hidden_rig:
-                    hidden = bpy.data.objects.get(name)
+                    hidden = blinder.data.objects.get(name)
                     if hidden is not None:
                         try:
                             hidden.hide_render = False
                         except ReferenceError:
                             pass
                 try:
-                    if prev_world is None or prev_world.name in bpy.data.worlds:
+                    if prev_world is None or prev_world.name in blinder.data.worlds:
                         scene.world = prev_world
                 except ReferenceError:
                     scene.world = None
                 if temp_world is not None:
                     try:
                         if temp_world.users == 0:
-                            bpy.data.worlds.remove(temp_world)
+                            blinder.data.worlds.remove(temp_world)
                     except ReferenceError:
                         pass
 

@@ -84,7 +84,7 @@ from collections.abc import Callable, Iterator
 from typing import ContextManager, NamedTuple, Self
 
 import blf  # type: ignore[import-not-found]
-import bpy  # type: ignore[import-not-found]
+import blinder  # type: ignore[import-not-found]
 import gpu  # type: ignore[import-not-found]
 import gpu.matrix  # type: ignore[import-not-found]
 import gpu.state  # type: ignore[import-not-found]
@@ -198,7 +198,7 @@ class VFontRenderContext:
 
     def __init__(self) -> None:
         import blinder
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         self._scene = scene
 
         self._prev_engine = scene.render.engine
@@ -236,11 +236,11 @@ class VFontRenderContext:
         assert all(obj.hide_render for obj in scene.objects), "Scene has visible objects after hide"
 
         # Persistent orthographic camera - only ortho_scale and location change per render.
-        cam_data = bpy.data.cameras.new("_test_cam")
+        cam_data = blinder.data.cameras.new("_test_cam")
         cam_data.type = 'ORTHO'
         cam_data.sensor_fit = 'HORIZONTAL'
         self.cam_data: blinder.types.Camera = cam_data
-        self.cam_obj = bpy.data.objects.new("_test_cam_obj", cam_data)
+        self.cam_obj = blinder.data.objects.new("_test_cam_obj", cam_data)
         scene.collection.objects.link(self.cam_obj)
 
         self.tmp_path = os.path.join(VFONT_RENDER_DIR, "render.png")
@@ -261,8 +261,8 @@ class VFontRenderContext:
         """Destroy the camera and restore every saved scene property."""
         scene = self._scene
 
-        bpy.data.objects.remove(self.cam_obj)
-        bpy.data.cameras.remove(self.cam_data)
+        blinder.data.objects.remove(self.cam_obj)
+        blinder.data.cameras.remove(self.cam_data)
 
         self._scene.render.engine = self._prev_engine
         for obj, attr, val in self._prev:
@@ -792,7 +792,7 @@ def vfont_create_text_object_from_case(
     import blinder
     body = case.text.body if isinstance(case.text, TextFormatCompose) else case.text
 
-    curve = bpy.data.curves.new(name="_test_text", type='FONT')
+    curve = blinder.data.curves.new(name="_test_text", type='FONT')
     curve.body = body
     curve.size = case.font_size
     curve.font = fonts.regular
@@ -815,7 +815,7 @@ def vfont_create_text_object_from_case(
     )
     created_materials: list[blinder.types.Material] = []
     for i, (r, g, b) in enumerate(materials_rgb):
-        mat = bpy.data.materials.new(name="_test_mat_{:d}".format(i))
+        mat = blinder.data.materials.new(name="_test_mat_{:d}".format(i))
         nodes = mat.node_tree.nodes
         nodes.clear()
         emission = nodes.new('ShaderNodeEmission')
@@ -826,12 +826,12 @@ def vfont_create_text_object_from_case(
         curve.materials.append(mat)
         created_materials.append(mat)
 
-    obj = bpy.data.objects.new(name="_test_text_obj", object_data=curve)
+    obj = blinder.data.objects.new(name="_test_text_obj", object_data=curve)
     collection.objects.link(obj)
 
     if isinstance(case.text, TextFormatCompose):
-        bpy.context.view_layer.objects.active = obj
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.objects.active = obj
+        blinder.context.view_layer.update()
         for i, span in enumerate(case.text.spans):
             ci = curve.body_format[i]
             ci.use_bold = span.bold
@@ -842,7 +842,7 @@ def vfont_create_text_object_from_case(
             ci.kerning = span.kerning
 
     if case.text_boxes is not None:
-        bpy.context.view_layer.objects.active = obj
+        blinder.context.view_layer.objects.active = obj
         for i, tb_data in enumerate(case.text_boxes):
             if i >= len(curve.text_boxes):
                 blinder.ops.font.textbox_add()
@@ -870,14 +870,14 @@ def vfont_to_triangles(
     indices are triangle index triples, and material_indices is a per-triangle material slot.
     """
     curve, obj, created_materials = vfont_create_text_object_from_case(
-        case, fonts, bpy.context.collection,
+        case, fonts, blinder.context.collection,
     )
     cm = case.with_context_fn(obj) if case.with_context_fn is not None else contextlib.nullcontext()
     try:
         with cm:
-            bpy.context.view_layer.update()
+            blinder.context.view_layer.update()
 
-            depsgraph = bpy.context.evaluated_depsgraph_get()
+            depsgraph = blinder.context.evaluated_depsgraph_get()
             eval_obj = obj.evaluated_get(depsgraph)
             mesh = eval_obj.to_mesh()
             mesh.calc_loop_triangles()
@@ -888,10 +888,10 @@ def vfont_to_triangles(
 
             eval_obj.to_mesh_clear()
     finally:
-        bpy.data.objects.remove(obj)
-        bpy.data.curves.remove(curve)
+        blinder.data.objects.remove(obj)
+        blinder.data.curves.remove(curve)
         for mat in created_materials:
-            bpy.data.materials.remove(mat)
+            blinder.data.materials.remove(mat)
 
     return verts, tris, tri_materials
 
@@ -1101,10 +1101,10 @@ def render_text_vfont_camera(
         ibuf = imbuf.load(ctx.tmp_path)
         ibuf.resize(image_size, method='BILINEAR')
     finally:
-        bpy.data.objects.remove(text_obj)
-        bpy.data.curves.remove(curve)
+        blinder.data.objects.remove(text_obj)
+        blinder.data.curves.remove(curve)
         for mat in created_materials:
-            bpy.data.materials.remove(mat)
+            blinder.data.materials.remove(mat)
 
     return ibuf
 
@@ -1246,7 +1246,7 @@ class TestImageComparison_MixIn:
     Sub-classes must define ``name_prefix`` and at least one of ``cases_buffer``
     or ``cases_vfont`` class attributes, and inherit from both this class and
     :class:`unittest.TestCase`. ``cases_buffer`` drives the BLF buffer/gpu render
-    pipeline; ``cases_vfont`` drives the bpy VectorFont (3D Text) pipeline. The
+    pipeline; ``cases_vfont`` drives the blinder VectorFont (3D Text) pipeline. The
     same class can define both lists - case names live in separate namespaces
     per kind, so ``test_buffer_xv`` and ``test_vfont_xv`` coexist.
 
@@ -1484,7 +1484,7 @@ class TestImageComparison_MixIn:
                 )
 
     def _run_case_vfont(self, case: CaseVFont) -> None:
-        """VFont pipeline: bpy curve -> triangles -> render. Bundles dims + render."""
+        """VFont pipeline: blinder curve -> triangles -> render. Bundles dims + render."""
         assert isinstance(self, unittest.TestCase)
         assert self.fonts_vfont is not None
         verts, tris, tri_materials = vfont_to_triangles(case, self.fonts_vfont)
@@ -2827,7 +2827,7 @@ class TestTextOnCurve(TestImageComparison_MixIn, unittest.TestCase):
         Setup runs before depsgraph evaluation; ``finally`` removes the path object and
         curve so cleanup happens even if evaluation raises.
         """
-        path_curve = bpy.data.curves.new(name="_test_path", type='CURVE')
+        path_curve = blinder.data.curves.new(name="_test_path", type='CURVE')
         path_curve.dimensions = '3D'
         spline = path_curve.splines.new('BEZIER')
         spline.bezier_points.add(3)  # 4 points total.
@@ -2846,8 +2846,8 @@ class TestTextOnCurve(TestImageComparison_MixIn, unittest.TestCase):
             bp.handle_right = hr
         spline.use_cyclic_u = True
 
-        path_obj = bpy.data.objects.new(name="_test_path_obj", object_data=path_curve)
-        bpy.context.collection.objects.link(path_obj)
+        path_obj = blinder.data.objects.new(name="_test_path_obj", object_data=path_curve)
+        blinder.context.collection.objects.link(path_obj)
         obj.data.follow_curve = path_obj
         # Shift the text body down 1.0 in its local frame so it sits below the
         # path baseline; on a tightly-curved circle this gives characters more
@@ -2856,8 +2856,8 @@ class TestTextOnCurve(TestImageComparison_MixIn, unittest.TestCase):
         try:
             yield
         finally:
-            bpy.data.objects.remove(path_obj)
-            bpy.data.curves.remove(path_curve)
+            blinder.data.objects.remove(path_obj)
+            blinder.data.curves.remove(path_curve)
 
     cases_vfont = [
         CaseVFont(
@@ -3761,13 +3761,13 @@ def main() -> None:
                 sys.exit("GPU initialization failed: {:s}".format(str(ex)))
     del gpu_needed
 
-    # Load the bpy VectorFont once if any vfont tests are active.
+    # Load the blinder VectorFont once if any vfont tests are active.
     if "vfont" in active_kinds:
         FONTS_VFONT = VFontSet(
-            regular=bpy.data.fonts.load(FONT_PATH_REGULAR),
-            bold=bpy.data.fonts.load(FONT_PATH_BOLD),
-            italic=bpy.data.fonts.load(FONT_PATH_ITALIC),
-            bold_italic=bpy.data.fonts.load(FONT_PATH_BOLD_ITALIC),
+            regular=blinder.data.fonts.load(FONT_PATH_REGULAR),
+            bold=blinder.data.fonts.load(FONT_PATH_BOLD),
+            italic=blinder.data.fonts.load(FONT_PATH_ITALIC),
+            bold_italic=blinder.data.fonts.load(FONT_PATH_BOLD_ITALIC),
         )
 
     # Persistent dir for test images (--show-html) or a throwaway temp dir.
@@ -3781,7 +3781,7 @@ def main() -> None:
 
     # Temp dir in Blender's temp space for the Cycles render output PNG.
     vfont_tmp_ctx = (
-        tempfile.TemporaryDirectory(dir=bpy.app.tempdir)
+        tempfile.TemporaryDirectory(dir=blinder.app.tempdir)
         if (USE_VFONT_RENDER and "vfont" in active_kinds)
         else contextlib.nullcontext("")
     )
@@ -3799,7 +3799,7 @@ def main() -> None:
             test_result = unittest.main(argv=remaining, exit=False).result
     if FONTS_VFONT is not None:
         for font in FONTS_VFONT:
-            bpy.data.fonts.remove(font)
+            blinder.data.fonts.remove(font)
         FONTS_VFONT = None
     if SHOW_HTML:
         write_html_report(SHOW_HTML)

@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from ...io.com import gltf2_io
 from ...blender.com.conversion import yfov_blender_to_gltf
 from ...io.exp.user_extensions import export_user_extensions
@@ -62,7 +62,7 @@ def __gather_orthographic(blender_camera, export_settings):
             znear=None
         )
 
-        _render = bpy.context.scene.render
+        _render = blinder.context.scene.render
         scene_x = _render.resolution_x * _render.pixel_aspect_x
         scene_y = _render.resolution_y * _render.pixel_aspect_y
         scene_square = max(scene_x, scene_y)
@@ -113,7 +113,7 @@ def __gather_perspective(blender_camera, export_settings):
             znear=None
         )
 
-        _render = bpy.context.scene.render
+        _render = blinder.context.scene.render
         width = _render.pixel_aspect_x * _render.resolution_x
         height = _render.pixel_aspect_y * _render.resolution_y
         perspective.aspect_ratio = width / height

@@ -3,18 +3,18 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # ./blender.bin --background --python tests/python/bl_geometry_attributes.py -- --verbose
-import bpy
+import blinder
 import unittest
 
 
 class TestCurves(unittest.TestCase):
     def setUp(self):
-        self.curves = bpy.data.hair_curves.new("test")
+        self.curves = blinder.data.hair_curves.new("test")
         # 50 points, 4 curves
         self.curves.add_curves([5, 10, 15, 20])
 
     def tearDown(self):
-        bpy.data.hair_curves.remove(self.curves)
+        blinder.data.hair_curves.remove(self.curves)
         del self.curves
 
     def test_add_attribute(self):
@@ -70,11 +70,11 @@ class TestCurves(unittest.TestCase):
 
 class TestMesh(unittest.TestCase):
     def setUp(self):
-        self.mesh = bpy.data.meshes.new("test")
+        self.mesh = blinder.data.meshes.new("test")
         self.mesh.vertices.add(10)
 
     def tearDown(self):
-        bpy.data.meshes.remove(self.mesh)
+        blinder.data.meshes.remove(self.mesh)
         del self.mesh
 
     def test_set_active_color_attribute_if_empty(self):
@@ -103,15 +103,15 @@ class TestMesh(unittest.TestCase):
 
 class MeshObjectTest(unittest.TestCase):
     def setUp(self):
-        self.mesh = bpy.data.meshes.new("test")
+        self.mesh = blinder.data.meshes.new("test")
         self.mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])
-        self.obj = bpy.data.objects.new("test", self.mesh)
-        bpy.context.scene.collection.objects.link(self.obj)
-        bpy.context.view_layer.objects.active = self.obj
+        self.obj = blinder.data.objects.new("test", self.mesh)
+        blinder.context.scene.collection.objects.link(self.obj)
+        blinder.context.view_layer.objects.active = self.obj
 
     def tearDown(self):
-        bpy.data.objects.remove(self.obj)
-        bpy.data.meshes.remove(self.mesh)
+        blinder.data.objects.remove(self.obj)
+        blinder.data.meshes.remove(self.mesh)
         del self.obj
         del self.mesh
 

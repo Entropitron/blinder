@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
-import bpy
+import blinder
 from ...io.com import gltf2_io
 from ...io.exp.user_extensions import export_user_extensions
 from ...io.com.constants import TextureFilter, TextureWrap
@@ -21,13 +21,13 @@ def gather_sampler(blender_shader_node: blinder.types.Node, group_path_str, expo
     if group_path_str != "":
         tab = group_path_str.split(sep_item)
         if len(tab) > 0:
-            group_path.append(bpy.data.materials[tab[0]])
+            group_path.append(blinder.data.materials[tab[0]])
         for idx, i in enumerate(tab[1:]):
             subtab = i.split(sep_inside_item)
             if idx == 0:
-                group_path.append(bpy.data.materials[tab[0]].node_tree.nodes[subtab[1]])
+                group_path.append(blinder.data.materials[tab[0]].node_tree.nodes[subtab[1]])
             else:
-                group_path.append(bpy.data.node_groups[subtab[0]].nodes[subtab[1]])
+                group_path.append(blinder.data.node_groups[subtab[0]].nodes[subtab[1]])
 
     wrap_s, wrap_t = __gather_wrap(blender_shader_node, group_path, export_settings)
 

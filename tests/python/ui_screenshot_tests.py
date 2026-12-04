@@ -11,7 +11,7 @@ from pathlib import Path
 
 def screenshot():
     import blinder
-    import bpy
+    import blinder
 
     output_path = sys.argv[-1]
 
@@ -24,7 +24,7 @@ def screenshot():
 
 # When run from inside Blender, take screenshot and exit.
 try:
-    import bpy
+    import blinder
     inside_blender = True
 except ImportError:
     inside_blender = False

@@ -191,7 +191,7 @@ static PyMethodDef M_AppTimers_methods[] = {
 
 static PyModuleDef M_AppTimers_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
-    /*m_name*/ "bpy.app.timers",
+    /*m_name*/ "blinder.app.timers",
     /*m_doc*/ nullptr,
     /*m_size*/ 0,
     /*m_methods*/ M_AppTimers_methods,

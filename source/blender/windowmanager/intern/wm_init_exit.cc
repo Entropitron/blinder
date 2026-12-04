@@ -470,8 +470,8 @@ void WM_init_splash(bContext *C)
 static void wm_init_scripts_extensions_once(bContext *C)
 {
 #ifdef WITH_PYTHON
-  const char *imports[] = {"bpy", nullptr};
-  BPY_run_string_eval(C, imports, "bpy.utils.load_scripts_extensions()");
+  const char *imports[] = {"blinder", nullptr};
+  BPY_run_string_eval(C, imports, "blinder.utils.load_scripts_extensions()");
 #else
   UNUSED_VARS(C);
 #endif
@@ -606,8 +606,8 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
    */
   if (C && CTX_py_init_get(C)) {
     /* Calls `addon_utils.disable_all()` as well as unregistering all "startup" modules. */
-    const char *imports[] = {"bpy", "bpy.utils", nullptr};
-    BPY_run_string_eval(C, imports, "bpy.utils._on_exit()");
+    const char *imports[] = {"blinder", "blinder.utils", nullptr};
+    BPY_run_string_eval(C, imports, "blinder.utils._on_exit()");
   }
 #endif
 

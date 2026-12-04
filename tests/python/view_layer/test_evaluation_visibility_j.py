@@ -23,28 +23,28 @@ class UnitTesting(ViewLayerTesting):
         """
         See if the depsgraph evaluation is correct
         """
-        import bpy
+        import blinder
 
         # delete all initial objects
-        while bpy.data.objects:
-            bpy.data.objects.remove(bpy.data.objects[0])
+        while blinder.data.objects:
+            blinder.data.objects.remove(blinder.data.objects[0])
 
         # delete all initial collections
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         master_collection = scene.master_collection
         while master_collection.collections:
             master_collection.collections.remove(master_collection.collections[0])
 
         collection_parent = master_collection.collections.new('parent')
         collection_nested = collection_parent.collections.new('child linked')
-        ob = bpy.data.objects.new('An Empty', None)
+        ob = blinder.data.objects.new('An Empty', None)
         collection_nested.objects.link(ob)
 
-        layer_collection = bpy.context.view_layer.collections.link(master_collection)
+        layer_collection = blinder.context.view_layer.collections.link(master_collection)
         self.assertTrue(layer_collection.enabled)
 
         # Update depsgraph.
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
 
         self.assertTrue(ob.visible_get())
 
@@ -52,7 +52,7 @@ class UnitTesting(ViewLayerTesting):
         self.assertFalse(layer_collection.enabled)
 
         # Update depsgraph.
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
 
         self.assertFalse(ob.visible_get())
 

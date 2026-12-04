@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from ...io.com.gltf2_io import TextureInfo
 from .pbrMetallicRoughness import \
     base_color, emission, normal, occlusion, make_settings_node
@@ -137,9 +137,9 @@ def make_roughness_image(mh, glossiness_factor, tex_info):
 
     # See if cached roughness texture already exists
     if hasattr(pyimg, 'blender_roughness_image_name'):
-        return bpy.data.images[pyimg.blender_roughness_image_name]
+        return blinder.data.images[pyimg.blender_roughness_image_name]
 
-    orig_image = bpy.data.images[pyimg.blender_image_name]
+    orig_image = blinder.data.images[pyimg.blender_image_name]
     # TODO: check for placeholder image and bail
 
     # Make a copy of the specularGlossiness texture

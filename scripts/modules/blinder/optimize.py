@@ -15,7 +15,7 @@ import os
 from typing import Any, Sequence
 
 import bmesh
-import bpy
+import blinder
 from mathutils import Vector
 
 from . import api
@@ -134,7 +134,7 @@ def _apply_decimate_modifier(
     try:
         api.apply_modifier(obj, mod_name)
     finally:
-        current = bpy.data.objects.get(obj.name)
+        current = blinder.data.objects.get(obj.name)
         if current is not None and mod_name in current.modifiers:
             current.modifiers.remove(current.modifiers[mod_name])
 
@@ -153,7 +153,7 @@ def _apply_remesh_modifier(obj: blinder.types.Object, *, voxel_size: float, adap
     try:
         api.apply_modifier(obj, mod_name)
     finally:
-        current = bpy.data.objects.get(obj.name)
+        current = blinder.data.objects.get(obj.name)
         if current is not None and mod_name in current.modifiers:
             current.modifiers.remove(current.modifiers[mod_name])
 
@@ -170,7 +170,7 @@ def _copy_target(
         return source, source
     if not isinstance(copy_name, str) or not copy_name.strip():
         raise ValueError("copy_name must be a non-empty string")
-    if copy_name in bpy.data.objects:
+    if copy_name in blinder.data.objects:
         raise ValueError(f"Object {copy_name!r} already exists")
     duplicate = api.duplicate(source, name=copy_name, linked=False, collection=collection)
     _ensure_single_user_mesh(duplicate)
@@ -445,7 +445,7 @@ def _bake_normal_from_high(
     extent = max((float(axis) for axis in low.dimensions), default=1.0)
     cage = max(extent * 0.03, 0.001)
     hidden: list[tuple[blinder.types.Object, bool, bool]] = []
-    for other in list(bpy.data.objects):
+    for other in list(blinder.data.objects):
         if other.type != "MESH" or other in (low, high):
             continue
         hidden.append((other, bool(other.hide_render), bool(other.hide_viewport)))
@@ -511,7 +511,7 @@ def generate_lod_chain(
         raise ValueError(f"bake_resolution must be > 0, got {bake_resolution!r}")
     lod_prefix = prefix if isinstance(prefix, str) and prefix.strip() else source.name
     planned_names = [f"{lod_prefix}_LOD{level}" for level in range(len(ratio_list))]
-    collisions = [name for name in planned_names if name in bpy.data.objects]
+    collisions = [name for name in planned_names if name in blinder.data.objects]
     if collisions:
         raise ValueError(f"LOD object names already exist: {collisions}")
 
@@ -822,7 +822,7 @@ def export_usd_lod_asset(
     finally:
         if clean_temp_lods:
             for entry in chain["lods"]:
-                lod_obj = bpy.data.objects.get(entry["name"])
+                lod_obj = blinder.data.objects.get(entry["name"])
                 if lod_obj is not None and lod_obj != source:
                     api.delete(lod_obj)
 

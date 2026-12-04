@@ -92,7 +92,7 @@ import sys
 import argparse
 from argparse import ArgumentTypeError
 
-import bpy
+import blinder
 
 
 # -----------------------------------------------------------------------------
@@ -108,7 +108,7 @@ EVENT_VALUES_EXTRA = EVENT_VALUES + ('TAP',)
 # Globals
 
 # Assign a global since this script is not going to be loading new files (which would free the window).
-win = bpy.context.window_manager.windows[0]
+win = blinder.context.window_manager.windows[0]
 
 
 # -----------------------------------------------------------------------------
@@ -179,11 +179,11 @@ def run_event_simulate(*, event_iter, exit_fn):
     last_event = run_event_simulate.last_event
 
     def event_step():
-        win = bpy.context.window_manager.windows[0]
+        win = blinder.context.window_manager.windows[0]
 
         val = next(event_step.run_events, Ellipsis)
         if val is Ellipsis:
-            bpy.app.use_event_simulate = False
+            blinder.app.use_event_simulate = False
             print("Finished simulation")
             exit_fn()
             return None
@@ -200,7 +200,7 @@ def run_event_simulate(*, event_iter, exit_fn):
             del val["value"]
             win.event_simulate(**val, value='PRESS')
             # Needed if new files are loaded.
-            # win = bpy.context.window_manager.windows[0]
+            # win = blinder.context.window_manager.windows[0]
             win.event_simulate(**val, value='RELEASE')
         else:
             # print("val", val)
@@ -209,7 +209,7 @@ def run_event_simulate(*, event_iter, exit_fn):
 
     event_step.run_events = iter(event_iter)
 
-    bpy.app.timers.register(event_step, first_interval=0.0, persistent=True)
+    blinder.app.timers.register(event_step, first_interval=0.0, persistent=True)
 
 
 run_event_simulate.last_event = dict(
@@ -332,7 +332,7 @@ class action_handlers:
 
         yield dict(type='MOUSEMOVE', value='NOTHING', x=x_init, y=y_init_ofs)
 
-        print("\n" "Times for: %s" % os.path.basename(bpy.data.filepath))
+        print("\n" "Times for: %s" % os.path.basename(blinder.data.filepath))
 
         t = time.time()
         step_total = 0
@@ -369,7 +369,7 @@ class action_handlers:
 
         # Create a temporary key binding to call the operator.
         import blinder
-        wm = bpy.context.window_manager
+        wm = blinder.context.window_manager
         keyconf = wm.keyconfigs.user
 
         keymap_id = "Screen"
@@ -599,13 +599,13 @@ def main():
         print(ex)
         sys.exit(1)
 
-    setup_default_preferences(bpy.context.preferences)
+    setup_default_preferences(blinder.context.preferences)
 
     def exit_fn():
         if not args.keep_open:
             sys.exit(0)
         else:
-            bpy.app.use_event_simulate = False
+            blinder.app.use_event_simulate = False
 
     run_event_simulate(
         event_iter=main_event_iter(action_list=args.actions, time_actions=args.time_actions),

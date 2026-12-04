@@ -120,7 +120,7 @@ import json
 import math
 import os
 
-import bpy
+import blinder
 import numpy as np
 
 import blinder
@@ -135,7 +135,7 @@ PROCEDURAL = (
 
 
 def image_signature(path):
-    img = bpy.data.images.load(path, check_existing=False)
+    img = blinder.data.images.load(path, check_existing=False)
     try:
         w, h = int(img.size[0]), int(img.size[1])
         buf = np.empty(w * h * 4, dtype=np.float32)
@@ -156,7 +156,7 @@ def image_signature(path):
             "bytes": os.path.getsize(path),
         }
     finally:
-        bpy.data.images.remove(img)
+        blinder.data.images.remove(img)
 
 
 def sig_diff(a, b):
@@ -179,7 +179,7 @@ def make_hero(name="Hero"):
 def rig_light_names():
     return sorted(
         obj.name
-        for obj in bpy.data.objects
+        for obj in blinder.data.objects
         if obj.type == "LIGHT" and obj.get("blinder_lighting_rig")
     )
 
@@ -203,11 +203,11 @@ blinder.clear_lighting(reset_world=True)
 blinder.clear_scene()
 keep = blinder.create_cube("KeepMe", size=0.4, location=(3.0, 0.0, 0.2))
 keep.select_set(True)
-bpy.context.view_layer.objects.active = keep
+blinder.context.view_layer.objects.active = keep
 blinder.create_uv_sphere("Tiny", radius=0.05, location=(0.0, 0.0, 0.05))
 tiny = blinder.setup_lighting("studio_three_point", targets="Tiny", replace=True)
 assert keep.select_get() is True
-assert bpy.context.view_layer.objects.active.name == "KeepMe"
+assert blinder.context.view_layer.objects.active.name == "KeepMe"
 tiny_radius = tiny["subject_radius"]
 tiny_dist = math.dist(tiny["lights"][0]["location"], tiny["subject_center"])
 assert 0.04 < tiny_radius < 0.08, tiny_radius
@@ -232,7 +232,7 @@ for preset in PROCEDURAL:
         strength=1.0,
     )
     if preset == "outdoor_sun_sky":
-        world = bpy.data.worlds[rig["world"]]
+        world = blinder.data.worlds[rig["world"]]
         sky = next(node for node in world.node_tree.nodes if node.bl_idname == "ShaderNodeTexSky")
         assert sky.sky_type == "MULTIPLE_SCATTERING", sky.sky_type
         assert abs(sky.sun_elevation - math.radians(42.0)) < 1e-4
@@ -240,9 +240,9 @@ for preset in PROCEDURAL:
         assert rig["lights"] == []
     else:
         assert rig["lights"], preset
-        assert all(bpy.data.objects[info["name"]].get("blinder_lighting_rig") for info in rig["lights"])
+        assert all(blinder.data.objects[info["name"]].get("blinder_lighting_rig") for info in rig["lights"])
     lights_before = rig_light_names()
-    world_before = bpy.context.scene.world.name
+    world_before = blinder.context.scene.world.name
     path = os.path.join(OUTDIR, preset + ".png")
     rendered = blinder.render_view(
         path,
@@ -255,7 +255,7 @@ for preset in PROCEDURAL:
     assert os.path.isfile(path) and os.path.getsize(path) > 500
     assert rendered["view"]["width"] == 96
     assert rig_light_names() == lights_before, (preset, lights_before, rig_light_names())
-    assert bpy.context.scene.world.name == world_before
+    assert blinder.context.scene.world.name == world_before
     stats[preset] = image_signature(path)
     assert stats[preset]["mean"] > 0.02, (preset, stats[preset])
     assert stats[preset]["max"] > 0.05, (preset, stats[preset])
@@ -282,7 +282,7 @@ except ValueError as exc:
 assert missing_path and "missing.exr" in missing_path, missing_path
 
 exr_path = os.path.join(OUTDIR, "lookdev.exr")
-env = bpy.data.images.new("lookdev_src", width=64, height=32, alpha=False, float_buffer=True)
+env = blinder.data.images.new("lookdev_src", width=64, height=32, alpha=False, float_buffer=True)
 pixels = np.zeros(64 * 32 * 4, dtype=np.float32)
 pixels[3::4] = 1.0
 for y in range(32):
@@ -296,16 +296,16 @@ env.pixels.foreach_set(pixels)
 env.filepath_raw = exr_path
 env.file_format = "OPEN_EXR"
 env.save()
-bpy.data.images.remove(env)
+blinder.data.images.remove(env)
 assert os.path.isfile(exr_path) and os.path.getsize(exr_path) > 100
 
 blinder.clear_scene()
 make_hero()
 hdri = blinder.setup_lighting("hdri_environment", targets="Hero", hdri_path=exr_path, rotation_deg=25.0, strength=1.4)
-world = bpy.data.worlds[hdri["world"]]
+world = blinder.data.worlds[hdri["world"]]
 env_node = next(node for node in world.node_tree.nodes if node.bl_idname == "ShaderNodeTexEnvironment")
 assert env_node.image is not None
-assert os.path.abspath(bpy.path.abspath(env_node.image.filepath)) == os.path.abspath(exr_path)
+assert os.path.abspath(blinder.path.abspath(env_node.image.filepath)) == os.path.abspath(exr_path)
 hdri_png = os.path.join(OUTDIR, "hdri.png")
 blinder.render_view(hdri_png, view="front", resolution=(96, 96), samples=8, use_denoising=False)
 hdri_stats = image_signature(hdri_png)
@@ -332,7 +332,7 @@ cove = blinder.setup_lighting(
     replace=True,
 )
 assert cove["backdrop_object"]
-backdrop = bpy.data.objects[cove["backdrop_object"]]
+backdrop = blinder.data.objects[cove["backdrop_object"]]
 assert backdrop.get("blinder_lighting_rig") is True
 assert backdrop.data.polygons and backdrop.dimensions.z > cove["subject_radius"]
 cove_view = blinder.render_view(
@@ -349,11 +349,11 @@ assert abs(cove_view["bounds_world"]["center"][2] - 0.9) < 0.3, cove_view["bound
 cleared = blinder.clear_lighting()
 remaining = sorted(obj.name for obj in blinder.list_objects())
 assert remaining == ["Framed", "KeepMe"], remaining
-assert not any(obj.get("blinder_lighting_rig") for obj in bpy.data.objects)
-assert bpy.data.collections.get("BlinderLightingRig") is None
+assert not any(obj.get("blinder_lighting_rig") for obj in blinder.data.objects)
+assert blinder.data.collections.get("BlinderLightingRig") is None
 assert cleared["removed_objects"]
 blinder.clear_lighting(reset_world=True)
-assert bpy.context.scene.world is None or not bpy.context.scene.world.get("blinder_lighting_rig")
+assert blinder.context.scene.world is None or not blinder.context.scene.world.get("blinder_lighting_rig")
 
 # Scene IR lighting round-trip does not duplicate rig lights into objects.
 blinder.clear_scene()
@@ -399,7 +399,7 @@ reloaded = blinder.extract_scene_ir()
 assert [obj["name"] for obj in reloaded["objects"]] == ["Hero"]
 assert reloaded["lighting"]["preset"] == "studio_three_point"
 assert reloaded["lighting"]["backdrop"] is True
-assert any(obj.type == "LIGHT" and obj.get("blinder_lighting_rig") for obj in bpy.data.objects)
+assert any(obj.type == "LIGHT" and obj.get("blinder_lighting_rig") for obj in blinder.data.objects)
 patched = blinder.patch_scene_ir(
     None,
     {"set_lighting": {"preset": "dramatic_rim", "backdrop": False, "intensity": 0.8}},
@@ -416,8 +416,8 @@ assert [obj["name"] for obj in live["objects"]] == ["Hero"]
 # A render-only preset is removed afterwards, including its temporary world.
 blinder.clear_scene()
 make_hero("Temp")
-before_objs = set(bpy.data.objects.keys())
-before_worlds = set(bpy.data.worlds.keys())
+before_objs = set(blinder.data.objects.keys())
+before_worlds = set(blinder.data.worlds.keys())
 temp_path = os.path.join(OUTDIR, "temp_preset.png")
 temp_view = blinder.render_view(
     temp_path,
@@ -428,11 +428,11 @@ temp_view = blinder.render_view(
 )
 assert os.path.isfile(temp_path)
 assert image_signature(temp_path)["mean"] > 0.02
-assert set(bpy.data.objects.keys()) == before_objs
-assert bpy.data.collections.get("__blinder_render_lighting") is None
-assert not any(obj.get("blinder_lighting_rig") for obj in bpy.data.objects)
-assert set(bpy.data.worlds.keys()) == before_worlds or (
-    bpy.context.scene.world is None or not bpy.context.scene.world.get("blinder_lighting_rig")
+assert set(blinder.data.objects.keys()) == before_objs
+assert blinder.data.collections.get("__blinder_render_lighting") is None
+assert not any(obj.get("blinder_lighting_rig") for obj in blinder.data.objects)
+assert set(blinder.data.worlds.keys()) == before_worlds or (
+    blinder.context.scene.world is None or not blinder.context.scene.world.get("blinder_lighting_rig")
 )
 assert temp_view["view"]["bytes"] > 200
 

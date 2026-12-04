@@ -15,9 +15,9 @@ __all__ = (
 )
 
 
-import bpy
+import blinder
 
-from bpy.props import (
+from blinder.props import (
     FloatVectorProperty,
     EnumProperty,
 )
@@ -28,9 +28,9 @@ def add_object_align_init(context, operator):
     Return a matrix using the operator settings and view context.
 
     :param context: The context to use.
-    :type context: :class:`bpy.types.Context`
+    :type context: :class:`blinder.types.Context`
     :param operator: The operator, checked for location and rotation properties.
-    :type operator: :class:`bpy.types.Operator` | None
+    :type operator: :class:`blinder.types.Operator` | None
     :return: the matrix from the context and settings.
     :rtype: :class:`mathutils.Matrix`
     """
@@ -88,15 +88,15 @@ def object_data_add(context, obdata, operator=None, name=None):
     location, rotation and layer.
 
     :param context: The context to use.
-    :type context: :class:`bpy.types.Context`
+    :type context: :class:`blinder.types.Context`
     :param obdata: Valid object data to be used for the new object or None.
-    :type obdata: :class:`bpy.types.ID` | None
+    :type obdata: :class:`blinder.types.ID` | None
     :param operator: The operator, checked for location and rotation properties.
-    :type operator: :class:`bpy.types.Operator` | None
+    :type operator: :class:`blinder.types.Operator` | None
     :param name: Optional name
     :type name: str | None
     :return: the newly created object in the scene.
-    :rtype: :class:`bpy.types.Object`
+    :rtype: :class:`blinder.types.Object`
     """
     layer = context.view_layer
     layer_collection = context.layer_collection or layer.active_layer_collection
@@ -109,7 +109,7 @@ def object_data_add(context, obdata, operator=None, name=None):
         name = "Object" if obdata is None else obdata.name
 
     obj_act = layer.objects.active
-    obj_new = bpy.data.objects.new(name, obdata)
+    obj_new = blinder.data.objects.new(name, obdata)
     scene_collection.objects.link(obj_new)
     obj_new.select_set(True)
     obj_new.matrix_world = add_object_align_init(context, operator)
@@ -123,9 +123,9 @@ def object_data_add(context, obdata, operator=None, name=None):
             obj_new.local_view_set(space_data, True)
 
     if obj_act and obj_act.mode == 'EDIT' and obj_act.type == obj_new.type:
-        bpy.ops.mesh.select_all(action='DESELECT')
+        blinder.ops.mesh.select_all(action='DESELECT')
         obj_act.select_set(True)
-        bpy.ops.object.mode_set(mode='OBJECT')
+        blinder.ops.object.mode_set(mode='OBJECT')
 
         obj_act.select_set(True)
         layer.update()  # apply location
@@ -143,11 +143,11 @@ def object_data_add(context, obdata, operator=None, name=None):
         if len(obj_act.data.materials) > 0 and len(obdata.materials) == 0:
             obdata.materials.append(obj_act.active_material)
 
-        bpy.ops.object.join()  # join into the active.
+        blinder.ops.object.join()  # join into the active.
         if obdata:
-            bpy.data.meshes.remove(obdata)
+            blinder.data.meshes.remove(obdata)
 
-        bpy.ops.object.mode_set(mode='EDIT')
+        blinder.ops.object.mode_set(mode='EDIT')
     else:
         layer.objects.active = obj_new
         if context.preferences.edit.use_enter_edit_mode:
@@ -160,7 +160,7 @@ def object_data_add(context, obdata, operator=None, name=None):
                     mode = 'EDIT_GPENCIL'
 
                 if mode is not None:
-                    bpy.ops.object.mode_set(mode=mode)
+                    blinder.ops.object.mode_set(mode=mode)
 
     return obj_new
 
@@ -171,7 +171,7 @@ class AddObjectHelper:
         Update callback for the align property, resets rotation for world alignment.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         """
         del context
         if self.align == 'WORLD':
@@ -202,7 +202,7 @@ class AddObjectHelper:
         Check the scene is not linked from a library.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :return: True when the scene is local (not linked from a library).
         :rtype: bool
         """
@@ -215,7 +215,7 @@ def object_add_grid_scale(context):
     data to align it to grid scale.
 
     :param context: The context.
-    :type context: :class:`bpy.types.Context`
+    :type context: :class:`blinder.types.Context`
     :return: The grid scale.
     :rtype: float
     """
@@ -233,9 +233,9 @@ def object_add_grid_scale_apply_operator(operator, context):
     Scale an operator's distance values by the grid size.
 
     :param operator: The operator to scale.
-    :type operator: :class:`bpy.types.Operator`
+    :type operator: :class:`blinder.types.Operator`
     :param context: The context.
-    :type context: :class:`bpy.types.Context`
+    :type context: :class:`blinder.types.Context`
     """
     # This is a Python version of the C++ function `WM_operator_view3d_unit_defaults`.
     grid_scale = object_add_grid_scale(context)
@@ -264,9 +264,9 @@ def world_to_camera_view(scene, obj, coord):
     as well as perspective/ortho projections.
 
     :param scene: Scene to use for frame size.
-    :type scene: :class:`bpy.types.Scene`
+    :type scene: :class:`blinder.types.Scene`
     :param obj: Camera object.
-    :type obj: :class:`bpy.types.Object`
+    :type obj: :class:`blinder.types.Object`
     :param coord: World space location.
     :type coord: :class:`mathutils.Vector`
     :return: a vector where X and Y map to the view plane and
@@ -302,9 +302,9 @@ def object_report_if_active_shape_key_is_locked(obj, operator):
     If the object has no shape keys, there is nothing to lock, and the function returns False.
 
     :param obj: Object to check.
-    :type obj: :class:`bpy.types.Object`
+    :type obj: :class:`blinder.types.Object`
     :param operator: Currently running operator to report the error through. Use None to suppress emitting the message.
-    :type operator: :class:`bpy.types.Operator` | None
+    :type operator: :class:`blinder.types.Operator` | None
     :return: True if the shape key was locked.
     :rtype: bool
     """

@@ -72,8 +72,8 @@ def setup():
     """
 
     import blinder
-    import bpy
-    context = bpy.context
+    import blinder
+    context = blinder.context
 
     # Create an undo stack explicitly. This isn't created by default in background mode.
     blinder.ops.ed.undo_push()
@@ -95,7 +95,7 @@ def setup():
 
 
 try:
-    import bpy
+    import blinder
     inside_blender = True
 except ImportError:
     inside_blender = False

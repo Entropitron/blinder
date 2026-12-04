@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
-from bpy.types import (
+from blinder.types import (
     Operator,
 )
-from bpy.props import (
+from blinder.props import (
     IntProperty,
 )
 

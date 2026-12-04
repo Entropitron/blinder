@@ -4,11 +4,11 @@
 
 from __future__ import annotations
 
-import bpy
-from bpy.app.translations import contexts as i18n_contexts
-from bpy.types import Panel, Menu, UIList
+import blinder
+from blinder.app.translations import contexts as i18n_contexts
+from blinder.types import Panel, Menu, UIList
 
-from bpy.app.translations import (
+from blinder.app.translations import (
     pgettext_rpt as rpt_,
 )
 
@@ -211,7 +211,7 @@ class CyclesButtonsPanel:
 class CyclesDebugButtonsPanel(CyclesButtonsPanel):
     @classmethod
     def poll(cls, context):
-        prefs = bpy.context.preferences
+        prefs = blinder.context.preferences
         return (
             CyclesButtonsPanel.poll(context) and
             prefs.experimental.use_cycles_debug and
@@ -220,7 +220,7 @@ class CyclesDebugButtonsPanel(CyclesButtonsPanel):
 
 
 # Adapt properties editor panel to display in node editor. We have to
-# copy the class rather than inherit due to the way bpy registration works.
+# copy the class rather than inherit due to the way blinder registration works.
 def node_panel(cls):
     node_cls = type('NODE_' + cls.__name__, cls.__bases__, dict(cls.__dict__))
 
@@ -1413,7 +1413,7 @@ class CYCLES_CAMERA_PT_lens_custom_parameters(CyclesButtonsPanel, Panel):
 
         col = layout.column()
         for key in ccam.keys():
-            col.prop(ccam, f'["{key}"]', text=bpy.path.display_name(key))
+            col.prop(ccam, f'["{key}"]', text=blinder.path.display_name(key))
 
 
 class CYCLES_PT_context_material(CyclesButtonsPanel, Panel):
@@ -2702,7 +2702,7 @@ def get_panels():
     }
 
     panels = []
-    for panel in bpy.types.Panel.__subclasses__():
+    for panel in blinder.types.Panel.__subclasses__():
         if hasattr(panel, 'COMPAT_ENGINES') and 'BLENDER_RENDER' in panel.COMPAT_ENGINES:
             if panel.__name__ not in exclude_panels:
                 panels.append(panel)
@@ -2815,9 +2815,9 @@ classes = (
 
 
 def register():
-    from bpy.utils import register_class
+    from blinder.utils import register_class
 
-    render_context = getattr(bpy.types, "RENDER_PT_context", None)
+    render_context = getattr(blinder.types, "RENDER_PT_context", None)
     if render_context is not None:
         render_context.append(draw_device)
 
@@ -2829,9 +2829,9 @@ def register():
 
 
 def unregister():
-    from bpy.utils import unregister_class
+    from blinder.utils import unregister_class
 
-    render_context = getattr(bpy.types, "RENDER_PT_context", None)
+    render_context = getattr(blinder.types, "RENDER_PT_context", None)
     if render_context is not None:
         render_context.remove(draw_device)
 

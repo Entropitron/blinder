@@ -13,7 +13,7 @@ import os
 import sys
 from random import seed
 
-import bpy
+import blinder
 
 BASE_DIR = os.path.dirname(os.path.realpath(__file__))
 sys.path.append(os.path.join(BASE_DIR, "..", ".."))
@@ -29,7 +29,7 @@ def cube_mask_first_modifier_list():
         ModifierSpec('solidify', 'SOLIDIFY', {}),
         ModifierSpec('triangulate', 'TRIANGULATE', {}),
         ModifierSpec('bevel', 'BEVEL', {'width': 0.1, 'limit_method': 'NONE'}),
-        ModifierSpec('boolean', 'BOOLEAN', {'object': bpy.data.objects["testCubeMaskFirst_boolean"], 'solver': 'FLOAT'}),
+        ModifierSpec('boolean', 'BOOLEAN', {'object': blinder.data.objects["testCubeMaskFirst_boolean"], 'solver': 'FLOAT'}),
         ModifierSpec('edge split', 'EDGE_SPLIT', {}),
         ModifierSpec('build', 'BUILD', {'frame_start': 1, 'frame_duration': 1}, 2),
         ModifierSpec('multires', 'MULTIRES', {}),
@@ -50,7 +50,7 @@ def cube_random_modifier_list():
         ModifierSpec('array', 'ARRAY', {}),
         ModifierSpec('bevel', 'BEVEL', {'width': 0.1, 'limit_method': 'NONE'}),
         ModifierSpec('multires', 'MULTIRES', {}),
-        ModifierSpec('boolean', 'BOOLEAN', {'object': bpy.data.objects["testCubeRandom_boolean"], 'solver': 'FLOAT'}),
+        ModifierSpec('boolean', 'BOOLEAN', {'object': blinder.data.objects["testCubeRandom_boolean"], 'solver': 'FLOAT'}),
         ModifierSpec('solidify', 'SOLIDIFY', {}),
         ModifierSpec('build', 'BUILD', {'frame_start': 1, 'frame_duration': 1}, 2),
         ModifierSpec('triangulate', 'TRIANGULATE', {}),
@@ -81,28 +81,28 @@ def main():
         SpecMeshTest("RadialBisectMirror", "testRadialBisectMirror", "expectedRadialBisectMirror",
                      [ModifierSpec('mirror1', 'MIRROR', {'use_bisect_axis': (True, False, False)}),
                       ModifierSpec('mirror2', 'MIRROR', {'use_bisect_axis': (True, False, False),
-                                                         'mirror_object': bpy.data.objects[
+                                                         'mirror_object': blinder.data.objects[
                                                          "testRadialBisectMirrorHelper"]}),
                       ModifierSpec('mirror3', 'MIRROR',
                                    {'use_axis': (False, True, False), 'use_bisect_axis': (False, True, False),
                                     'use_bisect_flip_axis': (False, True, False),
-                                    'mirror_object': bpy.data.objects["testRadialBisectMirrorHelper"]})]),
+                                    'mirror_object': blinder.data.objects["testRadialBisectMirrorHelper"]})]),
         SpecMeshTest("T58411Mirror", "regressT58411Mirror", "expectedT58411Mirror",
                      [ModifierSpec('mirror', 'MIRROR', {}),
                       ModifierSpec('bevel', 'BEVEL', {'segments': 2, 'limit_method': 'WEIGHT'}),
                       ModifierSpec('subd', 'SUBSURF', {'levels': 1})]),
 
         SpecMeshTest("BasicScrew", "testBasicScrew", "expectedBasicScrew",
-                     [ModifierSpec('mirror', 'MIRROR', {'mirror_object': bpy.data.objects["testBasicScrewHelper"]}),
+                     [ModifierSpec('mirror', 'MIRROR', {'mirror_object': blinder.data.objects["testBasicScrewHelper"]}),
                       ModifierSpec("screw", 'SCREW',
                                    {'angle': math.radians(400), 'steps': 20, 'iterations': 2, 'screw_offset': 2,
                                     'use_normal_calculate': True})]),
         SpecMeshTest("ObjectScrew", "testObjectScrew", "expectedObjectScrew",
-                     [ModifierSpec('mirror', 'MIRROR', {'mirror_object': bpy.data.objects["testObjectScrewHelper2"]}),
+                     [ModifierSpec('mirror', 'MIRROR', {'mirror_object': blinder.data.objects["testObjectScrewHelper2"]}),
                       ModifierSpec("screw", 'SCREW',
                                    {"angle": math.radians(600), 'steps': 32, 'iterations': 1,
                                     'use_object_screw_offset': True,
-                                    'use_normal_calculate': True, 'object': bpy.data.objects["testObjectScrewHelper1"]})]),
+                                    'use_normal_calculate': True, 'object': blinder.data.objects["testObjectScrewHelper1"]})]),
 
         # 9
         SpecMeshTest("MergedScrewWeld", "testMergedScrewWeld", "expectedMergedScrewWeld",
@@ -127,18 +127,18 @@ def main():
         SpecMeshTest("CapArray", "testCapArray", "expectedCapArray",
                      [ModifierSpec('array', 'ARRAY',
                                    {'fit_type': 'FIT_LENGTH', 'fit_length': 2.0,
-                                    'start_cap': bpy.data.objects["testCapStart"],
-                                    'end_cap': bpy.data.objects["testCapEnd"]})]),
+                                    'start_cap': blinder.data.objects["testCapStart"],
+                                    'end_cap': blinder.data.objects["testCapEnd"]})]),
         SpecMeshTest("CurveArray", "testCurveArray", "expectedCurveArray",
                      [ModifierSpec('array', 'ARRAY',
-                                   {'fit_type': 'FIT_CURVE', 'curve': bpy.data.objects["testCurveArrayHelper"],
+                                   {'fit_type': 'FIT_CURVE', 'curve': blinder.data.objects["testCurveArrayHelper"],
                                     'use_relative_offset': False, 'use_constant_offset': True,
                                     'constant_offset_displace': (0.5, 0, 0)})]),
         SpecMeshTest("RadialArray", "testRadialArray", "expectedRadialArray",
                      [ModifierSpec('array', 'ARRAY', {'fit_type': 'FIXED_COUNT', 'count': 3, 'use_merge_vertices': True,
                                                       'use_merge_vertices_cap': True, 'use_relative_offset': False,
                                                       'use_object_offset': True,
-                                                      'offset_object': bpy.data.objects["testRadialArrayHelper"]})]),
+                                                      'offset_object': blinder.data.objects["testRadialArrayHelper"]})]),
 
         SpecMeshTest("CylinderBuild", "testCylinderBuild", "expectedCylinderBuild",
                      [ModifierSpec('build', 'BUILD', {'frame_start': 1, 'frame_duration': 1}, 2)]),
@@ -155,7 +155,7 @@ def main():
                      [ModifierSpec('mirror', 'MIRROR', {'use_clip': True})]),
         SpecMeshTest("ObjectOffsetMirror", "testObjectOffsetMirror", "expectedObjectOffsetMirror",
                      [ModifierSpec('mirror', 'MIRROR',
-                                   {'mirror_object': bpy.data.objects["testObjectOffsetMirrorHelper"]})]),
+                                   {'mirror_object': blinder.data.objects["testObjectOffsetMirrorHelper"]})]),
 
         SpecMeshTest("CylinderMask", "testCylinderMask", "expectedCylinderMask",
                      [ModifierSpec('mask', 'MASK', {'vertex_group': "mask_vertex_group"})]),
@@ -211,38 +211,38 @@ def main():
         # 39
         SpecMeshTest("MonkeyArmature", "testMonkeyArmature", "expectedMonkeyArmature",
                      [ModifierSpec('armature', 'ARMATURE',
-                                   {'object': bpy.data.objects['testArmature'], 'use_vertex_groups': True})]),
+                                   {'object': blinder.data.objects['testArmature'], 'use_vertex_groups': True})]),
         SpecMeshTest("TorusCast", "testTorusCast", "expectedTorusCast",
                      [ModifierSpec('cast', 'CAST', {'factor': 2.64})]),
         SpecMeshTest("CubeCurve", "testCubeCurve", "expectedCubeCurve",
-                     [ModifierSpec('curve', 'CURVE', {'object': bpy.data.objects['testBezierCurve']})]),
+                     [ModifierSpec('curve', 'CURVE', {'object': blinder.data.objects['testBezierCurve']})]),
         SpecMeshTest("MonkeyDisplace", "testMonkeyDisplace", "expectedMonkeyDisplace",
                      [ModifierSpec('displace', "DISPLACE", {})]),
 
         # Hook modifier requires moving the hook object to get a mesh change
         # so can't test it with the current framework
         # SpecMeshTest("MonkeyHook", "testMonkeyHook", "expectedMonkeyHook",
-        #  [ModifierSpec('hook', 'HOOK', {'object': bpy.data.objects["EmptyHook"], 'vertex_group':
+        #  [ModifierSpec('hook', 'HOOK', {'object': blinder.data.objects["EmptyHook"], 'vertex_group':
         #  "HookVertexGroup"})]),
 
         # 43
         # ModifierSpec('laplacian_deform', 'LAPLACIANDEFORM', {}) Laplacian requires a more complex mesh
         SpecMeshTest("CubeLattice", "testCubeLattice", "expectedCubeLattice",
-                     [ModifierSpec('lattice', 'LATTICE', {'object': bpy.data.objects["testLattice"]})]),
+                     [ModifierSpec('lattice', 'LATTICE', {'object': blinder.data.objects["testLattice"]})]),
 
         SpecMeshTest("ShrinkwrapTargetNormalProject1",
                      "testShrinkwrapTargetNormalProject1Object",
                      "expectedShrinkwrapTargetNormalProject1Object",
                      [ModifierSpec('shrinkwrap', 'SHRINKWRAP',
                                    {'wrap_method': 'TARGET_PROJECT',
-                                    'target': bpy.data.objects["ShrinkwrapTargetNormalProject1Target"],
+                                    'target': blinder.data.objects["ShrinkwrapTargetNormalProject1Target"],
                                     'offset': 0.0})]),
         SpecMeshTest("ShrinkwrapTargetNormalProject2",
                      "testShrinkwrapTargetNormalProject2Object",
                      "expectedShrinkwrapTargetNormalProject2Object",
                      [ModifierSpec('shrinkwrap', 'SHRINKWRAP',
                                    {'wrap_method': 'TARGET_PROJECT',
-                                    'target': bpy.data.objects["ShrinkwrapTargetNormalProject2Target"],
+                                    'target': blinder.data.objects["ShrinkwrapTargetNormalProject2Target"],
                                     'offset': 0.0})]),
 
         SpecMeshTest("CylinderSimpleDeform", "testCylinderSimpleDeform", "expectedCylinderSimpleDeform",
@@ -311,7 +311,7 @@ def main():
 
         SpecMeshTest("CurveShrinkWrap", "testObjBezierCurveShrinkWrap", "expObjBezierCurveShrinkWrap",
                      [ModifierSpec('ShrinkWrap', 'SHRINKWRAP',
-                                   {'target': bpy.data.objects['testShrinkWrapHelperSuzanne']})]),
+                                   {'target': blinder.data.objects['testShrinkWrapHelperSuzanne']})]),
 
         SpecMeshTest("CurveSimpleDeform", "testObjBezierCurveSimpleDeform", "expObjBezierCurveSimpleDeform",
                      [ModifierSpec('simple_deform', 'SIMPLE_DEFORM', {'angle': math.radians(90)})]),
@@ -323,14 +323,14 @@ def main():
                      [ModifierSpec('curve_wave', 'WAVE', {'time_offset': -1.5})]),
 
         SpecMeshTest("CurveCurve", "testObjBezierCurveCurve", "expObjBezierCurveCurve",
-                     [ModifierSpec('curve_Curve', 'CURVE', {'object': bpy.data.objects['NurbsCurve']})]),
+                     [ModifierSpec('curve_Curve', 'CURVE', {'object': blinder.data.objects['NurbsCurve']})]),
     ]
 
     boolean_basename = "CubeBooleanDiffBMeshObject"
     tests.append(SpecMeshTest("BooleandDiffBMeshObject", "test" + boolean_basename, "expected" + boolean_basename,
                               [ModifierSpec("boolean", 'BOOLEAN',
                                             {"solver": 'FLOAT', "operation": 'DIFFERENCE', "operand_type": 'OBJECT',
-                                             "object": bpy.data.objects["test" + boolean_basename + "Operand"]})]))
+                                             "object": blinder.data.objects["test" + boolean_basename + "Operand"]})]))
     boolean_basename = "CubeBooleanDiffBMeshCollection"
     tests.append(SpecMeshTest("BooleandDiffBMeshCollection",
                               "test" + boolean_basename,
@@ -340,7 +340,7 @@ def main():
                                             {"solver": 'FLOAT',
                                              "operation": 'DIFFERENCE',
                                              "operand_type": 'COLLECTION',
-                                             "collection": bpy.data.collections["test" + boolean_basename + "Operands"]})]))
+                                             "collection": blinder.data.collections["test" + boolean_basename + "Operands"]})]))
 
     modifiers_test = RunTest(tests)
     modifiers_test.main()

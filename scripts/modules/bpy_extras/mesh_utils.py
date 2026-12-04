@@ -18,7 +18,7 @@ def mesh_linked_uv_islands(mesh):
     Returns lists of polygon indices connected by UV islands.
 
     :param mesh: the mesh used to group with.
-    :type mesh: :class:`bpy.types.Mesh`
+    :type mesh: :class:`blinder.types.Mesh`
     :return: list of lists containing polygon indices
     :rtype: list[list[int]]
     """
@@ -87,9 +87,9 @@ def mesh_linked_triangles(mesh):
     other mesh elements within 1 mesh data-block.
 
     :param mesh: the mesh used to group with.
-    :type mesh: :class:`bpy.types.Mesh`
+    :type mesh: :class:`blinder.types.Mesh`
     :return: Lists of lists containing triangles.
-    :rtype: list[list[:class:`bpy.types.MeshLoopTriangle`]]
+    :rtype: list[list[:class:`blinder.types.MeshLoopTriangle`]]
     """
 
     # Build vert face connectivity
@@ -140,7 +140,7 @@ def mesh_linked_triangles(mesh):
 def edge_face_count_dict(mesh):
     """
     :param mesh: The mesh to count edges for.
-    :type mesh: :class:`bpy.types.Mesh`
+    :type mesh: :class:`blinder.types.Mesh`
     :return: Dictionary of edge keys with their value set to the number of faces using each edge.
     :rtype: dict[tuple[int, int], int]
     """
@@ -162,7 +162,7 @@ def edge_face_count_dict(mesh):
 def edge_face_count(mesh):
     """
     :param mesh: The mesh to count edges for.
-    :type mesh: :class:`bpy.types.Mesh`
+    :type mesh: :class:`blinder.types.Mesh`
     :return: list of face users for each item in mesh.edges.
     :rtype: list[int]
     """
@@ -180,9 +180,9 @@ def edge_loops_from_edges(mesh, edges=None):
     Closed loops have matching start and end values.
 
     :param mesh: The mesh to extract edge loops from.
-    :type mesh: :class:`bpy.types.Mesh`
+    :type mesh: :class:`blinder.types.Mesh`
     :param edges: Edges to use, or None to use all edges in the mesh.
-    :type edges: list[:class:`bpy.types.MeshEdge`] | None
+    :type edges: list[:class:`blinder.types.MeshEdge`] | None
     :return: A list of edge loops, each a list of vertex indices.
     :rtype: list[list[int]]
     """
@@ -245,7 +245,7 @@ def ngon_tessellate(from_data, indices, fix_loops=True, debug_print=True):
     ngon to create from existing verts.
 
     :param from_data: Either a mesh, or a list/tuple of 3D vectors.
-    :type from_data: :class:`bpy.types.Mesh` | list[Sequence[float]] | tuple[Sequence[float]]
+    :type from_data: :class:`blinder.types.Mesh` | list[Sequence[float]] | tuple[Sequence[float]]
     :param indices: a list of indices to use.
        This list is the ordered closed poly-line to fill, and can be a subset of the data given.
     :type indices: list[int]
@@ -441,7 +441,7 @@ def triangle_random_points(num_points, loop_triangles):
     :param num_points: The number of random points to generate on each triangle.
     :type num_points: int
     :param loop_triangles: Sequence of the triangles to generate points on.
-    :type loop_triangles: Sequence[:class:`bpy.types.MeshLoopTriangle`]
+    :type loop_triangles: Sequence[:class:`blinder.types.MeshLoopTriangle`]
     :return: List of random points over all triangles.
     :rtype: list[:class:`mathutils.Vector`]
     """

@@ -4,16 +4,16 @@
 
 from __future__ import annotations
 
-import bpy
-from bpy.types import Operator
+import blinder
+from blinder.types import Operator
 
-from bpy.props import (
+from blinder.props import (
     BoolProperty,
     EnumProperty,
     FloatProperty,
     IntProperty,
 )
-from bpy.app.translations import pgettext_data as data_
+from blinder.app.translations import pgettext_data as data_
 
 from bpy_extras import object_utils
 
@@ -233,7 +233,7 @@ class AddTorus(Operator, object_utils.AddObjectHelper):
             self.minor_segments,
         )
 
-        mesh = bpy.data.meshes.new(data_("Torus"))
+        mesh = blinder.data.meshes.new(data_("Torus"))
 
         mesh.vertices.add(len(verts_loc) // 3)
 

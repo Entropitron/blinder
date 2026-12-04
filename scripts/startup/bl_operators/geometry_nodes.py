@@ -2,15 +2,15 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
-from bpy.types import Operator
-from bpy.props import BoolProperty
+import blinder
+from blinder.types import Operator
+from blinder.props import BoolProperty
 
-from bpy.app.translations import pgettext_data as data_
+from blinder.app.translations import pgettext_data as data_
 
 
 def add_empty_geometry_node_group(name, add_geometry_input=True):
-    group = bpy.data.node_groups.new(name, 'GeometryNodeTree')
+    group = blinder.data.node_groups.new(name, 'GeometryNodeTree')
 
     if add_geometry_input:
         group.interface.new_socket(data_("Geometry"), in_out='INPUT', socket_type='NodeSocketGeometry')
@@ -135,7 +135,7 @@ def get_enabled_socket_with_name(sockets, name):
 
 def create_wrapper_group(operator, modifier, old_group):
     wrapper_name = old_group.name + ".wrapper"
-    group = bpy.data.node_groups.new(wrapper_name, 'GeometryNodeTree')
+    group = blinder.data.node_groups.new(wrapper_name, 'GeometryNodeTree')
     group.interface.new_socket(data_("Geometry"), in_out='OUTPUT', socket_type='NodeSocketGeometry')
     group.is_modifier = True
 

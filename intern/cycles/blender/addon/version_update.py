@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-import bpy
+import blinder
 
-from bpy.app.handlers import persistent
+from blinder.app.handlers import persistent
 
 
 def custom_bake_remap(scene):
@@ -65,9 +65,9 @@ def custom_bake_remap(scene):
 
 @persistent
 def do_versions(self):
-    if bpy.context.preferences.version <= (2, 78, 1):
-        prop = bpy.context.preferences.addons[__package__].preferences
-        system = bpy.context.preferences.system
+    if blinder.context.preferences.version <= (2, 78, 1):
+        prop = blinder.context.preferences.addons[__package__].preferences
+        system = blinder.context.preferences.system
         if not prop.is_property_set("compute_device_type"):
             # Device might not currently be available so this can fail
             try:
@@ -83,21 +83,21 @@ def do_versions(self):
             # Init device list for UI
             prop.get_devices(prop.compute_device_type)
 
-    if bpy.context.preferences.version <= (3, 0, 40):
+    if blinder.context.preferences.version <= (3, 0, 40):
         # Disable OpenCL device
-        prop = bpy.context.preferences.addons[__package__].preferences
+        prop = blinder.context.preferences.addons[__package__].preferences
         if prop.is_property_set("compute_device_type") and prop['compute_device_type'] == 4:
             prop.compute_device_type = 'NONE'
 
     # We don't modify startup file because it assumes to
     # have all the default values only.
-    if not bpy.data.is_saved:
+    if not blinder.data.is_saved:
         return
 
     # Map of versions used by libraries.
     library_versions = {}
-    library_versions[bpy.data.version] = [None]
-    for library in bpy.data.libraries:
+    library_versions[blinder.data.version] = [None]
+    for library in blinder.data.libraries:
         library_versions.setdefault(library.version, []).append(library)
 
     # Do versioning per library, since they might have different versions.
@@ -107,7 +107,7 @@ def do_versions(self):
             continue
 
         # Scenes
-        for scene in bpy.data.scenes:
+        for scene in blinder.data.scenes:
             if scene.library not in libraries:
                 continue
 
@@ -268,7 +268,7 @@ def do_versions(self):
                 cscene.sampling_pattern = 'TABULATED_SOBOL'
 
         # Lamps
-        for light in bpy.data.lights:
+        for light in blinder.data.lights:
             if light.library not in libraries:
                 continue
 
@@ -280,7 +280,7 @@ def do_versions(self):
                     clight.use_multiple_importance_sampling = False
 
         # Worlds
-        for world in bpy.data.worlds:
+        for world in blinder.data.worlds:
             if world.library not in libraries:
                 continue
 
@@ -302,7 +302,7 @@ def do_versions(self):
                         cworld.sampling_method = 'NONE'
 
         # Materials
-        for mat in bpy.data.materials:
+        for mat in blinder.data.materials:
             if mat.library not in libraries:
                 continue
 

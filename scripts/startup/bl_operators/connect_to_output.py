@@ -2,10 +2,10 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
-from bpy.types import Operator
-from bpy.props import BoolProperty
-from bpy.app.translations import pgettext_data as data_
+import blinder
+from blinder.types import Operator
+from blinder.props import BoolProperty
+from blinder.app.translations import pgettext_data as data_
 
 from .node_editor.node_functions import (
     NodeEditorBase,
@@ -50,7 +50,7 @@ class NODE_OT_connect_to_output(Operator, NodeEditorBase):
     def init_shader_variables(self, space, shader_type):
         """Get correct output node in shader editor"""
         if shader_type == 'OBJECT':
-            if space.id in bpy.data.lights.values():
+            if space.id in blinder.data.lights.values():
                 self.shader_output_idname = 'ShaderNodeOutputLight'
             else:
                 self.shader_output_idname = 'ShaderNodeOutputMaterial'
@@ -147,7 +147,7 @@ class NODE_OT_connect_to_output(Operator, NodeEditorBase):
         if not hasattr(self, "used_viewer_sockets_active_mat"):
             self.used_viewer_sockets_active_mat = []
 
-            node_tree = bpy.context.space_data.node_tree
+            node_tree = blinder.context.space_data.node_tree
             output_node = None
             if node_tree.type == 'GEOMETRY' or node_tree.type == 'COMPOSITE':
                 output_node = get_group_output_node(node_tree)
@@ -164,7 +164,7 @@ class NODE_OT_connect_to_output(Operator, NodeEditorBase):
             self.other_viewer_sockets_users = []
             if socket.id_data.type == 'COMPOSITE':
                 # Viewer sockets in compositor node groups can be used by other compositor trees.
-                for tree in bpy.data.node_groups:
+                for tree in blinder.data.node_groups:
                     if tree == socket.id_data or tree.type != 'COMPOSITE':
                         continue
                     output_node = get_group_output_node(tree)
@@ -174,17 +174,17 @@ class NODE_OT_connect_to_output(Operator, NodeEditorBase):
             elif socket.socket_type == 'NodeSocketGeometry':
                 # This operator can only preview Geometry sockets for geometry nodes,
                 # so the rest of them are shader nodes.
-                for obj in bpy.data.objects:
+                for obj in blinder.data.objects:
                     for mod in obj.modifiers:
-                        if mod.type != 'NODES' or mod.node_group == bpy.context.space_data.node_tree:
+                        if mod.type != 'NODES' or mod.node_group == blinder.context.space_data.node_tree:
                             continue
                         # Get viewer node.
                         output_node = get_group_output_node(mod.node_group)
                         if output_node is not None:
                             self.search_connected_viewer_sockets(output_node, self.other_viewer_sockets_users)
             else:
-                for mat in bpy.data.materials:
-                    if mat.node_tree == bpy.context.space_data.node_tree or not hasattr(mat.node_tree, "nodes"):
+                for mat in blinder.data.materials:
+                    if mat.node_tree == blinder.context.space_data.node_tree or not hasattr(mat.node_tree, "nodes"):
                         continue
                     # Get viewer node.
                     output_node = get_group_output_node(
@@ -269,7 +269,7 @@ class NODE_OT_connect_to_output(Operator, NodeEditorBase):
 
         mlocx = event.mouse_region_x
         mlocy = event.mouse_region_y
-        select_node = bpy.ops.node.select(location=(mlocx, mlocy), extend=False, socket_select=True)
+        select_node = blinder.ops.node.select(location=(mlocx, mlocy), extend=False, socket_select=True)
         if 'FINISHED' not in select_node:  # only run if mouse click is on a node.
             return {'CANCELLED'}
 

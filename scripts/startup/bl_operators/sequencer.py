@@ -2,18 +2,18 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
-from bpy.types import (
+import blinder
+from blinder.types import (
     FileHandler,
     Operator,
 )
 
-from bpy.props import (
+from blinder.props import (
     EnumProperty,
     FloatProperty,
     IntProperty,
 )
-from bpy.app.translations import pgettext_rpt as rpt_
+from blinder.app.translations import pgettext_rpt as rpt_
 
 
 def _animated_properties_get(strip):
@@ -222,7 +222,7 @@ class SequencerFadesAdd(Operator):
         if not scene.animation_data:
             scene.animation_data_create()
         if not scene.animation_data.action:
-            action = bpy.data.actions.new(scene.name + "Action")
+            action = blinder.data.actions.new(scene.name + "Action")
             scene.animation_data.action = action
 
         strips = context.selected_strips
@@ -404,21 +404,21 @@ class SEQUENCER_FH_image_strip(FileHandler, SequencerFileHandlerBase):
     bl_idname = "SEQUENCER_FH_image_strip"
     bl_label = "Image strip"
     bl_import_operator = "SEQUENCER_OT_image_strip_add"
-    bl_file_extensions = ";".join(bpy.path.extensions_image)
+    bl_file_extensions = ";".join(blinder.path.extensions_image)
 
 
 class SEQUENCER_FH_movie_strip(FileHandler, SequencerFileHandlerBase):
     bl_idname = "SEQUENCER_FH_movie_strip"
     bl_label = "Movie strip"
     bl_import_operator = "SEQUENCER_OT_movie_strip_add"
-    bl_file_extensions = ";".join(bpy.path.extensions_movie)
+    bl_file_extensions = ";".join(blinder.path.extensions_movie)
 
 
 class SEQUENCER_FH_sound_strip(FileHandler, SequencerFileHandlerBase):
     bl_idname = "SEQUENCER_FH_sound_strip"
     bl_label = "Sound strip"
     bl_import_operator = "SEQUENCER_OT_sound_strip_add"
-    bl_file_extensions = ";".join(bpy.path.extensions_audio)
+    bl_file_extensions = ";".join(blinder.path.extensions_audio)
 
 
 class SEQUENCER_FH_text_strip(FileHandler, SequencerFileHandlerBase):

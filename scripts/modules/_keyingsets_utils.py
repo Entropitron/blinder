@@ -23,7 +23,7 @@ __all__ = (
     "RKS_GEN_bendy_bones",
 )
 
-import bpy
+import blinder
 
 
 ###########################
@@ -171,7 +171,7 @@ def get_transform_generators_base_info(data):
     id_block = data.id_data
 
     # get base path and grouping method/name
-    if isinstance(data, bpy.types.ID):
+    if isinstance(data, blinder.types.ID):
         # no path in this case
         path = ""
 
@@ -196,7 +196,7 @@ def RKS_GEN_location(_ksi, _context, ks, data):
     # get id-block and path info
     id_block, base_path, grouping = get_transform_generators_base_info(data)
 
-    if isinstance(data, bpy.types.Strip):
+    if isinstance(data, blinder.types.Strip):
         path_x = path_add_property(base_path, "transform.offset_x")
         path_y = path_add_property(base_path, "transform.offset_y")
         if grouping:
@@ -223,7 +223,7 @@ def RKS_GEN_rotation(_ksi, _context, ks, data):
     id_block, base_path, grouping = get_transform_generators_base_info(data)
 
     # add the property name to the base path
-    if isinstance(data, bpy.types.Strip):
+    if isinstance(data, blinder.types.Strip):
         path = path_add_property(base_path, "transform.rotation")
         if grouping:
             ks.paths.add(id_block, path, group_method='NAMED', group_name=grouping)
@@ -250,7 +250,7 @@ def RKS_GEN_scaling(_ksi, _context, ks, data):
     # get id-block and path info
     id_block, base_path, grouping = get_transform_generators_base_info(data)
 
-    if isinstance(data, bpy.types.Strip):
+    if isinstance(data, blinder.types.Strip):
         path_x = path_add_property(base_path, "transform.scale_x")
         path_y = path_add_property(base_path, "transform.scale_y")
         if grouping:
@@ -276,10 +276,10 @@ def RKS_GEN_custom_props(_ksi, _context, ks, data):
     id_block, base_path, grouping = get_transform_generators_base_info(data)
 
     # Only some RNA types can be animated.
-    prop_type_compat = {bpy.types.BoolProperty,
-                        bpy.types.IntProperty,
-                        bpy.types.FloatProperty,
-                        bpy.types.EnumProperty}
+    prop_type_compat = {blinder.types.BoolProperty,
+                        blinder.types.IntProperty,
+                        blinder.types.FloatProperty,
+                        blinder.types.EnumProperty}
 
     # When working with a pose, 'id_block' is the armature object (which should
     # get the animation data), whereas 'data' is the bone being keyed.
@@ -293,7 +293,7 @@ def RKS_GEN_custom_props(_ksi, _context, ks, data):
         if cprop_name in data.bl_rna.properties:
             prop_path = cprop_name
         else:
-            prop_path = '["{:s}"]'.format(bpy.utils.escape_identifier(cprop_name))
+            prop_path = '["{:s}"]'.format(blinder.utils.escape_identifier(cprop_name))
 
         try:
             rna_property = data.path_resolve(prop_path, False)

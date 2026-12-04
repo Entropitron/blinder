@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 import typing
 import numpy as np
 from ......io.com import gltf2_io
@@ -94,7 +94,7 @@ def __convert_keyframes(blender_type_data, blender_id, channel, keyframes, actio
     if blender_id in export_settings['slide'].keys() and action_name in export_settings['slide'][blender_id].keys():
         for k in keyframes:
             k.frame += -export_settings['slide'][blender_id][action_name]
-            k.seconds = k.frame / bpy.context.scene.render.fps
+            k.seconds = k.frame / blinder.context.scene.render.fps
 
     times = [k.seconds for k in keyframes]
 

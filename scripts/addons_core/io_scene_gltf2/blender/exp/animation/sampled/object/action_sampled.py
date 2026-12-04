@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
-import bpy
+import blinder
 import typing
 from ......io.com import gltf2_io
 from ......io.exp.user_extensions import export_user_extensions
@@ -20,7 +20,7 @@ def gather_action_object_sampled(object_uuid: str,
     extra_samplers = []
 
     # If no animation in file, no need to bake
-    if len(bpy.data.actions) == 0:
+    if len(blinder.data.actions) == 0:
         return None, extra_samplers
 
     channels, extra_channels = __gather_channels(

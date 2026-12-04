@@ -6949,7 +6949,7 @@ std::string button_get_link(const Button *button, bContext *C)
     return BLR_string_get(button->opptr, "url");
   }
 #ifdef WITH_PYTHON
-  const char *expr_imports[] = {"bpy", nullptr};
+  const char *expr_imports[] = {"blinder", nullptr};
   char expr[256];
 
   PropertyRNA *prop = BLR_struct_find_property(button->opptr, "type");
@@ -6961,7 +6961,7 @@ std::string button_get_link(const Button *button, bContext *C)
     return "";
   }
   SNPRINTF_UTF8(
-      expr, "bpy.types.WM_OT_url_open_preset.lookup_url_from_type('%s')", item.identifier);
+      expr, "blinder.types.WM_OT_url_open_preset.lookup_url_from_type('%s')", item.identifier);
   char *expr_result = nullptr;
   std::string link;
   if (BPY_run_string_as_string(C, expr_imports, expr, nullptr, &expr_result)) {

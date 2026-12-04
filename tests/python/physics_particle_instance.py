@@ -5,7 +5,7 @@
 import os
 import sys
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from modules.mesh_test import RunTest, ModifierSpec, SpecMeshTest
@@ -15,7 +15,7 @@ def main():
     test = [
 
         SpecMeshTest("ParticleInstanceSimple", "testParticleInstance", "expectedParticleInstance",
-                     [ModifierSpec('ParticleInstance', 'PARTICLE_INSTANCE', {'object': bpy.data.objects['Cube']})],
+                     [ModifierSpec('ParticleInstance', 'PARTICLE_INSTANCE', {'object': blinder.data.objects['Cube']})],
                      threshold=1e-3),
 
     ]

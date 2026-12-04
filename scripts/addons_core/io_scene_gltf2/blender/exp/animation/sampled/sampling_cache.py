@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import mathutils
-import bpy
+import blinder
 import typing
 from .....blender.com.data_path import get_sk_exported
 from .....blender.com.conversion import inverted_trs_mapping_node, texture_transform_blender_to_gltf, yfov_blender_to_gltf
@@ -44,11 +44,11 @@ def get_cache_data(path: str,
         # If object is not in vtree, this is a material, light or camera for pointers
         obj_uuids = [blender_obj_uuid] if blender_obj_uuid in export_settings['vtree'].nodes.keys() else []
 
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
 
     frame = min_
     while frame <= max_:
-        bpy.context.scene.frame_set(int(frame))
+        blinder.context.scene.frame_set(int(frame))
         current_instance = {}  # For GN instances, we are going to track instances by their order in instance iterator
 
         object_caching(data, obj_uuids, current_instance, action_name,
@@ -581,7 +581,7 @@ def light_nodetree_caching(data, action_name, slot_identifier, frame, export_set
         if len(export_settings['KHR_animation_pointer'][None]['lights'][light]['paths']) == 0:
             continue
 
-        blender_light = [m for m in bpy.data.lights if id(m) == light][0]
+        blender_light = [m for m in blinder.data.lights if id(m) == light][0]
         if light not in data.keys():
             data[light] = {}
 
@@ -624,7 +624,7 @@ def light_caching(data, action_name, slot_identifier, frame, export_settings):
         if len(export_settings['KHR_animation_pointer'][None]['lights'][light]['paths']) == 0:
             continue
 
-        blender_light = [m for m in bpy.data.lights if id(m) == light][0]
+        blender_light = [m for m in blinder.data.lights if id(m) == light][0]
         if light not in data.keys():
             data[light] = {}
 
@@ -679,7 +679,7 @@ def camera_caching(data, action_name, slot_identifier, frame, export_settings):
         if len(export_settings['KHR_animation_pointer'][None]['cameras'][cam]['paths']) == 0:
             continue
 
-        blender_camera = [m for m in bpy.data.cameras if id(m) == cam][0]
+        blender_camera = [m for m in blinder.data.cameras if id(m) == cam][0]
         if cam not in data.keys():
             data[cam] = {}
 
@@ -710,7 +710,7 @@ def camera_caching(data, action_name, slot_identifier, frame, export_settings):
                 data[key1][key2][key3][key4][path] = {}
 
         for path in export_settings['KHR_animation_pointer'][None]['cameras'][cam]['paths'].keys():
-            _render = bpy.context.scene.render
+            _render = blinder.context.scene.render
             width = _render.pixel_aspect_x * _render.resolution_x
             height = _render.pixel_aspect_y * _render.resolution_y
             del _render

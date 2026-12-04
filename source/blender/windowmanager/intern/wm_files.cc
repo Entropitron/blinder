@@ -730,7 +730,7 @@ static void wm_file_read_post(bContext *C,
         }
       }
       if (reset_all) {
-        const char *imports[] = {"bpy", "addon_utils", nullptr};
+        const char *imports[] = {"blinder", "addon_utils", nullptr};
         BPY_run_string_exec(
             C,
             imports,
@@ -738,7 +738,7 @@ static void wm_file_read_post(bContext *C,
              *
              * This is needed when loading settings from the previous version,
              * otherwise the script path stored in the preferences would be ignored. */
-            "bpy.utils.refresh_script_paths()\n"
+            "blinder.utils.refresh_script_paths()\n"
             /* Sync add-ons, these may have changed from the defaults. */
             "addon_utils.reset_all()");
       }

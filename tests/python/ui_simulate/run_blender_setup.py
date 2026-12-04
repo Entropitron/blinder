@@ -58,20 +58,20 @@ def main():
     import blinder
     directory = os.path.dirname(__file__)
     sys.path.insert(0, directory)
-    if "bpy" not in sys.modules:
+    if "blinder" not in sys.modules:
         raise Exception("This must run inside Blender")
-    import bpy
+    import blinder
     import gpu
 
     parser = create_parser()
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     verbose = os.getenv('BLENDER_VERBOSE') is not None
 
-    # Check if `bpy.app.use_event_simulate` has been enabled by the test itself.
+    # Check if `blinder.app.use_event_simulate` has been enabled by the test itself.
     # When writing tests, it's useful if the test can temporarily be set to keep the window open.
 
     def on_error():
-        if not bpy.app.use_event_simulate:
+        if not blinder.app.use_event_simulate:
             args.keep_open = True
 
         if not args.keep_open:
@@ -79,7 +79,7 @@ def main():
 
     def on_exit():
         import blinder
-        if not bpy.app.use_event_simulate:
+        if not blinder.app.use_event_simulate:
             args.keep_open = True
 
         if not args.keep_open:
@@ -88,7 +88,7 @@ def main():
             except RuntimeError:
                 sys.exit(1)
         else:
-            bpy.app.use_event_simulate = False
+            blinder.app.use_event_simulate = False
 
     gpu_device = gpu.platform.device_type_get()
     gpu_backend = gpu.platform.backend_type_get()
@@ -126,11 +126,11 @@ def main():
         from modules import easy_keys
 
         # So we can get the operator ID's.
-        bpy.context.preferences.view.show_developer_ui = True
+        blinder.context.preferences.view.show_developer_ui = True
 
         # Hack back in operator search.
 
-        easy_keys.setup_default_preferences(bpy.context.preferences)
+        easy_keys.setup_default_preferences(blinder.context.preferences)
         easy_keys.run(
             test_fn(),
             on_error=on_error,

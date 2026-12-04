@@ -24,11 +24,11 @@ class UnitTesting(ViewLayerTesting):
         Really basic test, just to check for crashes on basic files.
         """
         import blinder
-        import bpy
-        scene = bpy.context.scene
+        import blinder
+        scene = blinder.context.scene
         master_collection = scene.master_collection
-        view_layer = bpy.context.view_layer
-        ob = bpy.context.object
+        view_layer = blinder.context.view_layer
+        ob = blinder.context.object
 
         # clean up the scene a bit
         for o in (o for o in view_layer.objects if o != ob):

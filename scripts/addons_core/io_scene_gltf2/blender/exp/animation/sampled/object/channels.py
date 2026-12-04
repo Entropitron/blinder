@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 import typing
 from ......io.com import gltf2_io
 from ......io.exp.user_extensions import export_user_extensions
@@ -25,10 +25,10 @@ def gather_object_sampled_channels(object_uuid: str, blender_action_name: str, s
     list_of_animated_channels = {}
     extras_channels = {}
     if slot_identifier is not None:
-        if object_uuid != blender_action_name and blender_action_name in bpy.data.actions:
+        if object_uuid != blender_action_name and blender_action_name in blinder.data.actions:
             # Not bake situation
             channels_animated, to_be_sampled, additional_channels, extras_channels = get_channel_groups(
-                object_uuid, bpy.data.actions[blender_action_name], bpy.data.actions[blender_action_name].slots[slot_identifier], export_settings)
+                object_uuid, blinder.data.actions[blender_action_name], blinder.data.actions[blender_action_name].slots[slot_identifier], export_settings)
             for chan in [chan for chan in channels_animated.values() if chan['bone'] is None]:
                 for prop in chan['properties'].keys():
                     list_of_animated_channels[get_channel_from_target(get_target(prop))] = get_gltf_interpolation(

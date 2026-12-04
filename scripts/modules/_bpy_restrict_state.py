@@ -10,7 +10,7 @@ __all__ = (
     "RestrictBlend",
 )
 
-import bpy as _bpy
+import blinder as _bpy
 
 
 class _RestrictContext:

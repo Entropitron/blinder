@@ -126,8 +126,8 @@ def applyVertexDirt(me, blur_iterations, blur_strength, clamp_dirt, clamp_clean,
     return {'FINISHED'}
 
 
-from bpy.types import Operator
-from bpy.props import FloatProperty, IntProperty, BoolProperty
+from blinder.types import Operator
+from blinder.props import FloatProperty, IntProperty, BoolProperty
 from math import pi
 
 

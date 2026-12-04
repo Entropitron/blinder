@@ -10,7 +10,7 @@ import math
 from typing import Any, Iterable, Sequence
 
 import bmesh
-import bpy
+import blinder
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -188,7 +188,7 @@ def check_intersections(
 
     objs = _resolve_mesh_targets(targets)
     api.sync()
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
 
     entries: list[dict[str, Any]] = []
     for obj in objs:
@@ -298,7 +298,7 @@ def check_grounding(
     all_scene_meshes = [o for o in api.list_objects() if o.type == "MESH" and o.data is not None]
 
     api.sync()
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
 
     bvh_by_name: dict[str, dict[str, Any]] = {}
     for obj in all_scene_meshes:
@@ -392,7 +392,7 @@ def snap_to_ground(
     objs = _resolve_mesh_targets(targets)
     gz = float(ground_z)
     api.sync()
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
 
     results: list[dict[str, Any]] = []
     for obj in objs:
@@ -432,7 +432,7 @@ def place_on_top(
         raise ValueError("target and support must be distinct objects")
 
     api.sync()
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
     t_info = _build_world_mesh_bvh(target_obj, depsgraph, evaluated=evaluated)
     s_info = _build_world_mesh_bvh(support_obj, depsgraph, evaluated=evaluated)
     if t_info is None:
@@ -469,7 +469,7 @@ def place_on_top(
     _translate_world(target_obj, delta)
     api.sync()
 
-    updated = _build_world_mesh_bvh(target_obj, bpy.context.evaluated_depsgraph_get(), evaluated=evaluated)
+    updated = _build_world_mesh_bvh(target_obj, blinder.context.evaluated_depsgraph_get(), evaluated=evaluated)
     return {
         "target": target_obj.name,
         "support": support_obj.name,
@@ -502,7 +502,7 @@ def align_objects(
         raise ValueError("align_objects requires at least 2 targets (or 1 target with a reference)")
 
     api.sync()
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
     infos: list[dict[str, Any]] = []
     for obj in objs:
         info = _build_world_mesh_bvh(obj, depsgraph, evaluated=evaluated)
@@ -575,7 +575,7 @@ def raycast(
 
     objs = _resolve_mesh_targets(targets)
     api.sync()
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
 
     best: dict[str, Any] | None = None
     best_dist = max_dist

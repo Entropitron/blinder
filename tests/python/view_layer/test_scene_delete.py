@@ -23,11 +23,11 @@ class UnitTesting(ViewLayerTesting):
         """
         See if a scene can be properly deleted
         """
-        import bpy
+        import blinder
 
-        scene = bpy.context.scene
-        bpy.data.scenes.new('New')
-        bpy.data.scenes.remove(scene)
+        scene = blinder.context.scene
+        blinder.data.scenes.new('New')
+        blinder.data.scenes.remove(scene)
 
 
 # ############################################################

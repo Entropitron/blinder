@@ -18,7 +18,7 @@ def bmesh_linked_uv_islands(bm, uv_layer):
     """
     Returns lists of faces connected by UV islands.
 
-    For meshes use :class:`bpy.types.Mesh.mesh_linked_uv_islands` instead.
+    For meshes use :class:`blinder.types.Mesh.mesh_linked_uv_islands` instead.
 
     :param bm: the bmesh used to group with.
     :type bmesh: :class:`BMesh`

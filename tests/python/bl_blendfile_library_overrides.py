@@ -4,7 +4,7 @@
 
 # ./blender.bin --background --python tests/python/bl_blendfile_library_overrides.py -- --output-dir=/tmp/
 import pathlib
-import bpy
+import blinder
 import sys
 import os
 
@@ -30,29 +30,29 @@ class TestLibraryOverrides(TestHelper):
         self.test_output_path = output_dir / "blendlib_overrides_test.blend"
 
         blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
-        mesh = bpy.data.meshes.new(TestLibraryOverrides.MESH_LIBRARY_PARENT)
-        obj = bpy.data.objects.new(TestLibraryOverrides.OBJECT_LIBRARY_PARENT, object_data=mesh)
-        bpy.context.collection.objects.link(obj)
-        mesh_child = bpy.data.meshes.new(TestLibraryOverrides.MESH_LIBRARY_CHILD)
-        obj_child = bpy.data.objects.new(TestLibraryOverrides.OBJECT_LIBRARY_CHILD, object_data=mesh_child)
+        mesh = blinder.data.meshes.new(TestLibraryOverrides.MESH_LIBRARY_PARENT)
+        obj = blinder.data.objects.new(TestLibraryOverrides.OBJECT_LIBRARY_PARENT, object_data=mesh)
+        blinder.context.collection.objects.link(obj)
+        mesh_child = blinder.data.meshes.new(TestLibraryOverrides.MESH_LIBRARY_CHILD)
+        obj_child = blinder.data.objects.new(TestLibraryOverrides.OBJECT_LIBRARY_CHILD, object_data=mesh_child)
         obj_child.parent = obj
-        bpy.context.collection.objects.link(obj_child)
+        blinder.context.collection.objects.link(obj_child)
 
-        mesh = bpy.data.meshes.new(TestLibraryOverrides.MESH_LIBRARY_PERMISSIVE)
-        obj = bpy.data.objects.new(TestLibraryOverrides.OBJECT_LIBRARY_PERMISSIVE, object_data=mesh)
-        bpy.context.collection.objects.link(obj)
+        mesh = blinder.data.meshes.new(TestLibraryOverrides.MESH_LIBRARY_PERMISSIVE)
+        obj = blinder.data.objects.new(TestLibraryOverrides.OBJECT_LIBRARY_PERMISSIVE, object_data=mesh)
+        blinder.context.collection.objects.link(obj)
 
         blinder.ops.wm.save_as_mainfile(filepath=str(self.output_path), check_existing=False, compress=False)
 
     def test_link_and_override_property(self):
         import blinder
         blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
-        bpy.data.orphans_purge()
+        blinder.data.orphans_purge()
 
         link_dir = self.output_path / "Object"
         blinder.ops.wm.link(directory=str(link_dir), filename=TestLibraryOverrides.OBJECT_LIBRARY_PARENT)
 
-        obj = bpy.data.objects[TestLibraryOverrides.OBJECT_LIBRARY_PARENT]
+        obj = blinder.data.objects[TestLibraryOverrides.OBJECT_LIBRARY_PARENT]
         self.assertIsNone(obj.override_library)
         local_id = obj.override_create()
         self.assertIsNotNone(local_id.override_library)
@@ -97,19 +97,19 @@ class TestLibraryOverrides(TestHelper):
 
         # #### Delete the override.
         local_id_name = local_id.name
-        self.assertEqual(bpy.data.objects.get((local_id_name, None), None), local_id)
+        self.assertEqual(blinder.data.objects.get((local_id_name, None), None), local_id)
         local_id.override_library.destroy()
-        self.assertIsNone(bpy.data.objects.get((local_id_name, None), None))
+        self.assertIsNone(blinder.data.objects.get((local_id_name, None), None))
 
     def test_link_permissive(self):
         import blinder
         blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
-        bpy.data.orphans_purge()
+        blinder.data.orphans_purge()
 
         link_dir = self.output_path / "Object"
         blinder.ops.wm.link(directory=str(link_dir), filename=TestLibraryOverrides.OBJECT_LIBRARY_PERMISSIVE)
 
-        obj = bpy.data.objects[TestLibraryOverrides.OBJECT_LIBRARY_PERMISSIVE]
+        obj = blinder.data.objects[TestLibraryOverrides.OBJECT_LIBRARY_PERMISSIVE]
         self.assertIsNone(obj.override_library)
         local_id = obj.override_create()
         self.assertIsNotNone(local_id.override_library)
@@ -164,41 +164,41 @@ class TestLibraryOverridesComplex(TestHelper):
         import blinder
         self.reset()
 
-        collection_container = bpy.data.collections.new(self.__class__.DATA_NAME_CONTAINER)
-        bpy.context.collection.children.link(collection_container)
+        collection_container = blinder.data.collections.new(self.__class__.DATA_NAME_CONTAINER)
+        blinder.context.collection.children.link(collection_container)
 
-        mesh = bpy.data.meshes.new(self.__class__.DATA_NAME_RIGGED)
-        obj_child = bpy.data.objects.new(self.__class__.DATA_NAME_RIGGED, object_data=mesh)
+        mesh = blinder.data.meshes.new(self.__class__.DATA_NAME_RIGGED)
+        obj_child = blinder.data.objects.new(self.__class__.DATA_NAME_RIGGED, object_data=mesh)
         collection_container.objects.link(obj_child)
-        armature = bpy.data.armatures.new(self.__class__.DATA_NAME_RIG)
-        obj_armature = bpy.data.objects.new(self.__class__.DATA_NAME_RIG, object_data=armature)
+        armature = blinder.data.armatures.new(self.__class__.DATA_NAME_RIG)
+        obj_armature = blinder.data.objects.new(self.__class__.DATA_NAME_RIG, object_data=armature)
         obj_child.parent = obj_armature
         collection_container.objects.link(obj_armature)
 
         obj_child_modifier = obj_child.modifiers.new("", 'ARMATURE')
         obj_child_modifier.object = obj_armature
 
-        obj_ctrl1 = bpy.data.objects.new(self.__class__.DATA_NAME_CONTROLLER_1, object_data=None)
+        obj_ctrl1 = blinder.data.objects.new(self.__class__.DATA_NAME_CONTROLLER_1, object_data=None)
         collection_container.objects.link(obj_ctrl1)
 
         obj_armature_constraint = obj_armature.constraints.new('COPY_LOCATION')
         obj_armature_constraint.target = obj_ctrl1
 
-        collection_sub = bpy.data.collections.new(self.__class__.DATA_NAME_CONTROLLER_2)
+        collection_sub = blinder.data.collections.new(self.__class__.DATA_NAME_CONTROLLER_2)
         collection_container.children.link(collection_sub)
-        obj_ctrl2 = bpy.data.objects.new(self.__class__.DATA_NAME_CONTROLLER_2, object_data=None)
+        obj_ctrl2 = blinder.data.objects.new(self.__class__.DATA_NAME_CONTROLLER_2, object_data=None)
         collection_sub.objects.link(obj_ctrl2)
 
-        collection_sub = bpy.data.collections.new(self.__class__.DATA_NAME_SAMENAME_CONTAINER)
+        collection_sub = blinder.data.collections.new(self.__class__.DATA_NAME_SAMENAME_CONTAINER)
         collection_container.children.link(collection_sub)
         # 'Samename' objects are purposely not added to the collection here.
 
         # Sub-container collections are empty by default.
-        collection_subcontainer_0 = bpy.data.collections.new(self.__class__.DATA_NAME_SUBCONTAINER_0)
+        collection_subcontainer_0 = blinder.data.collections.new(self.__class__.DATA_NAME_SUBCONTAINER_0)
         collection_container.children.link(collection_subcontainer_0)
-        collection_subcontainer_1 = bpy.data.collections.new(self.__class__.DATA_NAME_SUBCONTAINER_1)
+        collection_subcontainer_1 = blinder.data.collections.new(self.__class__.DATA_NAME_SUBCONTAINER_1)
         collection_container.children.link(collection_subcontainer_1)
-        collection_subcontainer_2 = bpy.data.collections.new(self.__class__.DATA_NAME_SUBCONTAINER_2)
+        collection_subcontainer_2 = blinder.data.collections.new(self.__class__.DATA_NAME_SUBCONTAINER_2)
         collection_container.children.link(collection_subcontainer_2)
 
         if custom_cb is not None:
@@ -232,14 +232,14 @@ class TestLibraryOverridesComplex(TestHelper):
             relative_path=False,
         )
 
-        linked_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
+        linked_collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER]
 
         self.assertIsNotNone(linked_collection_container.library)
         self.assertIsNone(linked_collection_container.override_library)
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, num_collections[0], num_collections[1])
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, num_objects[0], num_objects[1])
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, num_meshes[0], num_meshes[1])
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, num_armatures[0], num_armatures[1])
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, num_collections[0], num_collections[1])
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, num_objects[0], num_objects[1])
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, num_meshes[0], num_meshes[1])
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, num_armatures[0], num_armatures[1])
 
         return linked_collection_container
 
@@ -253,14 +253,14 @@ class TestLibraryOverridesComplex(TestHelper):
             relative_path=False,
         )
 
-        linked_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER, str(
+        linked_collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER, str(
             self.test_output_path)]
         self.assertIsNotNone(linked_collection_container.library)
         self.assertIsNotNone(linked_collection_container.override_library)
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, num_collections[0], num_collections[1])
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, num_objects[0], num_objects[1])
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, num_meshes[0], num_meshes[1])
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, num_armatures[0], num_armatures[1])
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, num_collections[0], num_collections[1])
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, num_objects[0], num_objects[1])
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, num_meshes[0], num_meshes[1])
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, num_armatures[0], num_armatures[1])
 
         self.liboverride_hierarchy_validate(linked_collection_container)
 
@@ -321,17 +321,17 @@ class TestLibraryOverridesComplex(TestHelper):
             num_armatures=(0, 1))
 
         override_collection_container = linked_collection_container.override_hierarchy_create(
-            bpy.context.scene,
-            bpy.context.view_layer,
+            blinder.context.scene,
+            blinder.context.view_layer,
         )
         self.assertIsNone(override_collection_container.library)
         self.assertIsNotNone(override_collection_container.override_library)
         # Objects and collections are duplicated as overrides (except for empty collection),
         # but meshes and armatures remain only linked data.
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 2, 6, liboverride_num=(2, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 4, 4, liboverride_num=(4, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 2, 6, liboverride_num=(2, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 4, 4, liboverride_num=(4, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
         self.liboverride_hierarchy_validate(override_collection_container)
 
@@ -361,9 +361,9 @@ class TestLibraryOverridesComplex(TestHelper):
         # Re-open the lib file, and change its ID relationships.
         blinder.ops.wm.open_mainfile(filepath=str(self.lib_output_path))
 
-        obj_armature = bpy.data.objects[self.__class__.DATA_NAME_RIG]
+        obj_armature = blinder.data.objects[self.__class__.DATA_NAME_RIG]
         obj_armature_constraint = obj_armature.constraints[0]
-        obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
+        obj_ctrl2 = blinder.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
         obj_armature_constraint.target = obj_ctrl2
 
         blinder.ops.wm.save_as_mainfile(filepath=str(self.lib_output_path), check_existing=False, compress=False)
@@ -372,16 +372,16 @@ class TestLibraryOverridesComplex(TestHelper):
         # armature constraint to controller 2, without creating unexpected garbage IDs along the line.
         blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path))
 
-        override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
+        override_collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
         self.assertIsNotNone(override_collection_container.override_library)
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 2, 6, liboverride_num=(2, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 4, 4, liboverride_num=(4, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 2, 6, liboverride_num=(2, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 4, 4, liboverride_num=(4, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
-        obj_armature = bpy.data.objects[self.__class__.DATA_NAME_RIG]
-        obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
+        obj_armature = blinder.data.objects[self.__class__.DATA_NAME_RIG]
+        obj_ctrl2 = blinder.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
         self.assertIsNone(obj_armature.library)
         self.assertIsNotNone(obj_armature.override_library)
         self.assertIsNone(obj_ctrl2.library)
@@ -395,22 +395,22 @@ class TestLibraryOverridesComplex(TestHelper):
         # unexpected garbage IDs along the line.
         blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
 
-        override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER, str(
+        override_collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER, str(
             self.test_output_path)]
         self.assertIsNotNone(override_collection_container.library)
         self.assertIsNotNone(override_collection_container.override_library)
         test_output_path_lib = override_collection_container.library
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 0, 2 + 6, liboverride_num=(0, 2))
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 0, 2 + 6, liboverride_num=(0, 2))
         self.assertTrue(all((id_.override_library is not None)
-                            for id_ in bpy.data.collections if id_.library == test_output_path_lib))
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 0, 4 + 4, liboverride_num=(0, 4))
+                            for id_ in blinder.data.collections if id_.library == test_output_path_lib))
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 0, 4 + 4, liboverride_num=(0, 4))
         self.assertTrue(all((id_.override_library is not None)
-                            for id_ in bpy.data.objects if id_.library == test_output_path_lib))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+                            for id_ in blinder.data.objects if id_.library == test_output_path_lib))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
-        obj_armature = bpy.data.objects[self.__class__.DATA_NAME_RIG, str(self.test_output_path)]
-        obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2, str(self.test_output_path)]
+        obj_armature = blinder.data.objects[self.__class__.DATA_NAME_RIG, str(self.test_output_path)]
+        obj_ctrl2 = blinder.data.objects[self.__class__.DATA_NAME_CONTROLLER_2, str(self.test_output_path)]
         self.assertIsNotNone(obj_armature.override_library)
         self.assertIsNotNone(obj_ctrl2.override_library)
         self.assertEqual(obj_armature.constraints[0].target, obj_ctrl2)
@@ -430,8 +430,8 @@ class TestLibraryOverridesComplex(TestHelper):
             num_armatures=(0, 1))
 
         override_collection_containers = [linked_collection_container.override_hierarchy_create(
-            bpy.context.scene,
-            bpy.context.view_layer,
+            blinder.context.scene,
+            blinder.context.view_layer,
         ) for i in range(3)]
         for override_container in override_collection_containers:
             self.assertIsNone(override_container.library)
@@ -440,10 +440,10 @@ class TestLibraryOverridesComplex(TestHelper):
 
         # Objects and collections are duplicated as overrides (except for empty collection),
         # but meshes and armatures remain only linked data.
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 3 * 2, 6, liboverride_num=(3 * 2, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 3 * 4, 4, liboverride_num=(3 * 4, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 3 * 2, 6, liboverride_num=(3 * 2, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 3 * 4, 4, liboverride_num=(3 * 4, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
         blinder.ops.wm.save_as_mainfile(
             filepath=str(self.test_output_path),
@@ -470,9 +470,9 @@ class TestLibraryOverridesComplex(TestHelper):
 
         # Change the lib's ID relationships.
         def edit_lib_cb(self):
-            obj_armature = bpy.data.objects[self.__class__.DATA_NAME_RIG]
+            obj_armature = blinder.data.objects[self.__class__.DATA_NAME_RIG]
             obj_armature_constraint = obj_armature.constraints[0]
-            obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
+            obj_ctrl2 = blinder.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
             obj_armature_constraint.target = obj_ctrl2
         self.edit_lib_data(edit_lib_cb)
 
@@ -480,25 +480,25 @@ class TestLibraryOverridesComplex(TestHelper):
         # armature constraint to controller 2, without creating unexpected garbage IDs along the line.
         blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path))
 
-        override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
+        override_collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
         self.assertIsNotNone(override_collection_container.override_library)
         # Objects and collections are duplicated as overrides, but meshes and armatures remain only linked data.
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 3 * 2, 6, liboverride_num=(3 * 2, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 3 * 4, 4, liboverride_num=(3 * 4, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 3 * 2, 6, liboverride_num=(3 * 2, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 3 * 4, 4, liboverride_num=(3 * 4, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
-        obj_armature = bpy.data.objects[self.__class__.DATA_NAME_RIG]
-        obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
+        obj_armature = blinder.data.objects[self.__class__.DATA_NAME_RIG]
+        obj_ctrl2 = blinder.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
         self.assertIsNotNone(obj_armature.library is None and obj_armature.override_library)
         self.assertIsNotNone(obj_ctrl2.library is None and obj_ctrl2.override_library)
         self.assertEqual(obj_armature.constraints[0].target, obj_ctrl2)
 
         override_collection_containers = [
-            bpy.data.collections[self.__class__.DATA_NAME_CONTAINER],
-            bpy.data.collections[self.__class__.DATA_NAME_CONTAINER + ".001"],
-            bpy.data.collections[self.__class__.DATA_NAME_CONTAINER + ".002"],
+            blinder.data.collections[self.__class__.DATA_NAME_CONTAINER],
+            blinder.data.collections[self.__class__.DATA_NAME_CONTAINER + ".001"],
+            blinder.data.collections[self.__class__.DATA_NAME_CONTAINER + ".002"],
         ]
         for override_container in override_collection_containers:
             self.assertIsNone(override_container.library)
@@ -510,23 +510,23 @@ class TestLibraryOverridesComplex(TestHelper):
         # unexpected garbage IDs along the line.
         blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
 
-        linked_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER, str(
+        linked_collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER, str(
             self.test_output_path)]
         self.assertIsNotNone(linked_collection_container.library)
         self.assertIsNotNone(linked_collection_container.override_library)
         test_output_path_lib = linked_collection_container.library
         # Objects and collections are duplicated as overrides, but meshes and armatures remain only linked data.
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 0, 2 + 6, liboverride_num=(0, 2))
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 0, 2 + 6, liboverride_num=(0, 2))
         self.assertTrue(all((id_.override_library is not None)
-                            for id_ in bpy.data.collections if id_.library == test_output_path_lib))
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 0, 4 + 4, liboverride_num=(0, 4))
+                            for id_ in blinder.data.collections if id_.library == test_output_path_lib))
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 0, 4 + 4, liboverride_num=(0, 4))
         self.assertTrue(all((id_.override_library is not None)
-                            for id_ in bpy.data.objects if id_.library == test_output_path_lib))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+                            for id_ in blinder.data.objects if id_.library == test_output_path_lib))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
-        obj_armature = bpy.data.objects[self.__class__.DATA_NAME_RIG, str(self.test_output_path)]
-        obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2, str(self.test_output_path)]
+        obj_armature = blinder.data.objects[self.__class__.DATA_NAME_RIG, str(self.test_output_path)]
+        obj_ctrl2 = blinder.data.objects[self.__class__.DATA_NAME_CONTROLLER_2, str(self.test_output_path)]
         self.assertIsNotNone(obj_armature.override_library)
         self.assertIsNotNone(obj_ctrl2.override_library)
         self.assertEqual(obj_armature.constraints[0].target, obj_ctrl2)
@@ -535,20 +535,20 @@ class TestLibraryOverridesComplex(TestHelper):
 
     def test_link_and_override_of_override(self):
         def init_lib_cb(self):
-            collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
+            collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER]
             # Sub-container collections become a non-empty, multi-level hierarchy.
-            collection_subcontainer_0 = bpy.data.collections[self.__class__.DATA_NAME_SUBCONTAINER_0]
-            collection_subcontainer_1 = bpy.data.collections[self.__class__.DATA_NAME_SUBCONTAINER_1]
-            collection_subcontainer_2 = bpy.data.collections[self.__class__.DATA_NAME_SUBCONTAINER_2]
+            collection_subcontainer_0 = blinder.data.collections[self.__class__.DATA_NAME_SUBCONTAINER_0]
+            collection_subcontainer_1 = blinder.data.collections[self.__class__.DATA_NAME_SUBCONTAINER_1]
+            collection_subcontainer_2 = blinder.data.collections[self.__class__.DATA_NAME_SUBCONTAINER_2]
             collection_container.children.unlink(collection_subcontainer_2)
             collection_subcontainer_0.children.link(collection_subcontainer_2)
 
-            obj_ctrl1 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_1]
+            obj_ctrl1 = blinder.data.objects[self.__class__.DATA_NAME_CONTROLLER_1]
             collection_container.objects.unlink(obj_ctrl1)
             collection_subcontainer_2.objects.link(obj_ctrl1)
 
             # Now obj_ctrl2 is both in its (original) sub-container conllection, and in collection_subcontainer_1.
-            obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
+            obj_ctrl2 = blinder.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
             collection_subcontainer_1.objects.link(obj_ctrl2)
 
         import blinder
@@ -563,18 +563,18 @@ class TestLibraryOverridesComplex(TestHelper):
             num_armatures=(0, 1))
 
         override_collection_container = linked_collection_container.override_hierarchy_create(
-            bpy.context.scene,
-            bpy.context.view_layer,
+            blinder.context.scene,
+            blinder.context.view_layer,
         )
         self.assertIsNone(override_collection_container.library)
         self.assertIsNotNone(override_collection_container.override_library)
 
         # Objects and collections are duplicated as overrides (except for empty collection),
         # but meshes and armatures remain only linked data.
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 5, 6, liboverride_num=(5, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 4, 4, liboverride_num=(4, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 5, 6, liboverride_num=(5, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 4, 4, liboverride_num=(4, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
         self.liboverride_hierarchy_validate(override_collection_container)
 
@@ -595,18 +595,18 @@ class TestLibraryOverridesComplex(TestHelper):
             num_armatures=(0, 1))
 
         override_collection_container = linked_collection_container.override_hierarchy_create(
-            bpy.context.scene,
-            bpy.context.view_layer,
+            blinder.context.scene,
+            blinder.context.view_layer,
         )
         self.assertIsNone(override_collection_container.library)
         self.assertIsNotNone(override_collection_container.override_library)
 
         # Objects and collections are duplicated as overrides (except for empty collection),
         # but meshes and armatures remain only linked data.
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 5, 5 + 6, liboverride_num=(5, 5))
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 4, 4 + 4, liboverride_num=(4, 4))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 5, 5 + 6, liboverride_num=(5, 5))
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 4, 4 + 4, liboverride_num=(4, 4))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
         self.liboverride_hierarchy_validate(override_collection_container)
 
@@ -619,16 +619,16 @@ class TestLibraryOverridesComplex(TestHelper):
 
         # Edit the lib file, change its ID relationships.
         def edit_lib_cb(self):
-            obj_armature = bpy.data.objects[self.__class__.DATA_NAME_RIG]
+            obj_armature = blinder.data.objects[self.__class__.DATA_NAME_RIG]
             obj_armature_constraint = obj_armature.constraints[0]
-            obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
+            obj_ctrl2 = blinder.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
             obj_armature_constraint.target = obj_ctrl2
 
             # Also modify sub-container collection hierarchies.
-            collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
+            collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER]
             # Sub-container 1 is moved from collection_container to sub-container 0.
-            collection_subcontainer_0 = bpy.data.collections[self.__class__.DATA_NAME_SUBCONTAINER_0]
-            collection_subcontainer_1 = bpy.data.collections[self.__class__.DATA_NAME_SUBCONTAINER_1]
+            collection_subcontainer_0 = blinder.data.collections[self.__class__.DATA_NAME_SUBCONTAINER_0]
+            collection_subcontainer_1 = blinder.data.collections[self.__class__.DATA_NAME_SUBCONTAINER_1]
             collection_container.children.unlink(collection_subcontainer_1)
             collection_subcontainer_0.children.link(collection_subcontainer_1)
 
@@ -639,17 +639,17 @@ class TestLibraryOverridesComplex(TestHelper):
         # armature constraint to controller 2, without creating unexpected garbage IDs along the line.
         blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path))
 
-        override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
+        override_collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
         self.assertIsNotNone(override_collection_container.override_library)
         # Objects and collections are duplicated as overrides, but meshes and armatures remain only linked data.
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 5, 6, liboverride_num=(5, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 4, 4, liboverride_num=(4, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 5, 6, liboverride_num=(5, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 4, 4, liboverride_num=(4, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
-        obj_armature = bpy.data.objects[self.__class__.DATA_NAME_RIG]
-        obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
+        obj_armature = blinder.data.objects[self.__class__.DATA_NAME_RIG]
+        obj_ctrl2 = blinder.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
         self.assertIsNone(obj_armature.library)
         self.assertIsNotNone(obj_armature.override_library)
         self.assertIsNone(obj_ctrl2.library)
@@ -670,17 +670,17 @@ class TestLibraryOverridesComplex(TestHelper):
         # unexpected garbage IDs along the line.
         blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
 
-        override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
+        override_collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
         self.assertIsNotNone(override_collection_container.override_library)
         # Objects and collections are duplicated as overrides, but meshes and armatures remain only linked data.
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 5, 5 + 6, liboverride_num=(5, 5))
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 4, 4 + 4, liboverride_num=(4, 4))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 5, 5 + 6, liboverride_num=(5, 5))
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 4, 4 + 4, liboverride_num=(4, 4))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
-        obj_armature = bpy.data.objects[self.__class__.DATA_NAME_RIG]
-        obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
+        obj_armature = blinder.data.objects[self.__class__.DATA_NAME_RIG]
+        obj_ctrl2 = blinder.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
         self.assertIsNotNone(obj_armature.override_library)
         self.assertIsNotNone(obj_ctrl2.override_library)
         self.assertEqual(obj_armature.constraints[0].target, obj_ctrl2)
@@ -702,19 +702,19 @@ class TestLibraryOverridesComplex(TestHelper):
         # from the missing linked data.
         blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path))
 
-        override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
+        override_collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
         self.assertIsNotNone(override_collection_container.override_library)
         # Objects and collections are duplicated as overrides, but meshes and armatures remain only linked data.
         self.local_and_linked_ids_numbers_validate(
-            bpy.data.collections, 5, 6, linked_missing_num=6, liboverride_num=(5, 0))
+            blinder.data.collections, 5, 6, linked_missing_num=6, liboverride_num=(5, 0))
         self.local_and_linked_ids_numbers_validate(
-            bpy.data.objects, 4, 4, linked_missing_num=4, liboverride_num=(4, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+            blinder.data.objects, 4, 4, linked_missing_num=4, liboverride_num=(4, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
-        obj_armature = bpy.data.objects[self.__class__.DATA_NAME_RIG]
-        obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
+        obj_armature = blinder.data.objects[self.__class__.DATA_NAME_RIG]
+        obj_ctrl2 = blinder.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
         self.assertIsNone(obj_armature.library)
         self.assertIsNotNone(obj_armature.override_library)
         self.assertIsNone(obj_ctrl2.library)
@@ -729,19 +729,19 @@ class TestLibraryOverridesComplex(TestHelper):
         # unexpected garbage IDs along the line.
         blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
 
-        override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
+        override_collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
         self.assertIsNotNone(override_collection_container.override_library)
         # Objects and collections are duplicated as overrides, but meshes and armatures remain only linked data.
         self.local_and_linked_ids_numbers_validate(
-            bpy.data.collections, 5, 5 + 6, linked_missing_num=6, liboverride_num=(5, 5))
+            blinder.data.collections, 5, 5 + 6, linked_missing_num=6, liboverride_num=(5, 5))
         self.local_and_linked_ids_numbers_validate(
-            bpy.data.objects, 4, 4 + 4, linked_missing_num=4, liboverride_num=(4, 4))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+            blinder.data.objects, 4, 4 + 4, linked_missing_num=4, liboverride_num=(4, 4))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
-        obj_armature = bpy.data.objects[self.__class__.DATA_NAME_RIG]
-        obj_ctrl2 = bpy.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
+        obj_armature = blinder.data.objects[self.__class__.DATA_NAME_RIG]
+        obj_ctrl2 = blinder.data.objects[self.__class__.DATA_NAME_CONTROLLER_2]
         self.assertIsNotNone(obj_armature.override_library)
         self.assertIsNotNone(obj_ctrl2.override_library)
         self.assertEqual(obj_armature.constraints[0].target, obj_ctrl2)
@@ -751,10 +751,10 @@ class TestLibraryOverridesComplex(TestHelper):
     def test_link_and_override_idnames_conflict(self):
         def init_lib_cb(self):
             # Add some 'samename' objects to the library.
-            collection_sub = bpy.data.collections[self.__class__.DATA_NAME_SAMENAME_CONTAINER]
-            obj_samename_0 = bpy.data.objects.new(self.__class__.DATA_NAME_SAMENAME_0, object_data=None)
+            collection_sub = blinder.data.collections[self.__class__.DATA_NAME_SAMENAME_CONTAINER]
+            obj_samename_0 = blinder.data.objects.new(self.__class__.DATA_NAME_SAMENAME_0, object_data=None)
             collection_sub.objects.link(obj_samename_0)
-            obj_samename_3 = bpy.data.objects.new(self.__class__.DATA_NAME_SAMENAME_3, object_data=None)
+            obj_samename_3 = blinder.data.objects.new(self.__class__.DATA_NAME_SAMENAME_3, object_data=None)
             collection_sub.objects.link(obj_samename_3)
         import blinder
         self.init_lib_data(init_lib_cb)
@@ -768,8 +768,8 @@ class TestLibraryOverridesComplex(TestHelper):
             num_armatures=(0, 1))
 
         override_collection_containers = [linked_collection_container.override_hierarchy_create(
-            bpy.context.scene,
-            bpy.context.view_layer,
+            blinder.context.scene,
+            blinder.context.view_layer,
         ) for i in range(3)]
         for override_container in override_collection_containers:
             self.assertIsNone(override_container.library)
@@ -778,24 +778,24 @@ class TestLibraryOverridesComplex(TestHelper):
 
         # Objects and collections are duplicated as overrides (except for empty collection),
         # but meshes and armatures remain only linked data.
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 3 * 3, 6, liboverride_num=(3 * 3, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 3 * 6, 6, liboverride_num=(3 * 6, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 3 * 3, 6, liboverride_num=(3 * 3, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 3 * 6, 6, liboverride_num=(3 * 6, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
         self.assertEqual(
-            bpy.data.objects[self.__class__.DATA_NAME_SAMENAME_0].override_library.reference.name,
+            blinder.data.objects[self.__class__.DATA_NAME_SAMENAME_0].override_library.reference.name,
             self.__class__.DATA_NAME_SAMENAME_0)
         self.assertEqual(
-            bpy.data.objects[self.__class__.DATA_NAME_SAMENAME_3].override_library.reference.name,
+            blinder.data.objects[self.__class__.DATA_NAME_SAMENAME_3].override_library.reference.name,
             self.__class__.DATA_NAME_SAMENAME_3)
         # These names will be used by the second created liboverride, due to how
         # naming is currently handled when original name is already used.
         self.assertEqual(
-            bpy.data.objects[self.__class__.DATA_NAME_SAMENAME_1].override_library.reference.name,
+            blinder.data.objects[self.__class__.DATA_NAME_SAMENAME_1].override_library.reference.name,
             self.__class__.DATA_NAME_SAMENAME_0)
         self.assertEqual(
-            bpy.data.objects[self.__class__.DATA_NAME_SAMENAME_2].override_library.reference.name,
+            blinder.data.objects[self.__class__.DATA_NAME_SAMENAME_2].override_library.reference.name,
             self.__class__.DATA_NAME_SAMENAME_3)
 
         blinder.ops.wm.save_as_mainfile(
@@ -815,18 +815,18 @@ class TestLibraryOverridesComplex(TestHelper):
             num_armatures=(0, 1))
 
         override_collection_container = linked_collection_container.override_hierarchy_create(
-            bpy.context.scene,
-            bpy.context.view_layer,
+            blinder.context.scene,
+            blinder.context.view_layer,
         )
         self.assertIsNone(override_collection_container.library)
         self.assertIsNotNone(override_collection_container.override_library)
 
         # Objects and collections are duplicated as overrides (except for empty collection),
         # but meshes and armatures remain only linked data.
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 3, 3 + 6, liboverride_num=(3, 3))
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 6, 6 + 6, liboverride_num=(6, 6))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 3, 3 + 6, liboverride_num=(3, 3))
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 6, 6 + 6, liboverride_num=(6, 6))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
         self.liboverride_hierarchy_validate(override_collection_container)
 
@@ -839,8 +839,8 @@ class TestLibraryOverridesComplex(TestHelper):
 
         # Modify the names of 'samename' objects in the library to generate ID name collisions.
         def edit_lib_cb(self):
-            obj_samename_0 = bpy.data.objects[self.__class__.DATA_NAME_SAMENAME_0]
-            obj_samename_3 = bpy.data.objects[self.__class__.DATA_NAME_SAMENAME_3]
+            obj_samename_0 = blinder.data.objects[self.__class__.DATA_NAME_SAMENAME_0]
+            obj_samename_3 = blinder.data.objects[self.__class__.DATA_NAME_SAMENAME_3]
             obj_samename_0.name = self.__class__.DATA_NAME_SAMENAME_2
             obj_samename_3.name = self.__class__.DATA_NAME_SAMENAME_1
         self.edit_lib_data(edit_lib_cb)
@@ -849,20 +849,20 @@ class TestLibraryOverridesComplex(TestHelper):
         # armature constraint to controller 2, without creating unexpected garbage IDs along the line.
         blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path))
 
-        override_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER]
+        override_collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER]
         self.assertIsNone(override_collection_container.library)
         self.assertIsNotNone(override_collection_container.override_library)
         # Objects and collections are duplicated as overrides, but meshes and armatures remain only linked data.
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 3 * 3, 6, liboverride_num=(3 * 3, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 3 * 3, 6, liboverride_num=(3 * 3, 0))
         # Note that the 'missing' renamed objects from the library are now cleared as part of the resync process.
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 3 * 6, 6, liboverride_num=(3 * 6, 0))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 3 * 6, 6, liboverride_num=(3 * 6, 0))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
         override_collection_containers = [
-            bpy.data.collections[self.__class__.DATA_NAME_CONTAINER],
-            bpy.data.collections[self.__class__.DATA_NAME_CONTAINER + ".001"],
-            bpy.data.collections[self.__class__.DATA_NAME_CONTAINER + ".002"],
+            blinder.data.collections[self.__class__.DATA_NAME_CONTAINER],
+            blinder.data.collections[self.__class__.DATA_NAME_CONTAINER + ".001"],
+            blinder.data.collections[self.__class__.DATA_NAME_CONTAINER + ".002"],
         ]
         for override_container in override_collection_containers:
             self.assertIsNone(override_container.library)
@@ -874,18 +874,18 @@ class TestLibraryOverridesComplex(TestHelper):
         # unexpected garbage IDs along the line.
         blinder.ops.wm.open_mainfile(filepath=str(self.test_output_path_recursive))
 
-        linked_collection_container = bpy.data.collections[self.__class__.DATA_NAME_CONTAINER, str(
+        linked_collection_container = blinder.data.collections[self.__class__.DATA_NAME_CONTAINER, str(
             self.test_output_path)]
         self.assertIsNotNone(linked_collection_container.library)
         self.assertIsNotNone(linked_collection_container.override_library)
 
         test_output_path_lib = linked_collection_container.library
         # Objects and collections are duplicated as overrides, but meshes and armatures remain only linked data.
-        self.local_and_linked_ids_numbers_validate(bpy.data.collections, 3, 3 + 6, liboverride_num=(3, 3))
+        self.local_and_linked_ids_numbers_validate(blinder.data.collections, 3, 3 + 6, liboverride_num=(3, 3))
         # Note that the 'missing' renamed objects from the library are now cleared as part of the resync process.
-        self.local_and_linked_ids_numbers_validate(bpy.data.objects, 6, 6 + 6, liboverride_num=(6, 6))
-        self.local_and_linked_ids_numbers_validate(bpy.data.meshes, 0, 1)
-        self.local_and_linked_ids_numbers_validate(bpy.data.armatures, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.objects, 6, 6 + 6, liboverride_num=(6, 6))
+        self.local_and_linked_ids_numbers_validate(blinder.data.meshes, 0, 1)
+        self.local_and_linked_ids_numbers_validate(blinder.data.armatures, 0, 1)
 
         self.liboverride_hierarchy_validate(linked_collection_container)
 
@@ -911,11 +911,11 @@ class TestLibraryOverridesFromProxies(TestHelper):
         blinder.ops.wm.open_mainfile(filepath=str(self.test_dir / self.MAIN_BLEND_FILE))
 
         # Check stability of 'same name' fixing for IDs.
-        direct_linked_A = bpy.data.libraries["lib.002"]
+        direct_linked_A = blinder.data.libraries["lib.002"]
         self.assertEqual(direct_linked_A.filepath, os.path.join("//libraries", "direct_linked_A.blend"))
 
-        self.assertEqual(bpy.data.objects['HairCubeArmatureGroup_proxy'].library, direct_linked_A)
-        self.assertIsNotNone(bpy.data.objects['HairCubeArmatureGroup_proxy'].override_library)
+        self.assertEqual(blinder.data.objects['HairCubeArmatureGroup_proxy'].library, direct_linked_A)
+        self.assertIsNotNone(blinder.data.objects['HairCubeArmatureGroup_proxy'].override_library)
 
 
 TESTS = (
@@ -952,7 +952,7 @@ def main():
     args = argparse_create().parse_args()
 
     # Don't write thumbnails into the home directory.
-    bpy.context.preferences.filepaths.file_preview_type = 'NONE'
+    blinder.context.preferences.filepaths.file_preview_type = 'NONE'
 
     for Test in TESTS:
         Test(args).run_all_tests()

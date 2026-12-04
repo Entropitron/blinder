@@ -10,7 +10,7 @@ __all__ = (
 )
 
 import sys
-import bpy
+import blinder
 
 language_id = "python"
 
@@ -41,7 +41,7 @@ class _TempModuleOverride:
 
 def add_scrollback(text, text_type):
     for line in text.split("\n"):
-        bpy.ops.console.scrollback_append(
+        blinder.ops.console.scrollback_append(
             text=line,
             type=text_type,
         )
@@ -73,7 +73,7 @@ def get_console(console_id):
     from code import InteractiveConsole
 
     consoles = getattr(get_console, "consoles", None)
-    hash_next = hash(bpy.context.window_manager)
+    hash_next = hash(blinder.context.window_manager)
 
     if consoles is None:
         consoles = get_console.consoles = {}
@@ -82,7 +82,7 @@ def get_console(console_id):
         # check if clearing the namespace is needed to avoid a memory leak.
         # the window manager is normally loaded with new blend files
         # so this is a reasonable way to deal with namespace clearing.
-        # bpy.data hashing is reset by undo so can't be used.
+        # blinder.data hashing is reset by undo so can't be used.
         hash_prev = getattr(get_console, "consoles_namespace_hash", 0)
 
         if hash_prev != hash_next:
@@ -106,11 +106,11 @@ def get_console(console_id):
         namespace = bpy_main_mod.__dict__
 
         namespace["__builtins__"] = sys.modules["builtins"]
-        namespace["bpy"] = bpy
+        namespace["blinder"] = blinder
 
         # weak! - but highly convenient
-        namespace["C"] = bpy.context
-        namespace["D"] = bpy.data
+        namespace["C"] = blinder.context
+        namespace["D"] = blinder.data
 
         replace_help(namespace)
 
@@ -199,7 +199,7 @@ def execute(context, is_interactive):
     if hash(sc) != hash(context.space_data):
         return {'FINISHED'}
 
-    bpy.ops.console.scrollback_append(text=sc.prompt + line, type='INPUT')
+    blinder.ops.console.scrollback_append(text=sc.prompt + line, type='INPUT')
 
     if is_multiline:
         sc.prompt = PROMPT_MULTI
@@ -214,7 +214,7 @@ def execute(context, is_interactive):
         indent = ""
 
     # insert a new blank line
-    bpy.ops.console.history_append(text=indent, current_character=0,
+    blinder.ops.console.history_append(text=indent, current_character=0,
                                    remove_duplicates=True)
     sc.history[-1].current_character = len(indent)
 
@@ -273,7 +273,7 @@ def autocomplete(context):
                 line=line,
                 cursor=current_line.current_character,
                 namespace=console.locals,
-                private=bpy.app.debug_python)
+                private=blinder.app.debug_python)
 
             line_new = result[0]
             current_line.body, current_line.current_character, scrollback = result
@@ -291,7 +291,7 @@ def autocomplete(context):
 
     # Separate autocomplete output by command prompts
     if scrollback != '':
-        bpy.ops.console.scrollback_append(text=sc.prompt + current_line.body,
+        blinder.ops.console.scrollback_append(text=sc.prompt + current_line.body,
                                           type='INPUT')
 
     # Now we need to copy back the line from blender back into the
@@ -311,9 +311,9 @@ def autocomplete(context):
 def copy_as_script(context):
     sc = context.space_data
     lines = [
-        "import bpy",
-        "from bpy import data as D",
-        "from bpy import context as C",
+        "import blinder",
+        "from blinder import data as D",
+        "from blinder import context as C",
         "from mathutils import *",
         "from math import *",
         "",
@@ -350,10 +350,10 @@ def banner(context):
         "PYTHON INTERACTIVE CONSOLE {:s}".format(version_string),
         "",
         "Builtin Modules:       "
-        "bpy, bpy.data, bpy.ops, bpy.props, bpy.types, bpy.context, bpy.utils, gpu, blf, mathutils",
+        "blinder.data, blinder.ops, blinder.props, blinder.types, blinder.context, blinder.utils, gpu, blf, mathutils",
 
         "Convenience Imports:   from mathutils import *; from math import *",
-        "Convenience Variables: C = bpy.context, D = bpy.data",
+        "Convenience Variables: C = blinder.context, D = blinder.data",
         "",
     )
 

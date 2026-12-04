@@ -5,7 +5,7 @@
 import pathlib
 import sys
 import tempfile
-import bpy
+import blinder
 import unittest
 
 args = None
@@ -38,7 +38,7 @@ class StructureTypeInferenceTest(unittest.TestCase):
 
     def test_empty_group(self):
         self.load_testfile()
-        tree = bpy.data.node_groups["test_empty_group"]
+        tree = blinder.data.node_groups["test_empty_group"]
 
         node = tree.nodes["Group Input"]
         self.assertDynamic(node.outputs["Geometry"])
@@ -50,7 +50,7 @@ class StructureTypeInferenceTest(unittest.TestCase):
 
     def test_math_node(self):
         self.load_testfile()
-        tree = bpy.data.node_groups["test_math_node"]
+        tree = blinder.data.node_groups["test_math_node"]
 
         node = tree.nodes["Group Input"]
         self.assertDynamic(node.outputs["A"])
@@ -61,7 +61,7 @@ class StructureTypeInferenceTest(unittest.TestCase):
 
     def test_cube_node(self):
         self.load_testfile()
-        tree = bpy.data.node_groups["test_cube_node"]
+        tree = blinder.data.node_groups["test_cube_node"]
 
         node = tree.nodes["Group Input"]
         self.assertSingle(node.outputs["Size"])
@@ -75,7 +75,7 @@ class StructureTypeInferenceTest(unittest.TestCase):
 
     def test_set_position_node(self):
         self.load_testfile()
-        tree = bpy.data.node_groups["test_set_position_node"]
+        tree = blinder.data.node_groups["test_set_position_node"]
 
         node = tree.nodes["Group Input"]
         self.assertSingle(node.outputs["Geometry"])
@@ -88,7 +88,7 @@ class StructureTypeInferenceTest(unittest.TestCase):
 
     def test_cube_with_math_node(self):
         self.load_testfile()
-        tree = bpy.data.node_groups["test_cube_with_math_node"]
+        tree = blinder.data.node_groups["test_cube_with_math_node"]
 
         node = tree.nodes["Group Input"]
         self.assertSingle(node.outputs["A"])
@@ -100,7 +100,7 @@ class StructureTypeInferenceTest(unittest.TestCase):
 
     def test_output_field(self):
         self.load_testfile()
-        tree = bpy.data.node_groups["test_output_field"]
+        tree = blinder.data.node_groups["test_output_field"]
 
         node = tree.nodes["Group Output"]
         self.assertField(node.inputs["Position"])
@@ -109,7 +109,7 @@ class StructureTypeInferenceTest(unittest.TestCase):
 
     def test_add_all_types(self):
         self.load_testfile()
-        tree = bpy.data.node_groups["test_add_all_types"]
+        tree = blinder.data.node_groups["test_add_all_types"]
 
         node = tree.nodes["Group Input"]
         self.assertDynamic(node.outputs["Auto"])
@@ -142,7 +142,7 @@ class StructureTypeInferenceTest(unittest.TestCase):
 
     def test_requirement_combinations(self):
         self.load_testfile()
-        tree = bpy.data.node_groups["test_requirement_combinations"]
+        tree = blinder.data.node_groups["test_requirement_combinations"]
 
         node = tree.nodes["Group Input"]
 
@@ -186,7 +186,7 @@ class StructureTypeInferenceTest(unittest.TestCase):
 
     def test_simulation_zone(self):
         self.load_testfile()
-        tree = bpy.data.node_groups["test_simulation_zone"]
+        tree = blinder.data.node_groups["test_simulation_zone"]
 
         node = tree.nodes["Group Input"]
         self.assertSingle(node.outputs["single 1"])
@@ -197,7 +197,7 @@ class StructureTypeInferenceTest(unittest.TestCase):
 
     def test_repeat_zone(self):
         self.load_testfile()
-        tree = bpy.data.node_groups["test_repeat_zone"]
+        tree = blinder.data.node_groups["test_repeat_zone"]
 
         node = tree.nodes["Group Input"]
         self.assertSingle(node.outputs["Iterations"])
@@ -220,7 +220,7 @@ class StructureTypeInferenceTest(unittest.TestCase):
 
     def test_closure_zone(self):
         self.load_testfile()
-        tree = bpy.data.node_groups["test_closure_zone"]
+        tree = blinder.data.node_groups["test_closure_zone"]
 
         node = tree.nodes["Closure Input"]
         self.assertField(node.outputs["field"])

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
-import bpy
+import blinder
 from typing import List, Optional, Tuple
 import numpy as np
 from ...io.com import gltf2_io, constants as gltf2_io_constants, gltf2_io_extensions
@@ -339,10 +339,10 @@ def __gather_extensions(blender_data,
                         export_settings):
     extensions = {}
 
-    if bpy.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is False:
+    if blinder.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is False:
         return None
 
-    if not bpy.data.scenes[0].gltf2_KHR_materials_variants_variants:
+    if not blinder.data.scenes[0].gltf2_KHR_materials_variants_variants:
         return None
 
     # Material idx is the slot idx. Retrieve associated variant, if any

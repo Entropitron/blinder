@@ -15,7 +15,7 @@ import sys
 import pathlib
 import numpy as np
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from modules.test_helpers import AttributeType, BackendType, get_attribute_data, set_view3d_context_override, generate_stroke
@@ -75,13 +75,13 @@ class BrushAutomaskTest(unittest.TestCase):
         # This test mesh has 3 face sets, 1 and 2 are used for the eyes, the rest of the monkey's head is 3
         import blinder
         ACTIVE_FACE_SET = 3
-        bpy.data.scenes[0].tool_settings.sculpt.mesh_automasking_settings.use_automasking_face_sets = True
+        blinder.data.scenes[0].tool_settings.sculpt.mesh_automasking_settings.use_automasking_face_sets = True
 
         initial_data = get_attribute_data(BackendType.MESH, AttributeType.POSITION)
 
-        context_override = bpy.context.copy()
+        context_override = blinder.context.copy()
         set_view3d_context_override(context_override)
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.sculpt.brush_stroke(
                 stroke=generate_stroke(
                     context_override,
@@ -90,7 +90,7 @@ class BrushAutomaskTest(unittest.TestCase):
 
         new_data = get_attribute_data(BackendType.MESH, AttributeType.POSITION)
 
-        mesh = bpy.context.active_object.data
+        mesh = blinder.context.active_object.data
         num_faces = mesh.attributes.domain_size('FACE')
         face_set_data = np.zeros(num_faces, dtype=np.int32)
         face_set_attribute = mesh.attributes.get(".sculpt_face_set")
@@ -116,13 +116,13 @@ class BrushAutomaskTest(unittest.TestCase):
         # This test mesh has 3 island ids, 0 and 1 are used for the eyes, the rest of the monkey's head is 2
         import blinder
         ACTIVE_ISLAND_ID = 2
-        bpy.data.scenes[0].tool_settings.sculpt.mesh_automasking_settings.use_automasking_topology = True
+        blinder.data.scenes[0].tool_settings.sculpt.mesh_automasking_settings.use_automasking_topology = True
 
         initial_data = get_attribute_data(BackendType.MESH, AttributeType.POSITION)
 
-        context_override = bpy.context.copy()
+        context_override = blinder.context.copy()
         set_view3d_context_override(context_override)
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.sculpt.brush_stroke(
                 stroke=generate_stroke(
                     context_override,
@@ -131,7 +131,7 @@ class BrushAutomaskTest(unittest.TestCase):
 
         new_data = get_attribute_data(BackendType.MESH, AttributeType.POSITION)
 
-        mesh = bpy.context.active_object.data
+        mesh = blinder.context.active_object.data
         num_faces = mesh.attributes.domain_size('POINT')
         island_id_data = np.zeros(num_faces, dtype=np.int32)
         island_id_attribute = mesh.attributes.get("island_id")

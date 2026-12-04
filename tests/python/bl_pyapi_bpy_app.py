@@ -12,7 +12,7 @@ import os.path
 import sys
 import unittest
 
-import bpy
+import blinder
 
 
 class AppCachedirTest(unittest.TestCase):
@@ -26,7 +26,7 @@ class AppCachedirTest(unittest.TestCase):
                 expect = '$HOME/.cache/blender/'
         expect = os.path.expandvars(expect)
 
-        self.assertEqual(expect, bpy.app.cachedir)
+        self.assertEqual(expect, blinder.app.cachedir)
 
 
 def main():

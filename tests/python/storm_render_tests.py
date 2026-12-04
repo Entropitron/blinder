@@ -198,19 +198,19 @@ BLOCKLIST_VULKAN_AMD = [
 
 
 def setup():
-    import bpy
+    import blinder
     import addon_utils
 
     addon_utils.enable("hydra_storm")
 
-    for scene in bpy.data.scenes:
+    for scene in blinder.data.scenes:
         scene.render.engine = 'HYDRA_STORM'
         scene.hydra.export_method = os.environ['BLENDER_HYDRA_EXPORT_METHOD']
 
 
 # When run from inside Blender, render and exit.
 try:
-    import bpy
+    import blinder
     inside_blender = True
 except ImportError:
     inside_blender = False

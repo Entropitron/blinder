@@ -17,7 +17,7 @@ import os
 import platform
 import sys
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from bl_blendfile_utils import TestHelper
@@ -607,7 +607,7 @@ class TestBlendFileOpenLinkSaveAllTestFiles(TestHelper):
                 continue
             blinder.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
             try:
-                with bpy.data.libraries.load(bfp, link=do_link) as (lib_in, lib_out):
+                with blinder.data.libraries.load(bfp, link=do_link) as (lib_in, lib_out):
                     if len(lib_in.collections):
                         if not self.args.is_quiet:
                             print(f"Trying to {operation_name} {bfp}/Collection/{lib_in.collections[0]}", flush=True)
@@ -642,8 +642,8 @@ class TestBlendFileOpenLinkSaveAllTestFiles(TestHelper):
                 blinder.ops.ed.undo_push()
                 blinder.ops.ed.undo()
                 blinder.ops.ed.redo()
-                if bpy.context.object:
-                    bpy.context.object.location.x += 1.0
+                if blinder.context.object:
+                    blinder.context.object.location.x += 1.0
                     blinder.ops.ed.undo_push()
                     blinder.ops.ed.undo()
                     blinder.ops.ed.redo()

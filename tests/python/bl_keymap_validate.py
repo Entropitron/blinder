@@ -40,7 +40,7 @@ KeyConfigData = list[tuple[str, tuple[Any], dict[str, Any]]]
 
 import contextlib
 
-import bpy  # type: ignore
+import blinder  # type: ignore
 
 # Useful for diffing the output to see what changed in context.
 # this writes keymaps into the current directory with `.orig.py` & `.rewrite.py` extensions.
@@ -120,10 +120,10 @@ def keyconfig_preset_scan() -> list[str]:
     Return all bundled presets (keymaps), not user presets.
     """
     import os
-    from bpy import context
+    from blinder import context
     # This assumes running with `--factory-settings`.
     default_keyconfig = context.window_manager.keyconfigs.active.name
-    default_preset_filepath = bpy.utils.preset_find(default_keyconfig, "keyconfig")
+    default_preset_filepath = blinder.utils.preset_find(default_keyconfig, "keyconfig")
     dirname, filename = os.path.split(default_preset_filepath)
     return [
         os.path.join(dirname, f)
@@ -220,7 +220,7 @@ def keyconfig_activate_and_extract_data(
 
     if config:
         blinder.ops.preferences.keyconfig_activate(filepath=filepath)
-        km_prefs = bpy.context.window_manager.keyconfigs.active.preferences
+        km_prefs = blinder.context.window_manager.keyconfigs.active.preferences
         for attr, value in config:
             setattr(km_prefs, attr, value)
 

@@ -25,9 +25,9 @@ class UnitTesting(ViewLayerTesting):
         and selectability.
         """
         import blinder
-        import bpy
+        import blinder
 
-        scene = bpy.context.scene
+        scene = blinder.context.scene
 
         enabled_lookup = [True, False, False, True]
         enabled_lookup_sub = [False, True, False]
@@ -64,7 +64,7 @@ class UnitTesting(ViewLayerTesting):
 
         # copy scene
         blinder.ops.scene.new(type='FULL_COPY')
-        new_scene = bpy.context.scene
+        new_scene = blinder.context.scene
         self.assertNotEqual(scene, new_scene)
 
         # update depsgrah

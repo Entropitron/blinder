@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-import bpy
+import blinder
 
 _cli_handles: list[object] = []
 
@@ -47,19 +47,19 @@ def _report_cli(argv: list[str]) -> int:
 
 
 def register() -> None:
-    bo = bpy.app.build_options
+    bo = blinder.app.build_options
     if not (getattr(bo, "blinder_agent", False) or getattr(bo, "headless", False)):
         return
-    _cli_handles.append(bpy.utils.register_cli_command("serve", _serve_cli))
-    _cli_handles.append(bpy.utils.register_cli_command("mcp", _mcp_cli))
-    _cli_handles.append(bpy.utils.register_cli_command("build", _build_cli))
-    _cli_handles.append(bpy.utils.register_cli_command("validate", _validate_cli))
-    _cli_handles.append(bpy.utils.register_cli_command("render", _render_cli))
-    _cli_handles.append(bpy.utils.register_cli_command("inspect", _inspect_cli))
-    _cli_handles.append(bpy.utils.register_cli_command("report", _report_cli))
+    _cli_handles.append(blinder.utils.register_cli_command("serve", _serve_cli))
+    _cli_handles.append(blinder.utils.register_cli_command("mcp", _mcp_cli))
+    _cli_handles.append(blinder.utils.register_cli_command("build", _build_cli))
+    _cli_handles.append(blinder.utils.register_cli_command("validate", _validate_cli))
+    _cli_handles.append(blinder.utils.register_cli_command("render", _render_cli))
+    _cli_handles.append(blinder.utils.register_cli_command("inspect", _inspect_cli))
+    _cli_handles.append(blinder.utils.register_cli_command("report", _report_cli))
 
 
 def unregister() -> None:
     while _cli_handles:
         handle = _cli_handles.pop()
-        bpy.utils.unregister_cli_command(handle)
+        blinder.utils.unregister_cli_command(handle)

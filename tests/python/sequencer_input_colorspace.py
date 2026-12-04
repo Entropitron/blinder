@@ -5,7 +5,7 @@
 # ./blender.bin --background --factory-startup \
 #   --python tests/python/sequencer_input_colorspace.py -- --testdir tests/files/sequence_editing/
 
-import bpy
+import blinder
 
 import argparse
 import sys
@@ -18,7 +18,7 @@ TEST_DIR: Path
 
 class MovieInputTest(unittest.TestCase):
     def get_movie_colorspace(self, filepath: Path):
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         ed = scene.sequence_editor_create()
         strip = ed.strips.new_movie(name='input', filepath=str(filepath), channel=1, frame_start=1)
         colorspace = strip.colorspace_settings.name

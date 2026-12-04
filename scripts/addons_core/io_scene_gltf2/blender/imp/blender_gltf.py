@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from mathutils import Vector, Quaternion, Matrix
 from ...io.imp.user_extensions import import_user_extensions
 from ..com.gltf2_blender_utils import find_unused_name
@@ -22,7 +22,7 @@ class BlenderGlTF():
 
         import_user_extensions('gather_import_gltf_before_hook', gltf)
 
-        profile = bpy.app.debug_value == 102
+        profile = blinder.app.debug_value == 102
         if profile:
             import cProfile
             import pstats
@@ -53,19 +53,19 @@ class BlenderGlTF():
                     gltf.data.materials[i].blender_material) == 0]:
                 BlenderMaterial.create(gltf, mat_idx, None)
                 # Force material users (fake user)
-                bpy.data.materials[gltf.data.materials[mat_idx].blender_material[None]].use_fake_user = True
+                blinder.data.materials[gltf.data.materials[mat_idx].blender_material[None]].use_fake_user = True
 
             # If needed, create not used images
             for img_idx in [i for i in range(len(gltf.data.images)) if gltf.data.images[i].blender_image_name is None]:
                 BlenderImage.create(gltf, img_idx)
                 # Force image users (fake user)
-                bpy.data.images[gltf.data.images[img_idx].blender_image_name].use_fake_user = True
+                blinder.data.images[gltf.data.images[img_idx].blender_image_name].use_fake_user = True
 
     @staticmethod
     def set_convert_functions(gltf):
-        if bpy.app.debug_value != 100:
+        if blinder.app.debug_value != 100:
             # Unit conversion factor in (Blender units) per meter
-            u = 1.0 / bpy.context.scene.unit_settings.scale_length
+            u = 1.0 / blinder.context.scene.unit_settings.scale_length
 
             # glTF Y-Up space --> Blender Z-up space
             # X,Y,Z --> X,-Z,Y
@@ -707,16 +707,16 @@ class BlenderGlTF():
 
         gltf.KHR_materials_variants = True
         # If there is no KHR_materials_variants data in scene, create it
-        if bpy.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is False:
-            bpy.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui = True
+        if blinder.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is False:
+            blinder.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui = True
             # Setting preferences as dirty, to be sure that option is saved
-            bpy.context.preferences.is_dirty = True
+            blinder.context.preferences.is_dirty = True
 
-        if len(bpy.data.scenes[0].gltf2_KHR_materials_variants_variants) > 0:
-            bpy.data.scenes[0].gltf2_KHR_materials_variants_variants.clear()
+        if len(blinder.data.scenes[0].gltf2_KHR_materials_variants_variants) > 0:
+            blinder.data.scenes[0].gltf2_KHR_materials_variants_variants.clear()
 
         for idx_variant, variant in enumerate(gltf.data.extensions['KHR_materials_variants']['variants']):
-            var = bpy.data.scenes[0].gltf2_KHR_materials_variants_variants.add()
+            var = blinder.data.scenes[0].gltf2_KHR_materials_variants_variants.add()
             # Make sure variant idx is set before name, as name setter uses variant_idx
             var.variant_idx = idx_variant
             var.name = variant['name']

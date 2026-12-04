@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 import typing
 from mathutils import Matrix
 from ....blender.com.data_path import get_sk_exported
@@ -190,7 +190,7 @@ def bake_animation(obj_uuid: str, animation_key: str, export_settings, mode=None
     # Access to fcurve and action data
 
     # if there is no animation in file => no need to bake
-    if len(bpy.data.actions) == 0:
+    if len(blinder.data.actions) == 0:
         return None
 
     blender_object = export_settings['vtree'].nodes[obj_uuid].blender_object
@@ -286,7 +286,7 @@ def bake_data_animation(
         on_type,
         export_settings):
     # if there is no animation in file => no need to bake
-    if len(bpy.data.actions) == 0:
+    if len(blinder.data.actions) == 0:
         return None
 
     total_channels = []

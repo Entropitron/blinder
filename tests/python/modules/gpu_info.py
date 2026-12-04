@@ -8,13 +8,13 @@ Prints GPU back-end information to the console and exits.
 Use this script as `blender --background --python gpu_info.py`.
 """
 import blinder
-import bpy
+import blinder
 import sys
 import json
 
 # Render with workbench to initialize the GPU backend otherwise it would fail when running in
 # background mode as the GPU backend won't be initialized.
-scene = bpy.context.scene
+scene = blinder.context.scene
 scene.render.resolution_x = 1
 scene.render.resolution_y = 1
 scene.render.engine = "BLENDER_WORKBENCH"

@@ -5,15 +5,15 @@
 from __future__ import annotations
 
 
-import bpy
-from bpy.types import Operator
-from bpy.props import (
+import blinder
+from blinder.types import Operator
+from blinder.props import (
     IntProperty,
     BoolProperty,
     EnumProperty,
     StringProperty,
 )
-from bpy.app.translations import (
+from blinder.app.translations import (
     pgettext_rpt as rpt_,
     contexts as i18n_contexts,
 )
@@ -44,7 +44,7 @@ class ANIM_OT_keying_set_export(Operator):
     )
 
     def execute(self, context):
-        from bpy.utils import escape_identifier
+        from blinder.utils import escape_identifier
 
         if not self.filepath:
             raise Exception("Filepath not set")
@@ -58,8 +58,8 @@ class ANIM_OT_keying_set_export(Operator):
 
         f.write("# Keying Set: {:s}\n".format(ks.bl_idname))
 
-        f.write("import bpy\n\n")
-        f.write("scene = bpy.context.scene\n\n")
+        f.write("import blinder\n\n")
+        f.write("scene = blinder.context.scene\n\n")
 
         # Add KeyingSet and set general settings
         f.write("# Keying Set Level declarations\n")
@@ -78,7 +78,7 @@ class ANIM_OT_keying_set_export(Operator):
         # --------------------------------------------------------
         # generate and write set of lookups for id's used in paths
 
-        # cache for syncing ID-blocks to bpy paths + shorthand's
+        # cache for syncing ID-blocks to blinder paths + shorthand's
         id_to_paths_cache = {}
 
         for ksp in ks.paths:
@@ -88,7 +88,7 @@ class ANIM_OT_keying_set_export(Operator):
                 continue
 
             # - `idtype_list` is used to get the list of ID-data-blocks from
-            #   `bpy.data.*` since this info isn't available elsewhere.
+            #   `blinder.data.*` since this info isn't available elsewhere.
             # - `id.bl_rna.name` gives a name suitable for UI,
             #   with a capitalized first letter, but we need
             #   the plural form that's all lower case.
@@ -96,19 +96,19 @@ class ANIM_OT_keying_set_export(Operator):
             #   (e.g. node-tree in Material).
             if ksp.id.bl_rna.identifier.startswith("ShaderNodeTree"):
                 # Find material or light using this node tree...
-                id_bpy_path = "bpy.data.nodes[\"{:s}\"]"
+                id_bpy_path = "blinder.data.nodes[\"{:s}\"]"
                 found = False
 
-                for mat in bpy.data.materials:
+                for mat in blinder.data.materials:
                     if mat.node_tree == ksp.id:
-                        id_bpy_path = "bpy.data.materials[\"{:s}\"].node_tree".format(escape_identifier(mat.name))
+                        id_bpy_path = "blinder.data.materials[\"{:s}\"].node_tree".format(escape_identifier(mat.name))
                         found = True
                         break
 
                 if not found:
-                    for light in bpy.data.lights:
+                    for light in blinder.data.lights:
                         if light.node_tree == ksp.id:
-                            id_bpy_path = "bpy.data.lights[\"{:s}\"].node_tree".format(escape_identifier(light.name))
+                            id_bpy_path = "blinder.data.lights[\"{:s}\"].node_tree".format(escape_identifier(light.name))
                             found = True
                             break
 
@@ -119,9 +119,9 @@ class ANIM_OT_keying_set_export(Operator):
                     )
             elif ksp.id.bl_rna.identifier.startswith("CompositorNodeTree"):
                 # Find compositor node-tree using this node tree.
-                for scene in bpy.data.scenes:
+                for scene in blinder.data.scenes:
                     if scene.compositing_node_group == ksp.id:
-                        id_bpy_path = "bpy.data.scenes[\"{:s}\"].compositing_node_group".format(
+                        id_bpy_path = "blinder.data.scenes[\"{:s}\"].compositing_node_group".format(
                             escape_identifier(scene.name))
                         break
                 else:
@@ -131,10 +131,10 @@ class ANIM_OT_keying_set_export(Operator):
                     )
             elif ksp.id.bl_rna.name == "Key":
                 # "keys" conflicts with a Python keyword, hence the simple solution won't work
-                id_bpy_path = "bpy.data.shape_keys[\"{:s}\"]".format(escape_identifier(ksp.id.name))
+                id_bpy_path = "blinder.data.shape_keys[\"{:s}\"]".format(escape_identifier(ksp.id.name))
             else:
                 idtype_list = ksp.id.bl_rna.name.lower() + "s"
-                id_bpy_path = "bpy.data.{:s}[\"{:s}\"]".format(idtype_list, escape_identifier(ksp.id.name))
+                id_bpy_path = "blinder.data.{:s}[\"{:s}\"]".format(idtype_list, escape_identifier(ksp.id.name))
 
             # shorthand ID for the ID-block (as used in the script)
             short_id = "id_{:d}".format(len(id_to_paths_cache))
@@ -350,10 +350,10 @@ class ClearUselessActions(Operator):
 
     @classmethod
     def poll(cls, _context):
-        return bool(bpy.data.actions)
+        return bool(blinder.data.actions)
 
     @staticmethod
-    def has_fcurves(action: bpy.types.Action) -> bool:
+    def has_fcurves(action: blinder.types.Action) -> bool:
         for layer in action.layers:
             for strip in layer.strips:
                 assert strip.type == 'KEYFRAME'
@@ -365,7 +365,7 @@ class ClearUselessActions(Operator):
     def execute(self, _context):
         removed = 0
 
-        for action in bpy.data.actions:
+        for action in blinder.data.actions:
             # if only user is "fake" user...
             if (
                 (self.only_unused is False) or
@@ -813,7 +813,7 @@ class ANIM_OT_version_bone_hide_property(Operator):
             return {'CANCELLED'}
 
         self.report({'INFO'}, rpt_("Modified the animation of {:d} armatures").format(len(modified_armatures)))
-        for screen in bpy.data.screens:
+        for screen in blinder.data.screens:
             for area in screen.areas:
                 area.tag_redraw()
 

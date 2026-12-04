@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from math import pi
 
 from ...io.imp.user_extensions import import_user_extensions
@@ -49,7 +49,7 @@ class BlenderLight():
         if 'name' not in pylight.keys():
             pylight['name'] = "Sun"  # Uh... Is it okay to mutate the import data?
 
-        sun = bpy.data.lights.new(name=pylight['name'], type="SUN")
+        sun = blinder.data.lights.new(name=pylight['name'], type="SUN")
 
         if 'intensity' in pylight.keys():
             sun.energy = BlenderLight.calc_energy_directional(gltf, pylight['intensity'])
@@ -85,7 +85,7 @@ class BlenderLight():
         if 'name' not in pylight.keys():
             pylight['name'] = "Point"
 
-        point = bpy.data.lights.new(name=pylight['name'], type="POINT")
+        point = blinder.data.lights.new(name=pylight['name'], type="POINT")
 
         if 'intensity' in pylight.keys():
             point.energy = BlenderLight.calc_energy_pointlike(gltf, pylight['intensity'])
@@ -99,7 +99,7 @@ class BlenderLight():
         if 'name' not in pylight.keys():
             pylight['name'] = "Spot"
 
-        spot = bpy.data.lights.new(name=pylight['name'], type="SPOT")
+        spot = blinder.data.lights.new(name=pylight['name'], type="SPOT")
 
         # Angles
         if 'spot' in pylight.keys():

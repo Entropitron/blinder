@@ -73,7 +73,7 @@ static PyStructSequence_Field app_builtopts_info_fields[] = {
 };
 
 static PyStructSequence_Desc app_builtopts_info_desc = {
-    /*name*/ "bpy.app.build_options",
+    /*name*/ "blinder.app.build_options",
     /*doc*/ "This module contains information about options blender is built with",
     /*fields*/ app_builtopts_info_fields,
     /*n_in_sequence*/ ARRAY_SIZE(app_builtopts_info_fields) - 1,

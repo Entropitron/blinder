@@ -17,7 +17,7 @@ Based on implementation in source/blender/makesrna/intern/rna_annotations.cc:
 # Usage:
 #   ~/blender-git/build_linux/bin/blender --background --factory-startup --python tests/python/bl_pyapi_annotations.py -- --verbose
 
-import bpy
+import blinder
 import unittest
 
 
@@ -27,18 +27,18 @@ class TestAnnotationStrokes(unittest.TestCase):
     def setUp(self):
         """Create fresh annotation data for each test"""
         # Clear existing annotations.
-        for ann in bpy.data.annotations[:]:
-            bpy.data.annotations.remove(ann, do_unlink=True)
+        for ann in blinder.data.annotations[:]:
+            blinder.data.annotations.remove(ann, do_unlink=True)
 
         # Create new annotation datablock.
-        self.ann = bpy.data.annotations.new("TestAnnotation")
+        self.ann = blinder.data.annotations.new("TestAnnotation")
         self.layer = self.ann.layers.new("TestLayer")
         self.frame = self.layer.frames.new(1)
 
     def tearDown(self):
         """Clean up after each test"""
-        for ann in bpy.data.annotations[:]:
-            bpy.data.annotations.remove(ann, do_unlink=True)
+        for ann in blinder.data.annotations[:]:
+            blinder.data.annotations.remove(ann, do_unlink=True)
 
     def test_stroke_new_creates_stroke(self):
         """Test that new() creates a stroke successfully"""
@@ -125,18 +125,18 @@ class TestAnnotationStrokePoints(unittest.TestCase):
 
     def setUp(self):
         """Create fresh annotation data with a stroke for each test"""
-        for ann in bpy.data.annotations[:]:
-            bpy.data.annotations.remove(ann, do_unlink=True)
+        for ann in blinder.data.annotations[:]:
+            blinder.data.annotations.remove(ann, do_unlink=True)
 
-        self.ann = bpy.data.annotations.new("TestAnnotation")
+        self.ann = blinder.data.annotations.new("TestAnnotation")
         self.layer = self.ann.layers.new("TestLayer")
         self.frame = self.layer.frames.new(1)
         self.stroke = self.frame.strokes.new()
 
     def tearDown(self):
         """Clean up after each test"""
-        for ann in bpy.data.annotations[:]:
-            bpy.data.annotations.remove(ann, do_unlink=True)
+        for ann in blinder.data.annotations[:]:
+            blinder.data.annotations.remove(ann, do_unlink=True)
 
     def test_point_add_multiple_points(self):
         """Test adding multiple points at once"""

@@ -16,7 +16,7 @@ import pathlib
 import sys
 import unittest
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from modules.test_helpers import set_view3d_context_override
@@ -30,7 +30,7 @@ def get_attribute_data(
         attribute_size=3,
         attribute_type=np.float32,
         is_color=False):
-    mesh = bpy.context.object.data
+    mesh = blinder.context.object.data
 
     num_elements = mesh.attributes.domain_size(attribute_domain)
     attribute_data = np.zeros((num_elements * attribute_size), dtype=attribute_type)
@@ -68,9 +68,9 @@ class MeshFilterTests(unittest.TestCase):
         import blinder
         initial_data = get_attribute_data()
 
-        context_override = bpy.context.copy()
+        context_override = blinder.context.copy()
         set_view3d_context_override(context_override)
-        with bpy.context.temp_override(**context_override):
+        with blinder.context.temp_override(**context_override):
             blinder.ops.sculpt.mesh_filter(type=type, **opts)
 
         new_data = get_attribute_data()

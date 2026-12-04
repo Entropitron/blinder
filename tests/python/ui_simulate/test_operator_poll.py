@@ -7,9 +7,9 @@ import modules.ui_test_utils as ui
 
 def _register():
     import blinder
-    import bpy
+    import blinder
     from blinder.types import Operator
-    from bpy.utils import register_class
+    from blinder.utils import register_class
 
     if not hasattr(blinder.types, "WM_OT_ui_test_poll_gated"):
         class UiTestPollGated(Operator):
@@ -40,13 +40,13 @@ def test_operator_search_poll_gating():
     through search when poll() returns True.
     """
     import blinder
-    import bpy
+    import blinder
     _register()
     e, t, window = ui.test_window()
     area = ui.largest_area(window.screen)
     region = next(r for r in area.regions if r.type == 'WINDOW')
 
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     marker_before = scene.get("ui_simulate_marker", 0)
     allow_before = scene.get("ui_test_allow_gated", None)
 
@@ -56,7 +56,7 @@ def test_operator_search_poll_gating():
         scene["ui_test_allow_gated"] = False
         m0 = scene.get("ui_simulate_marker", 0)
 
-        with bpy.context.temp_override(window=window, area=area, region=region):
+        with blinder.context.temp_override(window=window, area=area, region=region):
             blinder.ops.wm.search_operator('INVOKE_DEFAULT')
 
         yield e.text("nqz")
@@ -69,7 +69,7 @@ def test_operator_search_poll_gating():
 
         # Poll enabled: now findable.
         scene["ui_test_allow_gated"] = True
-        with bpy.context.temp_override(window=window, area=area, region=region):
+        with blinder.context.temp_override(window=window, area=area, region=region):
             blinder.ops.wm.search_operator('INVOKE_DEFAULT')
 
         yield e.text("nqz")

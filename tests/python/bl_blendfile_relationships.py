@@ -10,12 +10,12 @@ __all__ = (
     "main",
 )
 
-import bpy
+import blinder
 import os
 import sys
 from pathlib import Path
 
-from bpy.path import native_pathsep
+from blinder.path import native_pathsep
 
 _my_dir = Path(__file__).resolve().parent
 sys.path.append(str(_my_dir))
@@ -38,57 +38,57 @@ class TestBlendUserMap(TestBlendLibLinkHelper):
 
         blinder.ops.wm.open_mainfile(filepath=output_blendfile_path)
 
-        self.assertEqual(len(bpy.data.images), 1)
-        self.assertIsNotNone(bpy.data.images[0].library)
-        self.assertEqual(len(bpy.data.materials), 1)
-        self.assertIsNotNone(bpy.data.materials[0].library)
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)
-        self.assertEqual(len(bpy.data.collections), 1)
+        self.assertEqual(len(blinder.data.images), 1)
+        self.assertIsNotNone(blinder.data.images[0].library)
+        self.assertEqual(len(blinder.data.materials), 1)
+        self.assertIsNotNone(blinder.data.materials[0].library)
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)
+        self.assertEqual(len(blinder.data.collections), 1)
 
-        user_map = bpy.data.user_map()
+        user_map = blinder.data.user_map()
         # Note: Workspaces and screens are ignored here.
         expected_map = {
-            bpy.data.images[0]: {bpy.data.materials[0]},
-            bpy.data.materials[0]: {bpy.data.meshes[0]},
-            bpy.data.scenes[0]: {bpy.data.window_managers[0]},
-            bpy.data.collections[0]: {bpy.data.scenes[0]},
-            bpy.data.libraries[0]: set(),
-            bpy.data.meshes[0]: {bpy.data.objects[0]},
-            bpy.data.objects[0]: {bpy.data.scenes[0],
-                                  bpy.data.collections[0]},
-            bpy.data.window_managers[0]: set(),
+            blinder.data.images[0]: {blinder.data.materials[0]},
+            blinder.data.materials[0]: {blinder.data.meshes[0]},
+            blinder.data.scenes[0]: {blinder.data.window_managers[0]},
+            blinder.data.collections[0]: {blinder.data.scenes[0]},
+            blinder.data.libraries[0]: set(),
+            blinder.data.meshes[0]: {blinder.data.objects[0]},
+            blinder.data.objects[0]: {blinder.data.scenes[0],
+                                  blinder.data.collections[0]},
+            blinder.data.window_managers[0]: set(),
         }
         for k, v in expected_map.items():
             self.assertIn(k, user_map)
             self.assertEqual(user_map[k], v, msg=f"ID {k.name} has unexpected user map")
 
-        user_map = bpy.data.user_map(subset=[bpy.data.objects[0], bpy.data.meshes[0]])
+        user_map = blinder.data.user_map(subset=[blinder.data.objects[0], blinder.data.meshes[0]])
         expected_map = {
-            bpy.data.meshes[0]: {bpy.data.objects[0]},
-            bpy.data.objects[0]: {bpy.data.scenes[0],
-                                  bpy.data.collections[0]},
+            blinder.data.meshes[0]: {blinder.data.objects[0]},
+            blinder.data.objects[0]: {blinder.data.scenes[0],
+                                  blinder.data.collections[0]},
         }
         for k, v in expected_map.items():
             self.assertIn(k, user_map)
             self.assertEqual(user_map[k], v, msg=f"ID {k.name} has unexpected user map")
-        user_map = bpy.data.user_map(key_types={'OBJECT', 'MESH'})
+        user_map = blinder.data.user_map(key_types={'OBJECT', 'MESH'})
         for k, v in expected_map.items():
             self.assertIn(k, user_map)
             self.assertEqual(user_map[k], v, msg=f"ID {k.name} has unexpected user map")
 
-        user_map = bpy.data.user_map(value_types={'SCENE'})
+        user_map = blinder.data.user_map(value_types={'SCENE'})
         expected_map = {
-            bpy.data.collections[0]: {bpy.data.scenes[0]},
-            bpy.data.objects[0]: {bpy.data.scenes[0]},
+            blinder.data.collections[0]: {blinder.data.scenes[0]},
+            blinder.data.objects[0]: {blinder.data.scenes[0]},
         }
         for k, v in expected_map.items():
             self.assertIn(k, user_map)
             self.assertEqual(user_map[k], v, msg=f"ID {k.name} has unexpected user map")
 
         # Test handling of invalid parameters
-        self.assertRaises(ValueError, bpy.data.user_map, value_types={'FOOBAR'})
-        self.assertRaises(TypeError, bpy.data.user_map, subset=[bpy.data.objects[0], bpy.data.meshes[0], "FooBar"])
+        self.assertRaises(ValueError, blinder.data.user_map, value_types={'FOOBAR'})
+        self.assertRaises(TypeError, blinder.data.user_map, subset=[blinder.data.objects[0], blinder.data.meshes[0], "FooBar"])
 
 
 class TestBlendFilePathMap(TestBlendLibLinkHelper):
@@ -98,7 +98,7 @@ class TestBlendFilePathMap(TestBlendLibLinkHelper):
 
     def test_file_path_map(self):
         def abspaths(file_path_map):
-            return {k: {os.path.normpath(bpy.path.abspath(p)) for p in v}
+            return {k: {os.path.normpath(blinder.path.abspath(p)) for p in v}
                     for k, v in file_path_map.items()}
 
         import blinder
@@ -110,66 +110,66 @@ class TestBlendFilePathMap(TestBlendLibLinkHelper):
 
         blinder.ops.wm.open_mainfile(filepath=output_blendfile_path)
 
-        self.assertEqual(len(bpy.data.images), 1)
-        self.assertIsNotNone(bpy.data.images[0].library)
-        self.assertEqual(len(bpy.data.materials), 1)
-        self.assertIsNotNone(bpy.data.materials[0].library)
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)
-        self.assertEqual(len(bpy.data.collections), 1)
+        self.assertEqual(len(blinder.data.images), 1)
+        self.assertIsNotNone(blinder.data.images[0].library)
+        self.assertEqual(len(blinder.data.materials), 1)
+        self.assertIsNotNone(blinder.data.materials[0].library)
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)
+        self.assertEqual(len(blinder.data.collections), 1)
 
-        blendlib_path = os.path.normpath(bpy.path.abspath(bpy.data.materials[0].library.filepath))
+        blendlib_path = os.path.normpath(blinder.path.abspath(blinder.data.materials[0].library.filepath))
         image_path = os.path.join(native_pathsep(self.args.src_test_dir),
                                   native_pathsep('imbuf_io/reference/jpeg-rgb-90__from__rgba08.jpg'))
 
-        file_path_map = abspaths(bpy.data.file_path_map())
+        file_path_map = abspaths(blinder.data.file_path_map())
         # Note: Workspaces and screens are ignored here.
         expected_map = {
-            bpy.data.images[0]: {image_path},
-            bpy.data.materials[0]: set(),
-            bpy.data.scenes[0]: set(),
-            bpy.data.collections[0]: set(),
-            bpy.data.libraries[0]: {blendlib_path},
-            bpy.data.meshes[0]: set(),
-            bpy.data.objects[0]: set(),
-            bpy.data.window_managers[0]: set(),
+            blinder.data.images[0]: {image_path},
+            blinder.data.materials[0]: set(),
+            blinder.data.scenes[0]: set(),
+            blinder.data.collections[0]: set(),
+            blinder.data.libraries[0]: {blendlib_path},
+            blinder.data.meshes[0]: set(),
+            blinder.data.objects[0]: set(),
+            blinder.data.window_managers[0]: set(),
         }
         for k, v in expected_map.items():
             self.assertIn(k, file_path_map)
             self.assertEqual(file_path_map[k], v, msg=f"ID {k.name} has unexpected filepath map")
 
-        file_path_map = abspaths(bpy.data.file_path_map(include_libraries=True))
+        file_path_map = abspaths(blinder.data.file_path_map(include_libraries=True))
         # Note: Workspaces and screens are ignored here.
         expected_map = {
-            bpy.data.images[0]: {image_path, blendlib_path},
-            bpy.data.materials[0]: {blendlib_path},
-            bpy.data.scenes[0]: set(),
-            bpy.data.collections[0]: set(),
-            bpy.data.libraries[0]: {blendlib_path},
-            bpy.data.meshes[0]: set(),
-            bpy.data.objects[0]: set(),
-            bpy.data.window_managers[0]: set(),
+            blinder.data.images[0]: {image_path, blendlib_path},
+            blinder.data.materials[0]: {blendlib_path},
+            blinder.data.scenes[0]: set(),
+            blinder.data.collections[0]: set(),
+            blinder.data.libraries[0]: {blendlib_path},
+            blinder.data.meshes[0]: set(),
+            blinder.data.objects[0]: set(),
+            blinder.data.window_managers[0]: set(),
         }
         for k, v in expected_map.items():
             self.assertIn(k, file_path_map)
             self.assertEqual(file_path_map[k], v, msg=f"ID {k.name} has unexpected filepath map")
 
-        file_path_map = abspaths(bpy.data.file_path_map(subset=[bpy.data.images[0], bpy.data.materials[0]]))
+        file_path_map = abspaths(blinder.data.file_path_map(subset=[blinder.data.images[0], blinder.data.materials[0]]))
         expected_map = {
-            bpy.data.images[0]: {image_path},
-            bpy.data.materials[0]: set(),
+            blinder.data.images[0]: {image_path},
+            blinder.data.materials[0]: set(),
         }
         for k, v in expected_map.items():
             self.assertIn(k, file_path_map)
             self.assertEqual(file_path_map[k], v, msg=f"ID {k.name} has unexpected filepath map")
-        partial_map = abspaths(bpy.data.file_path_map(key_types={'IMAGE', 'MATERIAL'}))
+        partial_map = abspaths(blinder.data.file_path_map(key_types={'IMAGE', 'MATERIAL'}))
         for k, v in expected_map.items():
             self.assertIn(k, file_path_map)
             self.assertEqual(file_path_map[k], v, msg=f"ID {k.name} has unexpected filepath map")
 
         # Test handling of invalid parameters
-        self.assertRaises(ValueError, bpy.data.file_path_map, key_types={'FOOBAR'})
-        self.assertRaises(TypeError, bpy.data.file_path_map, subset=[bpy.data.objects[0], bpy.data.images[0], "FooBar"])
+        self.assertRaises(ValueError, blinder.data.file_path_map, key_types={'FOOBAR'})
+        self.assertRaises(TypeError, blinder.data.file_path_map, subset=[blinder.data.objects[0], blinder.data.images[0], "FooBar"])
 
 
 class TestBlendFilePathForeach(TestHelper):
@@ -187,8 +187,8 @@ class TestBlendFilePathForeach(TestHelper):
 
         # Name the library data-blocks after their filename, so that they can be reliably identified later.
         # Otherwise we're stuck with 'Lib', 'Lib.001', etc.
-        for lib_id in bpy.data.libraries[:]:
-            abspath = Path(str(bpy.path.abspath(lib_id.filepath)))
+        for lib_id in blinder.data.libraries[:]:
+            abspath = Path(str(blinder.path.abspath(lib_id.filepath)))
             lib_id.name = abspath.stem
 
     def test_without_args(self) -> None:
@@ -196,9 +196,9 @@ class TestBlendFilePathForeach(TestHelper):
 
         visited_paths = self._file_path_foreach()
         self.assertEqual({
-            (bpy.data.libraries['direct_linked_A'], self.testdir / "libraries/direct_linked_A.blend"),
-            (bpy.data.libraries['direct_linked_B'], self.testdir / "libraries/direct_linked_B.blend"),
-            (bpy.data.libraries['indirect_datablocks'], self.testdir / "libraries/indirect_datablocks.blend"),
+            (blinder.data.libraries['direct_linked_A'], self.testdir / "libraries/direct_linked_A.blend"),
+            (blinder.data.libraries['direct_linked_B'], self.testdir / "libraries/direct_linked_B.blend"),
+            (blinder.data.libraries['indirect_datablocks'], self.testdir / "libraries/indirect_datablocks.blend"),
         }, visited_paths)
 
     def test_with_nondefault_flag(self) -> None:
@@ -214,26 +214,26 @@ class TestBlendFilePathForeach(TestHelper):
         # `SKIP_WEAK_REFERENCES`.
         visited_paths = self._file_path_foreach(flags={'SKIP_WEAK_REFERENCES'})
         self.assertEqual({
-            (bpy.data.libraries['direct_linked_A'], self.testdir / "libraries/direct_linked_A.blend"),
-            (bpy.data.libraries['direct_linked_B'], self.testdir / "libraries/direct_linked_B.blend"),
-            (bpy.data.libraries['indirect_datablocks'], self.testdir / "libraries/indirect_datablocks.blend"),
-            (bpy.data.images['pack.png'], self.testdir / "libraries/pack.png"),
+            (blinder.data.libraries['direct_linked_A'], self.testdir / "libraries/direct_linked_A.blend"),
+            (blinder.data.libraries['direct_linked_B'], self.testdir / "libraries/direct_linked_B.blend"),
+            (blinder.data.libraries['indirect_datablocks'], self.testdir / "libraries/indirect_datablocks.blend"),
+            (blinder.data.images['pack.png'], self.testdir / "libraries/pack.png"),
         }, visited_paths, "testing without SKIP_PACKED")
 
     def test_filepath_rewriting(self) -> None:
         # Store the pre-modification value, as its use of (back)slashes is platform-dependent.
-        image_filepath_before = str(bpy.data.images['pack.png'].filepath)
+        image_filepath_before = str(blinder.data.images['pack.png'].filepath)
 
         def visit_path_fn(owner_id: blinder.types.ID, path: str, _meta) -> str | None:
             return "//{}-rewritten.blend".format(owner_id.name)
-        bpy.data.file_path_foreach(visit_path_fn)
+        blinder.data.file_path_foreach(visit_path_fn)
 
-        libs = bpy.data.libraries
+        libs = blinder.data.libraries
         self.assertEqual(libs['direct_linked_A'].filepath, "//direct_linked_A-rewritten.blend")
         self.assertEqual(libs['direct_linked_B'].filepath, "//direct_linked_B-rewritten.blend")
         self.assertEqual(libs['indirect_datablocks'].filepath, "//indirect_datablocks-rewritten.blend")
         self.assertEqual(
-            bpy.data.images['pack.png'].filepath,
+            blinder.data.images['pack.png'].filepath,
             image_filepath_before,
             "Packed file should not have changed")
 
@@ -247,7 +247,7 @@ class TestBlendFilePathForeach(TestHelper):
             raise CustomException("arg0", 1, "arg2")
 
         try:
-            bpy.data.file_path_foreach(visit_path_fn)
+            blinder.data.file_path_foreach(visit_path_fn)
         except CustomException as ex:
             self.assertEqual(("arg0", 1, "arg2"), ex.args, "Parameters passed to the exception should be retained")
         else:
@@ -261,7 +261,7 @@ class TestBlendFilePathForeach(TestHelper):
             self.assertFalse(meta.is_cache)
             self.assertFalse(meta.is_readonly)
 
-        bpy.data.file_path_foreach(visit_path_fn)
+        blinder.data.file_path_foreach(visit_path_fn)
 
     def test_expand_and_texture_caches(self) -> None:
         """Expand UDIM tiles, sequence frames and tx files."""
@@ -269,13 +269,13 @@ class TestBlendFilePathForeach(TestHelper):
         import tempfile
 
         def make_png(path: Path) -> None:
-            img = bpy.data.images.new(
+            img = blinder.data.images.new(
                 name=f"__tmp_{path.stem}", width=4, height=4, alpha=True)
             img.pixels = [0.5, 0.5, 0.5, 1.0] * (4 * 4)
             img.filepath_raw = str(path)
             img.file_format = "PNG"
             img.save()
-            bpy.data.images.remove(img)
+            blinder.data.images.remove(img)
 
         with tempfile.TemporaryDirectory(prefix="bl_path_foreach_") as tmp_str:
             tmp = Path(tmp_str)
@@ -310,20 +310,20 @@ class TestBlendFilePathForeach(TestHelper):
             blinder.ops.wm.save_as_mainfile(filepath=str(blend_path))
 
             # Load images
-            udim_img = bpy.data.images.load(str(tmp / "udim.<UDIM>.png"))
+            udim_img = blinder.data.images.load(str(tmp / "udim.<UDIM>.png"))
             udim_img.source = "TILED"
-            seq_img = bpy.data.images.load(str(frame_001))
+            seq_img = blinder.data.images.load(str(frame_001))
             seq_img.source = "SEQUENCE"
-            bpy.data.images.load(str(individual))
+            blinder.data.images.load(str(individual))
 
             # Check expected paths are visited.
             visited: dict[Path, tuple[bool, bool]] = {}
 
             def visit(owner_id: blinder.types.ID, path: str, meta) -> None:
-                abspath = Path(str(bpy.path.abspath(path, library=owner_id.library))).resolve()
+                abspath = Path(str(blinder.path.abspath(path, library=owner_id.library))).resolve()
                 visited[abspath] = (meta.is_expanded, meta.is_cache)
 
-            bpy.data.file_path_foreach(
+            blinder.data.file_path_foreach(
                 visit,
                 flags={
                     "SKIP_PACKED",
@@ -354,7 +354,7 @@ class TestBlendFilePathForeach(TestHelper):
         visit_keys: set[str] | None = None,
         flags: set[str] | None = None,
     ) -> set[tuple[blinder.types.ID, Path]]:
-        """Call bpy.data.file_path_foreach(), returning the visited paths as set of (datablock, path) tuples.
+        """Call blinder.data.file_path_foreach(), returning the visited paths as set of (datablock, path) tuples.
 
         A set is used because the order of visiting is not relevant.
         """
@@ -362,7 +362,7 @@ class TestBlendFilePathForeach(TestHelper):
         visisted_paths: set[tuple[blinder.types.ID, Path]] = set()
 
         def visit_path_fn(owner_id: blinder.types.ID, path: str, _meta) -> str | None:
-            abspath = Path(str(bpy.path.abspath(path, library=owner_id.library)))
+            abspath = Path(str(blinder.path.abspath(path, library=owner_id.library)))
             visisted_paths.add((owner_id, abspath))
 
         # Dynamically build the keyword arguments, because the None values are not
@@ -375,7 +375,7 @@ class TestBlendFilePathForeach(TestHelper):
         if flags is not None:
             kwargs['flags'] = flags
 
-        bpy.data.file_path_foreach(visit_path_fn, **kwargs)
+        blinder.data.file_path_foreach(visit_path_fn, **kwargs)
 
         return visisted_paths
 
@@ -414,7 +414,7 @@ def main():
     args = argparse_create().parse_args()
 
     # Don't write thumbnails into the home directory.
-    bpy.context.preferences.filepaths.file_preview_type = 'NONE'
+    blinder.context.preferences.filepaths.file_preview_type = 'NONE'
 
     for Test in TESTS:
         Test(args).run_all_tests()

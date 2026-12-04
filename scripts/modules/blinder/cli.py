@@ -5,7 +5,7 @@
 """First-class one-shot CLI subcommands for Blinder (`build`, `validate`, `render`, `inspect`, `report`).
 
 Each command is registered from ``scripts/startup/blinder_cli.py`` via
-``bpy.utils.register_cli_command`` and is invoked as ``blinder -c <command>``.
+``blinder.utils.register_cli_command`` and is invoked as ``blinder -c <command>``.
 Pass ``--json`` to emit one machine-readable JSON object on stdout. When
 ``--json`` is set, C/C++ Blender logs are diverted away from fd 1 with
 ``blinder.server._isolate_stdio_protocol_stream`` so the JSON line stays intact.

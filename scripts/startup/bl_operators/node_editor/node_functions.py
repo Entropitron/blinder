@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from bpy.app.translations import pgettext_tip as tip_
+from blinder.app.translations import pgettext_tip as tip_
 
 
 def node_editor_poll(cls, context):

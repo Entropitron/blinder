@@ -145,7 +145,7 @@ def get_scene_collections(scene):
 
 
 def query_scene(filepath, name, callbacks):
-    """Return the equivalent to bpy.context.scene"""
+    """Return the equivalent to blinder.context.scene"""
     from io_blend_utils.blend import blendfile
 
     with blendfile.open_blend(filepath) as blend:
@@ -240,7 +240,7 @@ class ViewLayerTesting(unittest.TestCase):
     def setUp(self):
         """Runs once per test"""
         import blinder
-        import bpy
+        import blinder
         blinder.ops.wm.read_factory_settings()
 
     def path_exists(self, filepath):
@@ -255,7 +255,7 @@ class ViewLayerTesting(unittest.TestCase):
         go to the right collection
         """
         import blinder
-        import bpy
+        import blinder
         import os
         import tempfile
 
@@ -268,10 +268,10 @@ class ViewLayerTesting(unittest.TestCase):
             self.rename_collections()
 
             # create sub-collections
-            three_b = bpy.data.objects.get('T.3b')
-            three_c = bpy.data.objects.get('T.3c')
+            three_b = blinder.data.objects.get('T.3b')
+            three_c = blinder.data.objects.get('T.3c')
 
-            scene = bpy.context.scene
+            scene = blinder.context.scene
             subzero = scene.master_collection.collections['1'].collections.new('sub-zero')
             scorpion = subzero.collections.new('scorpion')
             subzero.objects.link(three_b)
@@ -284,7 +284,7 @@ class ViewLayerTesting(unittest.TestCase):
             self.assertEqual(layer.collections.active.name, 'scorpion', "Run: test_syncing_object_add")
 
             # change active layer
-            override = bpy.context.copy()
+            override = blinder.context.copy()
             override["view_layer"] = layer
             override["scene_collection"] = layer.collections.active.collection
 
@@ -323,11 +323,11 @@ class ViewLayerTesting(unittest.TestCase):
         exists in render layer
         """
         import blinder
-        import bpy
+        import blinder
 
         # empty layer of collections
 
-        layer = bpy.context.view_layer
+        layer = blinder.context.view_layer
         while layer.collections:
             layer.collections.unlink(layer.collections[0])
 
@@ -346,14 +346,14 @@ class ViewLayerTesting(unittest.TestCase):
         self.assertEqual(len(collection.objects), 1, "New collection is empty")
 
     def do_object_link(self, master_collection):
-        import bpy
+        import blinder
         self.assertEqual(master_collection.name, "Master Collection")
-        self.assertEqual(master_collection, bpy.context.scene.master_collection)
-        master_collection.objects.link(bpy.data.objects.new('object', None))
+        self.assertEqual(master_collection, blinder.context.scene.master_collection)
+        master_collection.objects.link(blinder.data.objects.new('object', None))
 
     def do_scene_copy(self, filepath_json_reference, copy_mode, data_callbacks):
         import blinder
-        import bpy
+        import blinder
         import os
         import tempfile
 
@@ -389,7 +389,7 @@ class ViewLayerTesting(unittest.TestCase):
 
     def do_object_delete(self, del_mode):
         import blinder
-        import bpy
+        import blinder
         import os
         import tempfile
 
@@ -403,10 +403,10 @@ class ViewLayerTesting(unittest.TestCase):
             self.rename_collections()
 
             # create sub-collections
-            three_b = bpy.data.objects.get('T.3b')
-            three_d = bpy.data.objects.get('T.3d')
+            three_b = blinder.data.objects.get('T.3b')
+            three_d = blinder.data.objects.get('T.3d')
 
-            scene = bpy.context.scene
+            scene = blinder.context.scene
 
             # mangle the file a bit with some objects linked across collections
             subzero = scene.master_collection.collections['1'].collections.new('sub-zero')
@@ -420,10 +420,10 @@ class ViewLayerTesting(unittest.TestCase):
 
             # delete object
             if del_mode == 'DATA':
-                bpy.data.objects.remove(ob, do_unlink=True)
+                blinder.data.objects.remove(ob, do_unlink=True)
 
             elif del_mode == 'OPERATOR':
-                bpy.context.view_layer.update()  # update depsgraph
+                blinder.context.view_layer.update()  # update depsgraph
                 blinder.ops.object.select_all(action='DESELECT')
                 ob.select_set(True)
                 self.assertTrue(ob.select_get())
@@ -450,13 +450,13 @@ class ViewLayerTesting(unittest.TestCase):
 
     def do_visibility_object_add(self, add_mode):
         import blinder
-        import bpy
+        import blinder
 
-        scene = bpy.context.scene
+        scene = blinder.context.scene
 
         # delete all objects of the file
-        for ob in bpy.data.objects:
-            bpy.data.objects.remove(ob, do_unlink=True)
+        for ob in blinder.data.objects:
+            blinder.data.objects.remove(ob, do_unlink=True)
 
         # real test
         layer = scene.view_layers.new('Visibility Test')
@@ -465,9 +465,9 @@ class ViewLayerTesting(unittest.TestCase):
         scene_collection = scene.master_collection.collections.new("Collection")
         layer.collections.link(scene_collection)
 
-        bpy.context.view_layer.update()  # update depsgraph
+        blinder.context.view_layer.update()  # update depsgraph
 
-        self.assertEqual(len(bpy.data.objects), 0)
+        self.assertEqual(len(blinder.data.objects), 0)
 
         # add new objects
         if add_mode == 'EMPTY':
@@ -479,9 +479,9 @@ class ViewLayerTesting(unittest.TestCase):
         elif add_mode == 'TORUS':
             blinder.ops.mesh.primitive_torus_add()  # 'Torus'
 
-        self.assertEqual(len(bpy.data.objects), 1)
+        self.assertEqual(len(blinder.data.objects), 1)
 
-        new_ob = bpy.data.objects[0]
+        new_ob = blinder.data.objects[0]
         self.assertTrue(new_ob.visible_get(), "Object should be visible")
 
     def cleanup_tree(self):
@@ -489,8 +489,8 @@ class ViewLayerTesting(unittest.TestCase):
         Remove any existent layer and collections,
         leaving only the one view_layer we can't remove
         """
-        import bpy
-        scene = bpy.context.scene
+        import blinder
+        scene = blinder.context.scene
         while len(scene.view_layers) > 1:
             scene.view_layers.remove(scene.view_layers[1])
 
@@ -514,8 +514,8 @@ class ViewLayerTesting(unittest.TestCase):
                 collection.name = re.findall(r'\d+', collection.name)[0]
 
         if collection is None:
-            import bpy
-            collection = bpy.context.scene.master_collection
+            import blinder
+            collection = blinder.context.scene.master_collection
 
         for nested_collection in collection.collections:
             strip_name(nested_collection)
@@ -551,10 +551,10 @@ class MoveSceneCollectionTesting(ViewLayerTesting):
         Returns a flat dictionary with new scene collections
         created from a nested tuple of nested tuples (name, tuple)
         """
-        import bpy
+        import blinder
 
         if collection is None:
-            collection = bpy.context.scene.master_collection
+            collection = blinder.context.scene.master_collection
 
         if ret_dict is None:
             ret_dict = {collection.name: collection}
@@ -585,10 +585,10 @@ class MoveSceneCollectionTesting(ViewLayerTesting):
         Extract the scene collection tree from scene
         Return as a nested list of nested lists (name, list)
         """
-        import bpy
+        import blinder
 
         if collection is None:
-            scene = bpy.context.scene
+            scene = blinder.context.scene
             collection = scene.master_collection
 
         if ret_list is None:
@@ -641,8 +641,8 @@ class MoveSceneCollectionSyncTesting(MoveSceneCollectionTesting):
     def setup_tree(self):
         tree = super(MoveSceneCollectionSyncTesting, self).setup_tree()
 
-        import bpy
-        scene = bpy.context.scene
+        import blinder
+        scene = blinder.context.scene
 
         self.assertTrue(
             hasattr(self, "get_initial_layers_tree_map"),
@@ -665,8 +665,8 @@ class MoveSceneCollectionSyncTesting(MoveSceneCollectionTesting):
         """
         super(MoveSceneCollectionSyncTesting, self).compare_tree_maps()
 
-        import bpy
-        scene = bpy.context.scene
+        import blinder
+        scene = blinder.context.scene
         layers_map = self.get_reference_layers_tree_map()
 
         for layer_name, collections_names in layers_map:
@@ -699,12 +699,12 @@ class MoveLayerCollectionTesting(MoveSceneCollectionSyncTesting):
     def parse_move(self, path, sep='.'):
         """
         convert 'Layer 1.C.2' into:
-        bpy.context.scene.view_layers['Layer 1'].collections['C'].collections['2']
+        blinder.context.scene.view_layers['Layer 1'].collections['C'].collections['2']
         """
-        import bpy
+        import blinder
 
         paths = path.split(sep)
-        layer = bpy.context.scene.view_layers[paths[0]]
+        layer = blinder.context.scene.view_layers[paths[0]]
         collections = layer.collections
 
         for subpath in paths[1:]:
@@ -731,11 +731,11 @@ class MoveLayerCollectionTesting(MoveSceneCollectionSyncTesting):
 
 class Clay:
     def __init__(self, extra_kid_layer=False):
-        import bpy
+        import blinder
 
-        self._scene = bpy.context.scene
+        self._scene = blinder.context.scene
         self._layer = self._fresh_layer()
-        self._object = bpy.data.objects.new('guinea pig', bpy.data.meshes.new('mesh'))
+        self._object = blinder.data.objects.new('guinea pig', blinder.data.meshes.new('mesh'))
 
         # update depsgraph
         self._layer.update()
@@ -768,11 +768,11 @@ class Clay:
         self._update()
 
     def _fresh_layer(self):
-        import bpy
+        import blinder
 
         # remove all other objects
-        while bpy.data.objects:
-            bpy.data.objects.remove(bpy.data.objects[0])
+        while blinder.data.objects:
+            blinder.data.objects.remove(blinder.data.objects[0])
 
         # remove all the other collections
         while self._scene.master_collection.collections:
@@ -781,7 +781,7 @@ class Clay:
 
         layer = self._scene.view_layers.new('Evaluation Test')
         layer.collections.unlink(layer.collections[0])
-        bpy.context.window.view_layer = layer
+        blinder.context.window.view_layer = layer
 
         # remove all other layers
         for layer_iter in self._scene.view_layers:

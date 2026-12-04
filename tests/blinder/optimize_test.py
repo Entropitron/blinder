@@ -128,13 +128,13 @@ def test_optimize_api(blinder_bin: str) -> None:
     import os
 
     import bmesh
-    import bpy
+    import blinder
     import mathutils
 
     import blinder
 
     def selection_snapshot():
-        view_layer = bpy.context.view_layer
+        view_layer = blinder.context.view_layer
         names = sorted(obj.name for obj in view_layer.objects if obj.select_get())
         active = None if view_layer.objects.active is None else view_layer.objects.active.name
         return {"selected": names, "active": active}
@@ -156,7 +156,7 @@ def test_optimize_api(blinder_bin: str) -> None:
 
     sentinel = blinder.create_cube("Sentinel", size=0.2, location=(4.0, 0.0, 0.0))
     sentinel.select_set(True)
-    bpy.context.view_layer.objects.active = sentinel
+    blinder.context.view_layer.objects.active = sentinel
     selection_before = selection_snapshot()
 
     cleaned = blinder.cleanup_mesh(dirty)
@@ -260,8 +260,8 @@ def test_optimize_api(blinder_bin: str) -> None:
     assert 'prepend variantSets = "LOD"' in master
     for filename in ("Hero_LOD0.usda", "Hero_LOD1.usda", "Hero_LOD2.usda"):
         assert filename in master, filename
-    assert bpy.data.objects.get("Hero_LOD0") is None
-    assert bpy.data.objects.get("ExportSrc") is not None
+    assert blinder.data.objects.get("Hero_LOD0") is None
+    assert blinder.data.objects.get("ExportSrc") is not None
 
     try:
         blinder.validate_scene_ir({
@@ -292,7 +292,7 @@ def test_optimize_api(blinder_bin: str) -> None:
         }],
     })
     assert "OptSphere" in compiled["objects_created"]
-    opt = bpy.data.objects["OptSphere"]
+    opt = blinder.data.objects["OptSphere"]
     opt.data.calc_loop_triangles()
     opt_tris = len(opt.data.loop_triangles)
     assert opt_tris < 250, opt_tris

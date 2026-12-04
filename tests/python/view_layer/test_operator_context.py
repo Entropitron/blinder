@@ -25,24 +25,24 @@ class UnitTesting(ViewLayerTesting):
         when we set view_layer in context, the collection should change as well
         """
         import blinder
-        import bpy
+        import blinder
         import os
 
         class SampleOperator(blinder.types.Operator):
             bl_idname = "testing.sample"
             bl_label = "Sample Operator"
 
-            view_layer = bpy.props.StringProperty(
+            view_layer = blinder.props.StringProperty(
                 default="Not Set",
                 options={'SKIP_SAVE'},
             )
 
-            scene_collection = bpy.props.StringProperty(
+            scene_collection = blinder.props.StringProperty(
                 default="",
                 options={'SKIP_SAVE'},
             )
 
-            use_verbose = bpy.props.BoolProperty(
+            use_verbose = blinder.props.BoolProperty(
                 default=False,
                 options={'SKIP_SAVE'},
             )
@@ -72,7 +72,7 @@ class UnitTesting(ViewLayerTesting):
                     ret = {'CANCELLED'}
                 return ret
 
-        bpy.utils.register_class(SampleOperator)
+        blinder.utils.register_class(SampleOperator)
 
         # open sample file
         ROOT = self.get_root()
@@ -81,9 +81,9 @@ class UnitTesting(ViewLayerTesting):
         self.rename_collections()
 
         # change the file
-        three_b = bpy.data.objects.get('T.3b')
-        three_c = bpy.data.objects.get('T.3c')
-        scene = bpy.context.scene
+        three_b = blinder.data.objects.get('T.3b')
+        three_c = blinder.data.objects.get('T.3c')
+        scene = blinder.context.scene
         subzero = scene.master_collection.collections['1'].collections.new('sub-zero')
         scorpion = subzero.collections.new('scorpion')
         subzero.objects.link(three_b)
@@ -95,8 +95,8 @@ class UnitTesting(ViewLayerTesting):
         self.assertEqual(layer.collections.active.name, 'scorpion')
 
         # Change active scene layer (do it for window too just to don't get mangled in window bugs)
-        scene = bpy.context.scene
-        bpy.context.window.view_layer = bpy.context.scene.view_layers['Viewport']
+        scene = blinder.context.scene
+        blinder.context.window.view_layer = blinder.context.scene.view_layers['Viewport']
 
         # old layer
         self.assertEqual(blinder.ops.testing.sample(view_layer='Viewport', use_verbose=True), {'FINISHED'})
@@ -105,7 +105,7 @@ class UnitTesting(ViewLayerTesting):
         self.assertTrue(blinder.ops.testing.sample(view_layer=layer.name), {'CANCELLED'})
 
         # set view layer and scene collection
-        override = bpy.context.copy()
+        override = blinder.context.copy()
         override["view_layer"] = layer
         override["scene_collection"] = subzero
         self.assertEqual(blinder.ops.testing.sample(
@@ -115,11 +115,11 @@ class UnitTesting(ViewLayerTesting):
             use_verbose=True), {'FINISHED'})
 
         # set only view layer
-        override = bpy.context.copy()
+        override = blinder.context.copy()
         override["view_layer"] = layer
 
-        self.assertNotEqual(bpy.context.view_layer.name, layer.name)
-        self.assertNotEqual(bpy.context.scene_collection.name, layer.collections.active.name)
+        self.assertNotEqual(blinder.context.view_layer.name, layer.name)
+        self.assertNotEqual(blinder.context.scene_collection.name, layer.collections.active.name)
 
         self.assertEqual(blinder.ops.testing.sample(
             override,

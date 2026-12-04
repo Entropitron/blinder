@@ -11,7 +11,7 @@ import pathlib
 import sys
 import unittest
 
-import bpy
+import blinder
 
 sys.path.append(str(pathlib.Path(__file__).parent.absolute()))
 from modules.colored_print import print_message
@@ -71,7 +71,7 @@ class ImBufTest(AbstractImBufTest):
         return not failed
 
     def _save_exr(self, img, out_exr_path):
-        scene = bpy.data.scenes[0]
+        scene = blinder.data.scenes[0]
         image_settings = scene.render.image_settings
         image_settings.media_type = 'IMAGE'
         image_settings.file_format = "OPEN_EXR"
@@ -97,7 +97,7 @@ class ImBufTest(AbstractImBufTest):
 
             # Load the image under test
             blinder.ops.image.open(filepath=str(image_path))
-            img = bpy.data.images[image_path.name]
+            img = blinder.data.images[image_path.name]
 
             # Compare the image with our exr/metadata references
             exr_filename = image_path.with_suffix(".exr").name

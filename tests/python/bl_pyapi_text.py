@@ -3,21 +3,21 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # ./blender.bin --background --python tests/python/bl_pyapi_text.py -- --verbose
-import bpy
+import blinder
 import unittest
 
 
 class TestText(unittest.TestCase):
 
     def setUp(self):
-        self.text = bpy.data.texts.new("test_text")
+        self.text = blinder.data.texts.new("test_text")
 
     def tearDown(self):
-        bpy.data.texts.remove(self.text)
+        blinder.data.texts.remove(self.text)
         del self.text
 
     def test_text_new(self):
-        self.assertEqual(len(bpy.data.texts), 1)
+        self.assertEqual(len(blinder.data.texts), 1)
         self.assertEqual(self.text.name, "test_text")
         self.assertEqual(self.text.as_string(), "")
 

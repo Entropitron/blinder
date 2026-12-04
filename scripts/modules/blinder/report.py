@@ -20,7 +20,7 @@ import shutil
 import tempfile
 from typing import Any
 
-import bpy
+import blinder
 
 _BEAUTY_VIEWS = ("front", "right", "back", "iso")
 _DIAGNOSTIC_MODES = ("clay", "face_orientation", "uv_checker", "object_id")
@@ -524,7 +524,7 @@ def generate_qa_report(
                 f"Unknown lighting preset {lighting_preset!r}. Expected one of {sorted(lighting.LIGHTING_PRESETS)}"
             )
 
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     title_text = title.strip() if isinstance(title, str) and title.strip() else None
     if title_text is None:
         title_text = f"{scene.name} visual QA" if scene is not None and scene.name else "Blinder Visual QA Report"
@@ -617,7 +617,7 @@ def generate_qa_report(
                         turntable_frame_paths.append(frame["filepath"])
 
         scene_document = scene_ir.extract_scene_ir() if do_scene_ir else None
-        version = str(bpy.app.version_string)
+        version = str(blinder.app.version_string)
         qa_passed = bool(qa_report.get("passed"))
         error_count = int(summary.get("error_count") or 0)
         warning_count = int(summary.get("warning_count") or 0)

@@ -73,13 +73,13 @@ static PyStructSequence_Field bpyunits_systems_fields[ARRAY_SIZE(bpyunits_usyste
 static PyStructSequence_Field bpyunits_categories_fields[ARRAY_SIZE(bpyunits_ucategories_items)];
 
 static PyStructSequence_Desc bpyunits_systems_desc = {
-    /*name*/ "bpy.utils.units.systems",
+    /*name*/ "blinder.utils.units.systems",
     /*doc*/ "This named tuple contains all predefined unit systems",
     /*fields*/ bpyunits_systems_fields,
     /*n_in_sequence*/ ARRAY_SIZE(bpyunits_systems_fields) - 1,
 };
 static PyStructSequence_Desc bpyunits_categories_desc = {
-    /*name*/ "bpy.utils.units.categories",
+    /*name*/ "blinder.utils.units.categories",
     /*doc*/ "This named tuple contains all predefined unit names",
     /*fields*/ bpyunits_categories_fields,
     /*n_in_sequence*/ ARRAY_SIZE(bpyunits_categories_fields) - 1,
@@ -369,7 +369,7 @@ PyDoc_STRVAR(
     "This module contains some data/methods regarding units handling.\n");
 static PyModuleDef bpyunits_module = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
-    /*m_name*/ "bpy.utils.units",
+    /*m_name*/ "blinder.utils.units",
     /*m_doc*/ bpyunits_doc,
     /*m_size*/ -1, /* multiple "initialization" just copies the module dict. */
     /*m_methods*/ bpyunits_methods,

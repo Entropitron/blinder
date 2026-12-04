@@ -6,7 +6,7 @@ import unittest
 import sys
 import pathlib
 
-import bpy
+import blinder
 from bpy_extras import anim_utils
 
 
@@ -38,8 +38,8 @@ class ObjectBakeTest(unittest.TestCase):
     def setUp(self) -> None:
         import blinder
         blinder.ops.wm.read_homefile(use_factory_startup=True)
-        self.obj = bpy.data.objects.new("test_object", None)
-        bpy.context.scene.collection.objects.link(self.obj)
+        self.obj = blinder.data.objects.new("test_object", None)
+        blinder.context.scene.collection.objects.link(self.obj)
         self.obj.animation_data_create()
 
     def test_bake_object_without_animation(self):
@@ -63,12 +63,12 @@ class ObjectBakeTest(unittest.TestCase):
             self.assertAlmostEqual(fcurve.keyframe_points[-1].co.x, 9, 6, "Baking range is exclusive for the end")
 
     def test_bake_object_animation_to_new_action(self):
-        action = bpy.data.actions.new("test_action")
+        action = blinder.data.actions.new("test_action")
         self.obj.animation_data.action = action
 
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
         self.obj.keyframe_insert("location")
-        bpy.context.scene.frame_set(15)
+        blinder.context.scene.frame_set(15)
         self.obj.location = (1, 1, 1)
         self.obj.keyframe_insert("location")
 
@@ -90,12 +90,12 @@ class ObjectBakeTest(unittest.TestCase):
                                    6, f"Baking to a new action should delete all keys outside the given range ({fcurve.data_path})")
 
     def test_bake_object_animation_to_existing_action(self):
-        action = bpy.data.actions.new("test_action")
+        action = blinder.data.actions.new("test_action")
         self.obj.animation_data.action = action
 
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
         self.obj.keyframe_insert("location")
-        bpy.context.scene.frame_set(15)
+        blinder.context.scene.frame_set(15)
         self.obj.location = (1, 1, 1)
         self.obj.keyframe_insert("location")
 
@@ -120,19 +120,19 @@ class ObjectBakeTest(unittest.TestCase):
                 self.assertEqual(len(fcurve.keyframe_points), 10, f"Unexpected key count on {fcurve.data_path}")
 
     def test_bake_object_multi_slot_to_new_action(self):
-        obj2 = bpy.data.objects.new("obj2", None)
-        bpy.context.scene.collection.objects.link(obj2)
-        action = bpy.data.actions.new("test_action")
+        obj2 = blinder.data.objects.new("obj2", None)
+        blinder.context.scene.collection.objects.link(obj2)
+        action = blinder.data.actions.new("test_action")
         self.obj.animation_data.action = action
         obj2.animation_data_create().action = action
 
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
         self.obj.location = (0, 0, 0)
         self.obj.keyframe_insert("location")
         obj2.location = (0, 1, 0)
         obj2.keyframe_insert("location")
 
-        bpy.context.scene.frame_set(9)
+        blinder.context.scene.frame_set(9)
         self.obj.location = (2, 0, 0)
         self.obj.keyframe_insert("location")
         obj2.location = (2, 1, 0)
@@ -166,19 +166,19 @@ class ObjectBakeTest(unittest.TestCase):
                                        6, f"Unexpected key y position on {fcurve.data_path}")
 
     def test_bake_object_multi_slot_to_existing_action(self):
-        obj2 = bpy.data.objects.new("obj2", None)
-        bpy.context.scene.collection.objects.link(obj2)
-        action = bpy.data.actions.new("test_action")
+        obj2 = blinder.data.objects.new("obj2", None)
+        blinder.context.scene.collection.objects.link(obj2)
+        action = blinder.data.actions.new("test_action")
         self.obj.animation_data.action = action
         obj2.animation_data_create().action = action
 
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
         self.obj.location = (0, 0, 0)
         self.obj.keyframe_insert("location")
         obj2.location = (0, 1, 0)
         obj2.keyframe_insert("location")
 
-        bpy.context.scene.frame_set(15)
+        blinder.context.scene.frame_set(15)
         self.obj.location = (2, 0, 0)
         self.obj.keyframe_insert("location")
         obj2.location = (2, 1, 0)

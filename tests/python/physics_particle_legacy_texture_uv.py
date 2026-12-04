@@ -2,16 +2,16 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
+import blinder
 import sys
 
 
 def main():
-    bpy.context.scene.frame_set(1)
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    blinder.context.scene.frame_set(1)
+    depsgraph = blinder.context.evaluated_depsgraph_get()
     depsgraph.update()
 
-    obj = bpy.data.objects["testParticleLegacyTextureUV"].evaluated_get(depsgraph)
+    obj = blinder.data.objects["testParticleLegacyTextureUV"].evaluated_get(depsgraph)
     particles = obj.particle_systems[0].particles
     existing_particles = sum(1 for particle in particles if particle.is_exist)
 

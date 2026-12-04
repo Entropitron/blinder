@@ -1,6 +1,6 @@
-import bpy
-render = bpy.context.scene.render
-cycles = bpy.context.scene.cycles
+import blinder
+render = blinder.context.scene.render
+cycles = blinder.context.scene.cycles
 
 render.threads_mode = 'AUTO'
 render.use_persistent_data = False

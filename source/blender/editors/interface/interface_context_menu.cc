@@ -468,12 +468,12 @@ static void but_user_menu_add(bContext *C, Button *but, bUserMenu *um)
         BLR_string_get(but->opptr, "name", idname);
 #ifdef WITH_PYTHON
         {
-          const char *expr_imports[] = {"bpy", "bl_ui", nullptr};
+          const char *expr_imports[] = {"blinder", "bl_ui", nullptr};
           char expr[256];
           SNPRINTF_UTF8(expr,
                         "bl_ui.space_toolsystem_common.item_from_id("
-                        "bpy.context, "
-                        "bpy.context.space_data.type, "
+                        "blinder.context, "
+                        "blinder.context.space_data.type, "
                         "'%s').label",
                         idname);
           char *expr_result = nullptr;

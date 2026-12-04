@@ -2,13 +2,13 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
+import blinder
 
-from bpy.types import (
+from blinder.types import (
     Operator,
     PropertyGroup,
 )
-from bpy.props import (
+from blinder.props import (
     StringProperty,
     IntProperty,
     EnumProperty,
@@ -185,9 +185,9 @@ class POSE_OT_selection_set_assign(_PoseModeOnlyMixin, Operator):
         arm = context.object
 
         if not (arm.active_selection_set < len(arm.selection_sets)):
-            bpy.ops.wm.call_menu("INVOKE_DEFAULT", name="POSE_MT_selection_set_create")
+            blinder.ops.wm.call_menu("INVOKE_DEFAULT", name="POSE_MT_selection_set_create")
         else:
-            bpy.ops.pose.selection_set_assign('EXEC_DEFAULT')
+            blinder.ops.pose.selection_set_assign('EXEC_DEFAULT')
 
         return {'FINISHED'}
 
@@ -276,8 +276,8 @@ class POSE_OT_selection_set_add_and_assign(_PoseModeOnlyMixin, Operator):
     bl_options = {'UNDO', 'REGISTER'}
 
     def execute(self, context):
-        bpy.ops.pose.selection_set_add('EXEC_DEFAULT')
-        bpy.ops.pose.selection_set_assign('EXEC_DEFAULT')
+        blinder.ops.pose.selection_set_add('EXEC_DEFAULT')
+        blinder.ops.pose.selection_set_assign('EXEC_DEFAULT')
         return {'FINISHED'}
 
 
@@ -424,13 +424,13 @@ classes = (
 
 
 def register():
-    bpy.types.Object.selection_sets = CollectionProperty(
+    blinder.types.Object.selection_sets = CollectionProperty(
         type=SelectionSet,
         name="Selection Sets",
         description="List of groups of bones for easy selection",
         override={'LIBRARY_OVERRIDABLE', 'USE_INSERTION'}
     )
-    bpy.types.Object.active_selection_set = IntProperty(
+    blinder.types.Object.active_selection_set = IntProperty(
         name="Active Selection Set",
         description="Index of the currently active selection set",
         default=0,
@@ -439,5 +439,5 @@ def register():
 
 
 def unregister():
-    del bpy.types.Object.selection_sets
-    del bpy.types.Object.active_selection_set
+    del blinder.types.Object.selection_sets
+    del blinder.types.Object.active_selection_set

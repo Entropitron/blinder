@@ -42,14 +42,14 @@ def _parse_command_line():
 
 
 def init():
-    import bpy
+    import blinder
     import _cycles
     import os.path
 
     path = os.path.dirname(__file__)
-    user_path = os.path.dirname(os.path.abspath(bpy.utils.user_resource('CONFIG', path='')))
+    user_path = os.path.dirname(os.path.abspath(blinder.utils.user_resource('CONFIG', path='')))
 
-    _cycles.init(path, user_path, bpy.app.background)
+    _cycles.init(path, user_path, blinder.app.background)
     _parse_command_line()
 
 
@@ -60,10 +60,10 @@ def exit():
 
 def create(engine, data, region=None, v3d=None, rv3d=None, preview_osl=False):
     import _cycles
-    import bpy
+    import blinder
 
     data = data.as_pointer()
-    prefs = bpy.context.preferences.as_pointer()
+    prefs = blinder.context.preferences.as_pointer()
     screen = 0
     if region:
         screen = region.id_data.as_pointer()
@@ -121,9 +121,9 @@ def bake(engine, depsgraph, obj, pass_type, pass_filter, width, height):
 
 def reset(engine, data, depsgraph):
     import _cycles
-    import bpy
+    import blinder
 
-    prefs = bpy.context.preferences
+    prefs = blinder.context.preferences
     if prefs.experimental.use_cycles_debug and prefs.view.show_developer_ui:
         _cycles.debug_flags_update(depsgraph.scene.as_pointer())
     else:
@@ -182,7 +182,7 @@ def system_info():
 
 def list_render_passes(scene, srl):
     import _cycles
-    from bpy.app.translations import pgettext_n as n_
+    from blinder.app.translations import pgettext_n as n_
 
     crl = srl.cycles
 

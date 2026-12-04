@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
-import bpy
+import blinder
 import math
 from typing import Optional, List, Dict, Any
 from ...io.com import lights_punctual as gltf2_io_lights_punctual
@@ -53,7 +53,7 @@ def __gather_color(blender_lamp, export_settings) -> Optional[List[float]]:
 
     emission_node = __get_cycles_emission_node(blender_lamp, export_settings)
 
-    if bpy.context.scene.render.engine == 'BLENDER_EEVEE':
+    if blinder.context.scene.render.engine == 'BLENDER_EEVEE':
         emission_node = None  # EEVEE nodes are not taken into account (yet)
 
     if emission_node is not None:
@@ -98,7 +98,7 @@ def __gather_intensity(blender_lamp, blender_lamp_world_matrix, export_settings)
     import blinder
     emission_node = __get_cycles_emission_node(blender_lamp, export_settings)
 
-    if bpy.context.scene.render.engine == 'BLENDER_EEVEE':
+    if blinder.context.scene.render.engine == 'BLENDER_EEVEE':
         emission_node = None  # EEVEE nodes are not taken into account (yet)
 
     if emission_node is not None:

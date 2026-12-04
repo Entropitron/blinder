@@ -28,15 +28,15 @@ _BLEND_FILE = os.path.join(
 
 def _set_area_type(area, area_type):
     """Switch *area* to *area_type*."""
-    import bpy
-    with bpy.context.temp_override(area=area):
+    import blinder
+    with blinder.context.temp_override(area=area):
         area.type = area_type
 
 
 def _load_blend():
     """Load the test blend file; re-acquire and return (e, t, window, area)."""
     import blinder
-    import bpy
+    import blinder
     assert os.path.isfile(_BLEND_FILE), f"Test blend file not found: {_BLEND_FILE}"
     blinder.ops.wm.open_mainfile(filepath=_BLEND_FILE)
     yield  # wait for file load to complete
@@ -112,21 +112,21 @@ def test_properties_search():
     __search_test_cube__ and that clearing the field resets it.
     """
     import blinder
-    import bpy
+    import blinder
 
     e, t, window, area = yield from _load_blend()
 
     op_hide_region_header = _op_hide_region_header()
-    bpy.utils.register_class(op_hide_region_header)
+    blinder.utils.register_class(op_hide_region_header)
 
     _set_area_type(area, 'PROPERTIES')
 
     space = area.spaces.active
     t.assertIsInstance(space, blinder.types.SpaceProperties, "Area did not switch to Properties editor")
-    t.assertIn("__search_test_cube__", bpy.data.objects, "Blend file is missing __search_test_cube__")
+    t.assertIn("__search_test_cube__", blinder.data.objects, "Blend file is missing __search_test_cube__")
 
     # Activate the object so its modifier panels are visible.
-    bpy.context.view_layer.objects.active = bpy.data.objects["__search_test_cube__"]
+    blinder.context.view_layer.objects.active = blinder.data.objects["__search_test_cube__"]
     yield
 
     e.cursor_position_set(*ui.get_area_center(area), move=True)
@@ -145,7 +145,7 @@ def test_properties_search():
     yield e.ret()
     t.assertEqual(space.search_filter, "", "Properties: search_filter should be empty after clearing")
 
-    bpy.utils.unregister_class(op_hide_region_header)
+    blinder.utils.unregister_class(op_hide_region_header)
 
 
 def test_outliner_search():
@@ -154,18 +154,18 @@ def test_outliner_search():
     Verifies filter_text is set and cleared correctly.
     """
     import blinder
-    import bpy
+    import blinder
 
     e, t, window, area = yield from _load_blend()
 
     op_hide_region_header = _op_hide_region_header()
-    bpy.utils.register_class(op_hide_region_header)
+    blinder.utils.register_class(op_hide_region_header)
 
     _set_area_type(area, 'OUTLINER')
 
     space = area.spaces.active
     t.assertIsInstance(space, blinder.types.SpaceOutliner, "Area did not switch to Outliner")
-    t.assertIn("__search_test_cube__", bpy.data.objects, "Blend file is missing __search_test_cube__")
+    t.assertIn("__search_test_cube__", blinder.data.objects, "Blend file is missing __search_test_cube__")
 
     e.cursor_position_set(*ui.get_area_center(area), move=True)
 
@@ -182,7 +182,7 @@ def test_outliner_search():
     yield e.back_space()
     yield e.ret()
     t.assertEqual(space.filter_text, "", "Outliner: filter_text was not cleared")
-    bpy.utils.unregister_class(op_hide_region_header)
+    blinder.utils.unregister_class(op_hide_region_header)
 
 
 def test_dopesheet_search():
@@ -190,15 +190,15 @@ def test_dopesheet_search():
     Dope Sheet - Ctrl+F -> 'location'.
     """
     import blinder
-    import bpy
+    import blinder
 
     e, t, window, area = yield from _load_blend()
 
     op_hide_region_channels = _op_hide_region_channels()
-    bpy.utils.register_class(op_hide_region_channels)
+    blinder.utils.register_class(op_hide_region_channels)
 
     _set_area_type(area, 'DOPESHEET_EDITOR')
-    with bpy.context.temp_override(area=area):
+    with blinder.context.temp_override(area=area):
         area.spaces.active.ui_mode = 'DOPESHEET'
     yield  # wait for mode switch
 
@@ -229,12 +229,12 @@ def test_graph_editor_search():
     Graph Editor - Ctrl+F -> 'location'.
     """
     import blinder
-    import bpy
+    import blinder
 
     e, t, window, area = yield from _load_blend()
 
     op_hide_region_channels = _op_hide_region_channels()
-    bpy.utils.register_class(op_hide_region_channels)
+    blinder.utils.register_class(op_hide_region_channels)
 
     _set_area_type(area, 'GRAPH_EDITOR')
 
@@ -259,7 +259,7 @@ def test_graph_editor_search():
     t.assertEqual(space.dopesheet.filter_text, "",
                   "Graph Editor: filter_text was not cleared")
 
-    bpy.utils.unregister_class(op_hide_region_channels)
+    blinder.utils.unregister_class(op_hide_region_channels)
 
 
 def test_file_browser_search():
@@ -267,12 +267,12 @@ def test_file_browser_search():
     File Browser - Ctrl+F -> 'search_target'.
     """
     import blinder
-    import bpy
+    import blinder
 
     e, t, window, area = yield from _load_blend()
 
     op_hide_region_ui = _op_hide_region_ui()
-    bpy.utils.register_class(op_hide_region_ui)
+    blinder.utils.register_class(op_hide_region_ui)
 
     _set_area_type(area, 'FILE_BROWSER')
 
@@ -280,7 +280,7 @@ def test_file_browser_search():
     t.assertIsInstance(space, blinder.types.SpaceFileBrowser, "Area did not switch to File Browser")
 
     blend_dir = os.path.dirname(_BLEND_FILE)
-    with bpy.context.temp_override(area=area):
+    with blinder.context.temp_override(area=area):
         blinder.ops.file.select_bookmark(dir=blend_dir)
     yield  # wait for navigation to complete
 
@@ -304,4 +304,4 @@ def test_file_browser_search():
     yield e.ret()
     t.assertEqual(params.filter_search, "", "File Browser: filter_search was not cleared")
 
-    bpy.utils.unregister_class(op_hide_region_ui)
+    blinder.utils.unregister_class(op_hide_region_ui)

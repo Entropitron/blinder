@@ -8725,7 +8725,7 @@ static PyObject *pyrna_srna_Subtype(StructRNA *srna)
 /* Always use O not N when calling, N causes refcount errors. */
 #if 0
     newclass = PyObject_CallFunction(
-        metaclass, "s(O) {sss()}", idname, py_base, "__module__", "bpy.types", "__slots__");
+        metaclass, "s(O) {sss()}", idname, py_base, "__module__", "blinder.types", "__slots__");
 #else
     {
       /* Longhand of the call above. */
@@ -9233,7 +9233,7 @@ PyDoc_STRVAR(
     "Access to internal Blender types.");
 static PyModuleDef bpy_types_module_def = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
-    /*m_name*/ "bpy.types",
+    /*m_name*/ "blinder.types",
     /*m_doc*/ bpy_types_module_doc,
     /*m_size*/ sizeof(BPy_TypesModule_State),
     /*m_methods*/ bpy_types_module_methods,

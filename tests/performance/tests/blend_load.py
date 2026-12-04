@@ -7,7 +7,7 @@ import api
 
 def _run(filepath):
     import blinder
-    import bpy
+    import blinder
     import time
 
     # Load once to ensure it's cached by OS

@@ -15,7 +15,7 @@ import math
 import os
 from typing import Any, Iterable, Sequence
 
-import bpy
+import blinder
 from mathutils import Euler, Vector
 
 from . import api, render
@@ -40,7 +40,7 @@ _INTERPOLATIONS = {
 
 
 def _scene() -> blinder.types.Scene:
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     if scene is None:
         raise RuntimeError("No active scene available")
     return scene
@@ -63,7 +63,7 @@ def _as_vec3(value: Any, label: str) -> tuple[float, float, float]:
 
 def _selection_snapshot() -> tuple[list[str], str | None]:
     api.sync()
-    view_layer = bpy.context.view_layer
+    view_layer = blinder.context.view_layer
     if view_layer is None:
         return [], None
     selected = [obj.name for obj in view_layer.objects if obj is not None and obj.select_get()]
@@ -80,7 +80,7 @@ def _release_action(action: blinder.types.Action | None) -> None:
         if getattr(action, "use_fake_user", False):
             action.use_fake_user = False
         if action.users == 0:
-            bpy.data.actions.remove(action)
+            blinder.data.actions.remove(action)
     except ReferenceError:
         return
 
@@ -119,18 +119,18 @@ def _reset_transform_keep_children(
 
 
 def _datablock_names() -> dict[str, Any]:
-    scene = bpy.context.scene
-    view_layer = bpy.context.view_layer
+    scene = blinder.context.scene
+    view_layer = blinder.context.view_layer
     world = scene.world if scene is not None else None
     override = getattr(view_layer, "material_override", None) if view_layer is not None else None
     return {
-        "objects": {obj.name for obj in bpy.data.objects},
-        "cameras": set(bpy.data.cameras.keys()),
-        "lights": set(bpy.data.lights.keys()),
-        "worlds": set(bpy.data.worlds.keys()),
-        "images": set(bpy.data.images.keys()),
-        "actions": set(bpy.data.actions.keys()),
-        "materials": set(bpy.data.materials.keys()),
+        "objects": {obj.name for obj in blinder.data.objects},
+        "cameras": set(blinder.data.cameras.keys()),
+        "lights": set(blinder.data.lights.keys()),
+        "worlds": set(blinder.data.worlds.keys()),
+        "images": set(blinder.data.images.keys()),
+        "actions": set(blinder.data.actions.keys()),
+        "materials": set(blinder.data.materials.keys()),
         "scene_world": None if world is None else world.name,
         "material_override": None if override is None else override.name,
     }
@@ -138,7 +138,7 @@ def _datablock_names() -> dict[str, Any]:
 
 def _purge_render_leaks(before: dict[str, Any]) -> None:
     """Remove temporary render datablocks created after `before`, including on error."""
-    view_layer = bpy.context.view_layer
+    view_layer = blinder.context.view_layer
     if view_layer is not None:
         override = getattr(view_layer, "material_override", None)
         previous_override = before.get("material_override")
@@ -146,15 +146,15 @@ def _purge_render_leaks(before: dict[str, Any]) -> None:
             if str(override.name).startswith("__blinder"):
                 restored = None
                 if isinstance(previous_override, str):
-                    restored = bpy.data.materials.get(previous_override)
+                    restored = blinder.data.materials.get(previous_override)
                 view_layer.material_override = restored
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     if scene is not None and scene.world is not None and scene.world.name != before.get("scene_world"):
         if str(scene.world.name).startswith("__blinder"):
             previous = before.get("scene_world")
-            scene.world = bpy.data.worlds.get(previous) if isinstance(previous, str) else None
+            scene.world = blinder.data.worlds.get(previous) if isinstance(previous, str) else None
 
-    for obj in list(bpy.data.objects):
+    for obj in list(blinder.data.objects):
         if obj.name not in before["objects"] and obj.name.startswith("__blinder"):
             try:
                 api.delete(obj, purge_data=True)
@@ -162,11 +162,11 @@ def _purge_render_leaks(before: dict[str, Any]) -> None:
                 continue
 
     collections = (
-        ("cameras", bpy.data.cameras),
-        ("lights", bpy.data.lights),
-        ("worlds", bpy.data.worlds),
-        ("materials", bpy.data.materials),
-        ("images", bpy.data.images),
+        ("cameras", blinder.data.cameras),
+        ("lights", blinder.data.lights),
+        ("worlds", blinder.data.worlds),
+        ("materials", blinder.data.materials),
+        ("images", blinder.data.images),
     )
     for key, collection in collections:
         for block in list(collection):
@@ -178,13 +178,13 @@ def _purge_render_leaks(before: dict[str, Any]) -> None:
                     collection.remove(block)
                 except ReferenceError:
                     continue
-    for action in list(bpy.data.actions):
+    for action in list(blinder.data.actions):
         if action.name not in before["actions"]:
             _release_action(action)
 
 
 def _restore_selection(selected: list[str], active: str | None) -> None:
-    view_layer = bpy.context.view_layer
+    view_layer = blinder.context.view_layer
     if view_layer is None:
         return
     api.sync()
@@ -201,7 +201,7 @@ def _restore_selection(selected: list[str], active: str | None) -> None:
     if active is None:
         view_layer.objects.active = None
         return
-    active_obj = bpy.data.objects.get(active)
+    active_obj = blinder.data.objects.get(active)
     if active_obj is not None and active_obj.name in view_layer.objects:
         view_layer.objects.active = active_obj
 
@@ -369,7 +369,7 @@ def set_frame(
     scene.frame_set(_as_frame(frame, "frame"))
     api.sync()
     if targets is None:
-        objs = list(bpy.data.objects)
+        objs = list(blinder.data.objects)
     else:
         objs = api._resolve_objects(targets)
         if not objs:
@@ -404,7 +404,7 @@ def _reuse_or_create_rig(
     location: tuple[float, float, float],
     display_size: float,
 ) -> blinder.types.Object:
-    existing = bpy.data.objects.get(rig_name)
+    existing = blinder.data.objects.get(rig_name)
     if existing is not None:
         if existing.type != expected_type:
             raise ValueError(f"Object {rig_name!r} already exists as {existing.type}, not {expected_type}")
@@ -489,7 +489,7 @@ def create_turntable(
             scene.frame_set(start)
         else:
             cam_data_name = f"{rig_name}_Data"
-            existing = bpy.data.objects.get(rig_name)
+            existing = blinder.data.objects.get(rig_name)
             if existing is not None and existing.type != "CAMERA":
                 raise ValueError(f"Object {rig_name!r} already exists as {existing.type}, not CAMERA")
             azimuths: list[tuple[int, float]] = []
@@ -552,7 +552,7 @@ def create_turntable(
 
     return {
         "mode": mode_key,
-        "rig_name": rig_name if bpy.data.objects.get(rig_name) is not None else rig.name,
+        "rig_name": rig_name if blinder.data.objects.get(rig_name) is not None else rig.name,
         "targets": [obj.name for obj in objs if obj.name != rig_name],
         "axis": axis_key,
         "start_frame": start,
@@ -693,7 +693,7 @@ def clear_animation(targets: api.ObjectRef | Iterable[api.ObjectRef] | None = No
         scene = _scene()
         scene.frame_set(1)
         if targets is None:
-            objs = list(bpy.data.objects)
+            objs = list(blinder.data.objects)
         else:
             objs = api._resolve_objects(targets)
         for obj in objs:

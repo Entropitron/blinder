@@ -7,7 +7,7 @@
 Design principles:
 - Every mutating and inspection function addresses targets explicitly by object name (`str`)
   or `blinder.types.Object` handle — never relying on ambient selection or active-object state.
-- Functions use direct `bpy.data` / `bmesh` fast paths wherever possible (avoiding O(N^2)
+- Functions use direct `blinder.data` / `bmesh` fast paths wherever possible (avoiding O(N^2)
   `bpy_op_view_layer_update` overhead). When a C operator is invoked under the hood
   (`join`, `apply_modifier`, `apply_transform`, `uv_*`, `export_*`), selection, active object,
   and object mode are scoped and restored on exit.
@@ -24,7 +24,7 @@ from typing import Any, Iterable, Iterator, Sequence
 
 import _bpy
 import bmesh
-import bpy
+import blinder
 import blinder
 import mathutils
 from mathutils import Euler, Matrix, Vector
@@ -53,7 +53,7 @@ def sync(
         if scene is not None and len(scene.view_layers) > 0:
             vl = scene.view_layers[0]
         else:
-            vl = bpy.context.view_layer
+            vl = blinder.context.view_layer
     if vl is not None:
         vl.update()
 
@@ -117,11 +117,11 @@ def get_object(target: ObjectRef) -> blinder.types.Object:
             _ = target.name
         except ReferenceError as exc:
             raise KeyError("Object reference is no longer valid (freed)") from exc
-        if target.name not in bpy.data.objects:
-            raise KeyError(f"Object {target.name!r} is no longer in bpy.data.objects")
+        if target.name not in blinder.data.objects:
+            raise KeyError(f"Object {target.name!r} is no longer in blinder.data.objects")
         return target
     if isinstance(target, str):
-        obj = bpy.data.objects.get(target)
+        obj = blinder.data.objects.get(target)
         if obj is None:
             raise KeyError(f"Object not found: {target!r}")
         return obj
@@ -146,17 +146,17 @@ def _resolve_objects(targets: ObjectRef | Iterable[ObjectRef]) -> list[blinder.t
 def _resolve_collection(collection: CollectionRef | None) -> blinder.types.Collection:
     import blinder
     if collection is None:
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         if scene is None:
             raise RuntimeError("No active scene available")
         return scene.collection
     if isinstance(collection, blinder.types.Collection):
         return collection
     if isinstance(collection, str):
-        col = bpy.data.collections.get(collection)
+        col = blinder.data.collections.get(collection)
         if col is None:
-            col = bpy.data.collections.new(collection)
-            bpy.context.scene.collection.children.link(col)
+            col = blinder.data.collections.new(collection)
+            blinder.context.scene.collection.children.link(col)
         return col
     raise TypeError(f"Expected collection name or blinder.types.Collection, got {type(collection).__name__}")
 
@@ -175,7 +175,7 @@ def _object_alive_in_view_layer(obj: blinder.types.Object | None, view_layer: bl
         name = obj.name
     except ReferenceError:
         return False
-    return name in bpy.data.objects and name in view_layer.objects
+    return name in blinder.data.objects and name in view_layer.objects
 
 
 @contextlib.contextmanager
@@ -187,7 +187,7 @@ def _scoped_selection(
 ) -> Iterator[blinder.types.ViewLayer]:
     """Isolate selection, active object, and mode for an internal `blinder.ops` call and restore on exit."""
     import blinder
-    view_layer = bpy.context.view_layer
+    view_layer = blinder.context.view_layer
     if view_layer is None:
         raise RuntimeError("No active view layer available")
 
@@ -270,7 +270,7 @@ def list_objects(
         col = _resolve_collection(collection)
         pool = list(col.all_objects)
     else:
-        pool = list(bpy.data.objects)
+        pool = list(blinder.data.objects)
     if object_type is not None:
         pool = [o for o in pool if o.type == object_type]
     pool.sort(key=lambda o: o.name)
@@ -282,7 +282,7 @@ def delete(
     *,
     purge_data: bool = True,
 ) -> list[str]:
-    """Delete one or more objects directly via `bpy.data` without touching global selection."""
+    """Delete one or more objects directly via `blinder.data` without touching global selection."""
     objs = _resolve_objects(targets)
     deleted_names: list[str] = []
     candidate_data: list[tuple[str, Any]] = []
@@ -291,23 +291,23 @@ def delete(
         deleted_names.append(obj.name)
         if purge_data and obj.data is not None:
             candidate_data.append((obj.type, obj.data))
-        bpy.data.objects.remove(obj, do_unlink=True)
+        blinder.data.objects.remove(obj, do_unlink=True)
 
     if purge_data:
         _type_collections = {
-            "MESH": bpy.data.meshes,
-            "CAMERA": bpy.data.cameras,
-            "LIGHT": bpy.data.lights,
-            "CURVE": bpy.data.curves,
-            "CURVES": getattr(bpy.data, "hair_curves", None),
-            "ARMATURE": bpy.data.armatures,
-            "FONT": bpy.data.curves,
-            "SURFACE": bpy.data.curves,
-            "META": bpy.data.metaballs,
-            "LATTICE": bpy.data.lattices,
-            "POINTCLOUD": getattr(bpy.data, "pointclouds", None),
-            "VOLUME": getattr(bpy.data, "volumes", None),
-            "GREASEPENCIL": getattr(bpy.data, "grease_pencils", None),
+            "MESH": blinder.data.meshes,
+            "CAMERA": blinder.data.cameras,
+            "LIGHT": blinder.data.lights,
+            "CURVE": blinder.data.curves,
+            "CURVES": getattr(blinder.data, "hair_curves", None),
+            "ARMATURE": blinder.data.armatures,
+            "FONT": blinder.data.curves,
+            "SURFACE": blinder.data.curves,
+            "META": blinder.data.metaballs,
+            "LATTICE": blinder.data.lattices,
+            "POINTCLOUD": getattr(blinder.data, "pointclouds", None),
+            "VOLUME": getattr(blinder.data, "volumes", None),
+            "GREASEPENCIL": getattr(blinder.data, "grease_pencils", None),
         }
         for obj_type, datablock in candidate_data:
             try:
@@ -329,7 +329,7 @@ def duplicate(
     location: Vec3 | None = None,
     collection: CollectionRef | None = None,
 ) -> blinder.types.Object:
-    """Duplicate an object directly via `bpy.data` without altering global selection."""
+    """Duplicate an object directly via `blinder.data` without altering global selection."""
     src = get_object(target)
     dup = src.copy()
     if not linked and src.data is not None:
@@ -346,23 +346,23 @@ def duplicate(
         for col in src.users_collection:
             col.objects.link(dup)
     else:
-        bpy.context.scene.collection.objects.link(dup)
+        blinder.context.scene.collection.objects.link(dup)
 
     return dup
 
 
 def clear_scene(*, purge_orphans: bool = True) -> None:
     """Remove all objects from the current scene and optionally purge orphan data-blocks."""
-    for obj in list(bpy.data.objects):
-        bpy.data.objects.remove(obj, do_unlink=True)
-    if bpy.context.scene is not None and "blinder_scene_ir" in bpy.context.scene:
-        del bpy.context.scene["blinder_scene_ir"]
+    for obj in list(blinder.data.objects):
+        blinder.data.objects.remove(obj, do_unlink=True)
+    if blinder.context.scene is not None and "blinder_scene_ir" in blinder.context.scene:
+        del blinder.context.scene["blinder_scene_ir"]
     if purge_orphans:
-        bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
+        blinder.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
 
 
 # ---------------------------------------------------------------------------
-# Procedural Primitives (Pure bmesh / bpy.data — zero blinder.ops overhead)
+# Procedural Primitives (Pure bmesh / blinder.data — zero blinder.ops overhead)
 # ---------------------------------------------------------------------------
 
 
@@ -387,7 +387,7 @@ def _create_bmesh_object(
     collection: CollectionRef | None = None,
     calc_uvs: bool = False,
 ) -> blinder.types.Object:
-    mesh = bpy.data.meshes.new(f"{name}_Mesh")
+    mesh = blinder.data.meshes.new(f"{name}_Mesh")
     bm = bmesh.new()
     try:
         # bmesh primitive ops only write UVs into a layer that already exists.
@@ -398,7 +398,7 @@ def _create_bmesh_object(
     finally:
         bm.free()
     mesh.update()
-    obj = bpy.data.objects.new(name, mesh)
+    obj = blinder.data.objects.new(name, mesh)
     _apply_initial_transform(obj, location, rotation, scale)
     _resolve_collection(collection).objects.link(obj)
     return obj
@@ -622,11 +622,11 @@ def create_mesh(
     collection: CollectionRef | None = None,
 ) -> blinder.types.Object:
     """Create a mesh object directly from vertex/edge/face sequences."""
-    mesh = bpy.data.meshes.new(f"{name}_Mesh")
+    mesh = blinder.data.meshes.new(f"{name}_Mesh")
     mesh.from_pydata(vertices, edges, faces)
     mesh.validate(verbose=False)
     mesh.update()
-    obj = bpy.data.objects.new(name, mesh)
+    obj = blinder.data.objects.new(name, mesh)
     _apply_initial_transform(obj, location, rotation, scale)
     _resolve_collection(collection).objects.link(obj)
     return obj
@@ -642,7 +642,7 @@ def create_empty(
     display_size: float = 1.0,
     collection: CollectionRef | None = None,
 ) -> blinder.types.Object:
-    obj = bpy.data.objects.new(name, None)
+    obj = blinder.data.objects.new(name, None)
     obj.empty_display_type = display_type
     obj.empty_display_size = float(display_size)
     _apply_initial_transform(obj, location, rotation, scale)
@@ -679,23 +679,23 @@ def create_camera(
     set_active: bool = False,
     collection: CollectionRef | None = None,
 ) -> blinder.types.Object:
-    cam_data = bpy.data.cameras.new(f"{name}_Data")
+    cam_data = blinder.data.cameras.new(f"{name}_Data")
     cam_data.lens = float(lens)
     cam_data.clip_start = float(clip_start)
     cam_data.clip_end = float(clip_end)
-    obj = bpy.data.objects.new(name, cam_data)
+    obj = blinder.data.objects.new(name, cam_data)
     obj.location = Vector(location)
     if rotation is not None:
         obj.rotation_euler = Euler(rotation, "XYZ")
     elif look_at_point is not None:
         _resolve_collection(collection).objects.link(obj)
         look_at(obj, look_at_point)
-        if set_active and bpy.context.scene is not None:
-            bpy.context.scene.camera = obj
+        if set_active and blinder.context.scene is not None:
+            blinder.context.scene.camera = obj
         return obj
     _resolve_collection(collection).objects.link(obj)
-    if set_active and bpy.context.scene is not None:
-        bpy.context.scene.camera = obj
+    if set_active and blinder.context.scene is not None:
+        blinder.context.scene.camera = obj
     return obj
 
 
@@ -711,12 +711,12 @@ def create_light(
     size: float | None = None,
     collection: CollectionRef | None = None,
 ) -> blinder.types.Object:
-    light_data = bpy.data.lights.new(f"{name}_Data", type=light_type)
+    light_data = blinder.data.lights.new(f"{name}_Data", type=light_type)
     light_data.energy = float(energy)
     light_data.color = tuple(float(c) for c in color[:3])
     if size is not None and hasattr(light_data, "size"):
         light_data.size = float(size)
-    obj = bpy.data.objects.new(name, light_data)
+    obj = blinder.data.objects.new(name, light_data)
     obj.location = Vector(location)
     _resolve_collection(collection).objects.link(obj)
     if rotation is not None:
@@ -783,7 +783,7 @@ def set_origin(
     if not objs:
         return []
 
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     prev_cursor = scene.cursor.location.copy() if scene is not None else None
     center_mode = "MEDIAN"
 
@@ -825,7 +825,7 @@ def set_parent(
     *,
     keep_transform: bool = True,
 ) -> blinder.types.Object:
-    """Parent `child` to `parent` using pure `bpy.data` matrix math (zero `blinder.ops`)."""
+    """Parent `child` to `parent` using pure `blinder.data` matrix math (zero `blinder.ops`)."""
     child_obj = get_object(child)
     parent_obj = get_object(parent)
     if child_obj == parent_obj:
@@ -848,7 +848,7 @@ def clear_parent(
     *,
     keep_transform: bool = True,
 ) -> blinder.types.Object:
-    """Clear `child`'s parent using pure `bpy.data` matrix math (zero `blinder.ops`)."""
+    """Clear `child`'s parent using pure `blinder.data` matrix math (zero `blinder.ops`)."""
     child_obj = get_object(child)
     if child_obj.parent is None:
         return child_obj
@@ -1135,9 +1135,9 @@ def create_pbr_material(
     replace: bool = False,
 ) -> blinder.types.Material:
     """Create (or update when `replace=True`) a Principled BSDF PBR material."""
-    mat = bpy.data.materials.get(name) if replace else None
+    mat = blinder.data.materials.get(name) if replace else None
     if mat is None:
-        mat = bpy.data.materials.new(name=name)
+        mat = blinder.data.materials.new(name=name)
     if not mat.use_nodes:
         mat.use_nodes = True
     nt = mat.node_tree
@@ -1171,7 +1171,7 @@ def assign_material(
     """Assign a material (by name or `blinder.types.Material`) to one or more objects."""
     import blinder
     if isinstance(material, str):
-        mat = bpy.data.materials.get(material)
+        mat = blinder.data.materials.get(material)
         if mat is None:
             raise KeyError(f"Material not found: {material!r}")
     elif isinstance(material, blinder.types.Material):
@@ -1215,7 +1215,7 @@ def bounds(
     if _depsgraph is None and (world_space or evaluated):
         sync()
     if evaluated:
-        depsgraph = _depsgraph if _depsgraph is not None else bpy.context.evaluated_depsgraph_get()
+        depsgraph = _depsgraph if _depsgraph is not None else blinder.context.evaluated_depsgraph_get()
         src = obj.evaluated_get(depsgraph)
     else:
         src = obj
@@ -1246,7 +1246,7 @@ def inspect_object(
     if _depsgraph is None:
         sync()
     if evaluated:
-        depsgraph = _depsgraph if _depsgraph is not None else bpy.context.evaluated_depsgraph_get()
+        depsgraph = _depsgraph if _depsgraph is not None else blinder.context.evaluated_depsgraph_get()
         obj_eval = obj.evaluated_get(depsgraph)
     else:
         depsgraph = _depsgraph
@@ -1351,7 +1351,7 @@ def _usd_operator_registered(py_id: str) -> bool:
     confirmed with ``get_rna_type()`` (KeyError when WITH_USD is off).
     """
     import blinder
-    if not bool(getattr(bpy.app.build_options, "usd", False)):
+    if not bool(getattr(blinder.app.build_options, "usd", False)):
         return False
     cat_name, op_name = py_id.split(".", 1)
     cat = getattr(blinder.ops, cat_name, None)
@@ -1439,13 +1439,13 @@ def import_asset(
     params: dict[str, Any] = dict(options or {})
     params["filepath"] = abs_path
 
-    before_ptrs = {o.as_pointer() for o in bpy.data.objects}
+    before_ptrs = {o.as_pointer() for o in blinder.data.objects}
     with _scoped_selection([]):
         res = op(**params)
         if "FINISHED" not in res:
             raise RuntimeError(f"Import ({fmt}) of {abs_path!r} failed: {sorted(res)}")
 
-    imported = [o for o in bpy.data.objects if o.as_pointer() not in before_ptrs]
+    imported = [o for o in blinder.data.objects if o.as_pointer() not in before_ptrs]
     imported.sort(key=lambda o: o.name)
 
     if collection is not None and imported:

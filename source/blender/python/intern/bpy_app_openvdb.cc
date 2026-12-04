@@ -31,7 +31,7 @@ static PyStructSequence_Field app_openvdb_info_fields[] = {
 };
 
 static PyStructSequence_Desc app_openvdb_info_desc = {
-    /*name*/ "bpy.app.openvdb",
+    /*name*/ "blinder.app.openvdb",
     /*doc*/ "This module contains information about OpenVDB blender is linked against",
     /*fields*/ app_openvdb_info_fields,
     /*n_in_sequence*/ ARRAY_SIZE(app_openvdb_info_fields) - 1,

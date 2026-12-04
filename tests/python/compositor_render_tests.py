@@ -11,14 +11,14 @@ from pathlib import Path
 
 # When run from inside Blender, render and exit.
 try:
-    import bpy
+    import blinder
     inside_blender = True
 except ImportError:
     inside_blender = False
 
 
 def get_compositor_device_setter_script(execution_device: str) -> str:
-    return f"import bpy; bpy.data.scenes[0].render.compositor_device = '{execution_device}'"
+    return f"import blinder; blinder.data.scenes[0].render.compositor_device = '{execution_device}'"
 
 
 def get_arguments(filepath: Path, output_filepath: Path, backend: str) -> list[str | Path]:

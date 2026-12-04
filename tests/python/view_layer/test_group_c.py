@@ -24,13 +24,13 @@ class UnitTesting(ViewLayerTesting):
         More advanced creation of group from a collection not directly linked
         to the scene layer.
         """
-        import bpy
-        scene = bpy.context.scene
+        import blinder
+        scene = blinder.context.scene
 
         # clean slate
         self.cleanup_tree()
 
-        children = [bpy.data.objects.new("Child", None) for i in range(3)]
+        children = [blinder.data.objects.new("Child", None) for i in range(3)]
         master_collection = scene.master_collection
 
         grandma_scene_collection = master_collection.collections.new('Grand-Mother')
@@ -43,13 +43,13 @@ class UnitTesting(ViewLayerTesting):
         mom_layer_collection = grandma_layer_collection.collections[mom_scene_collection.name]
 
         # update depsgraph
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
 
         # create group
         _group = mom_layer_collection.create_group()
 
         # update depsgraph
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
 
 
 # ############################################################

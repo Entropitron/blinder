@@ -18,7 +18,7 @@ import random
 from typing import Any, Sequence
 
 import bmesh
-import bpy
+import blinder
 from mathutils import Matrix, Quaternion, Vector
 
 from . import api, spatial
@@ -189,12 +189,12 @@ def _mesh_from_boxes(name: str, boxes: Sequence[Sequence[float]], collection: ap
     try:
         for box in boxes:
             _add_box(bm, box)
-        mesh = bpy.data.meshes.new(f"{name}_Mesh")
+        mesh = blinder.data.meshes.new(f"{name}_Mesh")
         bm.to_mesh(mesh)
     finally:
         bm.free()
     mesh.update()
-    obj = bpy.data.objects.new(name, mesh)
+    obj = blinder.data.objects.new(name, mesh)
     api._resolve_collection(collection).objects.link(obj)
     _ensure_outward(obj)
     api.uv_smart_project(obj)
@@ -202,13 +202,13 @@ def _mesh_from_boxes(name: str, boxes: Sequence[Sequence[float]], collection: ap
 
 
 def _link_mesh(name: str, bm: bmesh.types.BMesh, collection: api.CollectionRef | None) -> blinder.types.Object:
-    mesh = bpy.data.meshes.new(f"{name}_Mesh")
+    mesh = blinder.data.meshes.new(f"{name}_Mesh")
     try:
         bm.to_mesh(mesh)
     finally:
         bm.free()
     mesh.update()
-    obj = bpy.data.objects.new(name, mesh)
+    obj = blinder.data.objects.new(name, mesh)
     api._resolve_collection(collection).objects.link(obj)
     _ensure_outward(obj)
     api.uv_smart_project(obj)
@@ -241,7 +241,7 @@ def _material_for(root: str, role: str, materials: Any) -> blinder.types.Materia
 
     mat_name = f"{root}_{role}"
     if isinstance(spec, str):
-        existing = bpy.data.materials.get(spec)
+        existing = blinder.data.materials.get(spec)
         if existing is not None:
             return existing
         mat_name = spec
@@ -1292,7 +1292,7 @@ def scatter_on_surface(
 
     api.sync()
     meshes = _surface_meshes(surface)
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
     infos = []
     for mesh_obj in meshes:
         info = spatial._build_world_mesh_bvh(mesh_obj, depsgraph, evaluated=False)

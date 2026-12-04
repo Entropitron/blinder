@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 
 from ...io.com import gltf2_io
 from ...io.exp.user_extensions import export_user_extensions
@@ -25,18 +25,18 @@ def gather_gltf2(export_settings):
     scenes = []
     animations = []  # unfortunately animations in gltf2 are just as 'root' as scenes.
     active_scene = None
-    store_user_scene = bpy.context.scene
+    store_user_scene = blinder.context.scene
     if export_settings['gltf_collection'] == "" and export_settings['gltf_active_scene'] is False:
         # If no collection export and no active scene export, we need to export all scenes
-        scenes_to_export = bpy.data.scenes
+        scenes_to_export = blinder.data.scenes
     elif export_settings['gltf_collection'] == "" and export_settings['gltf_active_scene'] is True:
         # If no collection export and active scene export, we need to export only the active scene
         scenes_to_export = [
-            scene for scene in bpy.data.scenes if scene.name == store_user_scene.name]
+            scene for scene in blinder.data.scenes if scene.name == store_user_scene.name]
     elif export_settings['gltf_collection'] != "":
         # If collection export, we need to export only the collection, so keeping only the active scene
         scenes_to_export = [
-            scene for scene in bpy.data.scenes if scene.name == store_user_scene.name]
+            scene for scene in blinder.data.scenes if scene.name == store_user_scene.name]
     else:
         # This should never happen
         raise Exception("Unknown export settings")
@@ -47,11 +47,11 @@ def gather_gltf2(export_settings):
             # resetting object cache
             get_cache_data.reset_cache()
             animations += gather_animations(export_settings)
-        if bpy.context.scene.name == store_user_scene.name:
+        if blinder.context.scene.name == store_user_scene.name:
             active_scene = len(scenes) - 1
 
     # restore user scene
-    bpy.context.window.scene = store_user_scene
+    blinder.context.window.scene = store_user_scene
     return active_scene, scenes, animations
 
 
@@ -87,7 +87,7 @@ def __gather_scene(blender_scene, export_settings):
             # If case of collection export, use custom properties of the collection instead of the scene
             # So Collection custom properties are exported as glTF Scene extras
             export_settings['KHR_animation_pointer']['extras']['scenes'][id(
-                bpy.data.collections[export_settings['gltf_collection']])]['glTF_extras'] = scene
+                blinder.data.collections[export_settings['gltf_collection']])]['glTF_extras'] = scene
         else:
             export_settings['KHR_animation_pointer']['extras']['objects'][id(blender_scene)]['glTF_extras'] = scene
 
@@ -128,7 +128,7 @@ def __gather_scene(blender_scene, export_settings):
                 else:
                     export_settings['gltf_collection_center'] = Vector((0.0, 0.0, 0.0))
             case 'INSTANCE_OFFSET':
-                export_settings['gltf_collection_center'] = bpy.data.collections[export_settings['gltf_collection']].instance_offset
+                export_settings['gltf_collection_center'] = blinder.data.collections[export_settings['gltf_collection']].instance_offset
 
     vtree.variants_reset_to_original()
 
@@ -181,7 +181,7 @@ def __gather_extras(blender_object, export_settings):
         # If case of collection export, use custom properties of the collection instead of the scene
         # So Collection custom properties are exported as glTF Scene extras
         if export_settings['gltf_collection']:
-            return generate_extras(bpy.data.collections[export_settings['gltf_collection']], 'scenes', export_settings)
+            return generate_extras(blinder.data.collections[export_settings['gltf_collection']], 'scenes', export_settings)
         return generate_extras(blender_object, 'objects', export_settings)
     return None
 

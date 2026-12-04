@@ -7,11 +7,11 @@ import api
 
 def _run(args):
     import blinder
-    import bpy
+    import blinder
     import time
 
     device_type, _ = (args['device_type'].split("-") + [""])[:2]
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     scene.render.compositor_device = ('CPU' if device_type == 'CPU' else 'GPU')
 
     test_time_start = time.time()

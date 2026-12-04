@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from ...io.com.constants import GLTF_IOR, BLENDER_COAT_ROUGHNESS
 from ...io.com.gltf2_io import TextureInfo, MaterialNormalTextureInfoClass
 from ..com.material_helpers import get_gltf_node_name, create_settings_group
@@ -1031,8 +1031,8 @@ def make_settings_node(mh):
 
 def get_settings_group():
     gltf_node_group_name = get_gltf_node_name()
-    if gltf_node_group_name in bpy.data.node_groups:
-        gltf_node_group = bpy.data.node_groups[gltf_node_group_name]
+    if gltf_node_group_name in blinder.data.node_groups:
+        gltf_node_group = blinder.data.node_groups[gltf_node_group_name]
     else:
         # Create a new node group
         gltf_node_group = create_settings_group(gltf_node_group_name)

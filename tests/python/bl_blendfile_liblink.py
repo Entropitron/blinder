@@ -9,7 +9,7 @@ __all__ = (
     "main",
 )
 
-import bpy
+import blinder
 import os
 import sys
 from pathlib import Path
@@ -34,20 +34,20 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
         link_dir = os.path.join(output_lib_path, "Mesh")
         blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=False)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 0)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 0)
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
-        orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
+        orig_data = self.blender_data_to_tuple(blinder.data, "orig_data")
 
         output_work_path = os.path.join(output_dir, self.unique_blendfile_name("blendfile"))
         blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
         blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
-        read_data = self.blender_data_to_tuple(bpy.data, "read_data")
+        read_data = self.blender_data_to_tuple(blinder.data, "read_data")
 
         # Since there is no usage of linked mesh, it is lost during save/reload.
-        self.assertEqual(len(bpy.data.meshes), 0)
+        self.assertEqual(len(blinder.data.meshes), 0)
         self.assertNotEqual(orig_data, read_data)
 
         # Simple link of a single ObData with obdata instantiation.
@@ -56,16 +56,16 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
         link_dir = os.path.join(output_lib_path, "Mesh")
         blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=True)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)  # Instance created for the mesh ObData.
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)  # Instance created for the mesh ObData.
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
-        orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
+        orig_data = self.blender_data_to_tuple(blinder.data, "orig_data")
 
         blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
         blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
-        read_data = self.blender_data_to_tuple(bpy.data, "read_data")
+        read_data = self.blender_data_to_tuple(blinder.data, "read_data")
 
         self.assertEqual(orig_data, read_data)
 
@@ -75,16 +75,16 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
         link_dir = os.path.join(output_lib_path, "Object")
         blinder.ops.wm.link(directory=link_dir, filename="LibMesh")
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
-        orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
+        orig_data = self.blender_data_to_tuple(blinder.data, "orig_data")
 
         blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
         blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
-        read_data = self.blender_data_to_tuple(bpy.data, "read_data")
+        read_data = self.blender_data_to_tuple(blinder.data, "read_data")
 
         self.assertEqual(orig_data, read_data)
 
@@ -94,16 +94,16 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
         link_dir = os.path.join(output_lib_path, "Collection")
         blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_collections=True)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 2)  # linked object and local empty instancing the collection
-        self.assertEqual(len(bpy.data.collections), 1)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 2)  # linked object and local empty instancing the collection
+        self.assertEqual(len(blinder.data.collections), 1)  # Scene's master collection is not listed here
 
-        orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
+        orig_data = self.blender_data_to_tuple(blinder.data, "orig_data")
 
         blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
         blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
-        read_data = self.blender_data_to_tuple(bpy.data, "read_data")
+        read_data = self.blender_data_to_tuple(blinder.data, "read_data")
 
         self.assertEqual(orig_data, read_data)
 
@@ -113,18 +113,18 @@ class TestBlendLibLinkSaveLoadBasic(TestBlendLibLinkHelper):
         link_dir = os.path.join(output_lib_path, "Collection")
         blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_collections=False)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)
-        self.assertEqual(len(bpy.data.collections), 1)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)
+        self.assertEqual(len(blinder.data.collections), 1)  # Scene's master collection is not listed here
         # Linked collection should have been added to the scene's master collection children.
-        self.assertIn(bpy.data.collections[0], set(bpy.data.scenes[0].collection.children))
+        self.assertIn(blinder.data.collections[0], set(blinder.data.scenes[0].collection.children))
 
-        orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
+        orig_data = self.blender_data_to_tuple(blinder.data, "orig_data")
 
         blinder.ops.wm.save_as_mainfile(filepath=output_work_path, check_existing=False, compress=False)
         blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
-        read_data = self.blender_data_to_tuple(bpy.data, "read_data")
+        read_data = self.blender_data_to_tuple(blinder.data, "read_data")
 
         self.assertEqual(orig_data, read_data)
 
@@ -145,15 +145,15 @@ class TestBlendLibLinkIndirect(TestBlendLibLinkHelper):
         link_dir = os.path.join(output_lib_path, "Mesh")
         blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=False)
 
-        self.assertEqual(len(bpy.data.images), 1)
-        self.assertEqual(len(bpy.data.materials), 1)
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 0)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.images), 1)
+        self.assertEqual(len(blinder.data.materials), 1)
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 0)
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
-        mesh = bpy.data.meshes[0]
-        material = bpy.data.materials[0]
-        image = bpy.data.images[0]
+        mesh = blinder.data.meshes[0]
+        material = blinder.data.materials[0]
+        image = blinder.data.images[0]
 
         self.assertIsNotNone(image.library)
         self.assertFalse(image.use_fake_user)  # Fake user is cleared when linking.
@@ -173,10 +173,10 @@ class TestBlendLibLinkIndirect(TestBlendLibLinkHelper):
         # Even if explicitly linked by the user, unused linked IDs are considered indirectly linked.
         self.assertTrue(mesh.is_library_indirect)
 
-        ob = bpy.data.objects.new("LocalMesh", mesh)
-        coll = bpy.data.collections.new("LocalMesh")
+        ob = blinder.data.objects.new("LocalMesh", mesh)
+        coll = blinder.data.collections.new("LocalMesh")
         coll.objects.link(ob)
-        bpy.context.scene.collection.children.link(coll)
+        blinder.context.scene.collection.children.link(coll)
 
         self.assertEqual(image.users, 1)
         self.assertTrue(image.is_library_indirect)
@@ -212,15 +212,15 @@ class TestBlendLibLinkIndirect(TestBlendLibLinkHelper):
 
         blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
-        self.assertEqual(len(bpy.data.images), 1)
-        self.assertEqual(len(bpy.data.materials), 1)
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)
-        self.assertEqual(len(bpy.data.collections), 1)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.images), 1)
+        self.assertEqual(len(blinder.data.materials), 1)
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)
+        self.assertEqual(len(blinder.data.collections), 1)  # Scene's master collection is not listed here
 
-        mesh = bpy.data.meshes[0]
-        material = bpy.data.materials[0]
-        image = bpy.data.images[0]
+        mesh = blinder.data.meshes[0]
+        material = blinder.data.materials[0]
+        image = blinder.data.images[0]
 
         self.assertIsNotNone(image.library)
         self.assertFalse(image.use_fake_user)  # Fake user is cleared when linking.
@@ -254,31 +254,31 @@ class TestBlendLibLinkAnimation(TestBlendLibLinkHelper):
         link_dir = os.path.join(output_lib_path, "Collection")
         blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_collections=False, instance_object_data=False)
 
-        self.assertIsNotNone(bpy.data.meshes[0].library)
-        self.assertEqual(bpy.data.meshes[0].users, 1)
-        self.assertEqual(len(bpy.data.objects), 2)
-        self.assertIsNotNone(bpy.data.objects[0].library)
-        self.assertEqual(bpy.data.objects[0].users, 1)
-        self.assertIsNotNone(bpy.data.objects[1].library)
-        self.assertEqual(bpy.data.objects[1].users, 1)
-        self.assertEqual(len(bpy.data.collections), 1)  # Scene's master collection is not listed here
-        self.assertIsNotNone(bpy.data.collections[0].library)
-        self.assertEqual(bpy.data.collections[0].users, 1)
-        self.assertEqual(len(bpy.data.actions), 2)
-        self.assertIsNotNone(bpy.data.actions[0].library)
-        self.assertEqual(bpy.data.actions[0].users, 1)
-        self.assertIsNotNone(bpy.data.actions[1].library)
-        self.assertEqual(bpy.data.actions[1].users, 1)
+        self.assertIsNotNone(blinder.data.meshes[0].library)
+        self.assertEqual(blinder.data.meshes[0].users, 1)
+        self.assertEqual(len(blinder.data.objects), 2)
+        self.assertIsNotNone(blinder.data.objects[0].library)
+        self.assertEqual(blinder.data.objects[0].users, 1)
+        self.assertIsNotNone(blinder.data.objects[1].library)
+        self.assertEqual(blinder.data.objects[1].users, 1)
+        self.assertEqual(len(blinder.data.collections), 1)  # Scene's master collection is not listed here
+        self.assertIsNotNone(blinder.data.collections[0].library)
+        self.assertEqual(blinder.data.collections[0].users, 1)
+        self.assertEqual(len(blinder.data.actions), 2)
+        self.assertIsNotNone(blinder.data.actions[0].library)
+        self.assertEqual(blinder.data.actions[0].users, 1)
+        self.assertIsNotNone(blinder.data.actions[1].library)
+        self.assertEqual(blinder.data.actions[1].users, 1)
 
         # Validate animation evaluation.
-        bpy.context.scene.frame_set(1)
-        self.assertEqual(bpy.data.objects["LibController"].location[0], 0.0)
-        self.assertEqual(bpy.data.objects["LibMesh"].location[0], bpy.data.objects["LibController"].location[0])
-        self.assertEqual(bpy.data.objects["LibMesh"].location[1], 0.0)
-        bpy.context.scene.frame_set(10)
-        self.assertEqual(bpy.data.objects["LibController"].location[0], 5.0)
-        self.assertEqual(bpy.data.objects["LibMesh"].location[0], bpy.data.objects["LibController"].location[0])
-        self.assertEqual(bpy.data.objects["LibMesh"].location[1], -5.0)
+        blinder.context.scene.frame_set(1)
+        self.assertEqual(blinder.data.objects["LibController"].location[0], 0.0)
+        self.assertEqual(blinder.data.objects["LibMesh"].location[0], blinder.data.objects["LibController"].location[0])
+        self.assertEqual(blinder.data.objects["LibMesh"].location[1], 0.0)
+        blinder.context.scene.frame_set(10)
+        self.assertEqual(blinder.data.objects["LibController"].location[0], 5.0)
+        self.assertEqual(blinder.data.objects["LibMesh"].location[0], blinder.data.objects["LibController"].location[0])
+        self.assertEqual(blinder.data.objects["LibMesh"].location[1], -5.0)
 
 
 class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
@@ -298,20 +298,20 @@ class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
         blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=False, do_reuse_local_id=False)
 
-        self.assertEqual(len(bpy.data.images), 1)
-        self.assertIsNotNone(bpy.data.images[0].library)
-        self.assertEqual(bpy.data.images[0].users, 1)
-        self.assertNotEqual(len(bpy.data.images[0].pixels), 0)
-        self.assertTrue(bpy.data.images[0].has_data)
-        self.assertEqual(len(bpy.data.materials), 1)
-        self.assertIsNotNone(bpy.data.materials[0].library)
-        self.assertEqual(bpy.data.materials[0].users, 1)  # Fake user is cleared when linking.
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertIsNone(bpy.data.meshes[0].library)
-        self.assertFalse(bpy.data.meshes[0].use_fake_user)
-        self.assertEqual(bpy.data.meshes[0].users, 0)
-        self.assertEqual(len(bpy.data.objects), 0)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.images), 1)
+        self.assertIsNotNone(blinder.data.images[0].library)
+        self.assertEqual(blinder.data.images[0].users, 1)
+        self.assertNotEqual(len(blinder.data.images[0].pixels), 0)
+        self.assertTrue(blinder.data.images[0].has_data)
+        self.assertEqual(len(blinder.data.materials), 1)
+        self.assertIsNotNone(blinder.data.materials[0].library)
+        self.assertEqual(blinder.data.materials[0].users, 1)  # Fake user is cleared when linking.
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertIsNone(blinder.data.meshes[0].library)
+        self.assertFalse(blinder.data.meshes[0].use_fake_user)
+        self.assertEqual(blinder.data.meshes[0].users, 0)
+        self.assertEqual(len(blinder.data.objects), 0)
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
         # Simple append of a single ObData with obdata instantiation.
         self.reset_blender()
@@ -320,21 +320,21 @@ class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
         blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=True, set_fake=False, use_recursive=False, do_reuse_local_id=False)
 
-        self.assertEqual(len(bpy.data.images), 1)
-        self.assertIsNotNone(bpy.data.images[0].library)
-        self.assertEqual(bpy.data.images[0].users, 1)
-        self.assertNotEqual(len(bpy.data.images[0].pixels), 0)
-        self.assertTrue(bpy.data.images[0].has_data)
-        self.assertEqual(len(bpy.data.materials), 1)
-        self.assertIsNotNone(bpy.data.materials[0].library)
-        self.assertEqual(bpy.data.materials[0].users, 1)  # Fake user is cleared when linking.
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertIsNone(bpy.data.meshes[0].library)
-        self.assertFalse(bpy.data.meshes[0].use_fake_user)
-        self.assertEqual(bpy.data.meshes[0].users, 1)
-        self.assertEqual(len(bpy.data.objects), 1)  # Instance created for the mesh ObData.
-        self.assertIsNone(bpy.data.objects[0].library)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.images), 1)
+        self.assertIsNotNone(blinder.data.images[0].library)
+        self.assertEqual(blinder.data.images[0].users, 1)
+        self.assertNotEqual(len(blinder.data.images[0].pixels), 0)
+        self.assertTrue(blinder.data.images[0].has_data)
+        self.assertEqual(len(blinder.data.materials), 1)
+        self.assertIsNotNone(blinder.data.materials[0].library)
+        self.assertEqual(blinder.data.materials[0].users, 1)  # Fake user is cleared when linking.
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertIsNone(blinder.data.meshes[0].library)
+        self.assertFalse(blinder.data.meshes[0].use_fake_user)
+        self.assertEqual(blinder.data.meshes[0].users, 1)
+        self.assertEqual(len(blinder.data.objects), 1)  # Instance created for the mesh ObData.
+        self.assertIsNone(blinder.data.objects[0].library)
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
         # Simple append of a single ObData with fake user.
         self.reset_blender()
@@ -343,20 +343,20 @@ class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
         blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=True, use_recursive=False, do_reuse_local_id=False)
 
-        self.assertEqual(len(bpy.data.images), 1)
-        self.assertIsNotNone(bpy.data.images[0].library)
-        self.assertEqual(bpy.data.images[0].users, 1)
-        self.assertNotEqual(len(bpy.data.images[0].pixels), 0)
-        self.assertTrue(bpy.data.images[0].has_data)
-        self.assertEqual(len(bpy.data.materials), 1)
-        self.assertIsNotNone(bpy.data.materials[0].library)
-        self.assertEqual(bpy.data.materials[0].users, 1)  # Fake user is cleared when linking.
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertIsNone(bpy.data.meshes[0].library)
-        self.assertTrue(bpy.data.meshes[0].use_fake_user)
-        self.assertEqual(bpy.data.meshes[0].users, 1)
-        self.assertEqual(len(bpy.data.objects), 0)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.images), 1)
+        self.assertIsNotNone(blinder.data.images[0].library)
+        self.assertEqual(blinder.data.images[0].users, 1)
+        self.assertNotEqual(len(blinder.data.images[0].pixels), 0)
+        self.assertTrue(blinder.data.images[0].has_data)
+        self.assertEqual(len(blinder.data.materials), 1)
+        self.assertIsNotNone(blinder.data.materials[0].library)
+        self.assertEqual(blinder.data.materials[0].users, 1)  # Fake user is cleared when linking.
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertIsNone(blinder.data.meshes[0].library)
+        self.assertTrue(blinder.data.meshes[0].use_fake_user)
+        self.assertEqual(blinder.data.meshes[0].users, 1)
+        self.assertEqual(len(blinder.data.objects), 0)
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
         # Simple append of a single Object.
         self.reset_blender()
@@ -365,21 +365,21 @@ class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
         blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=False, do_reuse_local_id=False)
 
-        self.assertEqual(len(bpy.data.images), 1)
-        self.assertIsNotNone(bpy.data.images[0].library)
-        self.assertEqual(bpy.data.images[0].users, 1)
-        self.assertNotEqual(len(bpy.data.images[0].pixels), 0)
-        self.assertTrue(bpy.data.images[0].has_data)
-        self.assertEqual(len(bpy.data.materials), 1)
-        self.assertIsNotNone(bpy.data.materials[0].library)
-        self.assertEqual(bpy.data.materials[0].users, 1)  # Fake user is cleared when linking.
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertIsNone(bpy.data.meshes[0].library)
-        self.assertEqual(bpy.data.meshes[0].users, 1)
-        self.assertEqual(len(bpy.data.objects), 1)
-        self.assertIsNone(bpy.data.objects[0].library)
-        self.assertEqual(bpy.data.objects[0].users, 1)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.images), 1)
+        self.assertIsNotNone(blinder.data.images[0].library)
+        self.assertEqual(blinder.data.images[0].users, 1)
+        self.assertNotEqual(len(blinder.data.images[0].pixels), 0)
+        self.assertTrue(blinder.data.images[0].has_data)
+        self.assertEqual(len(blinder.data.materials), 1)
+        self.assertIsNotNone(blinder.data.materials[0].library)
+        self.assertEqual(blinder.data.materials[0].users, 1)  # Fake user is cleared when linking.
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertIsNone(blinder.data.meshes[0].library)
+        self.assertEqual(blinder.data.meshes[0].users, 1)
+        self.assertEqual(len(blinder.data.objects), 1)
+        self.assertIsNone(blinder.data.objects[0].library)
+        self.assertEqual(blinder.data.objects[0].users, 1)
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
         # Simple recursive append of a single Object.
         self.reset_blender()
@@ -388,21 +388,21 @@ class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
         blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=False)
 
-        self.assertEqual(len(bpy.data.images), 1)
-        self.assertIsNone(bpy.data.images[0].library)
-        self.assertEqual(bpy.data.images[0].users, 1)
-        self.assertNotEqual(len(bpy.data.images[0].pixels), 0)
-        self.assertTrue(bpy.data.images[0].has_data)
-        self.assertEqual(len(bpy.data.materials), 1)
-        self.assertIsNone(bpy.data.materials[0].library)
-        self.assertEqual(bpy.data.materials[0].users, 1)  # Fake user is cleared when appending.
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertIsNone(bpy.data.meshes[0].library)
-        self.assertEqual(bpy.data.meshes[0].users, 1)
-        self.assertEqual(len(bpy.data.objects), 1)
-        self.assertIsNone(bpy.data.objects[0].library)
-        self.assertEqual(bpy.data.objects[0].users, 1)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.images), 1)
+        self.assertIsNone(blinder.data.images[0].library)
+        self.assertEqual(blinder.data.images[0].users, 1)
+        self.assertNotEqual(len(blinder.data.images[0].pixels), 0)
+        self.assertTrue(blinder.data.images[0].has_data)
+        self.assertEqual(len(blinder.data.materials), 1)
+        self.assertIsNone(blinder.data.materials[0].library)
+        self.assertEqual(blinder.data.materials[0].users, 1)  # Fake user is cleared when appending.
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertIsNone(blinder.data.meshes[0].library)
+        self.assertEqual(blinder.data.meshes[0].users, 1)
+        self.assertEqual(len(blinder.data.objects), 1)
+        self.assertIsNone(blinder.data.objects[0].library)
+        self.assertEqual(blinder.data.objects[0].users, 1)
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
         # Simple recursive append of a single Collection.
         self.reset_blender()
@@ -411,22 +411,22 @@ class TestBlendLibAppendBasic(TestBlendLibLinkHelper):
         blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=False)
 
-        self.assertEqual(len(bpy.data.images), 1)
-        self.assertIsNone(bpy.data.images[0].library)
-        self.assertEqual(bpy.data.images[0].users, 1)
-        self.assertNotEqual(len(bpy.data.images[0].pixels), 0)
-        self.assertTrue(bpy.data.images[0].has_data)
-        self.assertEqual(len(bpy.data.materials), 1)
-        self.assertIsNone(bpy.data.materials[0].library)
-        self.assertEqual(bpy.data.materials[0].users, 1)  # Fake user is cleared when appending.
-        self.assertIsNone(bpy.data.meshes[0].library)
-        self.assertEqual(bpy.data.meshes[0].users, 1)
-        self.assertEqual(len(bpy.data.objects), 1)
-        self.assertIsNone(bpy.data.objects[0].library)
-        self.assertEqual(bpy.data.objects[0].users, 1)
-        self.assertEqual(len(bpy.data.collections), 1)  # Scene's master collection is not listed here
-        self.assertIsNone(bpy.data.collections[0].library)
-        self.assertEqual(bpy.data.collections[0].users, 1)
+        self.assertEqual(len(blinder.data.images), 1)
+        self.assertIsNone(blinder.data.images[0].library)
+        self.assertEqual(blinder.data.images[0].users, 1)
+        self.assertNotEqual(len(blinder.data.images[0].pixels), 0)
+        self.assertTrue(blinder.data.images[0].has_data)
+        self.assertEqual(len(blinder.data.materials), 1)
+        self.assertIsNone(blinder.data.materials[0].library)
+        self.assertEqual(blinder.data.materials[0].users, 1)  # Fake user is cleared when appending.
+        self.assertIsNone(blinder.data.meshes[0].library)
+        self.assertEqual(blinder.data.meshes[0].users, 1)
+        self.assertEqual(len(blinder.data.objects), 1)
+        self.assertIsNone(blinder.data.objects[0].library)
+        self.assertEqual(blinder.data.objects[0].users, 1)
+        self.assertEqual(len(blinder.data.collections), 1)  # Scene's master collection is not listed here
+        self.assertIsNone(blinder.data.collections[0].library)
+        self.assertEqual(blinder.data.collections[0].users, 1)
 
 
 class TestBlendLibAppendReuseID(TestBlendLibLinkHelper):
@@ -446,51 +446,51 @@ class TestBlendLibAppendReuseID(TestBlendLibLinkHelper):
         blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=False)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertIsNone(bpy.data.meshes[0].library)
-        self.assertFalse(bpy.data.meshes[0].use_fake_user)
-        self.assertEqual(bpy.data.meshes[0].users, 1)
-        self.assertIsNotNone(bpy.data.meshes[0].library_weak_reference)
-        self.assertEqual(bpy.data.meshes[0].library_weak_reference.filepath, output_lib_path)
-        self.assertEqual(bpy.data.meshes[0].library_weak_reference.id_name, "MELibMesh")
-        self.assertEqual(len(bpy.data.objects), 1)
-        for ob in bpy.data.objects:
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertIsNone(blinder.data.meshes[0].library)
+        self.assertFalse(blinder.data.meshes[0].use_fake_user)
+        self.assertEqual(blinder.data.meshes[0].users, 1)
+        self.assertIsNotNone(blinder.data.meshes[0].library_weak_reference)
+        self.assertEqual(blinder.data.meshes[0].library_weak_reference.filepath, output_lib_path)
+        self.assertEqual(blinder.data.meshes[0].library_weak_reference.id_name, "MELibMesh")
+        self.assertEqual(len(blinder.data.objects), 1)
+        for ob in blinder.data.objects:
             self.assertIsNone(ob.library)
             self.assertIsNone(ob.library_weak_reference)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
         blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=True)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertIsNone(bpy.data.meshes[0].library)
-        self.assertFalse(bpy.data.meshes[0].use_fake_user)
-        self.assertEqual(bpy.data.meshes[0].users, 2)
-        self.assertIsNotNone(bpy.data.meshes[0].library_weak_reference)
-        self.assertEqual(bpy.data.meshes[0].library_weak_reference.filepath, output_lib_path)
-        self.assertEqual(bpy.data.meshes[0].library_weak_reference.id_name, "MELibMesh")
-        self.assertEqual(len(bpy.data.objects), 2)
-        for ob in bpy.data.objects:
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertIsNone(blinder.data.meshes[0].library)
+        self.assertFalse(blinder.data.meshes[0].use_fake_user)
+        self.assertEqual(blinder.data.meshes[0].users, 2)
+        self.assertIsNotNone(blinder.data.meshes[0].library_weak_reference)
+        self.assertEqual(blinder.data.meshes[0].library_weak_reference.filepath, output_lib_path)
+        self.assertEqual(blinder.data.meshes[0].library_weak_reference.id_name, "MELibMesh")
+        self.assertEqual(len(blinder.data.objects), 2)
+        for ob in blinder.data.objects:
             self.assertIsNone(ob.library)
             self.assertIsNone(ob.library_weak_reference)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
         blinder.ops.wm.append(directory=link_dir, filename="LibMesh",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=False)
 
-        self.assertEqual(len(bpy.data.meshes), 2)
-        self.assertIsNone(bpy.data.meshes[0].library_weak_reference)
-        self.assertIsNone(bpy.data.meshes[1].library)
-        self.assertFalse(bpy.data.meshes[1].use_fake_user)
-        self.assertEqual(bpy.data.meshes[1].users, 1)
-        self.assertIsNotNone(bpy.data.meshes[1].library_weak_reference)
-        self.assertEqual(bpy.data.meshes[1].library_weak_reference.filepath, output_lib_path)
-        self.assertEqual(bpy.data.meshes[1].library_weak_reference.id_name, "MELibMesh")
-        self.assertEqual(len(bpy.data.objects), 3)
-        for ob in bpy.data.objects:
+        self.assertEqual(len(blinder.data.meshes), 2)
+        self.assertIsNone(blinder.data.meshes[0].library_weak_reference)
+        self.assertIsNone(blinder.data.meshes[1].library)
+        self.assertFalse(blinder.data.meshes[1].use_fake_user)
+        self.assertEqual(blinder.data.meshes[1].users, 1)
+        self.assertIsNotNone(blinder.data.meshes[1].library_weak_reference)
+        self.assertEqual(blinder.data.meshes[1].library_weak_reference.filepath, output_lib_path)
+        self.assertEqual(blinder.data.meshes[1].library_weak_reference.id_name, "MELibMesh")
+        self.assertEqual(len(blinder.data.objects), 3)
+        for ob in blinder.data.objects:
             self.assertIsNone(ob.library)
             self.assertIsNone(ob.library_weak_reference)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
 
 class TestBlendLibAppendCollectionInstances(TestBlendLibLinkHelper):
@@ -515,20 +515,20 @@ class TestBlendLibAppendCollectionInstances(TestBlendLibLinkHelper):
         blinder.ops.wm.append(directory=str(link_dir), filename="Coll_154707_Data_Instance",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=False)
 
-        self.assertEqual(len(bpy.data.collections), 1)
-        self.assertEqual(len(bpy.data.meshes), 2)
-        self.assertEqual(len(bpy.data.objects), 3)
-        self.assertEqual(bpy.data.collections[0].users, 1)
-        self.assertEqual(bpy.data.meshes[0].users, 1)
-        self.assertEqual(bpy.data.meshes[1].users, 1)
-        self.assertEqual(bpy.data.objects["Coll_154707_Data_Instance"].users, 2)
-        self.assertEqual(bpy.data.objects["Plane_A"].users, 1)
-        self.assertEqual(bpy.data.objects["Plane_B"].users, 1)
+        self.assertEqual(len(blinder.data.collections), 1)
+        self.assertEqual(len(blinder.data.meshes), 2)
+        self.assertEqual(len(blinder.data.objects), 3)
+        self.assertEqual(blinder.data.collections[0].users, 1)
+        self.assertEqual(blinder.data.meshes[0].users, 1)
+        self.assertEqual(blinder.data.meshes[1].users, 1)
+        self.assertEqual(blinder.data.objects["Coll_154707_Data_Instance"].users, 2)
+        self.assertEqual(blinder.data.objects["Plane_A"].users, 1)
+        self.assertEqual(blinder.data.objects["Plane_B"].users, 1)
 
         self.assert_contains_all(
-            bpy.context.scene.collection.all_objects, ["Coll_154707_Data_Instance"])
+            blinder.context.scene.collection.all_objects, ["Coll_154707_Data_Instance"])
         self.assert_contains_all(
-            bpy.data.collections["Coll_154707_Data"].all_objects, ["Plane_A", "Plane_B"])
+            blinder.data.collections["Coll_154707_Data"].all_objects, ["Plane_A", "Plane_B"])
 
     def test_recusive_instantiation(self):
         # Append collection instances (see issue #155006)
@@ -540,26 +540,26 @@ class TestBlendLibAppendCollectionInstances(TestBlendLibLinkHelper):
         blinder.ops.wm.append(directory=str(link_dir), filename="Coll_155006_A_Instance",
                           instance_object_data=False, set_fake=False, use_recursive=True, do_reuse_local_id=False)
 
-        self.assertEqual(len(bpy.data.collections), 2)
-        self.assertEqual(len(bpy.data.meshes), 3)
-        self.assertEqual(len(bpy.data.objects), 5)
-        self.assertEqual(bpy.data.collections[0].users, 1)
-        self.assertEqual(bpy.data.collections[1].users, 1)
-        self.assertEqual(bpy.data.meshes[0].users, 1)
-        self.assertEqual(bpy.data.meshes[1].users, 1)
-        self.assertEqual(bpy.data.meshes[2].users, 1)
-        self.assertEqual(bpy.data.objects["Coll_155006_A_Instance"].users, 2)
-        self.assertEqual(bpy.data.objects["Coll_155006_B"].users, 1)
-        self.assertEqual(bpy.data.objects["Cone"].users, 1)
-        self.assertEqual(bpy.data.objects["Cube"].users, 1)
-        self.assertEqual(bpy.data.objects["Cylinder"].users, 1)
+        self.assertEqual(len(blinder.data.collections), 2)
+        self.assertEqual(len(blinder.data.meshes), 3)
+        self.assertEqual(len(blinder.data.objects), 5)
+        self.assertEqual(blinder.data.collections[0].users, 1)
+        self.assertEqual(blinder.data.collections[1].users, 1)
+        self.assertEqual(blinder.data.meshes[0].users, 1)
+        self.assertEqual(blinder.data.meshes[1].users, 1)
+        self.assertEqual(blinder.data.meshes[2].users, 1)
+        self.assertEqual(blinder.data.objects["Coll_155006_A_Instance"].users, 2)
+        self.assertEqual(blinder.data.objects["Coll_155006_B"].users, 1)
+        self.assertEqual(blinder.data.objects["Cone"].users, 1)
+        self.assertEqual(blinder.data.objects["Cube"].users, 1)
+        self.assertEqual(blinder.data.objects["Cylinder"].users, 1)
 
         self.assert_contains_all(
-            bpy.context.scene.collection.all_objects, ["Coll_155006_A_Instance"])
+            blinder.context.scene.collection.all_objects, ["Coll_155006_A_Instance"])
         self.assert_contains_all(
-            bpy.data.collections["Coll_155006_A"].all_objects, ["Cube", "Cylinder", "Coll_155006_B"])
+            blinder.data.collections["Coll_155006_A"].all_objects, ["Cube", "Cylinder", "Coll_155006_B"])
         self.assert_contains_all(
-            bpy.data.collections["Coll_155006_B"].all_objects, ["Cone"])
+            blinder.data.collections["Coll_155006_B"].all_objects, ["Cone"])
 
 
 class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
@@ -578,26 +578,26 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
         link_dir = os.path.join(output_lib_path, "Object")
         blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=False)
 
-        self.assertEqual(len(bpy.data.libraries), 1)
-        library = bpy.data.libraries[0]
+        self.assertEqual(len(blinder.data.libraries), 1)
+        library = blinder.data.libraries[0]
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        for me in bpy.data.meshes:
+        self.assertEqual(len(blinder.data.meshes), 1)
+        for me in blinder.data.meshes:
             self.assertEqual(me.library, library)
             self.assertEqual(me.users, 1)
-        self.assertEqual(len(bpy.data.objects), 1)
-        for ob in bpy.data.objects:
+        self.assertEqual(len(blinder.data.objects), 1)
+        for ob in blinder.data.objects:
             self.assertEqual(ob.library, library)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
-        ob_packed = bpy.data.pack_linked_ids_hierarchy(bpy.data.objects[0])
+        ob_packed = blinder.data.pack_linked_ids_hierarchy(blinder.data.objects[0])
 
         # Need to ensure that the newly packed linked object is used, and kept in the scene.
-        bpy.data.scenes[0].collection.objects.link(ob_packed)
+        blinder.data.scenes[0].collection.objects.link(ob_packed)
 
-        self.assertEqual(len(bpy.data.libraries), 2)
-        library = bpy.data.libraries[0]
-        archive_library = bpy.data.libraries[1]
+        self.assertEqual(len(blinder.data.libraries), 2)
+        library = blinder.data.libraries[0]
+        archive_library = blinder.data.libraries[1]
 
         def check_valid():
             self.assertFalse(library.is_archive)
@@ -606,17 +606,17 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
             self.assertTrue(archive_library.is_archive)
             self.assertEqual(archive_library.archive_parent_library, library)
 
-            self.assertEqual(len(bpy.data.meshes), 2)
-            self.assertEqual(bpy.data.meshes[0].library, library)
-            self.assertEqual(bpy.data.meshes[0].users, 1)
-            self.assertEqual(bpy.data.meshes[1].library, archive_library)
-            self.assertEqual(bpy.data.meshes[1].users, 1)
+            self.assertEqual(len(blinder.data.meshes), 2)
+            self.assertEqual(blinder.data.meshes[0].library, library)
+            self.assertEqual(blinder.data.meshes[0].users, 1)
+            self.assertEqual(blinder.data.meshes[1].library, archive_library)
+            self.assertEqual(blinder.data.meshes[1].users, 1)
 
-            self.assertEqual(len(bpy.data.objects), 2)
-            self.assertEqual(bpy.data.objects[0].library, library)
-            self.assertEqual(bpy.data.objects[0].data, bpy.data.meshes[0])
-            self.assertEqual(bpy.data.objects[1].library, archive_library)
-            self.assertEqual(bpy.data.objects[1].data, bpy.data.meshes[1])
+            self.assertEqual(len(blinder.data.objects), 2)
+            self.assertEqual(blinder.data.objects[0].library, library)
+            self.assertEqual(blinder.data.objects[0].data, blinder.data.meshes[0])
+            self.assertEqual(blinder.data.objects[1].library, archive_library)
+            self.assertEqual(blinder.data.objects[1].data, blinder.data.meshes[1])
 
         check_valid()
 
@@ -627,9 +627,9 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
 
         blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
-        self.assertEqual(len(bpy.data.libraries), 2)
-        library = bpy.data.libraries[0]
-        archive_library = bpy.data.libraries[1]
+        self.assertEqual(len(blinder.data.libraries), 2)
+        library = blinder.data.libraries[0]
+        archive_library = blinder.data.libraries[1]
 
         check_valid()
 
@@ -647,10 +647,10 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
         blinder.ops.wm.link(directory=link_dir, filename="LibMesh", instance_object_data=False)
 
         # Directly linked library, indirectly linked one (though empty), and its packed archive version.
-        self.assertEqual(len(bpy.data.libraries), 3)
-        library = bpy.data.libraries[0]
-        library_indirect = bpy.data.libraries[1]
-        library_indirect_archive = bpy.data.libraries[2]
+        self.assertEqual(len(blinder.data.libraries), 3)
+        library = blinder.data.libraries[0]
+        library_indirect = blinder.data.libraries[1]
+        library_indirect_archive = blinder.data.libraries[2]
 
         def check_valid():
             self.assertFalse(library.is_archive)
@@ -658,28 +658,28 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
             self.assertTrue(library_indirect_archive.is_archive)
             self.assertTrue(library_indirect_archive.name in library_indirect.archive_libraries)
 
-            self.assertEqual(len(bpy.data.images), 1)
-            for im in bpy.data.images:
+            self.assertEqual(len(blinder.data.images), 1)
+            for im in blinder.data.images:
                 self.assertEqual(im.library, library_indirect_archive)
                 self.assertEqual(im.users, 1)
                 self.assertTrue(im.is_linked_packed)
 
-            self.assertEqual(len(bpy.data.materials), 1)
-            for ma in bpy.data.materials:
+            self.assertEqual(len(blinder.data.materials), 1)
+            for ma in blinder.data.materials:
                 self.assertEqual(ma.library, library_indirect_archive)
                 self.assertEqual(ma.users, 1)
                 self.assertTrue(ma.is_linked_packed)
 
-            self.assertEqual(len(bpy.data.meshes), 1)
-            for me in bpy.data.meshes:
+            self.assertEqual(len(blinder.data.meshes), 1)
+            for me in blinder.data.meshes:
                 self.assertEqual(me.library, library)
                 self.assertEqual(me.users, 1)
 
-            self.assertEqual(len(bpy.data.objects), 1)
-            for ob in bpy.data.objects:
+            self.assertEqual(len(blinder.data.objects), 1)
+            for ob in blinder.data.objects:
                 self.assertEqual(ob.library, library)
 
-            self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+            self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
         check_valid()
 
@@ -690,21 +690,21 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
 
         blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
-        self.assertEqual(len(bpy.data.libraries), 3)
-        library = bpy.data.libraries[0]
-        library_indirect = bpy.data.libraries[1]
-        library_indirect_archive = bpy.data.libraries[2]
+        self.assertEqual(len(blinder.data.libraries), 3)
+        library = blinder.data.libraries[0]
+        library_indirect = blinder.data.libraries[1]
+        library_indirect_archive = blinder.data.libraries[2]
 
         check_valid()
 
-        ob_packed = bpy.data.pack_linked_ids_hierarchy(bpy.data.objects[0])
+        ob_packed = blinder.data.pack_linked_ids_hierarchy(blinder.data.objects[0])
 
         # Need to ensure that the newly packed linked object is used, and kept in the scene.
-        bpy.data.scenes[0].collection.objects.link(ob_packed)
+        blinder.data.scenes[0].collection.objects.link(ob_packed)
 
-        self.assertEqual(len(bpy.data.libraries), 4)
+        self.assertEqual(len(blinder.data.libraries), 4)
         # Due to ID name sorting, the newly ceratedt archive library should be second now, after its parent one.
-        archive_library = bpy.data.libraries[1]
+        archive_library = blinder.data.libraries[1]
 
         def check_valid():
             self.assertFalse(library.is_archive)
@@ -717,31 +717,31 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
             self.assertTrue(library_indirect_archive.is_archive)
             self.assertTrue(library_indirect_archive.name in library_indirect.archive_libraries)
 
-            self.assertEqual(len(bpy.data.images), 1)
-            for im in bpy.data.images:
+            self.assertEqual(len(blinder.data.images), 1)
+            for im in blinder.data.images:
                 self.assertEqual(im.library, library_indirect_archive)
                 self.assertEqual(im.users, 1)
                 self.assertTrue(im.is_linked_packed)
 
-            self.assertEqual(len(bpy.data.materials), 1)
-            for ma in bpy.data.materials:
+            self.assertEqual(len(blinder.data.materials), 1)
+            for ma in blinder.data.materials:
                 self.assertEqual(ma.library, library_indirect_archive)
                 self.assertEqual(ma.users, 2)
                 self.assertTrue(ma.is_linked_packed)
 
-            self.assertEqual(len(bpy.data.meshes), 2)
-            self.assertEqual(bpy.data.meshes[0].library, library)
-            self.assertEqual(bpy.data.meshes[0].users, 1)
-            self.assertEqual(bpy.data.meshes[1].library, archive_library)
-            self.assertEqual(bpy.data.meshes[1].users, 1)
+            self.assertEqual(len(blinder.data.meshes), 2)
+            self.assertEqual(blinder.data.meshes[0].library, library)
+            self.assertEqual(blinder.data.meshes[0].users, 1)
+            self.assertEqual(blinder.data.meshes[1].library, archive_library)
+            self.assertEqual(blinder.data.meshes[1].users, 1)
 
-            self.assertEqual(len(bpy.data.objects), 2)
-            self.assertEqual(bpy.data.objects[0].library, library)
-            self.assertEqual(bpy.data.objects[0].data, bpy.data.meshes[0])
-            self.assertEqual(bpy.data.objects[1].library, archive_library)
-            self.assertEqual(bpy.data.objects[1].data, bpy.data.meshes[1])
+            self.assertEqual(len(blinder.data.objects), 2)
+            self.assertEqual(blinder.data.objects[0].library, library)
+            self.assertEqual(blinder.data.objects[0].data, blinder.data.meshes[0])
+            self.assertEqual(blinder.data.objects[1].library, archive_library)
+            self.assertEqual(blinder.data.objects[1].data, blinder.data.meshes[1])
 
-            self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+            self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
         check_valid()
 
@@ -751,11 +751,11 @@ class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
 
         blinder.ops.wm.open_mainfile(filepath=output_work_path, load_ui=False)
 
-        self.assertEqual(len(bpy.data.libraries), 4)
-        library = bpy.data.libraries[0]
-        archive_library = bpy.data.libraries[1]
-        library_indirect = bpy.data.libraries[2]
-        library_indirect_archive = bpy.data.libraries[3]
+        self.assertEqual(len(blinder.data.libraries), 4)
+        library = blinder.data.libraries[0]
+        archive_library = blinder.data.libraries[1]
+        library_indirect = blinder.data.libraries[2]
+        library_indirect_archive = blinder.data.libraries[3]
 
         check_valid()
 
@@ -773,10 +773,10 @@ class TestBlendLibPackedWithAnimation(TestBlendLibLinkHelper):
 
         link_dir = self.testdir / "libraries/animated_assets.blend"
 
-        with bpy.data.libraries.load(filepath=str(link_dir), link=True, pack=True) as (data_from, data_to):
+        with blinder.data.libraries.load(filepath=str(link_dir), link=True, pack=True) as (data_from, data_to):
             data_to.objects = ["Plane_with_animated_mat"]
 
-        self.assertIsNotNone(bpy.data.materials['MAT_animated'].node_tree.animation_data)
+        self.assertIsNotNone(blinder.data.materials['MAT_animated'].node_tree.animation_data)
 
 
 class TestBlendLibLibraryReload(TestBlendLibLinkHelper):
@@ -795,15 +795,15 @@ class TestBlendLibLibraryReload(TestBlendLibLinkHelper):
         link_dir = os.path.join(output_lib_path, "Object")
         blinder.ops.wm.link(directory=link_dir, filename="LibMesh")
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
-        orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
+        orig_data = self.blender_data_to_tuple(blinder.data, "orig_data")
 
-        blinder.ops.wm.lib_reload(library=bpy.data.objects[0].name)
+        blinder.ops.wm.lib_reload(library=blinder.data.objects[0].name)
 
-        reload_data = self.blender_data_to_tuple(bpy.data, "reload_data")
+        reload_data = self.blender_data_to_tuple(blinder.data, "reload_data")
 
         self.assertEqual(orig_data, reload_data)
 
@@ -824,19 +824,19 @@ class TestBlendLibLibraryRelocate(TestBlendLibLinkHelper):
         link_dir = os.path.join(output_lib_path, "Object")
         blinder.ops.wm.link(directory=link_dir, filename="LibMesh")
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)
-        self.assertEqual(len(bpy.data.collections), 0)  # Scene's master collection is not listed here
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)
+        self.assertEqual(len(blinder.data.collections), 0)  # Scene's master collection is not listed here
 
-        orig_data = self.blender_data_to_tuple(bpy.data, "orig_data")
+        orig_data = self.blender_data_to_tuple(blinder.data, "orig_data")
 
         lib_path, lib_ext = os.path.splitext(output_lib_path)
         new_lib_path = lib_path + "_relocate" + lib_ext
         os.replace(output_lib_path, new_lib_path)
 
-        blinder.ops.wm.lib_relocate(library=bpy.data.objects[0].name, directory="", filename=new_lib_path)
+        blinder.ops.wm.lib_relocate(library=blinder.data.objects[0].name, directory="", filename=new_lib_path)
 
-        relocate_data = self.blender_data_to_tuple(bpy.data, "relocate_data")
+        relocate_data = self.blender_data_to_tuple(blinder.data, "relocate_data")
 
         self.assertEqual(orig_data, relocate_data)
 
@@ -857,7 +857,7 @@ class TestBlendLibDataLibrariesLoad(TestBlendLibLinkHelper):
         return output_lib_path
 
     def do_libload(self, **load_kwargs):
-        with bpy.data.libraries.load(**load_kwargs) as lib_ctx:
+        with blinder.data.libraries.load(**load_kwargs) as lib_ctx:
             lib_src, lib_link = lib_ctx
 
             self.assertEqual(len(lib_src.meshes), 1)
@@ -879,14 +879,14 @@ class TestBlendLibDataLibrariesLoadAppend(TestBlendLibDataLibrariesLoad):
         output_lib_path = self.do_libload_init()
         self.do_libload(filepath=output_lib_path, link=False, create_liboverrides=False)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)  # This code does no instantiation.
-        self.assertEqual(len(bpy.data.collections), 1)
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)  # This code does no instantiation.
+        self.assertEqual(len(blinder.data.collections), 1)
 
         # Append, so all data should have been made local.
-        self.assertIsNone(bpy.data.meshes[0].library)
-        self.assertIsNone(bpy.data.objects[0].library)
-        self.assertIsNone(bpy.data.collections[0].library)
+        self.assertIsNone(blinder.data.meshes[0].library)
+        self.assertIsNone(blinder.data.objects[0].library)
+        self.assertIsNone(blinder.data.collections[0].library)
 
 
 class TestBlendLibDataLibrariesLoadLink(TestBlendLibDataLibrariesLoad):
@@ -895,14 +895,14 @@ class TestBlendLibDataLibrariesLoadLink(TestBlendLibDataLibrariesLoad):
         output_lib_path = self.do_libload_init()
         self.do_libload(filepath=output_lib_path, link=True, create_liboverrides=False)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)  # This code does no instantiation.
-        self.assertEqual(len(bpy.data.collections), 1)
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)  # This code does no instantiation.
+        self.assertEqual(len(blinder.data.collections), 1)
 
         # Link, so all data should have remained linked.
-        self.assertIsNotNone(bpy.data.meshes[0].library)
-        self.assertIsNotNone(bpy.data.objects[0].library)
-        self.assertIsNotNone(bpy.data.collections[0].library)
+        self.assertIsNotNone(blinder.data.meshes[0].library)
+        self.assertIsNotNone(blinder.data.objects[0].library)
+        self.assertIsNotNone(blinder.data.collections[0].library)
 
 
 class TestBlendLibDataLibrariesLoadPack(TestBlendLibDataLibrariesLoad):
@@ -914,18 +914,18 @@ class TestBlendLibDataLibrariesLoadPack(TestBlendLibDataLibrariesLoad):
                           self.do_libload, filepath=output_lib_path, link=True, pack=True, create_liboverrides=True)
         self.do_libload(filepath=output_lib_path, link=True, pack=True, create_liboverrides=False)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)  # This code does no instantiation.
-        self.assertEqual(len(bpy.data.collections), 1)
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)  # This code does no instantiation.
+        self.assertEqual(len(blinder.data.collections), 1)
         # One archive library for the packed data-blocks and the reference library.
-        self.assertEqual(len(bpy.data.libraries), 2)
+        self.assertEqual(len(blinder.data.libraries), 2)
 
         # Packed dat should be owned by archive library.
-        packed_mesh = bpy.data.meshes[0]
-        packed_object = bpy.data.objects[0]
-        packed_collection = bpy.data.collections[0]
-        link_library = bpy.data.libraries[0]
-        archive_library = bpy.data.libraries[1]
+        packed_mesh = blinder.data.meshes[0]
+        packed_object = blinder.data.objects[0]
+        packed_collection = blinder.data.collections[0]
+        link_library = blinder.data.libraries[0]
+        archive_library = blinder.data.libraries[1]
         self.assertEqual(packed_mesh.library, archive_library)
         self.assertEqual(packed_object.library, archive_library)
         self.assertEqual(packed_collection.library, archive_library)
@@ -939,56 +939,56 @@ class TestBlendLibDataLibrariesLoadLibOverride(TestBlendLibDataLibrariesLoad):
         output_lib_path = self.do_libload_init()
         self.do_libload(filepath=output_lib_path, link=True, create_liboverrides=True)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)  # This code does no instantiation.
-        self.assertEqual(len(bpy.data.collections), 2)  # The linked one and its local liboverride.
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)  # This code does no instantiation.
+        self.assertEqual(len(blinder.data.collections), 2)  # The linked one and its local liboverride.
 
         # Link + LibOverride, so linked data should have remained linked.
-        self.assertIsNotNone(bpy.data.meshes[-1].library)
-        self.assertIsNotNone(bpy.data.objects[-1].library)
-        self.assertIsNotNone(bpy.data.collections[-1].library)
+        self.assertIsNotNone(blinder.data.meshes[-1].library)
+        self.assertIsNotNone(blinder.data.objects[-1].library)
+        self.assertIsNotNone(blinder.data.collections[-1].library)
 
         # Only explicitly linked data gets a liboverride, without any handling of hierarchy/dependencies.
-        self.assertIsNone(bpy.data.collections[0].library)
-        self.assertFalse(bpy.data.collections[0].is_runtime_data)
-        self.assertIsNotNone(bpy.data.collections[0].override_library)
-        self.assertEqual(bpy.data.collections[0].override_library.reference, bpy.data.collections[-1])
+        self.assertIsNone(blinder.data.collections[0].library)
+        self.assertFalse(blinder.data.collections[0].is_runtime_data)
+        self.assertIsNotNone(blinder.data.collections[0].override_library)
+        self.assertEqual(blinder.data.collections[0].override_library.reference, blinder.data.collections[-1])
 
         # Should create another liboverride for the linked collection.
         self.do_libload(filepath=output_lib_path, link=True, create_liboverrides=True, reuse_liboverrides=False)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)  # This code does no instantiation.
-        self.assertEqual(len(bpy.data.collections), 3)  # The linked one and its two local liboverrides.
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)  # This code does no instantiation.
+        self.assertEqual(len(blinder.data.collections), 3)  # The linked one and its two local liboverrides.
 
         # Link + LibOverride, so linked data should have remained linked.
-        self.assertIsNotNone(bpy.data.meshes[-1].library)
-        self.assertIsNotNone(bpy.data.objects[-1].library)
-        self.assertIsNotNone(bpy.data.collections[-1].library)
+        self.assertIsNotNone(blinder.data.meshes[-1].library)
+        self.assertIsNotNone(blinder.data.objects[-1].library)
+        self.assertIsNotNone(blinder.data.collections[-1].library)
 
         # Only explicitly linked data gets a liboverride, without any handling of hierarchy/dependencies.
-        self.assertIsNone(bpy.data.collections[1].library)
-        self.assertFalse(bpy.data.collections[1].is_runtime_data)
-        self.assertIsNotNone(bpy.data.collections[1].override_library)
-        self.assertEqual(bpy.data.collections[1].override_library.reference, bpy.data.collections[-1])
+        self.assertIsNone(blinder.data.collections[1].library)
+        self.assertFalse(blinder.data.collections[1].is_runtime_data)
+        self.assertIsNotNone(blinder.data.collections[1].override_library)
+        self.assertEqual(blinder.data.collections[1].override_library.reference, blinder.data.collections[-1])
 
         # This call should not change anything, first liboverrides should be found and 'reused'.
         self.do_libload(filepath=output_lib_path, link=True, create_liboverrides=True, reuse_liboverrides=True)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)  # This code does no instantiation.
-        self.assertEqual(len(bpy.data.collections), 3)  # The linked one and its two local liboverrides.
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)  # This code does no instantiation.
+        self.assertEqual(len(blinder.data.collections), 3)  # The linked one and its two local liboverrides.
 
         # Link + LibOverride, so linked data should have remained linked.
-        self.assertIsNotNone(bpy.data.meshes[-1].library)
-        self.assertIsNotNone(bpy.data.objects[-1].library)
-        self.assertIsNotNone(bpy.data.collections[-1].library)
+        self.assertIsNotNone(blinder.data.meshes[-1].library)
+        self.assertIsNotNone(blinder.data.objects[-1].library)
+        self.assertIsNotNone(blinder.data.collections[-1].library)
 
         # Only explicitly linked data gets a liboverride, without any handling of hierarchy/dependencies.
-        self.assertIsNone(bpy.data.collections[1].library)
-        self.assertFalse(bpy.data.collections[1].is_runtime_data)
-        self.assertIsNotNone(bpy.data.collections[1].override_library)
-        self.assertEqual(bpy.data.collections[1].override_library.reference, bpy.data.collections[-1])
+        self.assertIsNone(blinder.data.collections[1].library)
+        self.assertFalse(blinder.data.collections[1].is_runtime_data)
+        self.assertIsNotNone(blinder.data.collections[1].override_library)
+        self.assertEqual(blinder.data.collections[1].override_library.reference, blinder.data.collections[-1])
 
     def test_libload_liboverride_runtime(self):
         output_lib_path = self.do_libload_init()
@@ -996,20 +996,20 @@ class TestBlendLibDataLibrariesLoadLibOverride(TestBlendLibDataLibrariesLoad):
                         create_liboverrides=True,
                         create_liboverrides_runtime=True)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)  # This code does no instantiation.
-        self.assertEqual(len(bpy.data.collections), 2)  # The linked one and its local liboverride.
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)  # This code does no instantiation.
+        self.assertEqual(len(blinder.data.collections), 2)  # The linked one and its local liboverride.
 
         # Link + LibOverride, so linked data should have remained linked.
-        self.assertIsNotNone(bpy.data.meshes[-1].library)
-        self.assertIsNotNone(bpy.data.objects[-1].library)
-        self.assertIsNotNone(bpy.data.collections[-1].library)
+        self.assertIsNotNone(blinder.data.meshes[-1].library)
+        self.assertIsNotNone(blinder.data.objects[-1].library)
+        self.assertIsNotNone(blinder.data.collections[-1].library)
 
         # Only explicitly linked data gets a liboverride, without any handling of hierarchy/dependencies.
-        self.assertIsNone(bpy.data.collections[0].library)
-        self.assertTrue(bpy.data.collections[0].is_runtime_data)
-        self.assertIsNotNone(bpy.data.collections[0].override_library)
-        self.assertEqual(bpy.data.collections[0].override_library.reference, bpy.data.collections[-1])
+        self.assertIsNone(blinder.data.collections[0].library)
+        self.assertTrue(blinder.data.collections[0].is_runtime_data)
+        self.assertIsNotNone(blinder.data.collections[0].override_library)
+        self.assertEqual(blinder.data.collections[0].override_library.reference, blinder.data.collections[-1])
 
         # This call should not change anything, first liboverrides should be found and 'reused'.
         self.do_libload(filepath=output_lib_path,
@@ -1018,20 +1018,20 @@ class TestBlendLibDataLibrariesLoadLibOverride(TestBlendLibDataLibrariesLoad):
                         create_liboverrides_runtime=True,
                         reuse_liboverrides=True)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)  # This code does no instantiation.
-        self.assertEqual(len(bpy.data.collections), 2)  # The linked one and its local liboverride.
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)  # This code does no instantiation.
+        self.assertEqual(len(blinder.data.collections), 2)  # The linked one and its local liboverride.
 
         # Link + LibOverride, so linked data should have remained linked.
-        self.assertIsNotNone(bpy.data.meshes[-1].library)
-        self.assertIsNotNone(bpy.data.objects[-1].library)
-        self.assertIsNotNone(bpy.data.collections[-1].library)
+        self.assertIsNotNone(blinder.data.meshes[-1].library)
+        self.assertIsNotNone(blinder.data.objects[-1].library)
+        self.assertIsNotNone(blinder.data.collections[-1].library)
 
         # Only explicitly linked data gets a liboverride, without any handling of hierarchy/dependencies.
-        self.assertIsNone(bpy.data.collections[0].library)
-        self.assertTrue(bpy.data.collections[0].is_runtime_data)
-        self.assertIsNotNone(bpy.data.collections[0].override_library)
-        self.assertEqual(bpy.data.collections[0].override_library.reference, bpy.data.collections[-1])
+        self.assertIsNone(blinder.data.collections[0].library)
+        self.assertTrue(blinder.data.collections[0].is_runtime_data)
+        self.assertIsNotNone(blinder.data.collections[0].override_library)
+        self.assertEqual(blinder.data.collections[0].override_library.reference, blinder.data.collections[-1])
 
         # Should create another liboverride for the linked collection, since this time we request a non-runtime one.
         self.do_libload(filepath=output_lib_path,
@@ -1040,20 +1040,20 @@ class TestBlendLibDataLibrariesLoadLibOverride(TestBlendLibDataLibrariesLoad):
                         create_liboverrides_runtime=False,
                         reuse_liboverrides=True)
 
-        self.assertEqual(len(bpy.data.meshes), 1)
-        self.assertEqual(len(bpy.data.objects), 1)  # This code does no instantiation.
-        self.assertEqual(len(bpy.data.collections), 3)  # The linked one and its two local liboverrides.
+        self.assertEqual(len(blinder.data.meshes), 1)
+        self.assertEqual(len(blinder.data.objects), 1)  # This code does no instantiation.
+        self.assertEqual(len(blinder.data.collections), 3)  # The linked one and its two local liboverrides.
 
         # Link + LibOverride, so linked data should have remained linked.
-        self.assertIsNotNone(bpy.data.meshes[-1].library)
-        self.assertIsNotNone(bpy.data.objects[-1].library)
-        self.assertIsNotNone(bpy.data.collections[-1].library)
+        self.assertIsNotNone(blinder.data.meshes[-1].library)
+        self.assertIsNotNone(blinder.data.objects[-1].library)
+        self.assertIsNotNone(blinder.data.collections[-1].library)
 
         # Only explicitly linked data gets a liboverride, without any handling of hierarchy/dependencies.
-        self.assertIsNone(bpy.data.collections[1].library)
-        self.assertFalse(bpy.data.collections[1].is_runtime_data)
-        self.assertIsNotNone(bpy.data.collections[1].override_library)
-        self.assertEqual(bpy.data.collections[1].override_library.reference, bpy.data.collections[-1])
+        self.assertIsNone(blinder.data.collections[1].library)
+        self.assertFalse(blinder.data.collections[1].is_runtime_data)
+        self.assertIsNotNone(blinder.data.collections[1].override_library)
+        self.assertEqual(blinder.data.collections[1].override_library.reference, blinder.data.collections[-1])
 
 
 TESTS = (
@@ -1105,7 +1105,7 @@ def main():
     args = argparse_create().parse_args()
 
     # Don't write thumbnails into the home directory.
-    bpy.context.preferences.filepaths.file_preview_type = 'NONE'
+    blinder.context.preferences.filepaths.file_preview_type = 'NONE'
 
     for Test in TESTS:
         Test(args).run_all_tests()

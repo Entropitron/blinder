@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-import bpy
+import blinder
 
 args = None
 
@@ -22,7 +22,7 @@ class GPencilSVGSceneUnitScaleTest(unittest.TestCase):
     def setUp(self):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(self.testdir.parent / 'empty.blend'))
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         scene.unit_settings.system = 'METRIC'
         scene.unit_settings.scale_length = 0.01
 
@@ -47,11 +47,11 @@ class GPencilSVGSceneUnitScaleTest(unittest.TestCase):
                 recenter_bounds=True,
             )
 
-            gp_objects = [obj for obj in bpy.data.objects if obj.type == 'GREASEPENCIL']
+            gp_objects = [obj for obj in blinder.data.objects if obj.type == 'GREASEPENCIL']
             self.assertTrue(gp_objects, 'No Grease Pencil object was created')
 
             gp_obj = gp_objects[-1]
-            bpy.context.view_layer.update()
+            blinder.context.view_layer.update()
             width = gp_obj.dimensions.x
 
             self.assertTrue(

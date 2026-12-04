@@ -17,7 +17,7 @@ def find_base_socket_type(socket):
     but only the base type is allowed, e.g. NodeSocketFloat
 
     :param socket: The socket to find the base type for.
-    :type socket: :class:`bpy.types.NodeSocket`
+    :type socket: :class:`blinder.types.NodeSocket`
     :return: The base socket type identifier.
     :rtype: str
     """
@@ -47,13 +47,13 @@ def connect_sockets(input, output):
     It replaces node_tree.links.new(input, output)
 
     :param input: The input socket.
-    :type input: :class:`bpy.types.NodeSocket`
+    :type input: :class:`blinder.types.NodeSocket`
     :param output: The output socket.
-    :type output: :class:`bpy.types.NodeSocket`
+    :type output: :class:`blinder.types.NodeSocket`
     :return: The created link, or ``None`` when the sockets cannot be connected.
-    :rtype: :class:`bpy.types.NodeLink` | None
+    :rtype: :class:`blinder.types.NodeLink` | None
     """
-    import bpy
+    import blinder
 
     # Swap sockets if they are not passed in the proper order
     if input.is_output and not output.is_output:
@@ -66,7 +66,7 @@ def connect_sockets(input, output):
         print("Sockets do not belong to the same node tree")
         return
 
-    if type(input) == type(output) == bpy.types.NodeSocketVirtual:
+    if type(input) == type(output) == blinder.types.NodeSocketVirtual:
         print("Cannot connect two virtual sockets together")
         return
 
@@ -80,11 +80,11 @@ def find_node_input(node, name):
     Note that names are not unique, returns the first match.
 
     :param node: The node to search.
-    :type node: :class:`bpy.types.Node`
+    :type node: :class:`blinder.types.Node`
     :param name: The name of the input socket.
     :type name: str
     :return: The input socket or None if not found.
-    :rtype: :class:`bpy.types.NodeSocket` | None
+    :rtype: :class:`blinder.types.NodeSocket` | None
     """
     for input in node.inputs:
         if input.name == name:

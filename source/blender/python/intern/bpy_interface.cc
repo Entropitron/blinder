@@ -283,7 +283,7 @@ void BPY_modules_update()
   /* Correct but slow, this runs all the time operator poll, panel draw etc
    * (100's of time a second). */
 #if 0
-  PyObject *mod = PyImport_ImportModuleLevel("bpy", nullptr, nullptr, nullptr, 0);
+  PyObject *mod = PyImport_ImportModuleLevel("blinder", nullptr, nullptr, nullptr, 0);
   PyModule_AddObject(mod, "data", BPY_rna_module());
   PyModule_AddObject(mod, "types", BPY_rna_types()); /* This does not need updating. */
 #endif
@@ -1119,7 +1119,7 @@ static void bpy_module_delay_init(PyObject *bpy_proxy)
      *
      * Note that, other modules can be here as needed. */
     const char *bpy_modules_array[] = {
-        "bpy.types",
+        "blinder.types",
         /* Not technically required however as this is created early on
          * in Blender's module initialization, it's likely to be cleared later,
          * since module cleanup runs in the reverse of the order added to `sys.modules`. */

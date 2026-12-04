@@ -11,7 +11,7 @@ from _bpy_internal.assets.remote_library import json_parsing, hashing
 from _bpy_internal.assets.remote_library import blender_asset_library_openapi as api_models
 from _bpy_internal.assets.remote_library import cli_listing_generator_asset_finder as asset_finder
 
-import bpy
+import blinder
 
 
 """
@@ -31,7 +31,7 @@ class CustomPropertiesTest(unittest.TestCase):
         import blinder
         blinder.ops.wm.read_homefile(use_factory_startup=True)
 
-        self.cube = bpy.data.objects['Cube']
+        self.cube = blinder.data.objects['Cube']
         self.cube.asset_mark()
         self.maxDiff = 100000
 
@@ -72,7 +72,7 @@ class CustomPropertiesTest(unittest.TestCase):
         filepath = arg_testdir / "node-tool-file.blend"
         blinder.ops.wm.open_mainfile(filepath=str(filepath))
 
-        node_asset = bpy.data.node_groups['Move object up']
+        node_asset = blinder.data.node_groups['Move object up']
 
         meta = asset_finder._get_asset_meta(node_asset.asset_data)
 

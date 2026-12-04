@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 """
-Utility modules associated with the bpy module.
+Utility modules associated with the blinder module.
 """
 
 __all__ = (

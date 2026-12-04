@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
-import bpy
+import blinder
 import typing
 import os
 
@@ -84,12 +84,12 @@ def gather_image(
 
 
 def __gather_original_uri(original_uri, library, export_settings):
-    # Issue #2492: bpy.path.abspath() can return an absolute path that still
+    # Issue #2492: blinder.path.abspath() can return an absolute path that still
     # contains relative segments (e.g. '..' through a non-existent directory),
     # which makes the os.path.exists() check below fail and silently drops the
     # texture from the export. normpath() collapses those segments without
     # resolving symlinks, keeping the relpath() against gltf_filedirectory stable.
-    path_to_image = os.path.normpath(bpy.path.abspath(original_uri, library=library))
+    path_to_image = os.path.normpath(blinder.path.abspath(original_uri, library=library))
 
     if not os.path.exists(path_to_image):
         return None
@@ -516,7 +516,7 @@ def __is_blender_image_a_ktx2(image: blinder.types.Image) -> bool:
 
 
 def get_gltf_image_from_blender_image(blender_image_name, export_settings):
-    export_image = ExportImage.from_blender_image(bpy.data.images[blender_image_name])
+    export_image = ExportImage.from_blender_image(blinder.data.images[blender_image_name])
 
     name = __gather_name(export_image, None, export_settings)
     mime_type = __get_mime_type_of_image(blender_image_name, export_settings)
@@ -536,7 +536,7 @@ def get_gltf_image_from_blender_image(blender_image_name, export_settings):
 
 def __get_mime_type_of_image(blender_image_name, export_settings):
 
-    image = bpy.data.images[blender_image_name]
+    image = blinder.data.images[blender_image_name]
     if image.channels == 4:
         if __is_blender_image_a_webp(image):
             return "image/webp"

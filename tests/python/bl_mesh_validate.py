@@ -9,7 +9,7 @@ __all__ = (
     "main",
 )
 
-import bpy
+import blinder
 
 import random
 
@@ -72,7 +72,7 @@ def test_meshes():
     import blinder
     for m in MESHES["test1"]:
         blinder.ops.object.add(type="MESH")
-        data = bpy.context.active_object.data
+        data = blinder.context.active_object.data
 
         # Vertices.
         data.vertices.add(len(m[0]))
@@ -101,7 +101,7 @@ def test_builtins():
     for x, func in enumerate(BUILTINS):
         for y in range(BUILTINS_NBR):
             getattr(blinder.ops.mesh, func)(location=(x * 2.5, y * 2.5, 0))
-            data = bpy.context.active_object.data
+            data = blinder.context.active_object.data
             try:
                 for _ in range(BUILTINS_NBRCHANGES):
                     rnd = random.randint(1, 3)

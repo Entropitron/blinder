@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
-import bpy
+import blinder
 import typing
 from ....com.data_path import get_target_object_path, get_sk_exported
 from ...cache import cached
@@ -34,7 +34,7 @@ def gather_fcurve_keyframes(
         frames = [f for f in frames if f >= 0]
 
     if export_settings['gltf_frame_range'] is True:
-        frames = [f for f in frames if f >= bpy.context.scene.frame_start and f <= bpy.context.scene.frame_end]
+        frames = [f for f in frames if f >= blinder.context.scene.frame_start and f <= blinder.context.scene.frame_end]
 
     if custom_range is not None:
         frames = [f for f in frames if f >= custom_range[0] and f <= custom_range[1]]

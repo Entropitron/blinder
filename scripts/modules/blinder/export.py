@@ -11,7 +11,7 @@ import json
 import os
 from typing import Any, Iterable
 
-import bpy
+import blinder
 
 from . import api, qa
 
@@ -225,7 +225,7 @@ def _operator_availability(operator_id: str) -> tuple[bool, str | None]:
     # (their RNA base, OperatorProperties, is not in the public namespace).
     # Registration is visible through blinder.ops.*.get_rna_type(), which raises
     # KeyError when the operator was not compiled in.
-    if operator_id == "wm.usd_export" and not bool(getattr(bpy.app.build_options, "usd", False)):
+    if operator_id == "wm.usd_export" and not bool(getattr(blinder.app.build_options, "usd", False)):
         return False, "USD export is disabled in this Blinder build (WITH_USD=OFF)"
 
     cat = getattr(blinder.ops, cat_name, None)
@@ -499,7 +499,7 @@ def export_asset(
     if write_manifest:
         manifest_path = abs_path + ".blinder.json"
         manifest_payload = {
-            "blinder_version": bpy.app.version_string,
+            "blinder_version": blinder.app.version_string,
             "filepath": abs_path,
             "profile": profile_name,
             "format": cfg["format"],

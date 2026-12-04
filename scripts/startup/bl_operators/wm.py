@@ -4,12 +4,12 @@
 
 from __future__ import annotations
 
-import bpy
-from bpy.types import (
+import blinder
+from blinder.types import (
     Menu,
     Operator,
 )
-from bpy.props import (
+from blinder.props import (
     BoolProperty,
     CollectionProperty,
     EnumProperty,
@@ -20,7 +20,7 @@ from bpy.props import (
     IntVectorProperty,
     FloatVectorProperty,
 )
-from bpy.app.translations import (
+from blinder.app.translations import (
     pgettext_iface as iface_,
     pgettext_n as n_,
     pgettext_tip as tip_,
@@ -117,7 +117,7 @@ rna_space_type_prop = EnumProperty(
     name="Type",
     items=tuple(
         (e.identifier, e.name, "", e. value)
-        for e in bpy.types.Space.bl_rna.properties["type"].enum_items
+        for e in blinder.types.Space.bl_rna.properties["type"].enum_items
     ),
     default='EMPTY',
 )
@@ -166,7 +166,7 @@ def context_path_decompose(data_path):
     #
     # Note that the `.` is removed from the start of the first and second values,
     # this is done because `.attr` isn't convenient to use as an argument,
-    # also the convention is not to include this within the data paths or the operator logic for `bpy.ops.wm.*`.
+    # also the convention is not to include this within the data paths or the operator logic for `blinder.ops.wm.*`.
     from _bl_rna_utils.data_path import decompose_data_path
     path_split = decompose_data_path("." + data_path)
 
@@ -235,11 +235,11 @@ def operator_value_is_undo(value):
 
     # return True if its a non window ID type
     return (
-        isinstance(id_data, bpy.types.ID) and
+        isinstance(id_data, blinder.types.ID) and
         (not isinstance(id_data, (
-            bpy.types.WindowManager,
-            bpy.types.Screen,
-            bpy.types.Brush,
+            blinder.types.WindowManager,
+            blinder.types.Screen,
+            blinder.types.Brush,
         )))
     )
 
@@ -630,7 +630,7 @@ class WM_OT_context_cycle_enum(Operator):
         orig_value = value
 
         rna_prop = context_path_to_rna_property(context, data_path)
-        if type(rna_prop) != bpy.types.EnumProperty:
+        if type(rna_prop) != blinder.types.EnumProperty:
             raise Exception("expected an enum property")
 
         enums = rna_prop.enum_items.keys()
@@ -780,15 +780,15 @@ class WM_OT_operator_pie_enum(Operator):
         data_path = self.data_path
         prop_attr = self.prop_string
 
-        # same as eval("bpy.ops." + data_path)
+        # same as eval("blinder.ops." + data_path)
         op_mod_str, ob_id_str = data_path.split(".", 1)
-        op = getattr(getattr(bpy.ops, op_mod_str), ob_id_str)
+        op = getattr(getattr(blinder.ops, op_mod_str), ob_id_str)
         del op_mod_str, ob_id_str
 
         try:
             op_rna = op.get_rna_type()
         except KeyError:
-            self.report({'ERROR'}, rpt_("Operator not found: bpy.ops.{:s}").format(data_path))
+            self.report({'ERROR'}, rpt_("Operator not found: blinder.ops.{:s}").format(data_path))
             return {'CANCELLED'}
 
         def draw_cb(self, context):
@@ -818,7 +818,7 @@ class WM_OT_context_set_id(Operator):
         value = self.value
         data_path = self.data_path
 
-        # Match the pointer type from the target property to `bpy.data.*`
+        # Match the pointer type from the target property to `blinder.data.*`
         # so we lookup the correct list.
 
         rna_prop = context_path_to_rna_property(context, data_path)
@@ -826,14 +826,14 @@ class WM_OT_context_set_id(Operator):
 
         id_iter = None
 
-        for prop in bpy.data.rna_type.properties:
+        for prop in blinder.data.rna_type.properties:
             if prop.rna_type.identifier == "CollectionProperty":
                 if prop.fixed_type == rna_prop_fixed_type:
                     id_iter = prop.identifier
                     break
 
         if id_iter:
-            value_id = getattr(bpy.data, id_iter).get(value)
+            value_id = getattr(blinder.data, id_iter).get(value)
             exec("context.{:s} = value_id".format(data_path))
 
         return operator_path_undo_return(context, data_path)
@@ -1079,7 +1079,7 @@ class WM_OT_url_open(Operator):
 
     @staticmethod
     def _get_utm_source():
-        version = bpy.app.version_string
+        version = blinder.app.version_string
         return "blender-" + version.replace(" ", "-").lower()
 
     def execute(self, _context):
@@ -1112,17 +1112,17 @@ class WM_OT_url_open_preset(Operator):
 
     @staticmethod
     def _url_from_release_notes():
-        return "https://www.blender.org/download/releases/{:d}-{:d}/".format(*bpy.app.version[:2])
+        return "https://www.blender.org/download/releases/{:d}-{:d}/".format(*blinder.app.version[:2])
 
     @staticmethod
     def _url_from_manual():
         return "https://docs.blender.org/manual/{:s}/{:d}.{:d}/".format(
-            bpy.utils.manual_language_code(), *bpy.app.version[:2],
+            blinder.utils.manual_language_code(), *blinder.app.version[:2],
         )
 
     @staticmethod
     def _url_from_api():
-        return "https://docs.blender.org/api/{:d}.{:d}/".format(*bpy.app.version[:2])
+        return "https://docs.blender.org/api/{:d}.{:d}/".format(*blinder.app.version[:2])
 
     # This list is: (enum_item, url) pairs.
     # Allow dynamically extending.
@@ -1168,7 +1168,7 @@ class WM_OT_url_open_preset(Operator):
     def execute(self, _context):
         url = WM_OT_url_open_preset.lookup_url_from_type(self.type)
         assert url is not None, "Unexpected enum not found (internal error)"
-        return bpy.ops.wm.url_open(url=url)
+        return blinder.ops.wm.url_open(url=url)
 
 
 class WM_OT_path_open(Operator):
@@ -1193,7 +1193,7 @@ class WM_OT_path_open(Operator):
             self.report({'ERROR'}, "File path was not set")
             return {'CANCELLED'}
 
-        filepath = bpy.path.abspath(filepath)
+        filepath = blinder.path.abspath(filepath)
         filepath = os.path.normpath(filepath)
 
         if not os.path.exists(filepath):
@@ -1219,7 +1219,7 @@ def _wm_doc_get_id(doc_id, *, do_url=True, url_prefix="", report=None):
 
     def operator_exists_pair(a, b):
         # Not fast, this is only for docs.
-        return b in dir(getattr(bpy.ops, a))
+        return b in dir(getattr(blinder.ops, a))
 
     def operator_exists_single(a):
         a, b = a.partition("_OT_")[::2]
@@ -1230,9 +1230,9 @@ def _wm_doc_get_id(doc_id, *, do_url=True, url_prefix="", report=None):
 
     if len(id_split) == 1:  # rna, class
         if do_url:
-            url = "{:s}/bpy.types.{:s}.html".format(url_prefix, id_split[0])
+            url = "{:s}/blinder.types.{:s}.html".format(url_prefix, id_split[0])
         else:
-            rna = "bpy.types.{:s}".format(id_split[0])
+            rna = "blinder.types.{:s}".format(id_split[0])
 
     elif len(id_split) == 2:  # rna, class.prop
         class_name, class_prop = id_split
@@ -1240,28 +1240,28 @@ def _wm_doc_get_id(doc_id, *, do_url=True, url_prefix="", report=None):
         # an operator (common case - just button referencing an op)
         if operator_exists_pair(class_name, class_prop):
             if do_url:
-                url = "{:s}/bpy.ops.{:s}.html#bpy.ops.{:s}.{:s}".format(url_prefix, class_name, class_name, class_prop)
+                url = "{:s}/blinder.ops.{:s}.html#blinder.ops.{:s}.{:s}".format(url_prefix, class_name, class_name, class_prop)
             else:
-                rna = "bpy.ops.{:s}.{:s}".format(class_name, class_prop)
+                rna = "blinder.ops.{:s}.{:s}".format(class_name, class_prop)
         elif operator_exists_single(class_name):
             # note: ignore the prop name since we don't have a way to link into it
             class_name, class_prop = class_name.split("_OT_", 1)
             class_name = class_name.lower()
             if do_url:
-                url = "{:s}/bpy.ops.{:s}.html#bpy.ops.{:s}.{:s}".format(url_prefix, class_name, class_name, class_prop)
+                url = "{:s}/blinder.ops.{:s}.html#blinder.ops.{:s}.{:s}".format(url_prefix, class_name, class_name, class_prop)
             else:
-                rna = "bpy.ops.{:s}.{:s}".format(class_name, class_prop)
+                rna = "blinder.ops.{:s}.{:s}".format(class_name, class_prop)
         else:
             # An RNA setting, common case.
 
             # Check the built-in RNA types.
-            rna_class = getattr(bpy.types, class_name, None)
+            rna_class = getattr(blinder.types, class_name, None)
             if rna_class is None:
                 # Check class for dynamically registered types.
-                rna_class = bpy.types.PropertyGroup.bl_rna_get_subclass_py(class_name)
+                rna_class = blinder.types.PropertyGroup.bl_rna_get_subclass_py(class_name)
 
             if rna_class is None:
-                rna_class = bpy.types.AddonPreferences.bl_rna_get_subclass_py(class_name)
+                rna_class = blinder.types.AddonPreferences.bl_rna_get_subclass_py(class_name)
 
             if rna_class is None:
                 if report is not None:
@@ -1278,17 +1278,17 @@ def _wm_doc_get_id(doc_id, *, do_url=True, url_prefix="", report=None):
                     rna_parent = rna_parent.base
 
                 if do_url:
-                    url = "{:s}/bpy.types.{:s}.html#bpy.types.{:s}.{:s}".format(
+                    url = "{:s}/blinder.types.{:s}.html#blinder.types.{:s}.{:s}".format(
                         url_prefix, class_name, class_name, class_prop,
                     )
                 else:
-                    rna = "bpy.types.{:s}.{:s}".format(class_name, class_prop)
+                    rna = "blinder.types.{:s}.{:s}".format(class_name, class_prop)
             else:
                 # We assume this is custom property, only try to generate generic url/rna_id...
                 if do_url:
-                    url = ("{:s}/bpy.types.bpy_struct.html#bpy.types.bpy_struct.items".format(url_prefix))
+                    url = ("{:s}/blinder.types.bpy_struct.html#blinder.types.bpy_struct.items".format(url_prefix))
                 else:
-                    rna = "bpy.types.bpy_struct"
+                    rna = "blinder.types.bpy_struct"
 
     return url if do_url else rna
 
@@ -1343,7 +1343,7 @@ class WM_OT_doc_view_manual(Operator):
 
     @staticmethod
     def _lookup_rna_url(rna_id, verbose=True):
-        for prefix, url_manual_mapping in bpy.utils.manual_map():
+        for prefix, url_manual_mapping in blinder.utils.manual_map():
             rna_ref = WM_OT_doc_view_manual._find_reference(rna_id, url_manual_mapping, verbose=verbose)
             if rna_ref is not None:
                 url = prefix + rna_ref
@@ -1361,11 +1361,11 @@ class WM_OT_doc_view_manual(Operator):
                 {'WARNING'},
                 rpt_("No reference available {!r}, "
                      "update info in '_rna_manual_reference.py' "
-                     "or callback to bpy.utils.manual_map()").format(self.doc_id)
+                     "or callback to blinder.utils.manual_map()").format(self.doc_id)
             )
             return {'CANCELLED'}
         else:
-            return bpy.ops.wm.url_open(url=url)
+            return blinder.ops.wm.url_open(url=url)
 
 
 class WM_OT_doc_view(Operator):
@@ -1374,14 +1374,14 @@ class WM_OT_doc_view(Operator):
     bl_label = "View Documentation"
 
     doc_id: doc_id
-    _prefix = "https://docs.blender.org/api/{:d}.{:d}".format(*bpy.app.version[:2])
+    _prefix = "https://docs.blender.org/api/{:d}.{:d}".format(*blinder.app.version[:2])
 
     def execute(self, _context):
         url = _wm_doc_get_id(self.doc_id, do_url=True, url_prefix=self._prefix, report=self.report)
         if url is None:
             return {'CANCELLED'}
 
-        return bpy.ops.wm.url_open(url=url)
+        return blinder.ops.wm.url_open(url=url)
 
 
 rna_path = StringProperty(
@@ -1443,7 +1443,7 @@ rna_custom_property_subtype_vector_items = (
 
 rna_id_type_items = tuple(
     (item.identifier, item.name, item.description, item.icon, item.value)
-    for item in bpy.types.ID.bl_rna.properties["id_type"].enum_items
+    for item in blinder.types.ID.bl_rna.properties["id_type"].enum_items
 )
 
 
@@ -1610,7 +1610,7 @@ class WM_OT_properties_edit(Operator):
     def _convert_new_value_single(old_value, new_type):
         import idprop
         # Can't convert from strings/data-block/nested data types.
-        if isinstance(old_value, (str, bytes, bpy.types.ID, idprop.types.IDPropertyGroup, type(None))):
+        if isinstance(old_value, (str, bytes, blinder.types.ID, idprop.types.IDPropertyGroup, type(None))):
             return new_type()
 
         if hasattr(old_value, "__len__") and len(old_value) > 0:
@@ -1623,7 +1623,7 @@ class WM_OT_properties_edit(Operator):
     def _convert_new_value_array(old_value, new_type, new_len):
         import idprop
         # Can't convert from strings/data-block/nested data types.
-        if isinstance(old_value, (str, bytes, bpy.types.ID, idprop.types.IDPropertyGroup, type(None))):
+        if isinstance(old_value, (str, bytes, blinder.types.ID, idprop.types.IDPropertyGroup, type(None))):
             return [new_type()] * new_len
 
         if hasattr(old_value, "__len__"):
@@ -1680,7 +1680,7 @@ class WM_OT_properties_edit(Operator):
             if is_array:
                 return 'PYTHON'
             return 'STRING'
-        elif prop_type == type(None) or issubclass(prop_type, bpy.types.ID):
+        elif prop_type == type(None) or issubclass(prop_type, blinder.types.ID):
             if is_array:
                 return 'PYTHON'
             return 'DATA_BLOCK'
@@ -1755,7 +1755,7 @@ class WM_OT_properties_edit(Operator):
         self.description = rna_data.get("description", "")
 
         self._init_subtype(self.subtype)
-        escaped_name = bpy.utils.escape_identifier(name)
+        escaped_name = blinder.utils.escape_identifier(name)
         self.is_overridable_library = bool(item.is_property_overridable_library('["{:s}"]'.format(escaped_name)))
 
     # When the operator chooses a different type than the original property,
@@ -1779,7 +1779,7 @@ class WM_OT_properties_edit(Operator):
             if id_type_old != id_type_new:
                 return None
             old_value = item[name_old]
-            if not isinstance(old_value, bpy.types.ID):
+            if not isinstance(old_value, blinder.types.ID):
                 return None
             return old_value
 
@@ -1852,7 +1852,7 @@ class WM_OT_properties_edit(Operator):
                 id_type=self.id_type,
             )
 
-        escaped_name = bpy.utils.escape_identifier(name)
+        escaped_name = blinder.utils.escape_identifier(name)
         item.property_overridable_library_set('["{:s}"]'.format(escaped_name), self.is_overridable_library)
 
     def _update_blender_for_prop_change(self, context, item, name, prop_type_old, prop_type_new):
@@ -1865,7 +1865,7 @@ class WM_OT_properties_edit(Operator):
 
         # If we have changed the type of the property, update its potential anim curves!
         if prop_type_old != prop_type_new:
-            escaped_name = bpy.utils.escape_identifier(name)
+            escaped_name = blinder.utils.escape_identifier(name)
             data_path = '["{:s}"]'.format(escaped_name)
             done = set()
 
@@ -2148,7 +2148,7 @@ class WM_OT_properties_edit_value(Operator):
         return wm.invoke_props_dialog(self)
 
     def draw(self, context):
-        from bpy.utils import escape_identifier
+        from blinder.utils import escape_identifier
 
         rna_item = eval("context.{:s}".format(self.data_path))
 
@@ -2289,18 +2289,18 @@ class WM_OT_operator_cheat_sheet(Operator):
     def execute(self, _context):
         op_strings = []
         tot = 0
-        for op_module_name in dir(bpy.ops):
-            op_module = getattr(bpy.ops, op_module_name)
+        for op_module_name in dir(blinder.ops):
+            op_module = getattr(blinder.ops, op_module_name)
             for op_submodule_name in dir(op_module):
                 op = getattr(op_module, op_submodule_name)
                 text = repr(op)
-                if text.split("\n")[-1].startswith("bpy.ops."):
+                if text.split("\n")[-1].startswith("blinder.ops."):
                     op_strings.append(text)
                     tot += 1
 
             op_strings.append('')
 
-        textblock = bpy.data.texts.new("OperatorList.txt")
+        textblock = blinder.data.texts.new("OperatorList.txt")
         textblock.write("# {:d} Operators\n\n".format(tot))
         textblock.write("\n".join(op_strings))
         self.report({'INFO'}, "See OperatorList.txt text block")
@@ -2717,7 +2717,7 @@ class WM_OT_toolbar_prompt(Operator):
             properties = item.properties
             if idname == "wm.tool_set_by_id":
                 tool_idname = properties["name"]
-                bpy.ops.wm.tool_set_by_id(name=tool_idname)
+                blinder.ops.wm.tool_set_by_id(name=tool_idname)
 
             context.workspace.status_text_set(None)
             return {'FINISHED'}
@@ -2779,7 +2779,7 @@ class WM_OT_toolbar_prompt(Operator):
         return {'RUNNING_MODAL'}
 
 
-class BatchRenameAction(bpy.types.PropertyGroup):
+class BatchRenameAction(blinder.types.PropertyGroup):
     __slots__ = ()
 
     # category: StringProperty()
@@ -2920,7 +2920,7 @@ class WM_OT_batch_rename(Operator):
     @staticmethod
     def _selected_ids_from_outliner_by_type_for_object_data(context, ty):
         # Include selected object-data as well as the selected ID's.
-        from bpy.types import Object
+        from blinder.types import Object
         # De-duplicate the result as object-data may cause duplicates.
         return tuple(set([
             id for id_base in context.selected_ids
@@ -2931,7 +2931,7 @@ class WM_OT_batch_rename(Operator):
     @staticmethod
     def _selected_actions_from_outliner(context):
         # Actions are a special case because they can be accessed directly or via animation-data.
-        from bpy.types import Action
+        from blinder.types import Action
 
         def action_from_any_id(id_data):
             if isinstance(id_data, Action):
@@ -3005,7 +3005,7 @@ class WM_OT_batch_rename(Operator):
                 return data_type_test
             if data_type == data_type_test:
                 data = (
-                    cls._selected_ids_from_outliner_by_type(context, bpy.types.Collection)
+                    cls._selected_ids_from_outliner_by_type(context, blinder.types.Collection)
                     if only_selected else
                     scene.collection.children_recursive,
                     "name",
@@ -3041,17 +3041,17 @@ class WM_OT_batch_rename(Operator):
             return 'OBJECT'
 
         object_data_type_attrs_map = {
-            'MESH': ("meshes", iface_("Mesh(es)"), bpy.types.Mesh),
-            'CURVE': ("curves", iface_("Curve(s)"), bpy.types.Curve),
-            'META': ("metaballs", iface_("Metaball(s)"), bpy.types.MetaBall),
-            'VOLUME': ("volumes", iface_("Volume(s)"), bpy.types.Volume),
-            'GREASEPENCIL': ("grease_pencils", iface_("Grease Pencil(s)"), bpy.types.GreasePencil),
-            'ARMATURE': ("armatures", iface_("Armature(s)"), bpy.types.Armature),
-            'LATTICE': ("lattices", iface_("Lattice(s)"), bpy.types.Lattice),
-            'LIGHT': ("lights", iface_("Light(s)"), bpy.types.Light),
-            'LIGHT_PROBE': ("lightprobes", iface_("Light Probe(s)"), bpy.types.LightProbe),
-            'CAMERA': ("cameras", iface_("Camera(s)"), bpy.types.Camera),
-            'SPEAKER': ("speakers", iface_("Speaker(s)"), bpy.types.Speaker),
+            'MESH': ("meshes", iface_("Mesh(es)"), blinder.types.Mesh),
+            'CURVE': ("curves", iface_("Curve(s)"), blinder.types.Curve),
+            'META': ("metaballs", iface_("Metaball(s)"), blinder.types.MetaBall),
+            'VOLUME': ("volumes", iface_("Volume(s)"), blinder.types.Volume),
+            'GREASEPENCIL': ("grease_pencils", iface_("Grease Pencil(s)"), blinder.types.GreasePencil),
+            'ARMATURE': ("armatures", iface_("Armature(s)"), blinder.types.Armature),
+            'LATTICE': ("lattices", iface_("Lattice(s)"), blinder.types.Lattice),
+            'LIGHT': ("lights", iface_("Light(s)"), blinder.types.Light),
+            'LIGHT_PROBE': ("lightprobes", iface_("Light Probe(s)"), blinder.types.LightProbe),
+            'CAMERA': ("cameras", iface_("Camera(s)"), blinder.types.Camera),
+            'SPEAKER': ("speakers", iface_("Speaker(s)"), blinder.types.Speaker),
         }
 
         # Finish with space types.
@@ -3061,13 +3061,13 @@ class WM_OT_batch_rename(Operator):
                 data = (
                     (
                         # Outliner.
-                        cls._selected_ids_from_outliner_by_type(context, bpy.types.Object)
+                        cls._selected_ids_from_outliner_by_type(context, blinder.types.Object)
                         if space_type == 'OUTLINER' else
                         # 3D View (default).
                         context.selected_editable_objects
                     )
                     if only_selected else
-                    [id for id in bpy.data.objects if id.is_editable],
+                    [id for id in blinder.data.objects if id.is_editable],
                     "name",
                     iface_("Object(s)"),
                 )
@@ -3082,7 +3082,7 @@ class WM_OT_batch_rename(Operator):
                             (collection.is_editable))
                     ))
                     if only_selected else
-                    [id for id in bpy.data.collections if id.is_editable],
+                    [id for id in blinder.data.collections if id.is_editable],
                     "name",
                     iface_("Collection(s)"),
                 )
@@ -3090,7 +3090,7 @@ class WM_OT_batch_rename(Operator):
                 data = (
                     (
                         # Outliner.
-                        cls._selected_ids_from_outliner_by_type(context, bpy.types.Material)
+                        cls._selected_ids_from_outliner_by_type(context, blinder.types.Material)
                         if space_type == 'OUTLINER' else
                         # 3D View (default).
                         tuple(set(
@@ -3101,7 +3101,7 @@ class WM_OT_batch_rename(Operator):
                         ))
                     )
                     if only_selected else
-                    [id for id in bpy.data.materials if id.is_editable],
+                    [id for id in blinder.data.materials if id.is_editable],
                     "name",
                     iface_("Material(s)"),
                 )
@@ -3120,7 +3120,7 @@ class WM_OT_batch_rename(Operator):
                         ))
                     )
                     if only_selected else
-                    [id for id in bpy.data.actions if id.is_editable],
+                    [id for id in blinder.data.actions if id.is_editable],
                     "name",
                     iface_("Action(s)"),
                 )
@@ -3128,9 +3128,9 @@ class WM_OT_batch_rename(Operator):
                 data = (
                     (
                         # Outliner.
-                        cls._selected_ids_from_outliner_by_type(context, bpy.types.Scene)
+                        cls._selected_ids_from_outliner_by_type(context, blinder.types.Scene)
                         if ((space_type == 'OUTLINER') and only_selected) else
-                        [id for id in bpy.data.scenes if id.is_editable]
+                        [id for id in blinder.data.scenes if id.is_editable]
                     ),
                     "name",
                     iface_("Scene(s)"),
@@ -3146,9 +3146,9 @@ class WM_OT_batch_rename(Operator):
                 data = (
                     (
                         # Outliner.
-                        cls._selected_ids_from_outliner_by_type(context, bpy.types.Brush)
+                        cls._selected_ids_from_outliner_by_type(context, blinder.types.Brush)
                         if ((space_type == 'OUTLINER') and only_selected) else
-                        [id for id in bpy.data.brushes if id.is_editable]
+                        [id for id in blinder.data.brushes if id.is_editable]
                     ),
                     "name",
                     iface_("Brush(es)"),
@@ -3169,7 +3169,7 @@ class WM_OT_batch_rename(Operator):
                         ))
                     )
                     if only_selected else
-                    [id for id in getattr(bpy.data, attr) if id.is_editable],
+                    [id for id in getattr(blinder.data, attr) if id.is_editable],
                     "name",
                     descr,
                 )
@@ -3467,8 +3467,8 @@ class WM_MT_splash_quick_setup(Menu):
 
         layout.operator_context = 'EXEC_DEFAULT'
 
-        old_version = bpy.types.PREFERENCES_OT_copy_prev.previous_version()
-        can_import = bpy.types.PREFERENCES_OT_copy_prev.poll(context) and old_version
+        old_version = blinder.types.PREFERENCES_OT_copy_prev.previous_version()
+        can_import = blinder.types.PREFERENCES_OT_copy_prev.poll(context) and old_version
 
         if can_import:
             layout.label(text="Import Preferences From Previous Version")
@@ -3499,12 +3499,12 @@ class WM_MT_splash_quick_setup(Menu):
         col.use_property_decorate = False
 
         # Languages.
-        if bpy.app.build_options.international:
+        if blinder.app.build_options.international:
             col.prop(prefs.view, "language")
 
         # Themes.
         sub = col.column(heading="Theme")
-        label = bpy.types.USERPREF_MT_interface_theme_presets.bl_label
+        label = blinder.types.USERPREF_MT_interface_theme_presets.bl_label
         if label == "Presets":
             label = "Blender Dark"
         sub.menu("USERPREF_MT_interface_theme_presets", text=label)
@@ -3516,7 +3516,7 @@ class WM_MT_splash_quick_setup(Menu):
         kc_prefs = kc.preferences
 
         sub = col.column(heading="Keymap")
-        text = bpy.path.display_name(kc.name)
+        text = blinder.path.display_name(kc.name)
         if not text:
             text = "Blender"
         sub.menu("USERPREF_MT_keyconfigs", text=text)
@@ -3552,7 +3552,7 @@ class WM_MT_splash_project(Menu):
 
         layout.operator("project.new", text="New Project...", icon='ADD')
         layout.operator("project.open", text="Open...", icon='FILE_FOLDER')
-        if bpy.data.project is not None:
+        if blinder.data.project is not None:
             layout.operator("project.close", text="Close")
 
 
@@ -3570,7 +3570,7 @@ class WM_MT_splash(Menu):
         col1 = split.column()
         col1.label(text="New File")
 
-        bpy.types.TOPBAR_MT_file_new.draw_ex(col1, context, use_splash=True)
+        blinder.types.TOPBAR_MT_file_new.draw_ex(col1, context, use_splash=True)
 
         # Recent
         col2 = split.column()
@@ -3625,7 +3625,7 @@ class WM_MT_splash(Menu):
 
         layout.separator()
 
-        if (not bpy.app.online_access) and bpy.app.online_access_override:
+        if (not blinder.app.online_access) and blinder.app.online_access_override:
             self.layout.label(text="Running in Offline Mode", icon='INTERNET_OFFLINE')
 
         layout.separator()
@@ -3643,15 +3643,15 @@ class WM_MT_splash_about(Menu):
 
         col = split.column(align=True)
         col.scale_y = 0.8
-        col.label(text=iface_("Version: {:s}").format(bpy.app.version_string), translate=False)
+        col.label(text=iface_("Version: {:s}").format(blinder.app.version_string), translate=False)
         col.separator(factor=2.5)
         col.label(text=iface_("Date: {:s} {:s}").format(
-            bpy.app.build_commit_date.decode("utf-8", "replace"),
-            bpy.app.build_commit_time.decode("utf-8", "replace")),
+            blinder.app.build_commit_date.decode("utf-8", "replace"),
+            blinder.app.build_commit_time.decode("utf-8", "replace")),
             translate=False,
         )
-        col.label(text=iface_("Hash: {:s}").format(bpy.app.build_hash.decode("ascii")), translate=False)
-        col.label(text=iface_("Branch: {:s}").format(bpy.app.build_branch.decode("utf-8", "replace")), translate=False)
+        col.label(text=iface_("Hash: {:s}").format(blinder.app.build_hash.decode("ascii")), translate=False)
+        col.label(text=iface_("Branch: {:s}").format(blinder.app.build_branch.decode("utf-8", "replace")), translate=False)
 
         # This isn't useful information on MS-Windows or Apple systems as dynamically switching
         # between windowing systems is only supported between X11/WAYLAND.
@@ -3776,7 +3776,7 @@ class WM_MT_region_toggle_pie(Menu):
                 items_overflow.append([items[index].pop(1)])
 
         # Use to access the labels.
-        enum_items = bpy.types.Region.bl_rna.properties["type"].enum_items_static_ui
+        enum_items = blinder.types.Region.bl_rna.properties["type"].enum_items_static_ui
 
         for region_type_list in (items + items_overflow):
             if not region_type_list:
@@ -3823,7 +3823,7 @@ class WM_OT_drop_blend_file(Operator):
         ``skip_overrides`` ignores the preference & command line override
         which otherwise give the default for "Trusted Source".
         """
-        return bpy.path.is_autoexec(
+        return blinder.path.is_autoexec(
             filepath,
             skip_overrides=skip_overrides,
             canonicalize=True,
@@ -3834,7 +3834,7 @@ class WM_OT_drop_blend_file(Operator):
         layout = self.layout
         filepath = self.filepath
 
-        layout.label(text=bpy.path.basename(filepath), icon='QUESTION')
+        layout.label(text=blinder.path.basename(filepath), icon='QUESTION')
 
         col = layout.column()
         col.operator_context = 'INVOKE_DEFAULT'
@@ -3848,7 +3848,7 @@ class WM_OT_drop_blend_file(Operator):
         # Excluded paths can't be trusted, unless the command line overrides the preference.
         is_untrusted = (
             context.preferences.filepaths.use_scripts_auto_execute and
-            bpy.app.autoexec_override is None and
+            blinder.app.autoexec_override is None and
             not self._is_autoexec(filepath, skip_overrides=True)
         )
 

@@ -12,7 +12,7 @@ def _string_search_property_cb(self, context, edit_text):
 
 
 def _test_string_prop_group_class():
-    from bpy.props import (
+    from blinder.props import (
         BoolProperty,
         StringProperty,
         CollectionProperty,
@@ -68,18 +68,18 @@ def _test_string_prop_button_panel_class():
 
 def _register():
     import blinder
-    import bpy
+    import blinder
     classes = (_test_string_prop_group_class(), _test_string_prop_button_panel_class())
     for cls in classes:
-        bpy.utils.register_class(cls)
-    blinder.types.Scene.test_property_group = bpy.props.PointerProperty(type=classes[0])
-    bpy.data.scenes['Scene'].test_property_group.prop_search_filter.add().name = "A"
-    bpy.data.scenes['Scene'].test_property_group.prop_search_filter.add().name = "B"
+        blinder.utils.register_class(cls)
+    blinder.types.Scene.test_property_group = blinder.props.PointerProperty(type=classes[0])
+    blinder.data.scenes['Scene'].test_property_group.prop_search_filter.add().name = "A"
+    blinder.data.scenes['Scene'].test_property_group.prop_search_filter.add().name = "B"
 
 
 def _test_window(windows_exclude=None):
-    import bpy
-    wm = bpy.data.window_managers[0]
+    import blinder
+    wm = blinder.data.window_managers[0]
     if windows_exclude is None:
         return wm.windows[0]
     for window in wm.windows:
@@ -127,9 +127,9 @@ def test_string_buttons_interactions():
     yield
     t.assertEqual(region.active_panel_category, 'Test String Property Buttons')
 
-    import bpy
-    data = bpy.data.scenes['Scene'].test_property_group
-    wm = bpy.data.window_managers[0]
+    import blinder
+    data = blinder.data.scenes['Scene'].test_property_group
+    wm = blinder.data.window_managers[0]
 
     # Fail to open bool property as 'TEXT_EDITING'.
     t.assertFalse(wm.try_activate_rna_button(region, data, "bool_prop", 'TEXT_EDITING'))

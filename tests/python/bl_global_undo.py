@@ -15,7 +15,7 @@ import os
 import platform
 import sys
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 from bl_blendfile_utils import TestBlendLibLinkHelper
@@ -82,13 +82,13 @@ class TestGlobalUndo(TestBlendLibLinkHelper):
 
     def link(self, lib_filepath, collections_names=[]):
         operation_name = "link"
-        with bpy.data.libraries.load(lib_filepath, link=True) as (lib_in, lib_out):
+        with blinder.data.libraries.load(lib_filepath, link=True) as (lib_in, lib_out):
             for cn in collections_names:
                 lib_out.collections.append(lib_in.collections[cn])
 
     @staticmethod
     def get_all_ids():
-        return {IDStaticRepresentation(id_data) for id_data in bpy.data.all_ids}
+        return {IDStaticRepresentation(id_data) for id_data in blinder.data.all_ids}
 
     def test_global_undo_empty(self):
         import blinder
@@ -137,10 +137,10 @@ class TestGlobalUndo(TestBlendLibLinkHelper):
         blinder.ops.ed.undo_push()
 
         self.gen_library_data_()
-        object_location_init = tuple(bpy.data.objects[0].location)
+        object_location_init = tuple(blinder.data.objects[0].location)
         blinder.ops.ed.undo_push()
-        bpy.data.objects[0].location.x += 1.0
-        object_location_final = tuple(bpy.data.objects[0].location)
+        blinder.data.objects[0].location.x += 1.0
+        object_location_final = tuple(blinder.data.objects[0].location)
         blinder.ops.ed.undo_push()
 
         all_ids_final_before_undoredo = self.get_all_ids()
@@ -148,11 +148,11 @@ class TestGlobalUndo(TestBlendLibLinkHelper):
         blinder.ops.ed.undo()
         self.assertEqual({id_data.pointer: id_data for id_data in all_ids_final_before_undoredo},
                          {id_data.pointer: id_data for id_data in self.get_all_ids()})
-        self.assertEqual(tuple(bpy.data.objects[0].location), object_location_init)
+        self.assertEqual(tuple(blinder.data.objects[0].location), object_location_init)
         blinder.ops.ed.redo()
         self.assertEqual({id_data.pointer: id_data for id_data in all_ids_final_before_undoredo},
                          {id_data.pointer: id_data for id_data in self.get_all_ids()})
-        self.assertEqual(tuple(bpy.data.objects[0].location), object_location_final)
+        self.assertEqual(tuple(blinder.data.objects[0].location), object_location_final)
 
         blinder.ops.ed.undo()
         blinder.ops.ed.undo()
@@ -170,13 +170,13 @@ class TestGlobalUndo(TestBlendLibLinkHelper):
                          {id_data.as_session_key(): id_data for id_data in all_ids_final_after_undoredo})
         self.assertEqual({id_data.as_invariant_key(): id_data for id_data in all_ids_final_before_undoredo},
                          {id_data.as_invariant_key(): id_data for id_data in all_ids_final_after_undoredo})
-        self.assertEqual(tuple(bpy.data.objects[0].location), object_location_init)
+        self.assertEqual(tuple(blinder.data.objects[0].location), object_location_init)
 
         # Second redo should re-use all exisitng IDs, even though some of their data is modified.
         blinder.ops.ed.redo()
         self.assertEqual({id_data.pointer: id_data for id_data in all_ids_final_after_undoredo},
                          {id_data.pointer: id_data for id_data in self.get_all_ids()})
-        self.assertEqual(tuple(bpy.data.objects[0].location), object_location_final)
+        self.assertEqual(tuple(blinder.data.objects[0].location), object_location_final)
 
     # TODO: add undo testing of linking, making local, linking as packed data, making liboverrides, etc.
 

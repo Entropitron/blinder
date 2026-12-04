@@ -4,7 +4,7 @@
 
 
 import unittest
-import bpy
+import blinder
 import sys
 
 
@@ -12,17 +12,17 @@ class TestObjectEdit(unittest.TestCase):
 
     def setUp(self):
         import blinder
-        if bpy.context.object and bpy.context.object.mode != 'OBJECT':
+        if blinder.context.object and blinder.context.object.mode != 'OBJECT':
             blinder.ops.object.mode_set(mode='OBJECT')
-        for mesh in [mesh for mesh in bpy.data.meshes]:
-            bpy.data.meshes.remove(mesh)
-        for ob in [ob for ob in bpy.data.objects]:
-            bpy.data.objects.remove(ob)
+        for mesh in [mesh for mesh in blinder.data.meshes]:
+            blinder.data.meshes.remove(mesh)
+        for ob in [ob for ob in blinder.data.objects]:
+            blinder.data.objects.remove(ob)
 
     def test_auto_smooth_detection(self):
         import blinder
         blinder.ops.mesh.primitive_cube_add()
-        ob = bpy.context.object
+        ob = blinder.context.object
         blinder.ops.object.shade_auto_smooth(use_auto_smooth=True)
         blinder.ops.object.shade_auto_smooth(use_auto_smooth=True)
         blinder.ops.object.shade_auto_smooth(use_auto_smooth=True)

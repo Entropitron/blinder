@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from ......io.exp.user_extensions import export_user_extensions
 from .channels import gather_data_sampled_channels
 
@@ -15,7 +15,7 @@ def gather_action_mesh_sampled(obj_uuid: str,
     # Used for custom properties on mesh data
 
     # If no animation in file, no need to bake
-    if len(bpy.data.actions) == 0:
+    if len(blinder.data.actions) == 0:
         return None
 
     channels = __gather_channels('meshes', obj_uuid, blender_action.name if blender_action else cache_key,
@@ -38,7 +38,7 @@ def gather_action_data_sampled(
     """ For lights, cameras """
 
     # If no animation in file, no need to bake
-    if len(bpy.data.actions) == 0:
+    if len(blinder.data.actions) == 0:
         return None
 
     channels = gather_data_sampled_channels(
@@ -72,7 +72,7 @@ def gather_action_material_sampled(mat_uuid: str,
                                    export_settings):
 
     # If no animation in file, no need to bake
-    if len(bpy.data.actions) == 0:
+    if len(blinder.data.actions) == 0:
         return None
 
     # Extras

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
-import bpy
+import blinder
 from typing import Optional, Dict, List, Any, Tuple
 from ...io.com import gltf2_io
 from ...blender.com.data_path import get_sk_exported

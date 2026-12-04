@@ -6,7 +6,7 @@ import sys
 import unittest
 import tempfile
 
-import bpy
+import blinder
 
 sys.path.append(str(pathlib.Path(__file__).parent.absolute()))
 
@@ -21,7 +21,7 @@ def do_gltf_export(filepath, output_filepath, params_import, params_export):
 
     args = {
         # Settings from "Remember Export Settings"
-        **dict(bpy.context.scene.get('glTF2ExportSettings', {})),
+        **dict(blinder.context.scene.get('glTF2ExportSettings', {})),
     }
     if 'export_format' in args:
         del args['export_format']

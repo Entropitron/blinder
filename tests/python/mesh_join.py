@@ -4,7 +4,7 @@
 
 
 import unittest
-import bpy
+import blinder
 import sys
 import pathlib
 from mathutils import Vector
@@ -18,9 +18,9 @@ class TestMeshJoin(unittest.TestCase):
         blinder.ops.object.delete()
         blinder.ops.mesh.primitive_cube_add()
         blinder.ops.mesh.primitive_cube_add()
-        mesh = bpy.data.objects['Cube'].data
+        mesh = blinder.data.objects['Cube'].data
         blinder.ops.object.select_all(action='SELECT')
-        bpy.context.view_layer.objects.active = bpy.data.objects['Cube']
+        blinder.context.view_layer.objects.active = blinder.data.objects['Cube']
         blinder.ops.object.join()
         self.assertEqual(len(mesh.vertices), 16)
 
@@ -31,10 +31,10 @@ class TestMeshJoin(unittest.TestCase):
         blinder.ops.mesh.primitive_cube_add()
         blinder.ops.mesh.primitive_monkey_add()
         blinder.ops.mesh.primitive_uv_sphere_add()
-        cube_obj = bpy.data.objects['Cube']
+        cube_obj = blinder.data.objects['Cube']
         cube = cube_obj.data
-        monkey = bpy.data.objects['Suzanne'].data
-        sphere = bpy.data.objects['Sphere'].data
+        monkey = blinder.data.objects['Suzanne'].data
+        sphere = blinder.data.objects['Sphere'].data
         attr = cube.attributes.new(name=".sculpt_face_set", type='INT', domain='FACE')
         attr.data[0].value = 1
         attr.data[1].value = 1
@@ -52,7 +52,7 @@ class TestMeshJoin(unittest.TestCase):
         sphere.attributes.new(name=".sculpt_face_set", type='INT', domain='FACE')
 
         blinder.ops.object.select_all(action='SELECT')
-        bpy.context.view_layer.objects.active = cube_obj
+        blinder.context.view_layer.objects.active = cube_obj
         blinder.ops.object.join()
 
         joined_attr = cube.attributes[".sculpt_face_set"]
@@ -67,18 +67,18 @@ class TestMeshJoin(unittest.TestCase):
         import blinder
         blinder.ops.object.select_all(action='SELECT')
         blinder.ops.object.delete()
-        mat_1 = bpy.data.materials.new('mat_1')
+        mat_1 = blinder.data.materials.new('mat_1')
 
         blinder.ops.mesh.primitive_cube_add()
-        cube_1 = bpy.context.view_layer.objects.active
+        cube_1 = blinder.context.view_layer.objects.active
         cube_1.data.materials.append(mat_1)
 
         blinder.ops.mesh.primitive_cube_add()
-        cube_2 = bpy.context.view_layer.objects.active
+        cube_2 = blinder.context.view_layer.objects.active
         cube_2.data.materials.append(mat_1)
 
         blinder.ops.object.select_all(action='SELECT')
-        bpy.context.view_layer.objects.active = cube_1
+        blinder.context.view_layer.objects.active = cube_1
         blinder.ops.object.join()
 
         result_mesh = cube_1.data
@@ -89,20 +89,20 @@ class TestMeshJoin(unittest.TestCase):
         import blinder
         blinder.ops.object.select_all(action='SELECT')
         blinder.ops.object.delete()
-        mat_1 = bpy.data.materials.new('mat_1')
+        mat_1 = blinder.data.materials.new('mat_1')
 
         blinder.ops.mesh.primitive_cube_add()
-        cube_1 = bpy.context.view_layer.objects.active
+        cube_1 = blinder.context.view_layer.objects.active
         cube_1.data.materials.append(mat_1)
         material_indices = cube_1.data.attributes.new(name="material_index", type='INT', domain='FACE')
 
         blinder.ops.mesh.primitive_cube_add()
-        cube_2 = bpy.context.view_layer.objects.active
+        cube_2 = blinder.context.view_layer.objects.active
         material_indices = cube_2.data.attributes.new(name="material_index", type='INT', domain='FACE')
         material_indices.data.foreach_set('value', [0, 1, 1, 700, 1, 2])
 
         blinder.ops.object.select_all(action='SELECT')
-        bpy.context.view_layer.objects.active = cube_1
+        blinder.context.view_layer.objects.active = cube_1
         blinder.ops.object.join()
 
         result_mesh = cube_1.data
@@ -116,16 +116,16 @@ class TestMeshJoin(unittest.TestCase):
         import blinder
         blinder.ops.object.select_all(action='SELECT')
         blinder.ops.object.delete()
-        mat_1 = bpy.data.materials.new('mat_1')
-        mat_2 = bpy.data.materials.new('mat_2')
-        mat_3 = bpy.data.materials.new('mat_3')
-        mat_4 = bpy.data.materials.new('mat_4')
+        mat_1 = blinder.data.materials.new('mat_1')
+        mat_2 = blinder.data.materials.new('mat_2')
+        mat_3 = blinder.data.materials.new('mat_3')
+        mat_4 = blinder.data.materials.new('mat_4')
 
         blinder.ops.mesh.primitive_cube_add()
-        cube_no_mats = bpy.context.view_layer.objects.active
+        cube_no_mats = blinder.context.view_layer.objects.active
 
         blinder.ops.mesh.primitive_cube_add()
-        cube_2 = bpy.context.view_layer.objects.active
+        cube_2 = blinder.context.view_layer.objects.active
         cube_2.data.materials.append(mat_1)
         cube_2.data.materials.append(mat_2)
         cube_2.data.materials.append(mat_3)
@@ -133,14 +133,14 @@ class TestMeshJoin(unittest.TestCase):
         material_indices.data.foreach_set('value', [0, 1, 2, 0, 1, 2])
 
         blinder.ops.mesh.primitive_cube_add()
-        cube_2_mats = bpy.context.view_layer.objects.active
+        cube_2_mats = blinder.context.view_layer.objects.active
         cube_2_mats.data.materials.append(mat_3)
         cube_2_mats.data.materials.append(mat_4)
         material_indices = cube_2_mats.data.attributes.new(name="material_index", type='INT', domain='FACE')
         material_indices.data.foreach_set('value', [0, 0, 0, 1, 1, 1])
 
         blinder.ops.object.select_all(action='SELECT')
-        bpy.context.view_layer.objects.active = cube_no_mats
+        blinder.context.view_layer.objects.active = cube_no_mats
         blinder.ops.object.join()
 
         result_mesh = cube_no_mats.data
@@ -155,16 +155,16 @@ class TestMeshJoin(unittest.TestCase):
         blinder.ops.object.delete()
 
         blinder.ops.mesh.primitive_cube_add()
-        cube_1 = bpy.context.view_layer.objects.active
+        cube_1 = blinder.context.view_layer.objects.active
 
         blinder.ops.object.duplicate(linked=True)
-        cube_2 = bpy.context.view_layer.objects.active
+        cube_2 = blinder.context.view_layer.objects.active
         self.assertEqual(cube_1.data.name, cube_2.data.name)
 
         blinder.ops.mesh.primitive_cube_add()
 
         blinder.ops.object.select_all(action='SELECT')
-        bpy.context.view_layer.objects.active = cube_1
+        blinder.context.view_layer.objects.active = cube_1
         blinder.ops.object.join()
 
         self.assertEqual(len(cube_1.data.vertices), 24)
@@ -175,14 +175,14 @@ class TestMeshJoin(unittest.TestCase):
         blinder.ops.object.delete()
 
         blinder.ops.mesh.primitive_cube_add()
-        cube_1 = bpy.context.view_layer.objects.active
+        cube_1 = blinder.context.view_layer.objects.active
         cube_1.shape_key_add(name="Basis")
         key = cube_1.shape_key_add(name="A")
         key = cube_1.shape_key_add(name="B")
         cube_1.data.shape_keys.key_blocks["B"].data[0].co = Vector((-1, -4, -1))
 
         blinder.ops.mesh.primitive_cube_add()
-        cube_2 = bpy.context.view_layer.objects.active
+        cube_2 = blinder.context.view_layer.objects.active
         cube_2.shape_key_add(name="Basis")
         key = cube_2.shape_key_add(name="A")
         key = cube_2.shape_key_add(name="B")
@@ -191,7 +191,7 @@ class TestMeshJoin(unittest.TestCase):
         cube_2.data.shape_keys.key_blocks["B"].data[5].co = Vector((1, -3, 1))
 
         blinder.ops.object.select_all(action='SELECT')
-        bpy.context.view_layer.objects.active = cube_1
+        blinder.context.view_layer.objects.active = cube_1
         blinder.ops.object.join()
 
         self.assertEqual(len(cube_1.data.vertices), 16)
@@ -205,17 +205,17 @@ class TestMeshJoin(unittest.TestCase):
         blinder.ops.object.delete()
 
         blinder.ops.mesh.primitive_cube_add()
-        cube_1 = bpy.context.object
+        cube_1 = blinder.context.object
         cube_1.shape_key_add(name="Basis")
         key = cube_1.shape_key_add(name="A")
         key = cube_1.shape_key_add(name="B")
         key = cube_1.shape_key_add(name="C")
 
         blinder.ops.mesh.primitive_cube_add()
-        cube_2 = bpy.context.object
+        cube_2 = blinder.context.object
 
         blinder.ops.object.select_all(action='SELECT')
-        bpy.context.view_layer.objects.active = cube_2
+        blinder.context.view_layer.objects.active = cube_2
         blinder.ops.object.join()
 
         self.assertEqual(len(cube_2.data.vertices), 16)
@@ -236,7 +236,7 @@ class TestMeshJoin(unittest.TestCase):
 
         blinder.ops.object.join()
 
-        joined = bpy.context.object
+        joined = blinder.context.object
         self.assertEqual(len(joined.data.vertices), 16)
         self.assertEqual(len(joined.data.polygons), 0)
 
@@ -248,11 +248,11 @@ class TestMeshJoin(unittest.TestCase):
         blinder.ops.mesh.primitive_cube_add()
         blinder.ops.mesh.primitive_cube_add()
         blinder.ops.object.select_all(action='SELECT')
-        bpy.context.object.data.use_remesh_preserve_volume = False
+        blinder.context.object.data.use_remesh_preserve_volume = False
 
         blinder.ops.object.join()
 
-        joined = bpy.context.object
+        joined = blinder.context.object
         self.assertEqual(joined.data.use_remesh_preserve_volume, False)
 
 

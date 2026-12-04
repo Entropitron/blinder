@@ -4,7 +4,7 @@
 
 
 import unittest
-import bpy
+import blinder
 import sys
 import pathlib
 
@@ -17,24 +17,24 @@ class TestMeshValidate(unittest.TestCase):
 
     def setUp(self):
         import blinder
-        if bpy.context.object and bpy.context.object.mode != 'OBJECT':
+        if blinder.context.object and blinder.context.object.mode != 'OBJECT':
             blinder.ops.object.mode_set(mode='OBJECT')
 
         blinder.ops.object.select_all(action='SELECT')
         blinder.ops.object.delete()
 
-        for mesh in list(bpy.data.meshes):
-            bpy.data.meshes.remove(mesh)
+        for mesh in list(blinder.data.meshes):
+            blinder.data.meshes.remove(mesh)
 
     def tearDown(self):
-        for mesh in list(bpy.data.meshes):
-            bpy.data.meshes.remove(mesh)
+        for mesh in list(blinder.data.meshes):
+            blinder.data.meshes.remove(mesh)
 
     def test_invalid_edge_vertex_indices(self):
         verts = [(0, 0, 0), (1, 1, 1)]
         edges = [(0, 99)]  # Invalid vertex 99
 
-        mesh = bpy.data.meshes.new("test_mesh")
+        mesh = blinder.data.meshes.new("test_mesh")
         mesh.from_pydata(verts, edges, [])
 
         self.assertTrue(mesh.validate(verbose=True))
@@ -44,7 +44,7 @@ class TestMeshValidate(unittest.TestCase):
         verts = [(0, 0, 0), (1, 1, 1)]
         edges = [(0, 0)]  # Invalid edge from a vertex to itself
 
-        mesh = bpy.data.meshes.new("test_mesh")
+        mesh = blinder.data.meshes.new("test_mesh")
         mesh.from_pydata(verts, edges, [])
 
         self.assertTrue(mesh.validate(verbose=True))
@@ -53,7 +53,7 @@ class TestMeshValidate(unittest.TestCase):
     def test_bad_face_offsets(self):
         import blinder
         blinder.ops.mesh.primitive_cube_add()
-        mesh = bpy.context.active_object.data
+        mesh = blinder.context.active_object.data
 
         mesh.polygons[0].loop_start = 100
 
@@ -63,7 +63,7 @@ class TestMeshValidate(unittest.TestCase):
     def test_bad_material_indices(self):
         import blinder
         blinder.ops.mesh.primitive_plane_add()
-        obj = bpy.context.active_object
+        obj = blinder.context.active_object
         mesh = obj.data
 
         attr = mesh.attributes.new(name="material_index", type='INT', domain='FACE')
@@ -76,7 +76,7 @@ class TestMeshValidate(unittest.TestCase):
         verts = [(0, 0, 0), (1, 0, 0), (1, 1, 0)]
         faces = [(0, 1, 2), (2, 0, 1)]
 
-        mesh = bpy.data.meshes.new("test_mesh")
+        mesh = blinder.data.meshes.new("test_mesh")
         mesh.from_pydata(verts, [], faces)
 
         self.assertTrue(mesh.validate(verbose=True))
@@ -85,7 +85,7 @@ class TestMeshValidate(unittest.TestCase):
     def test_invalid_float_attributes(self):
         import blinder
         blinder.ops.mesh.primitive_plane_add()
-        mesh = bpy.context.active_object.data
+        mesh = blinder.context.active_object.data
 
         mesh.vertices[0].co.x = float('nan')
 
@@ -96,7 +96,7 @@ class TestMeshValidate(unittest.TestCase):
         verts = [(0, 0, 0), (1, 1, 1)]
         edges = [(0, 1), (1, 0)]
 
-        mesh = bpy.data.meshes.new("test_mesh")
+        mesh = blinder.data.meshes.new("test_mesh")
         mesh.from_pydata(verts, edges, [])
 
         self.assertTrue(mesh.validate(verbose=True))
@@ -107,7 +107,7 @@ class TestMeshValidate(unittest.TestCase):
         edges = []
         faces = [(0, 1, 2, 3)]
 
-        mesh = bpy.data.meshes.new("test_mesh")
+        mesh = blinder.data.meshes.new("test_mesh")
         mesh.from_pydata(verts, edges, faces)
 
         corner_edges = mesh.attributes[".corner_edge"].data
@@ -123,7 +123,7 @@ class TestMeshValidate(unittest.TestCase):
         edges = []
         faces = [(0, 1, 2, 3), (4, 5, 6, 7)]
 
-        mesh = bpy.data.meshes.new("test_mesh")
+        mesh = blinder.data.meshes.new("test_mesh")
         mesh.from_pydata(verts, edges, faces)
 
         mesh.polygons[1].loop_start = -4
@@ -138,7 +138,7 @@ class TestMeshValidate(unittest.TestCase):
         edges = []
         faces = [(0, 1, 2, 3), (4, 5, 6, 7)]
 
-        mesh = bpy.data.meshes.new("test_mesh")
+        mesh = blinder.data.meshes.new("test_mesh")
         mesh.from_pydata(verts, edges, faces)
 
         mesh.polygons[1].loop_start = 1000
@@ -153,7 +153,7 @@ class TestMeshValidate(unittest.TestCase):
         edges = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 1)]
         faces = [(0, 1, 2, 3)]
 
-        mesh = bpy.data.meshes.new("test_mesh")
+        mesh = blinder.data.meshes.new("test_mesh")
         mesh.from_pydata(verts, edges, faces)
 
         # Point the first corner's edge at the duplicate.
@@ -169,7 +169,7 @@ class TestMeshValidate(unittest.TestCase):
         verts = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
         faces = [(0, 1, 2, 3)]
 
-        mesh = bpy.data.meshes.new("test_mesh")
+        mesh = blinder.data.meshes.new("test_mesh")
         mesh.from_pydata(verts, [], faces)
 
         # Give an edge an out-of-range vertex so it gets removed by validation.
@@ -183,7 +183,7 @@ class TestMeshValidate(unittest.TestCase):
         verts = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
         faces = [(0, 1, 2, 3)]
 
-        mesh = bpy.data.meshes.new("test_mesh")
+        mesh = blinder.data.meshes.new("test_mesh")
         mesh.from_pydata(verts, [], faces)
 
         mesh.attributes[".edge_verts"].data[0].value = (0, 99)
@@ -197,7 +197,7 @@ class TestMeshValidate(unittest.TestCase):
         verts = [(float(i), 0.0, 0.0) for i in range(12)]
         faces = [(0, 1, 2, 3), (4, 5, 6, 7), (8, 9, 10, 11)]
 
-        mesh = bpy.data.meshes.new("test_mesh")
+        mesh = blinder.data.meshes.new("test_mesh")
         mesh.from_pydata(verts, [], faces)
 
         mesh.polygons[1].loop_start = 5
@@ -217,7 +217,7 @@ class TestMeshValidateExistingFile(unittest.TestCase):
         blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "sculpting/invalid_mdisp_cube.blend"), load_ui=False)
 
     def test_mesh_with_bad_multires_displacements(self):
-        mesh = bpy.context.active_object.data
+        mesh = blinder.context.active_object.data
         self.assertTrue(mesh.validate(verbose=True))
         self.assertFalse(mesh.validate(verbose=True))
 

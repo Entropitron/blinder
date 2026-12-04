@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 
-import bpy
+import blinder
 from .json_util import is_json_convertible
 from .gltf2_blender_utils import find_unused_name
 

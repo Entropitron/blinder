@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from mathutils import Vector
 
 from ...io.imp.user_extensions import import_user_extensions
@@ -103,7 +103,7 @@ class BlenderNodeAnim():
             # Need to animate the pose bone when the node is a bone.
             group_name = vnode.blender_bone_name
             blender_path = 'pose.bones["%s"].%s' % (
-                bpy.utils.escape_identifier(vnode.blender_bone_name),
+                blinder.utils.escape_identifier(vnode.blender_bone_name),
                 blender_path
             )
 
@@ -149,7 +149,7 @@ class BlenderNodeAnim():
                 if values[i].dot(values[i - 1]) < 0:
                     values[i] = -values[i]
 
-        fps = (bpy.context.scene.render.fps * bpy.context.scene.render.fps_base)
+        fps = (blinder.context.scene.render.fps * blinder.context.scene.render.fps_base)
 
         coords = [0] * (2 * len(keys))
         coords[::2] = (key[0] * fps for key in keys)

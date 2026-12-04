@@ -43,20 +43,20 @@ def system_temp_set(path: str) -> None:
 
 
 def prefs_temp_set(path: str) -> None:
-    import bpy  # type: ignore
-    bpy.context.preferences.filepaths.temporary_directory = path
+    import blinder  # type: ignore
+    blinder.context.preferences.filepaths.temporary_directory = path
 
 
 def prefs_temp_get() -> str:
-    import bpy
-    result = bpy.context.preferences.filepaths.temporary_directory
+    import blinder
+    result = blinder.context.preferences.filepaths.temporary_directory
     assert isinstance(result, str)
     return result
 
 
 def blender_tempdir_session_get() -> str:
-    import bpy
-    result = bpy.app.tempdir
+    import blinder
+    result = blinder.app.tempdir
     assert isinstance(result, str)
     return result
 

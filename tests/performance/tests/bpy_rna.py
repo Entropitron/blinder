@@ -6,7 +6,7 @@ import api
 
 
 def _run_id_instance_access(args):
-    import bpy
+    import blinder
     import time
 
     iterations = args["iterations"]
@@ -14,7 +14,7 @@ def _run_id_instance_access(args):
     start_time = time.time()
 
     for i in range(iterations):
-        bpy.data.scenes[0]
+        blinder.data.scenes[0]
 
     elapsed_time = time.time() - start_time
 
@@ -23,14 +23,14 @@ def _run_id_instance_access(args):
 
 
 def _run_static_subdata_instance_access(args):
-    import bpy
+    import blinder
     import time
 
     iterations = args["iterations"]
 
     start_time = time.time()
 
-    sce = bpy.data.scenes[0]
+    sce = blinder.data.scenes[0]
 
     for i in range(iterations):
         sce.render
@@ -42,14 +42,14 @@ def _run_static_subdata_instance_access(args):
 
 
 def _run_idproperty_access(args):
-    import bpy
+    import blinder
     import time
 
     iterations = args["iterations"]
 
     start_time = time.time()
 
-    sce = bpy.data.scenes[0]
+    sce = blinder.data.scenes[0]
 
     sce["test"] = 3.14
     for i in range(iterations):
@@ -63,7 +63,7 @@ def _run_idproperty_access(args):
 
 def _run_runtime_group_register_access(args):
     import blinder
-    import bpy
+    import blinder
     import time
 
     iterations = args["iterations"]
@@ -72,7 +72,7 @@ def _run_runtime_group_register_access(args):
     do_get_set = args.get("do_get_set", False)
     do_transform = args.get("do_transform", False)
     property_type = args.get("property_type", 'IntProperty')
-    property_definition_cb = getattr(bpy.props, property_type)
+    property_definition_cb = getattr(blinder.props, property_type)
 
     assert (not (do_get_set and do_transform))
 
@@ -118,19 +118,19 @@ def _run_runtime_group_register_access(args):
 
     start_time = time.time()
 
-    sce = bpy.data.scenes[0]
+    sce = blinder.data.scenes[0]
 
     # Test Registration & Unregistration.
     if do_register:
         for i in range(iterations):
-            bpy.utils.register_class(DummyGroup)
-            blinder.types.Scene.dummy_group = bpy.props.PointerProperty(type=DummyGroup)
+            blinder.utils.register_class(DummyGroup)
+            blinder.types.Scene.dummy_group = blinder.props.PointerProperty(type=DummyGroup)
             del blinder.types.Scene.dummy_group
-            bpy.utils.unregister_class(DummyGroup)
+            blinder.utils.unregister_class(DummyGroup)
 
     if do_access:
-        bpy.utils.register_class(DummyGroup)
-        blinder.types.Scene.dummy_group = bpy.props.PointerProperty(type=DummyGroup)
+        blinder.utils.register_class(DummyGroup)
+        blinder.types.Scene.dummy_group = blinder.props.PointerProperty(type=DummyGroup)
 
         if do_transform:
             for i in range(iterations):
@@ -142,7 +142,7 @@ def _run_runtime_group_register_access(args):
                 sce.dummy_group.dummy_prop = property_transform_set_cb(v)
 
         del blinder.types.Scene.dummy_group
-        bpy.utils.unregister_class(DummyGroup)
+        blinder.utils.unregister_class(DummyGroup)
 
     elapsed_time = time.time() - start_time
 

@@ -22,7 +22,7 @@ __all__ = (
     "main",
 )
 
-import bpy
+import blinder
 import sys
 import random
 
@@ -47,12 +47,12 @@ STATE = {
 def reset_blend(random_screen_index=-1):
     import blinder
     blinder.ops.wm.read_factory_settings()
-    for scene in bpy.data.scenes:
+    for scene in blinder.data.scenes:
         # Reduce range so any bake action doesn't take too long.
         scene.frame_end = scene.frame_start + 5
 
     if random_screen_index != -1:
-        for _ in range(random_screen_index % len(bpy.data.screens)):
+        for _ in range(random_screen_index % len(blinder.data.screens)):
             blinder.ops.screen.delete()
 
 
@@ -273,9 +273,9 @@ def ctx_object_empty_as_camera():
     blinder.ops.wm.read_factory_settings(use_empty=True)
     blinder.ops.object.add(type='EMPTY')
     # Can't use the active object as it may not be valid in this context.
-    ob = bpy.data.objects[0]
-    bpy.context.scene.camera = ob
-    ob.data = bpy.data.images.new(name="Foo", width=1, height=1)
+    ob = blinder.data.objects[0]
+    blinder.context.scene.camera = ob
+    ob.data = blinder.data.images.new(name="Foo", width=1, height=1)
 
 
 def ctx_object_paint_weight():
@@ -522,7 +522,7 @@ operator_pattern_exclude_all = (
 
     *operator_pattern_exclude_for_bugs,
     *(
-        operator_pattern_exclude_for_bugs_without_gui if bpy.app.background else
+        operator_pattern_exclude_for_bugs_without_gui if blinder.app.background else
         operator_pattern_exclude_for_bugs_with_gui
     ),
 )
@@ -644,13 +644,13 @@ if USE_ATTRSET:
     )
 
     def attrset_data():
-        for attr in dir(bpy.data):
+        for attr in dir(blinder.data):
             if attr == "window_managers":
                 continue
-            seq = getattr(bpy.data, attr)
+            seq = getattr(blinder.data, attr)
             if seq.__class__.__name__ == 'bpy_prop_collection':
                 for id_data in seq:
-                    for val, prop, _tp in id_walk(id_data, bpy.data):
+                    for val, prop, _tp in id_walk(id_data, blinder.data):
                         # print(id_data)
                         for val_rnd in _random_values:
                             try:
@@ -669,7 +669,7 @@ def run_ops(
         random_screen,  # `bool`
         blend_files,  # `list[str] | None`
 ):
-    from bpy import context
+    from blinder import context
 
     print("\nContext:", setup_fn.__name__)
 
@@ -823,9 +823,9 @@ def run_all(
             # - Any line wrapping makes automated bisecting more difficult.
             "# autopep8: off\n"
             "\n"
-            "import bpy\n"
+            "import blinder\n"
             "import sys\n"
-            "from bpy import context\n"
+            "from blinder import context\n"
             "\n"
         )
 
@@ -840,8 +840,8 @@ def run_all(
             log_fn("\n")
 
     if USE_UNDO_STACK:
-        import bpy
-        if bpy.app.background:
+        import blinder
+        if blinder.app.background:
             blinder.ops.ed.undo_push()
             if log_fn is not None:
                 log_fn("blinder.ops.ed.undo_push()\n")
@@ -849,7 +849,7 @@ def run_all(
     bpy_check_type_duplicates()
 
     # reset_blend()
-    import bpy
+    import blinder
     operators = []
     for mod_name in dir(blinder.ops):
         mod = getattr(blinder.ops, mod_name)

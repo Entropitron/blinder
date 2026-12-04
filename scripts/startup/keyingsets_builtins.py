@@ -14,9 +14,9 @@ Note that these classes cannot be subclassed further; only direct subclasses of 
 are supported.
 """
 
-import bpy
+import blinder
 import _keyingsets_utils as keyingsets_utils
-from bpy.types import KeyingSetInfo
+from blinder.types import KeyingSetInfo
 
 ###############################
 # Built-In KeyingSets
@@ -498,10 +498,10 @@ class WholeCharacterMixin:
     def doCustomProps(self, ks, bone):
 
         prop_type_compat = {
-            bpy.types.BoolProperty,
-            bpy.types.IntProperty,
-            bpy.types.FloatProperty,
-            bpy.types.EnumProperty,
+            blinder.types.BoolProperty,
+            blinder.types.IntProperty,
+            blinder.types.FloatProperty,
+            blinder.types.EnumProperty,
         }
 
         # go over all custom properties for bone
@@ -509,7 +509,7 @@ class WholeCharacterMixin:
             # for now, just add all of 'em
             prop_rna = type(bone).bl_rna.properties.get(prop, None)
             if prop_rna is None:
-                prop_path = '["{:s}"]'.format(bpy.utils.escape_identifier(prop))
+                prop_path = '["{:s}"]'.format(blinder.utils.escape_identifier(prop))
                 try:
                     rna_property = bone.path_resolve(prop_path, False)
                 except ValueError:
@@ -671,13 +671,13 @@ classes = (
 
 
 def register():
-    from bpy.utils import register_class
+    from blinder.utils import register_class
     for cls in classes:
         register_class(cls)
 
 
 def unregister():
-    from bpy.utils import unregister_class
+    from blinder.utils import unregister_class
     for cls in classes:
         unregister_class(cls)
 

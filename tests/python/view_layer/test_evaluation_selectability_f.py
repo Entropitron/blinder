@@ -20,11 +20,11 @@ from view_layer_common import (
 
 class UnitTesting(ViewLayerTesting):
     def test_selectability(self):
-        import bpy
-        scene = bpy.context.scene
-        view_layer = bpy.context.view_layer
+        import blinder
+        scene = blinder.context.scene
+        view_layer = blinder.context.view_layer
 
-        cube = bpy.data.objects.new('guinea pig', bpy.data.meshes.new('mesh'))
+        cube = blinder.data.objects.new('guinea pig', blinder.data.meshes.new('mesh'))
         scene_collection = scene.master_collection.collections.new('collection')
         layer_collection = view_layer.collections.link(scene_collection)
 

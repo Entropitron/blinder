@@ -11,10 +11,10 @@ def replace_bpy_app_version():
     """ So MD5's are predictable from output which uses blenders versions.
     """
 
-    import bpy
+    import blinder
 
-    app = bpy.app
-    app_fake = type(bpy)("bpy.app")
+    app = blinder.app
+    app_fake = type(blinder)("blinder.app")
 
     for attr in dir(app):
         if not attr.startswith("_"):
@@ -22,21 +22,21 @@ def replace_bpy_app_version():
 
     app_fake.version = 0, 0, 0
     app_fake.version_string = "0.00 (sub 0)"
-    bpy.app = app_fake
+    blinder.app = app_fake
 
 
 def clear_startup_blend():
-    import bpy
+    import blinder
 
-    for col in bpy.data.collections:
+    for col in blinder.data.collections:
         for obj in col.objects:
             col.objects.unlink(obj)
 
 
 def blend_to_md5():
     import blinder
-    import bpy
-    scene = bpy.context.scene
+    import blinder
+    scene = blinder.context.scene
     ROUND = 4
 
     def matrix2str(matrix):
@@ -113,10 +113,10 @@ def main():
         if os.path.exists(f):
             os.remove(f)
 
-    import bpy
+    import blinder
 
     replace_bpy_app_version()
-    if not bpy.data.filepath:
+    if not blinder.data.filepath:
         clear_startup_blend()
 
     print("  Running: '%s'" % run)

@@ -13,12 +13,12 @@ __all__ = (
     "rna_id_ignore",
 )
 
-import bpy
+import blinder
 
 # use to strip python paths
-script_paths = bpy.utils.script_paths()
+script_paths = blinder.utils.script_paths()
 
-_OperatorProperties = bpy.types.OperatorProperties
+_OperatorProperties = blinder.types.OperatorProperties
 
 _FAKE_STRUCT_SUBCLASS = True
 
@@ -91,10 +91,10 @@ def seq_as_tuple_str(seq):
 
 
 def get_py_class_from_rna(rna_type):
-    """ Gets the Python type for a class which isn't necessarily added to ``bpy.types``.
+    """ Gets the Python type for a class which isn't necessarily added to ``blinder.types``.
     """
     identifier = rna_type.identifier
-    py_class = getattr(bpy.types, identifier, None)
+    py_class = getattr(blinder.types, identifier, None)
     if py_class is not None:
         return py_class
 
@@ -107,7 +107,7 @@ def get_py_class_from_rna(rna_type):
 
     base = rna_type.base
     while base is not None:
-        py_class_base = getattr(bpy.types, base.identifier, None)
+        py_class_base = getattr(blinder.types, base.identifier, None)
         if py_class_base is not None:
             for cls in subclasses_recurse(py_class_base):
                 if cls.bl_rna.identifier == identifier:
@@ -155,11 +155,11 @@ class InfoStructRNA:
         self.py_class = get_py_class_from_rna(self.bl_rna)
         self.module_name = (
             self.py_class.__module__
-            if (self.py_class and not hasattr(bpy.types, self.identifier)) else
-            "bpy.types"
+            if (self.py_class and not hasattr(blinder.types, self.identifier)) else
+            "blinder.types"
         )
         if self.module_name == "_bpy_types":
-            self.module_name = "bpy.types"
+            self.module_name = "blinder.types"
 
     def build(self):
         rna_type = self.bl_rna
@@ -610,7 +610,7 @@ class InfoPropertyRNA:
             qualifiers.append(
                 "Supports `template expressions "
                 "<https://docs.blender.org/manual/en/{:d}.{:d}/files/file_paths.html#path-templates>`_".format(
-                    *bpy.app.version[:2],
+                    *blinder.app.version[:2],
                 ),
             )
 
@@ -708,7 +708,7 @@ class InfoOperatorRNA:
 
     def get_location(self):
         try:
-            op_class = getattr(bpy.types, self.identifier)
+            op_class = getattr(blinder.types, self.identifier)
         except AttributeError:
             # defined in C.
             return None, None
@@ -795,10 +795,10 @@ def BuildRNAInfo():
         except AttributeError:
             return ""  # invalid id
 
-    # structs = [(base_id(rna_struct), rna_struct.identifier, rna_struct) for rna_struct in bpy.doc.structs.values()]
+    # structs = [(base_id(rna_struct), rna_struct.identifier, rna_struct) for rna_struct in blinder.doc.structs.values()]
     '''
     structs = []
-    for rna_struct in bpy.doc.structs.values():
+    for rna_struct in blinder.doc.structs.values():
         structs.append( (base_id(rna_struct), rna_struct.identifier, rna_struct) )
     '''
     structs = []
@@ -821,9 +821,9 @@ def BuildRNAInfo():
 
         names_unique = set()
         rna_type_list = []
-        for rna_type_name in dir(bpy.types):
+        for rna_type_name in dir(blinder.types):
             names_unique.add(rna_type_name)
-            rna_type = getattr(bpy.types, rna_type_name)
+            rna_type = getattr(blinder.types, rna_type_name)
             rna_struct = getattr(rna_type, "bl_rna", None)
             if rna_struct is not None:
                 rna_type_list.append(rna_type)
@@ -838,8 +838,8 @@ def BuildRNAInfo():
 
         # Now, there are some sub-classes in add-ons we also want to include.
         # Cycles for example. These are referenced from the Scene, but not part of
-        # bpy.types module.
-        # Include all sub-classes we didn't already get from 'bpy.types'.
+        # blinder.types module.
+        # Include all sub-classes we didn't already get from 'blinder.types'.
         i = 0
         while i < len(rna_type_list):
             rna_type = rna_type_list[i]
@@ -1004,13 +1004,13 @@ def BuildRNAInfo():
                         ))
 
     # now for operators
-    op_mods = dir(bpy.ops)
+    op_mods = dir(blinder.ops)
 
     for op_mod_name in sorted(op_mods):
         if op_mod_name.startswith('__'):
             continue
 
-        op_mod = getattr(bpy.ops, op_mod_name)
+        op_mod = getattr(blinder.ops, op_mod_name)
         operators = dir(op_mod)
         for op in sorted(operators):
             try:
@@ -1065,12 +1065,12 @@ def main():
                 ))
         data.sort()
 
-    if bpy.app.background:
+    if blinder.app.background:
         import sys
         sys.stderr.write("\n".join(data))
         sys.stderr.write("\n\nEOF\n")
     else:
-        text = bpy.data.texts.new(name="api.py")
+        text = blinder.data.texts.new(name="api.py")
         text.from_string("\n".join(data))
 
 

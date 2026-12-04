@@ -6,7 +6,7 @@ import os
 import subprocess
 import time
 
-import bpy
+import blinder
 import sys
 import traceback
 
@@ -22,13 +22,13 @@ from .cache import clear_all_caches
 def save(context, export_settings):
     """Start the glTF 2.0 export and saves to content either to a .gltf or .glb file."""
     import blinder
-    if bpy.context.active_object is not None:
-        if bpy.context.active_object.mode != "OBJECT":  # For linked object, you can't force OBJECT mode
+    if blinder.context.active_object is not None:
+        if blinder.context.active_object.mode != "OBJECT":  # For linked object, you can't force OBJECT mode
             blinder.ops.object.mode_set(mode='OBJECT')
 
-    original_frame = bpy.context.scene.frame_current
+    original_frame = blinder.context.scene.frame_current
     if not export_settings['gltf_current_frame']:
-        bpy.context.scene.frame_set(0)
+        blinder.context.scene.frame_set(0)
 
     __notify_start(context, export_settings)
     start_time = time.time()
@@ -50,7 +50,7 @@ def save(context, export_settings):
     __notify_end(context, end_time - start_time, export_settings)
 
     if not export_settings['gltf_current_frame']:
-        bpy.context.scene.frame_set(int(original_frame))
+        blinder.context.scene.frame_set(int(original_frame))
 
     return {'FINISHED'}
 
@@ -430,7 +430,7 @@ def __create_buffer(exporter, export_settings):
 
 def __postprocess_with_gltfpack(export_settings):
 
-    gltfpack_binary_file_path = bpy.context.preferences.addons['io_scene_gltf2'].preferences.gltfpack_path_ui
+    gltfpack_binary_file_path = blinder.context.preferences.addons['io_scene_gltf2'].preferences.gltfpack_path_ui
 
     gltf_file_path = export_settings['gltf_filepath']
     gltf_file_base = os.path.splitext(os.path.basename(gltf_file_path))[0]

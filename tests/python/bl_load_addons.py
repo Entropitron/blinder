@@ -11,14 +11,14 @@ __all__ = (
     "main",
 )
 
-import bpy
+import blinder
 import addon_utils
 
 import sys
 import importlib
 
 EXCLUDE_DIRECTORIES = (
-    bpy.utils.user_resource('SCRIPTS'),
+    blinder.utils.user_resource('SCRIPTS'),
     *addon_utils.paths()[1:],
 )
 EXCLUDE_ADDONS = set()
@@ -27,14 +27,14 @@ EXCLUDE_ADDONS = set()
 def _init_addon_exclusions():
 
     # In case we built without cycles.
-    if not bpy.app.build_options.cycles:
+    if not blinder.app.build_options.cycles:
         EXCLUDE_ADDONS.add("cycles")
 
     # In case we built without freestyle.
-    if not bpy.app.build_options.freestyle:
+    if not blinder.app.build_options.freestyle:
         EXCLUDE_ADDONS.add("render_freestyle_svg")
 
-    if not bpy.app.build_options.xr_openxr:
+    if not blinder.app.build_options.xr_openxr:
         EXCLUDE_ADDONS.add("viewport_vr_preview")
 
 
@@ -51,7 +51,7 @@ def addon_modules_sorted():
 
 def disable_addons():
     # First disable all.
-    addons = bpy.context.preferences.addons
+    addons = blinder.context.preferences.addons
     for mod_name in list(addons.keys()):
         addon_utils.disable(mod_name, default_set=True)
     assert bool(addons) is False
@@ -112,7 +112,7 @@ def reload_addons(prefs, do_reload=True, do_reverse=True):
 
 
 def main():
-    from bpy import context
+    from blinder import context
     # Remove repositories since these point to the users home directory by default.
     prefs = context.preferences
     extension_repos = prefs.extensions.repos

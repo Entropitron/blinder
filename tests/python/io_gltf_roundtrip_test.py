@@ -6,7 +6,7 @@ import sys
 import unittest
 import tempfile
 
-import bpy
+import blinder
 
 sys.path.append(str(pathlib.Path(__file__).parent.absolute()))
 
@@ -20,14 +20,14 @@ def do_gltf_roundtrip(filepath, output_filepath, params_import, params_export):
     # First, check if we need to enable Variant UI
     import blinder
     if params_import.get("use_variants", False):
-        bpy.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui = True
+        blinder.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui = True
         del params_import["use_variants"]
 
     blinder.ops.import_scene.gltf(filepath=filepath, **params_import)
 
     args = {
         # Settings from "Remember Export Settings"
-        **dict(bpy.context.scene.get('glTF2ExportSettings', {})),
+        **dict(blinder.context.scene.get('glTF2ExportSettings', {})),
     }
     if 'export_format' in args:
         del args['export_format']

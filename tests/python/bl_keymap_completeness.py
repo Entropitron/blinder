@@ -59,7 +59,7 @@ def keymaps_missing_fallback(maps_py, maps_bl):
 
 
 def check_maps():
-    import bpy
+    import blinder
 
     # A key-map is identified by its name, space-type & region-type, all three must match
     # for the key-map to be found, see `rna_keymap_ui.draw_entry`.
@@ -72,7 +72,7 @@ def check_maps():
 
     fill_maps(keymap_hierarchy.generate())
 
-    keyconf = bpy.context.window_manager.keyconfigs.active
+    keyconf = blinder.context.window_manager.keyconfigs.active
     maps_bl = {(km.name, km.space_type, km.region_type) for km in keyconf.keymaps}
 
     err = False
@@ -113,15 +113,15 @@ def check_maps():
 
 
 def main():
-    import bpy
+    import blinder
 
     # Not loaded in background mode.
-    if bpy.app.background:
-        bpy.utils.keyconfig_init()
+    if blinder.app.background:
+        blinder.utils.keyconfig_init()
 
     err = check_maps()
 
-    if err and bpy.app.background:
+    if err and blinder.app.background:
         # alert CTest we failed
         import sys
         sys.exit(1)

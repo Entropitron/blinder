@@ -11,7 +11,7 @@ import modules.ui_test_utils as ui
 
 
 def compositor_modifier_mask_with_single_input():
-    import bpy
+    import blinder
 
     _, t, window = ui.test_window()
 
@@ -30,7 +30,7 @@ def compositor_modifier_mask_with_single_input():
     strip.select = True
     sequence_editor.active_strip = strip
 
-    node_group = bpy.data.node_groups.new("Compositor Nodes", 'CompositorNodeTree')
+    node_group = blinder.data.node_groups.new("Compositor Nodes", 'CompositorNodeTree')
     node_group.interface.new_socket(name="Image", in_out='INPUT', socket_type='NodeSocketColor')
     node_group.interface.new_socket(name="Image", in_out='OUTPUT', socket_type='NodeSocketColor')
     group_input = node_group.nodes.new('NodeGroupInput')
@@ -43,7 +43,7 @@ def compositor_modifier_mask_with_single_input():
     modifier = strip.modifiers.new("Compositor", 'COMPOSITOR')
     modifier.node_group = node_group
     modifier.show_expanded = True
-    mask = bpy.data.masks.new("Mask")
+    mask = blinder.data.masks.new("Mask")
 
     properties_area = ui.get_window_area_by_type(window, 'PROPERTIES')
     yield

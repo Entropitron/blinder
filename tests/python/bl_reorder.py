@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # ./blender.bin --background --python tests/python/bl_pyapi_text.py -- --verbose
-import bpy
+import blinder
 import unittest
 
 
@@ -13,7 +13,7 @@ class TestMeshSpatialOrganization(unittest.TestCase):
         import blinder
         blinder.ops.object.select_all(action='SELECT')
         blinder.ops.object.delete(use_global=False)
-        if bpy.context.mode != 'OBJECT':
+        if blinder.context.mode != 'OBJECT':
             blinder.ops.object.mode_set(mode='OBJECT')
 
     def tearDown(self):
@@ -24,7 +24,7 @@ class TestMeshSpatialOrganization(unittest.TestCase):
     def create_subdivided_plane(self, subdivisions):
         import blinder
         blinder.ops.mesh.primitive_plane_add(size=2, location=(0, 0, 0))
-        plane = bpy.context.active_object
+        plane = blinder.context.active_object
         blinder.ops.object.mode_set(mode='EDIT')
         blinder.ops.mesh.select_all(action='SELECT')
         blinder.ops.mesh.subdivide(number_cuts=subdivisions, smoothness=0.0)
@@ -42,10 +42,10 @@ class TestMeshSpatialOrganization(unittest.TestCase):
     def create_reference_mesh(self, source_obj):
         """Create a reference copy of the mesh for comparison"""
         import blinder
-        bpy.context.view_layer.objects.active = source_obj
+        blinder.context.view_layer.objects.active = source_obj
         source_obj.select_set(True)
         blinder.ops.object.duplicate()
-        reference_obj = bpy.context.active_object
+        reference_obj = blinder.context.active_object
         reference_obj.name = "reference_mesh"
         return reference_obj
 

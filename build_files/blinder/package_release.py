@@ -931,7 +931,7 @@ def _client_sdk_install_section(included: bool, section_no: int) -> str:
 ## {section_no}. Python Client SDK (`sdk/blinder_client`)
 
 This bundle includes a zero-dependency Python client for `blinder -c serve`.
-It does not import `bpy`. Point `PYTHONPATH` at the `sdk` directory (or copy
+It does not import `blinder`. Point `PYTHONPATH` at the `sdk` directory (or copy
 `sdk/blinder_client` onto your path):
 
 ```python
@@ -1476,11 +1476,11 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
         )
 
     check_code = (
-        "import json, os, sys, bpy, numpy, ssl, sqlite3, bz2, lzma, blinder, blinder.mcp; "
+        "import json, os, sys, blinder, numpy, ssl, sqlite3, bz2, lzma, blinder.mcp; "
         "norm = float(numpy.linalg.norm([3.0, 4.0])); "
         "assert abs(norm - 5.0) < 1e-6; "
         "c = blinder.create_cube('VerifyBox'); "
-        "bo = bpy.app.build_options; "
+        "bo = blinder.app.build_options; "
         "caps = blinder.probe_render_devices()['capabilities']; "
         "profs = blinder.list_export_profiles(); "
         "print('VERIFY_JSON:' + json.dumps({"

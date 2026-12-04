@@ -82,7 +82,7 @@ def locale_explode(locale):
             "{:s}@{:s}".format(lang, variant) if variant else None
         )
     try:
-        import bpy.app.translations as bpy_translations
+        import blinder.app.translations as bpy_translations
         assert ret == bpy_translations.locale_explode(locale)
     except ModuleNotFoundError:
         pass
@@ -215,9 +215,9 @@ def enable_addons(addons=None, support=None, disable=False, check_only=False):
     import addon_utils
 
     try:
-        import bpy
+        import blinder
     except ModuleNotFoundError:
-        print("Could not import bpy, enable_addons must be run from within Blender.")
+        print("Could not import blinder, enable_addons must be run from within Blender.")
         return
 
     if addons is None:
@@ -225,7 +225,7 @@ def enable_addons(addons=None, support=None, disable=False, check_only=False):
     if support is None:
         support = {}
 
-    prefs = bpy.context.preferences
+    prefs = blinder.context.preferences
     used_addon_module_names = {addon.module for addon in prefs.addons}
     # In case we need to blacklist some add-ons...
     black_list = {}
@@ -245,21 +245,21 @@ def enable_addons(addons=None, support=None, disable=False, check_only=False):
                     if addon_module_name not in used_addon_module_names:
                         continue
                     print("    Disabling module ", addon_module_name)
-                    bpy.ops.preferences.addon_disable(module=addon_module_name)
+                    blinder.ops.preferences.addon_disable(module=addon_module_name)
                 else:
                     if addon_module_name in used_addon_module_names:
                         continue
                     print("    Enabling module ", addon_module_name)
-                    bpy.ops.preferences.addon_enable(module=addon_module_name)
+                    blinder.ops.preferences.addon_enable(module=addon_module_name)
             except Exception as ex:  # XXX TEMP WORKAROUND
                 print(ex)
 
-        # XXX There are currently some problems with bpy/rna...
+        # XXX There are currently some problems with blinder/rna...
         #     *Very* tricky to solve!
         #     So this is a hack to make all newly added operator visible by
-        #     bpy.types.OperatorProperties.__subclasses__()
-        for cat in dir(bpy.ops):
-            cat = getattr(bpy.ops, cat)
+        #     blinder.types.OperatorProperties.__subclasses__()
+        for cat in dir(blinder.ops):
+            cat = getattr(blinder.ops, cat)
             for op in dir(cat):
                 getattr(cat, op).get_rna_type()
 
@@ -789,9 +789,9 @@ class I18nMessages:
                 rna_struct_name, rna_prop_name, rna_enum_name: should be self-explanatory!
         """
         try:
-            import bpy
+            import blinder
         except ModuleNotFoundError:
-            print("Could not import bpy, find_best_messages_matches must be run from within Blender.")
+            print("Could not import blinder, find_best_messages_matches must be run from within Blender.")
             return
 
         # Build helper mappings.
@@ -803,7 +803,7 @@ class I18nMessages:
     #    print(len(src_to_msg), len(ctxt_to_msg), len(msgid_to_msg), len(msgstr_to_msg))
 
         # Build RNA key.
-        src, src_rna, src_enum = bpy.utils.make_rna_paths(rna_struct_name, rna_prop_name, rna_enum_name)
+        src, src_rna, src_enum = blinder.utils.make_rna_paths(rna_struct_name, rna_prop_name, rna_enum_name)
         print("src: ", src_rna, src_enum)
 
         # Labels.
@@ -1233,7 +1233,7 @@ class I18nMessages:
         """
         Update or create a single PO file (specified by a filepath) from the given POT `I18nMessages` data.
 
-        Callback usable in a context where Blender specific modules (like ``bpy``) are not available.
+        Callback usable in a context where Blender specific modules (like ``blinder``) are not available.
         """
         import sys
         sys.stdout.reconfigure(encoding="utf-8")
@@ -1253,7 +1253,7 @@ class I18nMessages:
         """
         Cleanup a single PO file (specified by a filepath).
 
-        Callback usable in a context where Blender specific modules (like ``bpy``) are not available.
+        Callback usable in a context where Blender specific modules (like ``blinder``) are not available.
         """
         import sys
         sys.stdout.reconfigure(encoding="utf-8")
@@ -1273,7 +1273,7 @@ class I18nMessages:
         """
         Cleanup and write a single PO file (specified by a filepath) into the relevant Blender source 'compact' PO file.
 
-        Callback usable in a context where Blender specific modules (like ``bpy``) are not available.
+        Callback usable in a context where Blender specific modules (like ``blinder``) are not available.
         """
         import sys
         sys.stdout.reconfigure(encoding="utf-8")
@@ -1518,8 +1518,8 @@ class I18n:
             if key in self.trans[self.settings.PARSER_TEMPLATE_ID].msgs:
                 print("ERROR! key {} is defined more than once! Skipping re-definitions!")
                 continue
-            custom_src = [c for c in sources if c.startswith("bpy.")]
-            src = [c for c in sources if not c.startswith("bpy.")]
+            custom_src = [c for c in sources if c.startswith("blinder.")]
+            src = [c for c in sources if not c.startswith("blinder.")]
             common_comment_lines = (
                 [self.settings.PO_COMMENT_PREFIX_GENERATED + c for c in gen_comments] +
                 [self.settings.PO_COMMENT_PREFIX_SOURCE_CUSTOM + c for c in custom_src] +

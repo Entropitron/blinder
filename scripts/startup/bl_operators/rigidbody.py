@@ -2,9 +2,9 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
-from bpy.types import Operator
-from bpy.props import (
+import blinder
+from blinder.types import Operator
+from blinder.props import (
     EnumProperty,
     IntProperty,
 )
@@ -54,7 +54,7 @@ class CopyRigidbodySettings(Operator):
                 if o.rigid_body is not None:
                     rb_objects.append(o)
 
-        bpy.ops.rigidbody.objects_add()
+        blinder.ops.rigidbody.objects_add()
 
         # Ensure that the rigid body objects
         # we've de-selected are selected again.
@@ -162,10 +162,10 @@ class BakeToKeyframes(Operator):
                         # NOTE: assume that on first frame, the starting rotation is appropriate
                         obj.rotation_euler = mat.to_euler(rot_mode, obj.rotation_euler)
 
-                bpy.ops.anim.keyframe_insert_by_name(type='BUILTIN_KSI_LocRot')
+                blinder.ops.anim.keyframe_insert_by_name(type='BUILTIN_KSI_LocRot')
 
             # remove baked objects from simulation
-            bpy.ops.rigidbody.objects_remove()
+            blinder.ops.rigidbody.objects_remove()
 
             # clean up keyframes
             for obj in objects:
@@ -218,7 +218,7 @@ class ConnectRigidBodies(Operator):
         # XXX Would be nice to get icons too, but currently not possible ;)
         items=tuple(
             (e.identifier, e.name, e.description, e. value)
-            for e in bpy.types.RigidBodyConstraint.bl_rna.properties["type"].enum_items
+            for e in blinder.types.RigidBodyConstraint.bl_rna.properties["type"].enum_items
         ),
         default='FIXED',
     )
@@ -259,13 +259,13 @@ class ConnectRigidBodies(Operator):
         else:
             loc = (object1.location + object2.location) / 2.0
 
-        ob = bpy.data.objects.new("Constraint", object_data=None)
+        ob = blinder.data.objects.new("Constraint", object_data=None)
         ob.location = loc
         context.scene.collection.objects.link(ob)
         context.view_layer.objects.active = ob
         ob.select_set(True)
 
-        bpy.ops.rigidbody.constraint_add()
+        blinder.ops.rigidbody.constraint_add()
         con_obj = context.active_object
         con_obj.empty_display_type = 'ARROWS'
         con = con_obj.rigid_body_constraint
@@ -306,7 +306,7 @@ class ConnectRigidBodies(Operator):
 
         if change:
             # restore selection
-            bpy.ops.object.select_all(action='DESELECT')
+            blinder.ops.object.select_all(action='DESELECT')
             for obj in objects:
                 obj.select_set(True)
             view_layer.objects.active = obj_act

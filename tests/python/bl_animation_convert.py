@@ -9,7 +9,7 @@ import unittest
 import pathlib
 from typing import Generator
 
-import bpy
+import blinder
 import mathutils
 
 
@@ -67,9 +67,9 @@ class ConvertRotationModeObject(ConvertRotationModeBase):
     def setUp(self) -> None:
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "rotation_mode_conversion.blend"))
-        self.obj = bpy.data.objects["Suzanne"]
+        self.obj = blinder.data.objects["Suzanne"]
         # The NLA object has the exact same animation, so it is possible to compare rotation matrices.
-        self.reference_obj = bpy.data.objects["Suzanne_NLA"]
+        self.reference_obj = blinder.data.objects["Suzanne_NLA"]
         self.action = self.obj.animation_data.action
         self.action_slot = self.obj.animation_data.action_slot
         self.assertEqual(self.obj.rotation_mode, 'XYZ')
@@ -78,13 +78,13 @@ class ConvertRotationModeObject(ConvertRotationModeBase):
         self.obj.convert_rotation_mode('QUATERNION')
         self.assertEqual(self.obj.rotation_mode, 'QUATERNION')
         for frame in self.keyed_frames:
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             self._assert_almost_equal_rotation_matrix(self.reference_obj.matrix_world, self.obj.matrix_world)
 
     def test_convert_to_zxy(self):
         self.obj.convert_rotation_mode('ZXY')
         for frame in self.keyed_frames:
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             self._assert_almost_equal_rotation_matrix(self.reference_obj.matrix_world, self.obj.matrix_world)
 
     def test_convert_rotation_bake(self):
@@ -99,7 +99,7 @@ class ConvertRotationModeObject(ConvertRotationModeBase):
             self.assertEqual(len(fcurve.keyframe_points), 21)
 
         for frame in range(self.keyed_frames[0], self.keyed_frames[1] + 1):
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             self._assert_almost_equal_rotation_matrix(self.reference_obj.matrix_world, self.obj.matrix_world)
 
 
@@ -116,19 +116,19 @@ class ConvertRotationModeNLA(ConvertRotationModeBase):
     def setUp(self) -> None:
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "rotation_mode_conversion.blend"))
-        self.nla_object = bpy.data.objects["Suzanne_NLA"]
-        self.reference_object = bpy.data.objects["Suzanne"]
+        self.nla_object = blinder.data.objects["Suzanne_NLA"]
+        self.reference_object = blinder.data.objects["Suzanne"]
 
     def test_convert_to_quaternion(self):
         self.nla_object.convert_rotation_mode('QUATERNION')
         for frame in self.keyed_frames:
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             self._assert_almost_equal_rotation_matrix(self.nla_object.matrix_world, self.reference_object.matrix_world)
 
     def test_convert_to_zxy(self):
         self.nla_object.convert_rotation_mode('ZXY')
         for frame in self.keyed_frames:
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             self._assert_almost_equal_rotation_matrix(self.nla_object.matrix_world, self.reference_object.matrix_world)
 
 
@@ -155,7 +155,7 @@ class ConvertRotationModeBones(ConvertRotationModeBase):
     def setUp(self) -> None:
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "rotation_mode_conversion.blend"))
-        armature_ob = bpy.data.objects["Armature"]
+        armature_ob = blinder.data.objects["Armature"]
         self.action = armature_ob.animation_data.action
         self.action_slot = armature_ob.animation_data.action_slot
         pose = armature_ob.pose
@@ -177,34 +177,34 @@ class ConvertRotationModeBones(ConvertRotationModeBase):
         self.bone_quat.convert_rotation_mode('XYZ')
         self.assertEqual(self.bone_quat.rotation_mode, 'XYZ')
         for frame in self.keyed_frames:
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             self._assert_almost_equal_euler(self.bone_quat.rotation_euler, self.bone_xyz.rotation_euler)
 
     def test_convert_xyz_to_zyx(self):
         self.bone_xyz.convert_rotation_mode('ZYX')
         self.assertEqual(self.bone_xyz.rotation_mode, 'ZYX')
         for frame in self.keyed_frames:
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             self._assert_almost_equal_euler(self.bone_xyz.rotation_euler, self.bone_zyx.rotation_euler)
 
     def test_convert_axis_angle_to_quat(self):
         self.bone_axis_angle.convert_rotation_mode('QUATERNION')
         self.assertEqual(self.bone_axis_angle.rotation_mode, 'QUATERNION')
         for frame in self.keyed_frames:
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             self._assert_almost_equal_quat(self.bone_axis_angle.rotation_quaternion, self.bone_quat.rotation_quaternion)
 
     def test_convert_xyz_to_quat(self):
         self.bone_xyz.convert_rotation_mode('QUATERNION')
         self.assertEqual(self.bone_xyz.rotation_mode, 'QUATERNION')
         for frame in self.keyed_frames:
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             self._assert_almost_equal_quat(self.bone_xyz.rotation_quaternion, self.bone_quat.rotation_quaternion)
 
     def test_convert_360_rotation_limitation(self):
         """ When converting from euler with deltas >180 degrees between keyframes,
         the resulting animation loses that information."""
-        bpy.context.scene.frame_set(21)
+        blinder.context.scene.frame_set(21)
         self.assertAlmostEqual(self.bone_euler_360.rotation_euler.x, math.radians(360), 2)
         self.assertEqual(self.bone_euler_360.rotation_mode, 'XYZ')
         self.bone_euler_360.convert_rotation_mode('XYZ')
@@ -213,7 +213,7 @@ class ConvertRotationModeBones(ConvertRotationModeBase):
 
         self.bone_euler_360.convert_rotation_mode('XZY')
         # Ensure depsgraph is evaluated so animation data is refreshed.
-        bpy.context.evaluated_depsgraph_get()
+        blinder.context.evaluated_depsgraph_get()
         # The information about the 360 degree rotation is lost in this case.
         self.assertAlmostEqual(self.bone_euler_360.rotation_euler.x, math.radians(0), 2)
 
@@ -239,12 +239,12 @@ class ConvertRotationModeBones(ConvertRotationModeBase):
         for fcurve in fcurves:
             self.assertEqual(len(fcurve.keyframe_points), 21)
 
-        bpy.context.scene.frame_set(1)
+        blinder.context.scene.frame_set(1)
         # Converting to a list so the value is copied. Otherwise it will be
         # modified while stepping through the timeline.
         prev_quat = list(self.bone_euler_360.rotation_quaternion)
         for i in range(2, 21):
-            bpy.context.scene.frame_set(i)
+            blinder.context.scene.frame_set(i)
             quat = list(self.bone_euler_360.rotation_quaternion)
             self.assertNotEqual(quat, prev_quat, f"Identical Quaternions on frame {i}")
             prev_quat = quat
@@ -257,7 +257,7 @@ class ConvertRotationModeBones(ConvertRotationModeBase):
         # since euler and quaternion interpolate differently.
         self.bone_quat_to_xyz_bake.convert_rotation_mode('XYZ', bake=True)
         for i in range(self.keyed_frames[0], self.keyed_frames[1] + 1):
-            bpy.context.scene.frame_set(i)
+            blinder.context.scene.frame_set(i)
             # We have to compare to the quat bone here,
             self._assert_almost_equal_rotation_matrix(self.bone_quat_to_xyz_bake.matrix, self.bone_quat.matrix)
 
@@ -267,12 +267,12 @@ class ConvertRotationModeBones(ConvertRotationModeBase):
         keyed_frames = [1, 6, 7, 11, 12, 21]
         matrices_before_conversion: list[mathutils.Matrix] = []
         for frame in keyed_frames:
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             matrices_before_conversion.append(self.bone_keyed_rotation_mode.matrix.copy())
         self.bone_keyed_rotation_mode.convert_rotation_mode('QUATERNION')
 
         for i, frame in enumerate(keyed_frames):
-            bpy.context.scene.frame_set(frame)
+            blinder.context.scene.frame_set(frame)
             self._assert_almost_equal_rotation_matrix(
                 matrices_before_conversion[i],
                 self.bone_keyed_rotation_mode.matrix)
@@ -290,7 +290,7 @@ class ConvertRotationModeBones(ConvertRotationModeBase):
                 self.action_slot,
                 'pose.bones["bone_no_rotation_keys"].rotation_quaternion'))
         self.bone_no_rotation_keys.convert_rotation_mode('XYZ')
-        bpy.context.evaluated_depsgraph_get()
+        blinder.context.evaluated_depsgraph_get()
         matrix_after: mathutils.Matrix = self.bone_no_rotation_keys.matrix
         self._assert_almost_equal_rotation_matrix(matrix_before, matrix_after)
         self.assertFalse(

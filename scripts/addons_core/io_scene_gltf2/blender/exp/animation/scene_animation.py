@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from ....io.com import gltf2_io
 from ..tree import VExportNode
 from .drivers import get_sk_drivers
@@ -18,15 +18,15 @@ def gather_scene_animations(export_settings):
 
     # Even if we don't have any animation,
     # We are going to bake.
-    # Here are some cases where there are no action in bpy.data.actions, but we still have to bake:
+    # Here are some cases where there are no action in blinder.data.actions, but we still have to bake:
     # - GN instances, that can be animated
     # - Everything that can be animated by drivers (animation pointer, but not only)
 
     total_channels = []
     animations = []
 
-    start_frame = bpy.context.scene.frame_start
-    end_frame = bpy.context.scene.frame_end
+    start_frame = blinder.context.scene.frame_start
+    end_frame = blinder.context.scene.frame_end
 
     # The following options has no impact:
     # - We force sampling & baking
@@ -161,7 +161,7 @@ def gather_scene_animations(export_settings):
             if len(export_settings['KHR_animation_pointer'][None]['lights'][light]['paths']) == 0:
                 continue
 
-            blender_light = [alight for alight in bpy.data.lights if id(alight) == light][0]
+            blender_light = [alight for alight in blinder.data.lights if id(alight) == light][0]
 
             export_settings['ranges'][light] = {}
             export_settings['ranges'][light][light] = {'start': start_frame, 'end': end_frame}
@@ -193,7 +193,7 @@ def gather_scene_animations(export_settings):
             if len(export_settings['KHR_animation_pointer'][None]['cameras'][cam]['paths']) == 0:
                 continue
 
-            blender_camera = [camera for camera in bpy.data.cameras if id(camera) == cam][0]
+            blender_camera = [camera for camera in blinder.data.cameras if id(camera) == cam][0]
 
             export_settings['ranges'][cam] = {}
             export_settings['ranges'][cam][cam] = {'start': start_frame, 'end': end_frame}
@@ -264,7 +264,7 @@ def gather_scene_animations(export_settings):
                 channels=total_channels,
                 extensions=None,
                 extras=None,
-                name=bpy.context.scene.name,
+                name=blinder.context.scene.name,
                 samplers=[]
             )
             link_samplers(animation, export_settings)

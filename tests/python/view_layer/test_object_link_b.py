@@ -21,11 +21,11 @@ from view_layer_common import (
 class UnitTesting(ViewLayerTesting):
     def test_object_link_context(self):
         """
-        See if we can link objects via bpy.context.scene_collection
+        See if we can link objects via blinder.context.scene_collection
         """
-        import bpy
-        bpy.context.window.view_layer = bpy.context.scene.view_layers['Viewport']
-        master_collection = bpy.context.scene_collection
+        import blinder
+        blinder.context.window.view_layer = blinder.context.scene.view_layers['Viewport']
+        master_collection = blinder.context.scene_collection
         self.do_object_link(master_collection)
 
 

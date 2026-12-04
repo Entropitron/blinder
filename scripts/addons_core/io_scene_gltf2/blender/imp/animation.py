@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from ...io.imp.user_extensions import import_user_extensions
 from .animation_node import BlenderNodeAnim
 from .animation_weight import BlenderWeightAnim
@@ -205,14 +205,14 @@ class BlenderAnimation():
 
         import_user_extensions('gather_import_animation_after_hook', gltf, anim_idx, track_name)
 
-        if hasattr(bpy.data.scenes[0], 'gltf2_animation_tracks') is False:
+        if hasattr(blinder.data.scenes[0], 'gltf2_animation_tracks') is False:
             return
 
-        if track_name not in [track.name for track in bpy.data.scenes[0].gltf2_animation_tracks]:
-            new_ = bpy.data.scenes[0].gltf2_animation_tracks.add()
+        if track_name not in [track.name for track in blinder.data.scenes[0].gltf2_animation_tracks]:
+            new_ = blinder.data.scenes[0].gltf2_animation_tracks.add()
             new_.name = track_name
         # reverse order, as animation are created in reverse order (because of NLA adding tracks are reverted)
-        bpy.data.scenes[0].gltf2_animation_tracks.move(len(bpy.data.scenes[0].gltf2_animation_tracks) - 1, 0)
+        blinder.data.scenes[0].gltf2_animation_tracks.move(len(blinder.data.scenes[0].gltf2_animation_tracks) - 1, 0)
 
     @staticmethod
     def restore_animation(gltf, animation_name):

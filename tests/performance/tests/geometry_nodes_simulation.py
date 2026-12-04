@@ -6,11 +6,11 @@ import api
 
 
 def _run(args):
-    import bpy
+    import blinder
     import time
 
     # Evaluate objects once first, to avoid any possible lazy evaluation later.
-    bpy.context.view_layer.update()
+    blinder.context.view_layer.update()
 
     test_time_start = time.time()
     measured_times = []
@@ -21,14 +21,14 @@ def _run(args):
 
     while True:
         # Tag all objects with geometry nodes modifiers to be recalculated.
-        for ob in bpy.context.view_layer.objects:
+        for ob in blinder.context.view_layer.objects:
             for modifier in ob.modifiers:
                 if modifier.type == 'NODES':
                     ob.update_tag()
                     break
 
         start_time = time.time()
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         for frame in range(scene.frame_start, scene.frame_end):
             scene.frame_set(frame)
         elapsed_time = time.time() - start_time

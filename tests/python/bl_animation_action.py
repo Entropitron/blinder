@@ -6,7 +6,7 @@ import unittest
 import sys
 import pathlib
 
-import bpy
+import blinder
 
 """
 blender -b --factory-startup --python tests/python/bl_animation_action.py -- --testdir tests/files/animation/
@@ -20,7 +20,7 @@ class ActionSlotCreationTest(unittest.TestCase):
         import blinder
         blinder.ops.wm.read_homefile(use_factory_startup=True)
 
-        self.action = bpy.data.actions.new('Action')
+        self.action = blinder.data.actions.new('Action')
 
     def test_same_name_different_type(self):
         slot1 = self.action.slots.new('OBJECT', "Bob")
@@ -115,17 +115,17 @@ class ActionSlotAssignmentTest(unittest.TestCase):
 
     def test_action_assignment(self):
         # Create new Action.
-        action = bpy.data.actions.new('TestAction')
+        action = blinder.data.actions.new('TestAction')
         self.assertEqual(0, action.users)
 
         # Assign the animation to the cube,
-        cube = bpy.data.objects['Cube']
+        cube = blinder.data.objects['Cube']
         cube_adt = cube.animation_data_create()
         cube_adt.action = action
         self.assertEqual(1, action.users)
 
         # Assign the animation to the camera as well.
-        camera = bpy.data.objects['Camera']
+        camera = blinder.data.objects['Camera']
         camera_adt = camera.animation_data_create()
         camera_adt.action = action
         self.assertEqual(2, action.users)
@@ -135,16 +135,16 @@ class ActionSlotAssignmentTest(unittest.TestCase):
         self.assertEqual(1, action.users)
 
         # Deleting the camera should also decrement the user count.
-        bpy.data.objects.remove(camera)
+        blinder.data.objects.remove(camera)
         self.assertEqual(0, action.users)
 
     def test_slot_assignment(self):
         # Create new Action.
-        action = bpy.data.actions.new('TestAction')
+        action = blinder.data.actions.new('TestAction')
         self.assertEqual(0, action.users)
 
         # Assign the Action to the cube,
-        cube = bpy.data.objects['Cube']
+        cube = blinder.data.objects['Cube']
         cube_adt = cube.animation_data_create()
         cube_adt.action = action
         slot_cube = action.slots.new(cube.id_type, cube.name)
@@ -152,7 +152,7 @@ class ActionSlotAssignmentTest(unittest.TestCase):
         self.assertEqual(cube_adt.action_slot_handle, slot_cube.handle)
 
         # Assign the Action to the camera as well.
-        camera = bpy.data.objects['Camera']
+        camera = blinder.data.objects['Camera']
         slot_camera = action.slots.new(camera.id_type, camera.name)
         camera_adt = camera.animation_data_create()
         camera_adt.action = action
@@ -168,7 +168,7 @@ class ActionSlotAssignmentTest(unittest.TestCase):
         self.assertNotEqual(cube_adt.action_slot_handle, slot_extra.handle)
 
         # Slots from another Action should be gracefully rejected.
-        other_action = bpy.data.actions.new("That Other Action")
+        other_action = blinder.data.actions.new("That Other Action")
         slot = other_action.slots.new('OBJECT', "Slot")
         cube_adt.action = action
         cube_adt.action_slot = slot_cube
@@ -177,11 +177,11 @@ class ActionSlotAssignmentTest(unittest.TestCase):
         self.assertEqual(cube_adt.action_slot, slot_cube, "The slot should not have changed")
 
     def test_slot_users(self):
-        action = bpy.data.actions.new('TestAction')
+        action = blinder.data.actions.new('TestAction')
         self.assertEqual(0, action.users)
 
         # Assign the Action to Cube.
-        cube = bpy.data.objects['Cube']
+        cube = blinder.data.objects['Cube']
         cube_adt = cube.animation_data_create()
         cube_adt.action = action
         slot_cube = action.slots.new(cube.id_type, cube.name)
@@ -190,7 +190,7 @@ class ActionSlotAssignmentTest(unittest.TestCase):
         self.assertEqual([cube], slot_cube.users())
 
         # Assign the same slot to the Camera object as well.
-        camera = bpy.data.objects['Camera']
+        camera = blinder.data.objects['Camera']
         camera_adt = camera.animation_data_create()
         camera_adt.action = action
         camera_adt.action_slot = slot_cube
@@ -204,7 +204,7 @@ class ActionSlotAssignmentTest(unittest.TestCase):
         action = self._load_legacy_action(link=False)
 
         # Assign the Action to a Mesh data-block. This should set the ID type of the Slot to 'MESH'.
-        mesh = bpy.data.meshes['Cube']
+        mesh = blinder.data.meshes['Cube']
         mesh.animation_data_create().action = action
 
         slot = action.slots[0]
@@ -217,7 +217,7 @@ class ActionSlotAssignmentTest(unittest.TestCase):
         action = self._load_legacy_action(link=True)
 
         # Assign the Action to a Mesh data-block. This should set the ID type of the Slot to 'MESH'.
-        mesh = bpy.data.meshes['Cube']
+        mesh = blinder.data.meshes['Cube']
         mesh.animation_data_create().action = action
 
         slot = action.slots[0]
@@ -317,7 +317,7 @@ class ActionSlotAssignmentTest(unittest.TestCase):
         blendpath = args.testdir / "legacy-action-without-idroot.blend"
 
         # Append or link the one Action from the legacy file.
-        with bpy.data.libraries.load(str(blendpath), link=link) as (data_in, data_out):
+        with blinder.data.libraries.load(str(blendpath), link=link) as (data_in, data_out):
             data_out.actions = data_in.actions
 
         # Using plain asserts here, because these are not part of the unit test.
@@ -341,19 +341,19 @@ class LimitationsTest(unittest.TestCase):
     """
 
     def setUp(self):
-        anims = bpy.data.actions
+        anims = blinder.data.actions
         while anims:
             anims.remove(anims[0])
 
     def test_initial_layers(self):
         """Test that upon creation an Action has no layers/strips."""
-        action = bpy.data.actions.new('TestAction')
+        action = blinder.data.actions.new('TestAction')
         self.assertEqual([], action.layers[:])
 
     def test_limited_layers_strips(self):
         """Test that there can only be one layer with one strip."""
 
-        action = bpy.data.actions.new('TestAction')
+        action = blinder.data.actions.new('TestAction')
         layer = action.layers.new(name="Layer")
         self.assertEqual([], layer.strips[:])
         strip = layer.strips.new(type='KEYFRAME')
@@ -371,7 +371,7 @@ class LimitationsTest(unittest.TestCase):
     def test_limited_strip_api(self):
         """Test that strips have no frame start/end/offset properties."""
 
-        action = bpy.data.actions.new('TestAction')
+        action = blinder.data.actions.new('TestAction')
         layer = action.layers.new(name="Layer")
         strip = layer.strips.new(type='KEYFRAME')
 
@@ -382,11 +382,11 @@ class LimitationsTest(unittest.TestCase):
 
 class ChannelbagsTest(unittest.TestCase):
     def setUp(self):
-        anims = bpy.data.actions
+        anims = blinder.data.actions
         while anims:
             anims.remove(anims[0])
 
-        self.action = bpy.data.actions.new('TestAction')
+        self.action = blinder.data.actions.new('TestAction')
 
         self.slot = self.action.slots.new('OBJECT', "Test")
 
@@ -554,24 +554,24 @@ class ChannelbagsTest(unittest.TestCase):
 
 class DataPathTest(unittest.TestCase):
     def setUp(self):
-        anims = bpy.data.actions
+        anims = blinder.data.actions
         while anims:
             anims.remove(anims[0])
 
     def test_repr(self):
-        action = bpy.data.actions.new('TestAction')
+        action = blinder.data.actions.new('TestAction')
 
         slot = action.slots.new('OBJECT', "Test")
-        self.assertEqual("bpy.data.actions['TestAction'].slots[\"OBTest\"]", repr(slot))
+        self.assertEqual("blinder.data.actions['TestAction'].slots[\"OBTest\"]", repr(slot))
 
         layer = action.layers.new(name="Layer")
-        self.assertEqual("bpy.data.actions['TestAction'].layers[\"Layer\"]", repr(layer))
+        self.assertEqual("blinder.data.actions['TestAction'].layers[\"Layer\"]", repr(layer))
 
         strip = layer.strips.new(type='KEYFRAME')
-        self.assertEqual("bpy.data.actions['TestAction'].layers[\"Layer\"].strips[0]", repr(strip))
+        self.assertEqual("blinder.data.actions['TestAction'].layers[\"Layer\"].strips[0]", repr(strip))
 
         channelbag = strip.channelbags.new(slot)
-        self.assertEqual("bpy.data.actions['TestAction'].layers[\"Layer\"].strips[0].channelbags[0]", repr(channelbag))
+        self.assertEqual("blinder.data.actions['TestAction'].layers[\"Layer\"].strips[0].channelbags[0]", repr(channelbag))
 
 
 class VersioningTest(unittest.TestCase):
@@ -580,7 +580,7 @@ class VersioningTest(unittest.TestCase):
         blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "layered_action_versioning_42.blend"), load_ui=False)
 
     def test_nla_conversion(self):
-        nla_object = bpy.data.objects["nla_object"]
+        nla_object = blinder.data.objects["nla_object"]
         nla_anim_data = nla_object.animation_data
         self.assertNotEqual(nla_anim_data.action_slot_handle, 0)
 
@@ -598,8 +598,8 @@ class VersioningTest(unittest.TestCase):
         self.assertNotEqual(nla_anim_data.nla_tracks[1].strips[0].action_slot_handle, 0)
 
     def test_multi_use_action(self):
-        object_a = bpy.data.objects["multi_user_object_a"]
-        object_b = bpy.data.objects["multi_user_object_b"]
+        object_a = blinder.data.objects["multi_user_object_a"]
+        object_b = blinder.data.objects["multi_user_object_b"]
         self.assertNotEqual(object_a.animation_data.action_slot_handle, 0)
 
         self.assertNotEqual(object_b.animation_data.action_slot_handle, 0)
@@ -617,11 +617,11 @@ class VersioningTest(unittest.TestCase):
         self.assertEqual(action.slots[0].identifier, "OBLegacy Slot")
 
     def test_action_constraint(self):
-        constrained_object = bpy.data.objects["action_constraint_constrained"]
+        constrained_object = blinder.data.objects["action_constraint_constrained"]
         action_constraint = constrained_object.constraints[0]
         self.assertNotEqual(action_constraint.action_slot_handle, 0)
 
-        action_owner_object = bpy.data.objects["action_constraint_action_owner"]
+        action_owner_object = blinder.data.objects["action_constraint_action_owner"]
         action = action_owner_object.animation_data.action
         self.assertEqual(action, action_constraint.action)
         self.assertEqual(action_owner_object.animation_data.action_slot_handle, action_constraint.action_slot_handle)
@@ -633,7 +633,7 @@ class VersioningTest(unittest.TestCase):
         self.assertEqual(fcurve.group.name, "Object Transforms")
 
     def test_armature_action_conversion(self):
-        armature_object = bpy.data.objects["armature_object"]
+        armature_object = blinder.data.objects["armature_object"]
         action = armature_object.animation_data.action
         strip = action.layers[0].strips[0]
         self.assertEqual(len(strip.channelbags[0].groups), 2)
@@ -690,17 +690,17 @@ class SlotHandleLibraryOverridesTest(unittest.TestCase):
         blinder.ops.wm.read_homefile(use_factory_startup=True, use_empty=True)
 
         # Link Suzanne into the file and then into the scene.
-        with bpy.data.libraries.load(str(self.libfile), link=True, relative=False) as (data_from, data_to):
+        with blinder.data.libraries.load(str(self.libfile), link=True, relative=False) as (data_from, data_to):
             data_to.objects = ['Library Suzanne']
         orig_lib_suzanne = data_to.objects[0]
-        bpy.context.scene.collection.objects.link(orig_lib_suzanne)
+        blinder.context.scene.collection.objects.link(orig_lib_suzanne)
 
         # Create a library override on Suzanne.
-        with bpy.context.temp_override(active_object=orig_lib_suzanne):
+        with blinder.context.temp_override(active_object=orig_lib_suzanne):
             blinder.ops.object.make_override_library()
 
         # Create a local Action to assign.
-        local_action = bpy.data.actions.new("Local Action")
+        local_action = blinder.data.actions.new("Local Action")
         local_slot = local_action.slots.new('OBJECT', "Local Slot")
         layer = local_action.layers.new("Layer")
         strip = layer.strips.new(type='KEYFRAME')
@@ -710,7 +710,7 @@ class SlotHandleLibraryOverridesTest(unittest.TestCase):
         fcurve.keyframe_points.insert(20, 5)
 
         # Grab the overridden Suzanne, and assign the local Action + a slot from that Action.
-        override_suzanne = bpy.data.objects['Library Suzanne', None]
+        override_suzanne = blinder.data.objects['Library Suzanne', None]
         override_suzanne.animation_data.action = local_action
         override_suzanne.animation_data.action_slot = local_slot
 
@@ -730,35 +730,35 @@ class SlotHandleLibraryOverridesTest(unittest.TestCase):
         # library override diffing code would create an override operation, and
         # this test will produce a false positive.
         self.assertEqual(
-            bpy.data.actions['Library Action'].slots[0].handle,
-            bpy.data.actions['Local Action'].slots[0].handle,
+            blinder.data.actions['Library Action'].slots[0].handle,
+            blinder.data.actions['Local Action'].slots[0].handle,
         )
 
         # The library & local Action slots should have different identifiers.
         # Otherwise the slot assignment will be correct regardless of library
         # overrides, and this test will produce a false positive.
         self.assertNotEqual(
-            bpy.data.actions['Library Action'].slots[0].identifier,
-            bpy.data.actions['Local Action'].slots[0].identifier,
+            blinder.data.actions['Library Action'].slots[0].identifier,
+            blinder.data.actions['Local Action'].slots[0].identifier,
         )
 
         # Check the Action assignments before we trust a check for the action slot.
-        libpath = bpy.data.libraries['liboverride-action-slot-libfile.blend'].filepath
-        orig_lib_suzanne = bpy.data.objects['Library Suzanne', libpath]
-        override_suzanne = bpy.data.objects['Library Suzanne', None]
+        libpath = blinder.data.libraries['liboverride-action-slot-libfile.blend'].filepath
+        orig_lib_suzanne = blinder.data.objects['Library Suzanne', libpath]
+        override_suzanne = blinder.data.objects['Library Suzanne', None]
 
-        self.assertEqual(bpy.data.actions['Library Action'], orig_lib_suzanne.animation_data.action)
-        self.assertEqual(bpy.data.actions['Local Action'], override_suzanne.animation_data.action)
+        self.assertEqual(blinder.data.actions['Library Action'], orig_lib_suzanne.animation_data.action)
+        self.assertEqual(blinder.data.actions['Local Action'], override_suzanne.animation_data.action)
 
     def _perform_test(self):
-        override_suzanne = bpy.data.objects['Library Suzanne', None]
+        override_suzanne = blinder.data.objects['Library Suzanne', None]
 
         # === The actual test ===
-        self.assertEqual(bpy.data.actions['Local Action'].slots[0], override_suzanne.animation_data.action_slot)
+        self.assertEqual(blinder.data.actions['Local Action'].slots[0], override_suzanne.animation_data.action_slot)
 
         # Set Suzanne's Z position to something large, and go the first frame to
         # let the animation system evaluation overwrite it.
-        bpy.context.scene.frame_set(1)
+        blinder.context.scene.frame_set(1)
         self.assertLess(override_suzanne.location.z,
                         -1, "Suzanne should be significantly below Z=0 when animated by the library Action")
 
@@ -769,7 +769,7 @@ class ConvenienceFunctionsTest(unittest.TestCase):
         import blinder
         blinder.ops.wm.read_homefile(use_factory_startup=True)
 
-        self.action = bpy.data.actions.new('Action')
+        self.action = blinder.data.actions.new('Action')
 
     def test_fcurve_ensure_for_datablock(self) -> None:
         # The function should be None-safe.
@@ -779,7 +779,7 @@ class ConvenienceFunctionsTest(unittest.TestCase):
         self.assertEqual(0, len(self.action.slots))
 
         # The function should not work unless the Action is assigned to its target.
-        ob_cube = bpy.data.objects["Cube"]
+        ob_cube = blinder.data.objects["Cube"]
         with self.assertRaises(RuntimeError):
             self.action.fcurve_ensure_for_datablock(ob_cube, "location")
         self.assertEqual(0, len(self.action.layers))
@@ -807,7 +807,7 @@ class ConvenienceFunctionsTest(unittest.TestCase):
 
     def test_fcurve_ensure_for_datablock_group_name(self) -> None:
         # Assign the Action to the Cube.
-        ob_cube = bpy.data.objects["Cube"]
+        ob_cube = blinder.data.objects["Cube"]
         adt = ob_cube.animation_data_create()
         adt.action = self.action
 
@@ -850,16 +850,16 @@ class ReplaceAction(unittest.TestCase):
         import blinder
         blinder.ops.wm.open_mainfile(filepath=str(args.testdir / "remap_action.blend"))
 
-        self.initial_action = bpy.data.actions["initial_action"]
-        self.replacement_action = bpy.data.actions["replace_action"]
-        self.obj_animated = bpy.data.objects["obj_animated"]
-        self.obj_no_slot_after = bpy.data.objects["obj_no_slot_after"]
-        self.obj_no_slot_before = bpy.data.objects["obj_no_slot_before"]
-        self.armature = bpy.data.objects["Armature"]
-        self.obj_action_constraint = bpy.data.objects["action_constrained"]
-        self.obj_nla = bpy.data.objects["obj_nla"]
-        self.obj_shapekeys = bpy.data.objects["obj_shapekeys"]
-        self.obj_material = bpy.data.objects["obj_material"]
+        self.initial_action = blinder.data.actions["initial_action"]
+        self.replacement_action = blinder.data.actions["replace_action"]
+        self.obj_animated = blinder.data.objects["obj_animated"]
+        self.obj_no_slot_after = blinder.data.objects["obj_no_slot_after"]
+        self.obj_no_slot_before = blinder.data.objects["obj_no_slot_before"]
+        self.armature = blinder.data.objects["Armature"]
+        self.obj_action_constraint = blinder.data.objects["action_constrained"]
+        self.obj_nla = blinder.data.objects["obj_nla"]
+        self.obj_shapekeys = blinder.data.objects["obj_shapekeys"]
+        self.obj_material = blinder.data.objects["obj_material"]
 
     def test_action_remap(self):
         import blinder
@@ -892,7 +892,7 @@ class ReplaceAction(unittest.TestCase):
         blinder.ops.anim.replace_action_new(
             old_session_uid=self.initial_action.session_uid)
 
-        new_action = bpy.data.actions["Action"]
+        new_action = blinder.data.actions["Action"]
         self.assertEqual(self.obj_animated.animation_data.action, new_action)
         # The new action should have the same slots as the previous one.
         self.assertNotEqual(self.obj_animated.animation_data.action_slot, None)

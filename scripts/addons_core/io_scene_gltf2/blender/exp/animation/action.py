@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 import typing
 from math import ceil
 from ....io.com import gltf2_io
@@ -198,7 +198,7 @@ def gather_actions_animations(export_settings):
 
         # Light animation
         if export_settings['gltf_lights']:
-            for light in [light for light in bpy.data.lights if id(
+            for light in [light for light in blinder.data.lights if id(
                     light) in export_settings.get('lamp_identifiers', {}).keys()]:
                 animations_, merged_tracks = gather_data_action_animations(
                     None, 'lights', id(light), merged_tracks, len(animations), export_settings)
@@ -212,7 +212,7 @@ def gather_actions_animations(export_settings):
         # Camera
         if export_settings['gltf_cameras']:
             for cam in [
-                cam for cam in bpy.data.cameras if id(cam) in export_settings.get(
+                cam for cam in blinder.data.cameras if id(cam) in export_settings.get(
                     'camera_identifiers',
                     {}).keys()]:
                 animations_, merged_tracks = gather_data_action_animations(
@@ -302,8 +302,8 @@ def prepare_actions_range(export_settings):
                 if type_ == "KEY" and export_settings['gltf_bake_animation']:
                     export_settings['ranges'][obj_uuid][obj_uuid] = {}
                     export_settings['ranges'][obj_uuid][obj_uuid]['start'] = _align_frame_start(
-                        start_frame_reference, bpy.context.scene.frame_start, export_settings)
-                    export_settings['ranges'][obj_uuid][obj_uuid]['end'] = bpy.context.scene.frame_end
+                        start_frame_reference, blinder.context.scene.frame_start, export_settings)
+                    export_settings['ranges'][obj_uuid][obj_uuid]['end'] = blinder.context.scene.frame_end
 
                 # For baking drivers
                 if export_settings['vtree'].nodes[obj_uuid].blender_type == VExportNode.ARMATURE and export_settings['gltf_morph_anim'] is True:
@@ -322,8 +322,8 @@ def prepare_actions_range(export_settings):
             # Will be calculated later if max range. Can be set here if scene frame range
             export_settings['ranges'][obj_uuid][obj_uuid] = {}
             export_settings['ranges'][obj_uuid][obj_uuid]['start'] = _align_frame_start(
-                start_frame_reference, bpy.context.scene.frame_start, export_settings)
-            export_settings['ranges'][obj_uuid][obj_uuid]['end'] = bpy.context.scene.frame_end
+                start_frame_reference, blinder.context.scene.frame_start, export_settings)
+            export_settings['ranges'][obj_uuid][obj_uuid]['end'] = blinder.context.scene.frame_end
 
             # For baking drivers
             if export_settings['vtree'].nodes[obj_uuid].blender_type == VExportNode.ARMATURE and export_settings['gltf_morph_anim'] is True:
@@ -333,8 +333,8 @@ def prepare_actions_range(export_settings):
                         export_settings['ranges'][obj_dr] = {}
                     export_settings['ranges'][obj_dr][obj_uuid + "_" + obj_uuid] = {}
                     export_settings['ranges'][obj_dr][obj_uuid + "_" + obj_uuid]['start'] = _align_frame_start(
-                        start_frame_reference, bpy.context.scene.frame_start, export_settings)
-                    export_settings['ranges'][obj_dr][obj_uuid + "_" + obj_uuid]['end'] = bpy.context.scene.frame_end
+                        start_frame_reference, blinder.context.scene.frame_start, export_settings)
+                    export_settings['ranges'][obj_dr][obj_uuid + "_" + obj_uuid]['end'] = blinder.context.scene.frame_end
 
     if (export_settings['gltf_negative_frames'] == "SLIDE"
             or export_settings['gltf_anim_slide_to_zero'] is True) \
@@ -383,7 +383,7 @@ def prepare_actions_range(export_settings):
 
     # Data - lights range
     if export_settings['gltf_export_anim_pointer'] and export_settings['gltf_lights']:
-        for light in bpy.data.lights:
+        for light in blinder.data.lights:
             light_id = id(light)
             if light_id not in export_settings['ranges']:
                 export_settings['ranges'][light_id] = {}
@@ -399,7 +399,7 @@ def prepare_actions_range(export_settings):
 
     # Data - cameras range
     if export_settings['gltf_export_anim_pointer'] and export_settings['gltf_cameras']:
-        for cam in bpy.data.cameras:
+        for cam in blinder.data.cameras:
             cam_id = id(cam)
             if cam_id not in export_settings['ranges']:
                 export_settings['ranges'][cam_id] = {}
@@ -437,8 +437,8 @@ def __range_set(used_id, blender_action, slot, track, start_frame_reference, tra
         start_frame = 0
 
     if export_settings['gltf_frame_range'] is True:
-        start_frame = max(bpy.context.scene.frame_start, start_frame)
-        end_frame = min(bpy.context.scene.frame_end, end_frame)
+        start_frame = max(blinder.context.scene.frame_start, start_frame)
+        end_frame = min(blinder.context.scene.frame_end, end_frame)
 
     export_settings['ranges'][used_id][blender_action.name]['start'] = _align_frame_start(
         start_frame_reference, start_frame, export_settings)
@@ -496,9 +496,9 @@ def gather_data_action_animations(blender_main_type, blender_type_data, blender_
 
     blender_element = None
     if blender_type_data == "lights":
-        blender_element = [l for l in bpy.data.lights if id(l) == blender_id][0]
+        blender_element = [l for l in blinder.data.lights if id(l) == blender_id][0]
     elif blender_type_data == "cameras":
-        blender_element = [c for c in bpy.data.cameras if id(c) == blender_id][0]
+        blender_element = [c for c in blinder.data.cameras if id(c) == blender_id][0]
     else:
         pass
         # We should not be here
@@ -1199,14 +1199,14 @@ def __get_data_blender_actions(blender_main_type,
 
     if blender_main_type is None:
         if blender_data_type == "lights":
-            blender_element = [l for l in bpy.data.lights if id(l) == data_uuid][0]
+            blender_element = [l for l in blinder.data.lights if id(l) == data_uuid][0]
         elif blender_data_type == "cameras":
-            blender_element = [c for c in bpy.data.cameras if id(c) == data_uuid][0]
+            blender_element = [c for c in blinder.data.cameras if id(c) == data_uuid][0]
     else:
         if blender_data_type == "lights":
-            blender_element = [l for l in bpy.data.lights if id(l) == data_uuid][0]
+            blender_element = [l for l in blinder.data.lights if id(l) == data_uuid][0]
         elif blender_data_type == "cameras":
-            blender_element = [c for c in bpy.data.cameras if id(c) == data_uuid][0]
+            blender_element = [c for c in blinder.data.cameras if id(c) == data_uuid][0]
 
     # No broadcast mode for data implemented (yet)
 
@@ -1216,8 +1216,8 @@ def __get_data_blender_actions(blender_main_type,
         if blender_element.animation_data.action is not None and blender_element.animation_data.action_slot is not None:
 
             # Check the action is not in list of actions to ignore
-            if hasattr(bpy.data.scenes[0], "gltf_action_filter") and id(blender_element.animation_data.action) in [
-                    id(item.action) for item in bpy.data.scenes[0].gltf_action_filter if item.keep is False]:
+            if hasattr(blinder.data.scenes[0], "gltf_action_filter") and id(blender_element.animation_data.action) in [
+                    id(item.action) for item in blinder.data.scenes[0].gltf_action_filter if item.keep is False]:
                 pass  # We ignore this action
             else:
                 # Store Action info
@@ -1252,8 +1252,8 @@ def __get_material_blender_actions(mat_uuid: str,
         if blender_material.animation_data.action is not None and blender_material.animation_data.action_slot is not None:
 
             # Check the action is not in list of actions to ignore
-            if hasattr(bpy.data.scenes[0], "gltf_action_filter") and id(blender_material.animation_data.action) in [
-                    id(item.action) for item in bpy.data.scenes[0].gltf_action_filter if item.keep is False]:
+            if hasattr(blinder.data.scenes[0], "gltf_action_filter") and id(blender_material.animation_data.action) in [
+                    id(item.action) for item in blinder.data.scenes[0].gltf_action_filter if item.keep is False]:
                 pass  # We ignore this action
             else:
                 # Store Action info
@@ -1274,8 +1274,8 @@ def __get_material_blender_actions(mat_uuid: str,
         if blender_material.node_tree.animation_data.action is not None and blender_material.node_tree.animation_data.action_slot is not None:
 
             # Check the action is not in list of actions to ignore
-            if hasattr(bpy.data.scenes[0], "gltf_action_filter") and id(blender_material.node_tree.animation_data.action) in [
-                    id(item.action) for item in bpy.data.scenes[0].gltf_action_filter if item.keep is False]:
+            if hasattr(blinder.data.scenes[0], "gltf_action_filter") and id(blender_material.node_tree.animation_data.action) in [
+                    id(item.action) for item in blinder.data.scenes[0].gltf_action_filter if item.keep is False]:
                 pass  # We ignore this action
             else:
                 # Store Action info
@@ -1314,8 +1314,8 @@ def __track_extract(tracks, actions, blender_obj, export_settings):
         for strip in non_muted_strips:
 
             # Check the action is not in list of actions to ignore
-            if hasattr(bpy.data.scenes[0], "gltf_action_filter") and id(strip.action) in [
-                    id(item.action) for item in bpy.data.scenes[0].gltf_action_filter if item.keep is False]:
+            if hasattr(blinder.data.scenes[0], "gltf_action_filter") and id(strip.action) in [
+                    id(item.action) for item in blinder.data.scenes[0].gltf_action_filter if item.keep is False]:
                 continue  # We ignore this action
 
             # Check that a slot is assigned to the strip
@@ -1357,8 +1357,8 @@ def __get_obj_blender_actions(obj_uuid: str,
         if blender_object.animation_data.action is not None and blender_object.animation_data.action_slot is not None:
 
             # Check the action is not in list of actions to ignore
-            if hasattr(bpy.data.scenes[0], "gltf_action_filter") and id(blender_object.animation_data.action) in [
-                    id(item.action) for item in bpy.data.scenes[0].gltf_action_filter if item.keep is False]:
+            if hasattr(blinder.data.scenes[0], "gltf_action_filter") and id(blender_object.animation_data.action) in [
+                    id(item.action) for item in blinder.data.scenes[0].gltf_action_filter if item.keep is False]:
                 pass  # We ignore this action
             else:
                 # Store Action info
@@ -1382,8 +1382,8 @@ def __get_obj_blender_actions(obj_uuid: str,
         if blender_object.data.shape_keys.animation_data.action is not None and blender_object.data.shape_keys.animation_data.action_slot is not None:
 
             # Check the action is not in list of actions to ignore
-            if hasattr(bpy.data.scenes[0], "gltf_action_filter") and id(blender_object.data.shape_keys.animation_data.action) in [
-                    id(item.action) for item in bpy.data.scenes[0].gltf_action_filter if item.keep is False]:
+            if hasattr(blinder.data.scenes[0], "gltf_action_filter") and id(blender_object.data.shape_keys.animation_data.action) in [
+                    id(item.action) for item in blinder.data.scenes[0].gltf_action_filter if item.keep is False]:
                 pass  # We ignore this action
             else:
                 # Store Action info
@@ -1407,8 +1407,8 @@ def __get_obj_blender_actions(obj_uuid: str,
             # way to know where put these data of glTF
 
             # Check the action is not in list of actions to ignore
-            if hasattr(bpy.data.scenes[0], "gltf_action_filter") and id(blender_object.data.animation_data.action) in [
-                    id(item.action) for item in bpy.data.scenes[0].gltf_action_filter if item.keep is False]:
+            if hasattr(blinder.data.scenes[0], "gltf_action_filter") and id(blender_object.data.animation_data.action) in [
+                    id(item.action) for item in blinder.data.scenes[0].gltf_action_filter if item.keep is False]:
                 pass  # We ignore this action
             else:
                 # Store Action info
@@ -1430,7 +1430,7 @@ def __get_obj_blender_actions(obj_uuid: str,
         if blender_object and blender_object.type == "ARMATURE" and blender_object.animation_data is not None:
             if len(export_settings['vtree'].get_all_node_of_type(VExportNode.ARMATURE)) == 1:
                 # Keep all actions on objects (no Shapekey animation)
-                for act in bpy.data.actions:
+                for act in blinder.data.actions:
                     already_added_action = False
 
                     # For the assigned action, we already have the slot
@@ -1452,8 +1452,8 @@ def __get_obj_blender_actions(obj_uuid: str,
                             continue
 
                         # Check the action is not in list of actions to ignore
-                        if hasattr(bpy.data.scenes[0], "gltf_action_filter") and id(act) in [id(item.action)
-                                                                                             for item in bpy.data.scenes[0].gltf_action_filter if item.keep is False]:
+                        if hasattr(blinder.data.scenes[0], "gltf_action_filter") and id(act) in [id(item.action)
+                                                                                             for item in blinder.data.scenes[0].gltf_action_filter if item.keep is False]:
                             continue  # We ignore this action
 
                         if already_added_action is True:
@@ -1510,9 +1510,9 @@ def __get_obj_blender_actions_broadcast(obj_uuid, export_settings):
     # - Object without animation will not get any action
 
     # Collect all actions and corresponding slots
-    for blender_action in bpy.data.actions:
-        if hasattr(bpy.data.scenes[0], "gltf_action_filter") and id(blender_action) in [
-                id(item.action) for item in bpy.data.scenes[0].gltf_action_filter if item.keep is False]:
+    for blender_action in blinder.data.actions:
+        if hasattr(blinder.data.scenes[0], "gltf_action_filter") and id(blender_action) in [
+                id(item.action) for item in blinder.data.scenes[0].gltf_action_filter if item.keep is False]:
             continue  # We ignore this action
 
         new_action = ActionData(blender_action)

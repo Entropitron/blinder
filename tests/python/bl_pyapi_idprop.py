@@ -4,7 +4,7 @@
 
 # ./blender.bin --background --python tests/python/bl_pyapi_idprop.py -- --verbose
 import blinder
-import bpy
+import blinder
 import rna_prop_ui
 import idprop
 
@@ -27,7 +27,7 @@ class TestHelper:
         return self._id
 
     def setUp(self):
-        self._id = bpy.context.scene
+        self._id = blinder.context.scene
         self._id.pop("cycles", None)
         assert len(self._id.keys()) == 0
 
@@ -61,7 +61,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id], value)
         self.assertTrue(isinstance(self.id[self.key_id], int))
         self.assertEqual(self.id[self.key_id],
-                         self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+                         self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
         with self.assertRaises(OverflowError):
             self.id[self.key_id] = 2 ** 31  # integer <= 2 ** 31-1
@@ -72,7 +72,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id], value)
         self.assertTrue(isinstance(self.id[self.key_id], float))
         self.assertEqual(self.id[self.key_id],
-                         self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+                         self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_unicode(self):
         value = "Hello World"
@@ -80,7 +80,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id], value)
         self.assertTrue(isinstance(self.id[self.key_id], str))
         self.assertEqual(self.id[self.key_id],
-                         self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+                         self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_bytes(self):
         value = b"Hello World"
@@ -88,7 +88,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id], value)
         self.assertTrue(isinstance(self.id[self.key_id], bytes))
         self.assertEqual(self.id[self.key_id],
-                         self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+                         self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_enum(self):
         # Note: Fake enum, this merely creates a PROP_INT idprop.
@@ -96,7 +96,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.id[self.key_id] = value
         self.assertEqual(self.id[self.key_id], value)
         self.assertEqual(self.id[self.key_id],
-                         self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+                         self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_sequence_double_list(self):
         mylist = [1.2, 3.4, 5.6]
@@ -104,7 +104,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id].to_list(), mylist)
         # Complex types currently return different object types.
         # self.assertEqual(self.id[self.key_id],
-        #                  self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+        #                  self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_sequence_int_list(self):
         mylist = [1, 2, 3]
@@ -112,7 +112,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id].to_list(), mylist)
         # Complex types currently return different object types.
         # self.assertEqual(self.id[self.key_id],
-        #                  self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+        #                  self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_sequence_float_array(self):
         mylist = [1.2, 3.4, 5.6]
@@ -121,7 +121,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id].typecode, "f")
         # Complex types currently return different object types.
         # self.assertEqual(self.id[self.key_id],
-        #                  self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+        #                  self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_sequence_double_array(self):
         mylist = [1.2, 3.4, 5.6]
@@ -130,7 +130,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id].typecode, "d")
         # Complex types currently return different object types.
         # self.assertEqual(self.id[self.key_id],
-        #                  self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+        #                  self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_sequence_int_array(self):
         mylist = [1, 2, 3]
@@ -139,7 +139,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id].typecode, "i")
         # Complex types currently return different object types.
         # self.assertEqual(self.id[self.key_id],
-        #                  self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+        #                  self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_sequence_other_array(self):
         mylist = [1, 2, 3]
@@ -147,7 +147,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id].to_list(), mylist)
         # Complex types currently return different object types.
         # self.assertEqual(self.id[self.key_id],
-        #                  self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+        #                  self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_sequence_mixed_numerical_type(self):
         self.id[self.key_id] = [1, 2, 3.4, 5]
@@ -155,7 +155,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id].typecode, "d")
         # Complex types currently return different object types.
         # self.assertEqual(self.id[self.key_id],
-        #                  self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+        #                  self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_sequence_str_list(self):
         # I'm a bit surprised that this works
@@ -164,7 +164,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id], mylist)
         # Complex types currently return different object types.
         # self.assertEqual(self.id[self.key_id],
-        #                  self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+        #                  self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_sequence_mixed_type(self):
         with self.assertRaises(TypeError):
@@ -179,7 +179,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id]["3"], mydict["3"])
         # Complex types currently return different object types.
         # self.assertEqual(self.id[self.key_id],
-        #                  self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+        #                  self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_mapping_complex(self):
         mydict = {
@@ -195,7 +195,7 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id]["3"]["2"], b"qwe")
         # Complex types currently return different object types.
         # self.assertEqual(self.id[self.key_id],
-        #                  self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+        #                  self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
         with self.assertRaises(KeyError):
             a = self.id[self.key_id]["2"]["a"]
@@ -223,7 +223,7 @@ class TestIdPropertyUIData(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id], value)
         self.assertTrue(isinstance(self.id[self.key_id], int))
         self.assertEqual(self.id[self.key_id],
-                         self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+                         self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_double(self):
         value = 2.5
@@ -231,7 +231,7 @@ class TestIdPropertyUIData(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id], value)
         self.assertTrue(isinstance(self.id[self.key_id], float))
         self.assertEqual(self.id[self.key_id],
-                         self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+                         self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     def test_unicode(self):
         value = "Hello World"
@@ -239,7 +239,7 @@ class TestIdPropertyUIData(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id], value)
         self.assertTrue(isinstance(self.id[self.key_id], str))
         self.assertEqual(self.id[self.key_id],
-                         self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+                         self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
 
     # NOTE: Bytes strings are not supported currently.
 
@@ -252,33 +252,33 @@ class TestIdPropertyUIData(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id], value)
         if False:  # FIXME
             self.assertEqual(self.id[self.key_id],
-                             self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+                             self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
         else:
-            self.assertEqual(self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)), 'B')
-        self.assertEqual(self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)), 'B')
+            self.assertEqual(self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)), 'B')
+        self.assertEqual(self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)), 'B')
         self.id[self.key_id] = 0
         self.assertEqual(self.id[self.key_id], 0)
         if False:  # FIXME
             self.assertEqual(self.id[self.key_id],
-                             self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
+                             self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)))
         else:
-            self.assertEqual(self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)), 'A')
+            self.assertEqual(self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(self.key_id)), 'A')
 
 
 # NOTE: the tests below are fairly deep checks on expected consistency in the py-defined dynamic RNA properties,
 # between their python representations (as RNA properties) and their underlying (IDProperty-based) storage.
 # See `bl_pyapi_prop.py` and `bl_pyapi_prop_array.py` for more basic but systematic testing
-# of all `bpy.props`-defined property types.
+# of all `blinder.props`-defined property types.
 
 # Check statically typed underlying IDProperties storage for dynamic RNA properties.
 class TestIdPropertyDynamicRNA(TestHelper, unittest.TestCase):
 
     class TestDynRNAClass(blinder.types.PropertyGroup):
-        string_prop: bpy.props.StringProperty()
-        int_prop: bpy.props.IntProperty()
-        float_array_prop: bpy.props.FloatVectorProperty(size=[3])
+        string_prop: blinder.props.StringProperty()
+        int_prop: blinder.props.IntProperty()
+        float_array_prop: blinder.props.FloatVectorProperty(size=[3])
         # Basic get/set transform.
-        string_prop_transform: bpy.props.StringProperty(
+        string_prop_transform: blinder.props.StringProperty(
             default="test",
             maxlen=10,
             get_transform=lambda self, storage_val, is_set: storage_val + "!!",
@@ -287,15 +287,15 @@ class TestIdPropertyDynamicRNA(TestHelper, unittest.TestCase):
     def setUp(self):
         import blinder
         super().setUp()
-        bpy.utils.register_class(self.TestDynRNAClass)
+        blinder.utils.register_class(self.TestDynRNAClass)
         assert type(self.id) == blinder.types.Scene
-        blinder.types.Scene.dynrna_prop = bpy.props.PointerProperty(type=self.TestDynRNAClass)
+        blinder.types.Scene.dynrna_prop = blinder.props.PointerProperty(type=self.TestDynRNAClass)
         assert hasattr(self.id, "dynrna_prop")
 
     def tearDown(self):
         import blinder
         del blinder.types.Scene.dynrna_prop
-        bpy.utils.unregister_class(self.TestDynRNAClass)
+        blinder.utils.unregister_class(self.TestDynRNAClass)
         super().tearDown()
 
     def test_dynamic_rna_basics(self):
@@ -540,12 +540,12 @@ class TestRNAData(TestHelper, unittest.TestCase):
         )
         for key_id in keys_to_test:
             self.id[key_id] = 1
-            self.assertEqual(self.id[key_id], self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(key_id)))
+            self.assertEqual(self.id[key_id], self.id.path_resolve('["%s"]' % blinder.utils.escape_identifier(key_id)))
             del self.id[key_id]
 
     def test_custom_properties_none(self):
-        bpy.data.objects.new("test", None)
-        test_object = bpy.data.objects["test"]
+        blinder.data.objects.new("test", None)
+        test_object = blinder.data.objects["test"]
 
         # Access default RNA data values.
         test_object.id_properties_clear()
@@ -576,8 +576,8 @@ class TestRNAData(TestHelper, unittest.TestCase):
         self.assertGreater(rna_data["soft_max"], 10000.0)
 
         # Copy RNA data values to another object's property.
-        bpy.data.objects.new("test_2", None)
-        test_object_2 = bpy.data.objects["test_2"]
+        blinder.data.objects.new("test_2", None)
+        test_object_2 = blinder.data.objects["test_2"]
         test_object_2["test_prop_3"] = 20.1
         ui_data_test_prop_3 = test_object_2.id_properties_ui("test_prop_3")
         ui_data_test_prop_3.update_from(ui_data_test_prop_2)

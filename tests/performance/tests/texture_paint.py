@@ -56,9 +56,9 @@ def prepare_scene(context: any, object: MeshType, image_dimension: int, data_typ
     Prepare a clean state of the scene suitable for benchmarking
     """
     import blinder
-    import bpy
+    import blinder
 
-    bpy.context.preferences.experimental.use_3d_texture_paint = True
+    blinder.context.preferences.experimental.use_3d_texture_paint = True
 
     # Ensure the current mode is object, as it might not be always the case
     # if the benchmark script is run from a non-clean state of the .blend file.
@@ -108,7 +108,7 @@ def prepare_scene(context: any, object: MeshType, image_dimension: int, data_typ
 
 def prepare_brush():
     import blinder
-    import bpy
+    import blinder
     blinder.ops.brush.asset_activate(
         asset_library_type='ESSENTIALS',
         relative_asset_identifier="brushes/essentials_brushes-mesh_texture.blend/Brush/Paint Hard")
@@ -120,7 +120,7 @@ def generate_stroke(context):
 
     The generated stroke coves the full plane diagonal.
     """
-    import bpy
+    import blinder
     from mathutils import Vector
 
     template = {
@@ -136,7 +136,7 @@ def generate_stroke(context):
         "y_tilt": 0
     }
 
-    version = bpy.app.version
+    version = blinder.app.version
     if version[0] <= 4 and version[1] <= 3:
         template["pen_flip"] = False
 
@@ -156,7 +156,7 @@ def generate_stroke(context):
 
 def _measure_brush_strokes(context, test_setup: bool, total_time_start, timeout):
     import blinder
-    import bpy
+    import blinder
     import time
 
     context_override = context.copy()
@@ -208,14 +208,14 @@ def _measure_brush_strokes(context, test_setup: bool, total_time_start, timeout)
 
 def _run_brush_test(args: dict):
     import blinder
-    import bpy
+    import blinder
     import time
 
     # This test can only run in alpha, for now, due to the texture paint mode being an experimental feature
-    if bpy.app.version_cycle != 'alpha':
+    if blinder.app.version_cycle != 'alpha':
         return {"time": 0.0}
 
-    context = bpy.context
+    context = blinder.context
 
     timeout = 10
     total_time_start = time.time()
@@ -238,29 +238,29 @@ def _run_brush_test(args: dict):
 
 def prepare_udim_scene(context: any, data_type: DataType, subdivide_level: int = 0):
     import blinder
-    import bpy
+    import blinder
 
-    bpy.context.preferences.experimental.use_3d_texture_paint = True
+    blinder.context.preferences.experimental.use_3d_texture_paint = True
 
     # Ensure the current mode is object, as the file may be saved in another mode.
     if context.object:
         blinder.ops.object.mode_set(mode='OBJECT')
 
-    body = bpy.data.objects[UDIM_OBJECT_NAME]
+    body = blinder.data.objects[UDIM_OBJECT_NAME]
 
     # Bake into static mesh without modifiers.
     depsgraph = context.evaluated_depsgraph_get()
-    baked_mesh = bpy.data.meshes.new_from_object(
+    baked_mesh = blinder.data.meshes.new_from_object(
         body.evaluated_get(depsgraph), preserve_all_data_layers=True, depsgraph=depsgraph)
-    paint_object = bpy.data.objects.new("udim_paint_target", baked_mesh)
+    paint_object = blinder.data.objects.new("udim_paint_target", baked_mesh)
     context.scene.collection.objects.link(paint_object)
     paint_object.matrix_world = body.matrix_world
     context.view_layer.objects.active = paint_object
 
     # Remove other objects.
-    for other in list(bpy.data.objects):
+    for other in list(blinder.data.objects):
         if other is not paint_object:
-            bpy.data.objects.remove(other, do_unlink=True)
+            blinder.data.objects.remove(other, do_unlink=True)
 
     if subdivide_level > 0:
         # Apply subdivision.
@@ -281,7 +281,7 @@ def prepare_udim_scene(context: any, data_type: DataType, subdivide_level: int =
 
     tool_settings = context.scene.tool_settings
     tool_settings.image_paint.mode = 'IMAGE'
-    tool_settings.image_paint.canvas = bpy.data.images[UDIM_CANVAS_IMAGE[data_type]]
+    tool_settings.image_paint.canvas = blinder.data.images[UDIM_CANVAS_IMAGE[data_type]]
 
     # Set viewport.
     context_override = context.copy()
@@ -297,14 +297,14 @@ def prepare_udim_scene(context: any, data_type: DataType, subdivide_level: int =
 
 def _run_udim_brush_test(args: dict):
     import blinder
-    import bpy
+    import blinder
     import time
 
     # This test can only run in alpha, for now, due to the texture paint mode being an experimental feature
-    if bpy.app.version_cycle != 'alpha':
+    if blinder.app.version_cycle != 'alpha':
         return {"time": 0.0}
 
-    context = bpy.context
+    context = blinder.context
 
     timeout = 10
     total_time_start = time.time()

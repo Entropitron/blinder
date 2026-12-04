@@ -5,7 +5,7 @@
 import unittest
 import random
 
-test = bpy.data.test
+test = blinder.data.test
 
 # farr - 1-dimensional array of float
 # fdarr - dynamic 1-dimensional array of float
@@ -20,7 +20,7 @@ class TestArray(unittest.TestCase):
     # - rvalue = list of float
     # - rvalue = list of numbers
     # test.object
-    # bpy.data.test.farr[3], iarr[3], barr[...], fmarr, imarr, bmarr
+    # blinder.data.test.farr[3], iarr[3], barr[...], fmarr, imarr, bmarr
 
     def setUp(self):
         test.farr = (1.0, 2.0, 3.0)

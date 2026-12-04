@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
-import bpy
+import blinder
 import _cycles
 
-from bpy.app.translations import pgettext_rpt as rpt_
+from blinder.app.translations import pgettext_rpt as rpt_
 
 
 def osl_compile(input_path, report):
@@ -169,7 +169,7 @@ def osl_param_ensure_property(ccam, param):
                 int(index)
             except ValueError:
                 continue
-            option_items.append((str(index), bpy.path.display_name(item), ""))
+            option_items.append((str(index), blinder.path.display_name(item), ""))
         ui.update(items=option_items)
 
     # Map OSL metadata to Blender names
@@ -196,7 +196,7 @@ def update_external_script(report, filepath, library):
 
     oso_file_remove = False
 
-    script_path = bpy.path.abspath(filepath, library=library)
+    script_path = blinder.path.abspath(filepath, library=library)
     script_path_noext, script_ext = os.path.splitext(script_path)
 
     if script_ext == ".oso":
@@ -236,7 +236,7 @@ def update_internal_script(report, script):
     bytecode = None
     bytecode_hash = None
 
-    osl_path = bpy.path.abspath(script.filepath, library=script.library)
+    osl_path = blinder.path.abspath(script.filepath, library=script.library)
 
     if script.is_in_memory or script.is_dirty or script.is_modified or not os.path.exists(osl_path):
         # write text datablock contents to temporary file

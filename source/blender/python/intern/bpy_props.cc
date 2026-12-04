@@ -5880,7 +5880,7 @@ PyDoc_STRVAR(
     ".. note:: All parameters to these functions must be passed as keywords.\n");
 static PyModuleDef props_module = {
     /*m_base*/ PyModuleDef_HEAD_INIT,
-    /*m_name*/ "bpy.props",
+    /*m_name*/ "blinder.props",
     /*m_doc*/ props_module_doc,
     /*m_size*/ -1, /* multiple "initialization" just copies the module dict. */
     /*m_methods*/ props_methods,

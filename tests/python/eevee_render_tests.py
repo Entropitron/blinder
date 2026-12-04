@@ -146,7 +146,7 @@ BLOCKLIST_NVIDIA_GL = [
 
 
 def uses_any_lit_material(scene):
-    import bpy
+    import blinder
 
     # Define what we consider a "lit" BSDF node type in Blender
     lit_node_types = {
@@ -194,9 +194,9 @@ def uses_any_lit_material(scene):
 
 def setup():
     import blinder
-    import bpy
+    import blinder
 
-    for scene in bpy.data.scenes:
+    for scene in blinder.data.scenes:
         scene.render.engine = 'BLENDER_EEVEE'
 
         skip_hair_setup = scene.get("EEVEE_skip_hair_setup", False)
@@ -278,21 +278,21 @@ def setup():
                     if mat_slot.material:
                         mat_slot.material.thickness_mode = 'SPHERE'
 
-        if bpy.data.objects.get('Volume_Probe_Baked') is not None:
+        if blinder.data.objects.get('Volume_Probe_Baked') is not None:
             # Some file already have pre existing probe setup with baked data.
             pass
         # Does not work in edit mode
-        elif bpy.context.mode == 'OBJECT' and not skip_probes_setup:
+        elif blinder.context.mode == 'OBJECT' and not skip_probes_setup:
             # Simple probe setup
             blinder.ops.object.lightprobe_add(type='SPHERE', location=(0.0, 0.1, 1.0))
-            cubemap = bpy.context.selected_objects[0]
+            cubemap = blinder.context.selected_objects[0]
             cubemap.scale = (5.0, 5.0, 2.0)
             cubemap.data.falloff = 0.0
             cubemap.data.clip_start = 0.8
             cubemap.data.influence_distance = 1.2
 
             blinder.ops.object.lightprobe_add(type='VOLUME', location=(0.0, 0.0, 2.0))
-            grid = bpy.context.selected_objects[0]
+            grid = blinder.context.selected_objects[0]
             grid.scale = (8.0, 4.5, 4.5)
             grid.data.resolution_x = 32
             grid.data.resolution_y = 16
@@ -307,7 +307,7 @@ def setup():
 
 # When run from inside Blender, render and exit.
 try:
-    import bpy
+    import blinder
     inside_blender = True
 except ImportError:
     inside_blender = False

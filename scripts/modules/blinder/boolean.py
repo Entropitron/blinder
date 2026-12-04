@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import bpy
+import blinder
 
 from . import api
 

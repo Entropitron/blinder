@@ -2,11 +2,11 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
+import blinder
 import bmesh
 
 
-class WORLD_OT_convert_volume_to_mesh(bpy.types.Operator):
+class WORLD_OT_convert_volume_to_mesh(blinder.types.Operator):
     """Convert the volume of a world to a mesh. """ \
         """The world's volume used to be rendered by EEVEE Legacy. Conversion is needed for it to render properly"""
     bl_label = "Convert Volume"
@@ -32,12 +32,12 @@ class WORLD_OT_convert_volume_to_mesh(bpy.types.Operator):
         world_output = world_tree.get_output_node('EEVEE')
         name = "{:s}_volume".format(world.name)
 
-        collection = bpy.data.collections.new(name)
+        collection = blinder.data.collections.new(name)
         view_layer.layer_collection.collection.children.link(collection)
 
         # Add World Volume Mesh object to scene
-        mesh = bpy.data.meshes.new(name)
-        object = bpy.data.objects.new(name, mesh)
+        mesh = blinder.data.meshes.new(name)
+        object = blinder.data.objects.new(name, mesh)
         object.display.show_shadows = False
 
         bm = bmesh.new()
@@ -51,7 +51,7 @@ class WORLD_OT_convert_volume_to_mesh(bpy.types.Operator):
                 continue
             mesh.attributes.remove(attribute)
 
-        material = bpy.data.materials.new(name)
+        material = blinder.data.materials.new(name)
         mesh.materials.append(material)
         volume_tree = material.node_tree
         volume_tree.nodes.clear()
@@ -96,11 +96,11 @@ class WORLD_OT_convert_volume_to_mesh(bpy.types.Operator):
 
     def _sync_node_input(
         self,
-        dst_tree,  # bpy.types.NodeTree
-        dst_node,  # bpy.types.Node
-        dst_socket,  # bpy.types.NodeSocket
-        src_node,  # bpy.types.Node
-        src_socket,  # bpy.types.NodeSocket
+        dst_tree,  # blinder.types.NodeTree
+        dst_node,  # blinder.types.Node
+        dst_socket,  # blinder.types.NodeSocket
+        src_node,  # blinder.types.Node
+        src_socket,  # blinder.types.NodeSocket
         links_to_add,
     ):  # -> None
         self._sync_rna_properties(dst_socket, src_socket)
@@ -116,10 +116,10 @@ class WORLD_OT_convert_volume_to_mesh(bpy.types.Operator):
 
     def _sync_node(
         self,
-        dst_tree,  # bpy.types.NodeTree
-        src_node,  # bpy.types.Node
+        dst_tree,  # blinder.types.NodeTree
+        src_node,  # blinder.types.Node
         links_to_add,
-    ):  # -> bpy.types.Node
+    ):  # -> blinder.types.Node
         """
         Find the counter part of the src_node in dst_tree. When found return the counter part. When not found
         create the counter part, sync it and return the created node.
@@ -145,9 +145,9 @@ class WORLD_OT_convert_volume_to_mesh(bpy.types.Operator):
 
     def _sync_node_inputs(
         self,
-        dst_tree,  # bpy.types.NodeTree
-        dst_node,  # bpy.types.Node
-        src_node,  # bpy.types.Node
+        dst_tree,  # blinder.types.NodeTree
+        dst_node,  # blinder.types.Node
+        src_node,  # blinder.types.Node
         links_to_add,
     ):  # -> None
         for index in range(len(src_node.inputs)):
@@ -157,7 +157,7 @@ class WORLD_OT_convert_volume_to_mesh(bpy.types.Operator):
 
     def _sync_links(
         self,
-        dst_tree,  # bpy.types.NodeTree
+        dst_tree,  # blinder.types.NodeTree
         links_to_add,
     ):  # -> None
         pass

@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import bpy
+import blinder
 from ...io.com.gltf2_io import Sampler
 from ...io.com.constants import TextureFilter, TextureWrap
 from ...io.imp.user_extensions import import_user_extensions
@@ -49,7 +49,7 @@ def texture(
             pyimg = mh.gltf.data.images[source]
             blender_image_name = pyimg.blender_image_name
             if blender_image_name:
-                tex_img.image = bpy.data.images[blender_image_name]
+                tex_img.image = blinder.data.images[blender_image_name]
     else:
         tex_img.image = forced_image
     # Set colorspace for data images

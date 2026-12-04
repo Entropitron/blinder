@@ -78,8 +78,8 @@ class VideoOutputReport(render_report.Report):
 
         python_expr = (
             f"""
-import bpy
-scene = bpy.context.scene
+import blinder
+scene = blinder.context.scene
 scene.render.resolution_x = 1920
 scene.render.resolution_y = 1080
 scene.render.resolution_percentage = 25

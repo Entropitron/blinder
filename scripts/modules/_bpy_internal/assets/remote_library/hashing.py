@@ -23,9 +23,9 @@ def hash_file(filepath: Path) -> str:
 @functools.lru_cache
 def _dfhs_storage_path() -> Path:
     """Return the storage path of the disk file hash service."""
-    import bpy
+    import blinder
 
-    hashes_dir = Path(bpy.app.cachedir) / "{:d}.{:d}/file_hashes".format(*bpy.app.version)
+    hashes_dir = Path(blinder.app.cachedir) / "{:d}.{:d}/file_hashes".format(*blinder.app.version)
     hashes_dir.mkdir(parents=True, exist_ok=True)
     return hashes_dir / "dfhs"
 

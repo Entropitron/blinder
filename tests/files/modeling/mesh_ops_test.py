@@ -26,7 +26,7 @@
 # changed in Blender, we can use the 'update_expected' parameter of RunTest
 # to update the <expected object>.
 
-import bpy
+import blinder
 
 
 class TestSpec:
@@ -98,7 +98,7 @@ def GetView3DContext(verbose=False):
         dict - with keys for window, screen, area, region, and scene
     """
 
-    win = bpy.context.window
+    win = blinder.context.window
     scr = win.screen
     a3d = None
     for a in scr.areas:
@@ -118,7 +118,7 @@ def GetView3DContext(verbose=False):
         if verbose:
             print('No window in 3d view area')
         return None
-    return {'window': win, 'screen': scr, 'area': a3d, 'region': rwin, 'scene': bpy.context.scene}
+    return {'window': win, 'screen': scr, 'area': a3d, 'region': rwin, 'scene': blinder.context.scene}
 
 
 def DoMeshSelect(select, verbose=False):
@@ -137,7 +137,7 @@ def DoMeshSelect(select, verbose=False):
     """
 
     import blinder
-    m = bpy.context.active_object.data
+    m = blinder.context.active_object.data
     blinder.ops.object.mode_set(mode='EDIT')
     blinder.ops.mesh.select_all(action='DESELECT')
     blinder.ops.object.mode_set(mode='OBJECT')
@@ -159,7 +159,7 @@ def DoMeshSelect(select, verbose=False):
         if verbose:
             print('Bad select type', select[0])
         return 'VERT'
-    bpy.context.tool_settings.mesh_select_mode = (seltype == 'VERT', seltype == 'EDGE', seltype == 'FACE')
+    blinder.context.tool_settings.mesh_select_mode = (seltype == 'VERT', seltype == 'EDGE', seltype == 'FACE')
     parts = select[1:].split()
     try:
         elems = set([int(p) for p in parts])
@@ -194,7 +194,7 @@ def RunTest(t, cleanup=True, verbose=False, update_expected=False):
     import blinder
     if verbose:
         print("Run test:", t)
-    objs = bpy.data.objects
+    objs = blinder.data.objects
     if t.test_obj in objs:
         otest = objs[t.test_obj]
     else:
@@ -203,10 +203,10 @@ def RunTest(t, cleanup=True, verbose=False, update_expected=False):
         return False
     blinder.ops.object.mode_set(mode='OBJECT')
     blinder.ops.object.select_all(action='DESELECT')
-    bpy.context.view_layer.objects.active = otest
+    blinder.context.view_layer.objects.active = otest
     otest.select_set(True)
     blinder.ops.object.duplicate()
-    otestdup = bpy.context.active_object
+    otestdup = blinder.context.active_object
     smode = DoMeshSelect(t.select, verbose=verbose)
     blinder.ops.object.mode_set(mode='EDIT')
     blinder.ops.mesh.select_mode(type=smode)
@@ -246,7 +246,7 @@ def RunTest(t, cleanup=True, verbose=False, update_expected=False):
     if cleanup:
         blinder.ops.object.delete()
         otest.select_set(state=True, view_layer=None)
-        bpy.context.view_layer.objects.active = otest
+        blinder.context.view_layer.objects.active = otest
     elif update_expected:
         if verbose:
             print('Updating expected object', t.expected_obj)
@@ -259,12 +259,12 @@ def RunTest(t, cleanup=True, verbose=False, update_expected=False):
         ecoll = expected_collections[0]
         ecoll.objects.link(otestdup)
         tcoll.objects.unlink(otestdup)
-        bpy.context.view_layer.objects.active = oexpected
+        blinder.context.view_layer.objects.active = oexpected
         blinder.ops.object.select_all(action='DESELECT')
         oexpected.select_set(state=True, view_layer=None)
         blinder.ops.object.delete()
         otestdup.name = t.expected_obj
-        bpy.context.view_layer.objects.active = otest
+        blinder.context.view_layer.objects.active = otest
     return success
 
 

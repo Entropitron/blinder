@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from bpy.types import Operator
+from blinder.types import Operator
 from mathutils import Vector
 
 
@@ -79,7 +79,7 @@ def randomize_selected(context, seed, delta, loc, rot, scale, scale_even, _scale
             uniform(0.0, 0.0)
 
 
-from bpy.props import (
+from blinder.props import (
     BoolProperty,
     FloatVectorProperty,
     IntProperty,

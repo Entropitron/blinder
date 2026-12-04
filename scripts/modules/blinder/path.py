@@ -27,7 +27,7 @@ __all__ = (
     "resolve_ncase",
 )
 
-import bpy as _bpy
+import blinder as _bpy
 import os as _os
 
 from _bpy_path import (
@@ -54,7 +54,7 @@ def abspath(path, *, start=None, library=None):
     :type start: str | bytes | None
     :param library: The library this path is from. This is only included for
        convenience, when the library is not None its path replaces *start*.
-    :type library: :class:`bpy.types.Library` | None
+    :type library: :class:`blinder.types.Library` | None
     :return: The absolute path.
     :rtype: str
     """

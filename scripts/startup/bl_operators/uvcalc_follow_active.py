@@ -6,9 +6,9 @@ __all__ = (
     "classes",
 )
 
-from bpy.types import Operator
+from blinder.types import Operator
 
-from bpy.props import (
+from blinder.props import (
     EnumProperty,
 )
 

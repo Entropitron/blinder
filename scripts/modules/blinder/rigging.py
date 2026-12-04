@@ -21,7 +21,7 @@ import math
 import re
 from typing import Any
 
-import bpy
+import blinder
 from mathutils import Euler, Matrix, Quaternion, Vector
 
 from . import animation, api
@@ -94,7 +94,7 @@ def _require_mesh(target: api.ObjectRef) -> blinder.types.Object:
 
 
 def _view_layer() -> blinder.types.ViewLayer:
-    view_layer = bpy.context.view_layer
+    view_layer = blinder.context.view_layer
     if view_layer is None:
         raise RuntimeError("No active view layer available")
     return view_layer
@@ -112,7 +112,7 @@ def _mode_set(mode: str) -> None:
 
 
 def _force_object_mode() -> None:
-    view_layer = bpy.context.view_layer
+    view_layer = blinder.context.view_layer
     if view_layer is None:
         return
     active = view_layer.objects.active
@@ -158,7 +158,7 @@ class _preserve_mode_and_selection:
             except (ReferenceError, RuntimeError):
                 continue
         for name in self.prev_selected:
-            obj = bpy.data.objects.get(name)
+            obj = blinder.data.objects.get(name)
             if obj is None or obj.name not in view_layer.objects:
                 continue
             try:
@@ -759,13 +759,13 @@ def create_armature(
     arm_obj: blinder.types.Object | None = None
     with _preserve_mode_and_selection():
         try:
-            existing = bpy.data.objects.get(name)
+            existing = blinder.data.objects.get(name)
             if existing is not None:
                 if not replace:
                     raise ValueError(f"Object {name!r} already exists")
                 _delete_armature_object(existing)
-            arm_data = bpy.data.armatures.new(name)
-            arm_obj = bpy.data.objects.new(name, arm_data)
+            arm_data = blinder.data.armatures.new(name)
+            arm_obj = blinder.data.objects.new(name, arm_data)
             arm_obj.name = name
             api._resolve_collection(collection).objects.link(arm_obj)
             arm_obj.location = Vector(loc)
@@ -802,7 +802,7 @@ def create_armature(
             result = {"armature": arm_obj.name, "bones": _bone_records(arm_obj)}
         except Exception:
             _force_object_mode()
-            if arm_obj is not None and arm_obj.name in bpy.data.objects:
+            if arm_obj is not None and arm_obj.name in blinder.data.objects:
                 try:
                     api.delete(arm_obj, purge_data=True)
                 except Exception:
@@ -952,7 +952,7 @@ def set_pose(
             raise TypeError(f"poses[{bone_name!r}] must be a dict")
         normalized[bone_name] = _normalize_pose_channels(channels, f"poses[{bone_name!r}]")
 
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     if scene is None:
         raise RuntimeError("No active scene available")
     names = list(normalized)

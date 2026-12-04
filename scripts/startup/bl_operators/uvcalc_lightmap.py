@@ -2,8 +2,8 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
-from bpy.types import Operator
+import blinder
+from blinder.types import Operator
 import mathutils
 
 
@@ -561,7 +561,7 @@ def unwrap(operator, context, **kwargs):
     is_editmode = context.object and context.object.mode == 'EDIT'
     if is_editmode:
         objects = context.objects_in_mode_unique_data
-        bpy.ops.object.mode_set(mode='OBJECT', toggle=False)
+        blinder.ops.object.mode_set(mode='OBJECT', toggle=False)
     else:
         objects = context.selected_objects
 
@@ -580,12 +580,12 @@ def unwrap(operator, context, **kwargs):
 
     # switch back to edit mode
     if is_editmode:
-        bpy.ops.object.mode_set(mode='EDIT', toggle=False)
+        blinder.ops.object.mode_set(mode='EDIT', toggle=False)
 
     return {'FINISHED'}
 
 
-from bpy.props import BoolProperty, FloatProperty, IntProperty
+from blinder.props import BoolProperty, FloatProperty, IntProperty
 
 
 class LightMapPack(Operator):
@@ -603,7 +603,7 @@ class LightMapPack(Operator):
     # NOTE(@sergey): This fixes infinite image creation reported there #30968.
     bl_options = {'UNDO'}
 
-    PREF_CONTEXT: bpy.props.EnumProperty(
+    PREF_CONTEXT: blinder.props.EnumProperty(
         name="Selection",
         items=(
             ('SEL_FACES', "Selected Faces", "Pack only selected faces"),

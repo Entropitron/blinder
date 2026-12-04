@@ -4,13 +4,13 @@
 
 from __future__ import annotations
 
-import bpy
-from bpy.types import Operator
-from bpy.props import (
+import blinder
+from blinder.types import Operator
+from blinder.props import (
     BoolProperty,
     StringProperty,
 )
-from bpy.app.translations import contexts as i18n_contexts
+from blinder.app.translations import contexts as i18n_contexts
 
 
 def _lang_module_get(sc):
@@ -44,7 +44,7 @@ class ConsoleExec(Operator):
         if execute is not None:
             return execute(context, self.interactive)
         else:
-            print("Error: bpy.ops.console.execute_{:s} - not found".format(sc.language))
+            print("Error: blinder.ops.console.execute_{:s} - not found".format(sc.language))
             return {'FINISHED'}
 
 
@@ -66,7 +66,7 @@ class ConsoleAutocomplete(Operator):
         if autocomplete:
             return autocomplete(context)
         else:
-            print("Error: bpy.ops.console.autocomplete_{:s} - not found".format(sc.language))
+            print("Error: blinder.ops.console.autocomplete_{:s} - not found".format(sc.language))
             return {'FINISHED'}
 
 
@@ -114,7 +114,7 @@ class ConsoleBanner(Operator):
         if banner:
             return banner(context)
         else:
-            print("Error: bpy.ops.console.banner_{:s} - not found".format(sc.language))
+            print("Error: blinder.ops.console.banner_{:s} - not found".format(sc.language))
             return {'FINISHED'}
 
 
@@ -139,10 +139,10 @@ class ConsoleLanguage(Operator):
         # default to python
         sc.language = self.language
 
-        bpy.ops.console.banner()
+        blinder.ops.console.banner()
 
         # insert a new blank line
-        bpy.ops.console.history_append(text="", current_character=0, remove_duplicates=True)
+        blinder.ops.console.history_append(text="", current_character=0, remove_duplicates=True)
 
         return {'FINISHED'}
 

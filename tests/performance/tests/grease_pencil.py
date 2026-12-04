@@ -23,18 +23,18 @@ LOG_KEY = "VIEWPORT_PERFORMANCE: "
 
 def _run(args):
     import blinder
-    import bpy
+    import blinder
 
     global record_stage
     record_stage = RecordStage.INIT
 
-    bpy.app.handlers.frame_change_post.append(frame_change_handler)
+    blinder.app.handlers.frame_change_post.append(frame_change_handler)
     blinder.ops.screen.animation_play()
 
 
 def frame_change_handler(scene):
     import blinder
-    import bpy
+    import blinder
 
     global record_stage
     global frame_set_mode
@@ -46,10 +46,10 @@ def frame_change_handler(scene):
     global num_frames
 
     if record_stage == RecordStage.INIT:
-        bpy.context.scene.sync_mode = 'NONE'
+        blinder.context.scene.sync_mode = 'NONE'
         frame_set_mode = False
         # Overwrite animation FPS limit set by .blend files.
-        bpy.context.scene.render.fps = 1000
+        blinder.context.scene.render.fps = 1000
 
         start_warmup_time = time.perf_counter()
         warmup_frame = 0
@@ -65,7 +65,7 @@ def frame_change_handler(scene):
             start_record_time = time.perf_counter()
             playback_iteration = 0
             num_frames = 0
-            scene = bpy.context.scene
+            scene = blinder.context.scene
             frame_set_mode = True
             scene.frame_set(scene.frame_start)
             frame_set_mode = False
@@ -73,7 +73,7 @@ def frame_change_handler(scene):
 
     elif record_stage == RecordStage.RECORD:
         current_time = time.perf_counter()
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         num_frames += 1
         if scene.frame_current == scene.frame_end:
             playback_iteration += 1
@@ -88,7 +88,7 @@ def frame_change_handler(scene):
         avg_frame_time = elapsed_seconds / num_frames
         fps = 1.0 / avg_frame_time
         print(f"{LOG_KEY}{{'fps': {fps} }}")
-        bpy.app.handlers.frame_change_post.remove(frame_change_handler)
+        blinder.app.handlers.frame_change_post.remove(frame_change_handler)
         blinder.ops.wm.quit_blender()
 
 

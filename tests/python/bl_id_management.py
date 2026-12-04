@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # ./blender.bin --background --python tests/python/bl_id_management.py -- --verbose
-import bpy
+import blinder
 import unittest
 import random
 
@@ -13,17 +13,17 @@ class TestRNAIDTypes(unittest.TestCase):
     default_name = "Mesh"
 
     def test_rna_idtypes(self):
-        # This test the coherence between ID types exposed in `bpy.data`, and these listed in `rna_enum_id_type_items`.
+        # This test the coherence between ID types exposed in `blinder.data`, and these listed in `rna_enum_id_type_items`.
         new_args_extra = {
             "curves": {'type': 'CURVE'},
             "lightprobes": {'type': 'SPHERE'},
             "node_groups": {'type': 'CompositorNodeTree'},
             "textures": {'type': 'NONE'},
         }
-        for container_id in dir(bpy.data):
+        for container_id in dir(blinder.data):
             if container_id.startswith(("rna", "__", "version")):
                 continue
-            container = getattr(bpy.data, container_id)
+            container = getattr(blinder.data, container_id)
             if callable(container):
                 continue
             if not hasattr(container, "__len__"):
@@ -42,10 +42,10 @@ class TestHelper:
 
     @property
     def data_container(self):
-        return getattr(bpy.data, self.data_container_id)
+        return getattr(blinder.data, self.data_container_id)
 
     def clear_container(self):
-        bpy.data.batch_remove(self.data_container)
+        blinder.data.batch_remove(self.data_container)
 
     def add_to_container(self, name=""):
         return self.data_container.new(name)

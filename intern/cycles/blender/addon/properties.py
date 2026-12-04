@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-import bpy
-from bpy.props import (
+import blinder
+from blinder.props import (
     BoolProperty,
     CollectionProperty,
     EnumProperty,
@@ -14,7 +14,7 @@ from bpy.props import (
     PointerProperty,
     StringProperty,
 )
-from bpy.app.translations import (
+from blinder.app.translations import (
     contexts as i18n_contexts,
     pgettext_n as n_,
     pgettext_rpt as rpt_,
@@ -424,7 +424,7 @@ def set_transform_preview_pause(self, value, current_value, is_set):
     return value
 
 
-class CyclesRenderSettings(bpy.types.PropertyGroup):
+class CyclesRenderSettings(blinder.types.PropertyGroup):
     __slots__ = ()
 
     device: EnumProperty(
@@ -890,7 +890,7 @@ class CyclesRenderSettings(bpy.types.PropertyGroup):
         name="Dicing Camera",
         description="Camera to use as reference point when subdividing geometry, useful to avoid crawling "
         "artifacts in animations when the scene camera is moving",
-        type=bpy.types.Object,
+        type=blinder.types.Object,
         poll=lambda self, obj: obj.type == 'CAMERA',
     )
     offscreen_dicing_scale: FloatProperty(
@@ -1188,7 +1188,7 @@ class CyclesRenderSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def register(cls):
-        bpy.types.Scene.cycles = PointerProperty(
+        blinder.types.Scene.cycles = PointerProperty(
             name="Cycles Render Settings",
             description="Cycles render settings",
             type=cls,
@@ -1196,15 +1196,15 @@ class CyclesRenderSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def unregister(cls):
-        del bpy.types.Scene.cycles
+        del blinder.types.Scene.cycles
 
 
-class CyclesCustomCameraSettings(bpy.types.PropertyGroup):
+class CyclesCustomCameraSettings(blinder.types.PropertyGroup):
     __slots__ = ()
 
     @classmethod
     def register(cls):
-        bpy.types.Camera.cycles_custom = PointerProperty(
+        blinder.types.Camera.cycles_custom = PointerProperty(
             name="Cycles Custom Camera Settings",
             description="Parameters for custom (OSL-based) cameras",
             type=cls,
@@ -1212,10 +1212,10 @@ class CyclesCustomCameraSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def unregister(cls):
-        del bpy.types.Camera.cycles_custom
+        del blinder.types.Camera.cycles_custom
 
 
-class CyclesMaterialSettings(bpy.types.PropertyGroup):
+class CyclesMaterialSettings(blinder.types.PropertyGroup):
     __slots__ = ()
 
     emission_sampling: EnumProperty(
@@ -1255,7 +1255,7 @@ class CyclesMaterialSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def register(cls):
-        bpy.types.Material.cycles = PointerProperty(
+        blinder.types.Material.cycles = PointerProperty(
             name="Cycles Material Settings",
             description="Cycles material settings",
             type=cls,
@@ -1263,10 +1263,10 @@ class CyclesMaterialSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def unregister(cls):
-        del bpy.types.Material.cycles
+        del blinder.types.Material.cycles
 
 
-class CyclesLightSettings(bpy.types.PropertyGroup):
+class CyclesLightSettings(blinder.types.PropertyGroup):
     __slots__ = ()
 
     max_bounces: IntProperty(
@@ -1296,7 +1296,7 @@ class CyclesLightSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def register(cls):
-        bpy.types.Light.cycles = PointerProperty(
+        blinder.types.Light.cycles = PointerProperty(
             name="Cycles Light Settings",
             description="Cycles light settings",
             type=cls,
@@ -1304,10 +1304,10 @@ class CyclesLightSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def unregister(cls):
-        del bpy.types.Light.cycles
+        del blinder.types.Light.cycles
 
 
-class CyclesWorldSettings(bpy.types.PropertyGroup):
+class CyclesWorldSettings(blinder.types.PropertyGroup):
     __slots__ = ()
 
     is_caustics_light: BoolProperty(
@@ -1362,7 +1362,7 @@ class CyclesWorldSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def register(cls):
-        bpy.types.World.cycles = PointerProperty(
+        blinder.types.World.cycles = PointerProperty(
             name="Cycles World Settings",
             description="Cycles world settings",
             type=cls,
@@ -1370,10 +1370,10 @@ class CyclesWorldSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def unregister(cls):
-        del bpy.types.World.cycles
+        del blinder.types.World.cycles
 
 
-class CyclesVisibilitySettings(bpy.types.PropertyGroup):
+class CyclesVisibilitySettings(blinder.types.PropertyGroup):
     __slots__ = ()
 
     camera: BoolProperty(
@@ -1415,7 +1415,7 @@ class CyclesVisibilitySettings(bpy.types.PropertyGroup):
 
     @classmethod
     def register(cls):
-        bpy.types.World.cycles_visibility = PointerProperty(
+        blinder.types.World.cycles_visibility = PointerProperty(
             name="Cycles Visibility Settings",
             description="Cycles visibility settings",
             type=cls,
@@ -1423,25 +1423,25 @@ class CyclesVisibilitySettings(bpy.types.PropertyGroup):
 
     @classmethod
     def unregister(cls):
-        del bpy.types.World.cycles_visibility
+        del blinder.types.World.cycles_visibility
 
 
-class CyclesMeshSettings(bpy.types.PropertyGroup):
+class CyclesMeshSettings(blinder.types.PropertyGroup):
     __slots__ = ()
 
     @classmethod
     def register(cls):
-        bpy.types.Mesh.cycles = PointerProperty(
+        blinder.types.Mesh.cycles = PointerProperty(
             name="Cycles Mesh Settings",
             description="Cycles mesh settings",
             type=cls,
         )
-        bpy.types.Curve.cycles = PointerProperty(
+        blinder.types.Curve.cycles = PointerProperty(
             name="Cycles Mesh Settings",
             description="Cycles mesh settings",
             type=cls,
         )
-        bpy.types.MetaBall.cycles = PointerProperty(
+        blinder.types.MetaBall.cycles = PointerProperty(
             name="Cycles Mesh Settings",
             description="Cycles mesh settings",
             type=cls,
@@ -1449,12 +1449,12 @@ class CyclesMeshSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def unregister(cls):
-        del bpy.types.Mesh.cycles
-        del bpy.types.Curve.cycles
-        del bpy.types.MetaBall.cycles
+        del blinder.types.Mesh.cycles
+        del blinder.types.Curve.cycles
+        del blinder.types.MetaBall.cycles
 
 
-class CyclesObjectSettings(bpy.types.PropertyGroup):
+class CyclesObjectSettings(blinder.types.PropertyGroup):
     __slots__ = ()
 
     use_motion_blur: BoolProperty(
@@ -1529,7 +1529,7 @@ class CyclesObjectSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def register(cls):
-        bpy.types.Object.cycles = PointerProperty(
+        blinder.types.Object.cycles = PointerProperty(
             name="Cycles Object Settings",
             description="Cycles object settings",
             type=cls,
@@ -1537,10 +1537,10 @@ class CyclesObjectSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def unregister(cls):
-        del bpy.types.Object.cycles
+        del blinder.types.Object.cycles
 
 
-class CyclesCurveRenderSettings(bpy.types.PropertyGroup):
+class CyclesCurveRenderSettings(blinder.types.PropertyGroup):
     __slots__ = ()
 
     shape: EnumProperty(
@@ -1558,7 +1558,7 @@ class CyclesCurveRenderSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def register(cls):
-        bpy.types.Scene.cycles_curves = PointerProperty(
+        blinder.types.Scene.cycles_curves = PointerProperty(
             name="Cycles Curves Rendering Settings",
             description="Cycles curves rendering settings",
             type=cls,
@@ -1566,10 +1566,10 @@ class CyclesCurveRenderSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def unregister(cls):
-        del bpy.types.Scene.cycles_curves
+        del blinder.types.Scene.cycles_curves
 
 
-class CyclesRenderLayerSettings(bpy.types.PropertyGroup):
+class CyclesRenderLayerSettings(blinder.types.PropertyGroup):
     __slots__ = ()
 
     pass_debug_sample_count: BoolProperty(
@@ -1655,7 +1655,7 @@ class CyclesRenderLayerSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def register(cls):
-        bpy.types.ViewLayer.cycles = PointerProperty(
+        blinder.types.ViewLayer.cycles = PointerProperty(
             name="Cycles ViewLayer Settings",
             description="Cycles ViewLayer Settings",
             type=cls,
@@ -1663,10 +1663,10 @@ class CyclesRenderLayerSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def unregister(cls):
-        del bpy.types.ViewLayer.cycles
+        del blinder.types.ViewLayer.cycles
 
 
-class CyclesDeviceSettings(bpy.types.PropertyGroup):
+class CyclesDeviceSettings(blinder.types.PropertyGroup):
     # Runtime properties
     __slots__ = ("is_optimized", "meets_driver_requirement")
 
@@ -1677,7 +1677,7 @@ class CyclesDeviceSettings(bpy.types.PropertyGroup):
     type: EnumProperty(name="Type", items=enum_device_type, default='CUDA')
 
 
-class CyclesPreferences(bpy.types.AddonPreferences):
+class CyclesPreferences(blinder.types.AddonPreferences):
     bl_idname = __package__
 
     @staticmethod
@@ -2168,10 +2168,10 @@ class CyclesPreferences(bpy.types.AddonPreferences):
         self.draw_impl(self.layout, context)
 
 
-class CyclesView3DShadingSettings(bpy.types.PropertyGroup):
+class CyclesView3DShadingSettings(blinder.types.PropertyGroup):
     __slots__ = ()
 
-    prefs = bpy.context.preferences
+    prefs = blinder.context.preferences
     use_debug = prefs.experimental.use_cycles_debug and prefs.view.show_developer_ui
 
     render_pass: EnumProperty(
@@ -2188,37 +2188,37 @@ class CyclesView3DShadingSettings(bpy.types.PropertyGroup):
 
 
 def register():
-    bpy.utils.register_class(CyclesRenderSettings)
-    bpy.utils.register_class(CyclesCustomCameraSettings)
-    bpy.utils.register_class(CyclesMaterialSettings)
-    bpy.utils.register_class(CyclesLightSettings)
-    bpy.utils.register_class(CyclesWorldSettings)
-    bpy.utils.register_class(CyclesVisibilitySettings)
-    bpy.utils.register_class(CyclesMeshSettings)
-    bpy.utils.register_class(CyclesObjectSettings)
-    bpy.utils.register_class(CyclesCurveRenderSettings)
-    bpy.utils.register_class(CyclesDeviceSettings)
-    bpy.utils.register_class(CyclesPreferences)
-    bpy.utils.register_class(CyclesRenderLayerSettings)
-    bpy.utils.register_class(CyclesView3DShadingSettings)
+    blinder.utils.register_class(CyclesRenderSettings)
+    blinder.utils.register_class(CyclesCustomCameraSettings)
+    blinder.utils.register_class(CyclesMaterialSettings)
+    blinder.utils.register_class(CyclesLightSettings)
+    blinder.utils.register_class(CyclesWorldSettings)
+    blinder.utils.register_class(CyclesVisibilitySettings)
+    blinder.utils.register_class(CyclesMeshSettings)
+    blinder.utils.register_class(CyclesObjectSettings)
+    blinder.utils.register_class(CyclesCurveRenderSettings)
+    blinder.utils.register_class(CyclesDeviceSettings)
+    blinder.utils.register_class(CyclesPreferences)
+    blinder.utils.register_class(CyclesRenderLayerSettings)
+    blinder.utils.register_class(CyclesView3DShadingSettings)
 
-    bpy.types.View3DShading.cycles = bpy.props.PointerProperty(
+    blinder.types.View3DShading.cycles = blinder.props.PointerProperty(
         name="Cycles Settings",
         type=CyclesView3DShadingSettings,
     )
 
 
 def unregister():
-    bpy.utils.unregister_class(CyclesRenderSettings)
-    bpy.utils.unregister_class(CyclesCustomCameraSettings)
-    bpy.utils.unregister_class(CyclesMaterialSettings)
-    bpy.utils.unregister_class(CyclesLightSettings)
-    bpy.utils.unregister_class(CyclesWorldSettings)
-    bpy.utils.unregister_class(CyclesMeshSettings)
-    bpy.utils.unregister_class(CyclesObjectSettings)
-    bpy.utils.unregister_class(CyclesVisibilitySettings)
-    bpy.utils.unregister_class(CyclesCurveRenderSettings)
-    bpy.utils.unregister_class(CyclesDeviceSettings)
-    bpy.utils.unregister_class(CyclesPreferences)
-    bpy.utils.unregister_class(CyclesRenderLayerSettings)
-    bpy.utils.unregister_class(CyclesView3DShadingSettings)
+    blinder.utils.unregister_class(CyclesRenderSettings)
+    blinder.utils.unregister_class(CyclesCustomCameraSettings)
+    blinder.utils.unregister_class(CyclesMaterialSettings)
+    blinder.utils.unregister_class(CyclesLightSettings)
+    blinder.utils.unregister_class(CyclesWorldSettings)
+    blinder.utils.unregister_class(CyclesMeshSettings)
+    blinder.utils.unregister_class(CyclesObjectSettings)
+    blinder.utils.unregister_class(CyclesVisibilitySettings)
+    blinder.utils.unregister_class(CyclesCurveRenderSettings)
+    blinder.utils.unregister_class(CyclesDeviceSettings)
+    blinder.utils.unregister_class(CyclesPreferences)
+    blinder.utils.unregister_class(CyclesRenderLayerSettings)
+    blinder.utils.unregister_class(CyclesView3DShadingSettings)

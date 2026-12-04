@@ -15,7 +15,7 @@ import pathlib
 import sys
 import unittest
 
-import bpy
+import blinder
 
 args = None
 
@@ -26,7 +26,7 @@ def get_attribute_data(
         attribute_size=3,
         attribute_type=np.float32,
         is_color=False):
-    mesh = bpy.context.object.data
+    mesh = blinder.context.object.data
 
     num_elements = mesh.attributes.domain_size(attribute_domain)
     attribute_data = np.zeros((num_elements * attribute_size), dtype=attribute_type)
@@ -67,7 +67,7 @@ class ChangeVisibilityTest(unittest.TestCase):
             attribute_size=1,
             attribute_type=np.bool)
 
-        mesh = bpy.context.object.data
+        mesh = blinder.context.object.data
         faces_num = mesh.attributes.domain_size('FACE')
 
         self.assertEqual(np.count_nonzero(hidden_faces), faces_num, "All faces should be hidden")
@@ -154,7 +154,7 @@ class ChangeVisibilityLooseGeometryTest(unittest.TestCase):
     def test_hide_results_in_valid_mesh(self):
         import blinder
         blinder.ops.sculpt.face_set_change_visibility(mode='HIDE_ACTIVE', active_face_set=2)
-        mesh = bpy.context.active_object.data
+        mesh = blinder.context.active_object.data
         self.assertFalse(mesh.validate(verbose=True))
 
 

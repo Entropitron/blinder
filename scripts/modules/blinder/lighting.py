@@ -22,7 +22,7 @@ import os
 from typing import Any, Iterable, Sequence
 
 import bmesh
-import bpy
+import blinder
 from mathutils import Vector
 
 from . import api
@@ -330,7 +330,7 @@ def setup_lighting(
     else:
         hdri_abs = os.path.abspath(hdri_path) if isinstance(hdri_path, str) and hdri_path.strip() else None
 
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     if scene is None:
         _drop_orphan_image(hdri_probe)
         raise RuntimeError("No active scene available")
@@ -447,7 +447,7 @@ def setup_lighting(
             pass
         _drop_orphan_image(hdri_probe)
         if not previous_was_this_rig and previous_world_name and scene is not None:
-            restored = bpy.data.worlds.get(previous_world_name)
+            restored = blinder.data.worlds.get(previous_world_name)
             if restored is not None:
                 scene.world = restored
         raise
@@ -476,25 +476,25 @@ def clear_lighting(
     removed_data = _purge_orphan_rig_data()
 
     removed_collection = False
-    col = bpy.data.collections.get(collection_name)
+    col = blinder.data.collections.get(collection_name)
     if col is not None and len(col.objects) == 0 and len(col.children) == 0:
         _unlink_collection(col)
         if col.users == 0:
-            bpy.data.collections.remove(col)
+            blinder.data.collections.remove(col)
             removed_collection = True
 
     world_reset = False
     removed_worlds: list[str] = []
     if reset_world:
-        scene = bpy.context.scene
+        scene = blinder.context.scene
         if scene is not None and scene.world is not None and _world_matches(scene.world, collection_name):
             scene.world = None
             world_reset = True
-        for world in list(bpy.data.worlds):
+        for world in list(blinder.data.worlds):
             if _world_matches(world, collection_name) and world.users == 0:
                 removed_worlds.append(world.name)
                 _release_world_images(world)
-                bpy.data.worlds.remove(world)
+                blinder.data.worlds.remove(world)
         removed_data.extend(_purge_orphan_rig_data())
 
     return {
@@ -509,13 +509,13 @@ def clear_lighting(
 
 def current_lighting_spec() -> dict[str, Any] | None:
     """Return the live rig's stored lighting spec, or ``None`` when no rig is active."""
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     raw: Any = None
     world = scene.world if scene is not None else None
     if world is not None and bool(world.get(RIG_PROP)):
         raw = world.get(SPEC_PROP)
     if raw is None:
-        for col in bpy.data.collections:
+        for col in blinder.data.collections:
             if col.get(RIG_PROP) and col.get(SPEC_PROP):
                 raw = col.get(SPEC_PROP)
                 break
@@ -533,20 +533,20 @@ def current_lighting_spec() -> dict[str, Any] | None:
         preset = world.get(PRESET_PROP) or "studio_three_point"
         if isinstance(preset, str) and preset in LIGHTING_PRESETS:
             return normalize_lighting_spec({"preset": preset})
-    if any(bool(obj.get(RIG_PROP)) for obj in bpy.data.objects):
+    if any(bool(obj.get(RIG_PROP)) for obj in blinder.data.objects):
         return normalize_lighting_spec({"preset": "studio_three_point"})
     return None
 
 
 def scene_has_lighting_rig(scene: blinder.types.Scene | None = None) -> bool:
     """True when a tagged Blinder lighting world or rig light is already in the scene."""
-    scene = scene or bpy.context.scene
+    scene = scene or blinder.context.scene
     if scene is not None and scene.world is not None and bool(scene.world.get(RIG_PROP)):
         return True
-    for obj in bpy.data.objects:
+    for obj in blinder.data.objects:
         if obj.get(RIG_PROP) and obj.type == "LIGHT" and not obj.hide_render:
             return True
-    col = bpy.data.collections.get(DEFAULT_COLLECTION)
+    col = blinder.data.collections.get(DEFAULT_COLLECTION)
     if col is not None and any(bool(obj.get(RIG_PROP)) for obj in col.all_objects):
         return True
     return False
@@ -611,7 +611,7 @@ def _subject_bounds(targets: api.ObjectRef | Iterable[api.ObjectRef] | None) -> 
     if targets is None:
         objs = [
             obj
-            for obj in bpy.data.objects
+            for obj in blinder.data.objects
             if obj.type == "MESH" and not obj.hide_render and not bool(obj.get(RIG_PROP))
         ]
     else:
@@ -628,7 +628,7 @@ def _subject_bounds(targets: api.ObjectRef | Iterable[api.ObjectRef] | None) -> 
             "ground_z": -0.5,
         }
 
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
     min_v = Vector((float("inf"), float("inf"), float("inf")))
     max_v = Vector((float("-inf"), float("-inf"), float("-inf")))
     for obj in objs:
@@ -700,9 +700,9 @@ def _shift_color(color: Sequence[float], shift: float) -> tuple[float, float, fl
 
 
 def _ensure_collection(scene: blinder.types.Scene, name: str) -> blinder.types.Collection:
-    col = bpy.data.collections.get(name)
+    col = blinder.data.collections.get(name)
     if col is None:
-        col = bpy.data.collections.new(name)
+        col = blinder.data.collections.new(name)
     if not _collection_in_scene(scene, col):
         scene.collection.children.link(col)
     return col
@@ -787,7 +787,7 @@ def _build_world(
     dust_density: float,
     params: dict[str, Any],
 ) -> blinder.types.World:
-    world = bpy.data.worlds.new("BlinderLightingWorld")
+    world = blinder.data.worlds.new("BlinderLightingWorld")
     if hasattr(world, "use_nodes") and not world.use_nodes:
         world.use_nodes = True
     _tag(world, collection_name)
@@ -855,7 +855,7 @@ def _build_hdri_world(
     rotation_deg: float,
     collection_name: str,
 ) -> None:
-    image = bpy.data.images.load(hdri_path, check_existing=True)
+    image = blinder.data.images.load(hdri_path, check_existing=True)
     _tag(image, collection_name)
     lower = hdri_path.lower()
     if lower.endswith((".exr", ".hdr")):
@@ -980,7 +980,7 @@ def _orient_cyclorama_normals(mesh: blinder.types.Mesh) -> None:
 def _rig_objects(collection_name: str) -> list[blinder.types.Object]:
     import blinder
     found: list[blinder.types.Object] = []
-    for obj in list(bpy.data.objects):
+    for obj in list(blinder.data.objects):
         if not bool(obj.get(RIG_PROP)):
             continue
         in_collection = any(col.name == collection_name for col in obj.users_collection)
@@ -997,7 +997,7 @@ def _world_matches(world: blinder.types.World, collection_name: str) -> bool:
 def _load_hdri_image(path: str) -> blinder.types.Image:
     """Load an environment image, turning Blender failures into ``ValueError``."""
     try:
-        image = bpy.data.images.load(path, check_existing=True)
+        image = blinder.data.images.load(path, check_existing=True)
     except Exception as exc:
         raise ValueError(f"Could not load hdri_path {path!r}: {exc}") from exc
     if image is None:
@@ -1010,7 +1010,7 @@ def _drop_orphan_image(image: blinder.types.Image | None) -> None:
         return
     try:
         if image.users == 0:
-            bpy.data.images.remove(image)
+            blinder.data.images.remove(image)
     except ReferenceError:
         pass
 
@@ -1026,7 +1026,7 @@ def _release_world_images(world: blinder.types.World) -> None:
 
 
 def _unlink_collection(col: blinder.types.Collection) -> None:
-    for parent in list(bpy.data.collections):
+    for parent in list(blinder.data.collections):
         if parent == col:
             continue
         try:
@@ -1034,7 +1034,7 @@ def _unlink_collection(col: blinder.types.Collection) -> None:
                 parent.children.unlink(col)
         except (ReferenceError, RuntimeError):
             continue
-    for scene in bpy.data.scenes:
+    for scene in blinder.data.scenes:
         try:
             if col.name in scene.collection.children:
                 scene.collection.children.unlink(col)
@@ -1044,22 +1044,22 @@ def _unlink_collection(col: blinder.types.Collection) -> None:
 
 def _purge_orphan_rig_data() -> list[str]:
     removed: list[str] = []
-    for mat in list(bpy.data.materials):
+    for mat in list(blinder.data.materials):
         if bool(mat.get(RIG_PROP)) and mat.users == 0:
             removed.append(f"material:{mat.name}")
-            bpy.data.materials.remove(mat)
-    for image in list(bpy.data.images):
+            blinder.data.materials.remove(mat)
+    for image in list(blinder.data.images):
         if bool(image.get(RIG_PROP)) and image.users == 0:
             removed.append(f"image:{image.name}")
-            bpy.data.images.remove(image)
-    for mesh in list(bpy.data.meshes):
+            blinder.data.images.remove(image)
+    for mesh in list(blinder.data.meshes):
         if bool(mesh.get(RIG_PROP)) and mesh.users == 0:
             removed.append(f"mesh:{mesh.name}")
-            bpy.data.meshes.remove(mesh)
-    for light in list(bpy.data.lights):
+            blinder.data.meshes.remove(mesh)
+    for light in list(blinder.data.lights):
         if bool(light.get(RIG_PROP)) and light.users == 0:
             removed.append(f"light:{light.name}")
-            bpy.data.lights.remove(light)
+            blinder.data.lights.remove(light)
     return removed
 
 

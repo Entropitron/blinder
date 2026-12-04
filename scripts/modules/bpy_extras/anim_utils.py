@@ -28,8 +28,8 @@ from collections.abc import (
     Sequence,
 )
 
-import bpy
-from bpy.types import (
+import blinder
+from blinder.types import (
     ActionChannelbag,
     PoseBone,
 )
@@ -95,11 +95,11 @@ def action_get_channelbag_for_slot(action, slot):
     channelbag for that slot is found. In case no matching channelbag is found, returns None.
 
     :param action: Action to search.
-    :type action: :class:`bpy.types.Action` | None
+    :type action: :class:`blinder.types.Action` | None
     :param slot: Slot to look up.
-    :type slot: :class:`bpy.types.ActionSlot` | None
+    :type slot: :class:`blinder.types.ActionSlot` | None
     :return: The first matching channelbag, or None when not found or when *action* or *slot* is None.
-    :rtype: :class:`bpy.types.ActionChannelbag` | None
+    :rtype: :class:`blinder.types.ActionChannelbag` | None
     """
     if not action or not slot:
         # This is just for convenience so that you can call
@@ -124,11 +124,11 @@ def action_get_first_suitable_slot(action, target_id_type):
     data-block, just use the slot that was assigned along with it.
 
     :param action: Action to search.
-    :type action: :class:`bpy.types.Action` | None
+    :type action: :class:`blinder.types.Action` | None
     :param target_id_type: ID type identifier the slot must accept (e.g. ``'OBJECT'``).
     :type target_id_type: str
     :return: The first suitable slot, or None when none match or when *action* is None.
-    :rtype: :class:`bpy.types.ActionSlot` | None
+    :rtype: :class:`blinder.types.ActionSlot` | None
     """
 
     if not action:
@@ -146,11 +146,11 @@ def action_ensure_channelbag_for_slot(action, slot):
     Ensure a layer and a keyframe strip exists, then ensure that strip has a channelbag for the slot.
 
     :param action: Action to populate.
-    :type action: :class:`bpy.types.Action`
+    :type action: :class:`blinder.types.Action`
     :param slot: Slot to ensure a channelbag for.
-    :type slot: :class:`bpy.types.ActionSlot`
+    :type slot: :class:`blinder.types.ActionSlot`
     :return: The channelbag for *slot* in the first keyframe strip.
-    :rtype: :class:`bpy.types.ActionChannelbag`
+    :rtype: :class:`blinder.types.ActionChannelbag`
     """
 
     try:
@@ -171,9 +171,9 @@ def animdata_get_channelbag_for_assigned_slot(anim_data):
     Return the first channelbag used in the given *anim_data* or None if there is no Action + Slot combination defined.
 
     :param anim_data: Animation data to inspect.
-    :type anim_data: :class:`bpy.types.AnimData` | None
+    :type anim_data: :class:`blinder.types.AnimData` | None
     :return: The first channelbag for the assigned slot, or None.
-    :rtype: :class:`bpy.types.ActionChannelbag` | None
+    :rtype: :class:`blinder.types.ActionChannelbag` | None
     """
     if not anim_data:
         return None
@@ -191,16 +191,16 @@ def bake_action(
 ):
     """
     :param obj: Object to bake.
-    :type obj: :class:`bpy.types.Object`
+    :type obj: :class:`blinder.types.Object`
     :param action: An action to bake the data into, or None for a new action
        to be created.
-    :type action: :class:`bpy.types.Action` | None
+    :type action: :class:`blinder.types.Action` | None
     :param frames: Frames to bake.
     :type frames: Iterable[int]
     :param bake_options: Options for baking.
     :type bake_options: :class:`bpy_extras.anim_utils.BakeOptions`
     :return: Action or None.
-    :rtype: :class:`bpy.types.Action` | None
+    :rtype: :class:`blinder.types.Action` | None
     """
     if not (bake_options.do_pose or bake_options.do_object):
         return None
@@ -224,13 +224,13 @@ def bake_action_objects(
 
     :param object_action_pairs: Sequence of object action tuples,
        action is the destination for the baked data. When None a new action will be created.
-    :type object_action_pairs: Sequence[tuple[:class:`bpy.types.Object`, :class:`bpy.types.Action` | None]]
+    :type object_action_pairs: Sequence[tuple[:class:`blinder.types.Object`, :class:`blinder.types.Action` | None]]
     :param frames: Frames to bake.
     :type frames: Iterable[int]
     :param bake_options: Options for baking.
     :type bake_options: :class:`bpy_extras.anim_utils.BakeOptions`
     :return: A sequence of Action or None types (aligned with ``object_action_pairs``)
-    :rtype: Sequence[:class:`bpy.types.Action`]
+    :rtype: Sequence[:class:`blinder.types.Action`]
     """
     if not (bake_options.do_pose or bake_options.do_object):
         return []
@@ -251,14 +251,14 @@ def bake_action_objects_iter(
 
     :param object_action_pairs: Sequence of object action tuples,
        action is the destination for the baked data. When None a new action will be created.
-    :type object_action_pairs: Sequence[tuple[:class:`bpy.types.Object`, :class:`bpy.types.Action` | None]]
+    :type object_action_pairs: Sequence[tuple[:class:`blinder.types.Object`, :class:`blinder.types.Action` | None]]
     :param bake_options: Options for baking.
     :type bake_options: :class:`bpy_extras.anim_utils.BakeOptions`
     :return: A generator that yields None for each frame, then finally
        yields a tuple of actions (aligned with *object_action_pairs*).
     :rtype: Generator
     """
-    scene = bpy.context.scene
+    scene = blinder.context.scene
     frame_back = scene.frame_current
     iter_all = tuple(
         bake_action_iter(obj, action=action, bake_options=bake_options)
@@ -271,7 +271,7 @@ def bake_action_objects_iter(
         if frame is None:
             break
         scene.frame_set(frame)
-        bpy.context.view_layer.update()
+        blinder.context.view_layer.update()
         for iter in iter_all:
             iter.send(frame)
     scene.frame_set(frame_back)
@@ -289,14 +289,14 @@ def bake_action_iter(
     A coroutine that bakes action for a single object.
 
     :param obj: Object to bake.
-    :type obj: :class:`bpy.types.Object`
+    :type obj: :class:`blinder.types.Object`
     :param action: An action to bake the data into, or None for a new action
        to be created.
-    :type action: :class:`bpy.types.Action` | None
+    :type action: :class:`blinder.types.Action` | None
     :param bake_options: Options for baking.
     :type bake_options: :class:`bpy_extras.anim_utils.BakeOptions`
     :return: an action or None
-    :rtype: :class:`bpy.types.Action` | None
+    :rtype: :class:`blinder.types.Action` | None
     """
     # -------------------------------------------------------------------------
     # Helper Functions and vars
@@ -375,7 +375,7 @@ def bake_action_iter(
             if key in obj.bl_rna.properties and obj.bl_rna.properties[key].is_runtime:
                 rna_path = key
             else:
-                rna_path = "[\"{:s}\"]".format(bpy.utils.escape_identifier(key))
+                rna_path = "[\"{:s}\"]".format(blinder.utils.escape_identifier(key))
             try:
                 obj.keyframe_insert(rna_path, frame=frame, group=group_name)
             except TypeError:
@@ -474,7 +474,7 @@ def bake_action_iter(
     old_slot_name = atd.last_slot_identifier[2:]
     is_new_action = action is None
     if is_new_action:
-        action = bpy.data.actions.new("Action")
+        action = blinder.data.actions.new("Action")
 
     # Only leave tweak mode if we actually need to modify the action (#57159)
     if action != atd.action:
@@ -767,7 +767,7 @@ class KeyframesCo:
         :param group_name: Name of the Group that F-curves are added to.
         """
         linear_enum_values = [
-            bpy.types.Keyframe.bl_rna.properties["interpolation"].enum_items["LINEAR"].value
+            blinder.types.Keyframe.bl_rna.properties["interpolation"].enum_items["LINEAR"].value
         ] * total_new_keys
 
         for fc_key, key_values in self.keyframes_from_fcurve.items():
@@ -788,7 +788,7 @@ class KeyframesCo:
 
     def insert_keyframes_into_existing_action(
         self,
-        lookup_fcurves: Mapping[FCurveKey, bpy.types.FCurve],
+        lookup_fcurves: Mapping[FCurveKey, blinder.types.FCurve],
         total_new_keys: int,
         channelbag: ActionChannelbag,
     ) -> None:
@@ -800,7 +800,7 @@ class KeyframesCo:
            It's a substitute for ``channelbag.fcurves.find()`` which is a potentially expensive linear search.
         """
         linear_enum_values = [
-            bpy.types.Keyframe.bl_rna.properties["interpolation"].enum_items["LINEAR"].value
+            blinder.types.Keyframe.bl_rna.properties["interpolation"].enum_items["LINEAR"].value
         ] * total_new_keys
 
         for fc_key, key_values in self.keyframes_from_fcurve.items():
@@ -914,7 +914,7 @@ class AutoKeying:
         Retrieve the general keyframing options from user preferences.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :return: The keyframing option flags.
         :rtype: set[str]
         """
@@ -937,9 +937,9 @@ class AutoKeying:
         Retrieve the general keyframing options from user preferences.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :param keyingset: The keying set to read options from.
-        :type keyingset: :class:`bpy.types.KeyingSet`
+        :type keyingset: :class:`blinder.types.KeyingSet`
         :return: The keyframing option flags.
         :rtype: set[str]
         """
@@ -961,7 +961,7 @@ class AutoKeying:
         Retrieve the Auto Keyframe options, or None if disabled.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :return: The keyframing option flags, or None when auto-keying is disabled.
         :rtype: set[str] | None
         """
@@ -991,7 +991,7 @@ class AutoKeying:
         Retrieve the lock status for 4D rotation.
 
         :param bone: The pose bone to check.
-        :type bone: :class:`bpy.types.PoseBone`
+        :type bone: :class:`blinder.types.PoseBone`
         :return: Lock status for W, X, Y, Z rotation channels.
         :rtype: list[bool]
         """
@@ -1012,7 +1012,7 @@ class AutoKeying:
         Keyframe channels, avoiding keying locked channels.
 
         :param target: The object or pose bone to keyframe.
-        :type target: :class:`bpy.types.Object` | :class:`bpy.types.PoseBone`
+        :type target: :class:`blinder.types.Object` | :class:`blinder.types.PoseBone`
         :param options: Keyframing options.
         :type options: set[str]
         :param data_path: The data path to keyframe.
@@ -1044,7 +1044,7 @@ class AutoKeying:
         Keyframe transformation properties, avoiding keying locked channels.
 
         :param target: The object or pose bone to keyframe.
-        :type target: :class:`bpy.types.Object` | :class:`bpy.types.PoseBone`
+        :type target: :class:`blinder.types.Object` | :class:`blinder.types.PoseBone`
         :param options: Keyframing options.
         :type options: set[str]
         """
@@ -1078,11 +1078,11 @@ class AutoKeying:
         Auto-key transformation properties with the given keying set.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :param target: The object or pose bone to keyframe.
-        :type target: :class:`bpy.types.Object` | :class:`bpy.types.PoseBone`
+        :type target: :class:`blinder.types.Object` | :class:`blinder.types.PoseBone`
         :param keyingset: The keying set to use.
-        :type keyingset: :class:`bpy.types.KeyingSet`
+        :type keyingset: :class:`blinder.types.KeyingSet`
         """
 
         keyingset.refresh()
@@ -1135,9 +1135,9 @@ class AutoKeying:
         that's not supported by the Copy Global Transform add-on).
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :return: The active keying set, or None when it should not be used.
-        :rtype: :class:`bpy.types.KeyingSet` | None
+        :rtype: :class:`blinder.types.KeyingSet` | None
         """
         ts = context.scene.tool_settings
         if not ts.use_keyframe_insert_keyingset:
@@ -1160,9 +1160,9 @@ class AutoKeying:
         Auto-key transformation properties.
 
         :param context: The context.
-        :type context: :class:`bpy.types.Context`
+        :type context: :class:`blinder.types.Context`
         :param target: The object or pose bone to keyframe.
-        :type target: :class:`bpy.types.Object` | :class:`bpy.types.PoseBone`
+        :type target: :class:`blinder.types.Object` | :class:`blinder.types.PoseBone`
         """
 
         # See if the active keying set should be used.

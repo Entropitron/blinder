@@ -13,7 +13,7 @@ import os
 import sys
 import unittest
 
-import bpy
+import blinder
 
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
 
@@ -30,7 +30,7 @@ class RemeshTest(unittest.TestCase):
     def test_operator_remeshes_basic_cube(self):
         """Test that using the operator with default settings creates a mesh with the expected amount of vertices."""
         import blinder
-        mesh = bpy.context.object.data
+        mesh = blinder.context.object.data
         mesh.remesh_voxel_size = 0.1
 
         ret_val = blinder.ops.object.voxel_remesh()
@@ -43,7 +43,7 @@ class RemeshTest(unittest.TestCase):
     def test_operator_doesnt_run_with_0_voxel_size(self):
         """Test that using the operator returns an error to the user with a voxel size of 0."""
         import blinder
-        mesh = bpy.context.object.data
+        mesh = blinder.context.object.data
         mesh.remesh_voxel_size = 0
 
         with self.assertRaises(RuntimeError):

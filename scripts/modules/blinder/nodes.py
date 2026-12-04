@@ -10,7 +10,7 @@ import os
 import re
 from typing import Any, Iterable
 
-import bpy
+import blinder
 
 from . import api
 from .node_allowlist import node_type_allowed
@@ -223,10 +223,10 @@ def _coerce_datablock(kind: str, val: Any) -> Any:
     if val is None or not isinstance(val, str):
         return val
     coll_map = {
-        "MATERIAL": bpy.data.materials,
-        "OBJECT": bpy.data.objects,
-        "COLLECTION": bpy.data.collections,
-        "IMAGE": bpy.data.images,
+        "MATERIAL": blinder.data.materials,
+        "OBJECT": blinder.data.objects,
+        "COLLECTION": blinder.data.collections,
+        "IMAGE": blinder.data.images,
     }
     coll = coll_map.get(kind)
     if coll is None:
@@ -234,8 +234,8 @@ def _coerce_datablock(kind: str, val: Any) -> Any:
     item = coll.get(val)
     if item is None:
         if kind == "IMAGE" and os.path.isfile(val):
-            return bpy.data.images.load(os.path.abspath(val), check_existing=True)
-        raise ValueError(f"{kind.title()} {val!r} not found in bpy.data")
+            return blinder.data.images.load(os.path.abspath(val), check_existing=True)
+        raise ValueError(f"{kind.title()} {val!r} not found in blinder.data")
     return item
 
 
@@ -316,12 +316,12 @@ def _configure_image_node(node: blinder.types.Node, node_spec: dict[str, Any]) -
     if isinstance(img_ref, blinder.types.Image):
         img = img_ref
     elif isinstance(img_ref, str):
-        img = bpy.data.images.get(img_ref)
+        img = blinder.data.images.get(img_ref)
         if img is None:
             path = os.path.abspath(img_ref)
             if not os.path.isfile(path):
-                raise ValueError(f"Image {img_ref!r} not found in bpy.data.images or on disk")
-            img = bpy.data.images.load(path, check_existing=True)
+                raise ValueError(f"Image {img_ref!r} not found in blinder.data.images or on disk")
+            img = blinder.data.images.load(path, check_existing=True)
     else:
         raise ValueError(f"Invalid 'image' value: {img_ref!r}")
 
@@ -349,9 +349,9 @@ def _apply_node_config(
     if "node_tree" in node_spec and node_spec["node_tree"] is not None:
         nt_ref = node_spec["node_tree"]
         if isinstance(nt_ref, str):
-            nt_obj = bpy.data.node_groups.get(nt_ref)
+            nt_obj = blinder.data.node_groups.get(nt_ref)
             if nt_obj is None:
-                raise ValueError(f"Referenced node_group {nt_ref!r} not found in bpy.data.node_groups")
+                raise ValueError(f"Referenced node_group {nt_ref!r} not found in blinder.data.node_groups")
             node.node_tree = nt_obj
         else:
             node.node_tree = nt_ref
@@ -725,7 +725,7 @@ def _evaluated_mesh_stats(obj: blinder.types.Object) -> dict[str, int] | None:
     if obj.type != "MESH":
         return None
     api.sync()
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
     ev = obj.evaluated_get(depsgraph)
     mesh = ev.to_mesh()
     try:
@@ -1165,12 +1165,12 @@ def build_shader_graph(
         raise ValueError("'name' must be a non-empty material name")
     mat_name = name.strip()
 
-    existing = bpy.data.materials.get(mat_name)
+    existing = blinder.data.materials.get(mat_name)
     created_new = False
     if existing is not None and replace:
         mat = existing
     else:
-        mat = bpy.data.materials.new(name=mat_name)
+        mat = blinder.data.materials.new(name=mat_name)
         created_new = True
 
     try:
@@ -1179,7 +1179,7 @@ def build_shader_graph(
         compiled = _compile_graph_into_tree(mat.node_tree, spec, clear_existing=True)
     except Exception:
         if created_new:
-            bpy.data.materials.remove(mat)
+            blinder.data.materials.remove(mat)
         raise
 
     assigned_names: list[str] = []
@@ -1241,12 +1241,12 @@ def build_geometry_nodes(
         raise ValueError("'name' must be a non-empty node group name")
     group_name = name.strip()
 
-    existing = bpy.data.node_groups.get(group_name)
+    existing = blinder.data.node_groups.get(group_name)
     created_new = False
     if existing is not None and replace and existing.bl_idname == "GeometryNodeTree":
         ng = existing
     else:
-        ng = bpy.data.node_groups.new(name=group_name, type="GeometryNodeTree")
+        ng = blinder.data.node_groups.new(name=group_name, type="GeometryNodeTree")
         created_new = True
 
     try:
@@ -1263,7 +1263,7 @@ def build_geometry_nodes(
         compiled = _compile_graph_into_tree(ng, effective_spec, clear_existing=True)
     except Exception:
         if created_new:
-            bpy.data.node_groups.remove(ng)
+            blinder.data.node_groups.remove(ng)
         raise
 
     attached_target: str | None = None
@@ -1352,37 +1352,37 @@ def _resolve_target_tree(
 
     if isinstance(target, str):
         if mode == "SHADER":
-            mat = bpy.data.materials.get(target)
+            mat = blinder.data.materials.get(target)
             if mat is not None:
                 if mat.node_tree is None:
                     raise ValueError(f"Material {mat.name!r} has no node tree")
                 return mat.node_tree, {"kind": "SHADER", "material": mat.name}
-            obj = bpy.data.objects.get(target)
+            obj = blinder.data.objects.get(target)
             if obj is not None:
                 return _resolve_object_tree(obj, mode="SHADER", modifier_name=modifier_name)
             raise ValueError(f"Shader target {target!r} not found as a material or object")
 
         if mode in ("GEOMETRY", "NODE_GROUP"):
-            ng = bpy.data.node_groups.get(target)
+            ng = blinder.data.node_groups.get(target)
             if ng is not None:
                 return ng, {"kind": ng.bl_idname, "node_group": ng.name}
-            obj = bpy.data.objects.get(target)
+            obj = blinder.data.objects.get(target)
             if obj is not None:
                 return _resolve_object_tree(obj, mode="GEOMETRY", modifier_name=modifier_name)
             raise ValueError(f"Geometry target {target!r} not found as a node_group or object")
 
         # AUTO lookup order: explicit modifier_name -> object first, else material -> node_group -> object.
         if modifier_name:
-            obj = bpy.data.objects.get(target)
+            obj = blinder.data.objects.get(target)
             if obj is not None:
                 return _resolve_object_tree(obj, mode="GEOMETRY", modifier_name=modifier_name)
-        mat = bpy.data.materials.get(target)
+        mat = blinder.data.materials.get(target)
         if mat is not None and mat.node_tree is not None:
             return mat.node_tree, {"kind": "SHADER", "material": mat.name}
-        ng = bpy.data.node_groups.get(target)
+        ng = blinder.data.node_groups.get(target)
         if ng is not None:
             return ng, {"kind": ng.bl_idname, "node_group": ng.name}
-        obj = bpy.data.objects.get(target)
+        obj = blinder.data.objects.get(target)
         if obj is not None:
             return _resolve_object_tree(obj, mode="AUTO", modifier_name=modifier_name)
         raise ValueError(f"Node tree target {target!r} not found in materials, node_groups, or objects")

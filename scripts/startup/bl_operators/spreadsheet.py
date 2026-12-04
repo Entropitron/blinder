@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from bpy.types import Operator
+from blinder.types import Operator
 
 
 class SPREADSHEET_OT_toggle_pin(Operator):
@@ -41,6 +41,6 @@ classes = (
 )
 
 if __name__ == "__main__":  # Only for live edit.
-    from bpy.utils import register_class
+    from blinder.utils import register_class
     for cls in classes:
         register_class(cls)

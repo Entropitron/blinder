@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
-import bpy
+import blinder
 from .....io.exp.user_extensions import export_user_extensions
 from .channels import gather_animation_fcurves_channels, gather_animation_material_fcurves_channels, gather_animation_data_fcurves_channels
 

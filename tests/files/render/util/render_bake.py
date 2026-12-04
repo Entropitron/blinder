@@ -2,17 +2,17 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
+import blinder
 
 
 def bake(context):
     import blinder
     scene = context.scene
     cscene = scene.cycles
-    image = bpy.data.images["bake_result"]
+    image = blinder.data.images["bake_result"]
 
     # Make sure active texture node is selected as well, new requirement in 5.0.
-    for material in bpy.data.materials:
+    for material in blinder.data.materials:
         nodetree = material.node_tree
         if nodetree:
             for node in nodetree.nodes:
@@ -42,4 +42,4 @@ def bake(context):
 
 
 if __name__ == "__main__":
-    bake(bpy.context)
+    bake(blinder.context)

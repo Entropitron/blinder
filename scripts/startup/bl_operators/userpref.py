@@ -2,19 +2,19 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
-from bpy.types import (
+import blinder
+from blinder.types import (
     Operator,
     OperatorFileListElement,
 )
-from bpy.props import (
+from blinder.props import (
     BoolProperty,
     EnumProperty,
     IntProperty,
     StringProperty,
     CollectionProperty,
 )
-from bpy.app.translations import (
+from blinder.app.translations import (
     pgettext_iface as iface_,
     pgettext_tip as rpt_,
 )
@@ -72,7 +72,7 @@ def _module_filesystem_remove(path_base, filenames):
 
 
 def _wm_wait_cursor(value):
-    for wm in bpy.data.window_managers:
+    for wm in blinder.data.window_managers:
         for window in wm.windows:
             if value:
                 window.cursor_modal_set('WAIT')
@@ -89,7 +89,7 @@ class PREFERENCES_OT_keyconfig_activate(Operator):
     )
 
     def execute(self, _context):
-        if bpy.utils.keyconfig_set(self.filepath, report=self.report):
+        if blinder.utils.keyconfig_set(self.filepath, report=self.report):
             return {'FINISHED'}
         else:
             return {'CANCELLED'}
@@ -102,7 +102,7 @@ class PREFERENCES_OT_copy_prev(Operator):
 
     @classmethod
     def _old_version_path(cls, version):
-        return bpy.utils.resource_path('USER', major=version[0], minor=version[1])
+        return blinder.utils.resource_path('USER', major=version[0], minor=version[1])
 
     @classmethod
     def previous_version(cls):
@@ -116,7 +116,7 @@ class PREFERENCES_OT_copy_prev(Operator):
         # be updated if there ever exist a 3.7 release e.g.
         MAX_MINOR_VERSION_FOR_PREVIOUS_MAJOR_LOOKUP = 10
 
-        version_new = bpy.app.version[:2]
+        version_new = blinder.app.version[:2]
         version_old = [version_new[0], version_new[1] - 1]
 
         while True:
@@ -140,7 +140,7 @@ class PREFERENCES_OT_copy_prev(Operator):
 
     @classmethod
     def _new_path(cls):
-        return bpy.utils.resource_path('USER')
+        return blinder.utils.resource_path('USER')
 
     @classmethod
     def poll(cls, _context):
@@ -153,7 +153,7 @@ class PREFERENCES_OT_copy_prev(Operator):
 
         # Disable operator in case config path is overridden with environment
         # variable. That case has no automatic per-version configuration.
-        userconfig_path = os.path.normpath(bpy.utils.user_resource('CONFIG'))
+        userconfig_path = os.path.normpath(blinder.utils.user_resource('CONFIG'))
         new_userconfig_path = os.path.normpath(os.path.join(new, "config"))
         if userconfig_path != new_userconfig_path:
             return False
@@ -172,14 +172,14 @@ class PREFERENCES_OT_copy_prev(Operator):
         shutil.copytree(self._old_path(), self._new_path(), dirs_exist_ok=True, symlinks=True)
 
         # Reload preferences and `recent-files.txt`.
-        bpy.ops.wm.read_userpref()
-        bpy.ops.wm.read_history()
+        blinder.ops.wm.read_userpref()
+        blinder.ops.wm.read_history()
         # Fix operator presets that have unwanted filepath properties
-        bpy.ops.wm.operator_presets_cleanup()
+        blinder.ops.wm.operator_presets_cleanup()
 
         # don't loose users work if they open the splash later.
-        if bpy.data.is_saved is bpy.data.is_dirty is False:
-            bpy.ops.wm.read_homefile()
+        if blinder.data.is_saved is blinder.data.is_dirty is False:
+            blinder.ops.wm.read_homefile()
         else:
             self.report({'INFO'}, "Reload Start-Up file to restore settings")
 
@@ -240,8 +240,8 @@ class PREFERENCES_OT_keyconfig_import(Operator):
     @classmethod
     def _preset_prevent_name_collision(cls, config_name):
         import os
-        from bpy.utils import is_path_builtin
-        path = bpy.utils.user_resource(
+        from blinder.utils import is_path_builtin
+        path = blinder.utils.user_resource(
             'SCRIPTS',
             path=os.path.join("presets", "keyconfig"),
             create=True,
@@ -249,7 +249,7 @@ class PREFERENCES_OT_keyconfig_import(Operator):
 
         config_name_final = config_name
         config_name_noext, config_name_ext = os.path.splitext(config_name)
-        preset_path = bpy.utils.preset_find(config_name_noext, "keyconfig", ext=".py")
+        preset_path = blinder.utils.preset_find(config_name_noext, "keyconfig", ext=".py")
 
         if preset_path is not None and is_path_builtin(preset_path):
             config_name_final = "{:s} (User){:s}".format(config_name_noext, config_name_ext)
@@ -278,7 +278,7 @@ class PREFERENCES_OT_keyconfig_import(Operator):
             return {'CANCELLED'}
 
         # sneaky way to check we're actually running the code.
-        if bpy.utils.keyconfig_set(path, report=self.report):
+        if blinder.utils.keyconfig_set(path, report=self.report):
             return {'FINISHED'}
         else:
             return {'CANCELLED'}
@@ -347,7 +347,7 @@ class PREFERENCES_OT_keyconfig_export(Operator):
         if not self.filepath:
             self.filepath = os.path.join(
                 os.path.expanduser("~"),
-                bpy.path.display_name_to_filepath(wm.keyconfigs.active.name) + ".py",
+                blinder.path.display_name_to_filepath(wm.keyconfigs.active.name) + ".py",
             )
         wm.fileselect_add(self)
         return {'RUNNING_MODAL'}
@@ -510,7 +510,7 @@ class PREFERENCES_OT_addon_enable(Operator):
 
             info_ver = bl_info.get("blender", (0, 0, 0))
 
-            if info_ver > bpy.app.version:
+            if info_ver > blinder.app.version:
                 self.report(
                     {'WARNING'},
                     rpt_(
@@ -602,7 +602,7 @@ class PREFERENCES_OT_theme_install(Operator):
 
         xmlfile = self.filepath
 
-        path_themes = bpy.utils.user_resource(
+        path_themes = blinder.utils.user_resource(
             'SCRIPTS',
             path=os.path.join("presets", "interface_theme"),
             create=True,
@@ -621,7 +621,7 @@ class PREFERENCES_OT_theme_install(Operator):
 
         try:
             shutil.copyfile(xmlfile, path_dest)
-            bpy.ops.script.execute_preset(
+            blinder.ops.script.execute_preset(
                 filepath=path_dest,
                 menu_idname="USERPREF_MT_interface_theme_presets",
             )
@@ -719,8 +719,8 @@ class PREFERENCES_OT_addon_install(Operator):
         pyfile = self.filepath
 
         if self.target == 'DEFAULT':
-            # Don't use `bpy.utils.script_paths(path="addons")` because we may not be able to write to it.
-            path_addons = bpy.utils.user_resource('SCRIPTS', path="addons", create=True)
+            # Don't use `blinder.utils.script_paths(path="addons")` because we may not be able to write to it.
+            path_addons = blinder.utils.user_resource('SCRIPTS', path="addons", create=True)
         else:
             paths = context.preferences.filepaths
             for script_directory in paths.script_directories:
@@ -821,13 +821,13 @@ class PREFERENCES_OT_addon_install(Operator):
                 break
 
         # in case a new module path was created to install this addon.
-        bpy.utils.refresh_script_paths()
+        blinder.utils.refresh_script_paths()
 
         # Auto enable if needed.
         if self.enable_on_install:
             for mod in addon_utils.modules(refresh=False):
                 if mod.__name__ in addons_new:
-                    bpy.ops.preferences.addon_enable(module=mod.__name__)
+                    blinder.ops.preferences.addon_enable(module=mod.__name__)
 
         # print message
         msg = rpt_("Modules Installed ({:s}) from {!r} into {!r}").format(
@@ -966,7 +966,7 @@ class PREFERENCES_OT_addon_show(Operator):
 
             # No need to show the editor if it is already visible in the main window.
             if 'PREFERENCES' not in (area.type for area in context.screen.areas):
-                bpy.ops.screen.userpref_show('INVOKE_DEFAULT')
+                blinder.ops.screen.userpref_show('INVOKE_DEFAULT')
 
         return {'FINISHED'}
 
@@ -1004,7 +1004,7 @@ class PREFERENCES_OT_app_template_install(Operator):
 
         filepath = self.filepath
 
-        path_app_templates = bpy.utils.user_resource(
+        path_app_templates = blinder.utils.user_resource(
             'SCRIPTS',
             path=os.path.join("startup", "bl_app_templates_user"),
             create=True,
@@ -1054,7 +1054,7 @@ class PREFERENCES_OT_app_template_install(Operator):
         app_templates_new = set(os.listdir(path_app_templates)) - app_templates_old
 
         # in case a new module path was created to install this addon.
-        bpy.utils.refresh_script_paths()
+        blinder.utils.refresh_script_paths()
 
         # print message
         msg = rpt_("Template Installed ({:s}) from {!r} into {!r}").format(
@@ -1125,7 +1125,7 @@ class PREFERENCES_OT_studiolight_install(Operator):
         prefs = context.preferences
 
         path_studiolights = os.path.join("studiolights", self.type.lower())
-        path_studiolights = bpy.utils.user_resource('DATAFILES', path=path_studiolights, create=True)
+        path_studiolights = blinder.utils.user_resource('DATAFILES', path=path_studiolights, create=True)
         if not path_studiolights:
             self.report({'ERROR'}, "Failed to create Studio Light path")
             return {'CANCELLED'}
@@ -1185,9 +1185,9 @@ class PREFERENCES_OT_studiolight_new(Operator):
         import os
         prefs = context.preferences
         wm = context.window_manager
-        filename = bpy.path.ensure_ext(self.filename, ".sl")
+        filename = blinder.path.ensure_ext(self.filename, ".sl")
 
-        path_studiolights = bpy.utils.user_resource(
+        path_studiolights = blinder.utils.user_resource(
             'DATAFILES',
             path=os.path.join("studiolights", "studio"),
             create=True,
@@ -1204,7 +1204,7 @@ class PREFERENCES_OT_studiolight_new(Operator):
             else:
                 for studio_light in prefs.studio_lights:
                     if studio_light.name == filename:
-                        bpy.ops.preferences.studiolight_uninstall(index=studio_light.index)
+                        blinder.ops.preferences.studiolight_uninstall(index=studio_light.index)
 
         prefs.studio_lights.new(path=filepath_final)
 

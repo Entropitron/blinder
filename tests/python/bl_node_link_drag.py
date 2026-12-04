@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import unittest
-import bpy
+import blinder
 import pathlib
 import sys
 import tempfile
@@ -115,7 +115,7 @@ class AbstractNodeCopyOperatorTest(unittest.TestCase):
     def run_tree_type_tests(self, tree, group_node_type):
         # Create node group with a socket of every type.
         import blinder
-        group_tree = bpy.data.node_groups.new(name=f"{tree.bl_idname} Sockets", type=tree.bl_idname)
+        group_tree = blinder.data.node_groups.new(name=f"{tree.bl_idname} Sockets", type=tree.bl_idname)
         for socket_idname in _socket_idnames:
             # Add a socket for all supported types.
             try:
@@ -131,12 +131,12 @@ class AbstractNodeCopyOperatorTest(unittest.TestCase):
 
         for socket in chain(group_node.inputs, group_node.outputs):
             with self.subTest("Socket Link Search", socket_type=socket.bl_idname, in_out=('OUTPUT' if socket.is_output else 'INPUT')):
-                with node_editor_context_override(bpy.context, tree, data_pointers={"socket": socket}):
+                with node_editor_context_override(blinder.context, tree, data_pointers={"socket": socket}):
                     blinder.ops.node.link_drag_operation_test(find_link_operations=True)
                 link_ops_names = tree["link_operation_names"]
                 for link_op_index, link_op_name in enumerate(link_ops_names):
                     with self.subTest("Link Operation", name=link_op_name):
-                        with node_editor_context_override(bpy.context, tree, data_pointers={"socket": socket}):
+                        with node_editor_context_override(blinder.context, tree, data_pointers={"socket": socket}):
                             blinder.ops.node.link_drag_operation_test(link_operation_index=link_op_index)
                         self.assertTrue(socket.is_linked, f"{link_op_name} failed to connect socket")
 
@@ -146,18 +146,18 @@ class AbstractNodeCopyOperatorTest(unittest.TestCase):
                         self.assertFalse(socket.is_linked)
 
     def test_compositor_nodes(self):
-        self.run_tree_type_tests(bpy.data.node_groups["Compositor Nodes"], "CompositorNodeGroup")
+        self.run_tree_type_tests(blinder.data.node_groups["Compositor Nodes"], "CompositorNodeGroup")
 
     def test_geometry_nodes(self):
-        self.run_tree_type_tests(bpy.data.node_groups["Geometry Nodes"], "GeometryNodeGroup")
+        self.run_tree_type_tests(blinder.data.node_groups["Geometry Nodes"], "GeometryNodeGroup")
 
     def test_eevee_shader_nodes(self):
-        bpy.context.scene.render.engine = 'BLENDER_EEVEE'
-        self.run_tree_type_tests(bpy.data.materials["Material"].node_tree, "ShaderNodeGroup")
+        blinder.context.scene.render.engine = 'BLENDER_EEVEE'
+        self.run_tree_type_tests(blinder.data.materials["Material"].node_tree, "ShaderNodeGroup")
 
     def test_cycles_shader_nodes(self):
-        bpy.context.scene.render.engine = 'CYCLES'
-        self.run_tree_type_tests(bpy.data.materials["Material"].node_tree, "ShaderNodeGroup")
+        blinder.context.scene.render.engine = 'CYCLES'
+        self.run_tree_type_tests(blinder.data.materials["Material"].node_tree, "ShaderNodeGroup")
 
 
 def main():

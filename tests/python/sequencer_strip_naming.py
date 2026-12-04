@@ -4,7 +4,7 @@
 
 # ./blender.bin --background --factory-startup --python tests/python/sequencer_strip_naming.py
 
-import bpy
+import blinder
 
 import sys
 import unittest
@@ -12,11 +12,11 @@ import unittest
 
 class StripNamingTest(unittest.TestCase):
     def setUp(self):
-        bpy.context.scene.sequence_editor_create()
-        self.strips = bpy.context.scene.sequence_editor.strips
+        blinder.context.scene.sequence_editor_create()
+        self.strips = blinder.context.scene.sequence_editor.strips
 
     def tearDown(self):
-        bpy.context.scene.sequence_editor_clear()
+        blinder.context.scene.sequence_editor_clear()
 
     def test_duplicate_name_gets_numeric_suffix(self):
         # identical names get .001, .002, ...

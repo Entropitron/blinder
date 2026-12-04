@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 # ./blender.bin --background --python tests/python/bl_pyapi_bpy_driver_secure_eval.py -- --verbose
-import bpy
+import blinder
 import unittest
 import builtins
 
@@ -88,9 +88,9 @@ class _TestExprMixIn:
             exec(
                 expr_code,
                 {"__builtins__": mock_builtins},
-                {**bpy.app.driver_namespace, **{"__builtins__": mock_builtins}},
+                {**blinder.app.driver_namespace, **{"__builtins__": mock_builtins}},
             )
-            # exec(expr_code, {}, bpy.app.driver_namespace)
+            # exec(expr_code, {}, blinder.app.driver_namespace)
             ex = None
         except Exception as ex_test:
             ex = ex_test

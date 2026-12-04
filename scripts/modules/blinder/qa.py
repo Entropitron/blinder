@@ -11,7 +11,7 @@ import math
 import os
 from typing import Any, Iterable
 
-import bpy
+import blinder
 from mathutils import Vector
 
 from . import api, inspect
@@ -384,7 +384,7 @@ def _inspect_material_graph(mat: blinder.types.Material) -> dict[str, Any]:
             continue
         if img.source == "FILE":
             raw_path = img.filepath or ""
-            resolved = bpy.path.abspath(raw_path, library=img.library) if raw_path else ""
+            resolved = blinder.path.abspath(raw_path, library=img.library) if raw_path else ""
             if not raw_path or not os.path.isfile(resolved):
                 missing_textures.append(
                     {
@@ -512,7 +512,7 @@ def validate_asset(
         objs.sort(key=lambda o: o.name)
 
     api.sync()
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
 
     mesh_objs = [o for o in objs if o.type == "MESH" and o.data is not None]
     findings: list[dict[str, Any]] = []

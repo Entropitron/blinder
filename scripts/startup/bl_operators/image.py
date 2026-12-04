@@ -2,18 +2,18 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
-from bpy.types import (
+import blinder
+from blinder.types import (
     FileHandler,
     Operator,
     OperatorFileListElement,
 )
-from bpy.props import (
+from blinder.props import (
     BoolProperty,
     CollectionProperty,
     StringProperty,
 )
-from bpy.app.translations import pgettext_rpt as rpt_
+from blinder.app.translations import pgettext_rpt as rpt_
 
 
 class EditExternally(Operator):
@@ -104,7 +104,7 @@ class EditExternally(Operator):
         else:
             filepath = image.filepath
 
-        filepath = bpy.path.abspath(filepath, library=image.library)
+        filepath = blinder.path.abspath(filepath, library=image.library)
 
         self.filepath = os.path.normpath(filepath)
         self.execute(context)
@@ -125,18 +125,18 @@ class ProjectEdit(Operator):
 
         EXT = "png"  # could be made an option but for now ok
 
-        for image in bpy.data.images:
+        for image in blinder.data.images:
             image.tag = True
 
         # opengl buffer may fail, we can't help this, but best report it.
         try:
-            bpy.ops.paint.image_from_view()
+            blinder.ops.paint.image_from_view()
         except RuntimeError as ex:
             self.report({'ERROR'}, str(ex))
             return {'CANCELLED'}
 
         image_new = None
-        for image in bpy.data.images:
+        for image in blinder.data.images:
             if not image.tag:
                 image_new = image
                 break
@@ -145,39 +145,39 @@ class ProjectEdit(Operator):
             self.report({'ERROR'}, "Could not make new image")
             return {'CANCELLED'}
 
-        filepath = os.path.basename(bpy.data.filepath)
+        filepath = os.path.basename(blinder.data.filepath)
         filepath = os.path.splitext(filepath)[0]
         # fixes <memory> rubbish, needs checking
-        # filepath = bpy.path.clean_name(filepath)
+        # filepath = blinder.path.clean_name(filepath)
 
-        if bpy.data.is_saved:
+        if blinder.data.is_saved:
             filepath = "//" + filepath
         else:
-            filepath = os.path.join(bpy.app.tempdir, "project_edit")
+            filepath = os.path.join(blinder.app.tempdir, "project_edit")
 
         obj = context.object
 
         if obj:
-            filepath += "_" + bpy.path.clean_name(obj.name)
+            filepath += "_" + blinder.path.clean_name(obj.name)
 
         filepath_final = filepath + "." + EXT
         i = 0
 
-        while os.path.exists(bpy.path.abspath(filepath_final)):
+        while os.path.exists(blinder.path.abspath(filepath_final)):
             filepath_final = filepath + "{:03d}.{:s}".format(i, EXT)
             i += 1
 
-        image_new.name = bpy.path.basename(filepath_final)
+        image_new.name = blinder.path.basename(filepath_final)
         ProjectEdit._proj_hack[0] = image_new.name
 
         image_new.filepath_raw = filepath_final  # TODO, filepath raw is crummy
         image_new.file_format = 'PNG'
         image_new.save()
 
-        filepath_final = bpy.path.abspath(filepath_final)
+        filepath_final = blinder.path.abspath(filepath_final)
 
         try:
-            bpy.ops.image.external_edit(filepath=filepath_final)
+            blinder.ops.image.external_edit(filepath=filepath_final)
         except RuntimeError as ex:
             self.report({'ERROR'}, str(ex))
 
@@ -192,18 +192,18 @@ class ProjectApply(Operator):
 
     def execute(self, _context):
         image_name = ProjectEdit._proj_hack[0]  # TODO, deal with this nicer
-        image = bpy.data.images.get((image_name, None))
+        image = blinder.data.images.get((image_name, None))
         if image is None:
             self.report({'ERROR'}, rpt_("Could not find image '{:s}'").format(image_name))
             return {'CANCELLED'}
 
         image.reload()
-        bpy.ops.paint.project_image(image=image_name)
+        blinder.ops.paint.project_image(image=image_name)
 
         return {'FINISHED'}
 
 
-bl_file_extensions_image_movie = (*bpy.path.extensions_image, *bpy.path.extensions_movie)
+bl_file_extensions_image_movie = (*blinder.path.extensions_image, *blinder.path.extensions_movie)
 
 
 class IMAGE_OT_open_images(Operator):
@@ -278,12 +278,12 @@ class IMAGE_OT_open_images(Operator):
         import os
         for file in files:
             filepath = os.path.join(self.directory, file)
-            bpy.ops.image.open(filepath=filepath, relative_path=self.relative_path)
+            blinder.ops.image.open(filepath=filepath, relative_path=self.relative_path)
         for seq in sequences:
             seq["files"].sort()
             filepath = os.path.join(self.directory, seq["files"][0])
             files = [{"name": file} for file in seq["files"]]
-            bpy.ops.image.open(
+            blinder.ops.image.open(
                 filepath=filepath,
                 directory=self.directory,
                 files=files,

@@ -16,7 +16,7 @@ __all__ = (
 
 def keyconfig_update(keyconfig_data, keyconfig_version):
     import re
-    from bpy.app import version_file as blender_version
+    from blinder.app import version_file as blender_version
     if keyconfig_version >= blender_version:
         return keyconfig_data
 
@@ -184,9 +184,9 @@ def keyconfig_update(keyconfig_data, keyconfig_version):
                     return "alt" not in km_item[1] or km_item[1]["alt"] is False
 
                 # Fallback.
-                import bpy
+                import blinder
                 return getattr(
-                    bpy.context.window_manager.keyconfigs.active.preferences,
+                    blinder.context.window_manager.keyconfigs.active.preferences,
                     "use_alt_navigation",
                     False)
 
